@@ -7,6 +7,8 @@ namespace WinCoreManager.ViewModels;
 
 public partial class CleanupRow(CleanupCategory category) : ObservableObject
 {
+    public override string ToString() => Localization.PresentationText.Translate(Name, Localization.LocalizationService.Current.Culture);
+
     public CleanupCategory Category { get; } = category;
     public string Name => Category.Name;
     public string Group => LocalizationService.Source(Category.Id switch

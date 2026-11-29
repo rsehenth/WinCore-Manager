@@ -14,7 +14,8 @@ public interface IStartupChanges
 }
 
 internal sealed class StartupChanges(StartupFolderSource folders, StartupBackupStore backups,
-    IStartupFileMove files, IHistoryService history, StartupRunSource? run = null, MachineStartupSources? machine = null) : IStartupChanges
+    IStartupFileMove files, IHistoryService history, StartupRunSource? run = null,
+    MachineStartupSources? machine = null, StartupTaskSource? tasks = null) : IStartupChanges
 {
     public async Task<StartupChangeResult> SetEnabledAsync(StartupEntry expected, bool enabled, CancellationToken token)
     {
@@ -58,6 +59,8 @@ internal sealed class StartupChanges(StartupFolderSource folders, StartupBackupS
     private StartupChangeResult Apply(StartupEntry expected, bool enabled, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        if (expected.Source == StartupSource.ScheduledTask && tasks is not null)
+            return tasks.SetEnabled(expected, enabled, token);
         var registry = expected.Source switch
         {
             StartupSource.UserRun => run,

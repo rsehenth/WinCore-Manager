@@ -1,0 +1,225 @@
+{
+  "appCenter": {
+    "selectedAppIds": [
+      "git",
+      "vscode",
+      "winrar"
+    ],
+    "cards": [
+      {
+        "appId": "git",
+        "packageId": "Git.Git",
+        "canInstall": true,
+        "detection": {
+          "state": "Installed",
+          "version": "2.52.0"
+        }
+      },
+      {
+        "appId": "vscode",
+        "packageId": "Microsoft.VisualStudioCode",
+        "canInstall": true,
+        "detection": {
+          "state": "NotInstalled"
+        }
+      },
+      {
+        "appId": "nvidia",
+        "canInstall": false,
+        "detection": {
+          "state": "NotVerified"
+        }
+      }
+    ],
+    "progress": [
+      {
+        "appId": "git",
+        "state": "AlreadyInstalled"
+      },
+      {
+        "appId": "vscode",
+        "state": "Installing",
+        "stage": "UpdateOperation.Downloading",
+        "percent": 42
+      },
+      {
+        "appId": "winrar",
+        "state": "Waiting"
+      }
+    ],
+    "interruptedReport": {
+      "queueBlocked": true,
+      "historyIncomplete": false,
+      "results": [
+        {
+          "appId": "git",
+          "state": "AlreadyInstalled"
+        },
+        {
+          "appId": "vscode",
+          "state": "Interrupted"
+        },
+        {
+          "appId": "winrar",
+          "state": "Waiting"
+        }
+      ]
+    },
+    "appKits": [
+      {
+        "name": "Desenvolvimento",
+        "appIds": [
+          "git",
+          "vscode"
+        ]
+      }
+    ]
+  },
+  "startup": [
+    {
+      "source": "ScheduledTask",
+      "name": "Inicializador de exemplo",
+      "status": "Enabled",
+      "canChange": true,
+      "stored": false
+    },
+    {
+      "source": "ScheduledTask",
+      "name": "Aplicativo pausado",
+      "status": "Disabled",
+      "canChange": true,
+      "stored": true
+    },
+    {
+      "source": "StoreTask",
+      "name": "StartupTask",
+      "status": "Unknown",
+      "canChange": false,
+      "canManageInWindows": true
+    }
+  ],
+  "privacy": {
+    "options": [
+      {
+        "option": {
+          "id": "optional-diagnostics",
+          "deviceScope": true,
+          "minimumBuild": 19041,
+          "enterpriseOnly": false
+        },
+        "state": "Unconfigured",
+        "canApply": false,
+        "canUndo": false
+      },
+      {
+        "option": {
+          "id": "tailored-experiences",
+          "deviceScope": false,
+          "minimumBuild": 15063,
+          "enterpriseOnly": false
+        },
+        "state": "Restricted",
+        "canApply": false,
+        "canUndo": true
+      },
+      {
+        "option": {
+          "id": "feedback-requests",
+          "deviceScope": true,
+          "minimumBuild": 14393,
+          "enterpriseOnly": false
+        },
+        "state": "ConfiguredExternally",
+        "canApply": false,
+        "canUndo": false
+      }
+    ],
+    "protections": [
+      {
+        "id": "defender",
+        "state": "Enabled",
+        "evidence": "RealTimeProtectionEnabled"
+      },
+      {
+        "id": "memory-integrity",
+        "state": "Unknown",
+        "evidence": "Win32_DeviceGuard.SecurityServicesRunning"
+      }
+    ]
+  },
+  "windowsApps": {
+    "inventoryAvailable": true,
+    "apps": [
+      {
+        "family": "Microsoft.GetHelp_8wekyb3d8bbwe",
+        "fullName": "Microsoft.GetHelp_1.0.0.0_x64__8wekyb3d8bbwe",
+        "name": "Get Help",
+        "publisher": "Microsoft",
+        "version": "1.0.0.0",
+        "canRemove": true,
+        "protectionReason": null
+      },
+      {
+        "family": "Example.Framework_abc",
+        "fullName": "Example.Framework_1.0.0.0_x64__abc",
+        "name": "Example Framework",
+        "publisher": "Example",
+        "version": "1.0.0.0",
+        "canRemove": false,
+        "protectionReason": "Framework"
+      }
+    ]
+  },
+  "drivers": {
+    "installationEnabled": false,
+    "installed": [
+      {
+        "deviceId": "FIXTURE-DEVICE",
+        "name": "Adaptador de exemplo",
+        "manufacturer": "Example",
+        "provider": "Example",
+        "version": "1.2.0",
+        "inf": "oem42.inf",
+        "hardwareId": "FIXTURE-HW",
+        "isSigned": true,
+        "signer": "Example"
+      }
+    ],
+    "search": {
+      "partial": false,
+      "restartPending": false,
+      "candidates": [
+        {
+          "id": "34acfa26-88ce-4c03-abbc-c917ef3771bb",
+          "revision": 1,
+          "title": "Example Driver 2.1.0",
+          "manufacturer": "Example",
+          "provider": "Example",
+          "hardwareId": "FIXTURE-HW",
+          "version": "2.1.0",
+          "driverDate": "2026-01-01",
+          "restart": "MayRequire",
+          "signatureVerified": null
+        }
+      ]
+    },
+    "plan": {
+      "candidateIds": [
+        "34acfa26-88ce-4c03-abbc-c917ef3771bb"
+      ],
+      "backupEligibleInf": [
+        "oem42.inf"
+      ],
+      "mayRequireRestart": true,
+      "executorEnabled": false
+    },
+    "lastBackup": {
+      "directory": "C:\\Program Files\\WinCoreManager.DriverBackups\\fixture",
+      "exported": [
+        "oem42.inf"
+      ],
+      "failed": [],
+      "cancelled": false
+    }
+  }
+}

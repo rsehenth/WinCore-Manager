@@ -21,9 +21,6 @@ public partial class OptionalWindowsAppsWindow : Window
     private bool removing;
     private bool loaded;
 
-    internal OptionalWindowsAppsWindow(OptionalAppInventory source, UninstallersViewModel model)
-        : this(source.ReadAsync, model) { }
-
     internal OptionalWindowsAppsWindow(Func<CancellationToken, Task<IReadOnlyList<OptionalApp>>> inventory, UninstallersViewModel model)
     {
         this.inventory = inventory;
@@ -182,6 +179,8 @@ public partial class OptionalWindowsAppsWindow : Window
 
 internal sealed partial class OptionalAppRow(OptionalApp app) : ObservableObject
 {
+    public override string ToString() => Name;
+
     internal OptionalApp App => app;
     public bool Eligible => app.State == OptionalAppState.Available;
     public string Name => app.Definition.DisplayName;

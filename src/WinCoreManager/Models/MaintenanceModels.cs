@@ -20,6 +20,8 @@ public enum MaintenanceStatus
 /// </summary>
 public sealed class MaintenanceToolDef
 {
+    public override string ToString() => Localization.PresentationText.Translate(DisplayName, Localization.LocalizationService.Current.Culture);
+
     public MaintenanceToolDef(
         string key,
         string displayName,

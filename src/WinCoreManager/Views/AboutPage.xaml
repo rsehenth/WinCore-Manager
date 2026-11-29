@@ -76,7 +76,7 @@
                             <TextBlock Text="{loc:Loc UI.Updates}" Style="{StaticResource ModuleName}" />
                             <TextBlock Text="{loc:Loc UI.FindAndInstallAppUpdatesThroughWinGet}" Style="{StaticResource ModuleText}" />
                         </StackPanel>
-                        <StackPanel Margin="0,0,0,14">
+                        <StackPanel Margin="0,0,16,14">
                             <TextBlock Text="{loc:Loc UI.Maintenance}" Style="{StaticResource ModuleName}" />
                             <TextBlock Text="{loc:Loc UI.RunWindowsRepairToolsSuchAsSFCAnd}" Style="{StaticResource ModuleText}" />
                         </StackPanel>
@@ -84,7 +84,7 @@
                             <TextBlock Text="{loc:Loc UI.Uninstaller}" Style="{StaticResource ModuleName}" />
                             <TextBlock Text="{loc:Loc UI.UninstallAppsAndReviewLeftoverFilesAndSettings}" Style="{StaticResource ModuleText}" />
                         </StackPanel>
-                        <StackPanel Margin="0,0,0,14">
+                        <StackPanel Margin="0,0,16,14">
                             <TextBlock Text="{loc:Loc UI.Startup}" Style="{StaticResource ModuleName}" />
                             <TextBlock Text="{loc:Loc UI.SeeWhatRunsAtStartupAndEnableOr}" Style="{StaticResource ModuleText}" />
                         </StackPanel>
@@ -92,35 +92,39 @@
                             <TextBlock Text="{loc:Loc UI.Cleanup}" Style="{StaticResource ModuleName}" />
                             <TextBlock Text="{loc:Loc UI.EstimateHowMuchSpaceYouCanReclaimAnd}" Style="{StaticResource ModuleText}" />
                         </StackPanel>
-                        <StackPanel Margin="0,0,0,14">
+                        <StackPanel Margin="0,0,16,14">
                             <TextBlock Text="{loc:Loc UI.Tweaks}" Style="{StaticResource ModuleName}" />
                             <TextBlock Text="{loc:Loc UI.ViewAndAdjustPowerPerformanceAndFolderSettings}" Style="{StaticResource ModuleText}" />
                         </StackPanel>
-                        <StackPanel Margin="0,0,16,0">
+                        <StackPanel Margin="0,0,16,14">
                             <TextBlock Text="{loc:Loc UI.MyComputer}" Style="{StaticResource ModuleName}" />
                             <TextBlock Text="{loc:Loc UI.ViewInformationAboutYourProcessorGraphicsMemoryDrives}" Style="{StaticResource ModuleText}" />
                         </StackPanel>
-                        <StackPanel>
+                        <StackPanel Margin="0,0,16,14">
                             <TextBlock Text="{loc:Loc UI.History}" Style="{StaticResource ModuleName}" />
                             <TextBlock Text="{loc:Loc UI.KeepALocalRecordOfOperationsAndTheir}" Style="{StaticResource ModuleText}" />
                         </StackPanel>
-                        <StackPanel Margin="0,0,12,10">
+                        <StackPanel Margin="0,0,16,14">
                             <TextBlock Text="{loc:Loc About.FeatureDashboard}" Style="{StaticResource ModuleName}" TextWrapping="Wrap" />
                             <TextBlock Text="{loc:Loc About.FeatureDashboardDetails}" Style="{StaticResource ModuleText}" />
                         </StackPanel>
-                        <StackPanel Margin="0,0,12,10">
+                        <StackPanel Margin="0,0,16,14">
                             <TextBlock Text="{loc:Loc About.FeatureEssentials}" Style="{StaticResource ModuleName}" TextWrapping="Wrap" />
                             <TextBlock Text="{loc:Loc About.FeatureEssentialsDetails}" Style="{StaticResource ModuleText}" />
                         </StackPanel>
-                        <StackPanel Margin="0,0,12,10">
+                        <StackPanel Margin="0,0,16,14">
                             <TextBlock Text="{loc:Loc About.FeatureAdvanced}" Style="{StaticResource ModuleName}" TextWrapping="Wrap" />
-                            <TextBlock Text="{loc:Loc About.FeatureAdvancedDetails}" Style="{StaticResource ModuleText}" Margin="0,0,0,9" />
+                            <TextBlock Text="{loc:Loc About.FeatureAdvancedDetails}" Style="{StaticResource ModuleText}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,14">
                             <TextBlock Text="{loc:Loc About.FeatureSensors}" Style="{StaticResource ModuleName}" TextWrapping="Wrap" />
-                            <TextBlock Text="{loc:Loc About.FeatureSensorsDetails}" Style="{StaticResource ModuleText}" Margin="0,0,0,9" />
+                            <TextBlock Text="{loc:Loc About.FeatureSensorsDetails}" Style="{StaticResource ModuleText}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,14">
                             <TextBlock Text="{loc:Loc About.FeatureSettings}" Style="{StaticResource ModuleName}" TextWrapping="Wrap" />
                             <TextBlock Text="{loc:Loc About.FeatureSettingsDetails}" Style="{StaticResource ModuleText}" />
                         </StackPanel>
-                        <StackPanel Margin="0,0,12,10">
+                        <StackPanel Margin="0,0,16,14">
                             <TextBlock Text="{loc:Loc About.FeatureUpdater}" Style="{StaticResource ModuleName}" TextWrapping="Wrap" />
                             <TextBlock Text="{loc:Loc About.FeatureUpdaterDetails}" Style="{StaticResource ModuleText}" />
                         </StackPanel>

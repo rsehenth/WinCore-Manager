@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 
 namespace WinCoreManager.Services.Startup;
@@ -7,7 +7,14 @@ internal static class StartupSignature
 {
     private static readonly Guid GenericVerify = new("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
 
-    public static string? VerifiedPublisher(string path)
+    public static string? VerifiedPublisher(string path) =>
+        ReadVerifiedSigner(path, certificate => certificate.GetNameInfo(X509NameType.SimpleName, forIssuer: false));
+
+    internal static bool IsSignedBy(string path, string sha256) =>
+        string.Equals(ReadVerifiedSigner(path, certificate => certificate.GetCertHashString(
+            System.Security.Cryptography.HashAlgorithmName.SHA256)), sha256, StringComparison.OrdinalIgnoreCase);
+
+    private static string? ReadVerifiedSigner(string path, Func<X509Certificate2, string> read)
     {
         var file = new TrustFile { Size = (uint)Marshal.SizeOf<TrustFile>(), Path = path };
         var filePtr = Marshal.AllocHGlobal(Marshal.SizeOf<TrustFile>());
@@ -32,7 +39,7 @@ internal static class StartupSignature
             var context = Marshal.PtrToStructure<ProviderCertificate>(certificate).Context;
             if (context == IntPtr.Zero) return null;
             using var x509 = new X509Certificate2(context);
-            return x509.GetNameInfo(X509NameType.SimpleName, forIssuer: false);
+            return read(x509);
         }
         finally
         {

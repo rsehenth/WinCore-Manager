@@ -44,10 +44,15 @@ internal sealed partial class DiskHealthViewModel(DiskHealthService service) : O
     }
 }
 
-internal sealed record DiskFact(string Label, string Value, bool Flagged);
+internal sealed record DiskFact(string Label, string Value, bool Flagged)
+{
+    public override string ToString() => Localization.PresentationText.Translate(Label, Localization.LocalizationService.Current.Culture) + ": " + Value;
+}
 
 internal sealed class DiskHealthRow(PhysicalDiskHealth disk)
 {
+    public override string ToString() => Model;
+
     // Contadores mostrados em Manutenção. A lista completa continua em "Mais detalhes".
     private static readonly string[] FactMetrics = ["Wear", "PowerHours", "DataWritten", "MediaErrors", "Reallocated", "Pending", "Uncorrectable"];
 

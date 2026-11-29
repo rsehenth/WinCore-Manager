@@ -38,6 +38,10 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(AvailableComponentCount))] private IReadOnlyList<SensorGroup> _groups = [];
     [ObservableProperty] private IReadOnlyList<SensorNotice> _notices = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HostSampleTime), nameof(HasHostSample))]
+    private SensorHostTelemetry? _host;
+    public DateTime? HostSampleTime => Host?.SampleAt?.LocalDateTime;
+    public bool HasHostSample => HostSampleTime.HasValue;
     [ObservableProperty] private string _status = LocalizationService.Source("Message.WaitingForTheFirstReading");
     [ObservableProperty] private string _lastUpdate = LocalizationService.Source("Message.LastUpdated");
     [ObservableProperty] private string _pauseLabel = LocalizationService.Source("Message.Pause");
@@ -70,6 +74,9 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
         if (_pausedByUser || !_active)
         {
             _monitor?.Cancel();
+            Host = null;
+            Groups = Groups.Where(g => !g.Id.StartsWith("board/temperature", StringComparison.Ordinal)
+                && !g.Readings.Concat(g.CpuCoreReadings).Any(r => r.Source == HostTemperatures.Source)).ToArray();
             Status = _pausedByUser ? LocalizationService.Source("Message.MonitoringPaused") : LocalizationService.Source("Message.MonitoringPausedWhileTheWindowIsInactive");
             return;
         }
@@ -93,6 +100,7 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
                 if (token.IsCancellationRequested) break;
                 Groups = snapshot.Groups;
                 Notices = snapshot.Notices;
+                Host = snapshot.Host;
                 LastUpdate = LocalizationService.Source("Message.LastUpdated0HHMmSs", snapshot.UpdatedAt.ToLocalTime());
                 Status = Groups.Count == 0 ? LocalizationService.Source("Message.NoReadingsAreAvailableInThisSession") : "";
             }

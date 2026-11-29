@@ -247,8 +247,8 @@
                                 CornerRadius="{StaticResource RadiusSm}"
                                 Opacity="0"
                                 IsHitTestVisible="False" />
+                        <!-- Sem Margin: o próprio TextBox já repassa o Padding ao PART_ContentHost. -->
                         <ScrollViewer x:Name="PART_ContentHost"
-                                      Margin="{TemplateBinding Padding}"
                                       VerticalAlignment="Center"
                                       Focusable="False" />
                     </Grid>
@@ -571,12 +571,13 @@
                                 CornerRadius="2"
                                 HorizontalAlignment="Left" />
                         <Border x:Name="indBar"
+                                h:ProgressMotion.Animate="True"
                                 CornerRadius="2"
                                 Visibility="Collapsed">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                     <LinearGradientBrush.RelativeTransform>
-                                        <TranslateTransform x:Name="indTransform" />
+                                        <TranslateTransform />
                                     </LinearGradientBrush.RelativeTransform>
                                     <GradientStop Color="{DynamicResource AccentColorClear}" Offset="0" />
                                     <GradientStop Color="{DynamicResource AccentColorClear}" Offset="0.35" />
@@ -593,30 +594,6 @@
                             <Setter TargetName="indBar" Property="Visibility" Value="Visible" />
                             <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed" />
                         </Trigger>
-                        <MultiDataTrigger>
-                            <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding IsIndeterminate, RelativeSource={RelativeSource TemplatedParent}}" Value="True" />
-                                <Condition Binding="{Binding Path=(SystemParameters.ClientAreaAnimation)}" Value="True" />
-                            </MultiDataTrigger.Conditions>
-                            <MultiDataTrigger.EnterActions>
-                                <BeginStoryboard x:Name="indStoryboard">
-                                    <Storyboard RepeatBehavior="Forever">
-                                        <DoubleAnimation Storyboard.TargetName="indTransform"
-                                                         Storyboard.TargetProperty="X"
-                                                         From="-0.7"
-                                                         To="0.7"
-                                                         Duration="0:0:1.4">
-                                            <DoubleAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseInOut" />
-                                            </DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </MultiDataTrigger.EnterActions>
-                            <MultiDataTrigger.ExitActions>
-                                <StopStoryboard BeginStoryboardName="indStoryboard" />
-                            </MultiDataTrigger.ExitActions>
-                        </MultiDataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -848,7 +825,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ButtonBase">
-                    <Grid x:Name="layoutRoot" Margin="12,1" MinHeight="40" Background="Transparent">
+                    <!-- 36 px: os 15 destinos, inclusive Configurações, cabem na janela padrão (1280×820). -->
+                    <Grid x:Name="layoutRoot" Margin="12,1" MinHeight="36" Background="Transparent">
                         <VisualStateManager.CustomVisualStateManager>
                             <h:MotionVisualStateManager />
                         </VisualStateManager.CustomVisualStateManager>
@@ -1314,6 +1292,28 @@
         <Setter Property="Background" Value="{DynamicResource InsetBgBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        <!-- Modelo padrão do WPF sem o gatilho que pinta a lista desabilitada de branco. -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBox">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" Padding="1" SnapsToDevicePixels="True">
+                        <ScrollViewer Padding="{TemplateBinding Padding}" Focusable="False">
+                            <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                        </ScrollViewer>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsGrouping" Value="True" />
+                                <Condition Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <Setter Property="ScrollViewer.CanContentScroll" Value="False" />
+                        </MultiTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <Style TargetType="TreeView">
         <Setter Property="Background" Value="{DynamicResource InsetBgBrush}" />

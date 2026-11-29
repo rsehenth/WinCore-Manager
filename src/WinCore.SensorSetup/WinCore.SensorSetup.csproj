@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.3.0</Version>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ApplicationManifest>..\WinCore.SensorHost\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Elevated from the user-writable portable folder: the loader resolves static imports (bcrypt, crypt32, ncrypt)
+         from System32 only, before Main can restrict the search path. -->
+    <LinkerArg Include="/DEPENDENTLOADFLAG:0x800" />
+    <ProjectReference Include="..\WinCore.SensorClient\WinCore.SensorClient.csproj" />
+    <Compile Include="..\WinCoreManager\Services\Startup\StartupSignature.cs" Link="StartupSignature.cs" />
+    <InternalsVisibleTo Include="WinCoreManager.Tests" />
+    <AssemblyMetadata Include="WinCoreSensorHostSha256" Value="$(WinCoreSensorHostSha256)" Condition="'$(WinCoreSensorHostSha256)' != ''" />
+    <AssemblyMetadata Include="WinCoreSensorHostMonoSha256" Value="$(WinCoreSensorHostMonoSha256)" Condition="'$(WinCoreSensorHostMonoSha256)' != ''" />
+    <AssemblyMetadata Include="WinCoreSensorHostLibMonoSha256" Value="$(WinCoreSensorHostLibMonoSha256)" Condition="'$(WinCoreSensorHostLibMonoSha256)' != ''" />
+    <AssemblyMetadata Include="WinCoreSensorSetupSignerSha256" Value="$(WinCoreSensorSetupSignerSha256)" Condition="'$(WinCoreSensorSetupSignerSha256)' != ''" />
+  </ItemGroup>
+</Project>

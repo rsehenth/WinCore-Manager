@@ -7,6 +7,8 @@ namespace WinCoreManager.ViewModels;
 
 public partial class TweakRow : ObservableObject
 {
+    public override string ToString() => Localization.PresentationText.Translate(Label, Localization.LocalizationService.Current.Culture);
+
     public TweakReading Reading { get; }
     public string Label => Reading.Label;
     public IReadOnlyList<TweakChoice> Choices => Reading.Choices;

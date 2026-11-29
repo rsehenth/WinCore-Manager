@@ -7,6 +7,14 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="SensorVisibility" />
         <v:SensorIconConverter x:Key="SensorIcon" />
+        <!-- Linha de estado sem texto não reserva altura no cabeçalho. -->
+        <Style x:Key="HideWhenEmpty" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <DataTemplate x:Key="SensorReadingTemplate">
             <Grid Margin="0,5">
                 <Grid.ColumnDefinitions>
@@ -76,8 +84,14 @@
                         <TextBlock Text="{loc:Localized Notices.Count, FormatKey=Sensors.NoticeCount}" Style="{StaticResource CaptionText}" Margin="0,0,14,4" />
                         <TextBlock Text="{loc:Localized LastUpdate}" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
                     </WrapPanel>
-                    <TextBlock Text="{loc:Localized Status}" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
-                               AutomationProperties.LiveSetting="Polite" />
+                    <WrapPanel Margin="0,0,0,3">
+                        <TextBlock Text="{loc:Localized Host.Status}" Style="{StaticResource HideWhenEmpty}" FontWeight="SemiBold" Margin="0,0,12,2" />
+                        <TextBlock Text="{loc:Localized HostSampleTime, FormatKey=Advanced.SensorSampleAt, NumberFormat=T}"
+                                   Style="{StaticResource CaptionText}"
+                                   Visibility="{Binding HasHostSample, Converter={StaticResource SensorVisibility}}" />
+                    </WrapPanel>
+                    <TextBlock Text="{loc:Localized Status}" Style="{StaticResource HideWhenEmpty}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite" />
                 <WrapPanel Margin="0,5,0,0">
                     <Button x:Name="SensorPauseButton" Content="{loc:Localized PauseLabel}" Command="{Binding TogglePauseCommand}"
                             MinWidth="96" Margin="0,0,6,4" />
@@ -107,6 +121,19 @@
                             <h:TileGrid MinItemWidth="360" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter">
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding HasTechnicalReadings}" Value="True" />
+                                        <Condition Binding="{Binding DataContext.ShowDetails, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border Style="{StaticResource CardBorder}" Margin="0,0,10,10" Padding="18,14" VerticalAlignment="Top">
@@ -139,6 +166,12 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                     <ItemsControl ItemsSource="{Binding Readings}" ItemTemplate="{StaticResource SensorReadingTemplate}" />
+                                    <StackPanel Visibility="{Binding HasTechnicalReadings, Converter={StaticResource SensorVisibility}}">
+                                        <TextBlock Text="{loc:Loc Advanced.TechnicalBoard}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{loc:Loc Advanced.TechnicalWarning}" Style="{StaticResource CaptionText}"
+                                                   TextWrapping="Wrap" Margin="0,3,0,7" />
+                                        <ItemsControl ItemsSource="{Binding TechnicalReadings}" ItemTemplate="{StaticResource SensorReadingTemplate}" />
+                                    </StackPanel>
                                     <StackPanel Visibility="{Binding HasCpuCoreReadings, Converter={StaticResource SensorVisibility}}">
                                         <Button x:Name="CpuCoresToggle" HorizontalAlignment="Left" Margin="0,4,0,0"
                                                 Command="{Binding DataContext.ToggleCpuCoresCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">

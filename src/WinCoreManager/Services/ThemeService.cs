@@ -20,15 +20,15 @@ public interface IThemeService
 /// <summary>Troca os dicionários de tokens (Tokens.Dark/Light.xaml) em tempo de execução; os estilos usam DynamicResource.</summary>
 public sealed class ThemeService(ISettingsService settings, Application application) : IThemeService
 {
-    public AppTheme Current { get; private set; } = AppTheme.Light;
+    public AppTheme Current { get; private set; } = AppTheme.Dark;
 
     public event Action<AppTheme>? ThemeChanged;
 
-    /// <summary>Lê a preferência salva (ausente ou inválida = Light) e aplica.</summary>
+    /// <summary>Lê a preferência salva (ausente ou inválida = Dark) e aplica.</summary>
     public void Initialize() => Apply(Parse(settings.Settings.Theme));
 
     public static AppTheme Parse(string? value) =>
-        Enum.TryParse<AppTheme>(value?.Trim(), ignoreCase: true, out var theme) && Enum.IsDefined(theme) ? theme : AppTheme.Light;
+        Enum.TryParse<AppTheme>(value?.Trim(), ignoreCase: true, out var theme) && Enum.IsDefined(theme) ? theme : AppTheme.Dark;
 
     public void Apply(AppTheme theme)
     {
@@ -65,7 +65,7 @@ internal static class ThemeResources
 {
     private const string Base = "pack://application:,,,/WinCoreManager;component/Themes/";
 
-    public static AppTheme Current { get; private set; } = AppTheme.Light;
+    public static AppTheme Current { get; private set; } = AppTheme.Dark;
 
     public static void Install(ResourceDictionary resources, AppTheme theme, bool? highContrast = null)
     {

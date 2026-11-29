@@ -80,7 +80,12 @@ public partial class MaintenanceViewModel : ViewModelBase
 
     public string? PendingRecoveryNotice => PendingPackageChangeHint?.Invoke();
 
-    internal void NotifyPackageChangeState() => OnPropertyChanged(nameof(PendingRecoveryNotice));
+    internal void NotifyPackageChangeState()
+    {
+        OnPropertyChanged(nameof(PendingRecoveryNotice));
+        RunToolCommand.NotifyCanExecuteChanged();
+        RunFullRepairCommand.NotifyCanExecuteChanged();
+    }
 
     private bool TryReserve(bool conflicts, string target, out PackageChangeReservation? reservation)
     {

@@ -59,7 +59,7 @@ internal interface IControlledWinGetService : IWinGetService
     Task<string?> ReadReviewVersionAsync(WinGetPackage package) => ReadInstalledVersionAsync(package);
 }
 
-public sealed class WinGetService : IControlledWinGetService
+public sealed partial class WinGetService : IControlledWinGetService, Functional.IAppWinGet
 {
     private readonly Func<string?> _resolveExecutable;
     private readonly Func<ProcessStartInfo, Action<string>?, CancellationToken, WinGetProcessControl?, bool, Task<ProcessRunResult>> _run;
@@ -529,7 +529,7 @@ public sealed class WinGetService : IControlledWinGetService
     // reportUncorrelated: a trusted listing that completed without one row for the ID (none, or side-by-side
     // duplicates) returns an empty string, so recovery can tell that fact apart from a failed read (null).
     private async Task<string?> ReadInstalledVersionAsync(WinGetPackage package, bool includeUnknown, bool requireUniqueRow = false,
-        CancellationToken token = default, bool reportUncorrelated = false)
+        CancellationToken token = default, bool reportUncorrelated = false, bool reportAbsent = false)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(12));
@@ -544,7 +544,7 @@ public sealed class WinGetService : IControlledWinGetService
         if (completed && result.ExitCode == 0)
             return WingetTableParser.FindInstalledVersion(string.Join('\n', result.Output), package.Id, includeUnknown, requireUniqueRow)
                 ?? (reportUncorrelated ? string.Empty : null);
-        return completed && reportUncorrelated && (uint)result.ExitCode == 0x8A150014 ? string.Empty : null; // NO_APPLICATIONS_FOUND
+        return completed && (reportUncorrelated || reportAbsent) && (uint)result.ExitCode == 0x8A150014 ? string.Empty : null; // NO_APPLICATIONS_FOUND
     }
 
     // An entry with WinGet's displayed name and installed version exists only for all users (HKLM, either view).

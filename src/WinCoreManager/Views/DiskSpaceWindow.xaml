@@ -390,10 +390,10 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <TextBlock x:Name="DuplicatesSummary" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,6" />
-                            <DataGrid x:Name="DuplicatesGrid" Grid.Row="1" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow"
+                            <DataGrid x:Name="DuplicatesGrid" Grid.Row="1" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" MinRowHeight="27"
                                       SelectionChanged="OnDuplicateSelected" AutomationProperties.Name="{loc:Loc DiskSpace.Duplicates}">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Width="54" Header="{loc:Loc DiskSpace.DuplicateGroup}" Binding="{Binding Group}" />
+                                    <DataGridTextColumn Width="76" Header="{loc:Loc DiskSpace.DuplicateGroup}" Binding="{Binding Group}" />
                                     <DataGridTextColumn Width="2*" MinWidth="110" Header="{loc:Loc DiskSpace.Name}" Binding="{Binding Name}" ElementStyle="{StaticResource DiskCell}" />
                                     <DataGridTextColumn Width="3*" MinWidth="130" Header="{loc:Loc DiskSpace.Path}" Binding="{Binding Path}" ElementStyle="{StaticResource DiskCell}" />
                                     <DataGridTextColumn Width="90" Header="{loc:Loc DiskSpace.SizeColumn}" Binding="{Binding Size}" SortMemberPath="Bytes" ElementStyle="{StaticResource DiskCell}" />

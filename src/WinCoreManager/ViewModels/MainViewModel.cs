@@ -24,6 +24,9 @@ public partial class MainViewModel : ObservableObject
     public HardwareViewModel Hardware { get; }
     public SensorPanelViewModel Sensors { get; }
     public EssentialsViewModel Essentials { get; }
+    public PrivacyViewModel? Privacy { get; }
+    public DriversViewModel? Drivers { get; }
+    public WindowsAppsViewModel? WindowsApps { get; }
     public HistoryViewModel History { get; }
     public SettingsViewModel Settings { get; }
 
@@ -42,7 +45,10 @@ public partial class MainViewModel : ObservableObject
         EssentialsViewModel essentials,
         HistoryViewModel history,
         SettingsViewModel settings,
-        AboutViewModel about)
+        AboutViewModel about,
+        PrivacyViewModel? privacy = null,
+        DriversViewModel? drivers = null,
+        WindowsAppsViewModel? windowsApps = null)
     {
         Dashboard = dashboard;
         Updates = updates;
@@ -55,11 +61,14 @@ public partial class MainViewModel : ObservableObject
         Sensors = hardware.CreateSensorPanel();
         Sensors.OpenDriveHealth = () => OnNavigateRequested(Maintenance);
         Essentials = essentials;
+        Privacy = privacy;
+        Drivers = drivers;
+        WindowsApps = windowsApps;
         History = history;
         Settings = settings;
         About = about;
 
-        NavItems = new List<NavItem>
+        var navigation = new List<NavItem>
         {
             new(LocalizationService.Source("Message.Dashboard"), "Icon.Home", Dashboard, true, OnNavSelected),
             new(LocalizationService.Source("Message.Updates"), "Icon.Update", Updates, false, OnNavSelected),
@@ -74,9 +83,23 @@ public partial class MainViewModel : ObservableObject
             new(LocalizationService.Source("Message.History"), "Icon.History", History, false, OnNavSelected),
             new(LocalizationService.Source("Message.Settings"), "Icon.Settings", Settings, false, OnNavSelected),
         };
+        if (drivers is not null)
+            navigation.Insert(2, new(LocalizationService.Source("Functional.Drivers"), "Icon.Cpu", drivers, false, OnNavSelected));
+        if (privacy is not null)
+            navigation.Insert(navigation.FindIndex(item => item.ViewModel == Tweaks) + 1,
+                new(LocalizationService.Source("Functional.Privacy"), "Icon.Shield", privacy, false, OnNavSelected));
+        NavItems = navigation;
         AboutNavItem = new(LocalizationService.Source("Message.About"), "Icon.Info", About, false, OnNavSelected);
 
         CurrentViewModel = Dashboard;
+        Uninstallers.WindowsApps = windowsApps;
+        if (windowsApps is not null)
+            windowsApps.OpenHistory = () =>
+            {
+                History.SelectedType = History.TypeOptions.First(option => option.Value == Models.HistoryType.Uninstall);
+                OnNavigateRequested(History);
+            };
+        Essentials.AppChangesBlocked = () => Updates.PackageChangesBlockedNow || Updates.IsScanning || Maintenance.IsRunning || Uninstallers.IsRunning;
         Uninstallers.PackageChangesBlocked = Maintenance.PackageChangesBlocked = () => Updates.PackageChangesBlockedNow;
         Uninstallers.PendingPackageChangeHint = Maintenance.PendingPackageChangeHint = () => Updates.PendingPackageChangeHint;
         Uninstallers.PackageActivityReason = () => Updates.IsUpdating
@@ -84,8 +107,10 @@ public partial class MainViewModel : ObservableObject
             : Updates.IsCheckingInterruption
                 ? LocalizationService.Source("Message.Uninstaller.RecoveryRunning")
                 : Updates.IsScanning ? LocalizationService.Source("Message.Uninstaller.UpdateScanning") : null;
-        Uninstallers.NavigateToPackageRecovery = () => OnNavigateRequested(Updates);
-        Uninstallers.TryReservePackageChange = Maintenance.TryReservePackageChange = Updates.TryReservePackageChange;
+        Essentials.HasPackageRecovery = () => Updates.HasInterruptedUpdate;
+        Essentials.OpenAppPackageRecovery = Uninstallers.NavigateToPackageRecovery = () => OnNavigateRequested(Updates);
+        Essentials.TryReservePackageChange = Uninstallers.TryReservePackageChange =
+            Maintenance.TryReservePackageChange = Updates.TryReservePackageChange;
         Uninstallers.ApplicationBusy = Updates.BlocksPackageChanges;
         Maintenance.ApplicationUpdateRunning = Updates.BlocksPackageChanges;
         Dashboard.NavigateRequested += OnNavigateRequested;
@@ -104,6 +129,7 @@ public partial class MainViewModel : ObservableObject
                 Updates.MaintenanceRunning = Maintenance.PackageConflictRunning;
             if (args.PropertyName == nameof(MaintenanceViewModel.IsRunning))
             {
+                Essentials.AppHub?.UpdateAvailability();
                 Uninstallers.MaintenanceRunning = Maintenance.IsRunning;
                 Uninstallers.ApplicationBusy = Maintenance.IsRunning || Updates.IsScanning || Updates.BlocksPackageChanges;
                 RefreshDashboardIfVisible();
@@ -127,8 +153,12 @@ public partial class MainViewModel : ObservableObject
                 Maintenance.NotifyPackageChangeState();
             }
             if (args.PropertyName is nameof(UpdatesViewModel.IsUpdating) or nameof(UpdatesViewModel.IsCheckingInterruption)
-                or nameof(UpdatesViewModel.IsScanning))
+                or nameof(UpdatesViewModel.IsScanning) or nameof(UpdatesViewModel.BlocksPackageChanges)
+                or nameof(UpdatesViewModel.PendingPackageChangeHint))
+            {
                 Uninstallers.NotifyPackageChangeState();
+                Essentials.AppHub?.UpdateAvailability();
+            }
 
             if (args.PropertyName == nameof(UpdatesViewModel.IsBusy) && !Updates.IsBusy)
             {
@@ -140,6 +170,7 @@ public partial class MainViewModel : ObservableObject
         {
             if (args.PropertyName is nameof(UninstallersViewModel.IsScanning) or nameof(UninstallersViewModel.IsUninstalling))
             {
+                Essentials.AppHub?.UpdateAvailability();
                 Updates.UninstallRunning = Uninstallers.IsUninstalling;
                 Maintenance.ApplicationUninstallRunning = Uninstallers.IsRunning;
                 RefreshDashboardIfVisible();
@@ -192,9 +223,18 @@ public partial class MainViewModel : ObservableObject
         {
             cleanup.RefreshCommand.Execute(null);
         }
-        else if (item.ViewModel is EssentialsViewModel essentials && essentials.RefreshCommand.CanExecute(null))
+        else if (item.ViewModel is EssentialsViewModel essentials)
         {
-            essentials.RefreshCommand.Execute(null);
+            var refresh = essentials.AppHub?.RefreshCommand ?? essentials.RefreshCommand;
+            if (refresh.CanExecute(null)) refresh.Execute(null);
+        }
+        else if (item.ViewModel is PrivacyViewModel privacy && privacy.RefreshCommand.CanExecute(null))
+        {
+            privacy.RefreshCommand.Execute(null);
+        }
+        else if (item.ViewModel is DriversViewModel drivers && !drivers.InventoryRead && !drivers.IsWorking)
+        {
+            drivers.ReadInventoryCommand.Execute(null);
         }
         else if (item.ViewModel is SettingsViewModel settings)
         {

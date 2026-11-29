@@ -29,11 +29,19 @@ internal sealed class WindowsStartupConfirmation : IStartupConfirmation
 }
 
 public enum StartupFilter { All, Enabled, Disabled, Protected }
-public sealed record StartupStatusOption(string Label, StartupFilter Value);
-public sealed record StartupSourceOption(string Label, StartupSource? Value);
+public sealed record StartupStatusOption(string Label, StartupFilter Value)
+{
+    public override string ToString() => Localization.PresentationText.Translate(Label, Localization.LocalizationService.Current.Culture);
+}
+public sealed record StartupSourceOption(string Label, StartupSource? Value)
+{
+    public override string ToString() => Localization.PresentationText.Translate(Label, Localization.LocalizationService.Current.Culture);
+}
 
 public sealed record StartupRow(StartupEntry Entry)
 {
+    public override string ToString() => Name;
+
     public string Name => Entry.Name;
     public string Publisher => Entry.Publisher ?? "—";
     public string Source => Entry.Source.Label();
@@ -52,9 +60,10 @@ public sealed record StartupRow(StartupEntry Entry)
         ? LocalizationService.Source("Message.OriginalCommand") + (command.Length <= 4096 ? command : command[..4096] + "…") : "";
     public string Details => Entry.Protection is null
         ? Entry.Resolution ?? LocalizationService.Source("Message.ChangesTakeEffectAtTheNextSignIn")
-        : Entry.Resolution is null ? Entry.Protection : $"{Entry.Protection} {Entry.Resolution}";
+        : Entry.Resolution is null ? Entry.Protection : $"{Entry.Protection}\n{Entry.Resolution}";
     public bool CanManageInWindows => !Entry.CanChange &&
-        (Entry.Protection == LocalizationService.Source("Startup.MachineWriteRequired") ||
+        (Entry.Source == StartupSource.StoreTask ||
+         Entry.Protection == LocalizationService.Source("Startup.MachineWriteRequired") ||
          Entry.Protection == LocalizationService.Source("Message.RegistryEntriesAreReadOnly") ||
          Entry.Protection == LocalizationService.Source("Message.StartupEntriesForAllUsersAreReadOnly") ||
          Entry.Protection == LocalizationService.Source("Message.ScheduledTasksAreReadOnly") ||
@@ -98,6 +107,7 @@ public partial class StartupViewModel : ViewModelBase
     [ObservableProperty] private string _countText = LocalizationService.Source("Message.NoEntriesChecked");
     [ObservableProperty] private string _message = "";
     [ObservableProperty] private string _warning = "";
+    [ObservableProperty] private bool _inventoryRead;
     public bool HasSelection => SelectedRow is not null;
 
     [ObservableProperty]
@@ -137,7 +147,11 @@ public partial class StartupViewModel : ViewModelBase
             Message = Rows.Count == 0 ? LocalizationService.Source("Message.NoEntriesMatchTheSearch") : "";
         }
         catch (OperationCanceledException) { Message = LocalizationService.Source("Message.ScanCanceled"); }
-        catch (Exception ex) when (StartupErrors.Expected(ex)) { Message = LocalizationService.Source("Message.CouldNotRefreshTheList"); }
+        catch (Exception ex) when (StartupErrors.Expected(ex))
+        {
+            InvalidateInventory();
+            Message = LocalizationService.Source("Message.CouldNotRefreshTheList");
+        }
         finally { IsBusy = false; }
     }
 
@@ -160,7 +174,10 @@ public partial class StartupViewModel : ViewModelBase
         }
         catch (OperationCanceledException) { Message = LocalizationService.Source("Message.ChangeCanceled"); }
         catch (Exception ex) when (StartupErrors.Expected(ex))
-        { Message = LocalizationService.Source("Message.CouldNotRefreshTheListCheckHistoryAnd"); }
+        {
+            InvalidateInventory();
+            Message = LocalizationService.Source("Message.CouldNotRefreshTheListCheckHistoryAnd");
+        }
         finally { IsBusy = false; }
     }
 
@@ -199,8 +216,17 @@ public partial class StartupViewModel : ViewModelBase
     {
         _current = await _inventory.LoadAsync(token);
         Warning = string.Join(" ", _current.Warnings);
+        InventoryRead = true;
         Filter();
         ChangeCommand.NotifyCanExecuteChanged();
+    }
+
+    private void InvalidateInventory()
+    {
+        _current = StartupInventoryResult.Empty;
+        InventoryRead = false;
+        Warning = "";
+        Filter();
     }
 
     private void Filter()
@@ -225,7 +251,8 @@ public partial class StartupViewModel : ViewModelBase
         TotalCount = total;
         EnabledCount = _current.Entries.Count(entry => entry.Status == StartupStatus.Enabled);
         DisabledCount = _current.Entries.Count(entry => entry.Status == StartupStatus.Disabled);
-        CountText = total == 1 ? LocalizationService.Source("Message.1EntryFound") : LocalizationService.Source("Message.0EntriesFound", total);
+        CountText = !InventoryRead ? LocalizationService.Source("Message.NoEntriesChecked")
+            : total == 1 ? LocalizationService.Source("Message.1EntryFound") : LocalizationService.Source("Message.0EntriesFound", total);
         if (Rows.Count != total) CountText += LocalizationService.Source("Message.0Shown", Rows.Count);
 
         bool Matches(string? value) => value is not null

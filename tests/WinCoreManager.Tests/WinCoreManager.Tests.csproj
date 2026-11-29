@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\WinCoreManager\WinCoreManager.csproj" />
+    <ProjectReference Include="..\..\src\WinCore.SensorHost\WinCore.SensorHost.csproj" />
+    <ProjectReference Include="..\..\src\WinCore.SensorSetup\WinCore.SensorSetup.csproj" />
     <ProjectReference Include="..\..\tools\WinGetFixture\WinGetFixture.csproj" ReferenceOutputAssembly="false" OutputItemType="WinGetFixtureAssembly" />
   </ItemGroup>
 

@@ -270,6 +270,26 @@ public class RegistryProgramScannerTests
     }
 
     [Fact]
+    public async Task EntradasDoUsuarioEDaMaquinaMantemIdentidadesSeparadas()
+    {
+        var values = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["DisplayName"] = "Shared",
+            ["Publisher"] = "Publisher",
+            ["UninstallString"] = @"C:\Program Files\Shared\un.exe",
+            ["DisplayIcon"] = @"C:\Program Files\Shared\app.exe,0",
+        };
+        var user = new FakeRegistryKey("Shared", @"HKEY_CURRENT_USER\Software\Shared", true, values);
+        var machine = new FakeRegistryKey("Shared", @"HKEY_LOCAL_MACHINE\Software\Shared", true, values);
+        var programs = await CreateScanner(user, machine).GetInstalledProgramsAsync();
+
+        Assert.Equal(2, programs.Count);
+        Assert.All(programs, program => Assert.Equal(values["DisplayIcon"], program.DisplayIconRegistration));
+        Assert.Contains(programs, MachineUninstallPolicy.IsMachine);
+        Assert.Contains(programs, program => !MachineUninstallPolicy.IsMachine(program));
+    }
+
+    [Fact]
     public async Task TipoSteamDetectadoPeloNomeDaChave()
     {
         var key = new FakeRegistryKey("Steam App 1234", @"HKLM\...\Steam App 1234", true, new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)

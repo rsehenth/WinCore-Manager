@@ -71,3 +71,7 @@ in the Licencas directory in the portable package. The Sensors page shares this 
 reader for ATA and NVMe telemetry. Windows storage, WDDM and disk performance counters
 come from the installed Windows platform. Advanced Space Analysis uses the
 project scanner and the .NET SHA-256 API. WinDirStat served as a workflow reference.
+
+## Build tools
+
+The installer is built with [Inno Setup](https://jrsoftware.org/isinfo.php), Copyright (C) Jordan Russell and Martijn Laan, under the [Inno Setup License](https://jrsoftware.org/files/is/license.txt). The setup program contains Inno Setup runtime code.

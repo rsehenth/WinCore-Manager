@@ -4860,7 +4860,7 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
     <value>PawnIO is listed as installed, but Windows could not open its device.</value>
   </data>
   <data name="Sensors.OtherBoardReadings" xml:space="preserve">
-    <value>Motherboard voltages, power, fan speeds and temperature require dedicated hardware support.</value>
+    <value>Motherboard voltages, power and fan speeds require dedicated hardware support.</value>
   </data>
   <data name="DiskHealth.SmartLabel" xml:space="preserve">
     <value>SMART status</value>
@@ -4964,4 +4964,442 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="Dashboard.Temperature" xml:space="preserve">
     <value>Temperature: {0}</value>
   </data>
+  <data name="Functional.Privacy" xml:space="preserve"><value>Privacy &amp; Security</value></data>
+  <data name="Functional.Drivers" xml:space="preserve"><value>Driver Updater</value></data>
+  <data name="Functional.WindowsApps" xml:space="preserve"><value>Windows Apps</value></data>
+  <data name="Functional.AppInstall" xml:space="preserve"><value>App installations</value></data>
+  <data name="Startup.StoreTask" xml:space="preserve"><value>Store app task</value></data>
+  <data name="Startup.StoreTaskManaged" xml:space="preserve"><value>The package declares a startup task. Check its state and change the permission in Windows Settings.</value></data>
+  <data name="Startup.TaskChangeUnconfirmed" xml:space="preserve"><value>Task Scheduler could not confirm the change. Refresh the inventory before trying again.</value></data>
+  <data name="Common.Retry" xml:space="preserve"><value>Try again</value></data>
+  <data name="Common.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Common.Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Common.Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Common.When" xml:space="preserve"><value>When</value></data>
+  <data name="Common.App" xml:space="preserve"><value>App</value></data>
+  <data name="Common.VersionColumn" xml:space="preserve"><value>Version</value></data>
+  <data name="Common.Result" xml:space="preserve"><value>Result</value></data>
+  <data name="Common.Detail" xml:space="preserve"><value>Detail</value></data>
+  <data name="Common.Source" xml:space="preserve"><value>Source</value></data>
+  <data name="Common.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Common.Control" xml:space="preserve"><value>Control</value></data>
+  <data name="AppHub.Title" xml:space="preserve"><value>App Hub</value></data>
+  <data name="AppHub.Check" xml:space="preserve"><value>Check installed</value></data>
+  <data name="AppHub.TabCatalog" xml:space="preserve"><value>Catalog</value></data>
+  <data name="AppHub.TabKits" xml:space="preserve"><value>Kits</value></data>
+  <data name="AppHub.TabQueue" xml:space="preserve"><value>Queue</value></data>
+  <data name="AppHub.TabHistory" xml:space="preserve"><value>History</value></data>
+  <data name="AppHub.Search" xml:space="preserve"><value>Search WinGet</value></data>
+  <data name="AppHub.FilterLabel" xml:space="preserve"><value>Filter by status</value></data>
+  <data name="AppHub.CategoryLabel" xml:space="preserve"><value>Category</value></data>
+  <data name="AppHub.OfficialPage" xml:space="preserve"><value>Official page</value></data>
+  <data name="AppHub.Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="AppHub.RemoveFromSelection" xml:space="preserve"><value>Remove from selection</value></data>
+  <data name="AppHub.SelectionEmpty" xml:space="preserve"><value>Check cards to build your install list.</value></data>
+  <data name="AppHub.InstallNote" xml:space="preserve"><value>You review the list before anything starts. Installed apps are skipped.</value></data>
+  <data name="AppHub.SaveKit" xml:space="preserve"><value>Save kit</value></data>
+  <data name="AppHub.KitName" xml:space="preserve"><value>New kit name</value></data>
+  <data name="AppHub.DeleteKit" xml:space="preserve"><value>Delete kit</value></data>
+  <data name="AppHub.Loading" xml:space="preserve"><value>Checking what is already installed…</value></data>
+  <data name="AppHub.EmptyTitle" xml:space="preserve"><value>No apps found</value></data>
+  <data name="AppHub.EmptyBody" xml:space="preserve"><value>Change the search, category or status filter.</value></data>
+  <data name="AppHub.KitsNote" xml:space="preserve"><value>Choose a kit to review its packages or edit its selection and name.</value></data>
+  <data name="AppHub.Restart" xml:space="preserve"><value>An installer asked for a restart. Save your work and restart when you can.</value></data>
+  <data name="AppHub.CancelPending" xml:space="preserve"><value>Cancel pending</value></data>
+  <data name="AppHub.QueueEmptyTitle" xml:space="preserve"><value>The queue is empty</value></data>
+  <data name="AppHub.QueueEmptyBody" xml:space="preserve"><value>Select apps in the catalog and choose Install.</value></data>
+  <data name="AppHub.HistoryEmpty" xml:space="preserve"><value>No installs recorded</value></data>
+  <data name="Startup.Title" xml:space="preserve"><value>Startup</value></data>
+  <data name="Startup.Subtitle" xml:space="preserve"><value>See what starts with Windows and turn off what can be changed safely.</value></data>
+  <data name="Startup.Search" xml:space="preserve"><value>Search name, publisher or path</value></data>
+  <data name="Startup.FilterStatus" xml:space="preserve"><value>Filter by status</value></data>
+  <data name="Startup.FilterSource" xml:space="preserve"><value>Filter by source</value></data>
+  <data name="Startup.Reading" xml:space="preserve"><value>Reading startup entries</value></data>
+  <data name="Startup.Entries" xml:space="preserve"><value>Startup entries</value></data>
+  <data name="Startup.Impact" xml:space="preserve"><value>Impact</value></data>
+  <data name="Startup.ImpactUnknown" xml:space="preserve"><value>Not measured</value></data>
+  <data name="Startup.ManageInWindows" xml:space="preserve"><value>Open in Windows</value></data>
+  <data name="Startup.Protected" xml:space="preserve"><value>Protected</value></data>
+  <data name="Startup.EmptyTitle" xml:space="preserve"><value>No entries match these filters</value></data>
+  <data name="Startup.EmptyBody" xml:space="preserve"><value>Clear the search or pick another source.</value></data>
+  <data name="Startup.OpenLocation" xml:space="preserve"><value>Open file location</value></data>
+  <data name="Startup.Location" xml:space="preserve"><value>Source:</value></data>
+  <data name="Startup.File" xml:space="preserve"><value>File:</value></data>
+  <data name="Startup.Arguments" xml:space="preserve"><value>Arguments:</value></data>
+  <data name="Privacy.Title" xml:space="preserve"><value>Privacy &amp; Security</value></data>
+  <data name="Privacy.Subtitle" xml:space="preserve"><value>Data policies and Windows protection readings.</value></data>
+  <data name="Privacy.CheckAgain" xml:space="preserve"><value>Check again</value></data>
+  <data name="Privacy.TabOverview" xml:space="preserve"><value>Overview</value></data>
+  <data name="Privacy.TabTracking" xml:space="preserve"><value>Tracking &amp; diagnostics</value></data>
+  <data name="Privacy.TabPermissions" xml:space="preserve"><value>Permissions</value></data>
+  <data name="Privacy.TabSecurity" xml:space="preserve"><value>Windows Security</value></data>
+  <data name="Privacy.TabHistory" xml:space="preserve"><value>Change history</value></data>
+  <data name="Privacy.Reading" xml:space="preserve"><value>Reading settings</value></data>
+  <data name="Privacy.CardReview" xml:space="preserve"><value>Items to review</value></data>
+  <data name="Privacy.CardProtections" xml:space="preserve"><value>Protections on</value></data>
+  <data name="Privacy.CardChanges" xml:space="preserve"><value>Recorded changes</value></data>
+  <data name="Privacy.Findings" xml:space="preserve"><value>What to review</value></data>
+  <data name="Privacy.NoSettings" xml:space="preserve"><value>No settings available here</value></data>
+  <data name="Privacy.NoSettingsBody" xml:space="preserve"><value>This WinCore version does not change anything in this section. Use Windows Settings.</value></data>
+  <data name="Privacy.NoFindings" xml:space="preserve"><value>Nothing to review in the last check.</value></data>
+  <data name="Privacy.RequiresAdmin" xml:space="preserve"><value>Requires administrator</value></data>
+  <data name="Privacy.SecurityReadOnly" xml:space="preserve"><value>These protections are critical. WinCore shows their state and takes you to the official page; it does not turn them off.</value></data>
+  <data name="Privacy.HistoryEmpty" xml:space="preserve"><value>WinCore has not changed anything</value></data>
+  <data name="Privacy.Setting" xml:space="preserve"><value>Setting</value></data>
+  <data name="Privacy.From" xml:space="preserve"><value>Before</value></data>
+  <data name="Privacy.To" xml:space="preserve"><value>After</value></data>
+  <data name="Optional.Search" xml:space="preserve"><value>Search apps</value></data>
+  <data name="Optional.CategoryFilter" xml:space="preserve"><value>Filter by category</value></data>
+  <data name="Optional.Details" xml:space="preserve"><value>Impact, dependencies and recovery</value></data>
+  <data name="Optional.ConfirmNote" xml:space="preserve"><value>Nothing is removed until you confirm the list.</value></data>
+  <data name="Drivers.Title" xml:space="preserve"><value>Driver Updater</value></data>
+  <data name="Drivers.Subtitle" xml:space="preserve"><value>Your drivers, new versions from Windows Update and backups.</value></data>
+  <data name="Drivers.Search" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="Drivers.CardInstalled" xml:space="preserve"><value>Installed drivers</value></data>
+  <data name="Drivers.CardUpdates" xml:space="preserve"><value>Available updates</value></data>
+  <data name="Drivers.CardLastSearch" xml:space="preserve"><value>Last check</value></data>
+  <data name="Drivers.Searching" xml:space="preserve"><value>Querying Windows Update. This can take a few minutes.</value></data>
+  <data name="Drivers.TabUpdates" xml:space="preserve"><value>Updates</value></data>
+  <data name="Drivers.TabDevices" xml:space="preserve"><value>Devices</value></data>
+  <data name="Drivers.TabBackup" xml:space="preserve"><value>Backup</value></data>
+  <data name="Drivers.TabHistory" xml:space="preserve"><value>History</value></data>
+  <data name="Drivers.SourceNote" xml:space="preserve"><value>Source: Windows Update only, the same as Windows Settings. WinCore keeps no driver catalog of its own.</value></data>
+  <data name="Drivers.SelectAll" xml:space="preserve"><value>Select all updates</value></data>
+  <data name="Drivers.Device" xml:space="preserve"><value>Device</value></data>
+  <data name="Drivers.Versions" xml:space="preserve"><value>Version</value></data>
+  <data name="Drivers.Current" xml:space="preserve"><value>Current:</value></data>
+  <data name="Drivers.New" xml:space="preserve"><value>New:</value></data>
+  <data name="Drivers.Signature" xml:space="preserve"><value>Signature</value></data>
+  <data name="Drivers.InstallLocked" xml:space="preserve"><value>WinCore driver installation and restore are unavailable. Use Windows Update to install drivers.</value></data>
+  <data name="Drivers.UpToDate" xml:space="preserve"><value>No updates on Windows Update</value></data>
+  <data name="Drivers.UpToDateBody" xml:space="preserve"><value>This does not mean the manufacturer has no newer version on its own site.</value></data>
+  <data name="Drivers.SearchDevices" xml:space="preserve"><value>Search device or manufacturer</value></data>
+  <data name="Drivers.Manufacturer" xml:space="preserve"><value>Manufacturer</value></data>
+  <data name="Drivers.Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Drivers.BackupNow" xml:space="preserve"><value>Back up now</value></data>
+  <data name="Drivers.OpenFolder" xml:space="preserve"><value>Open folder</value></data>
+  <data name="Drivers.HistoryEmpty" xml:space="preserve"><value>No driver installs recorded</value></data>
+  <data name="Functional.AppCatalog" xml:space="preserve"><value>{0} recommended apps and search across the WinGet catalog.</value></data>
+  <data name="Functional.AppFilter.All" xml:space="preserve"><value>All WinGet apps</value></data>
+  <data name="Functional.AppFilter.NotInstalled" xml:space="preserve"><value>Not installed</value></data>
+  <data name="Functional.AppFilter.Installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="Functional.AppFilter.Selected" xml:space="preserve"><value>Selected</value></data>
+  <data name="Functional.AppFilter.OfficialLinks" xml:space="preserve"><value>Manual download links</value></data>
+  <data name="Functional.AppError.RefreshFailed" xml:space="preserve"><value>Could not read the catalog, kits or history.</value></data>
+  <data name="Functional.AppError.InstallationFailed" xml:space="preserve"><value>Could not complete the queue. Check Updates for pending recovery.</value></data>
+  <data name="Functional.AppError.KitSaveFailed" xml:space="preserve"><value>Could not save the kit. Check its name and the 32-kit limit.</value></data>
+  <data name="Functional.AppError.KitDeleteFailed" xml:space="preserve"><value>Could not delete the kit.</value></data>
+  <data name="Functional.AppBlocked" xml:space="preserve"><value>Installs are unavailable while another package operation is running or requires review in Updates.</value></data>
+  <data name="Functional.AppHistoryIncomplete" xml:space="preserve"><value>History may be incomplete. Check each item’s result in the queue.</value></data>
+  <data name="Functional.AppConfirmTitle" xml:space="preserve"><value>Review app installation</value></data>
+  <data name="Functional.AppConfirm" xml:space="preserve"><value>By confirming, you accept the agreements for the listed packages and sources. The installers are interactive and may ask for elevation (UAC).</value></data>
+  <data name="Functional.SelectKit" xml:space="preserve"><value>Select kit</value></data>
+  <data name="Functional.SavedKit" xml:space="preserve"><value>Locally saved kit</value></data>
+  <data name="Functional.KitCount" xml:space="preserve"><value>{0} apps in this kit</value></data>
+  <data name="Functional.ManualLink" xml:space="preserve"><value>Via official page</value></data>
+  <data name="Functional.Detected" xml:space="preserve"><value>Installed</value></data>
+  <data name="Functional.DetectedVersion" xml:space="preserve"><value>Installed · {0}</value></data>
+  <data name="Functional.NotVerified" xml:space="preserve"><value>Installation not verified</value></data>
+  <data name="Functional.NotInstalled" xml:space="preserve"><value>Not installed</value></data>
+  <data name="Functional.InstallState.Waiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="Functional.InstallState.Installing" xml:space="preserve"><value>Installing</value></data>
+  <data name="Functional.InstallState.AlreadyInstalled" xml:space="preserve"><value>Already installed</value></data>
+  <data name="Functional.InstallState.Installed" xml:space="preserve"><value>Installation verified</value></data>
+  <data name="Functional.InstallState.Failed" xml:space="preserve"><value>Failed or installation unconfirmed</value></data>
+  <data name="Functional.InstallState.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Functional.InstallState.Interrupted" xml:space="preserve"><value>Interrupted. Review in Updates.</value></data>
+  <data name="Functional.InstallState.RestartRequired" xml:space="preserve"><value>Restart required</value></data>
+  <data name="Functional.ExitCode" xml:space="preserve"><value>Code {0} (0x{0:X8})</value></data>
+  <data name="Functional.ReadCount" xml:space="preserve"><value>{0:N0}</value></data>
+  <data name="Functional.PrivacyData" xml:space="preserve"><value>Data and sync</value></data>
+  <data name="Functional.PrivacyHistoryReadFailed" xml:space="preserve"><value>Could not read privacy history.</value></data>
+  <data name="Functional.PrivacyHistoryWriteFailed" xml:space="preserve"><value>Result verified. The history entry could not be saved.</value></data>
+  <data name="Functional.PrivacyReadFailed" xml:space="preserve"><value>Could not check all privacy and protection controls.</value></data>
+  <data name="Functional.OfficialLinkFailed" xml:space="preserve"><value>Could not open the Windows page.</value></data>
+  <data name="Functional.ApplyPrivacy" xml:space="preserve"><value>Apply restriction</value></data>
+  <data name="Functional.Review" xml:space="preserve"><value>Review</value></data>
+  <data name="Functional.PrivacyManaged" xml:space="preserve"><value>External policy or no WinCore backup.</value></data>
+  <data name="Functional.PrivacyNeedsElevation" xml:space="preserve"><value>Open the app as administrator to change device policies.</value></data>
+  <data name="Functional.PrivacyUnavailable" xml:space="preserve"><value>The Windows edition, current configuration or backup prevents this action.</value></data>
+  <data name="Functional.PrivacyUndoConfirm" xml:space="preserve"><value>Remove the policy created by WinCore to restore the saved previous value.</value></data>
+  <data name="Functional.ScopeDevice" xml:space="preserve"><value>Device scope. Requires administrator.</value></data>
+  <data name="Functional.ScopeUser" xml:space="preserve"><value>Current user scope.</value></data>
+  <data name="Functional.PrivacyVerifyNote" xml:space="preserve"><value>WinCore rereads the policy after writing. The effective behavior depends on the Windows edition and policies.</value></data>
+  <data name="Functional.PrivacyState.Unconfigured" xml:space="preserve"><value>Policy not configured</value></data>
+  <data name="Functional.PrivacyState.Restricted" xml:space="preserve"><value>Restrictive policy</value></data>
+  <data name="Functional.PrivacyState.ConfiguredExternally" xml:space="preserve"><value>Configured externally</value></data>
+  <data name="Functional.PrivacyState.PendingRecovery" xml:space="preserve"><value>Backup review pending</value></data>
+  <data name="Functional.PrivacyState.Unavailable" xml:space="preserve"><value>Reading unavailable</value></data>
+  <data name="Functional.PrivacyResult.Applied" xml:space="preserve"><value>Restriction written and verified</value></data>
+  <data name="Functional.PrivacyResult.Undone" xml:space="preserve"><value>Reversal verified</value></data>
+  <data name="Functional.PrivacyResult.Cancelled" xml:space="preserve"><value>Change cancelled</value></data>
+  <data name="Functional.PrivacyResult.Conflict" xml:space="preserve"><value>The policy changed or is managed elsewhere. Refresh the reading.</value></data>
+  <data name="Functional.PrivacyResult.Unavailable" xml:space="preserve"><value>Change unavailable in this session or edition.</value></data>
+  <data name="Functional.PrivacyResult.Failed" xml:space="preserve"><value>Could not change the policy.</value></data>
+  <data name="Functional.PrivacyResult.Unconfirmed" xml:space="preserve"><value>Write unconfirmed. The backup was kept. Refresh the reading.</value></data>
+  <data name="Functional.PrivacyName.advertising-id" xml:space="preserve"><value>Advertising ID</value></data>
+  <data name="Functional.PrivacyDescription.advertising-id" xml:space="preserve"><value>Identifier supported apps use to personalize ads.</value></data>
+  <data name="Functional.PrivacyEffect.advertising-id" xml:space="preserve"><value>Prevents supported apps from using the Windows advertising ID.</value></data>
+  <data name="Functional.PrivacyName.optional-diagnostics" xml:space="preserve"><value>Optional diagnostic data</value></data>
+  <data name="Functional.PrivacyDescription.optional-diagnostics" xml:space="preserve"><value>Optional data sent in addition to required diagnostic data.</value></data>
+  <data name="Functional.PrivacyEffect.optional-diagnostics" xml:space="preserve"><value>Limits diagnostic data to the required level on supported editions.</value></data>
+  <data name="Functional.PrivacyName.tailored-experiences" xml:space="preserve"><value>Tailored experiences</value></data>
+  <data name="Functional.PrivacyDescription.tailored-experiences" xml:space="preserve"><value>Recommendations that may use diagnostic data.</value></data>
+  <data name="Functional.PrivacyEffect.tailored-experiences" xml:space="preserve"><value>Restricts diagnostic data personalization for the current account.</value></data>
+  <data name="Functional.PrivacyName.activity-history" xml:space="preserve"><value>Activity publishing</value></data>
+  <data name="Functional.PrivacyDescription.activity-history" xml:space="preserve"><value>Activities apps publish through the Windows API.</value></data>
+  <data name="Functional.PrivacyEffect.activity-history" xml:space="preserve"><value>Blocks new API submissions. Existing activities remain.</value></data>
+  <data name="Functional.PrivacyName.windows-tips" xml:space="preserve"><value>Windows tips</value></data>
+  <data name="Functional.PrivacyDescription.windows-tips" xml:space="preserve"><value>Tips and suggestions shown by Windows.</value></data>
+  <data name="Functional.PrivacyEffect.windows-tips" xml:space="preserve"><value>Prevents Windows tips on supported editions, including Enterprise and Education.</value></data>
+  <data name="Functional.PrivacyName.feedback-requests" xml:space="preserve"><value>Feedback requests</value></data>
+  <data name="Functional.PrivacyDescription.feedback-requests" xml:space="preserve"><value>Notifications that ask for feedback about Windows.</value></data>
+  <data name="Functional.PrivacyEffect.feedback-requests" xml:space="preserve"><value>Suppresses Microsoft feedback requests.</value></data>
+  <data name="Functional.PrivacyName.writing-personalization" xml:space="preserve"><value>Optional inking and typing data</value></data>
+  <data name="Functional.PrivacyDescription.writing-personalization" xml:space="preserve"><value>Optional data Microsoft uses to improve recognition.</value></data>
+  <data name="Functional.PrivacyEffect.writing-personalization" xml:space="preserve"><value>Restricts this optional data collection by Microsoft.</value></data>
+  <data name="Functional.PrivacyName.clipboard-sync" xml:space="preserve"><value>Clipboard sync</value></data>
+  <data name="Functional.PrivacyDescription.clipboard-sync" xml:space="preserve"><value>Sharing copied items across your devices.</value></data>
+  <data name="Functional.PrivacyEffect.clipboard-sync" xml:space="preserve"><value>Blocks cross-device sync. The local clipboard remains available.</value></data>
+  <data name="Functional.Protection.defender" xml:space="preserve"><value>Microsoft Defender · real-time protection</value></data>
+  <data name="Functional.Protection.firewall-domain" xml:space="preserve"><value>Firewall · domain</value></data>
+  <data name="Functional.Protection.firewall-private" xml:space="preserve"><value>Firewall · private network</value></data>
+  <data name="Functional.Protection.firewall-public" xml:space="preserve"><value>Firewall · public network</value></data>
+  <data name="Functional.Protection.smartscreen" xml:space="preserve"><value>SmartScreen · Explorer</value></data>
+  <data name="Functional.Protection.uac" xml:space="preserve"><value>User Account Control (UAC)</value></data>
+  <data name="Functional.Protection.memory-integrity" xml:space="preserve"><value>Running memory integrity (HVCI)</value></data>
+  <data name="Functional.ProtectionState.Enabled" xml:space="preserve"><value>On</value></data>
+  <data name="Functional.ProtectionState.Disabled" xml:space="preserve"><value>Off</value></data>
+  <data name="Functional.ProtectionState.Unknown" xml:space="preserve"><value>Inconclusive reading</value></data>
+  <data name="Functional.ProtectionEvidence" xml:space="preserve"><value>Reading source · {0}</value></data>
+  <data name="Functional.ProtectionScope" xml:space="preserve"><value>Official settings are available in Windows.</value></data>
+  <data name="Functional.OpenWindows" xml:space="preserve"><value>Open in Windows</value></data>
+  <data name="Functional.Prepare" xml:space="preserve"><value>Review backup plan</value></data>
+  <data name="Functional.Reboot" xml:space="preserve"><value>Restart</value></data>
+  <data name="Functional.DriverBackupNote" xml:space="preserve"><value>Exports OEM packages to WinCore’s backup folder in Program Files. Restore is unavailable here.</value></data>
+  <data name="Functional.WuaRestart" xml:space="preserve"><value>Windows Update reports a pending restart.</value></data>
+  <data name="Functional.ExportableCount" xml:space="preserve"><value>Exportable OEM INFs</value></data>
+  <data name="Functional.NoBackupThisSession" xml:space="preserve"><value>No backups in this session.</value></data>
+  <data name="Functional.Inf" xml:space="preserve"><value>INF file</value></data>
+  <data name="Functional.DriverExporting" xml:space="preserve"><value>Exporting driver packages…</value></data>
+  <data name="Functional.DriverReading" xml:space="preserve"><value>Reading driver data…</value></data>
+  <data name="Functional.DriverError.InventoryFailed" xml:space="preserve"><value>Could not read driver inventory.</value></data>
+  <data name="Functional.DriverError.SearchFailed" xml:space="preserve"><value>Windows Update search failed.</value></data>
+  <data name="Functional.DriverError.HistoryFailed" xml:space="preserve"><value>The driver history could not be read in full.</value></data>
+  <data name="Functional.DriverError.BackupFailed" xml:space="preserve"><value>Could not export the selected packages.</value></data>
+  <data name="Functional.DriverError.InvalidSelection" xml:space="preserve"><value>Invalid or ambiguous selection. Choose up to 100 unique updates.</value></data>
+  <data name="Functional.DriverError.BackupUnavailable" xml:space="preserve"><value>Backup unavailable. Refresh inventory and check the selected INF files.</value></data>
+  <data name="Functional.DriverError.DriverCancelled" xml:space="preserve"><value>Backup cancelled.</value></data>
+  <data name="Functional.DriverPartial" xml:space="preserve"><value>Partial search. Some updates may be missing.</value></data>
+  <data name="Functional.DriverPlanRestart" xml:space="preserve"><value>The selection may require a restart if installed through Windows.</value></data>
+  <data name="Functional.DriverPlan" xml:space="preserve"><value>Plan with {0} updates and {1} eligible OEM INFs.</value></data>
+  <data name="Functional.DriverSearchPrompt" xml:space="preserve"><value>Use Search for updates to query Windows Update.</value></data>
+  <data name="Functional.DriverSelected" xml:space="preserve"><value>Selected updates · {0}</value></data>
+  <data name="Functional.DriverAdmin" xml:space="preserve"><value>Run WinCore as administrator to export driver packages.</value></data>
+  <data name="Functional.BackupPlanCount" xml:space="preserve"><value>OEM INFs matching the plan · {0}</value></data>
+  <data name="Functional.BackupPlanEmpty" xml:space="preserve"><value>No eligible OEM INFs match the selected updates.</value></data>
+  <data name="Functional.BackupAllCount" xml:space="preserve"><value>No plan selected. Confirmation lists the {0} OEM INFs from inventory.</value></data>
+  <data name="Functional.BackupNoInf" xml:space="preserve"><value>Refresh inventory to locate exportable OEM INFs.</value></data>
+  <data name="Functional.BackupOpenFailed" xml:space="preserve"><value>Could not open the backup folder.</value></data>
+  <data name="Functional.DriverBackupConfirm" xml:space="preserve"><value>Export the packages for these INFs to WinCore’s backup folder in Program Files?</value></data>
+  <data name="Functional.WindowsUpdate" xml:space="preserve"><value>Windows Update</value></data>
+  <data name="Functional.DriverReboot.Always" xml:space="preserve"><value>Requires restart</value></data>
+  <data name="Functional.DriverReboot.Never" xml:space="preserve"><value>No restart required</value></data>
+  <data name="Functional.DriverReboot.MayRequire" xml:space="preserve"><value>May require a restart</value></data>
+  <data name="Functional.DriverReboot.Unknown" xml:space="preserve"><value>Unreported</value></data>
+  <data name="Functional.Exportable" xml:space="preserve"><value>Exportable INF</value></data>
+  <data name="Functional.NonExportable" xml:space="preserve"><value>No OEM INF</value></data>
+  <data name="Functional.Signed" xml:space="preserve"><value>Signature reported</value></data>
+  <data name="Functional.Unsigned" xml:space="preserve"><value>Unsigned</value></data>
+  <data name="Functional.SignatureUnknown" xml:space="preserve"><value>Not verified</value></data>
+  <data name="Functional.BackupResult" xml:space="preserve"><value>Exported INFs · {0}. Failures · {1}.</value></data>
+  <data name="Functional.BackupFailedInf" xml:space="preserve"><value>Failures · {0}</value></data>
+  <data name="Functional.DriverHistoryInstall" xml:space="preserve"><value>Installation</value></data>
+  <data name="Functional.DriverHistoryRemove" xml:space="preserve"><value>Uninstall</value></data>
+  <data name="Functional.DriverHistoryOperation" xml:space="preserve"><value>WUA operation {0}</value></data>
+  <data name="Functional.DriverHistoryResult.0" xml:space="preserve"><value>Not started</value></data>
+  <data name="Functional.DriverHistoryResult.1" xml:space="preserve"><value>In progress</value></data>
+  <data name="Functional.DriverHistoryResult.2" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="Functional.DriverHistoryResult.3" xml:space="preserve"><value>Succeeded with errors</value></data>
+  <data name="Functional.DriverHistoryResult.4" xml:space="preserve"><value>Failed</value></data>
+  <data name="Functional.DriverHistoryResult.5" xml:space="preserve"><value>Aborted</value></data>
+  <data name="Functional.DriverHistoryResult.Unknown" xml:space="preserve"><value>Unknown result</value></data>
+  <data name="Functional.AppxDescription" xml:space="preserve"><value>Packages in the current profile. Supervised removal is available for eligible apps.</value></data>
+  <data name="Functional.BatchDetails" xml:space="preserve"><value>Results by app</value></data>
+  <data name="Functional.AppxProgress" xml:space="preserve"><value>Apps processed · {0} of {1}</value></data>
+  <data name="Functional.AppxLimit" xml:space="preserve"><value>Select up to 32 apps per batch.</value></data>
+  <data name="Functional.AppxBlocked" xml:space="preserve"><value>Selection requires a readable inventory and an idle package session.</value></data>
+  <data name="Functional.AppxComponent" xml:space="preserve"><value>Windows package</value></data>
+  <data name="Functional.AppxError.InventoryUnavailable" xml:space="preserve"><value>Could not read this profile’s Appx inventory.</value></data>
+  <data name="Functional.AppxError.SelectionUnavailable" xml:space="preserve"><value>The selection or executor is unavailable. Refresh the list and check package operations.</value></data>
+  <data name="Functional.AppxError.SelectionChanged" xml:space="preserve"><value>Inventory changed. Refresh and review the selection.</value></data>
+  <data name="Functional.AppxError.RemovalFailed" xml:space="preserve"><value>Could not complete supervised removal.</value></data>
+  <data name="Functional.AppxReason.Framework" xml:space="preserve"><value>Framework supporting other apps.</value></data>
+  <data name="Functional.AppxReason.Resource" xml:space="preserve"><value>Resource package.</value></data>
+  <data name="Functional.AppxReason.Bundle" xml:space="preserve"><value>Windows bundle.</value></data>
+  <data name="Functional.AppxReason.NonMain" xml:space="preserve"><value>Supplemental package.</value></data>
+  <data name="Functional.AppxReason.NonRemovable" xml:space="preserve"><value>Windows protects this package or could not confirm that it can be removed.</value></data>
+  <data name="Functional.AppxReason.Dependency" xml:space="preserve"><value>Another package depends on this component.</value></data>
+  <data name="Functional.AppxReason.Metadata" xml:space="preserve"><value>Signature or state cannot establish removal eligibility.</value></data>
+  <data name="Functional.AppxReason.Identity" xml:space="preserve"><value>The installed identity does not match an approved target.</value></data>
+  <data name="Functional.AppxReason.OutsideCatalog" xml:space="preserve"><value>Outside the supervised removal catalog.</value></data>
+  <data name="Functional.AppxReason.Ambiguous" xml:space="preserve"><value>More than one package matches.</value></data>
+  <data name="Functional.AppxEmpty" xml:space="preserve"><value>No packages match this filter.</value></data>
+  <data name="Functional.AppError.WinGetUnavailable" xml:space="preserve"><value>Trusted WinGet is unavailable in this session.</value></data>
+  <data name="Functional.AppError.WinGetRequiresStandardUser" xml:space="preserve"><value>Open WinCore without administrator privileges to install through WinGet.</value></data>
+  <data name="Functional.AppError.WinGetVersionUnsupported" xml:space="preserve"><value>This WinGet version cannot run supervised installs. Update App Installer.</value></data>
+  <data name="Functional.AppError.AppUnavailable" xml:space="preserve"><value>The app is outside the supervised catalog.</value></data>
+  <data name="Functional.InstalledUnknown" xml:space="preserve"><value>Installed · —</value></data>
+  <data name="AppHub.Install" xml:space="preserve"><value>Install selected</value></data>
+  <data name="AppHub.InstallCount" xml:space="preserve"><value>Install ({0})</value></data>
+  <data name="AppHub.InstalledSummary" xml:space="preserve"><value>{0} of {1} already installed</value></data>
+  <data name="AppHub.QueueSummary" xml:space="preserve"><value>{0} of {1} completed</value></data>
+  <data name="AppHub.SelectedCount" xml:space="preserve"><value>Selected: {0}</value></data>
+  <data name="Drivers.NothingSelected" xml:space="preserve"><value>No updates selected</value></data>
+  <data name="Privacy.ProtectionsOn" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="Functional.AppxOtherApps" xml:space="preserve"><value>Other apps</value></data>
+  <data name="Functional.AppxComponents" xml:space="preserve"><value>Windows components</value></data>
+  <data name="Functional.AppxApplication" xml:space="preserve"><value>Windows app</value></data>
+  <data name="Functional.OpenUpdates" xml:space="preserve"><value>Open Updates</value></data>
+  <data name="Functional.OneDrive" xml:space="preserve"><value>OneDrive</value></data>
+  <data name="Functional.SelectionAlreadyInstalled" xml:space="preserve"><value>All selected apps are already installed. You can save the selection as a kit.</value></data>
+  <data name="Advanced.WelcomeTitle" xml:space="preserve"><value>Welcome to WinCore Manager</value></data>
+  <data name="Advanced.WelcomeMessage" xml:space="preserve"><value>WinCore Manager can use SensorHost to show additional CPU and motherboard temperatures. You can enable it now or keep standard monitoring.</value></data>
+  <data name="Advanced.SetupContents" xml:space="preserve"><value>What will be configured</value></data>
+  <data name="Advanced.Plan" xml:space="preserve"><value>WinCore will configure SensorHost as an on-demand service protected in Program Files. It reads CPU and motherboard temperatures for this account. Windows will ask for consent through User Account Control. Prerequisites installed manually from their official sites: .NET 10 Runtime x64 and PawnIO.</value></data>
+  <data name="Advanced.RuntimeMissing" xml:space="preserve"><value>.NET 10 Runtime x64 is missing. Install it from Microsoft's official site (dotnet.microsoft.com), then use Repair setup.</value></data>
+  <data name="Advanced.LimitedDetails" xml:space="preserve"><value>In limited mode, some temperatures and administrative operations may be unavailable. You can change your choice in Settings.</value></data>
+  <data name="Advanced.DisableDetails" xml:space="preserve"><value>This account will switch to limited mode. Windows will ask for consent to stop and remove SensorHost. PawnIO is shared and stays installed.</value></data>
+  <data name="Advanced.Title" xml:space="preserve"><value>Advanced features</value></data>
+  <data name="Advanced.Switch" xml:space="preserve"><value>Use advanced features</value></data>
+  <data name="Advanced.Activate" xml:space="preserve"><value>Enable advanced features</value></data>
+  <data name="Advanced.ContinueLimited" xml:space="preserve"><value>Continue with limitations</value></data>
+  <data name="Advanced.Check" xml:space="preserve"><value>Check components</value></data>
+  <data name="Advanced.Repair" xml:space="preserve"><value>Repair setup</value></data>
+  <data name="Advanced.Disable" xml:space="preserve"><value>Disable and remove SensorHost</value></data>
+  <data name="Advanced.RestoreLimited" xml:space="preserve"><value>Restore limited mode</value></data>
+  <data name="Advanced.SettingsIntro" xml:space="preserve"><value>Check the monitoring components and change your choice for this profile.</value></data>
+  <data name="Advanced.SetupLabel" xml:space="preserve"><value>Setup</value></data>
+  <data name="Advanced.AvailableLabel" xml:space="preserve"><value>Available features</value></data>
+  <data name="Advanced.ErrorLabel" xml:space="preserve"><value>Last error</value></data>
+  <data name="Advanced.IntervalLabel" xml:space="preserve"><value>Reading interval</value></data>
+  <data name="Advanced.Seconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="Advanced.Version" xml:space="preserve"><value>version {0}</value></data>
+  <data name="Advanced.Checking" xml:space="preserve"><value>Checking…</value></data>
+  <data name="Advanced.NotConfigured" xml:space="preserve"><value>Awaiting setup</value></data>
+  <data name="Advanced.Limited" xml:space="preserve"><value>Limited mode</value></data>
+  <data name="Advanced.Pending" xml:space="preserve"><value>Setup pending</value></data>
+  <data name="Advanced.Prepared" xml:space="preserve"><value>Setup prepared</value></data>
+  <data name="Advanced.Ready" xml:space="preserve"><value>Advanced features enabled</value></data>
+  <data name="Advanced.RepairRequired" xml:space="preserve"><value>Setup needs repair</value></data>
+  <data name="Advanced.PreparedExplanation" xml:space="preserve"><value>Setup was prepared for this profile. Privileged installation is pending approval for validation.</value></data>
+  <data name="Advanced.AvailableLimited" xml:space="preserve"><value>Standard monitoring. Advanced temperatures unavailable.</value></data>
+  <data name="Advanced.AvailableReady" xml:space="preserve"><value>Advanced CPU and motherboard readings, as supported by the hardware.</value></data>
+  <data name="Advanced.NoError" xml:space="preserve"><value>None</value></data>
+  <data name="Advanced.HostConnected" xml:space="preserve"><value>SensorHost connected</value></data>
+  <data name="Advanced.HostUnavailable" xml:space="preserve"><value>SensorHost unavailable</value></data>
+  <data name="Advanced.HostTimedOut" xml:space="preserve"><value>SensorHost response timed out</value></data>
+  <data name="Advanced.HostUntrusted" xml:space="preserve"><value>SensorHost identity could not be verified</value></data>
+  <data name="Advanced.HostIncompatible" xml:space="preserve"><value>SensorHost version or protocol is incompatible</value></data>
+  <data name="Advanced.HostError" xml:space="preserve"><value>SensorHost communication failed</value></data>
+  <data name="Advanced.PawnMissing" xml:space="preserve"><value>PawnIO missing</value></data>
+  <data name="Advanced.PawnIncompatible" xml:space="preserve"><value>Incompatible PawnIO version (2.2 or later required)</value></data>
+  <data name="Advanced.PawnDetected" xml:space="preserve"><value>PawnIO detected. Host access has yet to be verified.</value></data>
+  <data name="Advanced.PawnReady" xml:space="preserve"><value>PawnIO accessible to SensorHost</value></data>
+  <data name="Advanced.PawnRestricted" xml:space="preserve"><value>PawnIO access denied</value></data>
+  <data name="Advanced.PawnUnavailable" xml:space="preserve"><value>PawnIO device unavailable</value></data>
+  <data name="Advanced.PawnManual" xml:space="preserve"><value>Visit the vendor site to install or update PawnIO manually.</value></data>
+  <data name="Advanced.PawnSite" xml:space="preserve"><value>Official PawnIO website</value></data>
+  <data name="Advanced.PawnLinkFailed" xml:space="preserve"><value>Could not open the official PawnIO website.</value></data>
+  <data name="Advanced.PreferenceReadFailed" xml:space="preserve"><value>Could not read your profile preference.</value></data>
+  <data name="Advanced.PreferenceSaveFailed" xml:space="preserve"><value>Could not save your profile preference.</value></data>
+  <data name="Advanced.UacCancelled" xml:space="preserve"><value>Administrator approval was canceled. Setup is still pending.</value></data>
+  <data name="Advanced.SetupFailed" xml:space="preserve"><value>Setup failed. Check the components and try repairing it.</value></data>
+  <data name="Advanced.RemovalDeferred" xml:space="preserve"><value>SensorHost removal is pending validation.</value></data>
+  <data name="Advanced.SensorLimited" xml:space="preserve"><value>SensorHost in limited mode</value></data>
+  <data name="Advanced.SensorLimitedReason" xml:space="preserve"><value>See Advanced features in Settings.</value></data>
+  <data name="Advanced.SensorStale" xml:space="preserve"><value>The last SensorHost sample expired.</value></data>
+  <data name="Advanced.SensorSampleAt" xml:space="preserve"><value>Last SensorHost sample at {0}</value></data>
+  <data name="Advanced.CollectorError" xml:space="preserve"><value>Could not collect one or more temperatures.</value></data>
+  <data name="Advanced.TemperatureScope" xml:space="preserve"><value>CPU and motherboard temperatures</value></data>
+  <data name="Advanced.BoardTemperature" xml:space="preserve"><value>Motherboard temperatures</value></data>
+  <data name="Advanced.BoardUnavailable" xml:space="preserve"><value>The hardware provided no motherboard temperature channels.</value></data>
+  <data name="Advanced.TechnicalBoard" xml:space="preserve"><value>Technical channels · mapping unverified</value></data>
+  <data name="Advanced.TechnicalWarning" xml:space="preserve"><value>Labels are supplied by the hardware. Generic channels may be disconnected or report inaccurate values.</value></data>
+  <data name="Advanced.HostStopped" xml:space="preserve"><value>SensorHost verified, currently stopped</value></data>
+  <data name="Advanced.SensorHostLabel" xml:space="preserve"><value>SensorHost</value></data>
+  <data name="Advanced.PawnIoLabel" xml:space="preserve"><value>PawnIO</value></data>
+  <data name="Advanced.DisableCandidate" xml:space="preserve"><value>This account will switch to limited mode. Administrative removal of SensorHost is blocked in this candidate.</value></data>
+  <data name="Advanced.NoSensorReadings" xml:space="preserve"><value>SensorHost responded but has yet to supply a valid reading.</value></data>
+  <data name="Advanced.Incompatible" xml:space="preserve"><value>Incompatible component</value></data>
+  <data name="Advanced.PlanCandidate" xml:space="preserve"><value>WinCore will prepare SensorHost, an on-demand service for CPU and motherboard temperatures. Installation through User Account Control is blocked in this candidate. PawnIO is installed manually from its official site.</value></data>
+  <data name="Advanced.Activating" xml:space="preserve"><value>Activation in progress</value></data>
+  <data name="Advanced.ActivatingDetails" xml:space="preserve"><value>Activation in progress. You can close this window: the check keeps running in the background, has a time limit, and the result appears in Settings › Advanced features.</value></data>
+  <data name="Advanced.DisableLimitedOnly" xml:space="preserve"><value>Disable SensorHost (removal blocked)</value></data>
+  <data name="AppHub.Recommended" xml:space="preserve"><value>Recommended</value></data>
+  <data name="AppHub.SearchHeading" xml:space="preserve"><value>WinGet results</value></data>
+  <data name="AppHub.SearchSelected" xml:space="preserve"><value>Selected apps</value></data>
+  <data name="AppHub.SearchModeLabel" xml:space="preserve"><value>Search mode</value></data>
+  <data name="AppHub.SearchSourceLabel" xml:space="preserve"><value>Package source</value></data>
+  <data name="AppHub.SearchByName" xml:space="preserve"><value>By name</value></data>
+  <data name="AppHub.SearchById" xml:space="preserve"><value>Exact ID</value></data>
+  <data name="AppHub.Searching" xml:space="preserve"><value>Searching the WinGet catalog…</value></data>
+  <data name="AppHub.SearchCount" xml:space="preserve"><value>{0} results</value></data>
+  <data name="AppHub.SearchLimit" xml:space="preserve"><value>Showing up to 100. Refine the search to find other packages.</value></data>
+  <data name="AppHub.SearchPartial" xml:space="preserve"><value>WinGet also returned incomplete or ambiguous rows.</value></data>
+  <data name="AppHub.SearchFilterEmpty" xml:space="preserve"><value>No results match the installation filter.</value></data>
+  <data name="AppHub.SearchState.Loading" xml:space="preserve"><value>Loading package details…</value></data>
+  <data name="AppHub.SearchState.NoResults" xml:space="preserve"><value>No package was found in the selected source.</value></data>
+  <data name="AppHub.SearchState.Offline" xml:space="preserve"><value>The source is offline or unreachable. Check your connection and try again.</value></data>
+  <data name="AppHub.SearchState.CachedOffline" xml:space="preserve"><value>Source unreachable. Showing results saved during this session. Installation status needs verification.</value></data>
+  <data name="AppHub.SearchState.UntrustedSource" xml:space="preserve"><value>WinGet could not verify the selected official source. Check the sources in App Installer.</value></data>
+  <data name="AppHub.SearchState.WinGetUnavailable" xml:space="preserve"><value>WinGet is unavailable. Open WinCore as a standard user and check App Installer.</value></data>
+  <data name="AppHub.SearchState.TimedOut" xml:space="preserve"><value>WinGet took too long to respond. Try again.</value></data>
+  <data name="AppHub.SearchState.Failed" xml:space="preserve"><value>WinGet did not return verifiable data. Try again or check App Installer.</value></data>
+  <data name="AppHub.SearchState.InvalidQuery" xml:space="preserve"><value>Enter at least two characters for a name or use the full case-sensitive package ID.</value></data>
+  <data name="AppHub.AvailableVersion" xml:space="preserve"><value>Available: {0}</value></data>
+  <data name="AppHub.PublisherUnavailable" xml:space="preserve"><value>Publisher unavailable from the source.</value></data>
+  <data name="AppHub.PackageDetails" xml:space="preserve"><value>Details</value></data>
+  <data name="AppHub.ValidatingApps" xml:space="preserve"><value>Rechecking package IDs and sources before confirmation…</value></data>
+  <data name="AppHub.RevalidationFailed" xml:space="preserve"><value>The queue did not start. Review the marked packages below.</value></data>
+  <data name="AppHub.EditKit" xml:space="preserve"><value>Edit</value></data>
+  <data name="AppHub.EditingKit" xml:space="preserve"><value>Editing “{0}”</value></data>
+  <data name="AppHub.SaveChanges" xml:space="preserve"><value>Save changes</value></data>
+  <data name="Functional.AppError.SelectionLimit" xml:space="preserve"><value>Select up to 32 apps per queue or kit.</value></data>
+  <data name="AppHub.SearchLinks" xml:space="preserve"><value>Search official links</value></data>
+  <data name="AppHub.SearchRecommended" xml:space="preserve"><value>Search recommended apps</value></data>
+  <data name="Functional.DriverPlanHeading" xml:space="preserve"><value>Expected impact</value></data>
+  <data name="Functional.DriverPlanIdentity" xml:space="preserve"><value>{0} · revision {1}</value></data>
+  <data name="Functional.DriverPlanNoMatch" xml:space="preserve"><value>No matching device could be confirmed.</value></data>
+  <data name="Functional.DriverPlanDevice" xml:space="preserve"><value>{0} · {1} · current version {2}</value></data>
+  <data name="Functional.DriverImpactUnverified" xml:space="preserve"><value>Execution requires a complete Windows Update search, matching hardware, and a confirmed restart status.</value></data>
+  <data name="Functional.DriverBackupLimit" xml:space="preserve"><value>Export accepts up to 128 packages. Prepare a plan to narrow the selection.</value></data>
+  <data name="Functional.DriverRecoveryHeading" xml:space="preserve"><value>Windows recovery options</value></data>
+  <data name="Functional.DriverRecoveryInf" xml:space="preserve"><value>INF reinstallation: an administrator can import the exported package. Windows selects the applicable driver by rank. Export preserves the package and does not guarantee rollback.</value></data>
+  <data name="Functional.DriverRecoveryRollback" xml:space="preserve"><value>Roll Back Driver: Windows offers this action in the device properties only when it retained a previous driver for that device.</value></data>
+  <data name="Functional.DriverRecoverySystem" xml:space="preserve"><value>System Restore: requires an existing restore point and affects the system beyond this device.</value></data>
+  <data name="Functional.DriverDeviceManager" xml:space="preserve"><value>Open Device Manager</value></data>
+  <data name="Functional.DriverDeviceManagerFailed" xml:space="preserve"><value>Could not open Device Manager.</value></data>
+  <data name="Functional.DriverHistoryAction" xml:space="preserve"><value>Action</value></data>
+  <data name="Functional.DriverExecution.NotStarted" xml:space="preserve"><value>Not started</value></data>
+  <data name="Functional.DriverExecution.Rejected" xml:space="preserve"><value>Ineligible</value></data>
+  <data name="Functional.DriverExecution.Installing" xml:space="preserve"><value>Awaiting Windows confirmation</value></data>
+  <data name="Functional.DriverExecution.Succeeded" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="Functional.DriverExecution.Partial" xml:space="preserve"><value>Succeeded with errors</value></data>
+  <data name="Functional.DriverExecution.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Functional.DriverExecution.Cancelled" xml:space="preserve"><value>Cancelled by Windows</value></data>
+  <data name="Functional.DriverExecution.Indeterminate" xml:space="preserve"><value>Inconclusive result</value></data>
+  <data name="Functional.DriverExecution.TrustRejected" xml:space="preserve"><value>Trust check failed</value></data>
+  <data name="Functional.DriverExecutionDetail.ImpactChanged" xml:space="preserve"><value>The device or its current driver changed.</value></data>
+  <data name="Functional.DriverExecutionDetail.NotApplicable" xml:space="preserve"><value>This revision is no longer eligible.</value></data>
+  <data name="Functional.DriverExecutionDetail.LicenseNotAccepted" xml:space="preserve"><value>The license has not been accepted in Windows Update.</value></data>
+  <data name="Functional.DriverExecutionDetail.UnattendedUnsupported" xml:space="preserve"><value>The package requires user input or additional media.</value></data>
+  <data name="Functional.DriverExecutionDetail.RestartPending" xml:space="preserve"><value>Check the restart status in Windows Update.</value></data>
+  <data name="Functional.DriverExecutionDetail.AgentUnavailable" xml:space="preserve"><value>Windows Update is unavailable for this operation.</value></data>
+  <data name="Functional.DriverExecutionDetail.DownloadFailed" xml:space="preserve"><value>The download could not be confirmed.</value></data>
+  <data name="Functional.DriverExecutionDetail.InstallFailed" xml:space="preserve"><value>Review the attempt in history before retrying.</value></data>
+  <data name="Functional.DriverExecutionDetail.PreviousAttemptUnresolved" xml:space="preserve"><value>An earlier attempt still awaits confirmation.</value></data>
+  <data name="Functional.DriverExecutionDetail.ManagedPolicy" xml:space="preserve"><value>Device policy restricts this driver source.</value></data>
+  <data name="Functional.DriverExecutionDetail.DownloadCancelled" xml:space="preserve"><value>Download interrupted before installation.</value></data>
 </root>

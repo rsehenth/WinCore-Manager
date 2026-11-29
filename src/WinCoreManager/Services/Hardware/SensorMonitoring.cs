@@ -5,21 +5,30 @@ namespace WinCoreManager.Services.Hardware;
 
 public sealed record SensorGroup(string Id, string Name, IReadOnlyList<HardwareReading> Readings)
 {
+    public override string ToString() => Localization.PresentationText.Translate(Name, Localization.LocalizationService.Current.Culture);
     public string Condition { get; init; } = "Unknown";
     public string ConditionLabel { get; init; } = "";
     public IReadOnlyList<HardwareReading> CpuCoreReadings { get; init; } = [];
+    public IReadOnlyList<HardwareReading> TechnicalReadings { get; init; } = [];
+    public bool HasTechnicalReadings => TechnicalReadings.Count > 0;
     public int CpuCoreCount => CpuCoreReadings.Count;
     public bool HasCpuCoreReadings => CpuCoreCount > 0;
 }
 public sealed record SensorNotice(string Category, ReadingState State, string Reason)
 {
+    public override string ToString() => Localization.PresentationText.Translate(Category, Localization.LocalizationService.Current.Culture);
+
     public string Status => HardwareReading.Create("", "", null, "", default, absent: State).Display;
 }
 public sealed record SensorBatch(IReadOnlyList<SensorGroup> Groups, IReadOnlyList<SensorNotice> Notices)
 {
+    public SensorHostTelemetry? Host { get; init; }
     public static SensorBatch Empty { get; } = new([], []);
 }
-public sealed record SensorSnapshot(DateTimeOffset UpdatedAt, IReadOnlyList<SensorGroup> Groups, IReadOnlyList<SensorNotice> Notices);
+public sealed record SensorSnapshot(DateTimeOffset UpdatedAt, IReadOnlyList<SensorGroup> Groups, IReadOnlyList<SensorNotice> Notices)
+{
+    public SensorHostTelemetry? Host { get; init; }
+}
 
 internal interface ISensorProvider : IDisposable
 {
@@ -35,7 +44,8 @@ public interface ISensorScheduler
     IAsyncEnumerable<SensorSnapshot> ObserveAsync(CancellationToken token);
 }
 
-internal sealed class SensorScheduler(ISensorProviderFactory factory, TimeProvider clock, TimeSpan interval) : ISensorScheduler
+internal sealed class SensorScheduler(ISensorProviderFactory factory, TimeProvider clock, TimeSpan interval,
+    Func<TimeSpan>? cadence = null) : ISensorScheduler
 {
     // Pausing, reopening and rapid focus changes can leave a native call draining.
     private readonly SemaphoreSlim _session = new(1, 1);
@@ -52,9 +62,10 @@ internal sealed class SensorScheduler(ISensorProviderFactory factory, TimeProvid
             while (true)
             {
                 token.ThrowIfCancellationRequested();
+                var tick = cadence?.Invoke() ?? interval;
                 foreach (var slot in slots)
                 {
-                    var slowerThanTick = slot.Provider.Interval > interval;
+                    var slowerThanTick = slot.Provider.Interval > tick;
                     if (first && slowerThanTick) continue;
                     if (slot.Pending is null && (!slot.HasRead || clock.GetElapsedTime(slot.LastRead) >= slot.Provider.Interval))
                         slot.Pending = Task.Run(() => Read(slot.Provider, token), token);
@@ -69,8 +80,11 @@ internal sealed class SensorScheduler(ISensorProviderFactory factory, TimeProvid
                 first = false;
                 token.ThrowIfCancellationRequested();
                 yield return new(clock.GetLocalNow(), slots.SelectMany(s => s.Batch.Groups).ToArray(),
-                    slots.SelectMany(s => s.Batch.Notices).ToArray());
-                await Task.Delay(interval, clock, token).ConfigureAwait(false);
+                    slots.SelectMany(s => s.Batch.Notices).ToArray())
+                {
+                    Host = slots.Select(s => s.Batch.Host).FirstOrDefault(h => h is not null)
+                };
+                await Task.Delay(tick, clock, token).ConfigureAwait(false);
             }
         }
         finally
@@ -116,12 +130,15 @@ internal sealed class SensorScheduler(ISensorProviderFactory factory, TimeProvid
     }
 }
 
-internal sealed class WindowsSensorFactory(IMemoryFacts memory, IGraphicsAdapters graphics, IHardwareWmi wmi, IDiskHealthProbe smart) : ISensorProviderFactory
+internal sealed class WindowsSensorFactory(IMemoryFacts memory, IGraphicsAdapters graphics, IHardwareWmi wmi, IDiskHealthProbe smart,
+    AdvancedSensors? advanced = null) : ISensorProviderFactory
 {
     // This provider retains only the most recent slow snapshot across focus changes.
     private readonly StorageSensors _storage = new(wmi, new WindowsDiskTemperatures(), smart);
 
     public IReadOnlyList<ISensorProvider> Create() =>
-        [new WindowsPerformanceSensors(memory), new CpuTemperatureSensors(() => new LibreCpuTemperatureSession()),
+        [new WindowsPerformanceSensors(memory), advanced is null
+            ? new CpuTemperatureSensors(() => new LibreCpuTemperatureSession())
+            : new HostTemperatures(advanced, TimeProvider.System),
             new NvidiaSensors(graphics), new WindowsGpuEngineSensors(graphics, wmi), _storage];
 }

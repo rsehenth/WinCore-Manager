@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Common.Retry" xml:space="preserve"><value>Try again</value></data>
+  <data name="Common.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Common.Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Common.Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Common.When" xml:space="preserve"><value>When</value></data>
+  <data name="Common.App" xml:space="preserve"><value>App</value></data>
+  <data name="Common.VersionColumn" xml:space="preserve"><value>Version</value></data>
+  <data name="Common.Result" xml:space="preserve"><value>Result</value></data>
+  <data name="Common.Detail" xml:space="preserve"><value>Detail</value></data>
+  <data name="Common.Source" xml:space="preserve"><value>Source</value></data>
+  <data name="Common.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Common.Control" xml:space="preserve"><value>Control</value></data>
+  <data name="AppHub.Title" xml:space="preserve"><value>App Hub</value></data>
+  <data name="AppHub.Subtitle" xml:space="preserve"><value>Pick apps and install them with WinGet, one at a time.</value></data>
+  <data name="AppHub.Check" xml:space="preserve"><value>Check installed</value></data>
+  <data name="AppHub.TabCatalog" xml:space="preserve"><value>Catalog</value></data>
+  <data name="AppHub.TabKits" xml:space="preserve"><value>Kits</value></data>
+  <data name="AppHub.TabQueue" xml:space="preserve"><value>Queue</value></data>
+  <data name="AppHub.TabHistory" xml:space="preserve"><value>History</value></data>
+  <data name="AppHub.Search" xml:space="preserve"><value>Search apps</value></data>
+  <data name="AppHub.FilterLabel" xml:space="preserve"><value>Filter by status</value></data>
+  <data name="AppHub.CategoryLabel" xml:space="preserve"><value>Category</value></data>
+  <data name="AppHub.AllApps" xml:space="preserve"><value>All apps</value></data>
+  <data name="AppHub.FilterAll" xml:space="preserve"><value>All</value></data>
+  <data name="AppHub.FilterNotInstalled" xml:space="preserve"><value>Not installed</value></data>
+  <data name="AppHub.FilterInstalled" xml:space="preserve"><value>Installed</value></data>
+  <data name="AppHub.FilterSelected" xml:space="preserve"><value>Selected</value></data>
+  <data name="AppHub.Installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="AppHub.InstalledVersion" xml:space="preserve"><value>Installed · {0}</value></data>
+  <data name="AppHub.NotInstalled" xml:space="preserve"><value>Not installed</value></data>
+  <data name="AppHub.Manual" xml:space="preserve"><value>Manual install</value></data>
+  <data name="AppHub.OfficialPage" xml:space="preserve"><value>Official page</value></data>
+  <data name="AppHub.SelectedCount" xml:space="preserve"><value>Selected: {0}</value></data>
+  <data name="AppHub.Install" xml:space="preserve"><value>Install selected</value></data>
+  <data name="AppHub.InstallCount" xml:space="preserve"><value>Install ({0})</value></data>
+  <data name="AppHub.InstalledSummary" xml:space="preserve"><value>{0} of {1} already installed</value></data>
+  <data name="AppHub.Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="AppHub.RemoveFromSelection" xml:space="preserve"><value>Remove from selection</value></data>
+  <data name="AppHub.SelectionEmpty" xml:space="preserve"><value>Check cards to build your install list.</value></data>
+  <data name="AppHub.InstallNote" xml:space="preserve"><value>You review the list before anything starts. Installed apps are skipped.</value></data>
+  <data name="AppHub.SaveKit" xml:space="preserve"><value>Save kit</value></data>
+  <data name="AppHub.KitName" xml:space="preserve"><value>New kit name</value></data>
+  <data name="AppHub.CustomKit" xml:space="preserve"><value>Kit saved by you.</value></data>
+  <data name="AppHub.DeleteKit" xml:space="preserve"><value>Delete kit</value></data>
+  <data name="AppHub.Loading" xml:space="preserve"><value>Checking what is already installed…</value></data>
+  <data name="AppHub.EmptyTitle" xml:space="preserve"><value>No apps found</value></data>
+  <data name="AppHub.EmptyBody" xml:space="preserve"><value>Change the search, category or status filter.</value></data>
+  <data name="AppHub.KitsNote" xml:space="preserve"><value>A kit only selects the missing apps. Nothing installs before you review it.</value></data>
+  <data name="AppHub.KitCount" xml:space="preserve"><value>{0} of {1} already installed</value></data>
+  <data name="AppHub.SelectMissing" xml:space="preserve"><value>Select missing apps</value></data>
+  <data name="AppHub.Restart" xml:space="preserve"><value>An installer asked for a restart. Save your work and restart when you can.</value></data>
+  <data name="AppHub.CancelPending" xml:space="preserve"><value>Cancel pending</value></data>
+  <data name="AppHub.QueueSummary" xml:space="preserve"><value>{0} of {1} completed</value></data>
+  <data name="AppHub.QueueEmptyTitle" xml:space="preserve"><value>The queue is empty</value></data>
+  <data name="AppHub.QueueEmptyBody" xml:space="preserve"><value>Select apps in the catalog and choose Install.</value></data>
+  <data name="AppHub.HistoryEmpty" xml:space="preserve"><value>No installs recorded</value></data>
+  <data name="AppHub.Waiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="AppHub.SampleOnly" xml:space="preserve"><value>Prototype: nothing is installed.</value></data>
+  <data name="Startup.Title" xml:space="preserve"><value>Startup</value></data>
+  <data name="Startup.Subtitle" xml:space="preserve"><value>See what starts with Windows and turn off what can be changed safely.</value></data>
+  <data name="Startup.CardTotal" xml:space="preserve"><value>Entries found</value></data>
+  <data name="Startup.CardEnabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Startup.CardDisabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Startup.Search" xml:space="preserve"><value>Search name, publisher or path</value></data>
+  <data name="Startup.FilterStatus" xml:space="preserve"><value>Filter by status</value></data>
+  <data name="Startup.FilterSource" xml:space="preserve"><value>Filter by source</value></data>
+  <data name="Startup.Reading" xml:space="preserve"><value>Reading startup entries</value></data>
+  <data name="Startup.Entries" xml:space="preserve"><value>Startup entries</value></data>
+  <data name="Startup.Impact" xml:space="preserve"><value>Impact</value></data>
+  <data name="Startup.ImpactUnknown" xml:space="preserve"><value>Not measured</value></data>
+  <data name="Startup.ManageInWindows" xml:space="preserve"><value>Open in Windows</value></data>
+  <data name="Startup.Protected" xml:space="preserve"><value>Protected</value></data>
+  <data name="Startup.EmptyTitle" xml:space="preserve"><value>No entries match these filters</value></data>
+  <data name="Startup.EmptyBody" xml:space="preserve"><value>Clear the search or pick another source.</value></data>
+  <data name="Startup.OpenLocation" xml:space="preserve"><value>Open file location</value></data>
+  <data name="Startup.Location" xml:space="preserve"><value>Source:</value></data>
+  <data name="Startup.File" xml:space="preserve"><value>File:</value></data>
+  <data name="Startup.Arguments" xml:space="preserve"><value>Arguments:</value></data>
+  <data name="Startup.Shown" xml:space="preserve"><value>{0} of {1} entries</value></data>
+  <data name="Startup.SampleChanged" xml:space="preserve"><value>Prototype: {0} changed on this screen only.</value></data>
+  <data name="Privacy.Title" xml:space="preserve"><value>Privacy &amp; Security</value></data>
+  <data name="Privacy.Subtitle" xml:space="preserve"><value>What Windows shares, who uses your devices and how you are protected.</value></data>
+  <data name="Privacy.CheckAgain" xml:space="preserve"><value>Check again</value></data>
+  <data name="Privacy.TabOverview" xml:space="preserve"><value>Overview</value></data>
+  <data name="Privacy.TabTracking" xml:space="preserve"><value>Tracking &amp; diagnostics</value></data>
+  <data name="Privacy.TabPermissions" xml:space="preserve"><value>Permissions</value></data>
+  <data name="Privacy.TabSecurity" xml:space="preserve"><value>Windows Security</value></data>
+  <data name="Privacy.TabHistory" xml:space="preserve"><value>Change history</value></data>
+  <data name="Privacy.Reading" xml:space="preserve"><value>Reading settings</value></data>
+  <data name="Privacy.CardReview" xml:space="preserve"><value>Items to review</value></data>
+  <data name="Privacy.CardProtections" xml:space="preserve"><value>Protections on</value></data>
+  <data name="Privacy.CardChanges" xml:space="preserve"><value>Recorded changes</value></data>
+  <data name="Privacy.ProtectionsOn" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="Privacy.Findings" xml:space="preserve"><value>What to review</value></data>
+  <data name="Privacy.NoSettings" xml:space="preserve"><value>No settings available here</value></data>
+  <data name="Privacy.NoSettingsBody" xml:space="preserve"><value>This WinCore version does not change anything in this section. Use Windows Settings.</value></data>
+  <data name="Privacy.NoFindings" xml:space="preserve"><value>Nothing to review in the last check.</value></data>
+  <data name="Privacy.RequiresAdmin" xml:space="preserve"><value>Requires administrator</value></data>
+  <data name="Privacy.SecurityReadOnly" xml:space="preserve"><value>These protections are critical. WinCore shows their state and takes you to the official page; it does not turn them off.</value></data>
+  <data name="Privacy.HistoryEmpty" xml:space="preserve"><value>WinCore has not changed anything</value></data>
+  <data name="Privacy.Setting" xml:space="preserve"><value>Setting</value></data>
+  <data name="Privacy.From" xml:space="preserve"><value>Before</value></data>
+  <data name="Privacy.To" xml:space="preserve"><value>After</value></data>
+  <data name="Privacy.ChangedByYou" xml:space="preserve"><value>Changed by you</value></data>
+  <data name="Privacy.Restored" xml:space="preserve"><value>Previous value restored</value></data>
+  <data name="Privacy.Sample" xml:space="preserve"><value>Simulated</value></data>
+  <data name="Privacy.SampleChanged" xml:space="preserve"><value>Prototype: {0} changed on this screen only.</value></data>
+  <data name="Optional.Title" xml:space="preserve"><value>Optional Windows apps</value></data>
+  <data name="Optional.Description" xml:space="preserve"><value>Remove what you do not use. Protected items stay visible, with the reason.</value></data>
+  <data name="Optional.Search" xml:space="preserve"><value>Search apps</value></data>
+  <data name="Optional.CategoryFilter" xml:space="preserve"><value>Filter by category</value></data>
+  <data name="Optional.AllCategories" xml:space="preserve"><value>All categories</value></data>
+  <data name="Optional.Suggested" xml:space="preserve"><value>Suggested for review</value></data>
+  <data name="Optional.Others" xml:space="preserve"><value>Other apps</value></data>
+  <data name="Optional.ShowAbsent" xml:space="preserve"><value>Show not installed</value></data>
+  <data name="Optional.SelectSuggested" xml:space="preserve"><value>Select suggested</value></data>
+  <data name="Optional.SelectEligible" xml:space="preserve"><value>Select eligible</value></data>
+  <data name="Optional.Clear" xml:space="preserve"><value>Clear selection</value></data>
+  <data name="Optional.Details" xml:space="preserve"><value>Impact, dependencies and recovery</value></data>
+  <data name="Optional.Reinstall" xml:space="preserve"><value>Reinstall from Microsoft Store</value></data>
+  <data name="Optional.ConfirmNote" xml:space="preserve"><value>Nothing is removed until you confirm the list.</value></data>
+  <data name="Optional.Remove" xml:space="preserve"><value>Remove selected</value></data>
+  <data name="Optional.RemoveCount" xml:space="preserve"><value>Remove ({0})</value></data>
+  <data name="Optional.Empty" xml:space="preserve"><value>No apps match these filters.</value></data>
+  <data name="Optional.SampleOnly" xml:space="preserve"><value>Prototype: the link is not opened.</value></data>
+  <data name="Drivers.Title" xml:space="preserve"><value>Driver Updater</value></data>
+  <data name="Drivers.Subtitle" xml:space="preserve"><value>Your drivers, new versions from Windows Update and backups.</value></data>
+  <data name="Drivers.Search" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="Drivers.CardInstalled" xml:space="preserve"><value>Installed drivers</value></data>
+  <data name="Drivers.CardUpdates" xml:space="preserve"><value>Available updates</value></data>
+  <data name="Drivers.CardProblems" xml:space="preserve"><value>Devices with problems</value></data>
+  <data name="Drivers.CardLastSearch" xml:space="preserve"><value>Last check</value></data>
+  <data name="Drivers.RestartBanner" xml:space="preserve"><value>Restart the computer to finish installing. WinCore never restarts on its own.</value></data>
+  <data name="Drivers.Searching" xml:space="preserve"><value>Querying Windows Update. This can take a few minutes.</value></data>
+  <data name="Drivers.TabUpdates" xml:space="preserve"><value>Updates</value></data>
+  <data name="Drivers.TabDevices" xml:space="preserve"><value>Devices</value></data>
+  <data name="Drivers.TabBackup" xml:space="preserve"><value>Backup</value></data>
+  <data name="Drivers.TabHistory" xml:space="preserve"><value>History</value></data>
+  <data name="Drivers.SourceNote" xml:space="preserve"><value>Source: Windows Update only, the same as Windows Settings. WinCore keeps no driver catalog of its own.</value></data>
+  <data name="Drivers.SelectAll" xml:space="preserve"><value>Select all updates</value></data>
+  <data name="Drivers.Device" xml:space="preserve"><value>Device</value></data>
+  <data name="Drivers.Versions" xml:space="preserve"><value>Version</value></data>
+  <data name="Drivers.Current" xml:space="preserve"><value>Current:</value></data>
+  <data name="Drivers.New" xml:space="preserve"><value>New:</value></data>
+  <data name="Drivers.Signature" xml:space="preserve"><value>Signature</value></data>
+  <data name="Drivers.SizeRestart" xml:space="preserve"><value>Size &amp; restart</value></data>
+  <data name="Drivers.NeedsRestart" xml:space="preserve"><value>Needs restart</value></data>
+  <data name="Drivers.NoRestart" xml:space="preserve"><value>No restart</value></data>
+  <data name="Drivers.MayRestart" xml:space="preserve"><value>May need restart</value></data>
+  <data name="Drivers.InstallLocked" xml:space="preserve"><value>Installing from here is not available yet. Install from Windows Settings, under Windows Update.</value></data>
+  <data name="Drivers.NothingSelected" xml:space="preserve"><value>No updates selected</value></data>
+  <data name="Drivers.SelectionSize" xml:space="preserve"><value>Selected: {0} · {1} MiB</value></data>
+  <data name="Drivers.SelectionUnknownSize" xml:space="preserve"><value>Selected: {0} · size not reported</value></data>
+  <data name="Drivers.BackupFirst" xml:space="preserve"><value>Back up current drivers before installing</value></data>
+  <data name="Drivers.Install" xml:space="preserve"><value>Install selected</value></data>
+  <data name="Drivers.UpToDate" xml:space="preserve"><value>No updates on Windows Update</value></data>
+  <data name="Drivers.UpToDateBody" xml:space="preserve"><value>This does not mean the manufacturer has no newer version on its own site.</value></data>
+  <data name="Drivers.SearchDevices" xml:space="preserve"><value>Search device or manufacturer</value></data>
+  <data name="Drivers.Manufacturer" xml:space="preserve"><value>Manufacturer</value></data>
+  <data name="Drivers.Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Drivers.Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Drivers.BackupNote" xml:space="preserve"><value>The backup copies installed third-party driver packages to a folder you choose.</value></data>
+  <data name="Drivers.BackupNow" xml:space="preserve"><value>Back up now</value></data>
+  <data name="Drivers.BackupEmpty" xml:space="preserve"><value>No backups yet.</value></data>
+  <data name="Drivers.OpenFolder" xml:space="preserve"><value>Open folder</value></data>
+  <data name="Drivers.Restore" xml:space="preserve"><value>Restore…</value></data>
+  <data name="Drivers.HistoryEmpty" xml:space="preserve"><value>No driver installs recorded</value></data>
+  <data name="Drivers.SampleInstall" xml:space="preserve"><value>Prototype: nothing is installed.</value></data>
+  <data name="Drivers.SampleOnly" xml:space="preserve"><value>Prototype: action not executed.</value></data>
+  <data name="Harness.Banner" xml:space="preserve"><value>Visual prototype with synthetic data — nothing is read from or changed in Windows</value></data>
+</root>

@@ -189,8 +189,13 @@ internal static partial class PresentationText
             }
         }
 
-        formatted = template.Key is "Message.ThemeChangedTo0" ||
+        // Only arguments that the code fills with a source-language label are translated; app names and paths stay literal.
+        formatted = template.Key is "Message.ThemeChangedTo0" or "Message.Current0" ||
+            (index == 0 && template.Key is "Message.0IncompleteScan" or "Message.0PartialStatus" or
+                "Message.0CouldNotVerifyThePath" or "Message.0AFileCouldNotBeRead" or
+                "Message.TheClassificationChangedTo0SinceThePreview") ||
             (index == 1 && template.Key == "Message.RestoreFailed01") ||
+            (index == 0 && template.Key == "Cleanup.CategoryResult") ||
             (index == 2 && template.Key == "Message.ResidueHistoryDetails" && text == LocalizationService.Source("Message.ResidueHistoryNoBackups")) ||
             (LocalizedMeasurement().IsMatch(text) && template.Key is "Message.Capacity0Used1Free2" or
                 "Message.PotentialSavings0SizesAvailableFor1Of" or "Message.0CategorySelectedEstimatedSize1" or "Cleanup.Result" or
@@ -224,10 +229,13 @@ internal static partial class PresentationText
                 !key.StartsWith("DiskHealth.", StringComparison.Ordinal) &&
                 !key.StartsWith("Sensors.", StringComparison.Ordinal) &&
                 !key.StartsWith("ResidueAdvanced.", StringComparison.Ordinal) &&
+                !key.StartsWith("Functional.", StringComparison.Ordinal) &&
                 !key.StartsWith("Optional.", StringComparison.Ordinal) &&
                 !key.StartsWith("Uninstaller.", StringComparison.Ordinal) &&
                 !key.StartsWith("Updater.", StringComparison.Ordinal) &&
-                !key.StartsWith("Dashboard.", StringComparison.Ordinal))
+                !key.StartsWith("Dashboard.", StringComparison.Ordinal) &&
+                !key.StartsWith("Advanced.", StringComparison.Ordinal) &&
+                !key.StartsWith("WindowsCard.", StringComparison.Ordinal))
             {
                 continue;
             }
@@ -266,7 +274,8 @@ internal static partial class PresentationText
                 RegexOptions.NonBacktracking), target, count, specificity, source[..placeholders[0].Index], source[previous..], sourceFormats));
         }
 
-        return new Catalog(exact, templates.OrderByDescending(t => t.Specificity).ToArray());
+        // Empate: o modelo com início fixo vence, senão "{0} minutos" engole "Atual · {0}".
+        return new Catalog(exact, templates.OrderByDescending(t => t.Specificity).ThenByDescending(t => t.Prefix.Length).ToArray());
     }
 
     [GeneratedRegex(@"\{(\d+)(?:,-?\d+)?(?::([^{}]*))?\}", RegexOptions.CultureInvariant)]

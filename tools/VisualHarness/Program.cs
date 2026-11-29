@@ -29,9 +29,14 @@ internal static partial class Program
             return MeasureCandidateHost(drive, Args["out"]);
         if (Args.ContainsKey("telemetry-readonly") || Args.ContainsKey("cpu-temperature-readonly"))
             return ProbeTelemetry(Args["out"], Args.ContainsKey("cpu-temperature-readonly"));
+        if (Args.ContainsKey("appcenter-readonly")) return ProbeAppCatalog(Args["out"]).GetAwaiter().GetResult();
+        if (Args.ContainsKey("appcenter-2")) Args["out"] = Path.GetFullPath(Args["out"]);
         var app = new App(services =>
         {
-            services.AddSingleton<IWinGetService, FixtureWinGet>();
+            if (!Args.ContainsKey("functional-nebula"))
+                services.AddSingleton<IWinGetService, FixtureWinGet>();
+            else
+                ConfigureFunctionalCapture(services);
             if (Args.ContainsKey("rc3"))
             {
                 services.AddSingleton(_ => new DiskHealthService(_ => Args.ContainsKey("disks-empty")
@@ -40,12 +45,15 @@ internal static partial class Program
                     Path.Combine(Args["out"], "isolated-quarantine"), sp.GetRequiredService<IResidueRegistryReader>(),
                     sp.GetRequiredService<IResidueRegistryWriter>(), sp.GetRequiredService<ResiduePathRules>()));
             }
-            if (!Args.ContainsKey("startup-readonly")) services.AddSingleton<IStartupInventory, FixtureStartup>();
+            if (!Args.ContainsKey("startup-readonly") && !Args.ContainsKey("functional-nebula")) services.AddSingleton<IStartupInventory, FixtureStartup>();
             services.AddSingleton(_ => new WinGetInterruptionStore(Path.Combine(Args["out"], "isolated-receipts"), () => null));
             services.AddSingleton<ISettingsService>(_ => new SettingsService(Path.Combine(Args["out"], "isolated-settings"),
                 Path.Combine(Args["out"], "isolated-local")));
             services.AddSingleton<IProgramInventoryService, FixturePrograms>();
+            if (Args.ContainsKey("appcenter-2")) ConfigureAppCenter2Capture(services);
             if (Args.ContainsKey("nebula")) ConfigureNebula(services);
+            if (Args.ContainsKey("advanced-nebula")) ConfigureAdvancedCapture(services);
+            if (Args.ContainsKey("readme")) ConfigureReadmeCapture(services);
             if (Args.ContainsKey("activation-fixture"))
             {
                 services.AddSingleton<IWindowsActivationService, FixtureActivation>();
@@ -91,6 +99,26 @@ internal static partial class Program
         await Settle(300);
 
         var items = vm.NavItems.Append(vm.AboutNavItem).ToList();
+        if (Args.ContainsKey("readme"))
+        {
+            await CaptureReadme(window, vm, outDir, scale);
+            return;
+        }
+        if (Args.ContainsKey("appcenter-2"))
+        {
+            await CaptureAppCenter2(window, vm, outDir, tag, scale);
+            return;
+        }
+        if (Args.ContainsKey("advanced-nebula"))
+        {
+            await CaptureAdvanced(window, vm, outDir, tag, scale);
+            return;
+        }
+        if (Args.ContainsKey("functional-nebula"))
+        {
+            await CaptureFunctional(window, vm, outDir, tag, scale);
+            return;
+        }
         if (Args.ContainsKey("nebula"))
         {
             await CaptureNebula(window, vm, outDir, tag, scale);

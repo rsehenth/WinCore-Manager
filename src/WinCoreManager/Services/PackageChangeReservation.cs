@@ -18,7 +18,21 @@ internal sealed class PackageChangeReservation : IDisposable
 
     internal void MarkUninstallLaunchPending(string target) => _receipt.MarkUninstallLaunchPending(target);
 
-    internal bool RecordUninstallOutcome(ProcessRunResult run)
+    internal WinGetProcessControl CreateAppInstallControl(string target)
+    {
+        var control = new WinGetProcessControl();
+        _receipt.Bind(control);
+        control.PersistLaunchIntent = () =>
+        {
+            _receipt.MarkAppInstallLaunchPending(target);
+            control.LaunchIntentPersisted = true;
+        };
+        return control;
+    }
+
+    internal bool RecordUninstallOutcome(ProcessRunResult run) => RecordOutcome(run);
+
+    internal bool RecordOutcome(ProcessRunResult run)
     {
         try { _receipt.RecordOutcome(run); return true; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
@@ -27,13 +41,16 @@ internal sealed class PackageChangeReservation : IDisposable
     // Same generic contract as WinGet updates: the observed tree ended, no known delegate or MSI
     // transaction remains, and the root identity was persisted. Uninstallers are no longer held
     // only because an invisible delegate is theoretically possible.
-    internal bool CanAdvance(ProcessRunResult run) =>
-        !run.Interrupted && (run.StartFailed && Control.RootIdentity is null ||
+    internal bool CanAdvance(ProcessRunResult run, WinGetProcessControl? control = null)
+    {
+        control ??= Control;
+        return !run.Interrupted && (run.StartFailed && control.RootIdentity is null ||
             run.HasExitCode && run.Observation.IsConclusive && !WinGetNative.WindowsInstallerBusy() &&
             !WingetExitCodes.RequiresReboot(run.ExitCode) && !WingetExitCodes.InstallationInProgress(run.ExitCode) &&
-            Control.IdentityPersisted && Control.IdentityPersistenceError is null);
+            control.IdentityPersisted && control.IdentityPersistenceError is null);
+    }
 
-    internal Task CompleteAsync() => Task.Run(_receipt.Kind == PackageChangeKind.Uninstall ? _receipt.ClearOwned : _receipt.Clear);
+    internal Task CompleteAsync() => Task.Run(_receipt.Kind is PackageChangeKind.Uninstall or PackageChangeKind.AppInstall ? _receipt.ClearOwned : _receipt.Clear);
 
     public void Dispose()
     {

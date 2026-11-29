@@ -20,6 +20,12 @@ public class LocalizationTests
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
     private static readonly CultureInfo Portuguese = CultureInfo.GetCultureInfo("pt-BR");
 
+    [Theory]
+    [InlineData("Atual · 5 minutos", "Current · 5 minutes")]
+    [InlineData("Atual · Nunca", "Current · Never")]
+    public void Current_value_line_is_fully_translated(string source, string expected) =>
+        Assert.Equal(expected, PresentationText.Translate(source, English));
+
     [Fact]
     public Task Audit12H05_loaded_pages_recompose_multiple_warnings_on_language_switch() => WpfTestThread.Run(async () =>
     {

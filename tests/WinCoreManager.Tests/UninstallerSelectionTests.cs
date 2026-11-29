@@ -20,6 +20,11 @@ public class UninstallerSelectionTests
 {
     private const string Auslogics = "Auslogics Disk Defrag Ultimate";
 
+    private sealed class IsolatedKeyboard() : KeyboardDevice(InputManager.Current)
+    {
+        protected override KeyStates GetKeyStatesFromSystem(Key key) => KeyStates.None;
+    }
+
     internal static InstalledProgram SyntheticMsi(string name, string hive = "HKLM") => new()
     {
         Name = name,
@@ -139,7 +144,8 @@ public class UninstallerSelectionTests
 
             var checkbox = CheckboxFor(grid, row);
             var cell = (DataGridCell)VisualParent<DataGridCell>(checkbox);
-            var keyboard = Keyboard.PrimaryDevice;
+            // A held physical Shift must not decide this test; the device reports only what the test presses.
+            var keyboard = new IsolatedKeyboard();
             var key = new KeyEventArgs(keyboard, PresentationSource.FromVisual(cell), 0, Key.Space)
             {
                 RoutedEvent = Keyboard.PreviewKeyDownEvent,

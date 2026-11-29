@@ -41,7 +41,8 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
     internal Receipt BeginPrepared(WinGetPackage package) =>
         Begin(package, PackageChangeKind.WinGet, package.Id, WinGetReceiptStage.Prepared);
 
-    internal Receipt BeginExternal(PackageChangeKind kind, string target) => Begin(null, kind, target);
+    internal Receipt BeginExternal(PackageChangeKind kind, string target) => Begin(null, kind, target,
+        kind == PackageChangeKind.AppInstall ? WinGetReceiptStage.Prepared : WinGetReceiptStage.Unknown);
 
     private Receipt Begin(WinGetPackage? package, PackageChangeKind kind, string target,
         WinGetReceiptStage stage = WinGetReceiptStage.Unknown)
@@ -106,7 +107,7 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
                     (metadata.Outcome is not { } outcome || Enum.IsDefined(outcome.ControlledProcesses) &&
                         Enum.IsDefined(outcome.Delegation) && Enum.IsDefined(outcome.Contract) && Enum.IsDefined(outcome.PendingReason)) &&
                     (metadata.Stage is not (WinGetReceiptStage.Prepared or WinGetReceiptStage.NotStarted) ||
-                        metadata.Kind == PackageChangeKind.WinGet && data.Identity is null &&
+                        (metadata.Kind is PackageChangeKind.WinGet or PackageChangeKind.AppInstall) && data.Identity is null &&
                         metadata.Delegates.Length == 0 && metadata.Outcome is null);
                 if (!valid && !allowUnreadable) throw new IOException("The package change receipt is incomplete.");
                 var recovered = valid ? default : RecoverProcessIdentities(metadataLine);
@@ -243,7 +244,7 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
         internal long FileTimestamp => stamp?.WrittenUtcTicks ?? 0;
         internal string Fingerprint => stamp is null ? string.Empty :
             $"{(stamp.Length > ReceiptSizeLimit ? "prefix:" : "")}{stamp.Fingerprint}/{stamp.Length}/{stamp.WrittenUtcTicks}";
-        internal bool ProvesNoLaunch => Kind == PackageChangeKind.WinGet &&
+        internal bool ProvesNoLaunch => (Kind is PackageChangeKind.WinGet or PackageChangeKind.AppInstall) &&
             Stage is WinGetReceiptStage.Prepared or WinGetReceiptStage.NotStarted;
 
         internal bool StillMatches()
@@ -269,10 +270,14 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
             Persist(overwrite: true);
         }
 
-        internal void MarkUninstallLaunchPending(string target)
+        internal void MarkUninstallLaunchPending(string target) => MarkExternalLaunchPending(PackageChangeKind.Uninstall, target);
+
+        internal void MarkAppInstallLaunchPending(string target) => MarkExternalLaunchPending(PackageChangeKind.AppInstall, target);
+
+        private void MarkExternalLaunchPending(PackageChangeKind kind, string target)
         {
-            if (metadata is not { Kind: PackageChangeKind.Uninstall })
-                throw new IOException("No uninstall journal is available.");
+            if (metadata?.Kind != kind)
+                throw new IOException("No external package journal is available.");
             // A batch retains the same reservation, but each process starts with fresh evidence.
             Identity = null;
             metadata = metadata with { Target = target, Stage = WinGetReceiptStage.LaunchPending, Delegates = [], Outcome = null };
@@ -383,5 +388,5 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
     private static partial int MoveFileEx(string source, string destination, uint flags);
 }
 
-internal enum PackageChangeKind { WinGet, Uninstall, Maintenance, External }
+internal enum PackageChangeKind { WinGet, Uninstall, Maintenance, External, AppInstall }
 internal enum WinGetReceiptStage { Unknown, Prepared, LaunchPending, RootStarted, NotStarted, Observed }

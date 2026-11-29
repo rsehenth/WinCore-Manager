@@ -8,6 +8,8 @@ namespace WinCoreManager.ViewModels;
 /// </summary>
 public partial class NavItem : ObservableObject
 {
+    public override string ToString() => Localization.PresentationText.Translate(Title, Localization.LocalizationService.Current.Culture);
+
     private readonly Action<NavItem> _onSelected;
 
     public NavItem(string title, string glyph, ViewModelBase viewModel, bool isSelected, Action<NavItem> onSelected)

@@ -38,6 +38,7 @@ internal sealed class WinGetProcessControl
     internal string? InstallLocation { get; set; }
     internal BattleNetUpgradeAuthorization? BattleNetAuthorization { get; set; }
     internal Action? PersistLaunchIntent { get; set; }
+    internal bool LaunchIntentPersisted { get; set; }
     internal Action<WinGetProcessIdentity>? PersistRoot { get; set; }
     internal Action<WinGetProcessIdentity[]>? PersistDelegates { get; set; }
     internal WinGetMsixUpgrade? MsixUpgrade { get; set; }

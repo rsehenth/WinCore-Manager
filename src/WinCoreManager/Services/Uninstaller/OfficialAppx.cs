@@ -8,12 +8,13 @@ namespace WinCoreManager.Services.Uninstaller;
 
 internal static class OfficialAppx
 {
-    private const string LoadAppx = """
+    internal const string LoadAppx = """
         $ErrorActionPreference = 'Stop'
         $ProgressPreference = 'SilentlyContinue'
         [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
         Import-Module "$PSHOME\Modules\Appx\Appx.psd1" -ErrorAction Stop
         function Get-CurrentPackages { @(Get-AppxPackage -PackageTypeFilter Main -ErrorAction Stop) }
+        function Get-InventoryPackages { @(Get-AppxPackage -PackageTypeFilter Main,Framework,Resource,Bundle,Optional -ErrorAction Stop) }
         function Get-Dependencies($packages) {
             $identities = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
             foreach ($package in $packages) {
@@ -25,11 +26,16 @@ internal static class OfficialAppx
             }
             return ,$identities
         }
-        function CanRemove($p, $dependencies) {
-            $null -ne $p.PSObject.Properties['NonRemovable'] -and $p.NonRemovable -eq $false -and
-            $p.IsFramework -eq $false -and $p.IsResourcePackage -eq $false -and
-            $p.SignatureKind -in @('Store', 'System') -and $p.Status -eq 'Ok' -and
-            -not $dependencies.Contains($p.PackageFamilyName) -and -not $dependencies.Contains($p.PackageFullName)
+        function Protection($p, $dependencies, $isMain) {
+            if ($p.IsFramework) { return 'Framework' }
+            if ($p.IsResourcePackage) { return 'Resource' }
+            if ($p.IsBundle) { return 'Bundle' }
+            if (-not $isMain) { return 'NonMain' }
+            if ($null -eq $p.PSObject.Properties['NonRemovable'] -or $p.NonRemovable -ne $false) { return 'NonRemovable' }
+            if ($p.IsFramework -ne $false -or $p.IsResourcePackage -ne $false -or
+                $p.SignatureKind -notin @('Store', 'System') -or $p.Status -ne 'Ok') { return 'Metadata' }
+            if ($dependencies.Contains($p.PackageFamilyName) -or $dependencies.Contains($p.PackageFullName)) { return 'Dependency' }
+            return ''
         }
         """;
 
@@ -40,15 +46,22 @@ internal static class OfficialAppx
         var run = await ProcessRunner.RunAsync(CreateStartInfo(LoadAppx + """
 
             try {
-                $all = @(Get-CurrentPackages)
+                $all = @(Get-InventoryPackages)
+                $main = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+                foreach ($item in @(Get-CurrentPackages)) { [void]$main.Add($item.PackageFullName) }
                 $dependencies = Get-Dependencies $all
                 $rows = @(foreach ($p in $all) {
+                    $isMain = $main.Contains($p.PackageFullName)
+                    $protection = Protection $p $dependencies $isMain
                     [pscustomobject]@{
                         Family = [string]$p.PackageFamilyName
                         FullName = [string]$p.PackageFullName
                         Publisher = [string]$p.Publisher
                         Version = [string]$p.Version
-                        Eligible = [bool](CanRemove $p $dependencies)
+                        Eligible = ($protection -eq '')
+                        IsMain = $isMain
+                        Protection = $protection
+                        InstallLocation = [string]$p.InstallLocation
                     }
                 })
                 ConvertTo-Json -InputObject $rows -Depth 2 -Compress
@@ -78,9 +91,9 @@ internal static class OfficialAppx
             try {
                 $all = @(Get-CurrentPackages)
                 $matching = @($all | Where-Object { $_.PackageFamilyName -ieq $family })
-                $dependencies = Get-Dependencies $all
+                $dependencies = Get-Dependencies @(Get-InventoryPackages)
                 if ($matching.Count -ne 1 -or $matching[0].PackageFullName -ine $full -or
-                    -not (CanRemove $matching[0] $dependencies)) { exit 10 }
+                    (Protection $matching[0] $dependencies $true) -ne '') { exit 10 }
             } catch { exit 10 }
             $started = $true
             try { Remove-AppxPackage -Package $full -ErrorAction Stop -Confirm:$false } catch { $started = $false }
@@ -93,7 +106,7 @@ internal static class OfficialAppx
             """);
     }
 
-    private static ProcessStartInfo CreateStartInfo(string script)
+    internal static ProcessStartInfo CreateStartInfo(string script)
     {
         var path = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0");
         var start = new ProcessStartInfo(Path.Combine(path, "powershell.exe"))

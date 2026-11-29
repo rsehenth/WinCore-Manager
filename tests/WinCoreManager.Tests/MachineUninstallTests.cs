@@ -528,7 +528,7 @@ public class MachineUninstallTests
                 using var database = new SqliteConnection(connectionString.ToString());
                 SqliteConnection.ClearPool(database);
             }
-            // A file monitor can briefly keep the just-written receipt open after the test completes.
+            // After the fixture exits, Windows can briefly keep its executable or receipt mapped.
             for (var retry = 0; ; retry++)
             {
                 try
@@ -536,7 +536,9 @@ public class MachineUninstallTests
                     Directory.Delete(_directory, recursive: true);
                     return;
                 }
-                catch (IOException error) when (retry < 16 && (error.HResult & 0xFFFF) is 32 or 33)
+                catch (Exception error) when (retry < 16 &&
+                    (error is IOException && (error.HResult & 0xFFFF) is 32 or 33 ||
+                     error is UnauthorizedAccessException && (error.HResult & 0xFFFF) == 5))
                 {
                     Thread.Sleep(50);
                 }

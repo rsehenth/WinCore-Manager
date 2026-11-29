@@ -20,7 +20,9 @@ public partial class MainWindow : Window
     private static bool LocalWritesIdle(MainViewModel viewModel) =>
         !viewModel.Startup.ChangeCommand.IsRunning && !viewModel.Cleanup.EmptyCommand.IsRunning && !viewModel.Cleanup.EmptyNativeCommand.IsRunning &&
         !viewModel.Tweaks.ApplyCommand.IsRunning && !viewModel.Tweaks.UndoCommand.IsRunning &&
-        !viewModel.Settings.ClearHistoryCommand.IsRunning;
+        !viewModel.Settings.ClearHistoryCommand.IsRunning && !viewModel.Essentials.InstallSelectedAppsCommand.IsRunning &&
+        viewModel.Privacy?.IsChanging != true && viewModel.WindowsApps?.IsRemoving != true &&
+        viewModel.Drivers?.BackupCommand.IsRunning != true;
 
     internal bool CanCloseNormally => OperationsIdle
         && DataContext is MainViewModel viewModel && !viewModel.Settings.SelfUpdate.IsApplying;
@@ -32,6 +34,21 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = viewModel;
+        var loc = LocalizationService.Current;
+        viewModel.Essentials.ConfirmInstallation = packages => LocalizedDialog.Confirm(this, loc["Functional.AppConfirmTitle"],
+            loc["Functional.AppConfirm"] + Environment.NewLine + Environment.NewLine +
+            string.Join(Environment.NewLine, packages.Select(package => $"{package.Name} ({package.Id} · {package.Source})")), "AppHub.Install");
+        viewModel.Essentials.AppHub?.UpdateAvailability();
+        if (viewModel.Privacy is { } privacy)
+            privacy.ConfirmChange = (option, undo) => LocalizedDialog.Confirm(this,
+                loc[$"Functional.PrivacyName.{option.Id}"], string.Join(Environment.NewLine + Environment.NewLine,
+                    undo ? loc["Functional.PrivacyUndoConfirm"] : loc[$"Functional.PrivacyEffect.{option.Id}"],
+                    loc[option.DeviceScope ? "Functional.ScopeDevice" : "Functional.ScopeUser"],
+                    loc["Functional.PrivacyVerifyNote"]), undo ? "Common.Undo" : "Functional.ApplyPrivacy");
+        if (viewModel.Drivers is { } drivers)
+            drivers.ConfirmBackup = inf => LocalizedDialog.Confirm(this, loc["Drivers.TabBackup"],
+                loc["Functional.DriverBackupConfirm"] + Environment.NewLine + Environment.NewLine + string.Join(", ", inf),
+                "Drivers.BackupNow");
         var workArea = SystemParameters.WorkArea;
         MinWidth = Math.Min(MinWidth, workArea.Width);
         MinHeight = Math.Min(MinHeight, workArea.Height);
@@ -55,6 +72,12 @@ public partial class MainWindow : Window
             viewModel.PropertyChanged -= OnNavigationChanged;
             await viewModel.Sensors.CloseAsync();
         };
+
+        // Em janelas baixas a navegação rola: o destino ativo nunca fica escondido atrás do rodapé.
+        // Loaded: no Checked a lista ainda não tem layout quando a seleção vem do código.
+        MainNavigationScroll.AddHandler(System.Windows.Controls.Primitives.ToggleButton.CheckedEvent,
+            new RoutedEventHandler((_, e) => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,
+                new Action(() => ((FrameworkElement)e.OriginalSource).BringIntoView()))));
 
         // Sidebar acompanha a largura; a arte só aparece quando sobra altura para a navegação inteira.
         SizeChanged += (_, e) =>

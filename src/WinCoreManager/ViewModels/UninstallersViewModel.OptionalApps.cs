@@ -7,13 +7,16 @@ namespace WinCoreManager.ViewModels;
 
 public partial class UninstallersViewModel
 {
+    internal WindowsAppsViewModel? WindowsApps { get; set; }
     internal bool CanManageOptionalApps => !IsBusy && !ApplicationBusy;
+    internal bool CanStartWindowsAppRemoval => CanManageOptionalApps && PackageChangesBlocked?.Invoke() != true
+        && TryReservePackageChange is not null;
 
     internal async Task<UninstallBatchReport?> RemoveOptionalAppsAsync(IReadOnlyList<OptionalApp> apps,
         Func<UninstallConfirmationRequest, bool> confirm, Action<UninstallExecutionResult> progress,
         CancellationToken token, Func<string, bool>? offerResidue = null)
     {
-        if (!CanManageOptionalApps || TryReservePackageChange is null || apps.Count == 0 ||
+        if (!CanStartWindowsAppRemoval || TryReservePackageChange is not { } reserve || apps.Count == 0 ||
             apps.Any(app => app.State != OptionalAppState.Available || app.Program is null))
             return null;
 
@@ -51,7 +54,7 @@ public partial class UninstallersViewModel
             plan.ConsentGranted = true;
 
         token.ThrowIfCancellationRequested();
-        if (!TryReservePackageChange(PackageChangeKind.Uninstall, request.Title, out var lease) || lease is null)
+        if (!CanStartWindowsAppRemoval || !reserve(PackageChangeKind.Uninstall, request.Title, out var lease) || lease is null)
         {
             progress(new UninstallExecutionResult { Program = programs[0], Outcome = UninstallOutcome.NotExecutable,
                 Message = LocalizationService.Source("Message.Uninstaller.ReservationUnavailable") });

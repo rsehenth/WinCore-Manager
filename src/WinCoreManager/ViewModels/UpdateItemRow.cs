@@ -22,6 +22,8 @@ public enum UpdateRowStatus
 /// <summary>Linha da lista de atualizações: empacota WinGetPackage com estado de UI.</summary>
 public partial class UpdateItemRow : ObservableObject
 {
+    public override string ToString() => Name;
+
     public UpdateItemRow(WinGetPackage package)
     {
         Package = package;

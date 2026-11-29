@@ -8,6 +8,7 @@
     <UserControl.Resources>
         <h:HistoryStatusToBrushConverter x:Key="StatusToBrush" />
         <h:HistoryTypeToLabelConverter x:Key="TypeToLabel" />
+        <h:HistoryTargetConverter x:Key="TargetLabel" />
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <h:InverseBooleanToVisibilityConverter x:Key="HiddenWhenTrue" />
         <h:HistoryStatusToLabelConverter x:Key="StatusToLabel" />
@@ -30,7 +31,7 @@
         </Style>
         <Style x:Key="TileCaption" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="MaxHeight" Value="34" />
+            <Setter Property="MaxHeight" Value="52" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
     </UserControl.Resources>
@@ -307,7 +308,8 @@
                                             </Grid.ColumnDefinitions>
                                             <Ellipse Width="10" Height="10" Margin="0,0,12,0" Fill="{Binding Status, Converter={StaticResource StatusToBrush}}" />
                                             <StackPanel Grid.Column="1">
-                                                <TextBlock Text="{Binding Target}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Target}" />
+                                                <TextBlock Text="{loc:Localized ., Converter={StaticResource TargetLabel}, Translate=False}" TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{loc:Localized ., Converter={StaticResource TargetLabel}, Translate=False}" />
                                                 <TextBlock Style="{StaticResource CaptionText}">
                                                     <Run Text="{loc:Localized Type, Converter={StaticResource TypeToLabel}}" /><Run Text=" · " />
                                                     <Run Text="{loc:Localized Status, Converter={StaticResource StatusToLabel}}" />

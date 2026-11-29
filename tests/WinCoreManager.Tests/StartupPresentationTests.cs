@@ -1,3 +1,5 @@
+using WinCoreManager.Services.Functional;
+using System.Windows.Automation;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Automation.Peers;
@@ -65,6 +67,23 @@ public sealed partial class StartupPresentationTests
         Assert.Equal(2, state.Inventory.Loads);
         Assert.Equal("Desativado pelo WinCore", state.Startup.Rows.Single(row => row.Name == "Steam").Status);
         Assert.False(command.CanExecute(userRow));
+    }
+
+    [Fact]
+    public async Task Falha_ao_atualizar_inventario_retirar_acoes_e_permitir_nova_leitura()
+    {
+        var state = new ScreenFixture();
+        await state.Startup.RefreshCommand.ExecuteAsync(null);
+        var previous = state.Startup.Rows.Single(row => row.Name == "Steam");
+        Assert.True(state.Startup.ChangeCommand.CanExecute(previous));
+        state.Inventory.Fail = true;
+        await state.Startup.RefreshCommand.ExecuteAsync(null);
+        Assert.Empty(state.Startup.Rows);
+        Assert.False(state.Startup.ChangeCommand.CanExecute(previous));
+        Assert.True(state.Startup.RefreshCommand.CanExecute(null));
+        state.Inventory.Fail = false;
+        await state.Startup.RefreshCommand.ExecuteAsync(null);
+        Assert.True(state.Startup.ChangeCommand.CanExecute(state.Startup.Rows.Single(row => row.Name == "Steam")));
     }
 
     [Fact]
@@ -195,10 +214,13 @@ public sealed partial class StartupPresentationTests
                     Assert.True(grid.ActualHeight >= 56);
                     grid.ScrollIntoView(grid.Items[0], grid.Columns[^1]);
                     grid.UpdateLayout();
-                    Assert.Contains(Descendants<Button>(grid), button => Equals(button.Content, "Desativar") && button.IsEnabled);
+                    Assert.Contains(Descendants<CheckBox>(grid), toggle => toggle.IsVisible && toggle.IsEnabled &&
+                        AutomationProperties.GetName(toggle) == "Steam" && toggle.IsChecked == true);
                     grid.ScrollIntoView(grid.Items[1], grid.Columns[^1]);
                     grid.UpdateLayout();
-                    Assert.Contains(Descendants<Button>(grid), button => Equals(button.Content, "Protegido") && !button.IsEnabled);
+                    Assert.DoesNotContain(Descendants<CheckBox>(grid), toggle => toggle.IsVisible &&
+                        AutomationProperties.GetName(toggle) == "Teams");
+                    Assert.Contains(Descendants<TextBlock>(grid), text => text.IsVisible && text.Text == LocalizationService.Current["Startup.Protected"]);
                     grid.SelectedIndex = 1;
                     window.UpdateLayout();
                     Assert.True(Assert.IsType<Border>(page.FindName("EntryDetails")).IsVisible);
@@ -548,6 +570,11 @@ public sealed partial class StartupPresentationTests
             ready.WaitAsync(cancellationToken);
     }
 
+    internal static MainViewModel IntegratedFixture(EssentialsViewModel essentials, PrivacyViewModel privacy, DriversViewModel drivers,
+        Func<UninstallersViewModel, WindowsAppsViewModel> windowsApps, IHistoryService history, IUninstallExecutor executor) =>
+        new ScreenFixture().CreateMain(history: history, essentials: essentials, privacy: privacy, drivers: drivers,
+            windowsApps: windowsApps, executor: executor);
+
     private sealed class ScreenFixture
     {
         public FakeNavigation External { get; } = new();
@@ -568,7 +595,9 @@ public sealed partial class StartupPresentationTests
         }
 
         public MainViewModel CreateMain(IWinGetService? service = null, IHistoryService? history = null,
-            IProgramInventoryService? inventory = null)
+            IProgramInventoryService? inventory = null, EssentialsViewModel? essentials = null,
+            PrivacyViewModel? privacy = null, DriversViewModel? drivers = null,
+            Func<UninstallersViewModel, WindowsAppsViewModel>? windowsApps = null, IUninstallExecutor? executor = null)
         {
             history ??= new FakeHistoryService();
             var winGet = service ?? new OfflineWinGet();
@@ -581,11 +610,11 @@ public sealed partial class StartupPresentationTests
             var dashboard = new DashboardViewModel(winGet, history, updates, maintenance, historyPage, activation);
             var planner = new UninstallPlanner();
             var uninstallers = new UninstallersViewModel(inventory ?? new FakeProgramInventory(), planner,
-                new UninstallBatchRunner(planner, new FakeUninstallExecutor(), history), new FakeResidueAnalysisService());
+                new UninstallBatchRunner(planner, executor ?? new FakeUninstallExecutor(), history), new FakeResidueAnalysisService());
             var features = new WindowsFeaturesFixture(history);
             var hardware = new HardwareViewModel(new HardwareTestInventory(), new HardwareTestScheduler());
-            return new(dashboard, updates, maintenance, uninstallers, Startup, features.CleanupPage, features.TweaksPage, hardware, new(essentialNavigation), historyPage,
-                new SettingsViewModel(Settings, history, winGet), About);
+            return new(dashboard, updates, maintenance, uninstallers, Startup, features.CleanupPage, features.TweaksPage, hardware, essentials ?? new(essentialNavigation), historyPage,
+                new SettingsViewModel(Settings, history, winGet), About, privacy, drivers, windowsApps?.Invoke(uninstallers));
         }
     }
 
@@ -604,6 +633,7 @@ public sealed partial class StartupPresentationTests
     private sealed class ScreenInventory : IStartupInventory
     {
         public int Loads { get; private set; }
+        public bool Fail { get; set; }
         public StartupEntry[] Entries { get; } =
         [
             new("steam", "Steam", "Valve", StartupSource.UserFolder, StartupStatus.Enabled,
@@ -618,6 +648,7 @@ public sealed partial class StartupPresentationTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             Loads++;
+            if (Fail) throw new System.IO.IOException();
             return Task.FromResult(new StartupInventoryResult(Entries.ToArray(), []));
         }
     }

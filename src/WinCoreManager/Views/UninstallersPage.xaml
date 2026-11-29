@@ -136,7 +136,9 @@
 
         <!-- Barra de ferramentas -->
         <StackPanel Grid.Row="1" Margin="0,0,0,10">
-        <WrapPanel IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}">
+        <!-- Filtros numa linha, ações na outra: a quebra não separa mais uma ação das demais. -->
+        <StackPanel IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}">
+        <WrapPanel>
             <StackPanel Orientation="Horizontal" Margin="0,0,8,6">
                 <Grid Width="140">
                     <TextBox x:Name="SearchBox"
@@ -191,9 +193,9 @@
                           ToolTip="{loc:Loc Uninstaller.SelectionScope}"
                           AutomationProperties.HelpText="{loc:Loc Uninstaller.SelectionScope}"
                           IsChecked="{Binding AllSelected, Mode=TwoWay}" />
-
-            <Button Content="{loc:Loc Optional.Open}" Click="OnOptionalApps" Margin="0,0,8,6" />
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+        </WrapPanel>
+        <WrapPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,8,6">
                 <Button Padding="12,0"
                         AutomationProperties.Name="{loc:Loc UI.RefreshList}"
                         Command="{Binding RefreshCommand}"
@@ -219,7 +221,10 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
+            <Button Content="{loc:Loc Optional.Open}" Click="OnOptionalApps" Margin="0,0,8,6" />
+            <Button Content="{loc:Loc Functional.OneDrive}" Click="OnOneDrive" Style="{StaticResource GhostButton}" Margin="0,0,0,6" />
         </WrapPanel>
+        </StackPanel>
         <TextBlock x:Name="UninstallAvailability" Text="{loc:Localized UninstallSelectedDisabledReason}"
                    Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,4"
                    AutomationProperties.LiveSetting="Polite"

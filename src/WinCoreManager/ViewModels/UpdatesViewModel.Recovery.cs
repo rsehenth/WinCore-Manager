@@ -357,7 +357,9 @@ public partial class UpdatesViewModel
     private async Task<RecoveryInventory> ReadRecoveryInventoryAsync(WinGetInterruptionStore.Receipt receipt,
         IControlledWinGetService service)
     {
-        if (receipt.Package is { Id: { Length: > 0 } } package &&
+        var candidate = receipt.Kind == PackageChangeKind.AppInstall && !receipt.IsUnreadable
+            ? Services.Functional.AppCenterCatalog.PackageByIdentity(receipt.Target) : receipt.Package;
+        if (candidate is { Id: { Length: > 0 } } package &&
             (!receipt.IsUnreadable || WinGetTrust.IsAllowedSource(package.Source) && WingetTableParser.IsActionableId(package.Id)))
         {
             var version = await ReadVersionAsync(service, package, forReview: true);
@@ -376,6 +378,8 @@ public partial class UpdatesViewModel
                     ? "UpdateOperation.RecoveryInventoryExpectedVersion" : "UpdateOperation.RecoveryInventoryDifferentVersion";
             return new(version, label, true);
         }
+        if (receipt.Kind == PackageChangeKind.AppInstall && !receipt.IsUnreadable)
+            return new(null, "UpdateOperation.RecoveryInventoryUnavailable", false);
         if (receipt.IsExternal && !receipt.IsUnreadable)
             return new(null, "UpdateOperation.RecoveryInventoryNotApplicable", true);
 

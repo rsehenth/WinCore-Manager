@@ -9,6 +9,8 @@ public enum HistoryType
     Startup = 4,
     Cleanup = 5,
     Tweak = 6,
+    AppInstall = 7,
+    Privacy = 8,
 }
 
 public enum HistoryStatus
@@ -22,6 +24,9 @@ public enum HistoryStatus
 
 public sealed class HistoryRecord
 {
+    public override string ToString() => (string)new Helpers.HistoryTargetConverter()
+        .Convert(this, typeof(string), null!, Localization.LocalizationService.Current.Culture);
+
     public long Id { get; set; }
     public DateTimeOffset Timestamp { get; set; } = DateTimeOffset.Now;
     public HistoryType Type { get; set; }

@@ -1,0 +1,288 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using WinCoreManager.Models;
+using WinCoreManager.Services;
+using WinCoreManager.Services.Functional;
+using WinCoreManager.ViewModels;
+using WinCoreManager.Views;
+using Xunit;
+
+namespace WinCoreManager.Tests;
+
+public sealed class AppCenter2WorkflowTests : IDisposable
+{
+    private const string FixtureId = "Fixture.Alpha";
+    private static readonly string[] Selected = ["winget:Fixture.Alpha", "msstore:Fixture.Alpha"];
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "WinCore.AppCenter2." + Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public async Task Name_search_passes_user_text_as_one_argument_and_keeps_inventory_evidence()
+    {
+        var fixture = new InstallerSim();
+        var catalog = (IAppCatalogSource)fixture.Service;
+        fixture.Installed.Add("winget:" + FixtureId);
+        const string query = "Alpha \"quoted\" --source private";
+        var result = await catalog.QueryAsync(new(query, "winget", false), default);
+        var row = Assert.Single(result.Packages);
+        Assert.Equal(AppCatalogState.Ready, result.State);
+        Assert.Equal(FixtureId, row.Package.Id);
+        Assert.Equal("2.0", row.Package.AvailableVersion);
+        Assert.Equal(new EssentialDetection(EssentialState.Installed, "1.0"), row.Detection);
+        Assert.Equal(["search", "--name", query, "--count", "101", "--source", "winget", "--disable-interactivity",
+            "--accept-source-agreements"], Assert.Single(fixture.Calls, args => args[0] == "search"));
+        fixture.Calls.Clear();
+        Assert.Equal(AppCatalogState.InvalidQuery, (await catalog.QueryAsync(new("--override", "winget", false), default)).State);
+        Assert.Equal(AppCatalogState.InvalidQuery, (await catalog.QueryAsync(new(FixtureId, "other", true), default)).State);
+        Assert.Empty(fixture.Calls);
+    }
+
+    [Fact]
+    public async Task Exact_lookup_requires_matching_heading_reports_publisher_and_distinguishes_network_and_source_failure()
+    {
+        var fixture = new InstallerSim();
+        var catalog = (IAppCatalogSource)fixture.Service;
+        var query = new AppCatalogQuery(FixtureId, "msstore", true);
+        var result = await catalog.QueryAsync(query, default);
+        var row = Assert.Single(result.Packages);
+        Assert.Equal("msstore", row.Package.Source);
+        Assert.Equal("Fixture Publisher", row.Publisher);
+        Assert.Equal(EssentialState.NotInstalled, row.Detection.State);
+        Assert.Equal(["show", "--id", FixtureId, "--exact", "--source", "msstore", "--disable-interactivity",
+            "--accept-source-agreements"], Assert.Single(fixture.Calls, args => args[0] == "show"));
+
+        fixture.ExactId = "Fixture.Similar";
+        Assert.Equal(AppCatalogState.Failed, (await catalog.QueryAsync(query, default)).State);
+        fixture.NetworkFailure = true;
+        Assert.Equal(AppCatalogState.Offline, (await catalog.QueryAsync(query, default)).State);
+        fixture.Calls.Clear();
+        fixture.Untrusted = true;
+        Assert.Equal(AppCatalogState.UntrustedSource, (await catalog.QueryAsync(query, default)).State);
+        Assert.All(fixture.Calls, args => Assert.Equal("source", args[0]));
+    }
+
+    [Fact]
+    public async Task Kit_queue_revalidates_every_source_before_confirmation_or_reservation()
+    {
+        var fixture = new InstallerSim { MissingSource = "msstore" };
+        var history = new TestHistory();
+        var service = new AppCenter(fixture.Service, history);
+        var report = await service.RunAsync(Selected, _ => throw new InvalidOperationException("Unexpected confirmation."),
+            (PackageChangeKind _, string _, out PackageChangeReservation? lease) => throw new InvalidOperationException("Unexpected reservation."),
+            _ => { }, default);
+        Assert.True(report.RevalidationFailed);
+        Assert.Equal([AppInstallState.Waiting, AppInstallState.Failed], report.Results.Select(row => row.State));
+        Assert.Equal("Catalog.NoResults", report.Results[1].Stage);
+        Assert.Equal(["winget", "msstore"], fixture.Calls.Where(args => args[0] == "show").Select(SourceOf));
+        Assert.DoesNotContain(fixture.Calls, args => args[0] == "install");
+        Assert.Empty(history.Records);
+    }
+
+    [Fact]
+    public async Task Dynamic_queue_installs_sequentially_and_audits_exact_id_and_source()
+    {
+        var fixture = new InstallerSim();
+        var store = new WinGetInterruptionStore(_root);
+        var history = new TestHistory();
+        var service = new AppCenter(fixture.Service, history);
+        var progress = new List<AppInstallProgress>();
+
+        var report = await service.RunAsync(Selected, packages =>
+        {
+            Assert.Equal(Selected, packages.Select(package => AppPackageIdentity.From(package).Key));
+            Assert.All(fixture.Calls, args => Assert.True(args[0] is "source" or "show"));
+            return true;
+        }, Reserve(store), progress.Add, default);
+
+        Assert.Equal([AppInstallState.Installed, AppInstallState.Installed], report.Results.Select(row => row.State));
+        Assert.Equal(["winget", "msstore"], fixture.Calls.Where(args => args[0] == "install").Select(SourceOf));
+        Assert.All(fixture.Calls.Where(args => args[0] == "install"), args =>
+            Assert.Equal(["install", "--id", FixtureId, "--exact", "--source", SourceOf(args), "--interactive",
+                "--disable-interactivity", "--no-upgrade", "--accept-source-agreements", "--accept-package-agreements"], args));
+        Assert.Equal(Selected, history.Records.Select(item => item.Target));
+        Assert.Equal(2, progress.Count(row => row.Percent == 50));
+        Assert.False(store.HasReceipt);
+    }
+
+    [Theory]
+    [InlineData(true, AppInstallState.Interrupted)]
+    [InlineData(false, AppInstallState.RestartRequired)]
+    public async Task Dynamic_cancel_and_restart_hold_later_packages_and_preserve_source_for_recovery(bool cancel, AppInstallState state)
+    {
+        using var stop = new CancellationTokenSource();
+        var fixture = new InstallerSim { OnInstall = cancel ? stop.Cancel : null, RestartWarning = !cancel };
+        var store = new WinGetInterruptionStore(_root);
+        var report = await new AppCenter(fixture.Service, new TestHistory()).RunAsync(Selected.Reverse(), _ => true, Reserve(store),
+            _ => { }, stop.Token);
+        Assert.True(report.QueueBlocked);
+        Assert.Equal([state, AppInstallState.Waiting], report.Results.Select(row => row.State));
+        Assert.Equal("msstore", SourceOf(Assert.Single(fixture.Calls, args => args[0] == "install")));
+        using var receipt = store.OpenForReview();
+        Assert.Equal("msstore:Fixture.Alpha", receipt.Target);
+        Assert.Equal("msstore", AppCenterCatalog.PackageByIdentity(receipt.Target)?.Source);
+        Assert.Equal(cancel, receipt.Outcome?.Interrupted);
+        Assert.Equal(!cancel, receipt.Outcome?.RestartRequired);
+        if (cancel) Assert.True(fixture.StopObserved);
+    }
+
+    [Fact]
+    public Task Search_cancels_old_query_virtualizes_results_and_keeps_selection_across_catalogs() => WpfTestThread.Run(async () =>
+    {
+        var catalog = new SearchSim();
+        var model = new EssentialsViewModel(new EssentialNavigation(_ => false), new EssentialInstallationService(),
+            new AppCenter(catalog, new TestHistory()), new AppKitStore(new FunctionalStateStore(_root)),
+            new AppCenterIcons(new FunctionalStateStore(Path.Combine(_root, "icons"))));
+        var hub = model.AppHub!;
+        var view = new AppHubView { DataContext = hub };
+        var window = new Window { Width = 980, Height = 690, ShowInTaskbar = false, Content = view };
+        window.Show();
+        try
+        {
+            hub.SearchText = "old";
+            var old = hub.SearchTask;
+            await catalog.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            hub.SearchText = "new";
+            await hub.SearchTask.WaitAsync(TimeSpan.FromSeconds(5));
+            await old.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.True(catalog.Cancelled.Task.IsCompletedSuccessfully);
+            Assert.Equal(100, hub.SearchRows.Count);
+            await window.Dispatcher.InvokeAsync(() => window.UpdateLayout(), DispatcherPriority.ApplicationIdle);
+            var list = Assert.IsType<ListBox>(view.FindName("WinGetResults"));
+            Assert.True(VirtualizingPanel.GetIsVirtualizing(list));
+            Assert.Equal(VirtualizationMode.Recycling, VirtualizingPanel.GetVirtualizationMode(list));
+            Assert.NotNull(list.ItemContainerGenerator.ContainerFromIndex(0));
+            Assert.Null(list.ItemContainerGenerator.ContainerFromIndex(99));
+
+            hub.SearchRows[0].IsSelected = true;
+            hub.SearchSource = "msstore";
+            await hub.SearchTask.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(hub.SearchRows[0].IsSelected);
+            hub.SearchRows[0].IsSelected = true;
+            hub.SelectedFilter = AppHubFilter.Selected;
+            Assert.Equal(["winget:Fixture.App0", "msstore:Fixture.App0"], hub.SearchRows.Select(row => row.Key));
+            hub.KitName = "Both sources";
+            await hub.SaveKitCommand.ExecuteAsync(null);
+            Assert.Equal(2, Assert.Single(hub.Kits).Kit.Packages.Count);
+        }
+        finally
+        {
+            view.DataContext = null;
+            window.Content = null;
+            window.Close();
+            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        }
+    });
+
+    private static string SourceOf(string[] args) => args[Array.IndexOf(args, "--source") + 1];
+
+    private static TryReserveOperation Reserve(WinGetInterruptionStore store) =>
+        (PackageChangeKind kind, string target, out PackageChangeReservation? reservation) =>
+        {
+            reservation = new(store.BeginExternal(kind, target), () => { });
+            return true;
+        };
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
+    }
+
+    private sealed class InstallerSim
+    {
+        private const string OfficialWinget = """
+            {"Name":"winget","Arg":"https://cdn.winget.microsoft.com/cache","Type":"Microsoft.PreIndexed.Package","Data":"Microsoft.Winget.Source_8wekyb3d8bbwe","Identifier":"Microsoft.Winget.Source_8wekyb3d8bbwe","TrustLevel":["Trusted","StoreOrigin"]}
+            """;
+        private const string OfficialStore = """
+            {"Name":"msstore","Arg":"https://storeedgefd.dsx.mp.microsoft.com/v9.0","Type":"Microsoft.Rest","Identifier":"StoreEdgeFD","TrustLevel":["Trusted"]}
+            """;
+        public List<string[]> Calls { get; } = [];
+        public HashSet<string> Installed { get; } = [];
+        public string ExactId { get; set; } = FixtureId;
+        public string? MissingSource { get; init; }
+        public bool NetworkFailure { get; set; }
+        public bool Untrusted { get; set; }
+        public bool RestartWarning { get; init; }
+        public Action? OnInstall { get; init; }
+        public bool StopObserved { get; private set; }
+
+        public WinGetService Service => new(() => @"C:\Fixture\winget.exe", (start, progress, token, control, _) =>
+        {
+            var args = start.ArgumentList.ToArray();
+            Calls.Add(args);
+            ProcessRunResult result;
+            if (args[0] == "source")
+                result = new() { Output = [Untrusted ? "{}" : args[3] == "winget" ? OfficialWinget : OfficialStore] };
+            else if (args[0] == "--version")
+                result = new() { Output = ["v1.30.310"] };
+            else
+            {
+                var source = SourceOf(args);
+                var key = source + ":" + FixtureId;
+                result = args[0] switch
+                {
+                    "show" when NetworkFailure => new() { ExitCode = unchecked((int)0x80072EFD) },
+                    "show" when source == MissingSource => NoResults(),
+                    "show" => new() { Output = [$"Found Alpha [{ExactId}]", "Version: 2.0", "Publisher: Fixture Publisher"] },
+                    "search" => new() { Output = Table("2.0") },
+                    "list" => Installed.Contains(key) ? new() { Output = Table("1.0") } : NoResults(),
+                    "install" => RunInstall(key, progress!, control!, token),
+                    _ => throw new InvalidOperationException("Unexpected WinGet command.")
+                };
+            }
+            return Task.FromResult(result);
+        }, () => false);
+
+        private ProcessRunResult RunInstall(string key, Action<string> progress, WinGetProcessControl control, CancellationToken token)
+        {
+            control.PersistLaunchIntent?.Invoke();
+            control.RootIdentity = new(900_000, 1234L);
+            OnInstall?.Invoke();
+            StopObserved = control.BatchStopRequested;
+            progress("10 MB / 20 MB");
+            if (!token.IsCancellationRequested && !RestartWarning) Installed.Add(key);
+            return new() { Interrupted = token.IsCancellationRequested, RestartRequestedByInstaller = RestartWarning,
+                Observation = new(ControlledProcessState.Exited, DelegatedProcessState.Possible) };
+        }
+
+        private static List<string> Table(string version) =>
+            [$"{"Name",-13}{"Id",-20}Version", new string('-', 48), $"{"Alpha",-13}{FixtureId,-20}{version}"];
+        private static ProcessRunResult NoResults() => new() { ExitCode = unchecked((int)0x8A150014) };
+    }
+
+    private sealed class SearchSim : IAppWinGet, IAppCatalogSource
+    {
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Cancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public async Task<AppCatalogResult> QueryAsync(AppCatalogQuery query, CancellationToken token)
+        {
+            if (query.Text == "old")
+            {
+                Entered.SetResult();
+                try { await Task.Delay(Timeout.Infinite, token); }
+                finally { Cancelled.SetResult(); }
+            }
+
+            return new(AppCatalogState.Ready, Enumerable.Range(0, 100).Select(index => new AppCatalogEntry(new WinGetPackage
+            {
+                Id = $"Fixture.App{index}", Name = $"Fixture {index}", Source = query.Source
+            }, new(EssentialState.NotInstalled))).ToArray());
+        }
+
+        public Task<AppCatalogDetail> ReadDetailAsync(AppPackageIdentity identity, CancellationToken token) =>
+            Task.FromResult(new AppCatalogDetail(null, AppCatalogState.Ready));
+        public Task<EssentialDetection> DetectAppAsync(string id, CancellationToken token) => throw new NotSupportedException();
+        public Task<ProcessRunResult> InstallAppAsync(string id, Action<string, double?> stage, WinGetProcessControl control,
+            CancellationToken token) => throw new NotSupportedException();
+    }
+
+    private sealed class TestHistory : IHistoryService
+    {
+        public List<HistoryRecord> Records { get; } = [];
+        public Task AddAsync(HistoryRecord record) { Records.Add(record); return Task.CompletedTask; }
+        public Task<IReadOnlyList<HistoryRecord>> QueryAsync(HistoryFilter filter) => Task.FromResult<IReadOnlyList<HistoryRecord>>(Records);
+        public Task<IReadOnlyList<HistoryRecord>> RecentAsync(int count) => throw new NotSupportedException();
+        public Task<int> ClearAsync() => throw new NotSupportedException();
+        public Task<int> DeleteOlderThanAsync(DateTimeOffset cutoff) => throw new NotSupportedException();
+    }
+}

@@ -88,6 +88,32 @@ public sealed class HardwareInventoryTests
     }
 
     [Fact]
+    public void Falha_transitoria_da_consulta_de_licenca_e_repetida_uma_vez()
+    {
+        var wmi = new SequencedLicensingWmi(new WmiResult(ReadingState.Error, []),
+            new WmiResult(ReadingState.Available, [R(("LicenseFamily", "Professional"), ("LicenseStatus", 1))]));
+        Assert.Equal(WindowsActivationState.Activated, new WindowsLicensingProvider(wmi).ReadEditionActivation("Professional", default));
+        Assert.Equal(2, wmi.Calls);
+
+        var failing = new SequencedLicensingWmi(new WmiResult(ReadingState.Error, []), new WmiResult(ReadingState.Error, []), new WmiResult(ReadingState.Available, []));
+        Assert.Equal(WindowsActivationState.Unknown, new WindowsLicensingProvider(failing).ReadEditionActivation("Professional", default));
+        Assert.Equal(2, failing.Calls);
+
+        var restricted = new SequencedLicensingWmi(new WmiResult(ReadingState.Restricted, []));
+        Assert.Equal(WindowsActivationState.Unknown, new WindowsLicensingProvider(restricted).ReadEditionActivation("Professional", default));
+        Assert.Equal(1, restricted.Calls);
+    }
+
+    private sealed class SequencedLicensingWmi(params WmiResult[] answers) : IHardwareWmi
+    {
+        public int Calls { get; private set; }
+        public WmiResult Read(string scope, string className, string columns, CancellationToken token, string? filter = null) =>
+            answers[Math.Min(Calls++, answers.Length - 1)];
+        public WmiResult Associated(string scope, string path, string association, string resultClass, string columns, CancellationToken token) =>
+            new(ReadingState.NoReading, []);
+    }
+
+    [Fact]
     public void Produtos_de_licenca_conflitantes_ficam_indeterminados()
     {
         var wmi = new TestHardwareWmi();

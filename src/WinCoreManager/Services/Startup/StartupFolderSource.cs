@@ -185,6 +185,7 @@ public static class StartupSourceLabels
         StartupSource.MachineRun32 => LocalizationService.Source("Message.ComputerRegistry32Bit"),
         StartupSource.UserFolder => LocalizationService.Source("Message.PersonalStartupFolder"),
         StartupSource.CommonFolder => LocalizationService.Source("Message.SharedStartupFolder"),
+        StartupSource.StoreTask => LocalizationService.Source("Startup.StoreTask"),
         StartupSource.ScheduledTask => LocalizationService.Source("Message.ScheduledTask"),
         _ => LocalizationService.Source("Message.UnknownSource"),
     };

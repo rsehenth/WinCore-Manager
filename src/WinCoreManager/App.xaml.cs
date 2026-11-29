@@ -9,6 +9,7 @@ using WinCoreManager.Services;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.Services.Startup;
+using WinCoreManager.Services.Functional;
 using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.ViewModels;
@@ -21,10 +22,15 @@ public partial class App : Application
     public static IServiceProvider Services { get; private set; } = null!;
     private PortableUpdateLease? _portableLease;
     private readonly Action<IServiceCollection>? _configureServices;
+    private readonly bool _showOnboarding = true;
 
     public App() { }
 
-    internal App(Action<IServiceCollection> configureServices) => _configureServices = configureServices;
+    internal App(Action<IServiceCollection> configureServices, bool showOnboarding = false)
+    {
+        _configureServices = configureServices;
+        _showOnboarding = showOnboarding;
+    }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -102,7 +108,20 @@ public partial class App : Application
             sp.GetRequiredService<StartupBackupStore>()));
         services.AddSingleton<IStartupSource>(sp => sp.GetRequiredService<StartupFolderSource>());
         services.AddSingleton<IStartupSource, StartupRegistrySource>();
-        services.AddSingleton<IStartupSource, StartupTaskSource>();
+        static string FunctionalDirectory(string feature) => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", feature);
+        services.AddSingleton(sp => new StartupTaskSource(sp.GetRequiredService<IStartupProductReader>(),
+            sp.GetRequiredService<StartupPolicy>(), new FunctionalStateStore(FunctionalDirectory("StartupTaskBackups"))));
+        services.AddSingleton<IStartupSource>(sp => sp.GetRequiredService<StartupTaskSource>());
+        services.AddSingleton<IStartupSource, StartupStoreTaskSource>();
+        services.AddSingleton(sp => new PrivacyViewModel(new PrivacyService(new WindowsPrivacyPlatform(),
+            new FunctionalStateStore(FunctionalDirectory("PrivacyBackups")),
+            new FunctionalStateStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                "WinCoreManager.PrivacyBackups"), machineScoped: true)), history: sp.GetRequiredService<IHistoryService>()));
+        services.AddSingleton(_ => new DriversViewModel(new DriverUpdateService(new WindowsDriverPlatform(),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinCoreManager.DriverBackups"),
+            machineScoped: true)));
+        services.AddSingleton(sp => new WindowsAppsViewModel(sp.GetRequiredService<UninstallersViewModel>()));
         services.AddSingleton<IStartupInventory, StartupInventory>();
         services.AddSingleton<IStartupFileMove, WindowsStartupFileMove>();
         services.AddSingleton<IStartupChanges, StartupChanges>();
@@ -145,15 +164,35 @@ public partial class App : Application
         services.AddSingleton<DiskHealthViewModel>();
         services.AddSingleton<IComplementaryProvider, WindowsComplementaryProvider>();
         services.AddSingleton<IHardwareInventory, HardwareInventory>();
+        services.AddSingleton<IAdvancedSensorEndpoint, WindowsAdvancedSensorEndpoint>();
+        services.AddSingleton<IAdvancedSetupProvider, CandidateAdvancedSetupProvider>();
+        services.AddSingleton(sp => new AdvancedSensors(new FunctionalStateStore(FunctionalDirectory("AdvancedSensors")),
+            sp.GetRequiredService<IAdvancedSensorEndpoint>(), sp.GetRequiredService<IAdvancedSetupProvider>()));
+        services.AddSingleton(sp => new AdvancedSensorsViewModel(sp.GetRequiredService<AdvancedSensors>(),
+            sp.GetRequiredService<IExternalNavigation>()));
         services.AddSingleton<ISensorProviderFactory, WindowsSensorFactory>();
-        services.AddSingleton<ISensorScheduler>(sp => new SensorScheduler(sp.GetRequiredService<ISensorProviderFactory>(), TimeProvider.System, TimeSpan.FromSeconds(2)));
+        services.AddSingleton<ISensorScheduler>(sp =>
+        {
+            var advanced = sp.GetRequiredService<AdvancedSensors>();
+            return new SensorScheduler(sp.GetRequiredService<ISensorProviderFactory>(), TimeProvider.System,
+                TimeSpan.FromSeconds(2), () => TimeSpan.FromMilliseconds(advanced.Preference.PollInterval));
+        });
         services.AddSingleton<HardwareViewModel>();
         services.AddSingleton<AboutViewModel>();
 
         services.AddSingleton<DashboardViewModel>();
         services.AddSingleton<WindowsActivationViewModel>();
         services.AddSingleton<IEssentialInstallationService, EssentialInstallationService>();
-        services.AddSingleton<EssentialsViewModel>();
+        services.AddSingleton(sp =>
+        {
+            var navigation = sp.GetRequiredService<IEssentialNavigation>();
+            var detection = sp.GetRequiredService<IEssentialInstallationService>();
+            return sp.GetRequiredService<IWinGetService>() is IAppWinGet winGet
+                ? new EssentialsViewModel(navigation, detection, new AppCenter(winGet, sp.GetRequiredService<IHistoryService>()),
+                    new AppKitStore(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppKits"))),
+                    new AppCenterIcons(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppIconCache"))))
+                : new EssentialsViewModel(navigation, detection);
+        });
         services.AddSingleton(sp => new UpdatesViewModel(sp.GetRequiredService<IWinGetService>(),
             sp.GetRequiredService<IHistoryService>(), sp.GetRequiredService<ISettingsService>(),
             sp.GetRequiredService<WinGetInterruptionStore>()) { ReviewBatch = UpdatesViewModel.ShowBatchReview });
@@ -192,6 +231,12 @@ public partial class App : Application
                 "WinCore Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
+        var advanced = Services.GetRequiredService<AdvancedSensorsViewModel>();
+        _ = Dispatcher.InvokeAsync(async () =>
+        {
+            if (_showOnboarding && advanced.NeedsOnboarding) await advanced.RunFirstUseAsync(mainWindow);
+            else await advanced.CheckCommand.ExecuteAsync(null);
+        }, DispatcherPriority.ApplicationIdle);
         _ = InitializeDashboardAsync();
     }
 
@@ -261,6 +306,22 @@ public partial class App : Application
             }
 
             PortablePackage.VerifyLayout(AppContext.BaseDirectory, expected);
+            var hostDigests = WindowsAdvancedSensorEndpoint.ExpectedDigests;
+            if (hostDigests.Count != 0)
+            {
+                if (hostDigests.Count != 3) throw new InvalidDataException("Incomplete SensorHost payload.");
+                var hostPath = PortablePackage.PayloadPath(AppContext.BaseDirectory,
+                    PortablePackage.SensorHostDirectory + WinCore.SensorContracts.SensorProtocol.HostExecutable);
+                PortablePackage.VerifyExecutable(hostPath);
+                PortablePackage.VerifyFiles(AppContext.BaseDirectory, hostDigests.ToDictionary(
+                    entry => PortablePackage.SensorHostDirectory + entry.Key, entry => entry.Value));
+            }
+            if (CandidateAdvancedSetupProvider.ExpectedSetupDigest is { } setupDigest)
+            {
+                const string setup = WinCore.SensorClient.SensorServiceLayout.SetupExecutable;
+                PortablePackage.VerifyExecutable(PortablePackage.PayloadPath(AppContext.BaseDirectory, setup));
+                PortablePackage.VerifyFiles(AppContext.BaseDirectory, new Dictionary<string, string> { [setup] = setupDigest });
+            }
             var culture = System.Globalization.CultureInfo.GetCultureInfo(LocalizationService.English);
             if (LocalizationService.Resources.GetResourceSet(culture, true, false) is null)
             {
@@ -274,7 +335,7 @@ public partial class App : Application
             Shutdown();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException or
-            InvalidOperationException or BadImageFormatException)
+            InvalidDataException or InvalidOperationException or BadImageFormatException or FormatException)
         {
             Shutdown(2);
         }

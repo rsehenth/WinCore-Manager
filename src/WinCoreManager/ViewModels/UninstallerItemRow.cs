@@ -23,6 +23,8 @@ public enum UninstallRowStatus
 /// <summary>Linha da lista de programas instalados: empacota InstalledProgram com estado de UI.</summary>
 public partial class UninstallerItemRow : ObservableObject
 {
+    public override string ToString() => Name;
+
     public UninstallerItemRow(InstalledProgram program)
     {
         Program = program;
@@ -37,6 +39,8 @@ public partial class UninstallerItemRow : ObservableObject
     public string Name => Program.Name;
 
     public string DisplayVersion => Program.DisplayVersion;
+    public Task<System.Windows.Media.Imaging.BitmapSource?> ReadIconAsync(CancellationToken token) =>
+        RegisteredProgramIcon.ReadAsync(Program.DisplayIconRegistration, token);
 
     public string Publisher => Program.Publisher;
 

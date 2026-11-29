@@ -7,6 +7,7 @@
     <UserControl.Resources>
         <h:HistoryStatusToBrushConverter x:Key="StatusToBrush" />
         <h:HistoryTypeToLabelConverter x:Key="TypeToLabel" />
+        <h:HistoryTargetConverter x:Key="TargetLabel" />
         <h:HistoryStatusToLabelConverter x:Key="StatusToLabel" />
         <h:DurationConverter x:Key="Duration" />
     </UserControl.Resources>
@@ -110,7 +111,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="{loc:Loc UI.DateAndTime}"
                                             Binding="{loc:Localized Timestamp, NumberFormat=G}"
-                                            Width="160" MinWidth="128"
+                                            Width="176" MinWidth="168"
                                             CanUserResize="False">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
@@ -120,13 +121,14 @@
                         </DataGridTextColumn>
                         <DataGridTextColumn Header="{loc:Loc UI.Type}"
                                             Binding="{loc:Localized Type, Converter={StaticResource TypeToLabel}}"
-                                            Width="110" MinWidth="78" />
-                        <DataGridTextColumn Header="{loc:Loc UI.Target}" Binding="{Binding Target}" Width="200" MinWidth="100">
+                                            Width="124" MinWidth="118" />
+                        <DataGridTextColumn Header="{loc:Loc UI.Target}" SortMemberPath="Target"
+                                            Binding="{loc:Localized ., Converter={StaticResource TargetLabel}, Translate=False}" Width="180" MinWidth="100">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="FontWeight" Value="SemiBold" />
                                     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                                    <Setter Property="ToolTip" Value="{Binding Target}" />
+                                    <Setter Property="ToolTip" Value="{loc:Localized ., Converter={StaticResource TargetLabel}, Translate=False}" />
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
@@ -172,7 +174,7 @@
 
                         <DataGridTextColumn Header="{loc:Loc UI.Code}"
                                             Binding="{Binding ExitCode}"
-                                            Width="80" MinWidth="65">
+                                            Width="68" MinWidth="65">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
@@ -183,7 +185,7 @@
                         </DataGridTextColumn>
                         <DataGridTextColumn Header="{loc:Loc UI.Duration}"
                                             Binding="{loc:Localized DurationMs, Converter={StaticResource Duration}, Translate=False}"
-                                            Width="90" MinWidth="76">
+                                            Width="80" MinWidth="76">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />

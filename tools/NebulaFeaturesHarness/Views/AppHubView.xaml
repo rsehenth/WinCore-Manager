@@ -1,0 +1,414 @@
+<UserControl x:Class="NebulaFeatures.Views.AppHubView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:NebulaFeatures"
+             xmlns:c="clr-namespace:NebulaFeatures.Components">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/NebulaFeaturesHarness;component/Themes/FeatureStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Margin="{StaticResource PagePadding}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Icon.Box}" Margin="0,0,0,12">
+            <HeaderedContentControl.Header>
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc AppHub.Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Loc AppHub.Subtitle}" Style="{StaticResource PageSubtitleText}" Margin="0,2,0,0" />
+                </StackPanel>
+            </HeaderedContentControl.Header>
+            <Button Content="{loc:Loc AppHub.Check}" Command="{Binding RefreshCommand}" />
+        </HeaderedContentControl>
+
+        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}">
+            <!-- ───── Catálogo ───── -->
+            <TabItem Header="{loc:Loc AppHub.TabCatalog}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition x:Name="CategoryColumn" Width="186" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition x:Name="SelectionColumn" Width="288" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <WrapPanel Grid.ColumnSpan="2" Margin="0,0,0,6">
+                        <c:SearchField Width="240" Margin="0,0,8,6" Placeholder="{loc:Loc AppHub.Search}"
+                                       Query="{Binding SearchText, Mode=TwoWay}" />
+                        <ComboBox MinWidth="150" Margin="0,0,8,6" ItemsSource="{Binding FilterOptions}"
+                                  SelectedItem="{Binding SelectedFilter}" DisplayMemberPath="Label"
+                                  AutomationProperties.Name="{loc:Loc AppHub.FilterLabel}" />
+                        <ComboBox x:Name="CategoryCombo" MinWidth="160" Margin="0,0,8,6" Visibility="Collapsed"
+                                  ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" DisplayMemberPath="Name"
+                                  AutomationProperties.Name="{loc:Loc AppHub.CategoryLabel}" />
+                        <TextBlock Text="{Binding InstalledText}" Style="{StaticResource OptionalCaptionText}" VerticalAlignment="Center"
+                                   Margin="0,0,0,6" />
+                    </WrapPanel>
+
+                    <ListBox x:Name="CategoryList" Grid.Row="1" Margin="0,0,12,0" Padding="4" ItemsSource="{Binding Categories}"
+                             SelectedItem="{Binding SelectedCategory}" HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             AutomationProperties.Name="{loc:Loc AppHub.CategoryLabel}">
+                        <ListBox.ItemContainerStyle>
+                            <!-- Mesma linguagem das abas: fundo de acento e contorno ciano no item escolhido. -->
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+                                <Setter Property="Cursor" Value="Hand" />
+                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="Row" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                                                    CornerRadius="{StaticResource RadiusSm}" Padding="6,1">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource HoverLayerBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                                    <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource CyanBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="4,6">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Opacity="0.75" Margin="8,0,0,0" />
+                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <ScrollViewer x:Name="CardScroller" Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <Border Style="{StaticResource DangerBanner}" Margin="0,0,0,10"
+                                    Visibility="{Binding Error, Converter={StaticResource HasText}}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="{loc:Loc Common.Retry}" Command="{Binding RefreshCommand}"
+                                            Margin="10,0,0,0" />
+                                    <TextBlock Text="{Binding Error}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                               AutomationProperties.LiveSetting="Assertive" />
+                                </DockPanel>
+                            </Border>
+                            <StackPanel Visibility="{Binding IsLoading, Converter={StaticResource Show}}" Margin="0,8">
+                                <ProgressBar IsIndeterminate="True" Height="4" />
+                                <TextBlock Text="{loc:Loc AppHub.Loading}" Style="{StaticResource CaptionText}" Margin="0,8,0,0"
+                                           AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
+                            <HeaderedContentControl Style="{StaticResource EmptyPanel}" Tag="{StaticResource Icon.Box}"
+                                                    Header="{loc:Loc AppHub.EmptyTitle}"
+                                                    Visibility="{Binding IsEmpty, Converter={StaticResource Show}}">
+                                <TextBlock Text="{loc:Loc AppHub.EmptyBody}" Style="{StaticResource EmptyStateText}" />
+                            </HeaderedContentControl>
+
+                            <ItemsControl ItemsSource="{Binding Groups}" KeyboardNavigation.TabNavigation="Continue">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource SectionText}" Margin="0,2,0,8" />
+                                            <ItemsControl ItemsSource="{Binding Apps}" Margin="0,0,-10,6"
+                                                          KeyboardNavigation.TabNavigation="Continue">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Columns="{Binding CardColumns, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,0,10,10">
+                                                            <CheckBox Style="{StaticResource SelectableCard}"
+                                                                      IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                                      IsEnabled="{Binding CanSelect, Mode=OneWay}"
+                                                                      AutomationProperties.Name="{Binding Name}"
+                                                                      AutomationProperties.HelpText="{Binding State.Text}">
+                                                                <Grid>
+                                                                    <Grid.RowDefinitions>
+                                                                        <RowDefinition Height="Auto" />
+                                                                        <RowDefinition Height="*" />
+                                                                        <RowDefinition Height="Auto" />
+                                                                    </Grid.RowDefinitions>
+                                                                    <DockPanel Margin="0,0,22,0">
+                                                                        <c:AppIcon DockPanel.Dock="Left" Margin="0,0,10,0" Title="{Binding Name}"
+                                                                                   Source="{Binding Icon}" FilePath="{Binding IconPath}" />
+                                                                        <StackPanel VerticalAlignment="Center">
+                                                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                                            <TextBlock Text="{Binding Publisher}" Style="{StaticResource CaptionText}"
+                                                                                       TextTrimming="CharacterEllipsis" />
+                                                                        </StackPanel>
+                                                                    </DockPanel>
+                                                                    <TextBlock Grid.Row="1" Text="{Binding Description}" Style="{StaticResource CaptionText}"
+                                                                               TextWrapping="Wrap" Margin="0,8,0,10" />
+                                                                    <ContentControl Grid.Row="2" Content="{Binding State}" Focusable="False"
+                                                                                    ContentTemplate="{StaticResource StatusBadge}" />
+                                                                </Grid>
+                                                            </CheckBox>
+                                                            <!-- Fora do CheckBox: um cartão sem seleção não pode desabilitar o link. -->
+                                                            <Button Content="{loc:Loc AppHub.OfficialPage}" Style="{StaticResource GhostButton}"
+                                                                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,5" MinHeight="30"
+                                                                    Padding="8,0" FontSize="12"
+                                                                    Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    CommandParameter="{Binding}"
+                                                                    Visibility="{Binding ManualOnly, Converter={StaticResource Show}}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Painel contextual: o que será instalado. -->
+                    <Border x:Name="SelectionPanel" Grid.Column="2" Grid.RowSpan="2" Style="{StaticResource CardBorder}" Padding="14"
+                            Margin="12,0,0,0">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Content="{loc:Loc AppHub.Clear}" Style="{StaticResource GhostButton}"
+                                        MinHeight="28" Padding="8,0" Command="{Binding ClearSelectionCommand}" />
+                                <TextBlock Text="{Binding SelectedText}" Style="{StaticResource SectionText}" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                            </DockPanel>
+                            <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                                <TextBlock Text="{loc:Loc AppHub.InstallNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                           Margin="0,0,0,10" />
+                                <Button Content="{Binding InstallText}" Command="{Binding InstallCommand}"
+                                        Style="{StaticResource PrimaryButton}" MinHeight="40" />
+                                <TextBlock Text="{loc:Loc AppHub.KitName}" Style="{StaticResource CaptionText}" Margin="0,10,0,4" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="{loc:Loc AppHub.SaveKit}" Command="{Binding SaveKitCommand}"
+                                            Padding="10,0" Margin="8,0,0,0" />
+                                    <TextBox Text="{Binding KitName, UpdateSourceTrigger=PropertyChanged}" MaxLength="40"
+                                             AutomationProperties.Name="{loc:Loc AppHub.KitName}" />
+                                </DockPanel>
+                            </StackPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <Grid>
+                                    <TextBlock Text="{loc:Loc AppHub.SelectionEmpty}" Style="{StaticResource EmptyStateText}" Margin="4,24"
+                                               Visibility="{Binding HasSelection, Converter={StaticResource Hide}}" />
+                                    <ItemsControl ItemsSource="{Binding Selected}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,4">
+                                                    <c:AppIcon DockPanel.Dock="Left" Width="30" Height="30" Margin="0,0,9,0" Title="{Binding Name}"
+                                                               Source="{Binding Icon}" FilePath="{Binding IconPath}" />
+                                                    <Button DockPanel.Dock="Right" Content="&#xE711;" Style="{StaticResource IconButton}"
+                                                            AutomationProperties.Name="{Binding Name, StringFormat={}{0}}"
+                                                            AutomationProperties.HelpText="{loc:Loc AppHub.RemoveFromSelection}"
+                                                            ToolTip="{loc:Loc AppHub.RemoveFromSelection}"
+                                                            Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" />
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="13" />
+                                                        <TextBlock Text="{Binding Publisher}" Style="{StaticResource CaptionText}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Janela estreita: o painel vira uma barra de ação. -->
+                    <Border x:Name="SelectionBar" Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource CardBorder}" Padding="12,8"
+                            Margin="0,10,0,0" Visibility="Collapsed">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="{Binding InstallText}" Command="{Binding InstallCommand}"
+                                    Style="{StaticResource PrimaryButton}" />
+                            <Button DockPanel.Dock="Right" Content="{loc:Loc AppHub.Clear}" Command="{Binding ClearSelectionCommand}"
+                                    Style="{StaticResource GhostButton}" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding SelectedText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ───── Kits ───── -->
+            <TabItem Header="{loc:Loc AppHub.TabKits}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Loc AppHub.KitsNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                   Margin="0,0,0,12" />
+                        <ItemsControl x:Name="KitGrid" ItemsSource="{Binding Kits}" Margin="0,0,-12,0"
+                                      KeyboardNavigation.TabNavigation="Continue">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="{Binding CardColumns, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CardBorder}" Margin="0,0,12,12">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Top">
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource SectionText}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                                           Margin="0,4,0,10" />
+                                            </StackPanel>
+                                            <StackPanel DockPanel.Dock="Bottom">
+                                                <TextBlock Text="{Binding CountText}" Style="{StaticResource CaptionText}" Margin="0,10,0,8" />
+                                                <WrapPanel>
+                                                    <Button Content="{loc:Loc AppHub.SelectMissing}" IsEnabled="{Binding HasMissing, Mode=OneWay}"
+                                                            Margin="0,0,8,0"
+                                                            Command="{Binding DataContext.SelectKitCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Content="{loc:Loc AppHub.DeleteKit}" Style="{StaticResource GhostButton}"
+                                                            AutomationProperties.HelpText="{Binding Name}"
+                                                            Command="{Binding DataContext.DeleteKitCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"
+                                                            Visibility="{Binding IsCustom, Converter={StaticResource Show}}" />
+                                                </WrapPanel>
+                                            </StackPanel>
+                                            <ItemsControl ItemsSource="{Binding Apps}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <DockPanel Margin="0,3">
+                                                            <c:AppIcon DockPanel.Dock="Left" Width="26" Height="26" Margin="0,0,8,0"
+                                                                       Title="{Binding Name}" Source="{Binding Icon}" FilePath="{Binding IconPath}" />
+                                                            <TextBlock DockPanel.Dock="Right" Text="&#xE73E;" Style="{StaticResource IconText}" FontSize="12"
+                                                                       Foreground="{DynamicResource SuccessBrush}" ToolTip="{Binding State.Text}"
+                                                                       AutomationProperties.Name="{Binding State.Text}"
+                                                                       Visibility="{Binding Installed, Converter={StaticResource Show}}" />
+                                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                                       FontSize="13" />
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ───── Fila ───── -->
+            <TabItem Header="{loc:Loc AppHub.TabQueue}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource WarningBanner}" Margin="0,0,0,10"
+                            Visibility="{Binding RestartRequired, Converter={StaticResource Show}}">
+                        <DockPanel>
+                            <TextBlock Text="&#xE7BA;" Style="{StaticResource IconText}" Margin="0,0,10,0"
+                                       Foreground="{DynamicResource WarningBrush}" />
+                            <TextBlock Text="{loc:Loc AppHub.Restart}" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,0,0,10"
+                            Visibility="{Binding HasQueue, Converter={StaticResource Show}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="{loc:Loc AppHub.CancelPending}" Command="{Binding CancelAllCommand}"
+                                    Margin="14,0,0,0" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding QueueText}" Margin="0,0,0,6" AutomationProperties.LiveSetting="Polite" />
+                                <ProgressBar Height="4" Maximum="{Binding QueueTotal, Mode=OneWay}" Value="{Binding QueueDone, Mode=OneWay}"
+                                             AutomationProperties.Name="{loc:Loc AppHub.TabQueue}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <HeaderedContentControl Style="{StaticResource EmptyPanel}" Tag="{StaticResource Icon.Download}"
+                                                    Header="{loc:Loc AppHub.QueueEmptyTitle}"
+                                                    Visibility="{Binding IsQueueEmpty, Converter={StaticResource Show}}">
+                                <TextBlock Text="{loc:Loc AppHub.QueueEmptyBody}" Style="{StaticResource EmptyStateText}" />
+                            </HeaderedContentControl>
+                            <ItemsControl ItemsSource="{Binding Queue}" KeyboardNavigation.TabNavigation="Continue">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,0,0,8">
+                                            <DockPanel>
+                                                <c:AppIcon DockPanel.Dock="Left" Margin="0,0,12,0" Title="{Binding Name}"
+                                                           Source="{Binding Icon}" FilePath="{Binding IconPath}" />
+                                                <Button DockPanel.Dock="Right" Content="&#xE711;" Style="{StaticResource IconButton}" Margin="8,0,0,0"
+                                                        ToolTip="{loc:Loc Common.Cancel}" AutomationProperties.Name="{loc:Loc Common.Cancel}"
+                                                        AutomationProperties.HelpText="{Binding Name}"
+                                                        Command="{Binding DataContext.CancelItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Visibility="{Binding CanCancel, Converter={StaticResource Show}}" />
+                                                <Button DockPanel.Dock="Right" Content="{loc:Loc Common.Retry}" Margin="8,0,0,0"
+                                                        Command="{Binding DataContext.RetryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Visibility="{Binding CanRetry, Converter={StaticResource Show}}" />
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <WrapPanel>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                        <ContentControl Content="{Binding Stage}" Focusable="False"
+                                                                        ContentTemplate="{StaticResource StatusBadge}" />
+                                                        <TextBlock Text="{Binding PercentText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center"
+                                                                   Margin="10,0,0,0" />
+                                                    </WrapPanel>
+                                                    <ProgressBar Height="4" Margin="0,6,0,0" Maximum="100" Value="{Binding PercentValue, Mode=OneWay}"
+                                                                 IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}"
+                                                                 AutomationProperties.Name="{Binding Name}"
+                                                                 Visibility="{Binding IsActive, Converter={StaticResource Show}}" />
+                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource OptionalCaptionText}" Margin="0,4,0,0" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ───── Histórico ───── -->
+            <TabItem Header="{loc:Loc AppHub.TabHistory}">
+                <Grid>
+                    <HeaderedContentControl Style="{StaticResource EmptyPanel}" Tag="{StaticResource Icon.History}"
+                                            Header="{loc:Loc AppHub.HistoryEmpty}" VerticalAlignment="Top"
+                                            Visibility="{Binding IsHistoryEmpty, Converter={StaticResource Show}}" />
+                    <Border Style="{StaticResource CardBorder}" Padding="0" VerticalAlignment="Top">
+                        <DataGrid ItemsSource="{Binding History}" IsReadOnly="True" AutoGenerateColumns="False" HeadersVisibility="Column"
+                                  RowHeight="40" SelectionMode="Single" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                  AutomationProperties.Name="{loc:Loc AppHub.TabHistory}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="{loc:Loc Common.When}" Binding="{Binding WhenText}" Width="140"
+                                                    ElementStyle="{StaticResource Cell}" />
+                                <DataGridTextColumn Header="{loc:Loc Common.App}" Binding="{Binding Name}" Width="*" MinWidth="120"
+                                                    ElementStyle="{StaticResource Cell}" />
+                                <DataGridTextColumn Header="{loc:Loc Common.VersionColumn}" Binding="{Binding Version}" Width="90"
+                                                    ElementStyle="{StaticResource Cell}" />
+                                <DataGridTemplateColumn Header="{loc:Loc Common.Result}" Width="150">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <ContentControl Content="{Binding Result}" Focusable="False" VerticalAlignment="Center"
+                                                            ContentTemplate="{StaticResource StatusBadge}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="{loc:Loc Common.Detail}" Binding="{Binding Detail}" Width="1.4*" MinWidth="140"
+                                                    ElementStyle="{StaticResource Cell}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

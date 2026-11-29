@@ -3,7 +3,7 @@ using System.IO;
 
 namespace WinCoreManager.Services.Startup;
 
-public enum StartupSource { UserRun, MachineRun64, MachineRun32, UserFolder, CommonFolder, ScheduledTask }
+public enum StartupSource { UserRun, MachineRun64, MachineRun32, UserFolder, CommonFolder, ScheduledTask, StoreTask }
 public enum StartupStatus { Enabled, Disabled, Unknown }
 
 public sealed record StartupEntry(
@@ -11,7 +11,7 @@ public sealed record StartupEntry(
     string Location, string? FilePath, string? Arguments, string? Resolution, bool Recognized = false,
     string? Protection = null, string? Fingerprint = null, bool Stored = false, string? OriginalCommand = null)
 {
-    public bool CanChange => Source is StartupSource.UserFolder or StartupSource.UserRun or StartupSource.MachineRun32 or StartupSource.MachineRun64 && Fingerprint is not null
+    public bool CanChange => Source is StartupSource.UserFolder or StartupSource.UserRun or StartupSource.MachineRun32 or StartupSource.MachineRun64 or StartupSource.ScheduledTask && Fingerprint is not null
         && Protection is null && Status != StartupStatus.Unknown;
 }
 

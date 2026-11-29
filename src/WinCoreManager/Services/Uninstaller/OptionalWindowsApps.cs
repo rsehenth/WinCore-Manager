@@ -16,7 +16,19 @@ internal sealed record OptionalAppDefinition(string Family, string Name, bool Su
 
 internal enum OptionalAppState { Available, NotInstalled, Unverified, Protected, Ambiguous }
 internal sealed record OptionalApp(OptionalAppDefinition Definition, OptionalAppState State, InstalledProgram? Program);
-internal sealed record OptionalPackage(string Family, string FullName, string Publisher, string Version, bool Eligible);
+internal sealed record OptionalPackage(string Family, string FullName, string Publisher, string Version, bool Eligible,
+    bool IsMain = true, string? Protection = null, string? InstallLocation = null)
+{
+    // Filled from the manifest on the display path only; never read from the inventory script output.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? DisplayName { get; init; }
+}
+
+public sealed record WindowsAppRow(string Family, string FullName, string Name, string Publisher, string Version,
+    bool CanRemove, string? ProtectionReason, string? InstallLocation = null, bool IsMain = true)
+{
+    public override string ToString() => Name;
+}
 
 internal static class OptionalWindowsApps
 {
@@ -54,6 +66,41 @@ internal static class OptionalWindowsApps
         new("Microsoft.GamingApp" + Microsoft, "Xbox", false, "9MV0B5HZVK9Z"),
     ];
 
+    internal static string? ProtectionReason(OptionalPackage package)
+    {
+        if (!string.IsNullOrEmpty(package.Protection)) return package.Protection;
+        if (!package.IsMain) return "NonMain";
+        if (!package.Eligible) return "NonRemovable";
+        if (!Catalog.Any(item => item.Family.Equals(package.Family, StringComparison.OrdinalIgnoreCase)))
+            return "OutsideCatalog";
+        return MatchesFullName(package.Family, package.FullName) ? null : "Identity";
+    }
+
+    internal static IReadOnlyList<WindowsAppRow> Describe(IReadOnlyList<OptionalPackage> packages)
+    {
+        var mainCounts = packages.Where(package => package.IsMain).GroupBy(package => package.Family, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
+        return packages.GroupBy(package => package.FullName, StringComparer.OrdinalIgnoreCase)
+            .Select(group =>
+            {
+                var package = group.First();
+                var definition = Catalog.FirstOrDefault(app => app.Family.Equals(package.Family, StringComparison.OrdinalIgnoreCase));
+                var reason = ProtectionReason(package);
+                if (reason is null && (group.Count() != 1 ||
+                    mainCounts.GetValueOrDefault(package.Family) != 1))
+                    reason = "Ambiguous";
+                return new WindowsAppRow(package.Family, package.FullName, definition?.DisplayName ?? package.DisplayName ?? package.Family,
+                    package.Publisher, package.Version, reason is null, reason, package.IsMain ? package.InstallLocation : null, package.IsMain);
+            }).OrderBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+    }
+
+    // Resource and framework packages have no name of their own, so they keep the technical identity.
+    internal static IReadOnlyList<OptionalPackage> WithManifestNames(IReadOnlyList<OptionalPackage> packages,
+        Func<string?, string, string?>? read = null) =>
+        packages.Select(package => package.IsMain
+            ? package with { DisplayName = (read ?? PackagedProgramName.Read)(package.InstallLocation, package.FullName) }
+            : package).ToArray();
+
     internal static bool IsApprovedTarget(InstalledProgram program) =>
         program is { Kind: ProgramKind.StoreApp, IsSystemComponent: false, IsProtected: false, IsUpdate: false } &&
         program.OptionalPackageFamily is { } family && program.OptionalPackageFullName is { } full &&
@@ -76,14 +123,14 @@ internal static class OptionalWindowsApps
         var rows = Catalog.Select(def =>
         {
             if (packages is null) return new OptionalApp(def, OptionalAppState.Unverified, null);
-            var matches = packages.Where(p => p.Family.Equals(def.Family, StringComparison.OrdinalIgnoreCase)).ToArray();
+            var matches = packages.Where(p => p.IsMain && p.Family.Equals(def.Family, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (matches.Length == 0) return new(def, OptionalAppState.NotInstalled, null);
             if (matches is not [var item]) return new(def, OptionalAppState.Ambiguous, null);
 
             var program = new InstalledProgram
             {
                 Name = def.DisplayName, Publisher = item.Publisher, DisplayVersion = item.Version,
-                Kind = ProgramKind.StoreApp, Origin = item.FullName, IsProtected = !item.Eligible,
+                Kind = ProgramKind.StoreApp, Origin = item.FullName, IsProtected = ProtectionReason(item) is not null,
                 OptionalPackageFamily = item.Family, OptionalPackageFullName = item.FullName
             };
             return new(def, IsApprovedTarget(program) ? OptionalAppState.Available : OptionalAppState.Protected, program);
@@ -118,13 +165,12 @@ internal static class OptionalWindowsApps
 
 internal sealed class OptionalAppInventory(IProgramInventoryService inventory, IUninstallPlanner planner)
 {
-    internal async Task<IReadOnlyList<OptionalApp>> ReadAsync(CancellationToken token)
+    internal async Task<IReadOnlyList<OptionalApp>> ReadOneDriveAsync(CancellationToken token)
     {
-        var packagesTask = OfficialAppx.ReadAsync(token);
         IReadOnlyList<InstalledProgram>? programs;
         try { programs = await inventory.GetInstalledProgramsAsync(token).ConfigureAwait(false); }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException or System.Security.SecurityException)
         { programs = null; }
-        return OptionalWindowsApps.Classify(await packagesTask.ConfigureAwait(false), programs, planner);
+        return OptionalWindowsApps.Classify(null, programs, planner).Where(row => row.Definition == OptionalWindowsApps.OneDrive).ToArray();
 }
 }

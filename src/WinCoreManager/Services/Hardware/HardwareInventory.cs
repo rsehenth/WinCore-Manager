@@ -9,6 +9,8 @@ public enum HardwareKind { Windows, Board, Cpu, Gpu, Ram, Disk, Network, Audio, 
 public sealed record HardwareReading(string ComponentId, string Label, object? Value, string Source,
     ReadingState State, string Unit, DateTimeOffset Timestamp)
 {
+    public override string ToString() =>
+        PresentationText.Translate(Label, LocalizationService.Current.Culture) + ": " + Display;
     public string? DisplayOverride { get; init; }
     public string? Reason { get; init; }
     internal bool LocalizeValue { get; init; }
@@ -82,6 +84,8 @@ public sealed record HardwareDevice(string Id, HardwareKind Kind, string Name, I
 public sealed record HardwareSection(string Title, string Summary, IReadOnlyList<HardwareDevice> Devices,
     ReadingState State = ReadingState.Available)
 {
+    public override string ToString() => Localization.PresentationText.Translate(Title, Localization.LocalizationService.Current.Culture);
+
     public string? Status => State == ReadingState.Available ? null
         : HardwareReading.StateLabel(State);
 }

@@ -90,3 +90,31 @@ secrets.json
 /.claude/
 /PROMPT-REDESIGN.md
 /DESIGN.md
+
+# Release builds, backups, local captures and signing material
+*.zip
+*.bak
+/Backups/
+*.cer
+*.pvk
+*.crt
+*.der
+*.p7b
+*.spc
+
+# Virtual machines and disk images
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.ova
+*.iso
+*.viso
+*.nvram
+
+# Local logs of caches and dumps
+*.mdmp
+*.cache
+
+# Python tools
+__pycache__/

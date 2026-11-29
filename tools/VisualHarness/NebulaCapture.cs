@@ -112,6 +112,8 @@ internal static partial class Program
                 new("disk/0", Sim("Example HDD 8 TB"), [R("disk/0", "Message.Temperature", 39d, "°C")])
                     { Condition = "Healthy", ConditionLabel = LocalizationService.Source("DiskHealth.State.Healthy") },
             ];
+            // CPU temperatures need the advanced component, so public screenshots never show them.
+            if (Args.ContainsKey("public")) groups = groups.Where(group => !group.Id.StartsWith("cpu/temperature")).ToArray();
             SensorNotice[] notices =
             [
                 new(LocalizationService.Source("Message.MemoryModules"), ReadingState.Unsupported,
@@ -153,7 +155,7 @@ internal static partial class Program
         [
             Record(1, HistoryType.Update, Sim("7-Zip"), HistoryStatus.Success, 5),
             Record(2, HistoryType.Maintenance, Sim("SFC /scannow"), HistoryStatus.Success, 42),
-            Record(3, HistoryType.Cleanup, Sim("Cache do navegador"), HistoryStatus.Success, 130),
+            Record(3, HistoryType.Cleanup, Args.ContainsKey("public") ? "Browser cache" : Sim("Cache do navegador"), HistoryStatus.Success, 130),
             Record(4, HistoryType.Uninstall, Sim("Atlas Notes"), HistoryStatus.Cancelled, 1500),
             Record(5, HistoryType.Startup, Sim("Orchard Sync"), HistoryStatus.Success, 2900),
             Record(6, HistoryType.Update, Sim("Orchard Sync"), HistoryStatus.Failure, 4400),

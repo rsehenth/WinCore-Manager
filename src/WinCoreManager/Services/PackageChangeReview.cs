@@ -120,6 +120,7 @@ internal sealed record PackageChangeReview(string Fingerprint, string Boot, stri
     internal static HistoryType HistoryTypeFor(PackageChangeKind kind) => kind switch
     {
         PackageChangeKind.Uninstall => HistoryType.Uninstall,
+        PackageChangeKind.AppInstall => HistoryType.AppInstall,
         PackageChangeKind.Maintenance or PackageChangeKind.External => HistoryType.Maintenance,
         _ => HistoryType.Update,
     };

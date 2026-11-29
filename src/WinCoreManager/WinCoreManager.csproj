@@ -12,7 +12,6 @@
     <AssemblyName>WinCoreManager</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Version Condition="'$(Version)' == ''">0.2.0-rc.4</Version>
     <WinCoreBuildChannel Condition="'$(WinCoreBuildChannel)' == ''">Candidate</WinCoreBuildChannel>
     <Product>WinCore Manager</Product>
     <Description>Gerenciador de atualizações (WinGet) e ferramentas de manutenção do Windows</Description>
@@ -23,6 +22,17 @@
 
   <ItemGroup>
     <AssemblyMetadata Include="WinCoreBuildChannel" Value="$(WinCoreBuildChannel)" />
+    <AssemblyMetadata Include="WinCoreSensorHostSha256" Value="$(WinCoreSensorHostSha256)"
+                      Condition="'$(WinCoreSensorHostSha256)' != ''" />
+    <AssemblyMetadata Include="WinCoreSensorHostMonoSha256" Value="$(WinCoreSensorHostMonoSha256)"
+                      Condition="'$(WinCoreSensorHostMonoSha256)' != ''" />
+    <AssemblyMetadata Include="WinCoreSensorHostLibMonoSha256" Value="$(WinCoreSensorHostLibMonoSha256)"
+                      Condition="'$(WinCoreSensorHostLibMonoSha256)' != ''" />
+    <AssemblyMetadata Include="WinCoreSensorSetupSha256" Value="$(WinCoreSensorSetupSha256)"
+                      Condition="'$(WinCoreSensorSetupSha256)' != ''" />
+    <AssemblyMetadata Include="WinCoreSensorSetupSignerSha256" Value="$(WinCoreSensorSetupSignerSha256)"
+                      Condition="'$(WinCoreSensorSetupSignerSha256)' != ''" />
+    <ProjectReference Include="..\WinCore.SensorClient\WinCore.SensorClient.csproj" />
   </ItemGroup>
 
   <ItemGroup>

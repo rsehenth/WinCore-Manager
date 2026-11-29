@@ -90,6 +90,41 @@ public class WinGetServiceTests
         if (expected) Assert.Equal(new[] { "--source", "winget" }, calls.Last()[^2..]);
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task App_center_install_only_passes_exact_approved_identifier_after_source_check(bool trusted, bool expected)
+    {
+        var calls = new List<string[]>();
+        var service = new WinGetService(() => @"C:\Fixture\winget.exe", (start, output, _, _, _) =>
+        {
+            var arguments = start.ArgumentList.ToArray();
+            calls.Add(arguments);
+            var data = arguments[0] switch
+            {
+                "--version" => "v1.12.470",
+                "source" => trusted ? OfficialWinget : OfficialWinget.Replace("cdn.winget.microsoft.com", "other.invalid"),
+                _ => "",
+            };
+            if (arguments[0] == "install") output?.Invoke("10 MB / 20 MB");
+            return Task.FromResult(new ProcessRunResult { Output = [data] });
+        }, () => false);
+        var appWinGet = (WinCoreManager.Services.Functional.IAppWinGet)service;
+        Assert.True((await appWinGet.InstallAppAsync("unknown", (_, _) => { }, new(), default)).StartFailed);
+        Assert.Empty(calls);
+        var progress = new List<double?>();
+        var result = await appWinGet.InstallAppAsync("git", (_, percent) => progress.Add(percent), new(), default);
+        Assert.Equal(expected, !result.StartFailed);
+        if (expected)
+        {
+            Assert.Equal(["install", "--id", "Git.Git", "--exact", "--source", "winget", "--interactive",
+                "--disable-interactivity", "--no-upgrade", "--accept-source-agreements", "--accept-package-agreements"],
+                Assert.Single(calls, call => call[0] == "install"));
+            Assert.Equal(50, Assert.Single(progress));
+        }
+        else Assert.DoesNotContain(calls, call => call[0] == "install");
+    }
+
     [Fact]
     public void Audit12H09_rejects_ambiguous_source_exports_and_wrong_catalog_rows()
     {

@@ -1,0 +1,85 @@
+<UserControl x:Class="WinCoreManager.Views.AdvancedSensorsSettings"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:WinCoreManager.Localization"
+             xmlns:v="clr-namespace:WinCoreManager.Views">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Show" />
+        <Style x:Key="DetailLabel" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="Margin" Value="0,0,14,7" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="DetailValue" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,7" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+    <Border Style="{StaticResource CardBorder}">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,12">
+                <Border Style="{StaticResource IconTile}" Margin="0,0,14,0">
+                    <Path Data="{StaticResource Icon.Sensor}" Style="{StaticResource LineIcon}" Width="21" Height="21"
+                          TextElement.Foreground="{DynamicResource AccentTextBrush}" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{loc:Loc Advanced.Title}" Style="{StaticResource CardTitleText}" />
+                    <TextBlock Text="{loc:Loc Advanced.SettingsIntro}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Divider}" Margin="0,0,0,12" />
+            <v:CommandSwitch x:Name="AdvancedSwitch" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Left" Margin="0,0,0,14"
+                             Content="{loc:Loc Advanced.Switch}" IsChecked="{Binding PrefersAdvanced, Mode=OneWay}"
+                             Command="{Binding ToggleCommand}" IsEnabled="{Binding CanInteract}" />
+            <Grid AutomationProperties.LiveSetting="Polite">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" MaxWidth="190" />
+                    <ColumnDefinition Width="5*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Text="{loc:Loc Advanced.SetupLabel}" Style="{StaticResource DetailLabel}" />
+                <TextBlock Grid.Column="1" Text="{loc:Localized Setup}" Style="{StaticResource DetailValue}" FontWeight="SemiBold" />
+                <TextBlock Grid.Row="1" Text="{loc:Loc Advanced.SensorHostLabel}" Style="{StaticResource DetailLabel}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource DetailValue}">
+                    <Run Text="{loc:Localized Host}" /><Run Text=" · " /><Run Text="{loc:Localized HostVersion, FormatKey=Advanced.Version}" />
+                </TextBlock>
+                <TextBlock Grid.Row="2" Text="{loc:Loc Advanced.PawnIoLabel}" Style="{StaticResource DetailLabel}" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource DetailValue}">
+                    <Run Text="{loc:Localized PawnIo}" /><Run Text=" · " /><Run Text="{loc:Localized PawnIoVersion, FormatKey=Advanced.Version}" />
+                </TextBlock>
+                <TextBlock Grid.Row="3" Text="{loc:Loc Advanced.AvailableLabel}" Style="{StaticResource DetailLabel}" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="{loc:Localized Available}" Style="{StaticResource DetailValue}" />
+                <TextBlock Grid.Row="4" Text="{loc:Loc Advanced.ErrorLabel}" Style="{StaticResource DetailLabel}" />
+                <TextBlock Grid.Row="4" Grid.Column="1" Text="{loc:Localized LastError}" Style="{StaticResource DetailValue}" />
+                <TextBlock Grid.Row="5" Text="{loc:Loc Advanced.IntervalLabel}" Style="{StaticResource DetailLabel}" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="5" Grid.Column="1" HorizontalAlignment="Left" MinWidth="100" Margin="0,0,0,7"
+                          AutomationProperties.Name="{loc:Loc Advanced.IntervalLabel}"
+                          IsEnabled="{Binding CanInteract}" ItemsSource="{Binding IntervalOptions}"
+                          SelectedItem="{Binding SelectedInterval, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{loc:Localized Seconds, NumberFormat=0.##, FormatKey=Advanced.Seconds}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </Grid>
+            <TextBlock Text="{loc:Loc Advanced.PawnManual}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,5"
+                       Visibility="{Binding NeedsPawnHelp, Converter={StaticResource Show}}" />
+            <WrapPanel Margin="0,4,0,0" IsEnabled="{Binding CanInteract}">
+                <Button Content="{loc:Loc Advanced.Check}" Command="{Binding CheckCommand}" Margin="0,0,8,5" />
+                <Button Content="{loc:Loc Advanced.Repair}" Command="{Binding RepairCommand}" Margin="0,0,8,5"
+                        Visibility="{Binding PrefersAdvanced, Converter={StaticResource Show}}" />
+                <Button Content="{loc:Localized DisableLabel}" Command="{Binding DisableCommand}" Margin="0,0,8,5"
+                        Visibility="{Binding CanDisable, Converter={StaticResource Show}}" />
+                <Button Content="{loc:Loc Advanced.PawnSite}" Command="{Binding OpenPawnIoCommand}" Margin="0,0,8,5"
+                        Visibility="{Binding NeedsPawnHelp, Converter={StaticResource Show}}" />
+            </WrapPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

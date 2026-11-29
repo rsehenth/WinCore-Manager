@@ -65,6 +65,8 @@ internal static class PortablePackage
         return path;
     }
 
+    internal const string SensorHostDirectory = "SensorHost/";
+
     public static bool IsPayloadPath(string path)
     {
         if (path.Length is < 1 or > 180 || path.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('.' or '/' or '_' or '-')))
@@ -82,9 +84,11 @@ internal static class PortablePackage
         return parts.Length switch
         {
             1 => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
-                 path is Executable or Helper or "createdump.exe" or "WinCoreManager.deps.json" or
+                 path is Executable or Helper or "WinCore.SensorSetup.exe" or "createdump.exe" or "WinCoreManager.deps.json" or
                      "WinCoreManager.runtimeconfig.json" or "NOTICE-BCUninstaller.md" or "LICENSE-BCUninstaller.txt",
             2 when parts[0] is "en" or "en-US" => parts[1].EndsWith(".resources.dll", StringComparison.OrdinalIgnoreCase),
+            2 when parts[0] == "SensorHost" => parts[1] is "WinCore.SensorHost.exe" or
+                "MonoPosixHelper.dll" or "libMonoPosixHelper.dll",
             2 when parts[0] is "Licencas" => Path.GetExtension(parts[1]) is ".txt" or ".md",
             _ => false,
         };

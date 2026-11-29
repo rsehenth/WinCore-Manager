@@ -2,98 +2,163 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 
 # WinCore Manager
 
-WinCore Manager is a Windows desktop utility for supervised maintenance and system management. **0.2.0-rc.4** is the current pre-release, with a redesigned interface, built with C#, WPF and .NET 10.
+<img src="src/WinCoreManager/Assets/logo.png" alt="" width="96">
+
+A Windows desktop utility for supervised maintenance: application updates, uninstalling, startup, cleanup, privacy policies, drivers and hardware information in one place. Every change is reviewed before it runs. Built with C#, WPF and .NET 10 for x64 Windows 10 and 11.
+
+**Version 0.2.0-rc.5, a pre-release.** It is unsigned, and some features are not available or not yet validated. Read [Known limitations](#known-limitations) before installing.
+
+**Download:** [Installer](https://github.com/rsehenth/WinCore-Manager/releases/download/v0.2.0-rc.5/WinCoreManager-0.2.0-rc.5-win-x64-setup.exe) · [Portable ZIP](https://github.com/rsehenth/WinCore-Manager/releases/download/v0.2.0-rc.5/WinCoreManager-0.2.0-rc.5-win-x64-portable.zip) · [SHA256SUMS](https://github.com/rsehenth/WinCore-Manager/releases/download/v0.2.0-rc.5/SHA256SUMS.txt) · [All releases](https://github.com/rsehenth/WinCore-Manager/releases)
+
+[Documentation](#features) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/rsehenth/WinCore-Manager/issues) · [License](LICENSE)
+
+## Screenshots
+
+These show this version with demonstration data. Hardware, drivers, apps and readings are fictitious, not measurements of a real PC.
+
+![Dashboard with usage gauges, Windows status, drive health and recent activity](docs/assets/screenshots/dashboard.png)
+
+| App Center | Driver Updater |
+| --- | --- |
+| ![App Center with WinGet search results and two selected apps](docs/assets/screenshots/app-center.png) | ![Driver Updater listing installed devices](docs/assets/screenshots/drivers.png) |
+| **Privacy & Security** | **My Computer** |
+| ![Privacy policies with their current state](docs/assets/screenshots/privacy-security.png) | ![Hardware summary and inventory sections](docs/assets/screenshots/my-computer.png) |
+| **Sensors** | **Settings, Advanced features** |
+| ![Sensor cards for processor, memory, graphics card and drives](docs/assets/screenshots/sensors.png) | ![Advanced features card showing standard monitoring](docs/assets/screenshots/advanced-features.png) |
 
 ## Features
 
 | Area | What it does |
 | --- | --- |
-| Dashboard and Drive Health | Shows system and maintenance status, recent activity and drive health. **More details** shows available read-only NVMe and ATA SMART evidence. |
-| Updates | Finds WinGet updates, reviews the selected queue, shows progress and diagnostics per package, and offers supervised recovery of interrupted operations. Catalog diagnostics adapt code from UniGetUI. |
-| Maintenance | Runs selected Windows tools, including SFC, DISM RestoreHealth, CHKDSK `/scan` and DNS cache flush. The detailed drive health view shows the measurements available for each disk. |
-| Uninstaller | Lists and filters installed programs. Runs their uninstallers sequentially after confirmation. The **Windows apps** tab lists eligible optional apps, including supported current-user APPX packages. |
-| Leftovers | Looks for file and Registry evidence associated with an uninstalled program. Eligible files can be quarantined. Eligible Registry keys require a verified backup and confirmation. |
-| Startup | Lists Windows startup entries and allows changes to eligible Run values and shortcuts. |
-| Cleanup and Advanced Space Analysis | BitBroom rules group temporary files and caches for confirmed cleanup. Space analysis scans selected drives or one folder, shows a live preview, map and rankings, and can confirm duplicates by SHA-256. |
-| Tweaks | Changes supported power and File Explorer settings, provides undo where available and opens relevant Windows controls. |
-| My Computer | Shows Windows and hardware inventory. |
-| Sensors | Monitors CPU, RAM, GPU and drive activity. Shows Intel CPU Package temperature, expandable core readings, and available SATA and NVMe telemetry, with a link to Drive Health. |
-| App Center | Checks for selected applications and global runtimes and links to official sources. |
-| History | Keeps a searchable local record of operations and results, with configurable retention. |
-| Settings and About | Configure light or dark theme, English (US) or Portuguese (Brazil), portable mode and history retention. View version and credits. |
-| WinCore self-update | Checks for stable WinCore releases and can direct you to the official release page. The update and recovery tools are included in the portable package. |
+| Dashboard | System and maintenance status, usage gauges, drive health and recent activity. |
+| WinGet Updates | Finds updates, shows the selected queue for review, tracks each package with diagnostics, and offers supervised recovery of interrupted operations. |
+| Maintenance | Runs SFC, DISM (CheckHealth, ScanHealth, RestoreHealth), CHKDSK `/scan` and DNS cache flush after confirmation. |
+| Uninstaller | Lists installed programs and runs their uninstallers one at a time. Looks for leftovers; eligible files go to quarantine and eligible Registry keys are backed up first. |
+| Windows Apps | Removes eligible optional Windows apps for the current user. Protected packages stay blocked. |
+| Startup Manager | Shows Run entries, Startup folder shortcuts, scheduled tasks and Store app tasks. Eligible entries can be disabled and restored; others are read only. |
+| Cleanup | Previews temporary files and caches by group and removes the ones you confirm. |
+| Advanced Disk Analysis | Scans drives or a folder, ranks and maps space use, and confirms duplicate files by SHA-256. |
+| Tweaks | A small set of power and File Explorer settings, with undo where available. |
+| My Computer | Windows and hardware inventory. |
+| Hardware Monitoring | CPU, memory and disk activity, GPU readings your driver exposes, and SATA/NVMe drive health. |
+| App Center 2.0 | Recommended apps and dynamic WinGet search (`winget` and `msstore`) by name or exact ID, multiple selection, saved kits, queue and history. |
+| Privacy & Security | Shows and applies eight Windows privacy policies with undo, and reads Defender, SmartScreen, firewall and UAC status without changing them. |
+| Driver Updater | Lists installed drivers, searches Windows Update for newer ones and exports third-party driver packages as backup. It does not install drivers in this release. |
+| History | A searchable local record of operations and results, with configurable retention. |
+| Advanced Setup | A first-run choice and a Settings card for the optional monitoring component. Installation of that component is blocked in this release. |
+| Interface | Dark (default), light and high contrast themes. English (United States) and Portuguese (Brazil). |
 
-## Interface
+## Installation
 
-The [Dashboard](docs/assets/screenshots/wincore-manager-dashboard.png) and [Updates](docs/assets/screenshots/wincore-manager-updates.png) screenshots show this build with synthetic data. The app opens with the light theme; choose Settings, Appearance, Dark for the look in the screenshots. The shared components are described in the [design system (Portuguese)](docs/design/NEBULA-DESIGN-SYSTEM.md).
+Download from the [release page](https://github.com/rsehenth/WinCore-Manager/releases) and compare the SHA-256 with `SHA256SUMS.txt`:
 
-## Requirements and use
+```powershell
+Get-FileHash .\WinCoreManager-0.2.0-rc.5-win-x64-setup.exe -Algorithm SHA256
+```
 
-- **Run** on x64 Windows 10 or 11. The portable bundle includes the .NET 10 runtime. Install WinGet through Microsoft App Installer to use the Updates area.
-- **Build** on x64 Windows with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) version pinned in [global.json](global.json) and access to NuGet for restore.
-- **Run the portable copy** by downloading the ZIP and `SHA256SUMS.txt` from the [release page](https://github.com/rsehenth/WinCore-Manager/releases/tag/v0.2.0-rc.4). Check the ZIP hash, extract `WinCoreManager-0.2.0-rc.4-win-x64-portable.zip` into a new writable local folder and open `WinCoreManager/WinCoreManager.exe`. Windows may show a SmartScreen prompt for this unsigned build.
+The files are not code-signed, so SmartScreen and the User Account Control prompt show an unknown publisher.
 
-### Build from the repository root
+**Installer.** Choose *only for me* (default folder `%LOCALAPPDATA%\Programs\WinCore Manager`, no administrator prompt) or *all users* (default `%ProgramFiles%\WinCore Manager`, asks for administrator approval). You can pick another folder; for an all-users installation outside Program Files the installer warns that standard users may be able to modify the program. Start menu and desktop shortcuts are optional. Running a newer installer updates the existing installation.
+
+Uninstalling removes the program files and keeps your settings, history and backups. A per-user uninstall asks whether to delete `%LOCALAPPDATA%\WinCoreManager` as well; the default answer is no.
+
+**Portable.** Extract the ZIP into a new folder you can write to and open `WinCoreManager\WinCoreManager.exe`.
+
+### Installer or portable
+
+| | Installer | Portable ZIP |
+| --- | --- | --- |
+| Where preferences and history live | `%LOCALAPPDATA%\WinCoreManager` | `settings.json` and `Data\` beside the executable |
+| Shortcuts and uninstall entry | Yes | No |
+| How to update | Run the newer installer | Extract the newer ZIP elsewhere, then move your data ([guide, Portuguese](tasks/RECUPERACAO-RECOVERY.md)) |
+| Update and Recovery tools | Not included | Included |
+
+Some data lives in your Windows profile in both cases; see [Privacy and security](#privacy-and-security).
+
+## Advanced features and permissions
+
+WinCore Manager starts as a standard user and never elevates its own interface. Individual actions that need administrator rights ask for it or tell you to reopen the app as administrator (privacy policies and driver export work that way).
+
+The optional **SensorHost** component is meant to add CPU and motherboard temperatures through an on-demand Windows service. **It cannot be installed in this release:** the helper binaries have no production Authenticode signature and the administrative gate is closed at build time. The installer and the first run let you choose, say so plainly, and install no service or driver. The choice stays available in Settings.
+
+When a signed build enables it, it will also need the machine-wide .NET 10 Runtime x64 and the [PawnIO](https://pawnio.eu/) driver, both installed by you. WinCore Manager does not install either.
+
+## System requirements
+
+- Windows 10 or 11, x64.
+- The application includes its own .NET runtime.
+- [WinGet](https://learn.microsoft.com/windows/package-manager/winget/) (Microsoft App Installer) for Updates and App Center. Installing from App Center needs WinGet 1.12.470 or newer.
+
+## Known limitations
+
+- Unsigned pre-release.
+- SensorHost cannot be installed, so **CPU Package temperature is not shown**. Version 0.2.0-rc.4 could show it from an elevated session with PawnIO. The new service's temperature readings have not been validated on physical hardware.
+- Driver installation is disabled.
+- Installing applications through App Center, including cancel and recovery, has not been validated end to end.
+- The installer is new in this version. Its install, upgrade and uninstall paths have not yet been tested on a clean system.
+- Not validated: SFC, DISM ScanHealth/RestoreHealth and CHKDSK repairs from the app, Recycle Bin and leftover removal, display scaling levels, screen readers, and the practical effect of the privacy policies (only the stored values were checked).
+- In-app self-update only looks for stable releases, so it does not offer pre-releases. Update manually.
+
+## Privacy and security
+
+WinCore Manager has no account and sends no telemetry. It goes online to check GitHub for a newer release, and when you use features that rely on WinGet, Windows Update or a link you open.
+
+| Data | Location |
+| --- | --- |
+| Preferences and SQLite history | `%LOCALAPPDATA%\WinCoreManager` (installed) or beside the executable (portable) |
+| WinGet receipts and queue checkpoints | `%LOCALAPPDATA%\WinCoreManager` |
+| Quarantine | `Quarantine` in the active data folder |
+| Startup backups and tweak journal | `%APPDATA%\WinCoreManager\StartupBackups`, `%LOCALAPPDATA%\WinCoreManager\StartupRunBackups` and `Tweaks`; machine-wide backups under `%ProgramFiles%` |
+
+Report vulnerabilities as described in the [security policy](SECURITY.md).
+
+## Build from source
+
+You need the .NET SDK pinned in [global.json](global.json). From the repository root:
 
 ```powershell
 dotnet restore WinCoreManager.sln
-dotnet build WinCoreManager.sln -c Release --no-restore
-dotnet test WinCoreManager.sln -c Release --no-build -- xUnit.ParallelizeTestCollections=false
-dotnet run --project src/WinCoreManager/WinCoreManager.csproj -c Release --no-build
 ```
 
-The Windows tests share WPF and language state. Run them in series. Three cross-volume cases require `WINCORE_QUARANTINE_SECOND_VOLUME` on a local NTFS volume different from `TEMP`.
+```powershell
+dotnet build WinCoreManager.sln -c Release --no-restore
+```
 
-To assemble the full Release package, including Update, Recovery, licenses, the ZIP and SHA-256 checksums, use Windows PowerShell from the root:
+```powershell
+dotnet test WinCoreManager.sln -c Release --no-build -- xUnit.ParallelizeTestCollections=false
+```
+
+The Windows tests share WPF and language state, so run them in series. Three cross-volume cases need `WINCORE_QUARANTINE_SECOND_VOLUME` set to a local NTFS volume other than the one holding `TEMP`.
+
+The release script builds the portable ZIP, the installer and `SHA256SUMS.txt` from the same binaries. It also needs the Visual C++ build tools and [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer:
 
 ```powershell
 .\tools\New-PortableRelease.ps1
 ```
 
-Use `-PortableDirectory` and `-ReleaseDirectory` to build into new paths when outputs already exist. The script preserves existing installations and package files.
-
-## Repository layout
-
 | Path | Contents |
 | --- | --- |
-| `WinCoreManager.sln` | Root solution for the app, update helper and tests |
-| `src/` | WPF app and shared Update/Recovery helper source |
-| `tests/` | Automated tests |
-| `tools/` | Packaging scripts and test and visual tools |
-| `distribution/Licencas/` | Upstream license texts and notices |
-| `docs/` | Portuguese README and documentation assets |
-| `publish/portable/`, `artifacts/release/` | Local generated package and ZIP with checksums |
+| `src/` | WPF application, SensorHost projects and the update helper |
+| `tests/`, `tools/` | Automated tests, packaging scripts and development tools |
+| `installer/` | Inno Setup script and artwork |
+| `distribution/Licencas/` | Upstream license texts |
+| `docs/` | Portuguese README, design notes and screenshots |
 
-## Permissions and validation limits
+## Licenses
 
-Run as a standard user. Protected Windows tools and machine-wide actions can require validation or elevation. The WinGet workflow requires WinCore to remain non-elevated, while individual installers may request elevation. Updating accepts the selected package and source agreements. An external installer may keep running after a cancellation. Review a pending result before starting another package operation.
+Original code is under the [MIT License](LICENSE). Components keep their own licenses: see [third-party notices](THIRD-PARTY-NOTICES.md), [LICENSE-BCUninstaller.txt](LICENSE-BCUninstaller.txt) and [NOTICE-BCUninstaller.md](NOTICE-BCUninstaller.md).
 
-Drive health is read-only and depends on the drive, controller, driver, and access level. Missing SMART values remain unavailable. Optional APPX removal depends on the package identity, the current user and Windows policy. The supervised fallback for eligible whole Registry keys under `HKCU` is available when the kernel transaction manager returns `6801` in a non-elevated session. It requires a verified backup and can be interrupted after a partial removal. Hardware-specific SMART behavior, live APPX removal, and the non-atomic HKCU fallback across Windows configurations still need machine-level validation. The release checks used automated cases and a read-only startup.
+## Contributing
 
-Intel CPU Package uses a separately installed PawnIO 2.2 or later driver. Windows controls whether the current session can open it. The portable app starts with the caller's privileges. With the default PawnIO installation, reading the CPU temperature needs an elevated session; otherwise the app reports restricted access. The driver is not included in the package.
+See the [contribution guide](CONTRIBUTING.md). [Issues](https://github.com/rsehenth/WinCore-Manager/issues) with the version, Windows version and steps to reproduce are welcome. Remove personal data from logs and screenshots.
 
-## Future updates and recovery
+## Credits
 
-This pre-release is an unsigned package for manual installation. Production self-update requires a compatible stable release, publisher signatures and the corresponding trust identity. Until such a release is available, obtain a trusted package, verify its published checksum, and extract it into a separate directory. Close WinCore and use the [portable recovery and data-transfer guide](tasks/RECUPERACAO-RECOVERY.md) to copy the preferences and complete `Data` tree from a single installation if needed. The manual ZIP has a top-level `WinCoreManager/` directory. The signed automatic-update payload follows the updater's separate package format.
+Created by [Lucas Sehnem](https://github.com/rsehenth).
 
-## Personal data
-
-| Data | Location |
-| --- | --- |
-| Preferences | `settings.json` beside the executable in portable mode, or `%LOCALAPPDATA%\WinCoreManager` |
-| SQLite history | `Data\history.db` beside the executable in portable mode, or `%LOCALAPPDATA%\WinCoreManager\history.db` |
-| WinGet receipts and queue checkpoints | `%LOCALAPPDATA%\WinCoreManager`, including in portable mode |
-| Quarantine | `Quarantine` under the active data directory. Legacy backups can remain in `%LOCALAPPDATA%\WinCoreManager\Quarantine`. |
-| Startup backups and tweak journal | `%APPDATA%\WinCoreManager\StartupBackups`, `%LOCALAPPDATA%\WinCoreManager\StartupRunBackups` and `Tweaks`. Machine Run backups use `%ProgramFiles%\WinCoreManager.StartupBackups`. |
-
-The portable package starts with an empty `Data/` and a generic portable-mode setting. Preserve any SQLite WAL and SHM sidecars with the database when backing up a closed copy.
-
-## Credits and licenses
-
-- [Bulk Crap Uninstaller](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller) by Marcin Szeniak, Apache-2.0. [License](LICENSE-BCUninstaller.txt) and [notice](NOTICE-BCUninstaller.md).
-- [BitBroom](https://github.com/pwnapplehat/BitBroom), MIT. [License](distribution/Licencas/BitBroom.LICENSE.txt).
-- [UniGetUI](https://github.com/Devolutions/UniGetUI), MIT. [License](distribution/Licencas/UniGetUI.LICENSE.txt).
-- [DiskScope](https://github.com/UnstableNT/diskscope), MIT. Sensors and Drive Health share the SMART reader. [License](distribution/Licencas/DiskScope.LICENSE.txt).
-- .NET, WPF, CommunityToolkit.Mvvm, Microsoft.Data.Sqlite, Microsoft.Extensions.DependencyInjection, System.Management, System.CodeDom, SQLite, SQLitePCLRaw and YamlDotNet. Tests use xUnit and the .NET test SDK. [Third-party notices](THIRD-PARTY-NOTICES.md).
-
-Created by [Lucas Sehnem](https://github.com/rsehenth). Original code is under the [MIT License](LICENSE). See the [contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
+- [Bulk Crap Uninstaller](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller) by Marcin Szeniak, Apache-2.0.
+- [BitBroom](https://github.com/pwnapplehat/BitBroom), MIT.
+- [UniGetUI](https://github.com/Devolutions/UniGetUI), MIT.
+- [DiskScope](https://github.com/UnstableNT/diskscope), MIT.
+- [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), MPL-2.0.
+- [Inno Setup](https://jrsoftware.org/isinfo.php) by Jordan Russell and Martijn Laan, used to build the installer.

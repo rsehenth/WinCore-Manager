@@ -48,7 +48,30 @@
             <views:SensorPanel />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:EssentialsViewModel}">
-            <views:EssentialsPage />
+            <ContentControl Content="{Binding}">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Setter Property="ContentTemplate">
+                            <Setter.Value><DataTemplate><views:EssentialsPage /></DataTemplate></Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CanUseAppCenter}" Value="True">
+                                <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                        <DataTemplate><views:AppHubView DataContext="{Binding AppHub}" /></DataTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PrivacyViewModel}">
+            <views:PrivacyView DataContext="{Binding Presentation}" />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DriversViewModel}">
+            <views:DriversView DataContext="{Binding Presentation}" />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:HistoryViewModel}">
             <views:HistoryPage />

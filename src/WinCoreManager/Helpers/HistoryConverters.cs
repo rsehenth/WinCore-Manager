@@ -25,6 +25,26 @@ public sealed class HistoryStatusToBrushConverter : IValueConverter
     }
 }
 
+/// <summary>The Target column of a history record, in the display language. Receives the whole record.</summary>
+public sealed class HistoryTargetConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is HistoryRecord record
+        ? record.Type switch
+        {
+            // Privacy stores the option id, which undo depends on; show its name instead.
+            HistoryType.Privacy => PresentationText.Translate(
+                LocalizationService.Source($"Functional.PrivacyName.{record.Target}"), culture),
+            // Tweak and cleanup targets are WinCore's own labels. Every other target is a product name and stays literal.
+            HistoryType.Tweak or HistoryType.Cleanup => string.Join(", ",
+                record.Target.Split(", ").Select(part => PresentationText.Translate(part, culture))),
+            _ => record.Target,
+        }
+        : string.Empty;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 public sealed class HistoryTypeToLabelConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
@@ -37,6 +57,8 @@ public sealed class HistoryTypeToLabelConverter : IValueConverter
                 HistoryType.Uninstall => LocalizationService.Source("Message.Uninstall"),
                 HistoryType.Startup => LocalizationService.Source("Message.Startup"),
                 HistoryType.Cleanup => LocalizationService.Source("Message.Cleanup"),
+                HistoryType.Privacy => LocalizationService.Source("Functional.Privacy"),
+                HistoryType.AppInstall => LocalizationService.Source("Functional.AppInstall"),
                 HistoryType.Tweak => LocalizationService.Source("Message.Tweaks"),
                 HistoryType.ResidueCleanup => LocalizationService.Source("Message.LeftoverCleanup"),
                 _ => string.Empty,

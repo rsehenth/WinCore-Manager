@@ -48,9 +48,19 @@ public partial class UninstallersPage : UserControl
 
     private void OnOptionalApps(object sender, RoutedEventArgs e)
     {
+        if (_viewModel?.WindowsApps is { } model && Window.GetWindow(this) is { } owner)
+            new WindowsAppsWindow(owner, model).ShowDialog();
+    }
+
+    private void OnOneDrive(object sender, RoutedEventArgs e)
+    {
         if (_viewModel is { CanManageOptionalApps: true } model && Window.GetWindow(this) is { } owner &&
             App.Services?.GetService<OptionalAppInventory>() is { } inventory)
-            new OptionalWindowsAppsWindow(inventory, model) { Owner = owner }.ShowDialog();
+            new OptionalWindowsAppsWindow(inventory.ReadOneDriveAsync, model)
+            {
+                Owner = owner,
+                Title = OptionalWindowsApps.OneDrive.DisplayName,
+            }.ShowDialog();
     }
 
     private void OnProgramsSorting(object sender, DataGridSortingEventArgs e)

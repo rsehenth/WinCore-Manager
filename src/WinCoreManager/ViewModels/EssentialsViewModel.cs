@@ -11,6 +11,7 @@ namespace WinCoreManager.ViewModels;
 public sealed record EssentialAppCard(EssentialApp App, string Name, string Description, string Category,
     string Origin, string Note, string OpenLabel, EssentialDetection Detection)
 {
+    public bool CanInstall => Services.Functional.AppCenterCatalog.PackageFor(App.Id) is not null;
     public bool IsInstalled => Detection.State == EssentialState.Installed;
     public bool IsUnverified => Detection.State == EssentialState.NotVerified;
     public string Details => IsInstalled ? Detection.Version ?? "" : LocalizationService.Source(
@@ -36,6 +37,10 @@ public partial class EssentialsViewModel : ViewModelBase
     public IReadOnlyList<EssentialAppCard> Results { get; private set; } = [];
     public bool IsEmpty => Results.Count == 0;
 
+    internal IEnumerable<EssentialAppCard> AllCards => EssentialAppCatalog.Apps.Select(app =>
+        new EssentialAppCard(app, app.Name, app.Description, app.CategoryLabel, app.OriginLabel,
+            app.NoteLabel, app.OpenLabel, DetectionFor(app.Id)));
+
     [ObservableProperty]
     private AppCategory _category;
 
@@ -54,11 +59,9 @@ public partial class EssentialsViewModel : ViewModelBase
     {
         var compareInfo = LocalizationService.Current.Culture.CompareInfo;
         var words = SearchText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        Results = EssentialAppCatalog.Apps
-            .Where(app => Category == AppCategory.All || app.Category == Category)
-            .Select(app => new EssentialAppCard(app, app.Name, app.Description, app.CategoryLabel,
-                app.OriginLabel, app.NoteLabel, app.OpenLabel, _states.GetValueOrDefault(app.Id) ?? new(EssentialState.NotVerified)))
-            .Where(card => words.All(word => Matches(card.Name, word) || Matches(card.Description, word) || Matches(card.Category, word)))
+        Results = AllCards.Where(card => Category == AppCategory.All || card.App.Category == Category)
+            .Where(card => words.All(word => Matches(card.Name, word) || Matches(card.Description, word) || Matches(card.Category, word) ||
+                Services.Functional.AppCenterCatalog.PackageFor(card.App.Id) is { } package && Matches(package.Id, word)))
             .ToArray();
         OnPropertyChanged(nameof(Results));
         OnPropertyChanged(nameof(IsEmpty));
@@ -66,6 +69,15 @@ public partial class EssentialsViewModel : ViewModelBase
 
         bool Matches(string text, string word) =>
             compareInfo.IndexOf(text, word, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
+    }
+
+    private EssentialDetection DetectionFor(string id)
+    {
+        var local = _states.GetValueOrDefault(id);
+        var catalog = _catalogStates.GetValueOrDefault(id);
+        return local?.State == EssentialState.Installed ? local
+            : catalog is not null && catalog.State != EssentialState.NotVerified ? catalog
+            : local ?? new(EssentialState.NotVerified);
     }
 
     [RelayCommand]

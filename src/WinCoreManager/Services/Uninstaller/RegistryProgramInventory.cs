@@ -258,7 +258,9 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
         var result = new List<InstalledProgram>(programs.Count);
         foreach (var program in programs)
         {
-            var identity = $"{program.RegistryKeyName}|{program.UninstallString}|{program.DisplayVersion}|{program.Publisher}";
+            var separator = program.RegistryPath.IndexOf('\\');
+            var hive = separator < 0 ? program.RegistryPath : program.RegistryPath[..separator];
+            var identity = $"{hive}|{program.RegistryKeyName}|{program.UninstallString}|{program.DisplayVersion}|{program.Publisher}";
             if (seen.Add(identity))
             {
                 result.Add(program);
@@ -286,6 +288,7 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
         {
             Name = displayName ?? string.Empty,
             DisplayVersion = CleanupDisplayVersion(key.GetString(RegistryNameDisplayVersion)),
+            DisplayIconRegistration = key.GetString("DisplayIcon") ?? string.Empty,
             Publisher = publisher,
             Origin = key.Origin,
             InstallDate = GetInstallDate(key),

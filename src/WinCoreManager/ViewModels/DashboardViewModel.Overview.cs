@@ -7,7 +7,10 @@ using WinCoreManager.Services.Hardware;
 namespace WinCoreManager.ViewModels;
 
 /// <summary>Medidor do painel. <see cref="Percent"/> = NaN quando não há leitura: nunca um número inventado.</summary>
-public sealed record DashboardGauge(string Label, string IconKey, double Percent, string Value, string Detail);
+public sealed record DashboardGauge(string Label, string IconKey, double Percent, string Value, string Detail)
+{
+    public override string ToString() => Localization.PresentationText.Translate(Label, Localization.LocalizationService.Current.Culture) + ": " + Localization.PresentationText.Translate(Value, Localization.LocalizationService.Current.Culture);
+}
 
 // Visão geral: reaproveita a sessão de Sensores e o inventário de Meu Computador, sem coletores próprios.
 public partial class DashboardViewModel

@@ -17,6 +17,9 @@ internal sealed class WindowsLicensingProvider(IHardwareWmi wmi) : ILicensingPro
         if (string.IsNullOrWhiteSpace(edition)) return (WindowsActivationState.Unknown, ReadingState.NoReading);
 
         var result = wmi.Read(HardwareWmi.Cim, "SoftwareLicensingProduct", "LicenseFamily,LicenseStatus,EvaluationEndDate", token, Filter);
+        // sppsvc starts on demand and its first answer can exceed the WMI step timeout. Retry once; never guess a state.
+        if (result.State == ReadingState.Error)
+            result = wmi.Read(HardwareWmi.Cim, "SoftwareLicensingProduct", "LicenseFamily,LicenseStatus,EvaluationEndDate", token, Filter);
         if (result.State != ReadingState.Available) return (WindowsActivationState.Unknown, result.State);
 
         var states = result.Rows

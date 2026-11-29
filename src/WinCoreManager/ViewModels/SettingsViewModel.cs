@@ -8,8 +8,14 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.ViewModels;
 
-public sealed record ThemeOption(AppTheme Theme, string Label);
-public sealed record LanguageOption(string Code, string Label);
+public sealed record ThemeOption(AppTheme Theme, string Label)
+{
+    public override string ToString() => Localization.PresentationText.Translate(Label, Localization.LocalizationService.Current.Culture);
+}
+public sealed record LanguageOption(string Code, string Label)
+{
+    public override string ToString() => Label;
+}
 
 public partial class SettingsViewModel : ViewModelBase
 {
@@ -22,16 +28,20 @@ public partial class SettingsViewModel : ViewModelBase
 
     public SelfUpdateViewModel SelfUpdate { get; } = new();
 
-    public SettingsViewModel(ISettingsService settings, IHistoryService history, IWinGetService winGet, IThemeService? theme = null)
+    public AdvancedSensorsViewModel? Advanced { get; }
+
+    public SettingsViewModel(ISettingsService settings, IHistoryService history, IWinGetService winGet, IThemeService? theme = null,
+        AdvancedSensorsViewModel? advanced = null)
     {
         Title = LocalizationService.Source("Message.Settings");
         _settings = settings;
         _history = history;
         _winGet = winGet;
         _theme = theme;
+        Advanced = advanced;
 
         _suppressSave = true;
-        _selectedThemeOption = ThemeOptions.First(o => o.Theme == (theme?.Current ?? AppTheme.Light));
+        _selectedThemeOption = ThemeOptions.First(o => o.Theme == (theme?.Current ?? AppTheme.Dark));
         _selectedLanguageOption = Languages.First(o => o.Code == LocalizationService.Current.CultureName);
         _portableMode = settings.Settings.PortableMode;
         _retentionDaysText = settings.Settings.HistoryRetentionDays.ToString();

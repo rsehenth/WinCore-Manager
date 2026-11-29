@@ -1,0 +1,460 @@
+using System.Windows.Input;
+using System.Windows.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using WinCoreManager.Localization;
+using WinCoreManager.Models;
+using WinCoreManager.Services;
+using WinCoreManager.Services.Functional;
+using static WinCoreManager.ViewModels.FunctionalPresentation;
+
+namespace WinCoreManager.ViewModels;
+
+public sealed partial class AppHubPresentation : FunctionalPresentation
+{
+    private readonly EssentialsViewModel _model;
+    private readonly Dictionary<string, AppHubCard> _cards = new(StringComparer.Ordinal);
+
+    internal AppHubPresentation(EssentialsViewModel model)
+    {
+        _model = model;
+        model.PropertyChanged += (_, e) =>
+        {
+            switch (e.PropertyName)
+            {
+                case nameof(model.Results): UpdateCatalog(); break;
+                case nameof(model.SelectedAppIds): UpdateSelection(); break;
+                case nameof(model.AppCenterChecked):
+                case nameof(model.InstallationAvailabilityReason):
+                    UpdateAvailability();
+                    break;
+                case nameof(model.AppCenterError):
+                case nameof(model.OpenFailed):
+                case nameof(model.AppKits):
+                case nameof(model.AppInstallationHistory):
+                    OnPropertyChanged(string.Empty);
+                    break;
+                case nameof(model.IsValidatingApps):
+                    OnPropertyChanged(nameof(QueueMessage));
+                    break;
+                case nameof(model.InstallationProgress):
+                case nameof(model.LastInstallReport):
+                    NotifyQueue();
+                    break;
+            }
+        };
+        model.RefreshAppCenterCommand.PropertyChanged += (_, _) => UpdateAvailability();
+        model.InstallSelectedAppsCommand.PropertyChanged += (_, _) => UpdateAvailability();
+        UpdateCatalog();
+    }
+
+    [ObservableProperty] private int _selectedTab;
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(SaveKitCommand))] private string _kitName = "";
+    [ObservableProperty] private AppHubFilter _selectedFilter;
+
+    public string SearchText
+    {
+        get => _model.SearchText;
+        set
+        {
+            value ??= "";
+            if (value == _model.SearchText) return;
+            if (!string.IsNullOrWhiteSpace(value) && SelectedFilter == AppHubFilter.Selected) SelectedFilter = AppHubFilter.All;
+            _model.SearchText = value;
+            SearchInputChanged();
+        }
+    }
+    public AppCategory SelectedCategory
+    {
+        get => _model.Category;
+        set
+        {
+            if (value == _model.Category) return;
+            _model.Category = value;
+            if (HasWinGetSearch && value != AppCategory.All) SearchText = "";
+            SearchInputChanged();
+        }
+    }
+    public IReadOnlyList<AppHubGroup> Groups => _model.Results.Where(card => Matches(card)).GroupBy(card => card.Category)
+        .Select(group => new AppHubGroup(group.Key, group.Select(card => _cards[card.App.Id]).ToArray())).ToArray();
+    public IReadOnlyList<AppHubCard> Selected => _model.SelectedAppIds.Select(CardFor).ToArray();
+    public IReadOnlyList<AppHubCategory> Categories => _cards.Values
+        .Where(card => card.ManualOnly == (SelectedFilter == AppHubFilter.OfficialLinks)).GroupBy(card => card.Card!.App.Category)
+        .Select(group => new AppHubCategory(group.Key, group.Count()))
+        .Prepend(new(AppCategory.All, _cards.Values.Count(card => card.ManualOnly == (SelectedFilter == AppHubFilter.OfficialLinks)))).ToArray();
+    public IReadOnlyList<AppHubFilterOption> FilterOptions => Enum.GetValues<AppHubFilter>()
+        .Select(value => new AppHubFilterOption(value, L($"Functional.AppFilter.{value}"))).ToArray();
+
+    public string Subtitle => F("Functional.AppCatalog", _cards.Values.Count(card => !card.ManualOnly));
+    public bool HasSelection => _model.SelectedAppIds.Count > 0;
+    public bool IsLoading => _model.RefreshAppCenterCommand.IsRunning;
+    public bool IsEmpty => !IsLoading && Groups.Count == 0;
+    public string InstalledText => !_model.AppCenterChecked || IsLoading || _model.InstallationAvailabilityReason is "WinGetUnavailable" or "WinGetRequiresStandardUser"
+        ? L("Functional.InstalledUnknown") : F("AppHub.InstalledSummary", _cards.Values.Count(card => !card.ManualOnly && card.Installed),
+        _cards.Values.Count(card => !card.ManualOnly));
+    public string SelectedText => F("AppHub.SelectedCount", _model.SelectedAppIds.Count);
+    public string InstallText => HasSelection ? F("AppHub.InstallCount", _model.SelectedAppIds.Count) : L("AppHub.Install");
+    public string? InstallationHint => HasSelection && !HasInstallableSelection ? L("Functional.SelectionAlreadyInstalled") : null;
+    private bool HasInstallableSelection => Selected.Any(card => !card.Installed);
+    public string? Error => _model.AppCenterError is { } error ? L($"Functional.AppError.{error}")
+        : _model.InstallationAvailabilityReason is { } availability ? L($"Functional.AppError.{availability}")
+        : _model.OpenFailed ? L("Essentials.OpenFailed") : Blocked ? L("Functional.AppBlocked") : null;
+    public string? QueueMessage => _model.AppCenterError is not null ? Error
+        : _model.IsValidatingApps ? L("AppHub.ValidatingApps")
+        : _model.LastInstallReport?.RevalidationFailed == true ? L("AppHub.RevalidationFailed")
+        : _model.LastInstallReport is { QueueBlocked: true, HistoryIncomplete: true } ? L("Functional.AppBlocked") + " " + L("Functional.AppHistoryIncomplete")
+        : _model.LastInstallReport?.QueueBlocked == true ? L("Functional.AppBlocked")
+        : _model.LastInstallReport?.HistoryIncomplete == true ? L("Functional.AppHistoryIncomplete")
+        : _model.LastInstallReport is { Results.Count: 0 } ? L("Message.Canceled") : null;
+    public IReadOnlyList<AppHubKit> Kits => _model.AppKits.Select(kit =>
+        new AppHubKit(kit, kit.AppIds.Select(CardFor).ToArray())).ToArray();
+    public IReadOnlyList<AppHubQueueRow> Queue => _model.InstallationProgress.Select(progress =>
+        new AppHubQueueRow(CardFor(progress.AppId), progress, _model.LastInstallReport?.QueueBlocked == true)).ToArray();
+    public bool ShowPackageRecovery => !IsInstalling && (_model.HasPackageRecovery?.Invoke() == true || _model.LastInstallReport?.QueueBlocked == true);
+    public bool HasQueue => QueueTotal > 0;
+    public bool IsQueueEmpty => !HasQueue;
+    public int QueueTotal => _model.InstallationProgress.Count;
+    public int QueueDone => _model.InstallationProgress.Count(row => row.State is not (AppInstallState.Waiting or AppInstallState.Installing));
+    public string QueueText => F("AppHub.QueueSummary", QueueDone, QueueTotal);
+    public bool RestartRequired => _model.InstallationProgress.Any(row => row.State == AppInstallState.RestartRequired);
+    public IReadOnlyList<AppHubHistoryRow> History => _model.AppInstallationHistory.Select(row => new AppHubHistoryRow(row)).ToArray();
+    public bool IsHistoryEmpty => History.Count == 0;
+
+    private bool Blocked => _model.AppChangesBlocked?.Invoke() == true;
+    private bool IsInstalling => _model.InstallSelectedAppsCommand.IsRunning;
+    private bool CanInstall() => HasInstallableSelection && !IsInstalling && !IsLoading && !Blocked && _model.AppCenterChecked
+        && _model.InstallationAvailabilityReason is null && _model.ConfirmInstallation is not null;
+    private bool CanRefresh() => !IsInstalling && !IsLoading;
+    private bool CanEdit() => !IsInstalling;
+    private bool CanSaveKit() => CanEdit() && HasSelection && !string.IsNullOrWhiteSpace(KitName);
+    public ICommand CancelRefreshCommand => _model.RefreshAppCenterCancelCommand;
+    public ICommand CancelAllCommand => _model.InstallSelectedAppsCancelCommand;
+
+    [RelayCommand(CanExecute = nameof(CanRefresh))]
+    private async Task RefreshAsync()
+    {
+        await _model.RefreshAppCenterCommand.ExecuteAsync(null);
+        await ScheduleSearchAsync(immediate: true, refresh: true);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanInstall))]
+    private async Task InstallAsync()
+    {
+        SelectedTab = 2;
+        await _model.InstallSelectedAppsCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private void ClearSelection() => _model.SelectedAppIds = [];
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private void Remove(AppHubCard card) => _model.SetAppSelected(card.Key, false);
+
+    [RelayCommand]
+    private void OpenPackageRecovery() => _model.OpenAppPackageRecovery?.Invoke();
+
+    [RelayCommand]
+    private void OpenPage(AppHubCard card)
+    {
+        if (card.Card is { } curated) _model.OpenPageCommand.Execute(curated.App.Id);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private void SelectKit(AppHubKit kit)
+    {
+        EndKitEdit();
+        LoadKitSelection(kit);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private void EditKit(AppHubKit kit)
+    {
+        EditingKit = kit.Name;
+        KitName = kit.Name;
+        LoadKitSelection(kit);
+    }
+
+    private void LoadKitSelection(AppHubKit kit)
+    {
+        foreach (var card in kit.Apps) Remember(card);
+        _model.SelectAppKit(kit.Kit);
+        SelectedFilter = AppHubFilter.Selected;
+        SelectedCategory = AppCategory.All;
+        SearchText = "";
+        SelectedTab = 0;
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EditingKitText), nameof(IsEditingKit))]
+    private string? _editingKit;
+
+    public bool IsEditingKit => EditingKit is not null;
+    public string? EditingKitText => EditingKit is { } name ? F("AppHub.EditingKit", name) : null;
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private void EndKitEdit()
+    {
+        EditingKit = null;
+        KitName = "";
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSaveKit))]
+    private async Task SaveKitAsync()
+    {
+        await _model.SaveAppKitAsync(KitName, EditingKit);
+        if (_model.AppCenterError is null) EndKitEdit();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private async Task DeleteKitAsync(AppHubKit kit)
+    {
+        await _model.DeleteAppKitCommand.ExecuteAsync(kit.Name);
+        if (_model.AppCenterError is null && EditingKit == kit.Name) EndKitEdit();
+    }
+
+    partial void OnSelectedFilterChanged(AppHubFilter value)
+    {
+        SelectedCategory = AppCategory.All;
+        OnPropertyChanged(nameof(Categories));
+        OnPropertyChanged(nameof(Groups));
+        OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(ShowRecommendedHeading));
+        SearchInputChanged();
+    }
+
+    private bool Matches(EssentialAppCard card) => SelectedFilter switch
+    {
+        AppHubFilter.OfficialLinks => !card.CanInstall,
+        AppHubFilter.Installed => card.CanInstall && card.IsInstalled,
+        AppHubFilter.NotInstalled => card.CanInstall && card.Detection.State == EssentialState.NotInstalled,
+        AppHubFilter.Selected => card.CanInstall && _model.IsAppSelected(card.App.Id),
+        _ => card.CanInstall,
+    };
+
+    private void UpdateCatalog()
+    {
+        foreach (var card in _model.AllCards)
+        {
+            if (_cards.TryGetValue(card.App.Id, out var row)) row.Update(card);
+            else _cards.Add(card.App.Id, new(_model, card));
+        }
+        OnPropertyChanged(nameof(Groups));
+        OnPropertyChanged(nameof(SelectedCategory));
+        OnPropertyChanged(nameof(SearchText));
+        OnPropertyChanged(nameof(InstalledText));
+        OnPropertyChanged(nameof(InstallationHint));
+        OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(ShowRecommendedHeading));
+        InstallCommand.NotifyCanExecuteChanged();
+    }
+
+    private void UpdateSelection()
+    {
+        foreach (var card in _cards.Values) card.NotifySelection();
+        OnPropertyChanged(nameof(Selected));
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(SelectedText));
+        OnPropertyChanged(nameof(InstallText));
+        OnPropertyChanged(nameof(InstallationHint));
+        if (SelectedFilter == AppHubFilter.Selected) OnPropertyChanged(nameof(Groups));
+        foreach (var card in _searchRows) card.NotifySelection();
+        PruneKnownPackages();
+        NotifySearch();
+        InstallCommand.NotifyCanExecuteChanged();
+        SaveKitCommand.NotifyCanExecuteChanged();
+    }
+
+    internal void UpdateAvailability()
+    {
+        foreach (var card in _cards.Values) card.NotifySelection();
+        foreach (var card in _searchRows.Concat(_knownPackages.Values).Distinct()) card.NotifySelection();
+        foreach (var property in new[] { nameof(IsLoading), nameof(IsEmpty), nameof(Error), nameof(QueueMessage), nameof(InstalledText),
+            nameof(ShowPackageRecovery), nameof(ShowRecommendedHeading) })
+            OnPropertyChanged(property);
+        RefreshCommand.NotifyCanExecuteChanged();
+        InstallCommand.NotifyCanExecuteChanged();
+        ClearSelectionCommand.NotifyCanExecuteChanged();
+        RemoveCommand.NotifyCanExecuteChanged();
+        SaveKitCommand.NotifyCanExecuteChanged();
+        DeleteKitCommand.NotifyCanExecuteChanged();
+        SelectKitCommand.NotifyCanExecuteChanged();
+        EditKitCommand.NotifyCanExecuteChanged();
+        EndKitEditCommand.NotifyCanExecuteChanged();
+    }
+
+    private void NotifyQueue()
+    {
+        PruneKnownPackages();
+        foreach (var property in new[] { nameof(Queue), nameof(QueueTotal), nameof(QueueDone), nameof(QueueText),
+            nameof(HasQueue), nameof(IsQueueEmpty), nameof(RestartRequired), nameof(QueueMessage), nameof(ShowPackageRecovery) })
+            OnPropertyChanged(property);
+    }
+}
+
+public enum AppHubFilter { All, NotInstalled, Installed, Selected, OfficialLinks }
+public sealed record AppHubFilterOption(AppHubFilter Value, string Label)
+{
+    public override string ToString() => Label;
+}
+public sealed record AppHubCategory(AppCategory Value, int Count)
+{
+    public override string ToString() => Name;
+
+    public string Name => L($"Essentials.Category.{Value}");
+}
+public sealed record AppHubGroup(string Name, IReadOnlyList<AppHubCard> Apps)
+{
+    public override string ToString() => Name;
+}
+public sealed record AppHubKit(AppKit Kit, IReadOnlyList<AppHubCard> Apps)
+{
+    public override string ToString() => Name;
+
+    public string Name => Kit.Name;
+    public string Description => L("Functional.SavedKit");
+    public string CountText => F("Functional.KitCount", Apps.Count);
+    public bool IsCustom => true;
+}
+
+public sealed class AppHubCard : ObservableObject
+{
+    public override string ToString() => Name;
+
+    private readonly EssentialsViewModel _model;
+    private readonly Action<AppHubCard>? _remember;
+    private AppCatalogEntry? _entry;
+    private AppCatalogDetail? _detail;
+
+    internal EssentialAppCard? Card { get; private set; }
+    internal string Key { get; }
+    internal WinGetPackage? Package => _entry?.Package ?? AppCenterCatalog.PackageFor(Key);
+
+    internal AppHubCard(EssentialsViewModel model, EssentialAppCard card)
+    {
+        _model = model;
+        Card = card;
+        Key = card.App.Id;
+        IconLoader = card.CanInstall ? token => model.LoadAppIconAsync(Key, token) : null;
+    }
+
+    internal AppHubCard(EssentialsViewModel model, AppCatalogEntry entry, Action<AppHubCard> remember)
+    {
+        _model = model;
+        _entry = entry;
+        _remember = remember;
+        Key = AppCenterCatalog.SelectionKey(AppPackageIdentity.From(entry.Package));
+        if (AppCenterCatalog.RecommendedKey(entry.Package.Id, entry.Package.Source) is { } curatedKey)
+            IconLoader = token => model.LoadAppIconAsync(curatedKey, token);
+    }
+
+    private EssentialDetection Detection => _entry?.Detection ?? Card?.Detection ?? new(EssentialState.NotVerified);
+    public string Name => _entry?.Package.Name ?? Card!.Name;
+    public string? Publisher => _detail?.Publisher ?? _entry?.Publisher ?? Card?.Origin;
+    public string? Description => Card?.Description;
+    public string IdentityText => Package is { } package ? $"{package.Id} · {package.Source}" : "";
+    public string? AvailableVersionText => (_detail?.AvailableVersion ?? Package?.AvailableVersion) is { Length: > 0 } version
+        ? F("AppHub.AvailableVersion", version) : null;
+    public string? DetailText => _detail switch
+    {
+        { State: AppCatalogState.Ready, Publisher: null } => L("AppHub.PublisherUnavailable"),
+        { State: not AppCatalogState.Ready } detail => L($"AppHub.SearchState.{detail.State}"),
+        _ => null
+    };
+    public Func<CancellationToken, Task<BitmapSource?>>? IconLoader { get; }
+    public bool Installed => Detection.State == EssentialState.Installed;
+    public bool ManualOnly => Card is { CanInstall: false };
+    public bool CanSelect => !ManualOnly && !_model.InstallSelectedAppsCommand.IsRunning;
+    public bool IsSelected
+    {
+        get => _model.IsAppSelected(Key);
+        set
+        {
+            _model.SetAppSelected(Key, value);
+            if (value && IsSelected) _remember?.Invoke(this);
+            NotifySelection();
+        }
+    }
+    public FeatureStatus State => ManualOnly ? new(L("Functional.ManualLink"), "Neutral")
+        : Installed ? new(string.IsNullOrWhiteSpace(Detection.Version) ? L("Functional.Detected") :
+            F("Functional.DetectedVersion", Detection.Version), "Success")
+        : Detection.State == EssentialState.NotVerified ? new(L("Functional.NotVerified"), "Warning") : new(L("Functional.NotInstalled"), "Neutral");
+    internal EssentialState InstallationState => Detection.State;
+
+    internal void Update(EssentialAppCard card)
+    {
+        Card = card;
+        OnPropertyChanged(string.Empty);
+    }
+
+    internal void UpdateDetail(AppCatalogDetail detail)
+    {
+        _detail = detail;
+        OnPropertyChanged(nameof(Publisher));
+        OnPropertyChanged(nameof(DetailText));
+        OnPropertyChanged(nameof(AvailableVersionText));
+    }
+
+    internal void ClearDetail()
+    {
+        _detail = null;
+        OnPropertyChanged(nameof(Publisher));
+        OnPropertyChanged(nameof(DetailText));
+    }
+
+    internal void MarkInstalled(string? version)
+    {
+        if (_entry is not { } entry) return;
+        _entry = entry with { Detection = new(EssentialState.Installed, version) };
+        OnPropertyChanged(nameof(Installed));
+        OnPropertyChanged(nameof(State));
+    }
+
+    internal void NotifySelection()
+    {
+        OnPropertyChanged(nameof(IsSelected));
+        OnPropertyChanged(nameof(CanSelect));
+    }
+}
+
+public sealed record AppHubQueueRow(AppHubCard Card, AppInstallProgress Progress, bool Blocked)
+{
+    public override string ToString() => Name;
+
+    public string Name => Card.Name;
+    public Func<CancellationToken, Task<BitmapSource?>>? IconLoader => Card.IconLoader;
+    public bool IsActive => Progress.State == AppInstallState.Installing;
+    public bool IsIndeterminate => IsActive && Progress.Percent is null;
+    public double PercentValue => Progress.Percent ?? 0;
+    public string? PercentText => Progress.Percent?.ToString("0.#", LocalizationService.Current.Culture) is { } percent ? percent + "%" : null;
+    public FeatureStatus Stage => new(L($"Functional.InstallState.{Progress.State}"), Progress.State switch
+    {
+        AppInstallState.Installed or AppInstallState.AlreadyInstalled => "Success",
+        AppInstallState.Failed => "Danger",
+        AppInstallState.RestartRequired or AppInstallState.Interrupted => "Warning",
+        AppInstallState.Installing => "Info",
+        _ => "Neutral",
+    });
+    public string Detail => string.Join(" · ", new[]
+    {
+        Progress.State == AppInstallState.Waiting && Blocked ? L("Functional.AppBlocked") : Progress.Stage switch
+        {
+            { } catalog when catalog.StartsWith("Catalog.", StringComparison.Ordinal) => L($"AppHub.SearchState.{catalog[8..]}"),
+            "WinGetUnavailable" or "WinGetVersionUnsupported" or "AppUnavailable" => L($"Functional.AppError.{Progress.Stage}"),
+            { } stage => PresentationText.Translate(L(stage), LocalizationService.Current.Culture),
+            _ => null,
+        },
+        Progress.ExitCode is { } code ? F("Functional.ExitCode", code) : null,
+    }.Where(value => !string.IsNullOrWhiteSpace(value)));
+}
+
+public sealed record AppHubHistoryRow(HistoryRecord Record)
+{
+    public override string ToString() => Name;
+
+    public string WhenText => Date(Record.Timestamp);
+    public string Name => TextOrDash(Record.Details);
+    public string Version => TextOrDash(Record.VersionTo);
+    public FeatureStatus Result => HistoryStatus(Record);
+    public string Detail => string.Join(" · ", new[] { Record.Target, L($"Functional.InstallState.{Record.Message}"),
+        Record.ExitCode is { } code ? F("Functional.ExitCode", code) : "" }.Where(value => value.Length > 0));
+}

@@ -27,7 +27,10 @@ public sealed record TweakValue(uint? Number, Guid? Plan = null)
         : Plan is null && Number is not null && (address.IsTimeout || Number <= 1);
 }
 
-public sealed record TweakChoice(TweakValue Value, string Label);
+public sealed record TweakChoice(TweakValue Value, string Label)
+{
+    public override string ToString() => Localization.PresentationText.Translate(Label, Localization.LocalizationService.Current.Culture);
+}
 public sealed record TweakReading(TweakAddress Address, string Label, TweakValue? Current,
     IReadOnlyList<TweakChoice> Choices, string? Restriction = null);
 

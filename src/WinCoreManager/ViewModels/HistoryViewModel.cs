@@ -9,9 +9,15 @@ using WinCoreManager.Services;
 
 namespace WinCoreManager.ViewModels;
 
-public sealed record HistoryTypeOption(string Label, HistoryType? Value);
+public sealed record HistoryTypeOption(string Label, HistoryType? Value)
+{
+    public override string ToString() => Localization.PresentationText.Translate(Label, Localization.LocalizationService.Current.Culture);
+}
 
-public sealed record HistoryStatusOption(string Label, HistoryStatus? Value);
+public sealed record HistoryStatusOption(string Label, HistoryStatus? Value)
+{
+    public override string ToString() => Localization.PresentationText.Translate(Label, Localization.LocalizationService.Current.Culture);
+}
 
 public partial class HistoryViewModel : ViewModelBase
 {
@@ -36,6 +42,8 @@ public partial class HistoryViewModel : ViewModelBase
         new(LocalizationService.Source("Message.Startup"), HistoryType.Startup),
         new(LocalizationService.Source("Message.Cleanup"), HistoryType.Cleanup),
         new(LocalizationService.Source("Message.Tweaks"), HistoryType.Tweak),
+        new(LocalizationService.Source("Functional.AppInstall"), HistoryType.AppInstall),
+        new(LocalizationService.Source("Functional.Privacy"), HistoryType.Privacy),
     };
 
     public IReadOnlyList<HistoryStatusOption> StatusOptions { get; } = new List<HistoryStatusOption>

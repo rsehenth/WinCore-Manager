@@ -13,6 +13,8 @@ public interface IExternalNavigation
 
 internal sealed partial class WindowsExternalNavigation : IExternalNavigation
 {
+    internal static Uri PawnIoSite { get; } = new("https://pawnio.eu/");
+
     public static Uri FixMyPc { get; } = new("https://github.com/rsehenth/FixMyPC");
 
     /// <summary>Perfil do autor (créditos do Sobre). Única URL fora do padrão dono/repositório aceita por OpenWeb.</summary>
@@ -27,7 +29,7 @@ internal sealed partial class WindowsExternalNavigation : IExternalNavigation
     private static partial Regex GitHubRepository();
 
     public bool OpenWeb(Uri uri) =>
-        (uri == AuthorProfile || RepositoryUri(uri.OriginalString) is not null)
+        (uri == AuthorProfile || uri == PawnIoSite || RepositoryUri(uri.OriginalString) is not null)
         && Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
 
     public bool OpenFileLocation(string path)

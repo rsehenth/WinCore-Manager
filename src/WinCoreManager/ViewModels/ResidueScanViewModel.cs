@@ -13,6 +13,8 @@ namespace WinCoreManager.ViewModels;
 /// <summary>Linha da lista de resíduos: empacota ResidueItem com estado de UI.</summary>
 public partial class ResidueItemRow : ObservableObject
 {
+    public override string ToString() => Location;
+
     public ResidueItemRow(ResidueItem item, string? unavailableReason = null)
     {
         Item = item;
@@ -56,6 +58,8 @@ public partial class ResidueItemRow : ObservableObject
 /// <summary>Linha da área de quarentena com ação de recuperação.</summary>
 public sealed class QuarantineEntryRow
 {
+    public override string ToString() => OriginalPath;
+
     public QuarantineEntryRow(QuarantineEntry entry, bool canRestoreRegistry = true)
     {
         Entry = entry;

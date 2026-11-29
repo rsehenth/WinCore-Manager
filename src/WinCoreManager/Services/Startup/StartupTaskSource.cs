@@ -5,7 +5,8 @@ using System.Xml.Linq;
 
 namespace WinCoreManager.Services.Startup;
 
-internal sealed class StartupTaskSource(IStartupProductReader products, StartupPolicy policy) : IStartupSource
+internal sealed partial class StartupTaskSource(IStartupProductReader products, StartupPolicy policy,
+    Functional.FunctionalStateStore? taskBackups = null) : IStartupSource
 {
     public string Label => LocalizationService.Source("Message.TaskScheduler");
 
@@ -99,8 +100,12 @@ internal sealed class StartupTaskSource(IStartupProductReader products, StartupP
             : StartupTarget.Unresolved(LocalizationService.Source("Message.TheTaskHasAnIndirectActionOrMultiple"));
         var product = products.Read(target.Path);
         var active = enabled && triggers.Any(t => (string?)t.Element(ns + "Enabled") is not ("false" or "0"));
-        return new($"task:{path}", name, product?.Publisher, StartupSource.ScheduledTask,
+        var fingerprint = EligibleTask(root, path, name, triggers, target, product) ? Fingerprint(root) : null;
+        var id = $"task:{path}";
+        return new(id, name, product?.Publisher, StartupSource.ScheduledTask,
             active ? StartupStatus.Enabled : StartupStatus.Disabled, path, target.Path, target.Arguments,
-            target.Problem, policy.Recognized(name, product), LocalizationService.Source("Message.ScheduledTasksAreReadOnly"));
+            target.Problem, policy.Recognized(name, product), fingerprint is null
+                ? LocalizationService.Source("Message.ScheduledTasksAreReadOnly") : null, fingerprint,
+            Stored: fingerprint is not null && StoredTask(id, fingerprint, active));
     }
 }
