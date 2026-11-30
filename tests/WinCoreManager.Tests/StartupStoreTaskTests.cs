@@ -42,7 +42,7 @@ public sealed class StartupStoreTaskTests
         Assert.Equal(canChange, entry.CanChange);
     }
 
-    [Fact]
+    [StandardUserFact]
     public void Store_task_switch_writes_the_task_manager_state_and_confirms_it()
     {
         var registry = new Dictionary<string, int> { [$"{Family}\\ClaudeStartup"] = 0, [$"{Family}\\OtherStartup"] = 4 };

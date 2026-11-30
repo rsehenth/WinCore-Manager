@@ -358,3 +358,12 @@ internal sealed class CrossVolumeFactAttribute : FactAttribute
         { return false; }
     }
 }
+
+/// <summary>Skips on elevated runners: no standard token, and the product refuses these paths there by design.</summary>
+internal sealed class StandardUserFactAttribute : FactAttribute
+{
+    public StandardUserFactAttribute()
+    {
+        if (Environment.IsPrivilegedProcess) Skip = "Requires a non-elevated session.";
+    }
+}

@@ -119,7 +119,7 @@ public class MachineUninstallAclPolicyTests
 
     // 3. Diretório gravável por usuários comuns: bloqueado quando permite substituição ou
     //    redirecionamento; a concessão de atributos/EA da ProgramData padrão continua protegida.
-    [Fact]
+    [StandardUserFact]
     public void Writable_directory_is_blocked_only_when_it_enables_replacement_or_redirection()
     {
         // A ACL padrão de C:\ProgramData (usuários criam entradas e alteram atributos/EA) não
@@ -157,7 +157,7 @@ public class MachineUninstallAclPolicyTests
     }
 
     // 4. Executável modificável: bloqueado.
-    [Fact]
+    [StandardUserFact]
     public void Modifiable_executable_image_is_refused()
     {
         Assert.False(MachineUninstallPolicy.IsAdministratorControlled(
@@ -173,7 +173,7 @@ public class MachineUninstallAclPolicyTests
     }
 
     // 5. Chave de desinstalação modificável por usuário não elevado: bloqueada.
-    [Fact]
+    [StandardUserFact]
     public void User_writable_uninstall_key_is_blocked_and_denies_are_respected()
     {
         Assert.False(MachineUninstallPolicy.IsAdministratorControlled(
@@ -196,7 +196,7 @@ public class MachineUninstallAclPolicyTests
             Deny(UntrustedUser, FileWriteData), Allow(Users, FileWriteData)), RegistryWrite, registry: true));
     }
 
-    [Fact]
+    [StandardUserFact]
     public void Explicit_allow_precedes_inherited_deny_for_the_same_right()
     {
         var descriptor = AdministeredFolder(Allow(Users, FileWriteData), Deny(Everyone, FileWriteData));
@@ -206,7 +206,7 @@ public class MachineUninstallAclPolicyTests
         Assert.False(MachineUninstallPolicy.IsAdministratorControlled(descriptor, ExeWriteFile));
     }
 
-    [Fact]
+    [StandardUserFact]
     public void Separate_aces_grant_remaining_write_rights_in_order()
     {
         var descriptor = AdministeredFolder(
@@ -218,7 +218,7 @@ public class MachineUninstallAclPolicyTests
         Assert.True(MachineUninstallPolicy.IsAdministratorControlled(descriptor, RegistryWrite, registry: true));
     }
 
-    [Fact]
+    [StandardUserFact]
     public void Native_access_check_agrees_for_standard_token_and_ordered_aces()
     {
         using var token = MachineUninstallAcl.OpenStandardToken();
@@ -272,7 +272,7 @@ public class MachineUninstallAclPolicyTests
         Assert.True(MachineUninstallPolicy.IsAdministratorControlled(callback, ExeWriteFile));
     }
 
-    [Fact]
+    [StandardUserFact]
     public void Read_only_conditional_ace_does_not_interfere_with_native_write_checks()
     {
         var descriptor = new RawSecurityDescriptor(
@@ -324,7 +324,7 @@ public class MachineUninstallAclPolicyTests
     }
 
     // 8. Triagem e pré-consentimento: classificação coerente (a mesma política nas duas etapas).
-    [Fact]
+    [StandardUserFact]
     public void Selection_and_consent_classify_the_same_plan_identically()
     {
         var directory = Directory.CreateTempSubdirectory("wincore-acl-coherence-");

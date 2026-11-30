@@ -163,7 +163,7 @@ public sealed class SelfUpdateTests
         Assert.Null(result.Offer);
     }
 
-    [Fact]
+    [StandardUserFact]
     public async Task Channel_and_startup_preferences_persist_and_missing_key_states_exact_requirement()
     {
         using var temp = new Temp();
@@ -217,7 +217,7 @@ public sealed class SelfUpdateTests
                 publisherPublicKey: null, isLegacySetup: _ => false).ChannelIndex);
     }
 
-    [Fact]
+    [StandardUserFact]
     public async Task Banner_publishes_the_new_offer_with_its_own_status_after_a_failed_download()
     {
         using var temp = new Temp();
@@ -267,7 +267,7 @@ public sealed class SelfUpdateTests
         Assert.Equal(Asset, File.ReadAllBytes(destination));
     }
 
-    [Fact]
+    [StandardUserFact]
     public async Task Legacy_setup_installations_are_excluded_from_automatic_zip_updates_and_guided_to_migrate()
     {
         using var temp = new Temp();
@@ -298,7 +298,7 @@ public sealed class SelfUpdateTests
         Assert.Equal(UpdateState.LegacySetupMigrationRequired, refused.State);
     }
 
-    [Fact]
+    [StandardUserFact]
     public async Task Unsigned_local_manifest_and_unsigned_release_package_report_specific_migration_reasons()
     {
         using var temp = new Temp();
