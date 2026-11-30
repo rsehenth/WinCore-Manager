@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-rc.6 - 2026-11-30 (pre-release)
+
+### Fixed
+
+- App Center: searching no longer draws the results over the recommended catalog. The search view shows one **Search results** heading and a single list, with matching recommended apps first.
+
+*Resumo em português:* corrige a sobreposição de textos na busca da Central de Apps. As limitações conhecidas da rc.5 continuam valendo.
+
 ## 1.0.0-rc.5 - 2026-11-30 (pre-release)
 
 First public release since `0.2.0-rc.5`. It also contains everything in the local candidates `0.2.0-rc.6` to `1.0.0-rc.4` listed below; where a later entry differs from an earlier one, the later one applies.

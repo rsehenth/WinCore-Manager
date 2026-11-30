@@ -1,8 +1,8 @@
 # Updater portátil P-256
 
-## Estado em `1.0.0-rc.5`
+## Estado em `1.0.0-rc.6`
 
-A chave P-256 de produção não foi provisionada. A rc.5 é publicada sem chave pública incorporada, sem assinatura de manifesto e sem `.zip.sig`: a aplicação automática de atualizações fica fechada e a troca de versão é manual, por ZIP. O restante desta seção e a validação local abaixo registram o que foi verificado na rc.7.
+A chave P-256 de produção não foi provisionada. A rc.6 é publicada sem chave pública incorporada, sem assinatura de manifesto e sem `.zip.sig`: a aplicação automática de atualizações fica fechada e a troca de versão é manual, por ZIP. O restante desta seção e a validação local abaixo registram o que foi verificado na rc.7.
 
 A rc.7 local continua sem assinatura de produção. O empacotador já gera ZIP Windows x64 e aceita um assinador externo. Ele incorpora a mesma chave pública no aplicativo e no helper, assina o manifesto antes de compactar e assina o ZIP final. A verificação local pelo executável extraído precisa passar antes de o script entregar os artefatos. O fluxo portátil P-256 funciona com os parâmetros abaixo. [Empacotador](../tools/New-PortableRelease.ps1) · [Verificador](../src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs)
 

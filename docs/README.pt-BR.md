@@ -10,7 +10,7 @@
 
 O WinCore Manager reúne em uma só janela atualizações de aplicativos e drivers, reparo do sistema, desinstalação, inicialização, limpeza, configurações do Windows e informações de hardware. Ele primeiro lê, mostra o que encontrou e pede confirmação antes de mudar qualquer coisa. É escrito em C# com WPF sobre o .NET 10.
 
-**Versão deste repositório: 1.0.0-rc.5, uma versão candidata, não uma versão estável.** A [página de releases](https://github.com/rsehenth/WinCore-Manager/releases) lista as versões de fato publicadas. Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
+**Versão deste repositório: 1.0.0-rc.6, uma versão candidata, não uma versão estável.** A [página de releases](https://github.com/rsehenth/WinCore-Manager/releases) lista as versões de fato publicadas. Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
 
 **Conteúdo:** [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Instalação](#instalação-portátil), [Requisitos](#requisitos-de-sistema), [Segurança](#segurança-e-permissões), [Atualização do app](#atualização-do-wincore-manager), [Idiomas e temas](#idiomas-e-temas), [Limitações](#limitações-conhecidas), [Compilação](#compilação-a-partir-do-código-fonte), [Licença](#licença), [Autor](#autor)
 
