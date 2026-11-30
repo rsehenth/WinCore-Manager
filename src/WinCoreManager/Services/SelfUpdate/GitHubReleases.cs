@@ -13,11 +13,16 @@ internal enum UpdateState
 {
     Idle, Checking, NotConfigured, RepositoryUnavailable, ReleaseUnavailable, Current, Available, LocalBuild, OperationActive,
     RateLimited, Network, Timeout, InvalidResponse, IncompatiblePackage, VerificationFailed,
-    Downloading, Canceled, InsufficientSpace, CannotWrite, Ready, Failed,
+    Downloading, Canceled, InsufficientSpace, CannotWrite, Ready, Failed, GitHubUnavailable,
+    Verifying, TrustUnavailable, MissingProductionKey, UnsignedInstalledManifest, UnsignedReleasePackage,
+    LegacySetupMigrationRequired, ElevatedBlocked, Downloaded, PreferenceSaveFailed, Updated,
 }
 
-internal sealed record UpdateOffer(UpdateVersion Version, string Notes, Uri ReleasePage, Uri Download, long Size, string Digest, DateTimeOffset? PublishedAt = null);
-internal sealed record UpdateCheck(UpdateState State, UpdateOffer? Offer = null, Uri? ReleasePage = null);
+internal enum UpdateChannel { Stable, Prerelease }
+internal sealed record UpdateRelease(UpdateVersion Version, string Notes, Uri Page, DateTimeOffset PublishedAt);
+internal sealed record UpdateOffer(UpdateVersion Version, string Notes, Uri ReleasePage, Uri Download, long Size, string Digest,
+    DateTimeOffset? PublishedAt = null, bool HasSignature = false);
+internal sealed record UpdateCheck(UpdateState State, UpdateOffer? Offer = null, Uri? ReleasePage = null, UpdateRelease? Release = null);
 
 internal sealed partial class GitHubReleases(HttpClient http, string? repository, long? repositoryId, TimeSpan checkTimeout, TimeSpan downloadTimeout, bool officialBuild = true)
 {
@@ -26,6 +31,8 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
     internal static bool OfficialIdentityConfigured => OfficialRepository is not null && OfficialRepositoryId is > 0;
     internal const long MaximumZipBytes = 512L * 1024 * 1024;
     private const int MaximumJsonBytes = 1024 * 1024;
+    private const int ReleasesPerPage = 20;
+    private const int MaximumReleasePages = 8;
 
     internal static GitHubReleases Create()
     {
@@ -48,7 +55,13 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
         .GetCustomAttributes<AssemblyMetadataAttribute>().Any(a => a.Key == "WinCoreBuildChannel" && a.Value == "Published");
     internal bool IsConfigured => repository is not null;
 
-    public async Task<UpdateCheck> CheckAsync(UpdateVersion installed, CancellationToken cancellationToken)
+    internal static UpdateChannel DefaultChannel(UpdateVersion installed) =>
+        installed.IsStable ? UpdateChannel.Stable : UpdateChannel.Prerelease;
+
+    public Task<UpdateCheck> CheckAsync(UpdateVersion installed, CancellationToken cancellationToken) =>
+        CheckAsync(installed, DefaultChannel(installed), cancellationToken);
+
+    public async Task<UpdateCheck> CheckAsync(UpdateVersion installed, UpdateChannel channel, CancellationToken cancellationToken)
     {
         if (repository is null)
         {
@@ -88,19 +101,76 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
             }
 
             var releasesPage = new Uri($"https://github.com/{repository}/releases");
-            using var response = await http.GetAsync(new Uri(api, "releases/latest"), HttpCompletionOption.ResponseHeadersRead, token);
-            if (response.StatusCode == HttpStatusCode.NotFound)
+            var seenTags = new Dictionary<UpdateVersion, string>();
+            UpdateCheck? bestCompatible = null;
+            UpdateCheck? bestRejected = null;
+            var invalidTag = false;
+            for (var page = 1; ; page++)
             {
-                return new(UpdateState.ReleaseUnavailable, ReleasePage: releasesPage);
+                var endpoint = new Uri(api, FormattableString.Invariant($"releases?per_page={ReleasesPerPage}&page={page}"));
+                using var response = await http.GetAsync(endpoint, HttpCompletionOption.ResponseHeadersRead, token);
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                    return new(UpdateState.ReleaseUnavailable, ReleasePage: releasesPage);
+                if (MapStatus(response) is { } releaseFailure)
+                    return new(releaseFailure, ReleasePage: releasesPage);
+
+                using var releases = await ReadJsonAsync(response.Content, token);
+                if (releases.RootElement.ValueKind != JsonValueKind.Array || releases.RootElement.GetArrayLength() > ReleasesPerPage)
+                    throw new JsonException();
+
+                foreach (var release in releases.RootElement.EnumerateArray())
+                {
+                    if (ReadBoolean(release, "draft")) continue;
+                    var prerelease = ReadBoolean(release, "prerelease");
+                    var tag = JsonString(release, "tag_name");
+                    if (!UpdateVersion.TryParse(tag, out var version))
+                    {
+                        invalidTag = true;
+                        continue;
+                    }
+                    if (prerelease == version.IsStable || prerelease && channel != UpdateChannel.Prerelease) continue;
+                    if (!release.TryGetProperty("published_at", out var timestamp) || timestamp.ValueKind != JsonValueKind.String ||
+                        !timestamp.TryGetDateTimeOffset(out var published) || published <= DateTimeOffset.UnixEpoch)
+                        throw new JsonException();
+
+                    if (seenTags.TryGetValue(version, out var existingTag) && existingTag != tag)
+                        throw new JsonException();
+                    seenTags[version] = tag!;
+
+                    var notes = JsonString(release, "body") ?? "";
+                    var candidate = new UpdateRelease(version, notes.Length > 12_000 ? notes[..12_000] : notes,
+                        new Uri($"{releasesPage}/tag/{Uri.EscapeDataString(tag!)}"), published);
+                    var assetRoot = new Uri($"{releasesPage}/download/{Uri.EscapeDataString(tag!)}/");
+                    var evaluated = InterpretPortableAsset(release, candidate, assetRoot);
+                    if (evaluated.State == UpdateState.Available)
+                    {
+                        if (version.CompareTo(bestCompatible?.Release?.Version) > 0) bestCompatible = evaluated;
+                    }
+                    else if (version.CompareTo(bestRejected?.Release?.Version) > 0)
+                    {
+                        bestRejected = evaluated;
+                    }
+                }
+
+                // Construct the next fixed API endpoint locally. Link may use GitHub's numeric repository route.
+                if (!response.Headers.TryGetValues("Link", out var links) ||
+                    !links.Any(link => link.Contains("; rel=\"next\"", StringComparison.Ordinal))) break;
+                if (page >= MaximumReleasePages) throw new JsonException();
             }
 
-            if (MapStatus(response) is { } releaseFailure)
+            if (bestCompatible is { Release: { } compatible })
             {
-                return new(releaseFailure, ReleasePage: releasesPage);
+                return compatible.Version.CompareTo(installed) <= 0
+                    ? new(officialBuild ? UpdateState.Current : UpdateState.LocalBuild, ReleasePage: compatible.Page, Release: compatible)
+                    : bestCompatible;
             }
-
-            using var release = await ReadJsonAsync(response.Content, token);
-            return InterpretRelease(release.RootElement, installed, releasesPage);
+            if (bestRejected is { Release: { } rejected })
+            {
+                return rejected.Version.CompareTo(installed) <= 0
+                    ? new(officialBuild ? UpdateState.Current : UpdateState.LocalBuild, ReleasePage: rejected.Page, Release: rejected)
+                    : bestRejected;
+            }
+            return new(invalidTag ? UpdateState.InvalidResponse : UpdateState.ReleaseUnavailable, ReleasePage: releasesPage);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -116,74 +186,55 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
         }
     }
 
-    private UpdateCheck InterpretRelease(JsonElement release, UpdateVersion installed, Uri releasesPage)
+    private static UpdateCheck InterpretPortableAsset(JsonElement release, UpdateRelease latest, Uri assetRoot)
     {
-        if (!release.TryGetProperty("draft", out var draft) || !release.TryGetProperty("prerelease", out var prerelease) ||
-            draft.ValueKind is not (JsonValueKind.True or JsonValueKind.False) ||
-            prerelease.ValueKind is not (JsonValueKind.True or JsonValueKind.False) ||
-            !UpdateVersion.TryParse(JsonString(release, "tag_name"), out var version))
-        {
-            return new(UpdateState.InvalidResponse, ReleasePage: releasesPage);
-        }
-
-        if (draft.GetBoolean() || prerelease.GetBoolean() || !version.IsStable)
-        {
-            return new(UpdateState.ReleaseUnavailable, ReleasePage: releasesPage);
-        }
-
-        if (version.CompareTo(installed) <= 0)
-        {
-            return new(officialBuild ? UpdateState.Current : UpdateState.LocalBuild, ReleasePage: releasesPage);
-        }
-
-        var tag = Uri.EscapeDataString(JsonString(release, "tag_name")!);
-        var releasePage = new Uri($"{releasesPage}/tag/{tag}");
-        var assetName = $"WinCoreManager-{version}-win-x64-portable.zip";
-        var download = new Uri($"{releasesPage}/download/{tag}/{assetName}");
+        UpdateCheck Status(UpdateState state) => new(state, ReleasePage: latest.Page, Release: latest);
+        var assetName = $"WinCoreManager-{latest.Version}-win-x64-portable.zip";
+        var download = new Uri(assetRoot, assetName);
         if (!release.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
-        {
-            return new(UpdateState.InvalidResponse, ReleasePage: releasePage);
-        }
+            return Status(UpdateState.InvalidResponse);
 
         var candidates = assets.EnumerateArray().Where(asset => JsonString(asset, "name") == assetName).ToArray();
-        if (candidates.Length != 1)
-        {
-            return new(UpdateState.IncompatiblePackage, ReleasePage: releasePage);
-        }
-
-        var entry = candidates[0];
-        if (JsonString(entry, "state") != "uploaded" ||
-            JsonString(entry, "browser_download_url") != download.AbsoluteUri ||
-            JsonString(entry, "content_type") is not ("application/zip" or "application/x-zip-compressed" or "application/octet-stream") ||
-            !entry.TryGetProperty("size", out var size) || size.ValueKind != JsonValueKind.Number ||
-            !size.TryGetInt64(out var sizeBytes) || sizeBytes is <= 0 or > MaximumZipBytes)
-        {
-            return new(UpdateState.IncompatiblePackage, ReleasePage: releasePage);
-        }
-
-        var digest = JsonString(entry, "digest");
+        if (candidates.Length != 1 || !TryAsset(candidates[0], download, out var sizeBytes) || sizeBytes is <= 0 or > MaximumZipBytes ||
+            !IsZipContentType(JsonString(candidates[0], "content_type")))
+            return Status(UpdateState.IncompatiblePackage);
+        var digest = JsonString(candidates[0], "digest");
         if (digest is null || !DigestPattern().IsMatch(digest))
-        {
-            return new(UpdateState.VerificationFailed, ReleasePage: releasePage);
-        }
+            return Status(UpdateState.VerificationFailed);
 
-        var notes = JsonString(release, "body") ?? "";
-        var date = release.TryGetProperty("published_at", out var timestamp) &&
-            timestamp.ValueKind == JsonValueKind.String && timestamp.TryGetDateTimeOffset(out var parsed)
-            ? parsed : (DateTimeOffset?)null;
+        var signatures = assets.EnumerateArray().Where(asset => JsonString(asset, "name") == assetName + ".sig").ToArray();
+        var hasSignature = signatures.Length == 1 &&
+            TryAsset(signatures[0], new Uri(assetRoot, assetName + ".sig"), out var signatureSize) &&
+            signatureSize == ReleaseTrust.SignatureSize;
         return new(UpdateState.Available,
-            new UpdateOffer(version, notes.Length > 12_000 ? notes[..12_000] : notes, releasePage, download, sizeBytes, digest[7..], date),
-            releasePage);
+            new UpdateOffer(latest.Version, latest.Notes, latest.Page, download, sizeBytes, digest[7..], latest.PublishedAt, hasSignature),
+            latest.Page, latest);
     }
 
-    public async Task DownloadAsync(UpdateOffer offer, string path, IProgress<double> progress, CancellationToken cancellationToken)
+    private static bool TryAsset(JsonElement entry, Uri download, out long sizeBytes)
+    {
+        sizeBytes = 0;
+        return JsonString(entry, "state") == "uploaded" && JsonString(entry, "browser_download_url") == download.AbsoluteUri &&
+            entry.TryGetProperty("size", out var size) && size.ValueKind == JsonValueKind.Number && size.TryGetInt64(out sizeBytes);
+    }
+
+    private static bool IsZipContentType(string? contentType) =>
+        contentType is "application/octet-stream" or "application/zip" or "application/x-zip-compressed";
+
+    public async Task DownloadAsync(UpdateOffer offer, string path, IProgress<double> progress, CancellationToken cancellationToken,
+        IProgress<UpdateState>? phase = null)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(downloadTimeout);
         var token = deadline.Token;
+        var created = false;
+        var verified = false;
         try
         {
             using var response = await OpenAssetAsync(offer.Download, token);
+            var failure = MapStatus(response);
+            if (failure is UpdateState.RateLimited or UpdateState.GitHubUnavailable)
+                throw new UpdateException(failure.Value);
             if (response.StatusCode != HttpStatusCode.OK ||
                 (response.Content.Headers.ContentLength is long length && length != offer.Size))
             {
@@ -192,6 +243,7 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
 
             await using var input = await response.Content.ReadAsStreamAsync(token);
             await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 128 * 1024, useAsync: true);
+            created = true;
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             var buffer = new byte[128 * 1024];
             long total = 0;
@@ -209,12 +261,15 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
                 progress.Report((double)total / offer.Size);
             }
 
+            phase?.Report(UpdateState.Verifying);
             if (total != offer.Size || !CryptographicOperations.FixedTimeEquals(hash.GetHashAndReset(), Convert.FromHexString(offer.Digest)))
             {
                 throw new UpdateException(UpdateState.VerificationFailed);
             }
 
             await output.FlushAsync(token);
+            token.ThrowIfCancellationRequested();
+            verified = true;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -224,28 +279,52 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
         {
             throw new UpdateException(UpdateState.Network, ex);
         }
+        catch (HttpIOException ex) when (ex.HttpRequestError == HttpRequestError.ResponseEnded)
+        {
+            throw new UpdateException(UpdateState.VerificationFailed, ex);
+        }
+        finally
+        {
+            if (created && !verified)
+            {
+                try { File.Delete(path); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
     }
 
     internal async Task DownloadSignatureAsync(UpdateOffer offer, string path, CancellationToken cancellationToken)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(checkTimeout);
-        using var response = await OpenAssetAsync(new Uri(offer.Download.AbsoluteUri + ".sig"), deadline.Token);
-        if (response.StatusCode != HttpStatusCode.OK)
+        try
         {
-            throw new UpdateException(UpdateState.VerificationFailed);
-        }
+            using var response = await OpenAssetAsync(new Uri(offer.Download.AbsoluteUri + ".sig"), deadline.Token);
+            if (response.StatusCode != HttpStatusCode.OK)
+                throw new UpdateException(MapStatus(response) switch
+                {
+                    UpdateState.RateLimited => UpdateState.RateLimited,
+                    UpdateState.GitHubUnavailable => UpdateState.GitHubUnavailable,
+                    _ => UpdateState.VerificationFailed,
+                });
 
-        await using var input = await response.Content.ReadAsStreamAsync(deadline.Token);
-        var bytes = new byte[65];
-        if (await input.ReadAtLeastAsync(bytes, bytes.Length, throwOnEndOfStream: false, deadline.Token) != 64)
+            await using var input = await response.Content.ReadAsStreamAsync(deadline.Token);
+            var bytes = new byte[ReleaseTrust.SignatureSize + 1];
+            if (await input.ReadAtLeastAsync(bytes, bytes.Length, throwOnEndOfStream: false, deadline.Token) != ReleaseTrust.SignatureSize)
+                throw new UpdateException(UpdateState.VerificationFailed);
+
+            await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            await output.WriteAsync(bytes.AsMemory(0, ReleaseTrust.SignatureSize), deadline.Token);
+            output.Flush(flushToDisk: true);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new UpdateException(UpdateState.VerificationFailed);
+            throw new UpdateException(UpdateState.Timeout);
         }
-
-        await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        await output.WriteAsync(bytes.AsMemory(0, 64), deadline.Token);
-        output.Flush(flushToDisk: true);
+        catch (HttpRequestException ex)
+        {
+            throw new UpdateException(UpdateState.Network, ex);
+        }
     }
 
     private async Task<HttpResponseMessage> OpenAssetAsync(Uri uri, CancellationToken token)
@@ -280,6 +359,7 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
         HttpStatusCode.Forbidden when response.Headers.RetryAfter is not null ||
             (response.Headers.TryGetValues("X-RateLimit-Remaining", out var remaining) && remaining.Contains("0")) => UpdateState.RateLimited,
         HttpStatusCode.Forbidden => UpdateState.RepositoryUnavailable,
+        >= HttpStatusCode.InternalServerError => UpdateState.GitHubUnavailable,
         _ => UpdateState.Network,
     };
 
@@ -309,6 +389,10 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
 
     private static string? JsonString(JsonElement item, string property) =>
         item.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static bool ReadBoolean(JsonElement item, string property) =>
+        item.TryGetProperty(property, out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? value.GetBoolean() : throw new JsonException();
 
     [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}\z", RegexOptions.CultureInvariant)]
     private static partial Regex RepositoryPattern();

@@ -69,13 +69,22 @@ internal static class OfficialAppx
             """), cancellationToken: deadline.Token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         if (!run.HasExitCode || run.ExitCode != 0 || run.StartFailed || run.Cancelled || run.Interrupted)
+        {
+            DiagnosticTrace.Operation("uninstall.inventory.appx",
+                new System.ComponentModel.Win32Exception(run.StartErrorCode ?? (run.HasExitCode ? run.ExitCode : 1460)),
+                "packaged inventory unavailable");
             return null;
+        }
         try
         {
             var rows = JsonSerializer.Deserialize<OptionalPackage[]>(string.Join("", run.Output));
             return rows is not null && rows.All(row => row is { Family.Length: > 0, FullName.Length: > 0 }) ? rows : null;
         }
-        catch (JsonException) { return null; }
+        catch (JsonException error)
+        {
+            DiagnosticTrace.Operation("uninstall.inventory.appx-response", error, "packaged inventory unavailable");
+            return null;
+        }
     }
 
     internal static ProcessStartInfo Removal(InstalledProgram program)

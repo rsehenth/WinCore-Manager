@@ -28,7 +28,7 @@
     </UserControl.Resources>
     <ScrollViewer x:Name="TweaksScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1040">
-            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Icon.Sliders}">
+            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.tweaks}">
                 <HeaderedContentControl.Header>
                     <StackPanel>
                         <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" />
@@ -54,9 +54,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource IconTile}">
-                            <TextBlock Text="&#xE945;" Style="{StaticResource IconText}" Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center" />
-                        </Border>
+                        <Image Source="{StaticResource Art.energy}" Style="{StaticResource ArtIcon}" Width="40" Height="40" />
                         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="{loc:Loc UI.Power}" Style="{StaticResource CardTitleText}" />
                             <TextBlock Text="{loc:Loc UI.TheseTimeoutsApplyToTheActivePlanSwitch}"
@@ -76,9 +74,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource IconTile}">
-                            <TextBlock Text="&#xE950;" Style="{StaticResource IconText}" Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center" />
-                        </Border>
+                        <Image Source="{StaticResource Art.performance_settings}" Style="{StaticResource ArtIcon}" Width="40" Height="40" />
                         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="{loc:Loc Tweaks.VisualTitle}" Style="{StaticResource CardTitleText}" />
                             <TextBlock Text="{loc:Loc Tweaks.VisualDescription}"
@@ -98,9 +94,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource IconTile}">
-                            <TextBlock Text="&#xE838;" Style="{StaticResource IconText}" Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center" />
-                        </Border>
+                        <Image Source="{StaticResource Art.folder_options}" Style="{StaticResource ArtIcon}" Width="40" Height="40" />
                         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="{loc:Loc UI.FolderOptions}" Style="{StaticResource CardTitleText}" />
                             <TextBlock Text="{loc:Loc UI.FileExplorerPreferencesForTheCurrentUserWindows}"
@@ -120,9 +114,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource IconTile}">
-                            <TextBlock Text="&#xE777;" Style="{StaticResource IconText}" Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center" />
-                        </Border>
+                        <Image Source="{StaticResource Art.system_restore}" Style="{StaticResource ArtIcon}" Width="40" Height="40" />
                         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="{loc:Loc UI.SystemRestore}" Style="{StaticResource CardTitleText}" />
                             <TextBlock x:Name="RestoreSummary" Text="{loc:Localized RestoreStatus}" TextWrapping="Wrap" Margin="0,3,0,0"

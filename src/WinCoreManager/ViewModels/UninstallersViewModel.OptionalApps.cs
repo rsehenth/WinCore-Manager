@@ -28,8 +28,8 @@ public partial class UninstallersViewModel
         var blocked = await _batch.CheckConsentPlansAsync(plans);
         if (blocked.Count != 0)
         {
-            progress(new UninstallExecutionResult { Program = programs[0], Outcome = UninstallOutcome.NotExecutable,
-                Message = string.Join(" ", blocked.Select(item => $"{item.Name} — {item.Reason}")) });
+            progress(new UninstallExecutionResult { Program = blocked[0].Plan.Program, Outcome = UninstallOutcome.NotExecutable,
+                Message = string.Join(" ", blocked.Select(item => $"{item.Plan.Program.Name} — {item.Reason}")) });
             return null;
         }
 

@@ -64,7 +64,14 @@ internal sealed class PortableUpdateTransaction(string root, string work)
         ReleaseTrust.Verify(input, proof, publisherKey);
         input.Position = 0;
         using var archive = new ZipArchive(input, ZipArchiveMode.Read);
-        var manifest = archive.GetEntry(PortablePackage.Manifest);
+        const string rootPrefix = "WinCoreManager/";
+        var names = archive.Entries.Select(entry => entry.FullName.Replace('\\', '/')).ToArray();
+        var prefixed = names.Length > 0 && names.All(name => name.StartsWith(rootPrefix, StringComparison.Ordinal));
+        var unprefixed = names.Length > 0 && names.All(name => !name.StartsWith(rootPrefix, StringComparison.Ordinal));
+        var expectedName = prefixed ? rootPrefix + PortablePackage.Manifest
+            : unprefixed ? PortablePackage.Manifest : null;
+        var manifest = expectedName is null ? null
+            : archive.Entries.SingleOrDefault(entry => entry.FullName.Replace('\\', '/') == expectedName);
         if (manifest is null || manifest.Length is <= 0 or > 1024 * 1024)
         {
             throw new UpdateException(UpdateState.VerificationFailed);

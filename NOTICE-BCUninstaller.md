@@ -5,6 +5,7 @@ Este produto (WinCore Manager) inclui código adaptado do projeto
 distribuído sob a **Apache License Version 2.0**.
 
 - Projeto original: https://github.com/BCUninstaller/Bulk-Crap-Uninstaller
+- Código consultado para rc.2: `30da609384c98ba6e35c6530129541ea4ff3970a`. Tag da referência 6.3: `2e53fc13be5481029c9f7b7c2597becd1f3394fa`.
 - Versão de referência: **6.3.0** (assemblies `UninstallTools.dll` 6.3.0.0,
   SHA-256 `3c82ca47f91d92eeadc34620a35d4e26d7acaa91338314bb2bba00eef4a0cf79`,
   analisados por inspeção estática)
@@ -18,7 +19,8 @@ distribuído sob a **Apache License Version 2.0**.
 | `src/WinCoreManager/Services/Uninstaller/UninstallCommandSplitter.cs` | `source/KlocTools/Tools/ProcessTools.cs` (`SeparateArgsFromCommand`) | Classe dedicada; mensagens pt-BR; método `TrySeparate` |
 | `src/WinCoreManager/Services/Uninstaller/RegistryProgramInventory.cs` | `source/UninstallTools/Factory/RegistryFactory.cs` | Abstração `IUninstallRegistryView` p/ testes; leitura por `RegistryView` (64/32) em vez de `Wow6432Node`; deduplicação; nomes pt-BR |
 | `src/WinCoreManager/Services/Uninstaller/UninstallPlanner.cs` | `source/UninstallTools/Uninstaller/UninstallManager.cs` | Planejamento separado da execução; fallback de shell **removido** (recusa segura); `cmd/cscript/wscript/mshta` recusados; MSI sempre com `REBOOT=ReallySuppress /norestart` |
-| `src/WinCoreManager/Services/Uninstaller/UninstallExecution.cs` | `source/UninstallTools/Uninstaller/UninstallManager.cs` + `BulkUninstallTask` | Execução direta de EXE. Para HKLM, o WinCore usa o verbo `runas` do Windows com alvo validado e acompanha o handle do processo. Lote sequencial, cancelamento cooperativo, recibo e Histórico do WinCore |
+| `src/WinCoreManager/Services/Uninstaller/UninstallExecution.cs` | `source/UninstallTools/Uninstaller/UninstallManager.cs` + `BulkUninstallTask` | Execução direta com alvo validado. O WinCore solicita UAC para instalações de máquina no modo padrão e usa o token padrão da mesma conta para instalações por usuário. A origem e o contexto são revalidados. O consentimento fixa a imagem por SHA-256 e identidade de arquivo. O executável e a pasta de instalação da máquina exigem ACL confiável em qualquer unidade local elegível. Acompanha o handle do processo. Lote sequencial, cancelamento cooperativo, recibo e Histórico do WinCore |
+| `src/WinCoreManager/Services/Uninstaller/WindowsMsiInventory.cs` e `UninstallPlanner.cs` | `Factory/InfoAdders/MsiInfoAdder.cs` e `MsiUninstallStringGenerator.cs` | Completa o inventário do Registro com Windows Installer e gera a remoção a partir do ProductCode e do contexto verificados. |
 | `src/WinCoreManager/Services/Uninstaller/ResidueAnalysis.cs` | Conceitos de `source/UninstallTools/Junk` | Estrutura própria; análise somente leitura (pré-visualização) |
 | `src/WinCoreManager/Services/Uninstaller/ResidueDetection.cs` | Conceitos de `UninstallTools/Junk` (`JunkManager`, `ConfidenceGenerators`, `SoftwareRegKeyScanner`, `UninstallerKeySearcher`, `ProgramFilesOrphans`) | Classificação determinística em 4 classes; proteção mais rígida que o BCU; Alta exige local registrado, nome compatível, conteúdo verificado e programa desinstalado; detecção não destrutiva |
 | `src/WinCoreManager/Services/Uninstaller/ResidueSimilarity.cs` | `Klocman/Tools/Sift4.cs`, `Klocman/Tools/StringTools.cs` e `UninstallTools/Junk/Confidence/ConfidenceGenerators.cs` (Sift4: algoritmo de Siderite) | Apenas `SimplestDistance` é portado; nomes e documentação em pt-BR |
@@ -38,7 +40,7 @@ desinstalador (`UninstallerType`) foi reproduzida de forma simplificada.
 
 Todos os arquivos derivados contêm cabeçalho apontando a origem, o copyright e a
 licença, além do resumo das alterações exigidas pela Apache License 2.0, item 4(b).
-A licença do WinCore Manager não é alterada por este NOTICE.
+Os trechos adaptados do BCU mantêm a atribuição Apache-2.0 no produto combinado sob GPLv3.
 
 ---
 

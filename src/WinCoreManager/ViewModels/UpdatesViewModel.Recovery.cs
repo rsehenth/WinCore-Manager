@@ -133,11 +133,19 @@ public partial class UpdatesViewModel
             var boot = await Task.Run(_interruptionStore.ReadBoot);
             var activity = await Task.Run(() => PackageChangeReview.ObserveActivity(receipt, boot));
             var restarted = PackageChangeReview.HasRestartEvidence(receipt, boot);
-            var sameSessionReview = PackageChangeReview.CanReviewWithoutRestart(receipt, boot, activity);
             var inventory = new RecoveryInventory(null, "UpdateOperation.RecoveryNotChecked", false);
+            // Processes left running after WinGet returned 0 (an app the installer opened) must not hold the lock forever.
+            var survivors = PackageChangeReview.CompletedWithSurvivors(receipt, activity);
+            if (survivors && !dismissWarning)
+            {
+                RecoveryFeedback = L("UpdateOperation.RecoveryCheckingInventory");
+                inventory = await ReadRecoveryInventoryAsync(receipt, service);
+            }
+            var releaseSurvivors = survivors && (dismissWarning || MatchesInstallation(receipt.Kind, inventory));
+            var sameSessionReview = PackageChangeReview.CanReviewWithoutRestart(receipt, boot, activity, releaseSurvivors);
             UpdateRecoveryDetails(receipt, boot, restarted, activity, inventory);
 
-            if (SetActivityBlockNote(receipt, activity))
+            if (SetActivityBlockNote(receipt, activity, releaseSurvivors))
                 return;
             if (dismissWarning && receipt.IsUnreadable)
             {
@@ -159,7 +167,7 @@ public partial class UpdatesViewModel
                 return;
             }
             RecoveryFeedback = L("UpdateOperation.RecoveryCheckingInventory");
-            inventory = await ReadRecoveryInventoryAsync(receipt, service);
+            if (!inventory.Ready) inventory = await ReadRecoveryInventoryAsync(receipt, service);
             if (await RecheckActivityAsync()) return;
             if (!inventory.Ready)
             {
@@ -168,10 +176,11 @@ public partial class UpdatesViewModel
             }
             if (!await CheckReceiptAsync(receipt)) return;
 
-            // The live success contract applied retrospectively: WinGet exit 0, processes verified as ended
-            // in this session (checked above) and the requested version installed.
-            var verified = receipt is { Kind: PackageChangeKind.WinGet, Outcome: { ExitCode: 0, Interrupted: false, CancellationConfirmed: false, ControlledProcesses: ControlledProcessState.Exited } } &&
-                inventory.Label == "UpdateOperation.RecoveryInventoryExpectedVersion";
+            var verified = (!dismissWarning || !survivors) && MatchesInstallation(receipt.Kind, inventory) &&
+                receipt.Outcome is { RootExited: true, ExitCode: 0, Interrupted: false, CancellationConfirmed: false, RestartRequired: false } outcome &&
+                (outcome.ControlledProcesses == ControlledProcessState.Exited ||
+                    outcome is { ControlledProcesses: ControlledProcessState.Active, Delegation: DelegatedProcessState.KnownActive } &&
+                    receipt.Delegates.Count > 0);
             var review = new PackageChangeReview(receipt.Fingerprint, boot!, inventory.Label, inventory.Version, verified);
             var displayedVersion = SafeReceiptLabel(inventory.Version);
             if (dismissWarning)
@@ -191,13 +200,14 @@ public partial class UpdatesViewModel
                 return;
             }
 
+            if (await RecheckActivityAsync())
+                return;
             if (!await RecordRecoveryDecisionAsync(receipt, boot, inventory, dismissWarning, review.Verified))
                 return;
 
             await RefreshInventoryForRecoveryAsync();
             if (await RecheckActivityAsync())
                 return;
-
             await ClearReviewedReceiptAsync(receipt, review.Verified ? "UpdateOperation.VerifiedRecoveryReleased" : dismissWarning
                 ? "UpdateOperation.DismissWarningReleased" : "UpdateOperation.RiskReviewReleased");
             AppendLog(InterruptionNote);
@@ -206,8 +216,10 @@ public partial class UpdatesViewModel
             {
                 activity = await Task.Run(() => PackageChangeReview.ObserveActivity(receipt, boot));
                 UpdateRecoveryDetails(receipt, boot, restarted, activity, inventory);
-                if (SetActivityBlockNote(receipt, activity)) return true;
-                if (restarted || PackageChangeReview.CanReviewWithoutRestart(receipt, boot, activity)) return false;
+                var release = releaseSurvivors && (dismissWarning || MatchesInstallation(receipt.Kind, inventory)) &&
+                    PackageChangeReview.CompletedWithSurvivors(receipt, activity);
+                if (SetActivityBlockNote(receipt, activity, release)) return true;
+                if (restarted || PackageChangeReview.CanReviewWithoutRestart(receipt, boot, activity, release)) return false;
                 SetInterruptionNote("UpdateOperation.RecoveryEvidenceIncomplete");
                 return true;
             }
@@ -262,9 +274,19 @@ public partial class UpdatesViewModel
             LocalizedDialog.Confirm(Application.Current?.MainWindow, title, message, "UpdateOperation.AcceptResidualRisk");
     }
 
-    private bool SetActivityBlockNote(WinGetInterruptionStore.Receipt receipt, PackageActivity activity)
+    private const string ExpectedVersionLabel = "UpdateOperation.RecoveryInventoryExpectedVersion";
+
+    private static bool MatchesInstallation(PackageChangeKind kind, RecoveryInventory inventory) => kind switch
     {
-        if (PackageChangeReview.LingersAfterCompletedUninstall(receipt, activity)) return false;
+        PackageChangeKind.WinGet => inventory.Label == ExpectedVersionLabel,
+        PackageChangeKind.AppInstall => inventory.Label == "UpdateOperation.RecoveryInventoryVersion" &&
+            !string.IsNullOrWhiteSpace(inventory.Version),
+        _ => false,
+    };
+
+    private bool SetActivityBlockNote(WinGetInterruptionStore.Receipt receipt, PackageActivity activity, bool releaseSurvivors = false)
+    {
+        if (releaseSurvivors || PackageChangeReview.LingersAfterCompletedUninstall(receipt, activity)) return false;
         if (!activity.ActivityMayRemain &&
             !(receipt.Outcome?.Delegation == DelegatedProcessState.KnownActive && activity.Delegates == PackageProcessState.Unknown))
             return false;

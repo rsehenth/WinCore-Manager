@@ -1,4 +1,6 @@
 using System.IO;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Text;
 using System.Windows;
 using System.Windows.Threading;
@@ -21,32 +23,85 @@ public partial class App : Application
 {
     public static IServiceProvider Services { get; private set; } = null!;
     private PortableUpdateLease? _portableLease;
+    private WinCoreInstanceLease? _instanceLease;
     private readonly Action<IServiceCollection>? _configureServices;
-    private readonly bool _showOnboarding = true;
-
+    private SplashHost? _splash;
+    private Window? _cloaked;
     public App() { }
 
-    internal App(Action<IServiceCollection> configureServices, bool showOnboarding = false)
+    internal App(Action<IServiceCollection> configureServices)
     {
         _configureServices = configureServices;
-        _showOnboarding = showOnboarding;
     }
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (e.Args.FirstOrDefault() == StandardWinGetWorker.Option)
+        {
+            Shutdown(StandardWinGetWorker.ServeAsync(e.Args).GetAwaiter().GetResult());
+            return;
+        }
+        DiagnosticTrace.EnableFromEnvironment();
 
         if (e.Args is ["--verify-wincore-package", var expectedVersion])
         {
             VerifyUpdatedPackage(expectedVersion);
             return;
         }
+        if (e.Args is ["--verify-wincore-release", var archive, var proof])
+        {
+            VerifyReleaseArchive(archive, proof);
+            return;
+        }
+
+        var handoff = AdministratorHandoff.Parse(e.Args);
+        if (e.Args.FirstOrDefault() == AdministratorHandoff.Option && (handoff is null || !Environment.IsPrivilegedProcess))
+        {
+            Shutdown(1);
+            return;
+        }
+        using var transition = _configureServices is null
+            ? WinCoreInstanceLease.TryAcquire(AppContext.BaseDirectory, transition: true) : null;
+        if (_configureServices is null && (transition is null || handoff is null && !AcquireInstance()))
+        {
+            Shutdown(1);
+            return;
+        }
+
+        try
+        {
+            StartInterface(e, handoff);
+        }
+        catch (Exception error) when (_configureServices is null && MainWindow is not { IsVisible: true } &&
+            error is not OutOfMemoryException)
+        {
+            // Sem isto a falha ficaria escondida atrás da splash, com um processo vivo e sem janela.
+            ShowFatalError("startup", error);
+            Shutdown(1);
+        }
+    }
+
+    private void StartInterface(StartupEventArgs e, AdministratorHandoff? handoff)
+    {
+        // Preferências lidas antes de tudo: a splash já nasce no tema e no idioma do usuário.
+        SettingsService? savedSettings = null;
+        if (_configureServices is null)
+        {
+            savedSettings = new SettingsService();
+            LocalizationService.Current.Apply(savedSettings.Settings.Language);
+            var theme = ThemeService.Parse(savedSettings.Settings.Theme);
+            var tagline = LocalizationService.Current["Shell.Tagline"];
+            var status = LocalizationService.Current["Splash.Services"];
+            var version = GitHubReleases.InstalledVersion.ToString();
+            _splash = SplashHost.Start(() => new SplashWindow(theme, tagline, version, status));
+        }
 
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
         var services = new ServiceCollection();
 
-        services.AddSingleton<ISettingsService, SettingsService>();
+        services.AddSingleton<ISettingsService>(_ => savedSettings ?? new SettingsService());
         services.AddSingleton(sp => new ThemeService(sp.GetRequiredService<ISettingsService>(), this));
         services.AddSingleton<IThemeService>(sp => sp.GetRequiredService<ThemeService>());
         services.AddSingleton<IHistoryService, HistoryService>();
@@ -61,7 +116,8 @@ public partial class App : Application
         services.AddSingleton(sp => new WindowsResidueRegistry(sp.GetRequiredService<ResiduePathRules>()));
         services.AddSingleton<IResidueRegistryReader>(sp => sp.GetRequiredService<WindowsResidueRegistry>());
         services.AddSingleton<IResidueRegistryWriter>(sp => sp.GetRequiredService<WindowsResidueRegistry>());
-        services.AddSingleton<IProgramInventoryService, RegistryProgramScanner>();
+        services.AddSingleton<IProgramInventoryService>(sp =>
+            new RegistryProgramScanner(sp.GetRequiredService<IUninstallRegistryView>(), includeWindowsInstaller: true));
         services.AddSingleton<IUninstallPlanner, UninstallPlanner>();
         services.AddSingleton<IUninstallExecutor, ProcessUninstallExecutor>();
         services.AddSingleton<OptionalAppInventory>();
@@ -114,10 +170,14 @@ public partial class App : Application
             sp.GetRequiredService<StartupPolicy>(), new FunctionalStateStore(FunctionalDirectory("StartupTaskBackups"))));
         services.AddSingleton<IStartupSource>(sp => sp.GetRequiredService<StartupTaskSource>());
         services.AddSingleton<IStartupSource, StartupStoreTaskSource>();
-        services.AddSingleton(sp => new PrivacyViewModel(new PrivacyService(new WindowsPrivacyPlatform(),
-            new FunctionalStateStore(FunctionalDirectory("PrivacyBackups")),
-            new FunctionalStateStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                "WinCoreManager.PrivacyBackups"), machineScoped: true)), history: sp.GetRequiredService<IHistoryService>()));
+        services.AddSingleton(sp =>
+        {
+            var backupRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                "WinCoreManager.PrivacyBackups");
+            return new PrivacyViewModel(new PrivacyService(new WindowsPrivacyPlatform(),
+                new FunctionalStateStore(Path.Combine(backupRoot, WindowsSessionCapabilities.CurrentUserSid()), machineScoped: true),
+                new FunctionalStateStore(backupRoot, machineScoped: true)), history: sp.GetRequiredService<IHistoryService>());
+        });
         services.AddSingleton(_ => new DriversViewModel(new DriverUpdateService(new WindowsDriverPlatform(),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinCoreManager.DriverBackups"),
             machineScoped: true)));
@@ -188,9 +248,11 @@ public partial class App : Application
             var navigation = sp.GetRequiredService<IEssentialNavigation>();
             var detection = sp.GetRequiredService<IEssentialInstallationService>();
             return sp.GetRequiredService<IWinGetService>() is IAppWinGet winGet
-                ? new EssentialsViewModel(navigation, detection, new AppCenter(winGet, sp.GetRequiredService<IHistoryService>()),
+                ? new EssentialsViewModel(navigation, detection, new AppCenter(winGet, sp.GetRequiredService<IHistoryService>(),
+                    new CuratedAppInstallation(detection)),
                     new AppKitStore(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppKits"))),
-                    new AppCenterIcons(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppIconCache"))))
+                    new AppCenterIcons(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppIconCache"))),
+                    sp.GetRequiredService<IProgramInventoryService>())
                 : new EssentialsViewModel(navigation, detection);
         });
         services.AddSingleton(sp => new UpdatesViewModel(sp.GetRequiredService<IWinGetService>(),
@@ -205,8 +267,10 @@ public partial class App : Application
         _configureServices?.Invoke(services);
 
         Services = services.BuildServiceProvider();
+        ProgramIconCache.Initialize(Path.Combine(
+            Services.GetRequiredService<ISettingsService>().DataDirectory, "IconCache"));
         LocalizationService.Current.Apply(Services.GetRequiredService<ISettingsService>().Settings.Language);
-        if (!AcquirePortableLease())
+        if (handoff is null && !AcquirePortableLease())
         {
             Shutdown(1);
             return;
@@ -216,35 +280,86 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
+        _splash?.Report(LocalizationService.Current["Splash.Interface"]);
         WindowEffects.Initialize();
         Services.GetRequiredService<ThemeService>().Initialize();
         SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
 
         var mainWindow = Services.GetRequiredService<MainWindow>();
         MainWindow = mainWindow;
+        if (handoff is not null)
+        {
+            if (!AdministratorRestart.Accept(handoff) || !AcquireInstance() || !AcquirePortableLease())
+            {
+                Shutdown(1);
+                return;
+            }
+            ((MainViewModel)mainWindow.DataContext).OpenAdministratorPage(handoff.Page);
+        }
+        if (_splash is not null)
+        {
+            _splash.Report(LocalizationService.Current["Splash.Dashboard"]);
+            // A janela principal monta e desenha invisível; só aparece quando a primeira passagem termina.
+            if (WindowEffects.SetCloaked(mainWindow, true)) _cloaked = mainWindow;
+        }
         mainWindow.Show();
-        _ = Dispatcher.InvokeAsync(() => ((MainViewModel)mainWindow.DataContext).Settings.SelfUpdate.CheckIfStale(),
-            System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        if (_splash is not null)
+        {
+            _ = Dispatcher.InvokeAsync(EndSplash, DispatcherPriority.Background);
+        }
+        if (handoff?.DriverSelection is { } driverSelection &&
+            ((MainViewModel)mainWindow.DataContext).Drivers is { } driverPage)
+            _ = Dispatcher.InvokeAsync(() => driverPage.ResumeInstallAsync(driverSelection), DispatcherPriority.ApplicationIdle);
+        var selfUpdate = ((MainViewModel)mainWindow.DataContext).Settings.SelfUpdate;
+        if (e.Args is ["--updated-from", var previousVersion] &&
+            UpdateVersion.TryParse(previousVersion, out var updatedFrom) &&
+            updatedFrom.CompareTo(GitHubReleases.InstalledVersion) < 0)
+        {
+            selfUpdate.NotifyUpdatedFrom(updatedFrom);
+        }
+        _ = Dispatcher.InvokeAsync(selfUpdate.CheckOnStartupIfEnabled, DispatcherPriority.ApplicationIdle);
         if (Services.GetRequiredService<ISettingsService>() is SettingsService { LoadProblem: { } problem })
         {
+            EndSplash();
             MessageBox.Show(mainWindow, PresentationText.Translate(problem, LocalizationService.Current.Culture),
                 "WinCore Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         var advanced = Services.GetRequiredService<AdvancedSensorsViewModel>();
-        _ = Dispatcher.InvokeAsync(async () =>
-        {
-            if (_showOnboarding && advanced.NeedsOnboarding) await advanced.RunFirstUseAsync(mainWindow);
-            else await advanced.CheckCommand.ExecuteAsync(null);
-        }, DispatcherPriority.ApplicationIdle);
+        _ = Dispatcher.InvokeAsync(() => advanced.CheckCommand.ExecuteAsync(null), DispatcherPriority.ApplicationIdle);
         _ = InitializeDashboardAsync();
+    }
+
+    /// <summary>Revela a janela principal, se já existir, e encerra a splash. Pode ser chamado mais de uma vez.</summary>
+    private void EndSplash()
+    {
+        if (_splash is not { } splash) return;
+        _splash = null;
+        if (_cloaked is { } window)
+        {
+            _cloaked = null;
+            splash.Report(LocalizationService.Current["Splash.Ready"]);
+            splash.BringToFront();
+            WindowEffects.SetCloaked(window, false);
+            window.Activate();
+        }
+
+        splash.Close();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        EndSplash();
         SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
         _portableLease?.Dispose();
+        _instanceLease?.Dispose();
         base.OnExit(e);
+    }
+
+    private bool AcquireInstance()
+    {
+        _instanceLease = WinCoreInstanceLease.TryAcquire(AppContext.BaseDirectory, transition: false);
+        return _instanceLease is not null;
     }
 
     private void OnSystemParametersChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -285,10 +400,12 @@ public partial class App : Application
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException or
             InvalidDataException or InvalidOperationException or BadImageFormatException or System.ComponentModel.Win32Exception)
         {
+            DiagnosticTrace.Operation("startup.portable-lease", e, "startup stopped");
         }
 
         _portableLease?.Dispose();
         _portableLease = null;
+        EndSplash();
         MessageBox.Show(LocalizationService.Current[needsRecovery ? "Updater.RecoveryBlocked" : "Updater.PackageBusy"],
             "WinCore Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
         return false;
@@ -306,6 +423,8 @@ public partial class App : Application
             }
 
             PortablePackage.VerifyLayout(AppContext.BaseDirectory, expected);
+            if (ReleaseTrust.PublisherPublicKey is { } publisher)
+                PortablePackage.ReadSignedManifest(AppContext.BaseDirectory, publisher);
             var hostDigests = WindowsAdvancedSensorEndpoint.ExpectedDigests;
             if (hostDigests.Count != 0)
             {
@@ -341,6 +460,33 @@ public partial class App : Application
         }
     }
 
+    private void VerifyReleaseArchive(string archive, string proof)
+    {
+        var preview = Path.Combine(Path.GetTempPath(), "wincore-release-verify-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using (var input = File.OpenRead(archive))
+            using (var signature = File.OpenRead(proof))
+            {
+                ReleaseTrust.Verify(input, signature, ReleaseTrust.PublisherPublicKey);
+            }
+            PortablePackage.Extract(archive, preview, CancellationToken.None);
+            PortablePackage.ReadSignedManifest(preview, ReleaseTrust.PublisherPublicKey!);
+            PortablePackage.VerifyLayout(preview, GitHubReleases.InstalledVersion);
+            Shutdown();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UpdateException or
+            ArgumentException or InvalidDataException)
+        {
+            Shutdown(2);
+        }
+        finally
+        {
+            try { if (Directory.Exists(preview)) Directory.Delete(preview, recursive: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
     private async Task InitializeDashboardAsync()
     {
         await ApplyRetentionAsync();
@@ -362,15 +508,16 @@ public partial class App : Application
                 await history.DeleteOlderThanAsync(DateTimeOffset.Now.AddDays(-settings.Settings.HistoryRetentionDays));
             }
         }
-        catch
+        catch (Exception error) when (error is not OutOfMemoryException)
         {
             // Limpeza de retenção não deve bloquear a inicialização.
+            DiagnosticTrace.Operation("startup.history-retention", error, "application remains open");
         }
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        ShowFatalError(e.Exception);
+        ShowFatalError("dispatcher", e.Exception);
         e.Handled = true;
     }
 
@@ -378,21 +525,29 @@ public partial class App : Application
     {
         if (e.ExceptionObject is Exception ex)
         {
-            ShowFatalError(ex);
+            ShowFatalError("domain", ex);
         }
     }
 
     private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
     {
+        DiagnosticTrace.Unhandled("task", e.Exception);
         e.SetObserved();
     }
 
-    private static void ShowFatalError(Exception ex)
+    private static void ShowFatalError(string source, Exception ex)
     {
+        DiagnosticTrace.Unhandled(source, ex);
+        if (Current is App app && app.Dispatcher.CheckAccess()) app.EndSplash();
         MessageBox.Show(
-            LocalizationService.Current.Format("Message.UnexpectedError", ex.Message),
+            UnexpectedErrorText(ex),
             "WinCore Manager",
             MessageBoxButton.OK,
             MessageBoxImage.Error);
     }
+
+    internal static string UnexpectedErrorText(Exception ex) =>
+        ex is FileNotFoundException or DirectoryNotFoundException or Win32Exception { NativeErrorCode: 2 or 3 }
+            ? LocalizationService.Current["Message.RequiredFileUnavailable"]
+            : LocalizationService.Current.Format("Message.UnexpectedError", DiagnosticTrace.SafeReason(ex));
 }

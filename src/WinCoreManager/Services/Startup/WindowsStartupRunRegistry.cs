@@ -112,6 +112,29 @@ internal sealed class WindowsStartupRunRegistry : IStartupRunRegistry
 
     public bool SupportsApprovalChanges => !IsMachine;
 
+    internal static bool CompareStoreTaskState(string relative, int before, int after, CancellationToken token)
+    {
+        using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
+        if (Environment.IsPrivilegedProcess || identity.User is not { } sid ||
+            before is not (0 or 1 or 2) || after is not (1 or 2)) return false;
+        using var root = RegistryKey.OpenBaseKey(RegistryHive.Users, RegistryView.Default);
+        var classes = sid.Value + "_Classes";
+        using var transaction = Begin();
+        var result = RegOpenKeyTransactedW(root.Handle, $@"{classes}\{relative}", 0, 3, out var key, transaction, 0);
+        using (key)
+        {
+            if (result is NotFound or ResourceManagerNotActive) return false;
+            Check(result);
+            if (!MatchesPath(key, $@"\REGISTRY\USER\{classes}", relative) ||
+                ReadValue(key, "State") is not { Type: 4, Bytes.Length: 4 } state || BitConverter.ToInt32(state.Bytes) != before)
+                return false;
+            token.ThrowIfCancellationRequested();
+            Check(RegSetValueExW(key, "State", 0, 4, BitConverter.GetBytes(after), 4));
+            if (!CommitTransaction(transaction)) throw new Win32Exception(Marshal.GetLastWin32Error());
+            return true;
+        }
+    }
+
     public bool CompareApproval(StartupRunValue expected, byte[] before, byte[] after, CancellationToken token)
     {
         if (IsMachine || !StartupRunSource.ValidName(expected.Name) || expected.Command is null ||

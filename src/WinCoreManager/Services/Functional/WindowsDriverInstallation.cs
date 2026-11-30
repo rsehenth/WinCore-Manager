@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Management;
 using System.Security;
 using Microsoft.Win32;
 
@@ -45,11 +46,12 @@ internal sealed partial class WindowsDriverPlatform
         finally { CleanupJob(job, callback); }
     }
 
-    internal DriverInstallItem InstallOfficial(Guid operation, DriverCandidate candidate, Func<bool> sameImpact,
-        Action checkpoint, CancellationToken token)
+    public DriverInstallItem InstallOfficial(Guid operation, DriverCandidate candidate, Func<bool> sameImpact,
+        Func<DriverInstallDetail?> prepareProtection, Action checkpoint, IProgress<DriverInstallProgress>? progress,
+        CancellationToken token)
     {
-        if (!DriverUpdateService.InstallationEnabled || !Environment.IsPrivilegedProcess || !online)
-            throw new InvalidOperationException("Driver installation requires an authorized elevated candidate.");
+        if (Access != OperationAccess.Available)
+            throw new InvalidOperationException("Driver installation requires online Windows Update and an elevated process.");
         if (operation == Guid.Empty || !DriverIdentity.Of(candidate).IsValid || candidate.SignatureVerified == false)
             return DriverInstallItem.For(candidate, DriverInstallState.Rejected, DriverInstallDetail.NotApplicable);
 
@@ -70,20 +72,18 @@ internal sealed partial class WindowsDriverPlatform
 
             dynamic update = com.Own(offered.Item(0));
             dynamic identity = com.Own(update.Identity);
-            dynamic nested = com.Own(update.BundledUpdates);
             var restart = ReadRestart(update, com);
             if (!Guid.TryParse((string)identity.UpdateID, out Guid actual) || actual != candidate.Id ||
-                (int)identity.RevisionNumber != candidate.Revision || (int)update.Type != 2 ||
-                (bool)update.IsInstalled || (bool)update.IsHidden || (bool)update.IsBeta || (int)nested.Count != 0 ||
+                (int)identity.RevisionNumber != candidate.Revision ||
                 !string.Equals((string)update.Title, candidate.Title, StringComparison.Ordinal) ||
                 !string.Equals((string)update.DriverHardwareID, candidate.HardwareId, StringComparison.OrdinalIgnoreCase) ||
-                restart == DriverRebootBehavior.Unknown || restart != candidate.Restart)
+                (DateTime)update.DriverVerDate != candidate.DriverDate ||
+                restart != candidate.Restart && restart != DriverRebootBehavior.Unknown &&
+                    candidate.Restart != DriverRebootBehavior.Unknown)
                 return DriverInstallItem.For(candidate, DriverInstallState.Rejected, DriverInstallDetail.NotApplicable);
-            if (!(bool)update.EulaAccepted)
-                return DriverInstallItem.For(candidate, DriverInstallState.Rejected, DriverInstallDetail.LicenseNotAccepted);
-            dynamic behavior = com.Own(update.InstallationBehavior);
-            if ((bool)behavior.CanRequestUserInput || (bool)update.CanRequireSource)
-                return DriverInstallItem.For(candidate, DriverInstallState.Rejected, DriverInstallDetail.UnattendedUnsupported);
+            if (ReadOfferRestriction(update, com) is DriverInstallDetail restriction)
+                return DriverInstallItem.For(candidate, DriverInstallState.Rejected, restriction);
+            if (!(bool)update.EulaAccepted) update.AcceptEula();
 
             dynamic installer = com.Own(session.CreateUpdateInstaller());
             installer.ClientApplicationID = DriverInstallExecutor.ClientId(operation);
@@ -91,11 +91,15 @@ internal sealed partial class WindowsDriverPlatform
                 return DriverInstallItem.For(candidate, DriverInstallState.Rejected, DriverInstallDetail.RestartPending);
             if ((bool)installer.IsBusy)
                 return DriverInstallItem.For(candidate, DriverInstallState.Rejected, DriverInstallDetail.AgentUnavailable);
+            if (!sameImpact())
+                return DriverInstallItem.For(candidate, DriverInstallState.Rejected, DriverInstallDetail.ImpactChanged);
+            if (prepareProtection() is { } protectionFailure)
+                return DriverInstallItem.For(candidate, DriverInstallState.Rejected, protectionFailure);
 
             dynamic updates = com.Create("Microsoft.Update.UpdateColl");
             _ = updates.Add(update);
             // WUA validates the official payload's signature and hashes. Do not import cache files or force installation.
-            if (Download((object)session, (object)updates, candidate, com, token) is { } failure) return failure;
+            if (Download((object)session, (object)updates, candidate, com, progress, token) is { } failure) return failure;
             if (!(bool)update.IsDownloaded)
                 return DriverInstallItem.For(candidate, DriverInstallState.Failed, DriverInstallDetail.DownloadFailed);
             token.ThrowIfCancellationRequested();
@@ -108,16 +112,17 @@ internal sealed partial class WindowsDriverPlatform
 
             installer.Updates = updates;
             installer.AllowSourcePrompts = false;
-            installer.ForceQuiet = true;
             installer.IsForced = false;
             var callback = new DriverJobCallback();
+            progress?.Report(new(candidate.Title, DriverInstallPhase.Installing));
             checkpoint();
             token.ThrowIfCancellationRequested();
             installationStarted = true;
             dynamic job = com.Own(installer.BeginInstall(callback, callback, null));
             try
             {
-                if (!WaitForJob(job, TimeSpan.FromMinutes(30), token))
+                if (!WaitForJob(job, TimeSpan.FromMinutes(30), token,
+                        ProgressReader((object)job, candidate.Title, DriverInstallPhase.Installing, progress)))
                     return DriverInstallItem.For(candidate, DriverInstallState.Indeterminate, DriverInstallDetail.InstallFailed);
                 dynamic installed = com.Own(installer.EndInstall(job));
                 dynamic item = com.Own(installed.GetUpdateResult(0));
@@ -138,18 +143,53 @@ internal sealed partial class WindowsDriverPlatform
         }
     }
 
+    // Bundled driver offers install fine through the WUA (the parent drives its children) — StellarHub and
+    // Windows Settings install them. The EULA is accepted through the official API right before the download.
+    private static DriverInstallDetail? ReadOfferRestriction(dynamic update, ComScope com)
+    {
+        if ((int)update.Type != 2 || (bool)update.IsInstalled || (bool)update.IsHidden ||
+            (bool)update.IsBeta) return DriverInstallDetail.NotApplicable;
+        dynamic behavior = com.Own(update.InstallationBehavior);
+        return (bool)behavior.CanRequestUserInput || (bool)update.CanRequireSource
+            ? DriverInstallDetail.UnattendedUnsupported : null;
+    }
+
+    public bool PrepareRecovery(CancellationToken token)
+    {
+        if (Access != OperationAccess.Available) return false;
+        token.ThrowIfCancellationRequested();
+        try
+        {
+            // Windows can reuse a recent point. Do not change System Protection settings or its creation interval.
+            using var restore = new ManagementClass(@"root\default", "SystemRestore", null);
+            using var request = restore.GetMethodParameters("CreateRestorePoint");
+            request["Description"] = "WinCore Manager - Windows Update driver installation";
+            request["RestorePointType"] = 10u; // DEVICE_DRIVER_INSTALL
+            request["EventType"] = 100u; // BEGIN_SYSTEM_CHANGE
+            var options = new InvokeMethodOptions { Timeout = TimeSpan.FromMinutes(2) };
+            using var begin = restore.InvokeMethod("CreateRestorePoint", request, options);
+            if (begin?["ReturnValue"] is not 0u) return false;
+            request["EventType"] = 101u; // END_SYSTEM_CHANGE
+            using var end = restore.InvokeMethod("CreateRestorePoint", request, options);
+            return end?["ReturnValue"] is 0u;
+        }
+        catch (Exception ex) when (DriverInstallExecutor.Expected(ex)) { return false; }
+    }
+
     private static DriverInstallItem? Download(object session, object updates, DriverCandidate candidate, ComScope com,
-        CancellationToken token)
+        IProgress<DriverInstallProgress>? progress, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         dynamic downloader = com.Own(((dynamic)session).CreateUpdateDownloader());
         downloader.Updates = updates;
         downloader.IsForced = false;
         var callback = new DriverJobCallback();
+        progress?.Report(new(candidate.Title, DriverInstallPhase.Downloading));
         dynamic job = com.Own(downloader.BeginDownload(callback, callback, null));
         try
         {
-            if (!WaitForJob(job, TimeSpan.FromMinutes(15), token))
+            if (!WaitForJob(job, TimeSpan.FromMinutes(15), token,
+                    ProgressReader((object)job, candidate.Title, DriverInstallPhase.Downloading, progress)))
                 return DriverInstallItem.For(candidate, token.IsCancellationRequested ? DriverInstallState.Cancelled : DriverInstallState.Failed,
                     token.IsCancellationRequested ? DriverInstallDetail.DownloadCancelled : DriverInstallDetail.DownloadFailed);
             dynamic download = com.Own(downloader.EndDownload(job));
@@ -208,11 +248,32 @@ internal sealed partial class WindowsDriverPlatform
         StringComparison.Ordinal) == true &&
         Guid.TryParseExact(client.AsSpan(DriverInstallExecutor.ClientPrefix.Length), "N", out _);
 
-    private static bool WaitForJob(dynamic job, TimeSpan limit, CancellationToken token)
+    private static Action? ProgressReader(object nativeJob, string title, DriverInstallPhase phase,
+        IProgress<DriverInstallProgress>? progress)
+    {
+        if (progress is null) return null;
+        int? previous = null;
+        return () =>
+        {
+            using var com = new ComScope();
+            try
+            {
+                dynamic snapshot = com.Own(((dynamic)nativeJob).GetProgress());
+                int percent = snapshot.PercentComplete;
+                if (percent is < 0 or > 100 || percent == previous) return;
+                previous = percent;
+                progress.Report(new(title, phase, percent));
+            }
+            catch (Exception ex) when (DriverInstallExecutor.Expected(ex)) { }
+        };
+    }
+
+    private static bool WaitForJob(dynamic job, TimeSpan limit, CancellationToken token, Action? readProgress = null)
     {
         var elapsed = Stopwatch.StartNew();
         while (!(bool)job.IsCompleted)
         {
+            readProgress?.Invoke();
             if (elapsed.Elapsed >= limit || token.WaitHandle.WaitOne(150))
             {
                 try { job.RequestAbort(); }
@@ -223,6 +284,7 @@ internal sealed partial class WindowsDriverPlatform
                 return (bool)job.IsCompleted;
             }
         }
+        readProgress?.Invoke();
         return true;
     }
 

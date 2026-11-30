@@ -7,10 +7,14 @@ namespace WinCoreManager.Services.Functional;
 
 public enum DriverInstallState { NotStarted, Rejected, Installing, Succeeded, Partial, Failed, Cancelled, Indeterminate, TrustRejected }
 public enum DriverInstallDetail { ImpactChanged, NotApplicable, LicenseNotAccepted, UnattendedUnsupported, RestartPending,
-    AgentUnavailable, DownloadFailed, InstallFailed, PreviousAttemptUnresolved, ManagedPolicy, DownloadCancelled }
+    AgentUnavailable, DownloadFailed, InstallFailed, PreviousAttemptUnresolved, ManagedPolicy, DownloadCancelled,
+    BackupFailed, VerificationAfterRestart, VersionUnconfirmed }
+public enum DriverInstallPhase { Protection, Downloading, Installing, Verifying }
+public sealed record DriverInstallProgress(string Title, DriverInstallPhase Phase, int? Percentage = null);
 
 internal sealed record DriverInstallItem(DriverIdentity Identity, string Title, DriverInstallState State,
-    int ResultCode = 0, int HResult = 0, bool? RestartRequired = null, DriverInstallDetail? Detail = null)
+    int ResultCode = 0, int HResult = 0, bool? RestartRequired = null, DriverInstallDetail? Detail = null,
+    bool? RestoreRequested = null)
 {
     internal static DriverInstallItem For(DriverCandidate candidate, DriverInstallState state,
         DriverInstallDetail? detail = null, int hresult = 0) =>
@@ -97,8 +101,7 @@ internal sealed class DriverInstallExecutor(FunctionalStateStore journal)
         var candidates = only is null ? plan.Candidates : [only];
         return candidates.All(candidate =>
         {
-            if (!DriverIdentity.Of(candidate).IsValid || candidate.SignatureVerified == false ||
-                candidate.Title is not { Length: > 0 and <= 1024 }) return false;
+            if (!DriverIdentity.Of(candidate).IsValid || !DriverUpdateService.IsEligible(candidate, live)) return false;
             var expected = plan.MatchingDrivers.Where(item => DriverUpdateService.Matches(candidate, item))
                 .OrderBy(item => item.DeviceId, StringComparer.OrdinalIgnoreCase).ToArray();
             return expected.Length > 0 &&
@@ -106,6 +109,19 @@ internal sealed class DriverInstallExecutor(FunctionalStateStore journal)
                 expected.SequenceEqual(live.Where(item => DriverUpdateService.Matches(candidate, item))
                     .OrderBy(item => item.DeviceId, StringComparer.OrdinalIgnoreCase));
         });
+    }
+
+    internal static bool HasExpectedVersion(DriverCandidate candidate, IReadOnlyList<InstalledDriver> before,
+        IReadOnlyList<InstalledDriver> after)
+    {
+        if (!Version.TryParse(candidate.Version, out var expected)) return false;
+        var affected = before.Where(device => DriverUpdateService.Matches(candidate, device)).ToArray();
+        return affected.Length > 0 && affected.All(previous =>
+            after.Where(device => string.Equals(device.DeviceId, previous.DeviceId, StringComparison.OrdinalIgnoreCase))
+                .Take(2).ToArray() is [var current] && DriverUpdateService.Matches(candidate, current) &&
+            current.IsSigned == true && Version.TryParse(current.Version, out var actual) && actual.Equals(expected) &&
+            (!Version.TryParse(previous.Version, out var oldVersion) || !oldVersion.Equals(expected) ||
+                !string.Equals(previous.Inf, current.Inf, StringComparison.OrdinalIgnoreCase)));
     }
 
     internal static IReadOnlyList<DriverHistoryEntry> MergeHistory(IReadOnlyList<DriverHistoryEntry> native,
@@ -119,7 +135,8 @@ internal sealed class DriverInstallExecutor(FunctionalStateStore journal)
             var result = item.NeedsReview && related is not null ? Reconciled(item, related) : item;
             return new DriverHistoryEntry(item.Identity.Id, item.Identity.Revision, item.Title,
                 related?.Date ?? attempt.StartedAt, 1, result.ResultCode, result.HResult,
-                ClientId(attempt.OperationId), result.State, result.RestartRequired, result.Detail, OfficialWindowsUpdate: true);
+                ClientId(attempt.OperationId), result.State, result.RestartRequired, result.Detail, OfficialWindowsUpdate: true,
+                RestoreRequested: result.RestoreRequested);
         })).ToArray();
         return receipts.Concat(native.Where(row => !matched.Contains(row))).OrderByDescending(row => row.Date).ToArray();
     }
@@ -138,10 +155,11 @@ internal sealed class DriverInstallExecutor(FunctionalStateStore journal)
 
     private static DriverInstallItem Reconciled(DriverInstallItem item, DriverHistoryEntry row) => item with
     {
-        State = WindowsDriverPlatform.ClassifyResult(row.Result, row.HResult),
+        State = row is { Result: 2, HResult: 0 } ? DriverInstallState.Partial :
+            WindowsDriverPlatform.ClassifyResult(row.Result, row.HResult),
         ResultCode = row.Result,
         HResult = row.HResult,
-        Detail = null,
+        Detail = row is { Result: 2, HResult: 0 } ? DriverInstallDetail.VersionUnconfirmed : null,
     };
 
     internal static bool Expected(Exception ex) => StartupErrors.Expected(ex) ||

@@ -1,6 +1,9 @@
 using System.Diagnostics;
+using System.IO.Pipes;
 using System.Runtime.InteropServices;
+using System.Security.Principal;
 using System.Text;
+using WinCoreManager.Services;
 
 switch (args[0])
 {
@@ -110,8 +113,44 @@ switch (args[0])
         return await ReceiptWorker.RunAsync(args);
     case "uninstall-fixture":
         return await UninstallFixture.RunAsync(args);
+    case "administrator-handoff":
+        return await AdministratorHandoffFixture.RunAsync(args);
     default:
         return 9;
+}
+
+internal static class AdministratorHandoffFixture
+{
+    internal static async Task<int> RunAsync(string[] args)
+    {
+        if (args.Length < 3 || AdministratorHandoff.Parse(args[2..]) is not { } handoff) return 9;
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        var token = deadline.Token;
+        try
+        {
+            if (args[1] == "hold")
+            {
+                await Task.Delay(1500, token);
+                return 0;
+            }
+            if (args[1] == "cooperate")
+            {
+                if (!await AdministratorRestart.ReceiveCommitAsync(handoff, token)) return 9;
+                await Task.Delay(1500, token);
+                return 0;
+            }
+            if (args[1] != "exit-without-ack") return 9;
+            using var pipe = new NamedPipeClientStream(".", handoff.PipeName, PipeDirection.InOut,
+                PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
+            await pipe.ConnectAsync(token);
+            await pipe.WriteAsync(AdministratorRestart.ReadyProof(), token);
+            var commit = new byte[1];
+            // Model a process that receives the commit and exits before it can acknowledge it.
+            await pipe.ReadExactlyAsync(commit, token);
+            return 0;
+        }
+        catch (Exception error) when (error is IOException or OperationCanceledException) { return 9; }
+    }
 }
 
 internal static class UninstallFixture

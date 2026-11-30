@@ -229,7 +229,7 @@ public sealed class WinGetCompletion14DTests
             _items = items;
             Store = new(_settings.DataDirectory, () => Boot);
             History = new(Store, () => Scenario == "history-failure");
-            var service = new WinGetService(() => "synthetic-alias", RunCommandAsync, () => false, ReadRegisteredPackages,
+            var service = new WinGetService(() => "synthetic-alias", RunCommandAsync, ReadRegisteredPackages,
                 readMsiMetadata: (_, _) => Task.FromResult(Scenario != "manifest-mismatch"), readMsiRegistration: ReadMsiRegistration);
             ViewModel = new(service, History, _settings, Store);
         }

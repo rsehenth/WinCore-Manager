@@ -33,7 +33,7 @@
     <DockPanel Margin="18">
         <StackPanel DockPanel.Dock="Bottom">
             <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,6" Style="{StaticResource CaptionText}" />
-            <ProgressBar x:Name="Progress" Height="4" Visibility="Collapsed" />
+            <ProgressBar x:Name="Progress" Visibility="Collapsed" />
             <WrapPanel HorizontalAlignment="Right" Margin="0,7,0,0">
                 <Button x:Name="CancelBatch" Content="{loc:Loc UI.Cancel}" Click="OnCancelBatch" Visibility="Collapsed" Margin="0,0,6,0" />
                 <Button x:Name="Remove" Content="{loc:Loc Optional.Remove}" Click="OnRemove" IsEnabled="False" Margin="0,0,6,0" />

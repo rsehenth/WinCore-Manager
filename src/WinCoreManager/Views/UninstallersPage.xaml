@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:WinCoreManager.Localization"
+             xmlns:c="clr-namespace:WinCoreManager.Components"
              xmlns:h="clr-namespace:WinCoreManager.Helpers">
 
     <UserControl.Resources>
@@ -73,7 +74,7 @@
 
         <!-- Cabeçalho -->
         <StackPanel Grid.Row="0" Margin="0,0,0,14">
-            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Icon.Trash}" Margin="0">
+            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.uninstaller}" Margin="0">
                 <HeaderedContentControl.Header>
                     <StackPanel>
                         <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" />
@@ -84,8 +85,7 @@
             <h:TileGrid x:Name="SummaryCards" MinItemWidth="200" Margin="0,14,-12,-12">
                 <Border Style="{StaticResource StatCard}">
                     <DockPanel>
-                        <Path Data="{StaticResource Icon.Box}" Style="{StaticResource LineIcon}" Width="24" Height="24" Margin="0,0,14,0"
-                              TextElement.Foreground="{DynamicResource CyanBrush}" />
+                        <Image Source="{StaticResource Art.uninstaller_installed_apps}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,14,0" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Uninstaller.CardApps}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding AppCount}" Style="{StaticResource ValueText}" FontSize="20" />
@@ -94,8 +94,7 @@
                 </Border>
                 <Border Style="{StaticResource StatCard}">
                     <DockPanel>
-                        <Path Data="{StaticResource Icon.Chart}" Style="{StaticResource LineIcon}" Width="24" Height="24" Margin="0,0,14,0"
-                              TextElement.Foreground="{DynamicResource PurpleBrush}" />
+                        <Image Source="{StaticResource Art.uninstaller_shown_in_list}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,14,0" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Uninstaller.CardListed}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding Catalog.Count}" Style="{StaticResource ValueText}" FontSize="20" />
@@ -104,8 +103,7 @@
                 </Border>
                 <Border Style="{StaticResource StatCard}">
                     <DockPanel>
-                        <Path Data="{StaticResource Icon.Check}" Style="{StaticResource LineIcon}" Width="24" Height="24" Margin="0,0,14,0"
-                              TextElement.Foreground="{DynamicResource SuccessBrush}" />
+                        <Image Source="{StaticResource Art.uninstaller_selected}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,14,0" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Uninstaller.CardSelected}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding SelectedCount}" Style="{StaticResource ValueText}" FontSize="20" />
@@ -114,8 +112,7 @@
                 </Border>
                 <Border Style="{StaticResource StatCard}">
                     <DockPanel>
-                        <Path Data="{StaticResource Icon.Shield}" Style="{StaticResource LineIcon}" Width="24" Height="24" Margin="0,0,14,0"
-                              TextElement.Foreground="{DynamicResource WarningBrush}" />
+                        <Image Source="{StaticResource Art.uninstaller_technical_components}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,14,0" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Uninstaller.CardTechnical}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding TechnicalCount}" Style="{StaticResource ValueText}" FontSize="20" />
@@ -271,16 +268,19 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-                            <DataGridTextColumn Header="{loc:Loc UI.Name}" Binding="{Binding Name}" Width="*" MinWidth="220" IsReadOnly="True">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                                        <Setter Property="Margin" Value="0,0,8,0" />
-                                        <Setter Property="ToolTip" Value="{Binding Name}" />
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
+                            <DataGridTemplateColumn Header="{loc:Loc UI.Name}" SortMemberPath="Name" Width="*" MinWidth="220" IsReadOnly="True">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,0,8,0" VerticalAlignment="Center">
+                                            <c:AppIcon Width="24" Height="24" Margin="0,0,8,0" Title="{Binding Name}"
+                                                       FilePath="{Binding RegisteredIcon}" FallbackFilePath="{Binding ExecutableIcon}"
+                                                       PackageRoot="{Binding PackageIconRoot}" InstallLocation="{Binding ProgramInstallLocation}" />
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" ToolTip="{Binding Name}" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="{loc:Loc UI.InstallationDate}" Binding="{loc:Localized InstallDate, NumberFormat=d, NullText=—}"
                                                 SortMemberPath="InstallDate" Width="158" MinWidth="154" IsReadOnly="True">
                                 <DataGridTextColumn.HeaderStyle>
@@ -475,6 +475,13 @@
                         <Button Content="{loc:Loc Message.Uninstaller.OpenWindowsApps}" HorizontalAlignment="Left" Margin="0,6,0,0"
                                 Command="{Binding OpenWindowsInstalledAppsCommand}"
                                 Visibility="{Binding ShowWindowsUninstall, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Text="{Binding SelectedRow.Program.InstallLocation}" Style="{StaticResource CaptionText}"
+                                   TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Visibility="{Binding SelectedRow.Program.InstallLocation, Converter={StaticResource NullToCollapsed}}" />
+                        <TextBlock Text="{Binding SelectedRow.CommandSummary}" Style="{StaticResource MonoText}"
+                                   TextTrimming="CharacterEllipsis" Margin="0,4,0,0"
+                                   ToolTip="{Binding SelectedRow.CommandSummary}"
+                                   Visibility="{Binding SelectedRow.CommandSummary, Converter={StaticResource NullToCollapsed}}" />
                         <TextBlock Text="{Binding SelectedRow.Program.RegistryPath}"
                                    Style="{StaticResource MonoText}"
                                    FontSize="11.5"
@@ -491,7 +498,7 @@
                                 Click="OnManualResidueScanClick">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE81C;" Style="{StaticResource IconText}" FontSize="13" Margin="0,0,8,0" />
-                                <TextBlock Text="{loc:Loc UI.AppAlreadyUninstalled}" />
+                                <TextBlock Text="{loc:Loc Uninstaller.ManualResidueScan}" />
                             </StackPanel>
                         </Button>
                         <Button Padding="12,0"

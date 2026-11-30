@@ -142,39 +142,96 @@ public sealed partial class DriversViewModel : ViewModelBase
 
     public DriverPresentation Presentation { get; }
     public bool CanExport => _service.CanExport;
-    public bool InstallationEnabled => DriverUpdateService.InstallationEnabled;
     public Func<IReadOnlyList<string>, bool>? ConfirmBackup { get; set; }
+    internal Func<DriverInstallPlan, bool>? ConfirmInstall { get; set; }
+    internal bool CanInstall => _service.InstallationAccess == OperationAccess.Available;
+    internal bool CanElevateForInstall => _service.InstallationAccess == OperationAccess.RequiresElevation;
+    internal bool SupportsInstallation => CanInstall || CanElevateForInstall;
+    private DriverInstallAttempt? _lastInstall;
+    internal DriverInstallAttempt? LastInstall { get => _lastInstall; private set => SetProperty(ref _lastInstall, value); }
     [ObservableProperty] private IReadOnlyList<InstalledDriver> _installed = [];
     [ObservableProperty] private IReadOnlyList<DriverHistoryEntry> _history = [];
     [ObservableProperty] private DriverSearch? _search;
     [ObservableProperty] private DriverInstallPlan? _plan;
     [ObservableProperty] private DriverBackup? _lastBackup;
     [ObservableProperty] private string? _error;
-    [ObservableProperty] private bool _isWorking;
+    private bool _isChangingDrivers;
+    public bool IsWorking => _isChangingDrivers || IsReadingInventory || IsSearchingUpdates;
+    [ObservableProperty] private bool _isReadingInventory;
+    [ObservableProperty] private bool _isSearchingUpdates;
+    [ObservableProperty] private bool _inventoryFailed;
     [ObservableProperty] private bool _inventoryRead;
     [ObservableProperty] private bool _historyRead;
     [ObservableProperty] private bool _historyComplete;
     [ObservableProperty] private DateTimeOffset? _lastSearchAt;
+    [ObservableProperty] private DriverInstallProgress? _installProgress;
+
+    partial void OnIsReadingInventoryChanged(bool value) => OnPropertyChanged(nameof(IsWorking));
+    partial void OnIsSearchingUpdatesChanged(bool value) => OnPropertyChanged(nameof(IsWorking));
+
+    // Abrir a aba só lê o inventário local; o Windows Update é consultado apenas a pedido.
+    internal void Open()
+    {
+        if (!InventoryRead && ReadInventoryCommand.CanExecute(null)) ReadInventoryCommand.Execute(null);
+    }
+
+    internal async Task ResumeInstallAsync(IReadOnlyList<DriverIdentity> selection)
+    {
+        if (!CanInstall) return;
+        if (ReadInventoryCommand.ExecutionTask is { } pending) await pending;
+        if (!InventoryRead) await ReadInventoryCommand.ExecuteAsync(null);
+        if (!InventoryRead) return;
+        await SearchUpdatesCommand.ExecuteAsync(null);
+        if (Search is null) return;
+        Prepare(selection);
+        if (Plan is not { ExecutorEnabled: true })
+        {
+            Error = "SelectionChanged";
+            return;
+        }
+        await InstallCommand.ExecuteAsync(null);
+    }
 
     [RelayCommand(IncludeCancelCommand = true)]
-    private Task ReadInventoryAsync(CancellationToken token) => RunAsync("InventoryFailed", async () =>
+    private async Task ReadInventoryAsync(CancellationToken token)
     {
+        if (_isChangingDrivers) return;
+        IsReadingInventory = true;
+        InventoryFailed = false;
         Plan = null;
         InventoryRead = false;
         Installed = [];
-        Installed = await _service.InventoryAsync(token);
-        InventoryRead = true;
-    }, token);
+        try
+        {
+            Installed = await _service.InventoryAsync(token);
+            token.ThrowIfCancellationRequested();
+            InventoryRead = true;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex) when (DriverInstallExecutor.Expected(ex)) { InventoryFailed = true; }
+        finally { IsReadingInventory = false; }
+    }
 
     [RelayCommand(IncludeCancelCommand = true)]
-    private Task SearchUpdatesAsync(CancellationToken token) => RunAsync("SearchFailed", async () =>
+    private async Task SearchUpdatesAsync(CancellationToken token)
     {
+        if (_isChangingDrivers) return;
+        IsSearchingUpdates = true;
+        Error = null;
         Plan = null;
         Search = null;
         LastSearchAt = null;
-        Search = await _service.SearchAsync(token);
-        LastSearchAt = DateTimeOffset.Now;
-    }, token);
+        LastInstall = null;
+        try
+        {
+            Search = await _service.SearchAsync(token);
+            if (Search.ManagedPolicy) Error = "ManagedPolicy";
+            LastSearchAt = DateTimeOffset.Now;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { Error = "DriverCancelled"; }
+        catch (Exception ex) when (DriverInstallExecutor.Expected(ex)) { Error = "SearchFailed"; }
+        finally { IsSearchingUpdates = false; }
+    }
 
     [RelayCommand(IncludeCancelCommand = true)]
     private Task ReadHistoryAsync(CancellationToken token) => RunAsync("HistoryFailed", async () =>
@@ -216,16 +273,52 @@ public sealed partial class DriversViewModel : ViewModelBase
             }, token)
             : Task.CompletedTask;
 
+    [RelayCommand(IncludeCancelCommand = true)]
+    private Task InstallAsync(CancellationToken token) =>
+        Plan is { ExecutorEnabled: true } plan && ConfirmInstall is { } confirm && CanInstall
+            ? RunAsync("InstallFailed", async () =>
+            {
+                LastInstall = null;
+                var progress = new Progress<DriverInstallProgress>(value => { if (IsWorking) InstallProgress = value; });
+                var backups = new Progress<DriverBackup>(value => LastBackup = value);
+                try
+                {
+                    LastInstall = await _service.InstallAsync(plan, confirm, token, progress, ((IProgress<DriverBackup>)backups).Report);
+                }
+                finally { InstallProgress = null; }
+                if (LastInstall is null)
+                {
+                    Error = "DriverCancelled";
+                    return;
+                }
+                // The plan is spent; reread what Windows now reports so the next plan starts from the real state.
+                Plan = null;
+                Search = null;
+                InventoryRead = false;
+                Installed = [];
+                Installed = await _service.InventoryAsync(CancellationToken.None);
+                InventoryRead = true;
+                var snapshot = await _service.ReadHistorySnapshotAsync(CancellationToken.None);
+                (History, HistoryComplete, HistoryRead) = (snapshot.Entries, snapshot.Complete, true);
+                if (!snapshot.Complete) Error = "HistoryFailed";
+            }, token)
+            : Task.CompletedTask;
+
     private async Task RunAsync(string error, Func<Task> operation, CancellationToken token)
     {
         if (IsWorking) return;
-        IsWorking = true;
+        _isChangingDrivers = true;
+        OnPropertyChanged(nameof(IsWorking));
         Error = null;
         try { await operation(); }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { Error = "DriverCancelled"; }
         catch (Exception ex) when (DriverInstallExecutor.Expected(ex))
         { Error = error; }
-        finally { IsWorking = false; }
+        finally
+        {
+            _isChangingDrivers = false;
+            OnPropertyChanged(nameof(IsWorking));
+        }
     }
 }
 

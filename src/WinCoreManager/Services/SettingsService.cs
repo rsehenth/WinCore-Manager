@@ -145,12 +145,21 @@ public sealed class SettingsService : ISettingsService
             loaded.Theme = ReadString(root, nameof(AppSettings.Theme));
             loaded.Language = ReadString(root, nameof(AppSettings.Language));
             loaded.OfficialRepositoryUrl = ReadString(root, nameof(AppSettings.OfficialRepositoryUrl));
+            loaded.UpdateChannel = ReadString(root, nameof(AppSettings.UpdateChannel));
+            if (root.TryGetProperty(nameof(AppSettings.CheckUpdatesOnStartup), out var checkOnStartup)
+                && checkOnStartup.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                loaded.CheckUpdatesOnStartup = checkOnStartup.GetBoolean();
+            }
             if (root.TryGetProperty(nameof(AppSettings.UpdatesListRatio), out var ratio)
                 && ratio.ValueKind == JsonValueKind.Number && ratio.TryGetDouble(out var weight)
                 && double.IsFinite(weight) && weight > 0 && weight < 1)
             {
                 loaded.UpdatesListRatio = weight;
             }
+            if (root.TryGetProperty(nameof(AppSettings.HardwareFullList), out var fullList) &&
+                fullList.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                loaded.HardwareFullList = fullList.GetBoolean();
             if (root.TryGetProperty(nameof(AppSettings.HiddenUpdates), out var hidden)
                 && hidden.ValueKind == JsonValueKind.Array)
             {

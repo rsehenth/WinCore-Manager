@@ -19,6 +19,9 @@
     <Compile Include="../WinCoreManager/Services/SelfUpdate/PortableUpdateTransaction.cs" Link="PortableUpdateTransaction.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/Authenticode.cs" Link="Authenticode.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs" Link="ReleaseTrust.cs" />
+    <Compile Include="../WinCoreManager/Services/SelfUpdate/SetupInstallation.cs" Link="SetupInstallation.cs" />
+    <Compile Include="../WinCoreManager/Services/Startup/StartupSignature.cs" Link="StartupSignature.cs" />
+    <AssemblyMetadata Include="WinCoreUpdatePublisherPublicKey" Value="$(WinCoreUpdatePublisherPublicKey)" Condition="'$(WinCoreUpdatePublisherPublicKey)' != ''" />
     <EmbeddedResource Include="../WinCoreManager/Localization/Strings.resx"
                       Link="Localization/Strings.resx" ManifestResourceName="WinCoreManager.Localization.Strings" />
     <EmbeddedResource Include="../WinCoreManager/Localization/Strings.en-US.resx"

@@ -127,7 +127,7 @@ internal static partial class PresentationText
             {
                 continue;
             }
-            var match = template.Pattern.Match(text);
+            var match = template.Pattern.Value.Match(text);
             if (!match.Success)
             {
                 continue;
@@ -270,8 +270,10 @@ internal static partial class PresentationText
             }
 
             pattern.Append(Regex.Escape(source[previous..])).Append("\\z");
-            templates.Add(new Template(key, new Regex(pattern.ToString(), RegexOptions.CultureInvariant |
-                RegexOptions.NonBacktracking), target, count, specificity, source[..placeholders[0].Index], source[previous..], sourceFormats));
+            // Construídas só no primeiro uso: criar centenas de NonBacktracking de uma vez travava a interface por ~1 s.
+            var expression = pattern.ToString();
+            templates.Add(new Template(key, new Lazy<Regex>(() => new Regex(expression, RegexOptions.CultureInvariant |
+                RegexOptions.NonBacktracking)), target, count, specificity, source[..placeholders[0].Index], source[previous..], sourceFormats));
         }
 
         // Empate: o modelo com início fixo vence, senão "{0} minutos" engole "Atual · {0}".
@@ -289,7 +291,7 @@ internal static partial class PresentationText
 
     internal static string UseBinarySizeUnits(string text) => LegacyBinarySize().Replace(text, "$1iB");
 
-    private sealed record Template(string Key, Regex Pattern, string Format, int Count, int Specificity, string Prefix, string Suffix,
+    private sealed record Template(string Key, Lazy<Regex> Pattern, string Format, int Count, int Specificity, string Prefix, string Suffix,
         Dictionary<int, string> SourceFormats);
     private sealed record Catalog(Dictionary<string, string> Exact, Template[] Templates);
 }

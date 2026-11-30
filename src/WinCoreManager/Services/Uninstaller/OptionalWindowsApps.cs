@@ -130,6 +130,7 @@ internal static class OptionalWindowsApps
             var program = new InstalledProgram
             {
                 Name = def.DisplayName, Publisher = item.Publisher, DisplayVersion = item.Version,
+                InstallLocation = item.InstallLocation ?? string.Empty,
                 Kind = ProgramKind.StoreApp, Origin = item.FullName, IsProtected = ProtectionReason(item) is not null,
                 OptionalPackageFamily = item.Family, OptionalPackageFullName = item.FullName
             };

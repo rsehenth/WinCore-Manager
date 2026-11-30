@@ -23,7 +23,7 @@
         </TextBlock>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1120">
-                <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Icon.Box}" Margin="0,0,0,12">
+                <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.central_apps_main}" Margin="0,0,0,12">
                     <HeaderedContentControl.Header>
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Essentials.Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
@@ -115,11 +115,26 @@
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Style="{StaticResource IconTile}" Width="34" Height="34" Margin="0,0,10,0">
-                                            <TextBlock Text="{Binding App.Glyph}" Style="{StaticResource IconText}"
-                                                       Foreground="{DynamicResource AccentTextBrush}"
-                                                       HorizontalAlignment="Center" />
-                                        </Border>
+                                        <Grid Width="34" Height="34" Margin="0,0,10,0" VerticalAlignment="Center">
+                                            <Border>
+                                                <Border.Style>
+                                                    <Style TargetType="Border" BasedOn="{StaticResource IconTile}">
+                                                        <Setter Property="Width" Value="34" />
+                                                        <Setter Property="Height" Value="34" />
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding App.Art}" Value="{x:Null}">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding App.Glyph}" Style="{StaticResource IconText}"
+                                                           Foreground="{DynamicResource AccentTextBrush}"
+                                                           HorizontalAlignment="Center" />
+                                            </Border>
+                                            <Image Source="{Binding App.Art}" Style="{StaticResource ArtIcon}" Width="34" Height="34" />
+                                        </Grid>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
                                             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap">

@@ -612,7 +612,7 @@ public class WinGetRecovery12M2Tests
         private bool _listedInstalled;
         internal List<Dictionary<string, string>> Launches { get; } = [];
         internal List<string[]> UpgradeArguments { get; } = [];
-        internal WinGetService Service => new(() => "fixture-alias", RunAsync, () => false,
+        internal WinGetService Service => new(() => "fixture-alias", RunAsync,
             readLocationRequirement: (item, _) =>
             {
                 ManifestReads++;

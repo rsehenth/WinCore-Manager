@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
@@ -49,6 +50,12 @@ public class NebulaPresentationTests
                 Assert.NotNull(Application.GetResourceStream(
                     new Uri($"pack://application:,,,/WinCoreManager;component/Assets/Nebula/{file}.png")));
             Assert.NotNull(Application.GetResourceStream(new Uri("pack://application:,,,/WinCoreManager;component/Assets/logo.png")));
+            // Cada PNG oficial tem uma chave Art.* que decodifica (59 = 53 de telas + 6 da Central de Apps).
+            var icons = new ResourceDictionary
+            { Source = new Uri("pack://application:,,,/WinCoreManager;component/Themes/Icons.xaml") };
+            var art = icons.Keys.OfType<string>().Where(key => key.StartsWith("Art.", StringComparison.Ordinal)).ToList();
+            Assert.Equal(59, art.Count);
+            Assert.All(art, key => Assert.True(Assert.IsAssignableFrom<BitmapSource>(Application.Current.FindResource(key)).PixelWidth == 128, key));
         }
         finally { ThemeResources.Install(Application.Current.Resources, AppTheme.Light); }
         return Task.CompletedTask;

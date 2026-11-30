@@ -41,7 +41,6 @@ internal static class PackagedProgramIcon
             {
                 token.ThrowIfCancellationRequested();
                 if (!StartupPaths.IsSafeFile(candidate)) continue;
-                if (Environment.IsPrivilegedProcess && !MachineUninstallPolicy.IsProtectedImagePath(candidate)) continue;
                 var bitmap = ReadPng(candidate);
                 if (bitmap is not null) return bitmap;
             }

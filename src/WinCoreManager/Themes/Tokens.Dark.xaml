@@ -119,6 +119,16 @@
     <Color x:Key="AccentColorClear">#0028B9FF</Color>
     <Color x:Key="ShadowColor">#000000</Color>
     <sys:Double x:Key="PopupShadowOpacity">0.5</sys:Double>
+
+    <!-- Placa do ícone selecionado na navegação, progresso e arte da sidebar. -->
+    <SolidColorBrush x:Key="IconPlateBrush" Color="#EAF3FF" />
+    <LinearGradientBrush x:Key="ProgressFillBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#2F7DF6" Offset="0" />
+        <GradientStop Color="#35D0FF" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="ProgressTrackBrush" Color="#22344B" />
+    <Color x:Key="ProgressGlowColor">#8BE4FF</Color>
+    <sys:Double x:Key="SidebarArtOpacity">1</sys:Double>
     <sys:Double x:Key="ArtOpacity">1</sys:Double>
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />
 </ResourceDictionary>

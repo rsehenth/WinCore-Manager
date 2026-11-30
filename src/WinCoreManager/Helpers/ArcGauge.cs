@@ -3,11 +3,12 @@ using System.Windows.Media;
 
 namespace WinCoreManager.Helpers;
 
-/// <summary>Arco de medidor (240°). Sem leitura (NaN) mostra só a trilha. Não anima nem usa efeitos.</summary>
+/// <summary>Arco de medidor (270°). Sem leitura (NaN) mostra só a trilha. Não anima nem usa efeitos.</summary>
 public sealed class ArcGauge : FrameworkElement
 {
-    private const double Sweep = 240;
-    private const double Thickness = 9;
+    private const double Sweep = 270;
+    private const double Thickness = 7;
+    private const double Halo = 13; // brilho discreto: o mesmo arco, mais largo e quase transparente
 
     public static readonly DependencyProperty ValueProperty = Register(nameof(Value), typeof(double), double.NaN);
     public static readonly DependencyProperty StrokeProperty = Register(nameof(Stroke), typeof(Brush), null);
@@ -22,17 +23,24 @@ public sealed class ArcGauge : FrameworkElement
 
     protected override void OnRender(DrawingContext context)
     {
-        var radius = (Math.Min(ActualWidth, ActualHeight) - Thickness) / 2;
+        var radius = (Math.Min(ActualWidth, ActualHeight) - Halo) / 2;
         if (radius <= 0) return;
         var center = new Point(ActualWidth / 2, ActualHeight / 2);
-        Draw(context, center, radius, Sweep, Track);
-        if (!double.IsNaN(Value) && Value > 0)
-            Draw(context, center, radius, Sweep * Math.Min(Value, 100) / 100, Stroke);
+        Draw(context, center, radius, Sweep, Track, Thickness);
+        if (double.IsNaN(Value) || Value <= 0) return;
+        var filled = Sweep * Math.Min(Value, 100) / 100;
+        if (!SystemParameters.HighContrast)
+        {
+            context.PushOpacity(0.16);
+            Draw(context, center, radius, filled, Stroke, Halo);
+            context.Pop();
+        }
+        Draw(context, center, radius, filled, Stroke, Thickness);
     }
 
-    private static void Draw(DrawingContext context, Point center, double radius, double degrees, Brush? brush)
+    private static void Draw(DrawingContext context, Point center, double radius, double degrees, Brush? brush, double thickness)
     {
-        const double start = 150; // abre embaixo
+        const double start = 135; // abre embaixo
         Point At(double angle) => new(center.X + radius * Math.Cos(angle * Math.PI / 180), center.Y + radius * Math.Sin(angle * Math.PI / 180));
         var geometry = new StreamGeometry();
         using (var path = geometry.Open())
@@ -41,6 +49,6 @@ public sealed class ArcGauge : FrameworkElement
             path.ArcTo(At(start + degrees), new Size(radius, radius), 0, degrees > 180, SweepDirection.Clockwise, true, false);
         }
         geometry.Freeze();
-        context.DrawGeometry(null, new Pen(brush, Thickness) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, geometry);
+        context.DrawGeometry(null, new Pen(brush, thickness) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, geometry);
     }
 }

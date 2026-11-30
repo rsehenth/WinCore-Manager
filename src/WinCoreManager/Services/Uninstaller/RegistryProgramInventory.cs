@@ -199,6 +199,10 @@ public sealed class WindowsUninstallRegistryView : IUninstallRegistryView
 /// <summary>Descobre programas instalados lendo as chaves de desinstalação (port de RegistryFactory).</summary>
 public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) : IProgramInventoryService
 {
+    private readonly bool _includeWindowsInstaller;
+
+    internal RegistryProgramScanner(IUninstallRegistryView registryView, bool includeWindowsInstaller) : this(registryView)
+        => _includeWindowsInstaller = includeWindowsInstaller;
     private const string RegistryNameDisplayName = "DisplayName";
     private const string RegistryNameDisplayVersion = "DisplayVersion";
     private const string RegistryNamePublisher = "Publisher";
@@ -236,11 +240,12 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
                     catch (Exception ex)
                     {
                         // Entrada inválida ou corrompida: ignora para não interromper a varredura.
-                        Trace.WriteLine(LocalizationService.Source("Message.CouldNotReadEntry01", key.FullName, ex.Message));
+                        DiagnosticTrace.Operation("uninstall.inventory.registry-entry", ex, "entry skipped");
                     }
                 }
 
-                return Deduplicate(programs);
+                var unique = Deduplicate(programs);
+                return _includeWindowsInstaller ? WindowsMsiInventory.IncludeMissing(unique, cancellationToken) : unique;
             }
             finally
             {
@@ -254,20 +259,12 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
 
     private static IReadOnlyList<InstalledProgram> Deduplicate(List<InstalledProgram> programs)
     {
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var result = new List<InstalledProgram>(programs.Count);
-        foreach (var program in programs)
-        {
-            var separator = program.RegistryPath.IndexOf('\\');
-            var hive = separator < 0 ? program.RegistryPath : program.RegistryPath[..separator];
-            var identity = $"{hive}|{program.RegistryKeyName}|{program.UninstallString}|{program.DisplayVersion}|{program.Publisher}";
-            if (seen.Add(identity))
-            {
-                result.Add(program);
-            }
-        }
-
-        return result;
+        return programs.DistinctBy(program => (
+            Hive: program.RegistryPath.Split('\\', 2)[0].ToUpperInvariant(),
+            Key: program.RegistryKeyName.ToUpperInvariant(),
+            program.Name, program.DisplayVersion, program.Publisher, program.InstallLocation,
+            program.UninstallString, program.QuietUninstallString, program.Kind, program.MsiProductCode,
+            program.BundleProviderKey, program.IsProtected, program.IsSystemComponent, program.IsUpdate)).ToArray();
     }
 
     internal static InstalledProgram? TryCreateFromRegistry(IUninstallRegistryKey key)
@@ -435,20 +432,26 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
 
     private static Guid GetMsiProductCode(IUninstallRegistryKey key, string uninstallString)
     {
-        if (key.GetInt(RegistryNameWindowsInstaller) != 0 && Guid.TryParseExact(key.KeyName, "B", out var productCode))
-        {
-            return productCode;
-        }
+        var declared = key.GetInt(RegistryNameWindowsInstaller) != 0 &&
+            Guid.TryParseExact(key.KeyName, "B", out var declaredCode) ? declaredCode : Guid.Empty;
+        if (!TryGetMsiArguments(uninstallString, out var arguments))
+            return NamesMsiExecutable(uninstallString) ? Guid.Empty : declared;
 
-        if (!TryGetMsiArguments(uninstallString, out var arguments) || arguments.Length < 2
-            || arguments[0] is not ('/' or '-') || arguments[1] is not ('x' or 'X' or 'i' or 'I'))
-        {
-            return Guid.Empty;
-        }
+        if (arguments.Length < 2 || arguments[0] is not ('/' or '-')) return declared;
 
-        var product = arguments.AsSpan(2).TrimStart();
-        return product.Length >= 38 && (product.Length == 38 || char.IsWhiteSpace(product[38]))
-            && Guid.TryParseExact(product[..38], "B", out productCode) ? productCode : Guid.Empty;
+        var option = arguments.AsSpan(1);
+        var optionLength = option.StartsWith("uninstall", StringComparison.OrdinalIgnoreCase)
+            && option.Length > 9 && char.IsWhiteSpace(option[9]) ? 9
+            : option[0] is 'x' or 'X' or 'i' or 'I' ? 1 : 0;
+        if (optionLength == 0) return declared;
+        var product = option[optionLength..].TrimStart();
+        var quoted = !product.IsEmpty && product[0] == '"';
+        if (quoted) product = product[1..];
+        var end = quoted ? 39 : 38;
+        return product.Length >= end && (!quoted || product[38] == '"') &&
+            (product.Length == end || char.IsWhiteSpace(product[end])) &&
+            Guid.TryParseExact(product[..38], "B", out var productCode) &&
+            (declared == Guid.Empty || declared == productCode) ? productCode : Guid.Empty;
     }
 
     private static bool TryGetMsiArguments(string command, out string arguments)
@@ -460,9 +463,20 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
             return false;
         }
 
+        var executable = split.FileName;
+        if (!executable.Equals("msiexec", StringComparison.OrdinalIgnoreCase) &&
+            !executable.Equals("msiexec.exe", StringComparison.OrdinalIgnoreCase) &&
+            !executable.Equals(Path.Combine(Environment.SystemDirectory, "msiexec.exe"), StringComparison.OrdinalIgnoreCase) &&
+            !executable.Equals(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.SystemX86), "msiexec.exe"),
+                StringComparison.OrdinalIgnoreCase))
+            return false;
         arguments = split.Arguments;
         return true;
     }
+
+    private static bool NamesMsiExecutable(string command) =>
+        UninstallCommandSplitter.TrySeparate(command, out var split) &&
+        Path.GetFileNameWithoutExtension(split.FileName).Equals("msiexec", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>Serviço de inventário de programas instalados.</summary>

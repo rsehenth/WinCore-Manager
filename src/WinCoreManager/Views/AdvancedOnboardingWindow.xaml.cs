@@ -11,12 +11,13 @@ internal sealed partial class AdvancedOnboardingWindow : Window
     // Closing the dialog never abandons this task: the caller awaits it and reports the result.
     internal Task? Activation { get; private set; }
 
-    public AdvancedOnboardingWindow(Window owner, string setupPlanKey, Func<Task> activate)
+    public AdvancedOnboardingWindow(Window owner, string setupPlanKey, Func<Task> activate, bool canConfigure)
     {
         InitializeComponent();
         Owner = owner;
         _activate = activate;
         SetupPlan.DataContext = new LocalizedMessages(setupPlanKey);
+        EnableAdvanced.Visibility = canConfigure ? Visibility.Visible : Visibility.Collapsed;
         SourceInitialized += (_, _) => WindowEffects.Apply(this);
     }
 

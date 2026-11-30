@@ -162,7 +162,7 @@ public class UniGetUpdatesTests
                 return Task.FromResult(new ProcessRunResult { Output = [official] });
             }
             return Task.FromResult(start.ArgumentList[2] == "winget" ? winget : store);
-        }, () => false);
+        });
         return service.ListUpdatesAsync();
     }
 }

@@ -56,7 +56,7 @@
     </UserControl.Resources>
 
     <DockPanel Margin="20,18">
-        <HeaderedContentControl DockPanel.Dock="Top" Style="{StaticResource PageHeader}" Tag="{StaticResource Icon.Windows}"
+        <HeaderedContentControl DockPanel.Dock="Top" Style="{StaticResource PageHeader}" Tag="{StaticResource Art.central_apps}"
                                 Margin="0,0,0,12">
             <HeaderedContentControl.Header>
                 <StackPanel>
@@ -76,7 +76,7 @@
                         <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" /></DataTemplate></ListBox.ItemTemplate>
                     </ListBox>
                 </Expander>
-                <ProgressBar x:Name="Progress" Height="4" Visibility="Collapsed" Margin="0,0,0,8" />
+                <ProgressBar x:Name="Progress" Visibility="Collapsed" Margin="0,0,0,8" />
                 <DockPanel LastChildFill="True">
                     <WrapPanel DockPanel.Dock="Right">
                         <Button x:Name="CancelBatch" Content="{loc:Loc Common.Cancel}" Click="OnCancelBatch" Visibility="Collapsed"

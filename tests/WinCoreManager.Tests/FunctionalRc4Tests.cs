@@ -16,10 +16,10 @@ public sealed class FunctionalRc4Tests
     }
 
     [Fact]
-    public async Task Driver_executor_is_locked_even_with_a_prepared_plan()
+    public async Task Driver_executor_still_requires_an_elevated_machine_scoped_service()
     {
-        Assert.False(DriverUpdateService.InstallationEnabled);
         var service = new DriverUpdateService(new WindowsDriverPlatform(false), "");
+        Assert.Equal(OperationAccess.Unsupported, service.InstallationAccess);
         var plan = new DriverInstallPlan([], [], [], false, true, ImpactVerified: true);
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.InstallAsync(plan, _ => true, CancellationToken.None));
@@ -28,8 +28,10 @@ public sealed class FunctionalRc4Tests
     [Fact]
     public void Privacy_has_a_fixed_catalog_without_security_setters()
     {
-        Assert.Equal(8, PrivacyService.Options.Count);
+        Assert.Equal(7, PrivacyService.Options.Count);
         Assert.DoesNotContain(PrivacyService.Options, option => option.Id == "defender");
+        // "Publicação de atividades" foi removida do catálogo a pedido do produto (v1.0).
+        Assert.DoesNotContain(PrivacyService.Options, option => option.Id == "activity-history");
     }
 
     [Fact]

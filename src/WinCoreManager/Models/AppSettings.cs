@@ -13,6 +13,10 @@ public sealed class AppSettings
 
     public string? OfficialRepositoryUrl { get; set; }
 
+    public string? UpdateChannel { get; set; }
+
+    public bool CheckUpdatesOnStartup { get; set; } = true;
+
     /// <summary>Skin escolhida ("Dark" ou "Light"). Texto, não enum: um valor inválido no arquivo não pode descartar as outras preferências.</summary>
     public string? Theme { get; set; }
 
@@ -21,6 +25,7 @@ public sealed class AppSettings
 
     public List<HiddenUpdate> HiddenUpdates { get; set; } = [];
     public double? UpdatesListRatio { get; set; }
+    public bool HardwareFullList { get; set; }
 }
 
 public sealed record HiddenUpdate(string Name, string Id, string Source);

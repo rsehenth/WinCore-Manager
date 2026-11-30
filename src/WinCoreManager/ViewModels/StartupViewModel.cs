@@ -53,7 +53,11 @@ public sealed record StartupRow(StartupEntry Entry)
     };
     public bool Enabled => Entry.Status == StartupStatus.Enabled;
     public bool Disabled => Entry.Status == StartupStatus.Disabled;
+    public bool CanRestartForEntry => !Environment.IsPrivilegedProcess &&
+        Entry.Source is StartupSource.MachineRun32 or StartupSource.MachineRun64 &&
+        Entry.Protection == LocalizationService.Source("Startup.MachineWriteRequired");
     public string FilePath => Entry.FilePath ?? LocalizationService.Source("Message.Unknown");
+    public string? PackageIconRoot => Entry.PackageIconRoot;
     public string Location => Entry.Location;
     public string Arguments => Entry.Arguments ?? "—";
     public string OriginalCommand => Entry.OriginalCommand is { } command
@@ -78,6 +82,11 @@ public sealed record StartupRow(StartupEntry Entry)
 
 public partial class StartupViewModel : ViewModelBase
 {
+    internal Func<Task>? RequestAdministratorRestart { get; set; }
+
+    [RelayCommand]
+    private Task ElevateForEntryAsync(StartupRow? row) => !IsBusy && row?.CanRestartForEntry == true && Rows.Contains(row)
+        ? RequestAdministratorRestart?.Invoke() ?? Task.CompletedTask : Task.CompletedTask;
     private readonly IStartupInventory _inventory;
     private readonly IStartupChanges _changes;
     private readonly IStartupConfirmation _confirmation;

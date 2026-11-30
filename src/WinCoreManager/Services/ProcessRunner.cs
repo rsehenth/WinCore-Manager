@@ -30,6 +30,7 @@ public sealed class ProcessRunResult
 
     public long DurationMs { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public string FullOutput => string.Join(Environment.NewLine, Output.Concat(Errors));
 }
 

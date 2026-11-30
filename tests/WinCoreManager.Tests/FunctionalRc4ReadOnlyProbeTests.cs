@@ -21,7 +21,7 @@ public sealed class FunctionalRc4ReadOnlyProbeTests
         Assert.Contains(protections, row => row.Id == "uac" && row.State != ProtectionState.Unknown);
         Assert.Contains(protections, row => row.Id == "firewall-public" && row.State != ProtectionState.Unknown);
         var startup = await new StartupInventory([new StartupStoreTaskSource()]).LoadAsync(deadline.Token);
-        Assert.All(startup.Entries, row => Assert.False(row.CanChange));
+        Assert.All(startup.Entries, row => Assert.Equal(row.Protection is null && row.Status != StartupStatus.Unknown, row.CanChange));
         Assert.NotEmpty(startup.Entries);
     }
 
@@ -57,5 +57,19 @@ public sealed class FunctionalRc4ReadOnlyProbeTests
         Assert.Contains(installed, row => row.IsSigned == true && row.Version.Length > 0);
         _ = await service.HistoryAsync(deadline.Token);
         _ = await service.SearchAsync(deadline.Token);
+    }
+
+    [Fact]
+    public async Task Windows_online_WUA_driver_search_is_read_only_when_explicitly_enabled()
+    {
+        if (Environment.GetEnvironmentVariable("WINCORE_PROBE_DRIVER_WUA") != "1") return;
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        var service = new DriverUpdateService(new WindowsDriverPlatform(), string.Empty);
+        var inventory = await service.InventoryAsync(deadline.Token);
+        Assert.Contains(inventory, item => item is { Present: true, PnpHardwareIds.Length: > 0, IsSigned: true });
+        var search = await service.SearchAsync(deadline.Token);
+        Assert.True(search.OfficialWindowsUpdate && !search.Partial, "Expected a complete public Windows Update search.");
+        Assert.All(search.Candidates, candidate => Assert.True(DriverIdentity.Of(candidate).IsValid));
+        Console.WriteLine($"Read-only WUA: {search.Candidates.Count} driver offer(s), {inventory.Count(item => item.Present)} present devices.");
     }
 }

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics.X86;
 using LibreHardwareMonitor.Hardware;
 using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Localization;
@@ -100,15 +101,12 @@ internal sealed partial class LibreCpuTemperatureSession : ICpuTemperatureSessio
             throw new CpuTemperatureAccessException(ReadingState.Unsupported, "Sensors.CpuPawnIoVersion");
 
         // Check access to an existing driver only. Never install it or change its ACL.
-        using (var driver = OpenPawnIo(@"\\?\GLOBALROOT\Device\PawnIO", 0xC0000000, 3, 0, 3, 0, 0))
+        var error = ProbeDeviceAccess();
+        if (error != 0)
         {
-            if (driver.IsInvalid)
-            {
-                var error = Marshal.GetLastPInvokeError();
-                throw error is 5 or 1314
-                    ? new CpuTemperatureAccessException(ReadingState.Restricted, "Sensors.CpuPawnIoDenied")
-                    : new CpuTemperatureAccessException(ReadingState.Error, "Sensors.CpuPawnIoNotReady");
-            }
+            throw error is 5 or 1314
+                ? new CpuTemperatureAccessException(ReadingState.Restricted, "Sensors.CpuPawnIoDenied")
+                : new CpuTemperatureAccessException(ReadingState.Error, "Sensors.CpuPawnIoNotReady");
         }
 
         try { _computer.Open(); }
@@ -148,6 +146,20 @@ internal sealed partial class LibreCpuTemperatureSession : ICpuTemperatureSessio
     }
 
     public void Dispose() => _computer.Close();
+
+    internal static bool IsIntelWithRestrictedDriver()
+    {
+        if (!X86Base.IsSupported || Environment.IsPrivilegedProcess) return false;
+        var vendor = X86Base.CpuId(0, 0);
+        return vendor.Ebx == 0x756e6547 && vendor.Edx == 0x49656e69 && vendor.Ecx == 0x6c65746e
+            && ProbeDeviceAccess() is 5 or 1314;
+    }
+
+    private static int ProbeDeviceAccess()
+    {
+        using var driver = OpenPawnIo(@"\\?\GLOBALROOT\Device\PawnIO", 0xC0000000, 3, 0, 3, 0, 0);
+        return driver.IsInvalid ? Marshal.GetLastPInvokeError() : 0;
+    }
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     private static partial SafeFileHandle OpenPawnIo(string path, uint access, uint sharing, nint security, uint creation, uint flags, nint template);

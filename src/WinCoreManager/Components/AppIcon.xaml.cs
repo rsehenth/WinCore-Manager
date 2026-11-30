@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using WinCoreManager.Services.Startup;
-using WinCoreManager.Services.Uninstaller;
+using WinCoreManager.Services.Functional;
 
 namespace WinCoreManager.Components;
 
@@ -12,7 +12,9 @@ public partial class AppIcon : UserControl
     public static readonly DependencyProperty TitleProperty = Register(nameof(Title), typeof(string));
     public static readonly DependencyProperty SourceProperty = Register(nameof(Source), typeof(ImageSource));
     public static readonly DependencyProperty FilePathProperty = Register(nameof(FilePath), typeof(string));
+    public static readonly DependencyProperty FallbackFilePathProperty = Register(nameof(FallbackFilePath), typeof(string));
     public static readonly DependencyProperty PackageRootProperty = Register(nameof(PackageRoot), typeof(string));
+    public static readonly DependencyProperty InstallLocationProperty = Register(nameof(InstallLocation), typeof(string));
     public static readonly DependencyProperty LoaderProperty = Register(nameof(Loader), typeof(Func<CancellationToken, Task<BitmapSource?>>));
     private CancellationTokenSource? _loading;
 
@@ -27,7 +29,9 @@ public partial class AppIcon : UserControl
     public string? Title { get => (string?)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
     public ImageSource? Source { get => (ImageSource?)GetValue(SourceProperty); set => SetValue(SourceProperty, value); }
     public string? FilePath { get => (string?)GetValue(FilePathProperty); set => SetValue(FilePathProperty, value); }
+    public string? FallbackFilePath { get => (string?)GetValue(FallbackFilePathProperty); set => SetValue(FallbackFilePathProperty, value); }
     public string? PackageRoot { get => (string?)GetValue(PackageRootProperty); set => SetValue(PackageRootProperty, value); }
+    public string? InstallLocation { get => (string?)GetValue(InstallLocationProperty); set => SetValue(InstallLocationProperty, value); }
     public Func<CancellationToken, Task<BitmapSource?>>? Loader
     {
         get => (Func<CancellationToken, Task<BitmapSource?>>?)GetValue(LoaderProperty);
@@ -42,17 +46,13 @@ public partial class AppIcon : UserControl
         _loading?.Cancel();
         Show(Source);
         if (Source is not null || !IsLoaded || !IsVisible) return;
-        var loader = Loader;
-        if (loader is null && PackageRoot is { Length: > 0 } location)
-            loader = token => PackagedProgramIcon.ReadAsync(location, token);
-        if (loader is null && FilePath is { Length: > 0 } file)
-            loader = token => RegisteredProgramIcon.ReadAsync(file, token);
-        if (loader is null) return;
+        if (Loader is null && FilePath is null && FallbackFilePath is null && PackageRoot is null) return;
         using var request = new CancellationTokenSource();
         _loading = request;
         try
         {
-            var image = await loader(request.Token);
+            var image = await AppCenterIcons.ReadForDisplayAsync(Loader, FilePath, FallbackFilePath, PackageRoot,
+                request.Token, InstallLocation, Title);
             if (!request.IsCancellationRequested) Show(image);
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
@@ -64,6 +64,12 @@ public partial class AppIcon : UserControl
     {
         if (Picture is null || Monogram is null) return;
         Picture.Source = source;
+        // Arte própria já traz a sua placa: sem segunda moldura nem recuo, para não encolher em 26 px.
+        var bundled = source is BitmapImage { UriSource: { } uri } && uri.OriginalString.Contains("/Assets/Icons/");
+        Picture.Margin = new Thickness(bundled ? 0 : 6);
+        Frame.BorderThickness = new Thickness(bundled ? 0 : 1);
+        if (bundled) Frame.Background = Brushes.Transparent;
+        else Frame.SetResourceReference(Border.BackgroundProperty, "SubtleBgBrush");
         Monogram.Text = source is null ? Initials(Title) : "";
     }
 

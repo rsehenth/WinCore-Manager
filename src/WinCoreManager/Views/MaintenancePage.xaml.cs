@@ -1,6 +1,8 @@
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using WinCoreManager.Models;
 using WinCoreManager.ViewModels;
 
@@ -31,7 +33,15 @@ public partial class MaintenancePage : UserControl
         {
             _viewModel.ConfirmHandler = ConfirmAsync;
             _viewModel.LogLines.CollectionChanged += OnLogChanged;
+            _viewModel.PropertyChanged += OnViewModelChanged;
         }
+    }
+
+    // O botão que inicia fica abaixo do progresso: trazer o cartão (e o Cancelar) à vista.
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MaintenanceViewModel.IsRunning) && _viewModel is { IsRunning: true })
+            Dispatcher.BeginInvoke(ProgressCard.BringIntoView, DispatcherPriority.Loaded);
     }
 
     private Task<bool> ConfirmAsync(MaintenanceConfirmationRequest request) =>
@@ -47,6 +57,7 @@ public partial class MaintenancePage : UserControl
             }
 
             _viewModel.LogLines.CollectionChanged -= OnLogChanged;
+            _viewModel.PropertyChanged -= OnViewModelChanged;
             _viewModel = null;
         }
     }

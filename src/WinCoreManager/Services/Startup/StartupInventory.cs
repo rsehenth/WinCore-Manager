@@ -11,7 +11,9 @@ public sealed record StartupEntry(
     string Location, string? FilePath, string? Arguments, string? Resolution, bool Recognized = false,
     string? Protection = null, string? Fingerprint = null, bool Stored = false, string? OriginalCommand = null)
 {
-    public bool CanChange => Source is StartupSource.UserFolder or StartupSource.UserRun or StartupSource.MachineRun32 or StartupSource.MachineRun64 or StartupSource.ScheduledTask && Fingerprint is not null
+    public string? PackageIconRoot { get; init; }
+
+    public bool CanChange => Source is StartupSource.UserFolder or StartupSource.UserRun or StartupSource.MachineRun32 or StartupSource.MachineRun64 or StartupSource.ScheduledTask or StartupSource.StoreTask && Fingerprint is not null
         && Protection is null && Status != StartupStatus.Unknown;
 }
 

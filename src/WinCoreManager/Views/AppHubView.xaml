@@ -17,7 +17,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Icon.Box}" Margin="0,0,0,12">
+        <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.central_apps_main}" Margin="0,0,0,12">
             <HeaderedContentControl.Header>
                 <StackPanel>
                     <TextBlock Text="{loc:Loc Message.Essentials}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
@@ -133,14 +133,14 @@
                                 </DockPanel>
                             </Border>
                             <StackPanel Visibility="{Binding IsLoading, Converter={StaticResource Show}}" Margin="0,8">
-                                <ProgressBar IsIndeterminate="True" Height="4" />
+                                <ProgressBar IsIndeterminate="True" />
                                 <TextBlock Text="{loc:Loc AppHub.Loading}" Style="{StaticResource CaptionText}" Margin="0,8,0,0"
                                            AutomationProperties.LiveSetting="Polite" />
                             </StackPanel>
                             <HeaderedContentControl Style="{StaticResource EmptyPanel}" Tag="{StaticResource Icon.Box}"
                                                     Header="{loc:Loc AppHub.EmptyTitle}"
                                                     Visibility="{Binding IsEmpty, Converter={StaticResource Show}}">
-                                <TextBlock Text="{loc:Loc AppHub.EmptyBody}" Style="{StaticResource EmptyStateText}" />
+                                <TextBlock Text="{Binding EmptyBody}" Style="{StaticResource EmptyStateText}" />
                             </HeaderedContentControl>
 
                             <TextBlock Text="{loc:Loc AppHub.Recommended}" Style="{StaticResource SectionText}" Margin="0,2,0,8"
@@ -160,6 +160,10 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <Grid Margin="0,0,10,10">
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="*" />
+                                                                <RowDefinition Height="Auto" />
+                                                            </Grid.RowDefinitions>
                                                             <CheckBox Style="{StaticResource SelectableCard}"
                                                                       IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                                                       IsEnabled="{Binding CanSelect, Mode=OneWay}"
@@ -180,21 +184,26 @@
                                                                                        TextTrimming="CharacterEllipsis" />
                                                                             <TextBlock Text="{Binding IdentityText}" Style="{StaticResource CaptionText}"
                                                                                        TextTrimming="CharacterEllipsis" ToolTip="{Binding IdentityText}" />
+                                                                            <TextBlock Text="{Binding InstallMethod}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                                                                         </StackPanel>
                                                                     </DockPanel>
                                                                     <TextBlock Grid.Row="1" Text="{Binding Description}" Style="{StaticResource CaptionText}"
                                                                                TextWrapping="Wrap" Margin="0,8,0,10" />
-                                                                    <ContentControl Grid.Row="2" Content="{Binding State}" Focusable="False"
-                                                                                    ContentTemplate="{StaticResource StatusBadge}" />
+                                                                    <StackPanel Grid.Row="2">
+                                                                        <ContentControl Content="{Binding State}" Focusable="False"
+                                                                                        ContentTemplate="{StaticResource StatusBadge}" />
+                                                                        <TextBlock Text="{loc:Loc AppHub.SelectForInstall}" TextWrapping="Wrap"
+                                                                                   Margin="0,4,0,0" Visibility="{Binding ShowSelectLabel, Converter={StaticResource Show}}" />
+                                                                    </StackPanel>
                                                                 </Grid>
                                                             </CheckBox>
                                                             <!-- Fora do CheckBox: um cartão sem seleção não pode desabilitar o link. -->
-                                                            <Button Content="{loc:Loc AppHub.OfficialPage}" Style="{StaticResource GhostButton}"
+                                                            <Button Grid.Row="1" Content="{loc:Loc AppHub.OfficialPage}" Style="{StaticResource GhostButton}"
                                                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,5" MinHeight="30"
                                                                     Padding="8,0" FontSize="12"
                                                                     Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                     CommandParameter="{Binding}"
-                                                                    Visibility="{Binding ManualOnly, Converter={StaticResource Show}}" />
+                                                                    Visibility="{Binding CanOpenOfficial, Converter={StaticResource Show}}" />
                                                         </Grid>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
@@ -228,7 +237,7 @@
                                        Visibility="{Binding Error, Converter={StaticResource HasText}}" />
                             <Button Content="{loc:Loc Common.Retry}" Command="{Binding RetrySearchCommand}" HorizontalAlignment="Left"
                                     Margin="0,6,0,0" Visibility="{Binding CanRetrySearch, Converter={StaticResource Show}}" />
-                            <ProgressBar IsIndeterminate="True" Height="3" Margin="0,6,0,0"
+                            <ProgressBar IsIndeterminate="True" Margin="0,6,0,0"
                                          Visibility="{Binding IsSearching, Converter={StaticResource Show}}" />
                         </StackPanel>
                         <ListBox x:Name="WinGetResults" Grid.Row="1" ItemsSource="{Binding SearchRows}"
@@ -455,7 +464,7 @@
                                     Margin="14,0,0,0" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{Binding QueueText}" Margin="0,0,0,6" AutomationProperties.LiveSetting="Polite" />
-                                <ProgressBar Height="4" Maximum="{Binding QueueTotal, Mode=OneWay}" Value="{Binding QueueDone, Mode=OneWay}"
+                                <ProgressBar Maximum="{Binding QueueTotal, Mode=OneWay}" Value="{Binding QueueDone, Mode=OneWay}"
                                              AutomationProperties.Name="{loc:Loc AppHub.TabQueue}" />
                             </StackPanel>
                         </DockPanel>
@@ -482,7 +491,7 @@
                                                         <TextBlock Text="{Binding PercentText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center"
                                                                    Margin="10,0,0,0" />
                                                     </WrapPanel>
-                                                    <ProgressBar Height="4" Margin="0,6,0,0" Maximum="100" Value="{Binding PercentValue, Mode=OneWay}"
+                                                    <ProgressBar Margin="0,6,0,0" Maximum="100" Value="{Binding PercentValue, Mode=OneWay}"
                                                                  IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}"
                                                                  AutomationProperties.Name="{Binding Name}"
                                                                  Visibility="{Binding IsActive, Converter={StaticResource Show}}" />

@@ -138,7 +138,7 @@ public sealed partial class FunctionalRc4OperationsTests : IDisposable
         Assert.Empty(platform.Values);
         using var token = new CancellationTokenSource();
         token.Cancel();
-        Assert.Equal(PrivacyChangeStatus.Cancelled, await service.ChangeAsync("activity-history", false, (_, _) => true, token.Token));
+        Assert.Equal(PrivacyChangeStatus.Cancelled, await service.ChangeAsync("clipboard-sync", false, (_, _) => true, token.Token));
         Assert.Empty(platform.Values);
     }
 
@@ -315,7 +315,20 @@ public sealed partial class FunctionalRc4OperationsTests : IDisposable
 
     public void Dispose()
     {
-        if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                Directory.Delete(_root, recursive: true);
+                return;
+            }
+            catch (DirectoryNotFoundException) { return; }
+            catch (IOException ex) when (attempt < 4 && (ex.HResult & 0xFFFF) is 32 or 33)
+            {
+                // Windows can briefly retain a handle to the fixture's atomic journal rename.
+                Thread.Sleep(TimeSpan.FromMilliseconds(50 * (attempt + 1)));
+            }
+        }
     }
 
     private sealed class Apps : IAppWinGet

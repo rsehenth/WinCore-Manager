@@ -208,7 +208,7 @@ public partial class UpdatesViewModel
         }
         else if (state != WinGetControlState.Finished)
         {
-            OperationStatus = LocalizationService.Source(downloading && sample is null ? "UpdateOperation.DownloadIndeterminate" : phase);
+            OperationStatus = LocalizationService.Source(phase);
         }
         var inactivitySeconds = Math.Clamp(_settings?.Settings.WinGetInactivitySeconds ?? 120, 1, 600);
         OperationStalled = state is WinGetControlState.Waiting or WinGetControlState.Running &&

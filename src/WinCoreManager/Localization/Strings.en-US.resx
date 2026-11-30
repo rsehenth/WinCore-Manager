@@ -737,8 +737,8 @@ Quarantine the current item and restore the previous one?</value>
   <data name="Message.CouldNotSaveToHistory" xml:space="preserve">
     <value> Could not save to history.</value>
   </data>
-  <data name="Message.CouldNotScanInstalledApps0" xml:space="preserve">
-    <value>Could not scan installed apps: {0}</value>
+  <data name="Message.CouldNotScanInstalledApps" xml:space="preserve">
+    <value>Could not scan installed apps. Select Refresh to try again.</value>
   </data>
   <data name="Message.CouldNotSeparateTheExecutableFromItsArguments" xml:space="preserve">
     <value>Could not separate the executable from its arguments: </value>
@@ -2628,6 +2628,9 @@ Estimated size: {1}. Check for files you want to restore.</value>
 
 {0}</value>
   </data>
+  <data name="Message.RequiredFileUnavailable" xml:space="preserve">
+    <value>A required file is unavailable. Try opening the page again.</value>
+  </data>
   <data name="Message.UnexpectedUninstallError0" xml:space="preserve">
     <value>=== Unexpected uninstall error: {0} ===</value>
   </data>
@@ -2711,19 +2714,19 @@ Estimated size: {1}. Check for files you want to restore.</value>
     <value>Update canceled.</value>
   </data>
   <data name="Message.Updater.CannotWrite" xml:space="preserve">
-    <value>The package could not be saved in the app directory with the current permissions.</value>
+    <value>The package could not be saved at the chosen destination. Check permissions and whether the file already exists.</value>
   </data>
   <data name="Message.Updater.Checking" xml:space="preserve">
-    <value>Checking for a stable release…</value>
+    <value>Checking for updates in the selected channel…</value>
   </data>
   <data name="Message.Updater.Confirm" xml:space="preserve">
     <value>Download and install version {1} ({2:N1} MiB)?
 
-Installed version: {0}. WinCore Manager will close to apply the update after verifying the package.</value>
+Installed version: {0}. The package and manifests will be verified with SHA-256 and P-256 signature before closing WinCore Manager to update.</value>
   </data>
   <data name="Message.Updater.Current" xml:space="preserve"><value>You are using the latest version of WinCore Manager.</value></data>
   <data name="Message.Updater.Downloading" xml:space="preserve">
-    <value>Downloading and verifying the package…</value>
+    <value>Downloading the package…</value>
   </data>
   <data name="Message.Updater.Failed" xml:space="preserve">
     <value>Could not prepare the update. Finish other operations and try again.</value>
@@ -2732,7 +2735,7 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
     <value>Check whether a new version is available.</value>
   </data>
   <data name="Message.Updater.IncompatiblePackage" xml:space="preserve">
-    <value>A compatible Windows x64 portable package could not be found.</value>
+    <value>The published release does not include the expected Windows x64 portable ZIP. See the official release.</value>
   </data>
   <data name="Message.Updater.InsufficientSpace" xml:space="preserve">
     <value>There is not enough space to download, extract, and back up the package.</value>
@@ -2750,9 +2753,30 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
     <value>GitHub has rate-limited update checks. Try again later.</value>
   </data>
   <data name="Message.Updater.Ready" xml:space="preserve">
-    <value>Package verified. Closing the app to update…</value>
+    <value>Package authenticated. Closing the app to update…</value>
   </data>
-  <data name="Message.Updater.ReleaseUnavailable" xml:space="preserve"><value>The official repository has no published stable release.</value></data>
+  <data name="Message.Updater.ReleaseUnavailable" xml:space="preserve"><value>There are no published releases for the selected channel.</value></data>
+  <data name="Message.Updater.GitHubUnavailable" xml:space="preserve"><value>GitHub is currently unavailable. Try again later.</value></data>
+  <data name="Message.Updater.Verifying" xml:space="preserve"><value>Verifying package integrity…</value></data>
+  <data name="Message.Updater.TrustUnavailable" xml:space="preserve"><value>A new version is available. Automatic update awaits P-256 authentication. You can download the ZIP or open the official release.</value></data>
+  <data name="Message.Updater.MissingProductionKey" xml:space="preserve"><value>A new version is available. Automatic update requires the production P-256 public key built into the app, a signed local manifest (.sha256.sig), and the release ZIP signature (.zip.sig). Download the SHA-256-verified ZIP or open the official release.</value></data>
+  <data name="Message.Updater.UnsignedInstalledManifest" xml:space="preserve"><value>A new version is available. This copy has no signed manifest (WinCoreManager.package.sha256.sig); complete the first manual migration by extracting the new ZIP to a separate folder and copying settings.json and Data\.</value></data>
+  <data name="Message.Updater.UnsignedReleasePackage" xml:space="preserve"><value>A new version is available. The release does not include the P-256 package signature (.zip.sig) required for automatic update. Download the SHA-256-verified ZIP or open the official release.</value></data>
+  <data name="Message.Updater.LegacySetupMigrationRequired" xml:space="preserve"><value>A new version is available only as a portable ZIP. Legacy Setup installations are excluded from automatic updates: download the ZIP, extract it to a new writable folder, and migrate your data from %LOCALAPPDATA%\WinCoreManager.</value></data>
+  <data name="Message.Updater.ElevatedBlocked" xml:space="preserve"><value>A new version is available. Reopen WinCore Manager without administrator elevation to update automatically, or download the ZIP manually.</value></data>
+  <data name="Message.Updater.Downloaded" xml:space="preserve"><value>ZIP saved and SHA-256 verified. Extract to a new folder and copy settings.json and Data\ if you want to migrate your data.</value></data>
+  <data name="Message.Updater.PreferenceSaveFailed" xml:space="preserve"><value>Could not save the update preference. The previous setting remains in use.</value></data>
+  <data name="Message.Updater.Updated" xml:space="preserve"><value>WinCore Manager was updated successfully.</value></data>
+  <data name="Message.Updater.UpdatedFrom" xml:space="preserve"><value>WinCore Manager was successfully updated from version {0} to {1}.</value></data>
+  <data name="Updater.Download" xml:space="preserve"><value>Download ZIP</value></data>
+  <data name="Updater.Channel" xml:space="preserve"><value>Channel</value></data>
+  <data name="Updater.ChannelStable" xml:space="preserve"><value>Stable</value></data>
+  <data name="Updater.ChannelPrerelease" xml:space="preserve"><value>Prerelease</value></data>
+  <data name="Updater.CheckOnStartup" xml:space="preserve"><value>Check for updates when opening WinCore Manager</value></data>
+  <data name="Updater.BannerAvailable" xml:space="preserve"><value>New version available: {0}</value></data>
+  <data name="Updater.OpenUpdater" xml:space="preserve"><value>Open updater</value></data>
+  <data name="Updater.HelperRolledBack" xml:space="preserve"><value>Could not complete the update. The previous version was automatically restored and verified.</value></data>
+  <data name="Advanced.SignatureRequired" xml:space="preserve"><value>This build requires a production Authenticode signature to set up SensorHost.</value></data>
   <data name="Message.Updater.RepositoryUnavailable" xml:space="preserve">
     <value>The official repository is unavailable.</value>
   </data>
@@ -3251,9 +3275,6 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="UI.ID" xml:space="preserve">
     <value>ID</value>
   </data>
-  <data name="UI.IncludesCodeAdaptedFromBulkCrapUninstallerBy" xml:space="preserve">
-    <value>Includes code adapted from Bulk Crap Uninstaller by Marcin Szeniak (Klocman) under the Apache 2.0 License. See the notices for the libraries included with this distribution.</value>
-  </data>
   <data name="UI.InstallationDate" xml:space="preserve">
     <value>Installation Date</value>
   </data>
@@ -3419,9 +3440,6 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="UI.SeeHowMuchSpaceYouCanReclaimOn" xml:space="preserve">
     <value>See how much space you can reclaim on the Windows volume.</value>
   </data>
-  <data name="UI.SeeNOTICEBCUninstallerMdLICENSEBCUninstallerTxtAnd" xml:space="preserve">
-    <value>MIT license text: Licencas/WinCoreManager-LICENSE.txt, next to the portable executable. Third-party notices: the Licencas folder, NOTICE-BCUninstaller.md, and LICENSE-BCUninstaller.txt.</value>
-  </data>
   <data name="UI.SeeWhatRunsAtStartupAndEnableOr" xml:space="preserve">
     <value>Shows what starts with Windows and lets you change eligible entries.</value>
   </data>
@@ -3504,7 +3522,7 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
     <value>This app runs only approved commands (sfc, dism, chkdsk, ipconfig, winget) with fixed arguments. It never restarts Windows automatically or runs commands entered in the interface.</value>
   </data>
   <data name="UI.MitLicenseAndCopyright" xml:space="preserve">
-    <value>License: MIT License. Copyright (c) 2026 Lucas Sehnem.</value>
+    <value>GPLv3 for the distributed product · © 2026 Lucas Sehnem and contributors. See the third-party notices included with the app.</value>
   </data>
   <data name="UI.TryFixMyPC" xml:space="preserve">
     <value>Try FixMyPC</value>
@@ -3762,10 +3780,10 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
     <value>Preparing</value>
   </data>
   <data name="UpdateOperation.Downloading" xml:space="preserve">
-    <value>Downloading</value>
+    <value>Downloading…</value>
   </data>
   <data name="UpdateOperation.Installing" xml:space="preserve">
-    <value>Installing</value>
+    <value>Installing…</value>
   </data>
   <data name="UpdateOperation.Interaction" xml:space="preserve">
     <value>Waiting for interaction</value>
@@ -4010,7 +4028,6 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="UpdateOperation.QueueNeedsReview" xml:space="preserve"><value>Queue stopped. One operation still needs review.</value></data>
   <data name="UpdateOperation.Remaining" xml:space="preserve"><value>Remaining in queue: {0}</value></data>
   <data name="UpdateOperation.DownloadProgress" xml:space="preserve"><value>Download progress</value></data>
-  <data name="UpdateOperation.DownloadIndeterminate" xml:space="preserve"><value>Downloading installer — detailed progress unavailable.</value></data>
   <data name="UpdateOperation.DownloadPercentage" xml:space="preserve"><value>≈{0}%</value></data>
   <data name="UpdateOperation.DownloadAmount" xml:space="preserve"><value>{0:N1} {1} of {2:N1} {3}</value></data>
   <data name="UpdateOperation.DownloadRate" xml:space="preserve"><value>About {0:N1} MB/s</value></data>
@@ -4036,7 +4053,6 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="Message.Uninstaller.UpdateRunning" xml:space="preserve"><value>Wait for the updates currently installing to finish.</value></data>
   <data name="Message.Uninstaller.RecoveryRunning" xml:space="preserve"><value>Wait for Updates to finish checking the pending operation.</value></data>
   <data name="Message.Uninstaller.UpdateScanning" xml:space="preserve"><value>Wait for the current update scan to finish.</value></data>
-  <data name="Message.Uninstaller.ElevatedSession" xml:space="preserve"><value>Open WinCore Manager without administrator privileges to uninstall this app.</value></data>
   <data name="Message.Uninstaller.MachineExecutable" xml:space="preserve"><value>WinCore cannot verify elevation or completion for this machine-wide EXE uninstaller. Use Windows Installed apps, then refresh the inventory.</value></data>
   <data name="Message.Uninstaller.ReviewIndividually" xml:space="preserve"><value>A selected item requires individual review. Leave only that item checked to continue.</value></data>
   <data name="Message.Uninstaller.SelectionChanged" xml:space="preserve"><value>The checked items changed. Review your selection and confirm again.</value></data>
@@ -4122,10 +4138,7 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="Cleanup.RecycleDescription" xml:space="preserve"><value>Windows reports the estimate and handles the Recycle Bin operation.</value></data>
   <data name="Cleanup.SelectRecycle" xml:space="preserve"><value>Select the Recycle Bin on this volume</value></data>
   <data name="Cleanup.ResultDetails" xml:space="preserve"><value>Results by category</value></data>
-  <data name="Cleanup.OpenSourceComponents" xml:space="preserve"><value>Open-source components</value></data>
-  <data name="Cleanup.BitBroomName" xml:space="preserve"><value>BitBroom</value></data>
-  <data name="Cleanup.BitBroomCredit" xml:space="preserve"><value>File analysis and cleanup components adapted from the open-source BitBroom project.</value></data>
-  <data name="Cleanup.BitBroomRepository" xml:space="preserve"><value>Official BitBroom repository</value></data>
+  <data name="About.ThirdPartyNoticesOnGitHub" xml:space="preserve"><value>Third-party component notices and their licenses ship with the project's official repository (THIRD-PARTY-NOTICES.md and the Licencas folder).</value></data>
   <data name="Cleanup.MitLicense" xml:space="preserve"><value>MIT license</value></data>
   <data name="UpdatesList.CatalogError" xml:space="preserve"><value>Source {0} · {1}</value></data>
   <data name="UpdatesList.PartialScan" xml:space="preserve"><value>Partial scan. See the log for affected sources.</value></data>
@@ -4152,10 +4165,7 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="UpdateOperation.RestartPending" xml:space="preserve"><value>Restart pending</value></data>
   <data name="UpdateOperation.WindowsCancelled" xml:space="preserve"><value>Windows cancelled the installer or elevation prompt (1223).</value></data>
   <data name="UpdateOperation.MsiFatalError" xml:space="preserve"><value>Windows Installer returned fatal error MSI 1603. See the package log.</value></data>
-  <data name="About.UniGetUIName" xml:space="preserve"><value>UniGetUI</value></data>
-  <data name="About.UniGetUICredit" xml:space="preserve"><value>Update discovery adapts code from the open-source UniGetUI project.</value></data>
-  <data name="About.UniGetUIRepository" xml:space="preserve"><value>UniGetUI repository</value></data>
-  <data name="Essentials.Verify" xml:space="preserve"><value>Check installations</value></data>
+  <data name="Essentials.Verify" xml:space="preserve"><value>Verify installations</value></data>
   <data name="Essentials.Verifying" xml:space="preserve"><value>Checking installations…</value></data>
   <data name="Essentials.Installed" xml:space="preserve"><value>Installed</value></data>
   <data name="Essentials.NotVerified" xml:space="preserve"><value>Not verified</value></data>
@@ -4189,7 +4199,6 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="Maintenance.RepairDescription" xml:space="preserve"><value>Checks and attempts to repair the Windows component image.</value></data>
   <data name="About.Description" xml:space="preserve"><value>An application for Windows management, maintenance, and diagnostics.</value></data>
   <data name="About.Published" xml:space="preserve"><value>Published build</value></data>
-  <data name="About.Candidate" xml:space="preserve"><value>Release candidate</value></data>
   <data name="About.Development" xml:space="preserve"><value>Development build</value></data>
   <data name="About.FeatureDashboard" xml:space="preserve"><value>Dashboard</value></data>
   <data name="About.FeatureDashboardDetails" xml:space="preserve"><value>System and recent operation overview.</value></data>
@@ -4199,9 +4208,7 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="About.FeatureSettingsDetails" xml:space="preserve"><value>Set language, theme, storage, and history retention.</value></data>
   <data name="About.FeatureUpdater" xml:space="preserve"><value>WinCore updates</value></data>
   <data name="About.FeatureUpdaterDetails" xml:space="preserve"><value>Checks stable GitHub releases. Installation requires an authenticated portable package.</value></data>
-  <data name="About.BcuRepository" xml:space="preserve"><value>Bulk Crap Uninstaller repository</value></data>
-  <data name="About.OtherComponents" xml:space="preserve"><value>The package also includes notices for .NET, WPF, CommunityToolkit.Mvvm, Microsoft.Data.Sqlite, Dependency Injection, System.Management, SQLitePCLRaw, SQLite and YamlDotNet.</value></data>
-  <data name="UpdatesDiagnostics.CopyDiagnosis" xml:space="preserve"><value>Copy diagnostics</value></data>
+  <data name="UpdatesDiagnostics.CopyDiagnosis" xml:space="preserve"><value>Copy diagnosis</value></data>
   <data name="UpdatesDiagnostics.CopyLog" xml:space="preserve"><value>Copy full log</value></data>
   <data name="UpdatesDiagnostics.Copied" xml:space="preserve"><value>Log copied</value></data>
   <data name="UpdatesDiagnostics.ClipboardBusy" xml:space="preserve"><value>The clipboard is busy. Try again.</value></data>
@@ -4747,12 +4754,6 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="ResidueAdvanced.Empty" xml:space="preserve">
     <value>No items in this tab match the current filter.</value>
   </data>
-  <data name="About.DiskScopeCredit" xml:space="preserve">
-    <value>Sensors and Drive Health share the SMART reader, which adapts portions of DiskScope (MIT).</value>
-  </data>
-  <data name="About.DiskScopeRepository" xml:space="preserve">
-    <value>DiskScope repository</value>
-  </data>
   <data name="ResidueAdvanced.Association" xml:space="preserve">
     <value>An association reference declared by the app. Windows may share this association with other apps.</value>
   </data>
@@ -4993,7 +4994,7 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="AppHub.Search" xml:space="preserve"><value>Search WinGet</value></data>
   <data name="AppHub.FilterLabel" xml:space="preserve"><value>Filter by status</value></data>
   <data name="AppHub.CategoryLabel" xml:space="preserve"><value>Category</value></data>
-  <data name="AppHub.OfficialPage" xml:space="preserve"><value>Official page</value></data>
+  <data name="AppHub.OfficialPage" xml:space="preserve"><value>Open official page</value></data>
   <data name="AppHub.Clear" xml:space="preserve"><value>Clear</value></data>
   <data name="AppHub.RemoveFromSelection" xml:space="preserve"><value>Remove from selection</value></data>
   <data name="AppHub.SelectionEmpty" xml:space="preserve"><value>Check cards to build your install list.</value></data>
@@ -5003,6 +5004,7 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="AppHub.DeleteKit" xml:space="preserve"><value>Delete kit</value></data>
   <data name="AppHub.Loading" xml:space="preserve"><value>Checking what is already installed…</value></data>
   <data name="AppHub.EmptyTitle" xml:space="preserve"><value>No apps found</value></data>
+  <data name="AppHub.EmptyUnchecked" xml:space="preserve"><value>Use Check installed to filter by installation status.</value></data>
   <data name="AppHub.EmptyBody" xml:space="preserve"><value>Change the search, category or status filter.</value></data>
   <data name="AppHub.KitsNote" xml:space="preserve"><value>Choose a kit to review its packages or edit its selection and name.</value></data>
   <data name="AppHub.Restart" xml:space="preserve"><value>An installer asked for a restart. Save your work and restart when you can.</value></data>
@@ -5057,7 +5059,7 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="Drivers.Subtitle" xml:space="preserve"><value>Your drivers, new versions from Windows Update and backups.</value></data>
   <data name="Drivers.Search" xml:space="preserve"><value>Check for updates</value></data>
   <data name="Drivers.CardInstalled" xml:space="preserve"><value>Installed drivers</value></data>
-  <data name="Drivers.CardUpdates" xml:space="preserve"><value>Available updates</value></data>
+  <data name="Drivers.CardUpdates" xml:space="preserve"><value>Offers found</value></data>
   <data name="Drivers.CardLastSearch" xml:space="preserve"><value>Last check</value></data>
   <data name="Drivers.Searching" xml:space="preserve"><value>Querying Windows Update. This can take a few minutes.</value></data>
   <data name="Drivers.TabUpdates" xml:space="preserve"><value>Updates</value></data>
@@ -5065,15 +5067,19 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="Drivers.TabBackup" xml:space="preserve"><value>Backup</value></data>
   <data name="Drivers.TabHistory" xml:space="preserve"><value>History</value></data>
   <data name="Drivers.SourceNote" xml:space="preserve"><value>Source: Windows Update only, the same as Windows Settings. WinCore keeps no driver catalog of its own.</value></data>
-  <data name="Drivers.SelectAll" xml:space="preserve"><value>Select all updates</value></data>
+  <data name="Drivers.SelectAll" xml:space="preserve"><value>Select eligible recommended updates</value></data>
   <data name="Drivers.Device" xml:space="preserve"><value>Device</value></data>
   <data name="Drivers.Versions" xml:space="preserve"><value>Version</value></data>
   <data name="Drivers.Current" xml:space="preserve"><value>Current:</value></data>
   <data name="Drivers.New" xml:space="preserve"><value>New:</value></data>
   <data name="Drivers.Signature" xml:space="preserve"><value>Signature</value></data>
-  <data name="Drivers.InstallLocked" xml:space="preserve"><value>WinCore driver installation and restore are unavailable. Use Windows Update to install drivers.</value></data>
-  <data name="Drivers.UpToDate" xml:space="preserve"><value>No updates on Windows Update</value></data>
-  <data name="Drivers.UpToDateBody" xml:space="preserve"><value>This does not mean the manufacturer has no newer version on its own site.</value></data>
+  <data name="Drivers.InstallLocked" xml:space="preserve"><value>Windows Update for drivers is unavailable in this session.</value></data>
+  <data name="Drivers.SelectionNoDevicePresent" xml:space="preserve"><value>This driver matches a device that is not connected.</value></data>
+  <data name="Drivers.SelectionNoDeviceMatch" xml:space="preserve"><value>No device in the inventory matches this offer's hardware identifier.</value></data>
+  <data name="Drivers.OfferRestriction.NotApplicable" xml:space="preserve"><value>Windows Update reports this offer does not currently apply (already installed, hidden, or beta).</value></data>
+  <data name="Drivers.OfferRestriction.UnattendedUnsupported" xml:space="preserve"><value>Installing this offer requires user interaction or additional media; WinCore cannot run it automatically. Use the manufacturer's site or tool.</value></data>
+  <data name="Drivers.UpToDate" xml:space="preserve"><value>Your drivers are up to date</value></data>
+  <data name="Drivers.UpToDateBody" xml:space="preserve"><value>Windows Update currently offers no driver updates.</value></data>
   <data name="Drivers.SearchDevices" xml:space="preserve"><value>Search device or manufacturer</value></data>
   <data name="Drivers.Manufacturer" xml:space="preserve"><value>Manufacturer</value></data>
   <data name="Drivers.Version" xml:space="preserve"><value>Version</value></data>
@@ -5147,9 +5153,6 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="Functional.PrivacyName.tailored-experiences" xml:space="preserve"><value>Tailored experiences</value></data>
   <data name="Functional.PrivacyDescription.tailored-experiences" xml:space="preserve"><value>Recommendations that may use diagnostic data.</value></data>
   <data name="Functional.PrivacyEffect.tailored-experiences" xml:space="preserve"><value>Restricts diagnostic data personalization for the current account.</value></data>
-  <data name="Functional.PrivacyName.activity-history" xml:space="preserve"><value>Activity publishing</value></data>
-  <data name="Functional.PrivacyDescription.activity-history" xml:space="preserve"><value>Activities apps publish through the Windows API.</value></data>
-  <data name="Functional.PrivacyEffect.activity-history" xml:space="preserve"><value>Blocks new API submissions. Existing activities remain.</value></data>
   <data name="Functional.PrivacyName.windows-tips" xml:space="preserve"><value>Windows tips</value></data>
   <data name="Functional.PrivacyDescription.windows-tips" xml:space="preserve"><value>Tips and suggestions shown by Windows.</value></data>
   <data name="Functional.PrivacyEffect.windows-tips" xml:space="preserve"><value>Prevents Windows tips on supported editions, including Enterprise and Education.</value></data>
@@ -5194,7 +5197,26 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="Functional.DriverPartial" xml:space="preserve"><value>Partial search. Some updates may be missing.</value></data>
   <data name="Functional.DriverPlanRestart" xml:space="preserve"><value>The selection may require a restart if installed through Windows.</value></data>
   <data name="Functional.DriverPlan" xml:space="preserve"><value>Plan with {0} updates and {1} eligible OEM INFs.</value></data>
-  <data name="Functional.DriverSearchPrompt" xml:space="preserve"><value>Use Search for updates to query Windows Update.</value></data>
+  <data name="Drivers.Install" xml:space="preserve"><value>Install selected</value></data>
+  <data name="Functional.DriverInstalling" xml:space="preserve"><value>Installing Windows Update driver updates...</value></data>
+  <data name="Functional.DriverInstallNeedsElevation" xml:space="preserve"><value>Open WinCore as administrator to install drivers.</value></data>
+  <data name="Functional.DriverInstallConfirm" xml:space="preserve"><value>Install {0} selected driver update(s) through Windows Update? WinCore will export applicable OEM INFs and request a restore point when available. A restart may be needed.</value></data>
+  <data name="Functional.DriverResultSummary" xml:space="preserve"><value>{0} driver(s) verified, {1} requiring a restart, and {2} without a confirmed installation. See History.</value></data>
+  <data name="Functional.DriverPercent" xml:space="preserve"><value>Progress: {0}%</value></data>
+  <data name="Functional.DriverPhase.Protection" xml:space="preserve"><value>Preparing backup and recovery for {0}…</value></data>
+  <data name="Functional.DriverPhase.Downloading" xml:space="preserve"><value>Downloading {0} through Windows Update…</value></data>
+  <data name="Functional.DriverPhase.Installing" xml:space="preserve"><value>Installing {0}…</value></data>
+  <data name="Functional.DriverPhase.Verifying" xml:space="preserve"><value>Checking the installed version of {0}…</value></data>
+  <data name="Functional.DriverExecutionDetail.BackupFailed" xml:space="preserve"><value>Backup of the selected INFs failed. Installation was stopped.</value></data>
+  <data name="Functional.DriverExecutionDetail.VerificationAfterRestart" xml:space="preserve"><value>Restart Windows and check the version in the inventory.</value></data>
+  <data name="Functional.DriverExecutionDetail.VersionUnconfirmed" xml:space="preserve"><value>Windows Update completed the operation, but the device version is still unconfirmed.</value></data>
+  <data name="Functional.DriverRestoreRequested" xml:space="preserve"><value>Windows accepted the recovery protection request.</value></data>
+  <data name="Functional.DriverRestoreUnavailable" xml:space="preserve"><value>Windows did not confirm recovery protection.</value></data>
+  <data name="Functional.DriverError.SelectionChanged" xml:space="preserve"><value>The selection changed or is no longer eligible. Review the search results.</value></data>
+  <data name="Functional.DriverError.ManagedPolicy" xml:space="preserve"><value>Windows policy restricts direct Windows Update driver searches.</value></data>
+  <data name="Functional.DriverInstallResult" xml:space="preserve"><value>Installation finished: {0} installed, {1} not installed. See History.</value></data>
+  <data name="Functional.DriverError.InstallFailed" xml:space="preserve"><value>Could not install the selected updates.</value></data>
+  <data name="Functional.DriverSearchPrompt" xml:space="preserve"><value>No check yet. Use Check for updates to query Windows Update.</value></data>
   <data name="Functional.DriverSelected" xml:space="preserve"><value>Selected updates · {0}</value></data>
   <data name="Functional.DriverAdmin" xml:space="preserve"><value>Run WinCore as administrator to export driver packages.</value></data>
   <data name="Functional.BackupPlanCount" xml:space="preserve"><value>OEM INFs matching the plan · {0}</value></data>
@@ -5213,6 +5235,7 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="Functional.Signed" xml:space="preserve"><value>Signature reported</value></data>
   <data name="Functional.Unsigned" xml:space="preserve"><value>Unsigned</value></data>
   <data name="Functional.SignatureUnknown" xml:space="preserve"><value>Not verified</value></data>
+  <data name="Functional.WuSignatureCatalog" xml:space="preserve"><value>Cataloged by Windows Update</value></data>
   <data name="Functional.BackupResult" xml:space="preserve"><value>Exported INFs · {0}. Failures · {1}.</value></data>
   <data name="Functional.BackupFailedInf" xml:space="preserve"><value>Failures · {0}</value></data>
   <data name="Functional.DriverHistoryInstall" xml:space="preserve"><value>Installation</value></data>
@@ -5252,7 +5275,7 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="Functional.AppError.AppUnavailable" xml:space="preserve"><value>The app is outside the supervised catalog.</value></data>
   <data name="Functional.InstalledUnknown" xml:space="preserve"><value>Installed · —</value></data>
   <data name="AppHub.Install" xml:space="preserve"><value>Install selected</value></data>
-  <data name="AppHub.InstallCount" xml:space="preserve"><value>Install ({0})</value></data>
+  <data name="AppHub.InstallCount" xml:space="preserve"><value>Install selected ({0})</value></data>
   <data name="AppHub.InstalledSummary" xml:space="preserve"><value>{0} of {1} already installed</value></data>
   <data name="AppHub.QueueSummary" xml:space="preserve"><value>{0} of {1} completed</value></data>
   <data name="AppHub.SelectedCount" xml:space="preserve"><value>Selected: {0}</value></data>
@@ -5265,8 +5288,8 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="Functional.OneDrive" xml:space="preserve"><value>OneDrive</value></data>
   <data name="Functional.SelectionAlreadyInstalled" xml:space="preserve"><value>All selected apps are already installed. You can save the selection as a kit.</value></data>
   <data name="Advanced.WelcomeTitle" xml:space="preserve"><value>Welcome to WinCore Manager</value></data>
-  <data name="Advanced.WelcomeMessage" xml:space="preserve"><value>WinCore Manager can use SensorHost to show additional CPU and motherboard temperatures. You can enable it now or keep standard monitoring.</value></data>
-  <data name="Advanced.SetupContents" xml:space="preserve"><value>What will be configured</value></data>
+  <data name="Advanced.WelcomeMessage" xml:space="preserve"><value>SensorHost extends CPU and motherboard monitoring. You can start with the readings available now and revisit setup later.</value></data>
+  <data name="Advanced.SetupContents" xml:space="preserve"><value>SensorHost and requirements</value></data>
   <data name="Advanced.Plan" xml:space="preserve"><value>WinCore will configure SensorHost as an on-demand service protected in Program Files. It reads CPU and motherboard temperatures for this account. Windows will ask for consent through User Account Control. Prerequisites installed manually from their official sites: .NET 10 Runtime x64 and PawnIO.</value></data>
   <data name="Advanced.RuntimeMissing" xml:space="preserve"><value>.NET 10 Runtime x64 is missing. Install it from Microsoft's official site (dotnet.microsoft.com), then use Repair setup.</value></data>
   <data name="Advanced.LimitedDetails" xml:space="preserve"><value>In limited mode, some temperatures and administrative operations may be unavailable. You can change your choice in Settings.</value></data>
@@ -5402,4 +5425,113 @@ Installed version: {0}. WinCore Manager will close to apply the update after ver
   <data name="Functional.DriverExecutionDetail.PreviousAttemptUnresolved" xml:space="preserve"><value>An earlier attempt still awaits confirmation.</value></data>
   <data name="Functional.DriverExecutionDetail.ManagedPolicy" xml:space="preserve"><value>Device policy restricts this driver source.</value></data>
   <data name="Functional.DriverExecutionDetail.DownloadCancelled" xml:space="preserve"><value>Download interrupted before installation.</value></data>
+  <data name="Administrator.Required" xml:space="preserve"><value>Administrator mode required</value></data>
+  <data name="Administrator.Explanation" xml:space="preserve"><value>This feature needs administrator permission to make changes to Windows. You can keep using WinCore Manager with limited features or restart it as administrator to enable permitted features.</value></data>
+  <data name="Administrator.Restart" xml:space="preserve"><value>Restart as administrator</value></data>
+  <data name="Administrator.Continue" xml:space="preserve"><value>Continue with limitations</value></data>
+  <data name="Administrator.StandardMode" xml:space="preserve"><value>Standard mode</value></data>
+  <data name="Administrator.AdminMode" xml:space="preserve"><value>Administrator mode</value></data>
+  <data name="Administrator.RestartFailed" xml:space="preserve"><value>Could not restart as administrator. The original window is still open. Use the same Windows account when approving UAC.</value></data>
+  <data name="Administrator.DriverBackup" xml:space="preserve"><value>Driver backup requires administrator permissions.</value></data>
+  <data name="Uninstaller.RebootPending" xml:space="preserve"><value>Restart Windows to verify the uninstall.</value></data>
+  <data name="Uninstaller.InventoryUnavailable" xml:space="preserve"><value>Could not scan installed apps. Refresh the list to try again. {0}</value></data>
+  <data name="Sensors.Simple.Title" xml:space="preserve"><value>Hardware monitoring</value></data>
+  <data name="Sensors.Simple.Status" xml:space="preserve"><value>Status: {0}</value></data>
+  <data name="Sensors.Simple.Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Sensors.Simple.Limited" xml:space="preserve"><value>Limited</value></data>
+  <data name="Sensors.Simple.Unavailable" xml:space="preserve"><value>Not available</value></data>
+  <data name="Sensors.Simple.Offline" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Sensors.Simple.ActiveDescription" xml:space="preserve"><value>Hardware monitoring is working.</value></data>
+  <data name="Sensors.Simple.LimitedDescription" xml:space="preserve"><value>Some sensors need additional permissions.</value></data>
+  <data name="Sensors.Simple.UnavailableDescription" xml:space="preserve"><value>Some sensors could not be accessed.</value></data>
+  <data name="Sensors.Simple.Cpu" xml:space="preserve"><value>CPU temperature: {0}</value></data>
+  <data name="Sensors.Simple.CpuUnavailable" xml:space="preserve"><value>No reliable reading was received in this session.</value></data>
+  <data name="Sensors.Simple.Advanced" xml:space="preserve"><value>Advanced diagnostics</value></data>
+  <data name="Updater.Simple.Title" xml:space="preserve"><value>WinCore Manager updates</value></data>
+  <data name="Updater.Simple.CurrentVersion" xml:space="preserve"><value>Current version: {0}</value></data>
+  <data name="Updater.Simple.LatestVersion" xml:space="preserve"><value>Latest available version: {0}</value></data>
+  <data name="Updater.Simple.Idle" xml:space="preserve"><value>Check for a newer version.</value></data>
+  <data name="Updater.Simple.Current" xml:space="preserve"><value>WinCore Manager is up to date.</value></data>
+  <data name="Updater.Simple.Available" xml:space="preserve"><value>A new update is available.</value></data>
+  <data name="Updater.Simple.Checking" xml:space="preserve"><value>Checking for updates…</value></data>
+  <data name="Updater.Simple.Downloading" xml:space="preserve"><value>Downloading update…</value></data>
+  <data name="Updater.Simple.Preparing" xml:space="preserve"><value>Preparing update…</value></data>
+  <data name="Updater.Simple.Updated" xml:space="preserve"><value>WinCore Manager updated successfully.</value></data>
+  <data name="Updater.Simple.StandardRequired" xml:space="preserve"><value>Open WinCore Manager in standard mode to update.</value></data>
+  <data name="Updater.Simple.Incompatible" xml:space="preserve"><value>This release has no compatible portable package.</value></data>
+  <data name="Updater.Simple.Manual" xml:space="preserve"><value>This update needs to be installed manually.</value></data>
+  <data name="Updater.Simple.CheckFailed" xml:space="preserve"><value>Could not check for updates. Try again.</value></data>
+  <data name="Updater.Simple.NoRelease" xml:space="preserve"><value>No release was found for this channel.</value></data>
+  <data name="Updater.Simple.Failed" xml:space="preserve"><value>Could not complete the update.</value></data>
+  <data name="Updater.Simple.Check" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="Updater.Simple.Install" xml:space="preserve"><value>Update now</value></data>
+  <data name="Updater.Simple.OfficialDownload" xml:space="preserve"><value>Open official download</value></data>
+  <data name="Updater.Simple.Confirm" xml:space="preserve"><value>The update to {0} is ready. WinCore Manager will close and reopen after the update.</value></data>
+  <data name="Updater.Simple.Preferences" xml:space="preserve"><value>Advanced preferences</value></data>
+  <data name="Uninstaller.MsiContextUnverified" xml:space="preserve"><value>The MSI product could not be verified as belonging to the user or the computer. Uninstall did not start.</value></data>
+  <data name="Sensors.Simple.SetupGuide" xml:space="preserve"><value>Set up monitoring</value></data>
+  <data name="Updater.Simple.SavePortable" xml:space="preserve"><value>Save portable package</value></data>
+  <data name="Administrator.DashboardStandard" xml:space="preserve"><value>Standard mode — some features require authorization.</value></data>
+  <data name="Administrator.CardTitle" xml:space="preserve"><value>Some features need administrator permission</value></data>
+  <data name="Administrator.CardBody" xml:space="preserve"><value>WinCore works normally for reading information and managing apps. Changing protected Windows settings, performing maintenance and certain operations require authorizing administrator access.</value></data>
+  <data name="Administrator.ContinueStandard" xml:space="preserve"><value>Continue in standard mode</value></data>
+  <data name="Administrator.DashboardActive" xml:space="preserve"><value>Administrator mode active.</value></data>
+  <data name="Privacy.ScopeDevice" xml:space="preserve"><value>This device</value></data>
+  <data name="Privacy.ScopeUser" xml:space="preserve"><value>This Windows account</value></data>
+  <data name="Privacy.AdvertisingSwitch" xml:space="preserve"><value>Block advertising identification</value></data>
+  <data name="Privacy.RestrictionSwitch" xml:space="preserve"><value>Apply WinCore restriction</value></data>
+  <data name="Privacy.WrongUser" xml:space="preserve"><value>This setting requires the Windows desktop account.</value></data>
+  <data name="Uninstaller.ManualResidueScan" xml:space="preserve"><value>Search for leftovers manually…</value></data>
+  <data name="UpdateOperation.StandardUserContextUnavailable" xml:space="preserve"><value>Windows did not provide a verified standard context for this account to run WinGet.</value></data>
+  <data name="Functional.AppError.WinGetUserContextUnavailable" xml:space="preserve"><value>Windows did not provide a verified standard context for this account to run WinGet.</value></data>
+  <data name="AppHub.SearchState.WinGetUserContextUnavailable" xml:space="preserve"><value>The standard account context for WinGet could not be verified.</value></data>
+  <data name="Functional.AppError.InventoryNotConfirmed" xml:space="preserve"><value>The installer finished, but a fresh inventory did not confirm the installed package.</value></data>
+  <data name="Drivers.BackupUnavailable" xml:space="preserve"><value>Driver export is unavailable in this session.</value></data>
+  <data name="Drivers.VersionHigher" xml:space="preserve"><value>The offered version is numerically higher.</value></data>
+  <data name="Drivers.VersionLower" xml:space="preserve"><value>The offered version is numerically lower. Windows Update considers compatibility when making the offer.</value></data>
+  <data name="Drivers.VersionEqual" xml:space="preserve"><value>The displayed version matches the installed version.</value></data>
+  <data name="Drivers.CardInstallable" xml:space="preserve"><value>Installable updates</value></data>
+  <data name="Drivers.CheckingDevices" xml:space="preserve"><value>Checking devices</value></data>
+  <data name="Drivers.InventoryUnavailable" xml:space="preserve"><value>Unable to read inventory</value></data>
+  <data name="Drivers.SelectionUnverified" xml:space="preserve"><value>Compatibility has not been verified yet.</value></data>
+  <data name="Drivers.SelectionIncompatible" xml:space="preserve"><value>The offer is incompatible with the device information.</value></data>
+  <data name="Drivers.SelectionOlder" xml:space="preserve"><value>The offered version is older than the installed driver.</value></data>
+  <data name="Drivers.SelectionOptional" xml:space="preserve"><value>Optional update. Select it manually to review the installation.</value></data>
+  <data name="Drivers.OptionalConsent" xml:space="preserve"><value>The selection includes optional updates. A driver change can affect device operation.</value></data>
+  <data name="Privacy.Switch.advertising-id" xml:space="preserve"><value>Block personalized ads</value></data>
+  <data name="Privacy.Switch.optional-diagnostics" xml:space="preserve"><value>Reduce optional diagnostics</value></data>
+  <data name="Privacy.Switch.tailored-experiences" xml:space="preserve"><value>Turn off tailored experiences</value></data>
+  <data name="Privacy.Switch.windows-tips" xml:space="preserve"><value>Turn off Windows tips</value></data>
+  <data name="Privacy.Switch.feedback-requests" xml:space="preserve"><value>Reduce feedback requests</value></data>
+  <data name="Privacy.Switch.writing-personalization" xml:space="preserve"><value>Limit sharing of writing data</value></data>
+  <data name="Privacy.Switch.clipboard-sync" xml:space="preserve"><value>Block clipboard sync</value></data>
+  <data name="Hardware.ByCategory" xml:space="preserve"><value>By category</value></data>
+  <data name="Hardware.FullList" xml:space="preserve"><value>Full list</value></data>
+  <data name="Hardware.Motherboard" xml:space="preserve"><value>Motherboard</value></data>
+  <data name="Hardware.Firmware" xml:space="preserve"><value>BIOS/UEFI</value></data>
+  <data name="Hardware.CopySection" xml:space="preserve"><value>Copy section</value></data>
+  <data name="Hardware.Copied" xml:space="preserve"><value>Section copied.</value></data>
+  <data name="Hardware.CopyFailed" xml:space="preserve"><value>Could not copy the section.</value></data>
+  <data name="Hardware.ViewSaveFailed" xml:space="preserve"><value>Could not save the view preference.</value></data>
+  <data name="Uninstaller.UnprotectedImage" xml:space="preserve"><value>A non-administrator can modify the executable or its installation folder.</value></data>
+  <data name="Uninstaller.StandardUserUnavailable" xml:space="preserve"><value>Open WinCore in standard mode under the account that installed the app.</value></data>
+  <data name="AppHub.SelectForInstall" xml:space="preserve"><value>Select to install</value></data>
+  <data name="AppHub.MethodFeature" xml:space="preserve"><value>Windows feature</value></data>
+  <data name="AppHub.MethodOfficial" xml:space="preserve"><value>Verified publisher installer</value></data>
+  <data name="AppHub.MethodStore" xml:space="preserve"><value>WinGet · Microsoft Store</value></data>
+  <data name="AppHub.MethodWinGet" xml:space="preserve"><value>Direct install via WinGet</value></data>
+  <data name="AppHub.MethodManual" xml:space="preserve"><value>Manual installation required</value></data>
+  <data name="AppHub.OrcaManual" xml:space="preserve"><value>Use the x64 installer on the official page.</value></data>
+  <data name="AppHub.InstallNotApplicable" xml:space="preserve"><value>Not applicable to this computer</value></data>
+  <data name="AppHub.FeatureSourceRequired" xml:space="preserve"><value>Windows could not obtain the .NET Framework 3.5 files. See the official page for instructions on using media for the same Windows version.</value></data>
+  <data name="AppHub.InstallIntegrityFailed" xml:space="preserve"><value>Installer integrity verification failed.</value></data>
+  <data name="AppHub.InstallDownloadFailed" xml:space="preserve"><value>Could not download or prepare the official installer.</value></data>
+  <data name="Maintenance.Cancelling" xml:space="preserve"><value>Cancelling…</value></data>
+  <data name="Maintenance.Elapsed" xml:space="preserve"><value>Elapsed: {0}</value></data>
+  <data name="Maintenance.CancelStopping" xml:space="preserve"><value>Cancellation requested {0} s ago. Stopping the check.</value></data>
+  <data name="Maintenance.CancelWaiting" xml:space="preserve"><value>Cancellation requested {0} s ago. The current step cannot be safely interrupted; no further step will start.</value></data>
+  <data name="Splash.Services" xml:space="preserve"><value>Initializing services...</value></data>
+  <data name="Splash.Interface" xml:space="preserve"><value>Preparing interface...</value></data>
+  <data name="Splash.Dashboard" xml:space="preserve"><value>Preparing dashboard...</value></data>
+  <data name="Splash.Ready" xml:space="preserve"><value>Ready.</value></data>
 </root>

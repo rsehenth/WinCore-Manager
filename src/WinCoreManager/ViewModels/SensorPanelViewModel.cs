@@ -2,6 +2,7 @@ using WinCoreManager.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Services.Hardware;
+using WinCoreManager.Services;
 
 namespace WinCoreManager.ViewModels;
 
@@ -16,7 +17,20 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
     }
 
     internal Action? OpenDriveHealth { get; set; }
+    internal Func<Task>? RequestAdministratorRestart { get; set; }
+    public AdvancedSensorsViewModel? Advanced { get; internal set; }
     public bool CanOpenDriveHealth => OpenDriveHealth is not null;
+    public bool CanRestartForSensors => !Environment.IsPrivilegedProcess && Host?.CpuAccessRequiresElevation == true && CpuTemperature is null;
+    private HardwareReading? CpuTemperature => Groups.Where(group => group.Id.StartsWith("cpu/temperature", StringComparison.Ordinal))
+        .SelectMany(group => group.Readings).FirstOrDefault(reading => reading.State == ReadingState.Available && reading.Unit == "°C" &&
+            reading.Value is double number && number is >= -30 and <= 125 &&
+            reading.Source is CpuTemperatureSensors.Source or HostTemperatures.Source);
+    public string CpuTemperatureText => CpuTemperature?.Display ?? LocalizationService.Source("Sensors.Simple.Unavailable");
+    public string CpuTemperatureExplanation => CpuTemperature is not null ? "" : LocalizationService.Source("Sensors.Simple.CpuUnavailable");
+    public string MonitoringStatus => LocalizationService.Source(CpuTemperature is not null ? "Sensors.Simple.Active" :
+        CanRestartForSensors ? "Sensors.Simple.Limited" : "Sensors.Simple.Offline");
+    public string MonitoringDescription => LocalizationService.Source(CpuTemperature is not null ? "Sensors.Simple.ActiveDescription" :
+        CanRestartForSensors ? "Sensors.Simple.LimitedDescription" : "Sensors.Simple.UnavailableDescription");
     [ObservableProperty] private bool _showDetails;
     [ObservableProperty] private bool _showCpuCores;
     public int AvailableComponentCount => Groups.Count(group => group.HasCpuCoreReadings ||
@@ -30,15 +44,21 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
 
     [RelayCommand]
     private void ShowDriveHealth() => OpenDriveHealth?.Invoke();
+    [RelayCommand]
+    private Task RestartAsAdministratorAsync() => CanRestartForSensors
+        ? RequestAdministratorRestart?.Invoke() ?? Task.CompletedTask : Task.CompletedTask;
     private bool _active;
     private bool _closed;
     private bool _pausedByUser;
     private CancellationTokenSource? _monitor;
     private Task _running = Task.CompletedTask;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(AvailableComponentCount))] private IReadOnlyList<SensorGroup> _groups = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(AvailableComponentCount), nameof(CpuTemperatureText),
+        nameof(CpuTemperatureExplanation), nameof(MonitoringStatus), nameof(MonitoringDescription), nameof(CanRestartForSensors))]
+    private IReadOnlyList<SensorGroup> _groups = [];
     [ObservableProperty] private IReadOnlyList<SensorNotice> _notices = [];
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HostSampleTime), nameof(HasHostSample))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HostSampleTime), nameof(HasHostSample), nameof(CanRestartForSensors),
+        nameof(MonitoringStatus), nameof(MonitoringDescription))]
     private SensorHostTelemetry? _host;
     public DateTime? HostSampleTime => Host?.SampleAt?.LocalDateTime;
     public bool HasHostSample => HostSampleTime.HasValue;
@@ -108,6 +128,7 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
+            DiagnosticTrace.Operation("sensors.monitor", e, "monitoring can be retried");
             if (!token.IsCancellationRequested) Status = LocalizationService.Source("Message.CouldNotStartOrRefreshMonitoringSelectPause");
         }
         finally

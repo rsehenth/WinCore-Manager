@@ -1,5 +1,6 @@
 using WinCoreManager.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Services;
 
 namespace WinCoreManager.ViewModels;
@@ -32,6 +33,14 @@ public partial class MainViewModel : ObservableObject
 
     public AboutViewModel About { get; }
     public string AppVersion => About.AppVersion;
+    public bool IsAdministrator => WindowsSessionCapabilities.IsAdministrator;
+
+    /// <summary>"Continuar no modo padrão" esconde o cartão do Painel até o próximo início do aplicativo.</summary>
+    [ObservableProperty]
+    private bool _standardModeCardDismissed;
+
+    [RelayCommand]
+    private void DismissStandardModeCard() => StandardModeCardDismissed = true;
 
     public MainViewModel(
         DashboardViewModel dashboard,
@@ -66,30 +75,31 @@ public partial class MainViewModel : ObservableObject
         WindowsApps = windowsApps;
         History = history;
         Settings = settings;
+        Sensors.Advanced = settings.Advanced;
         About = about;
 
         var navigation = new List<NavItem>
         {
-            new(LocalizationService.Source("Message.Dashboard"), "Icon.Home", Dashboard, true, OnNavSelected),
-            new(LocalizationService.Source("Message.Updates"), "Icon.Update", Updates, false, OnNavSelected),
-            new(LocalizationService.Source("Message.Maintenance"), "Icon.Wrench", Maintenance, false, OnNavSelected),
-            new(LocalizationService.Source("Message.Uninstaller"), "Icon.Trash", Uninstallers, false, OnNavSelected),
-            new(LocalizationService.Source("Message.Startup"), "Icon.Power", Startup, false, OnNavSelected),
-            new(LocalizationService.Source("Message.Cleanup"), "Icon.Clean", Cleanup, false, OnNavSelected),
-            new(LocalizationService.Source("Message.Tweaks"), "Icon.Sliders", Tweaks, false, OnNavSelected),
-            new(LocalizationService.Source("Message.MyComputer"), "Icon.Computer", Hardware, false, OnNavSelected),
-            new(LocalizationService.Source("UI.Sensors"), "Icon.Sensor", Sensors, false, OnNavSelected),
-            new(LocalizationService.Source("Message.Essentials"), "Icon.Box", Essentials, false, OnNavSelected),
-            new(LocalizationService.Source("Message.History"), "Icon.History", History, false, OnNavSelected),
-            new(LocalizationService.Source("Message.Settings"), "Icon.Settings", Settings, false, OnNavSelected),
+            new(LocalizationService.Source("Message.Dashboard"), "Art.dashboard", Dashboard, true, OnNavSelected),
+            new(LocalizationService.Source("Message.Updates"), "Art.updates", Updates, false, OnNavSelected),
+            new(LocalizationService.Source("Message.Maintenance"), "Art.maintenance", Maintenance, false, OnNavSelected),
+            new(LocalizationService.Source("Message.Uninstaller"), "Art.uninstaller", Uninstallers, false, OnNavSelected),
+            new(LocalizationService.Source("Message.Startup"), "Art.startup", Startup, false, OnNavSelected),
+            new(LocalizationService.Source("Message.Cleanup"), "Art.cleanup", Cleanup, false, OnNavSelected),
+            new(LocalizationService.Source("Message.Tweaks"), "Art.tweaks", Tweaks, false, OnNavSelected),
+            new(LocalizationService.Source("Message.MyComputer"), "Art.my_computer", Hardware, false, OnNavSelected),
+            new(LocalizationService.Source("UI.Sensors"), "Art.sensors", Sensors, false, OnNavSelected),
+            new(LocalizationService.Source("Message.Essentials"), "Art.central_apps", Essentials, false, OnNavSelected),
+            new(LocalizationService.Source("Message.History"), "Art.history", History, false, OnNavSelected),
+            new(LocalizationService.Source("Message.Settings"), "Art.settings_main", Settings, false, OnNavSelected),
         };
         if (drivers is not null)
-            navigation.Insert(2, new(LocalizationService.Source("Functional.Drivers"), "Icon.Cpu", drivers, false, OnNavSelected));
+            navigation.Insert(2, new(LocalizationService.Source("Functional.Drivers"), "Art.driver_updater", drivers, false, OnNavSelected));
         if (privacy is not null)
             navigation.Insert(navigation.FindIndex(item => item.ViewModel == Tweaks) + 1,
-                new(LocalizationService.Source("Functional.Privacy"), "Icon.Shield", privacy, false, OnNavSelected));
+                new(LocalizationService.Source("Functional.Privacy"), "Art.privacy_security", privacy, false, OnNavSelected));
         NavItems = navigation;
-        AboutNavItem = new(LocalizationService.Source("Message.About"), "Icon.Info", About, false, OnNavSelected);
+        AboutNavItem = new(LocalizationService.Source("Message.About"), "Art.about", About, false, OnNavSelected);
 
         CurrentViewModel = Dashboard;
         Uninstallers.WindowsApps = windowsApps;
@@ -183,6 +193,33 @@ public partial class MainViewModel : ObservableObject
 
     internal void OpenSensors() => OnNavigateRequested(Sensors);
 
+    internal AdministratorPage AdministratorReturnPage => CurrentViewModel switch
+    {
+        DashboardViewModel => AdministratorPage.Dashboard,
+        SensorPanelViewModel => AdministratorPage.Sensors,
+        DriversViewModel => AdministratorPage.Drivers,
+        StartupViewModel => AdministratorPage.Startup,
+        PrivacyViewModel => AdministratorPage.Privacy,
+        MaintenanceViewModel => AdministratorPage.Maintenance,
+        UninstallersViewModel => AdministratorPage.Uninstaller,
+        _ => AdministratorPage.Settings,
+    };
+
+    internal void OpenAdministratorPage(AdministratorPage page) => OnNavigateRequested((page switch
+    {
+        AdministratorPage.Dashboard => Dashboard,
+        AdministratorPage.Sensors => (ViewModelBase?)Sensors,
+        AdministratorPage.Drivers => Drivers,
+        AdministratorPage.Startup => Startup,
+        AdministratorPage.Privacy => Privacy,
+        AdministratorPage.Maintenance => Maintenance,
+        AdministratorPage.Uninstaller => Uninstallers,
+        _ => Settings,
+    }) ?? Settings);
+
+    [RelayCommand]
+    private void OpenSettings() => OnNavigateRequested(Settings);
+
     private void OnNavigateRequested(ViewModelBase target)
     {
         var item = NavItems.FirstOrDefault(n => n.ViewModel == target);
@@ -223,18 +260,18 @@ public partial class MainViewModel : ObservableObject
         {
             cleanup.RefreshCommand.Execute(null);
         }
-        else if (item.ViewModel is EssentialsViewModel essentials)
+        else if (item.ViewModel is EssentialsViewModel { AppHub: not null } essentials &&
+                 essentials.OpenAppCenterCommand.CanExecute(null))
         {
-            var refresh = essentials.AppHub?.RefreshCommand ?? essentials.RefreshCommand;
-            if (refresh.CanExecute(null)) refresh.Execute(null);
+            essentials.OpenAppCenterCommand.Execute(null);
         }
         else if (item.ViewModel is PrivacyViewModel privacy && privacy.RefreshCommand.CanExecute(null))
         {
             privacy.RefreshCommand.Execute(null);
         }
-        else if (item.ViewModel is DriversViewModel drivers && !drivers.InventoryRead && !drivers.IsWorking)
+        else if (item.ViewModel is DriversViewModel drivers)
         {
-            drivers.ReadInventoryCommand.Execute(null);
+            drivers.Open();
         }
         else if (item.ViewModel is SettingsViewModel settings)
         {

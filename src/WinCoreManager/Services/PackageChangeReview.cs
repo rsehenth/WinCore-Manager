@@ -25,22 +25,27 @@ internal sealed record PackageChangeReview(string Fingerprint, string Boot, stri
 
         var delegation = PackageProcessState.Unknown;
         uint? activeDelegatePid = null;
+        var installerActivity = WinGetNative.WindowsInstallerBusy();
+        var unknownDelegate = false;
         foreach (var process in known.Distinct())
         {
             var observed = Observe(process);
             if (observed == PackageProcessState.Active)
             {
                 delegation = observed;
-                activeDelegatePid = process.Pid;
-                break;
+                activeDelegatePid ??= process.Pid;
+                installerActivity |= WinGetNative.IsInstallerOrUnverified(process);
+                continue;
             }
-            if (delegation == PackageProcessState.Unknown || observed == PackageProcessState.Unverified)
+            unknownDelegate |= observed == PackageProcessState.Unverified;
+            if (delegation != PackageProcessState.Active &&
+                (delegation == PackageProcessState.Unknown || observed == PackageProcessState.Unverified))
                 delegation = observed;
         }
         // An MSI transaction in progress is concrete installer activity, whoever started it.
-        if (delegation != PackageProcessState.Active && WinGetNative.WindowsInstallerBusy())
+        if (installerActivity)
             delegation = PackageProcessState.Active;
-        return new(rootState, delegation, activeDelegatePid);
+        return new(rootState, delegation, activeDelegatePid, installerActivity || unknownDelegate);
 
         static PackageProcessState Observe(WinGetProcessIdentity identity) =>
             !WinGetNative.OriginalProcessMayStillBeActive(identity, out var error) ? PackageProcessState.Exited :
@@ -70,13 +75,15 @@ internal sealed record PackageChangeReview(string Fingerprint, string Boot, stri
     // identity was never recorded, cannot be verified, or the installer itself asked for one.
     // The owner still confirms: this proves the observed work ended, not that no invisible delegate exists.
     internal static bool CanReviewWithoutRestart(WinGetInterruptionStore.Receipt receipt, string? currentBoot,
-        PackageActivity activity) =>
+        PackageActivity activity, bool releaseSurvivors = false) =>
         receipt is { IsUnreadable: false, Identity: not null, Stage: WinGetReceiptStage.RootStarted or WinGetReceiptStage.Observed } &&
         (receipt.Kind != PackageChangeKind.WinGet || receipt.Package is { } package && receipt.Target == package.Id) &&
         IsUsableBoot(currentBoot) && receipt.Boot == currentBoot &&
         activity.Root == PackageProcessState.Exited &&
-        (!activity.ActivityMayRemain || LingersAfterCompletedUninstall(receipt, activity)) &&
-        !(receipt.Outcome?.Delegation == DelegatedProcessState.KnownActive && activity.Delegates == PackageProcessState.Unknown) &&
+        !activity.InstallerActivityOrUnverified &&
+        (!activity.ActivityMayRemain || releaseSurvivors || LingersAfterCompletedUninstall(receipt, activity)) &&
+        (releaseSurvivors ||
+            !(receipt.Outcome?.Delegation == DelegatedProcessState.KnownActive && activity.Delegates == PackageProcessState.Unknown)) &&
         receipt.Outcome is not { RestartRequired: true } &&
         !(receipt.Outcome?.ExitCode is int exit && WingetExitCodes.RequiresReboot(exit));
 
@@ -86,8 +93,18 @@ internal sealed record PackageChangeReview(string Fingerprint, string Boot, stri
     internal static bool LingersAfterCompletedUninstall(WinGetInterruptionStore.Receipt receipt, PackageActivity activity) =>
         receipt is { Kind: PackageChangeKind.Uninstall, IsUnreadable: false, Identity: not null, Target: { Length: > 0 } target,
             Outcome: { RootExited: true, ExitCode: 0, RestartRequired: false } } &&
-        activity is { Root: PackageProcessState.Exited, Delegates: PackageProcessState.Active } &&
+        activity is { Root: PackageProcessState.Exited, Delegates: PackageProcessState.Active, InstallerActivityOrUnverified: false } &&
         !WinGetNative.WindowsInstallerBusy() && UninstallEntryListed(target) == false;
+
+    // A confirmed exit leaves a bounded, supervised review when the installer opens an app.
+    // Unverified identities and active Windows Installer or WinGet processes keep the receipt locked.
+    internal static bool CompletedWithSurvivors(WinGetInterruptionStore.Receipt receipt, PackageActivity activity) =>
+        receipt is { Kind: PackageChangeKind.WinGet or PackageChangeKind.AppInstall, IsUnreadable: false, Identity: not null,
+            Outcome: { RootExited: true, ExitCode: 0, Interrupted: false, CancellationConfirmed: false, RestartRequired: false,
+                ControlledProcesses: ControlledProcessState.Exited or ControlledProcessState.Active } } &&
+        activity is { Root: PackageProcessState.Exited, Delegates: PackageProcessState.Active, ActiveDelegatePid: not null,
+            InstallerActivityOrUnverified: false } &&
+        !WinGetNative.WindowsInstallerBusy();
 
     internal static Func<string, bool?> UninstallEntryListed { get; set; } = name =>
     {
@@ -127,7 +144,8 @@ internal sealed record PackageChangeReview(string Fingerprint, string Boot, stri
 }
 
 internal enum PackageProcessState { Unknown, Active, Exited, Unverified }
-internal readonly record struct PackageActivity(PackageProcessState Root, PackageProcessState Delegates, uint? ActiveDelegatePid)
+internal readonly record struct PackageActivity(PackageProcessState Root, PackageProcessState Delegates, uint? ActiveDelegatePid,
+    bool InstallerActivityOrUnverified = false)
 {
     internal bool ActivityMayRemain =>
         Root is PackageProcessState.Active or PackageProcessState.Unverified ||

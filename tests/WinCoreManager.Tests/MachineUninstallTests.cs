@@ -17,6 +17,24 @@ namespace WinCoreManager.Tests;
 
 public class MachineUninstallTests
 {
+    [Fact]
+    public void Image_permissions_are_checked_independently_of_the_digest_and_allow_protected_non_program_files_paths()
+    {
+        var windowsInstaller = Path.Combine(Environment.SystemDirectory, "msiexec.exe");
+        Assert.True(MachineUninstallPolicy.IsProtectedUninstallImage(windowsInstaller));
+        var directory = Directory.CreateTempSubdirectory("wincore-uninstall-image-");
+        try
+        {
+            var copy = Path.Combine(directory.FullName, "sample.exe");
+            File.Copy(windowsInstaller, copy);
+            using var installed = File.OpenRead(windowsInstaller);
+            using var staged = File.OpenRead(copy);
+            Assert.Equal(MachineUninstallPolicy.ReadImage(installed, windowsInstaller)?.Digest,
+                MachineUninstallPolicy.ReadImage(staged, copy)?.Digest);
+            Assert.False(MachineUninstallPolicy.IsProtectedUninstallImage(copy));
+        }
+        finally { directory.Delete(true); }
+    }
     // Read-only probe. Opt in on the owner's computer, where this exact entry is installed.
     [Fact]
     public async Task Auslogics_registered_command_is_eligible_when_the_local_probe_is_enabled()
@@ -99,16 +117,16 @@ public class MachineUninstallTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public Task Elevated_session_blocks_fixture_before_consent_or_launch(bool machine) => WpfTestThread.Run(async () =>
+    public Task Elevated_session_accepts_validated_user_and_machine_removal(bool machine) => WpfTestThread.Run(async () =>
     {
         using var lab = new Lab(machine: machine, isPrivileged: true);
         var plan = new UninstallPlanner().CreatePlan(lab.Product, silentPreferred: false);
-        var reason = LocalizationService.Source("Message.Uninstaller.ElevatedSession");
         Assert.True(plan.IsExecutable, plan.NotExecutableReason);
-        Assert.Equal(reason, lab.Executor.PrepareForConsent(plan));
-        Assert.False(plan.PreparedForConsent);
+        Assert.Null(lab.Executor.PrepareForConsent(plan));
+        Assert.Equal(machine, plan.PreparedForConsent); // pinning do digest só se aplica a instalação por máquina
+        if (machine) Assert.NotNull(plan.ApprovedImage); // digest fixado no consentimento
         var model = await lab.LoadAsync();
-        Assert.False(Assert.Single(model.Catalog).CanSelect);
+        Assert.True(Assert.Single(model.Catalog).CanSelect);
         Assert.Equal(0, lab.UacRequests);
         Assert.True(File.Exists(lab.Installed));
         Assert.False(lab.Store.HasReceipt);
@@ -132,8 +150,7 @@ public class MachineUninstallTests
             Method = UninstallMethod.CurrentUserAppx,
             ExecutablePath = lab.Image,
         }));
-        Assert.Equal(Environment.IsPrivilegedProcess ? LocalizationService.Source("Message.Uninstaller.ElevatedSession") : null,
-            new ProcessUninstallExecutor().GetLaunchRestriction(plan));
+        Assert.NotNull(new ProcessUninstallExecutor().GetLaunchRestriction(plan)); // The fake HKCU key is not registered.
     }
 
     [Fact]
@@ -361,10 +378,13 @@ public class MachineUninstallTests
             command.EndsWith("whoami") ? "/a & whoami" : command.EndsWith("unclosed") ? "\"unclosed" : "/a"));
 
     [Fact]
-    public void An_existing_executable_in_the_writable_test_directory_is_not_a_protected_machine_target()
+    public void A_machine_executable_has_its_image_digest_pinned_at_consent()
     {
-        using var lab = new Lab();
-        Assert.False(MachineUninstallPolicy.IsProtectedImagePath(lab.Image));
+        using var lab = new Lab(machine: true);
+        var plan = new UninstallPlanner().CreatePlan(lab.Product, silentPreferred: false);
+        Assert.Null(lab.Executor.PrepareForConsent(plan));
+        Assert.NotNull(plan.ApprovedImage);
+        Assert.False(string.IsNullOrWhiteSpace(plan.ApprovedImage!.Digest));
     }
 
     [Theory]

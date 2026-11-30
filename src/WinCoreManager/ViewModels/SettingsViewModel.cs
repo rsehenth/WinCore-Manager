@@ -19,6 +19,20 @@ public sealed record LanguageOption(string Code, string Label)
 
 public partial class SettingsViewModel : ViewModelBase
 {
+    public bool IsAdministrator => WindowsSessionCapabilities.IsAdministrator;
+    public bool CanRestartAsAdministrator => !IsAdministrator;
+    internal Func<Task>? RequestAdministratorRestart { get; set; }
+    internal Func<Task>? RequestAdministratorRestartFromDashboard { get; set; }
+
+    [RelayCommand]
+    private Task RestartAsAdministratorAsync() => IsAdministrator
+        ? Task.CompletedTask : RequestAdministratorRestart?.Invoke() ?? Task.CompletedTask;
+
+    // O cartão do Painel já traz a explicação completa: o consentimento é o próprio UAC.
+    [RelayCommand]
+    private Task RestartAsAdministratorFromDashboardAsync() => IsAdministrator
+        ? Task.CompletedTask : RequestAdministratorRestartFromDashboard?.Invoke() ?? RequestAdministratorRestart?.Invoke() ?? Task.CompletedTask;
+
     private readonly ISettingsService _settings;
     private readonly IHistoryService _history;
     private readonly IWinGetService _winGet;
@@ -26,12 +40,18 @@ public partial class SettingsViewModel : ViewModelBase
 
     private bool _suppressSave;
 
-    public SelfUpdateViewModel SelfUpdate { get; } = new();
+    public SelfUpdateViewModel SelfUpdate { get; }
 
     public AdvancedSensorsViewModel? Advanced { get; }
 
     public SettingsViewModel(ISettingsService settings, IHistoryService history, IWinGetService winGet, IThemeService? theme = null,
         AdvancedSensorsViewModel? advanced = null)
+        : this(settings, history, winGet, theme, advanced, new SelfUpdateViewModel(settings))
+    {
+    }
+
+    internal SettingsViewModel(ISettingsService settings, IHistoryService history, IWinGetService winGet,
+        IThemeService? theme, AdvancedSensorsViewModel? advanced, SelfUpdateViewModel selfUpdate)
     {
         Title = LocalizationService.Source("Message.Settings");
         _settings = settings;
@@ -39,6 +59,7 @@ public partial class SettingsViewModel : ViewModelBase
         _winGet = winGet;
         _theme = theme;
         Advanced = advanced;
+        SelfUpdate = selfUpdate;
 
         _suppressSave = true;
         _selectedThemeOption = ThemeOptions.First(o => o.Theme == (theme?.Current ?? AppTheme.Dark));

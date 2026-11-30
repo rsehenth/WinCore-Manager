@@ -24,10 +24,11 @@ public sealed partial class AppHubPresentation
         SelectedFilter == AppHubFilter.OfficialLinks ? "AppHub.SearchLinks" : "AppHub.SearchRecommended");
     public bool ShowSearchResults => HasWinGetSearch && SelectedFilter != AppHubFilter.OfficialLinks &&
         (SelectedFilter == AppHubFilter.Selected || SelectedCategory == AppCategory.All && !string.IsNullOrWhiteSpace(SearchText));
-    public bool ShowRecommended => !ShowSearchResults;
+    public bool ShowRecommended => SelectedFilter != AppHubFilter.Selected || !ShowSearchResults;
     public bool ShowRecommendedHeading => ShowRecommended && !IsEmpty && SelectedFilter != AppHubFilter.OfficialLinks;
     public bool CanRetrySearch => !IsSearching && _searchResult?.State is AppCatalogState.Offline or AppCatalogState.CachedOffline
-        or AppCatalogState.TimedOut or AppCatalogState.UntrustedSource or AppCatalogState.Failed or AppCatalogState.WinGetUnavailable;
+        or AppCatalogState.TimedOut or AppCatalogState.UntrustedSource or AppCatalogState.Failed
+        or AppCatalogState.WinGetUnavailable or AppCatalogState.WinGetUserContextUnavailable;
     public IReadOnlyList<AppHubSearchMode> SearchModes =>
         [new(false, L("AppHub.SearchByName")), new(true, L("AppHub.SearchById"))];
     public IReadOnlyList<string> SearchSources => WinGetTrust.AllowedSources;
@@ -53,10 +54,20 @@ public sealed partial class AppHubPresentation
     public IReadOnlyList<AppHubCard> SearchRows => SelectedFilter switch
     {
         AppHubFilter.Selected => Selected,
-        AppHubFilter.Installed => _searchRows.Where(row => row.Installed).ToArray(),
-        AppHubFilter.NotInstalled => _searchRows.Where(row => row.InstallationState == EssentialState.NotInstalled).ToArray(),
-        _ => _searchRows
+        AppHubFilter.Installed => DistinctSearchRows.Where(row => row.Installed).ToArray(),
+        AppHubFilter.NotInstalled => DistinctSearchRows.Where(row => row.InstallationState == EssentialState.NotInstalled).ToArray(),
+        _ => DistinctSearchRows
     };
+
+    private IReadOnlyList<AppHubCard> DistinctSearchRows
+    {
+        get
+        {
+            var recommended = _model.Results.Where(Matches).Select(card => card.App.Id)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return _searchRows.Where(row => !recommended.Contains(row.Key)).ToArray();
+        }
+    }
 
     partial void OnExactIdSearchChanged(bool value) => SearchInputChanged();
     partial void OnSearchSourceChanged(string value) => SearchInputChanged();

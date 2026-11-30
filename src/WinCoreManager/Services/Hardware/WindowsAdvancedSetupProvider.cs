@@ -12,6 +12,12 @@ internal sealed class CandidateAdvancedSetupProvider : IAdvancedSetupProvider
     internal static bool AdministrativeInstallationEnabled => AdvancedSetupPolicy.AdministrativeEnabled;
     internal static string? ExpectedSetupDigest =>
         SensorServiceLayout.ReadPin(typeof(CandidateAdvancedSetupProvider).Assembly, "WinCoreSensorSetupSha256");
+    private static string? ExpectedSigner => SensorServiceLayout.ReadPin(
+        typeof(CandidateAdvancedSetupProvider).Assembly, "WinCoreSensorSetupSignerSha256");
+
+    public bool CanConfigure => AdministrativeInstallationEnabled && !Environment.IsPrivilegedProcess &&
+        ExpectedSigner is not null && ExpectedSetupDigest is not null &&
+        WindowsAdvancedSensorEndpoint.ExpectedDigests.Count == SensorServiceLayout.Files.Count;
 
     public Task<AdvancedSetupResult> ApplyAsync(AdvancedAction action, CancellationToken token)
     {
@@ -35,9 +41,9 @@ internal sealed class CandidateAdvancedSetupProvider : IAdvancedSetupProvider
         if (action != AdvancedAction.Disable && !SensorServiceLayout.IsHostRuntimeInstalled())
             return AdvancedSetupResult.RuntimeMissing;
 
-        var signer = SensorServiceLayout.ReadPin(typeof(CandidateAdvancedSetupProvider).Assembly, "WinCoreSensorSetupSignerSha256");
+        var signer = ExpectedSigner;
         var digest = ExpectedSetupDigest;
-        if (signer is null || digest is null) return AdvancedSetupResult.Untrusted;
+        if (Environment.IsPrivilegedProcess || signer is null || digest is null) return AdvancedSetupResult.Untrusted;
 
         using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
         if (!SensorServiceLayout.IsExpectedAccountSid(identity.User?.Value ?? "", out var user))

@@ -8,10 +8,12 @@ public sealed partial class WinGetService
 {
     async Task<string?> IAppWinGet.CheckAppInstallationAsync(CancellationToken token)
     {
-        if (_isElevated()) return "WinGetRequiresStandardUser";
-        var path = await GetExecutableForCurrentSessionAsync(token).ConfigureAwait(false);
-        if (path is null) return "WinGetUnavailable";
-        return await SupportsBoundedUpgradeAsync(path, token).ConfigureAwait(false) ? null : "WinGetVersionUnsupported";
+        var availability = await DetectAsync(token).ConfigureAwait(false);
+        if (!availability.IsInstalled)
+            return availability.UserContextUnavailable ? "WinGetUserContextUnavailable" : "WinGetUnavailable";
+        return availability.Version is { Length: > 1 } version &&
+            Version.TryParse(version.AsSpan(1), out var parsed) && parsed >= MinimumBoundedUpgradeClient
+            ? null : "WinGetVersionUnsupported";
     }
 
     Task<EssentialDetection> IAppWinGet.DetectAppAsync(string id, CancellationToken token) =>
@@ -23,7 +25,8 @@ public sealed partial class WinGetService
 
     private async Task<EssentialDetection> DetectCatalogAppAsync(WinGetPackage package, CancellationToken token)
     {
-        if (!AppPackageIdentity.IsValid(package.Id, package.Source)) return new(EssentialState.NotVerified);
+        if (!WinGetTrust.IsAllowedSource(package.Source) || !AppPackageIdentity.IsValid(package.Id, package.Source))
+            return new(EssentialState.NotVerified);
         var result = await ReadInstalledVersionAsync(package, includeUnknown: true, requireUniqueRow: true,
             token, reportAbsent: true).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
@@ -46,7 +49,7 @@ public sealed partial class WinGetService
     private async Task<ProcessRunResult> InstallCatalogAppAsync(WinGetPackage package, Action<string, double?> stage,
         WinGetProcessControl control, CancellationToken token)
     {
-        if (!AppPackageIdentity.IsValid(package.Id, package.Source))
+        if (!WinGetTrust.IsAllowedSource(package.Source) || !AppPackageIdentity.IsValid(package.Id, package.Source))
             return new() { StartFailed = true, HasExitCode = false, StartError = "AppUnavailable" };
         var path = await GetExecutableForCurrentSessionAsync(token).ConfigureAwait(false);
         if (path is null) return new() { StartFailed = true, HasExitCode = false, StartError = "WinGetUnavailable" };
@@ -56,6 +59,7 @@ public sealed partial class WinGetService
         var start = WinGetTrust.StartInfo(path, "install", "--id", package.Id, "--exact", "--source", package.Source,
             "--interactive", "--disable-interactivity", "--no-upgrade", "--accept-source-agreements",
             "--accept-package-agreements");
+        control.IsPostInstallApp = WinGetPostInstallApp.For(package.Id, package.Source);
         var download = new WinGetDownloadProgress();
         return await RunScopedAsync(start, package.Source, line =>
         {

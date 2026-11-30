@@ -39,11 +39,15 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
     internal bool NeedsOnboarding => _advanced.NeedsOnboarding;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanInteract))] private bool _isBusy;
-    [ObservableProperty] private bool _prefersAdvanced;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanChangeMode))] private bool _prefersAdvanced;
+    [ObservableProperty] private bool _canRepair;
     [ObservableProperty] private bool _needsPawnHelp;
     [ObservableProperty] private bool _canDisable;
-    public string SetupPlanKey => CandidateAdvancedSetupProvider.AdministrativeInstallationEnabled
-        ? "Advanced.Plan" : "Advanced.PlanCandidate";
+    public bool CanConfigure => _advanced.CanConfigure;
+    public bool ShowSetupGuide => NeedsOnboarding && CanConfigure;
+    public bool CannotConfigure => !CanConfigure;
+    public bool CanChangeMode => CanConfigure || PrefersAdvanced;
+    public string SetupPlanKey => CanConfigure ? "Advanced.Plan" : "Advanced.SignatureRequired";
     private static string RemovalPlanKey => CandidateAdvancedSetupProvider.AdministrativeInstallationEnabled
         ? "Advanced.DisableDetails" : "Advanced.DisableCandidate";
     public bool CanInteract => !IsBusy;
@@ -84,7 +88,9 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
     internal async Task RunFirstUseAsync(Window owner, bool showOutcome = true)
     {
         if (!NeedsOnboarding || IsBusy) return;
-        var window = new AdvancedOnboardingWindow(owner, SetupPlanKey, () => RunAsync(AdvancedAction.Prepare));
+        var plan = CanConfigure && !_advanced.Current.RuntimeAvailable ? "Advanced.RuntimeMissing" : SetupPlanKey;
+        var window = new AdvancedOnboardingWindow(owner, plan, () => RunAsync(AdvancedAction.Prepare),
+            CanConfigure && _advanced.Current.RuntimeAvailable);
         window.ShowDialog();
         var advanced = window.Activation is not null;
         if (advanced) await window.Activation!;
@@ -102,11 +108,16 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private Task OpenSetupGuideAsync() => ShowSetupGuide && Application.Current?.MainWindow is { } owner
+        ? RunFirstUseAsync(owner) : Task.CompletedTask;
+
+    [RelayCommand]
     private Task CheckAsync() => RunAsync(null);
 
     [RelayCommand]
     private async Task ToggleAsync()
     {
+        if (!CanChangeMode) return;
         try
         {
             await (PrefersAdvanced
@@ -118,7 +129,8 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private Task RepairAsync() => ConfirmAndRunAsync(AdvancedAction.Repair, "Advanced.Repair", SetupPlanKey);
+    private Task RepairAsync() => CanRepair
+        ? ConfirmAndRunAsync(AdvancedAction.Repair, "Advanced.Repair", SetupPlanKey) : Task.CompletedTask;
 
     [RelayCommand]
     private Task DisableAsync() => ConfirmAndRunAsync(AdvancedAction.Disable, "Advanced.Disable", RemovalPlanKey);
@@ -130,13 +142,24 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
             LastError = new("Advanced.PawnLinkFailed");
     }
 
-    private Task ConfirmAndRunAsync(AdvancedAction action, string label, string detail)
+    private async Task ConfirmAndRunAsync(AdvancedAction action, string label, string detail)
     {
-        if (IsBusy || !LocalizedDialog.Confirm(Application.Current?.MainWindow,
+        if (IsBusy) return;
+        if (action is AdvancedAction.Prepare or AdvancedAction.Repair && !_advanced.Current.RuntimeAvailable)
+        {
+            await RunAsync(null);
+            if (!_advanced.Current.RuntimeAvailable)
+            {
+                LocalizedDialog.Inform(Application.Current?.MainWindow, LocalizationService.Current[label],
+                    LocalizationService.Current["Advanced.RuntimeMissing"]);
+                return;
+            }
+        }
+        if (!LocalizedDialog.Confirm(Application.Current?.MainWindow,
             LocalizationService.Current[label], LocalizationService.Current[detail], label))
-            return Task.CompletedTask;
+            return;
 
-        return RunAsync(action);
+        await RunAsync(action);
     }
 
     private async Task RunAsync(AdvancedAction? action)
@@ -161,6 +184,7 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
     private void Update()
     {
         var status = _advanced.Current;
+        OnPropertyChanged(nameof(ShowSetupGuide));
         Setup = new(SetupKey(status.Setup));
         Host = new(HostTemperatures.StatusKey(status.Host));
         PawnIo = new(status.PawnIo switch
@@ -178,6 +202,8 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
         Available = new(status.Setup == AdvancedSetupState.Ready ? "Advanced.AvailableReady" : "Advanced.AvailableLimited");
         LastError = new(status.ErrorKey ?? "Advanced.NoError");
         PrefersAdvanced = _advanced.Preference.Choice == AdvancedChoice.Advanced;
+        CanRepair = CanConfigure && PrefersAdvanced && status.Setup != AdvancedSetupState.Ready &&
+            (status.Setup != AdvancedSetupState.Pending || status.ErrorKey != "Advanced.PawnMissing");
         CanDisable = PrefersAdvanced || _advanced.Preference.RemovalPending || _advanced.Preference.InstalledFor is not null ||
             status.Host is SensorConnection.Stopped or SensorConnection.Incompatible;
         NeedsPawnHelp = status.PawnIo is PawnIoAvailability.Missing or PawnIoAvailability.Incompatible;

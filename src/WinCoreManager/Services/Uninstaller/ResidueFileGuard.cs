@@ -127,16 +127,22 @@ internal static class ResidueFileGuard
             deleting ? 0 : ShareRead | ShareWrite | ShareDelete, IntPtr.Zero, OpenExisting,
             FlagBackupSemantics | FlagOpenReparsePoint | 0x00100000, IntPtr.Zero); // FILE_FLAG_OPEN_NO_RECALL
 
-    internal static CleanupFileIdentity? ReadCleanupIdentity(SafeFileHandle handle, string path)
+    internal static CleanupFileIdentity? ReadCleanupIdentity(SafeFileHandle handle, string path) =>
+        ReadFileIdentity(handle, path, forCleanup: true);
+
+    internal static CleanupFileIdentity? ReadUninstallIdentity(SafeFileHandle handle, string path) =>
+        ReadFileIdentity(handle, path, forCleanup: false);
+
+    private static CleanupFileIdentity? ReadFileIdentity(SafeFileHandle handle, string path, bool forCleanup)
     {
-        const FileAttributes excluded = FileAttributes.Directory | FileAttributes.System | FileAttributes.ReadOnly |
-            WindowsFeatures.CleanupFiles.IndirectAttributes;
+        var excluded = FileAttributes.Directory | WindowsFeatures.CleanupFiles.IndirectAttributes;
+        if (forCleanup) excluded |= FileAttributes.System | FileAttributes.ReadOnly;
         if (handle.IsInvalid || !GetFileInformationByHandle(handle, out var info) || GetFileType(handle) != FileTypeDisk
-            || info.NumberOfLinks != 1 || ((FileAttributes)info.FileAttributes & excluded) != 0
+            || forCleanup && info.NumberOfLinks != 1 || ((FileAttributes)info.FileAttributes & excluded) != 0
             || !string.Equals(GetFinalPath(handle), path, StringComparison.OrdinalIgnoreCase)
             || !GetCleanupBasicInfo(handle, 0, out var basic, (uint)Marshal.SizeOf<CleanupBasicInfo>())
             || !GetCleanupStandardInfo(handle, 1, out var standard, (uint)Marshal.SizeOf<CleanupStandardInfo>())
-            || standard.Links != 1 || standard.DeletePending != 0 || standard.Allocated < 0 || standard.Length < 0
+            || forCleanup && standard.Links != 1 || standard.DeletePending != 0 || standard.Allocated < 0 || standard.Length < 0
             || ((FileAttributes)basic.Attributes & excluded) != 0)
             return null;
 

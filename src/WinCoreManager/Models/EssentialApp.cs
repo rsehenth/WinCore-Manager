@@ -1,3 +1,5 @@
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using WinCoreManager.Localization;
 
 namespace WinCoreManager.Models;
@@ -14,6 +16,9 @@ public sealed record EssentialApp(string Id, string ProductName, AppCategory Cat
     public string OriginLabel => LocalizationService.Current[$"Essentials.Origin.{Origin}"];
     public string NoteLabel => LocalizationService.Current[$"Essentials.Note.{Note}"];
     public string OpenLabel => LocalizationService.Current.Format("Essentials.OpenNamed", Name);
+    public ImageSource? Art => BundledArt(Id);
+    internal static BitmapSource? BundledArt(string id) =>
+        System.Windows.Application.Current?.TryFindResource("Art.app." + id) as BitmapSource;
     public string Glyph => Category switch
     {
         AppCategory.Drivers => "\uE950",

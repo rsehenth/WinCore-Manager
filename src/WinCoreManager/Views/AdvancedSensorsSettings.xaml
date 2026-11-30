@@ -17,10 +17,7 @@
     <Border Style="{StaticResource CardBorder}">
         <StackPanel>
             <DockPanel Margin="0,0,0,12">
-                <Border Style="{StaticResource IconTile}" Margin="0,0,14,0">
-                    <Path Data="{StaticResource Icon.Sensor}" Style="{StaticResource LineIcon}" Width="21" Height="21"
-                          TextElement.Foreground="{DynamicResource AccentTextBrush}" />
-                </Border>
+                <Image Source="{StaticResource Art.sensors}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,14,0" />
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{loc:Loc Advanced.Title}" Style="{StaticResource CardTitleText}" />
                     <TextBlock Text="{loc:Loc Advanced.SettingsIntro}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
@@ -29,7 +26,10 @@
             <Border Style="{StaticResource Divider}" Margin="0,0,0,12" />
             <v:CommandSwitch x:Name="AdvancedSwitch" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Left" Margin="0,0,0,14"
                              Content="{loc:Loc Advanced.Switch}" IsChecked="{Binding PrefersAdvanced, Mode=OneWay}"
+                             Visibility="{Binding CanChangeMode, Converter={StaticResource Show}}"
                              Command="{Binding ToggleCommand}" IsEnabled="{Binding CanInteract}" />
+            <TextBlock Text="{loc:Loc Advanced.SignatureRequired}" Style="{StaticResource CaptionText}"
+                       TextWrapping="Wrap" Margin="0,0,0,12" Visibility="{Binding CannotConfigure, Converter={StaticResource Show}}" />
             <Grid AutomationProperties.LiveSetting="Polite">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="2*" MaxWidth="190" />
@@ -72,9 +72,11 @@
             <TextBlock Text="{loc:Loc Advanced.PawnManual}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,5"
                        Visibility="{Binding NeedsPawnHelp, Converter={StaticResource Show}}" />
             <WrapPanel Margin="0,4,0,0" IsEnabled="{Binding CanInteract}">
+                <Button Content="{loc:Loc Sensors.Simple.SetupGuide}" Command="{Binding OpenSetupGuideCommand}" Margin="0,0,8,5"
+                        Visibility="{Binding ShowSetupGuide, Converter={StaticResource Show}}" />
                 <Button Content="{loc:Loc Advanced.Check}" Command="{Binding CheckCommand}" Margin="0,0,8,5" />
                 <Button Content="{loc:Loc Advanced.Repair}" Command="{Binding RepairCommand}" Margin="0,0,8,5"
-                        Visibility="{Binding PrefersAdvanced, Converter={StaticResource Show}}" />
+                        Visibility="{Binding CanRepair, Converter={StaticResource Show}}" />
                 <Button Content="{loc:Localized DisableLabel}" Command="{Binding DisableCommand}" Margin="0,0,8,5"
                         Visibility="{Binding CanDisable, Converter={StaticResource Show}}" />
                 <Button Content="{loc:Loc Advanced.PawnSite}" Command="{Binding OpenPawnIoCommand}" Margin="0,0,8,5"

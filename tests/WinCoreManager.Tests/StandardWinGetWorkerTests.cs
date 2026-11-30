@@ -1,0 +1,90 @@
+using System.Diagnostics;
+using WinCoreManager.Models;
+using WinCoreManager.Services;
+using WinCoreManager.Services.Functional;
+
+namespace WinCoreManager.Tests;
+
+public sealed class StandardWinGetWorkerTests
+{
+    [Fact]
+    public async Task Registered_App_Installer_version_can_be_read_when_explicitly_enabled()
+    {
+        if (Environment.GetEnvironmentVariable("WINCORE_PROBE_FUNCTIONAL_READS") != "1") return;
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var result = await new WinGetService().DetectAsync(deadline.Token);
+        Assert.True(result.IsInstalled, result.Error);
+        Assert.StartsWith("v", result.Version);
+    }
+
+    [Fact]
+    public async Task Desktop_worker_carries_detection_updates_catalog_and_verified_inventory_over_the_same_transport()
+    {
+        if (WindowsSessionCapabilities.IsAdministrator) return; // The serving end deliberately refuses elevated tokens.
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var workers = new List<Task<int>>();
+        var calls = new List<string>();
+        var service = new WinGetService(() => StandardWinGetWorker.AliasMarker,
+            (start, output, token, control, external) => StandardWinGetWorker.RunCoreAsync(
+                start, output, token, control, external, (_, command) =>
+                {
+                    workers.Add(StandardWinGetWorker.ServeAsync(command.Split(' '), Execute));
+                    return Process.GetCurrentProcess();
+                }));
+
+        Assert.True((await service.DetectAsync(deadline.Token)).IsInstalled);
+        Assert.Null(await ((IAppWinGet)service).CheckAppInstallationAsync(deadline.Token));
+        Assert.False((await service.ListUpdatesAsync(deadline.Token)).Failed);
+        var catalog = await ((IAppCatalogSource)service).QueryAsync(new("Git", "winget", Exact: false), deadline.Token);
+        Assert.Equal(AppCatalogState.NoResults, catalog.State);
+        Assert.Equal("1.0", await ((IControlledWinGetService)service).ReadInstalledVersionAsync(
+            new WinGetPackage { Name = "Fixture", Id = "Fixture.App", Source = "winget" }));
+        Assert.Equal(Enumerable.Repeat(0, workers.Count), await Task.WhenAll(workers).WaitAsync(deadline.Token));
+        Assert.Contains("upgrade", calls);
+        Assert.Contains("search", calls);
+
+        Task<ProcessRunResult> Execute(string[] args, Action<string>? _, CancellationToken token, WinGetProcessControl? control, bool external)
+        {
+            token.ThrowIfCancellationRequested();
+            Assert.False(external);
+            Assert.Null(control);
+            calls.Add(args[0]);
+            return Task.FromResult(args[0] switch
+            {
+                "--version" => new ProcessRunResult { Output = ["v1.12.470"] },
+                "source" when args[3] == "winget" => new ProcessRunResult { Output = [WingetSource] },
+                "source" => new ProcessRunResult { Output = [StoreSource] },
+                "list" => new ProcessRunResult { Output =
+                    ["Name         Id           Version", "----------------------------------", "Fixture      Fixture.App  1.0"] },
+                _ => new ProcessRunResult { ExitCode = unchecked((int)0x8A150014) },
+            });
+        }
+    }
+
+    [Theory]
+    [InlineData("uninstall", "--all")]
+    [InlineData("source", "reset")]
+    [InlineData("install", "--manifest")]
+    [InlineData("upgrade", "--all")]
+    [InlineData("search", "--source", "custom")]
+    public void Worker_rejects_unapproved_commands(params string[] arguments)
+    {
+        Assert.False(StandardWinGetWorker.IsAllowed(arguments, externalInstaller: false));
+        Assert.False(StandardWinGetWorker.IsAllowed(arguments, externalInstaller: true));
+    }
+
+    [Theory]
+    [InlineData(@"C:\Apps\Ollama\ollama app.exe", true)]
+    [InlineData(@"C:\Apps\Ollama\ollama.exe", true)]
+    [InlineData(@"C:\Apps\Ollama\unins000.exe", false)]
+    [InlineData(@"C:\Downloads\ollama app.exe", false)]
+    public void Only_application_images_within_the_registered_directory_can_be_left_running(string image, bool allowed) =>
+        Assert.Equal(allowed, WinGetPostInstallApp.IsInstalledImage(@"C:\Apps\Ollama", image));
+
+    private const string WingetSource = """
+        {"Name":"winget","Arg":"https://cdn.winget.microsoft.com/cache","Type":"Microsoft.PreIndexed.Package","Identifier":"Microsoft.Winget.Source_8wekyb3d8bbwe","Data":"Microsoft.Winget.Source_8wekyb3d8bbwe","TrustLevel":["Trusted","StoreOrigin"]}
+        """;
+    private const string StoreSource = """
+        {"Name":"msstore","Arg":"https://storeedgefd.dsx.mp.microsoft.com/v9.0","Type":"Microsoft.Rest","Identifier":"StoreEdgeFD","TrustLevel":["Trusted"]}
+        """;
+}

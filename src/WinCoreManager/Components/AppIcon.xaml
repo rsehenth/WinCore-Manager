@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Width="40" Height="40" Focusable="False" IsTabStop="False">
     <!-- Ícone real quando há um; senão, iniciais. Decorativo: o nome sempre aparece ao lado. -->
-    <Border Background="{DynamicResource SubtleBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+    <Border x:Name="Frame" Background="{DynamicResource SubtleBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
             CornerRadius="{StaticResource RadiusMd}">
         <Grid>
             <TextBlock x:Name="Monogram" FontWeight="SemiBold" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Reflection;
 using System.Security.Cryptography;
 
 namespace WinCoreManager.Services.SelfUpdate;
@@ -6,8 +7,11 @@ namespace WinCoreManager.Services.SelfUpdate;
 internal static class ReleaseTrust
 {
     // Base64-encoded DER SubjectPublicKeyInfo. Set only from the real publisher's offline key.
-    internal static readonly string? PublisherPublicKey = null;
+    internal static readonly string? PublisherPublicKey = ReadPin("WinCoreUpdatePublisherPublicKey");
     internal const int SignatureSize = 64;
+
+    private static string? ReadPin(string key) => typeof(ReleaseTrust).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+        .FirstOrDefault(attribute => attribute.Key == key)?.Value;
 
     public static void Verify(Stream release, Stream signature, string? publisherKey)
     {

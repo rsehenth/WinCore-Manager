@@ -9,7 +9,7 @@ using WinCoreManager.Models;
 
 namespace WinCoreManager.Services;
 
-public enum EssentialState { NotVerified, Installed, NotInstalled }
+public enum EssentialState { NotVerified, Installed, NotInstalled, NotApplicable }
 public sealed record EssentialDetection(EssentialState State, string? Version = null);
 
 internal sealed record EssentialProgram(string Name, string? Version, string? Publisher);
@@ -30,6 +30,7 @@ internal sealed partial class EssentialInstallationService : IEssentialInstallat
     private static readonly Dictionary<string, string> ProgramNames = new(StringComparer.Ordinal)
     {
         ["nvidia"] = @"^NVIDIA Graphics Driver(?: [\d.]+)?$",
+        ["amd"] = @"^AMD (?:Software(?:: Adrenalin Edition)?|Catalyst(?: Install Manager)?)$",
         ["klite"] = @"^K-Lite Codec Pack (?:[\d.]+ )?Mega$",
         ["java"] = @"^Java (?:\d+ Update \d+(?: \(64-bit\))?|\d+(?:\.\d+){0,3}(?: \(64-bit\))?)$",
         ["winrar"] = @"^WinRAR(?: [\d.]+)?(?: \((?:32|64)-bit\))?$",
@@ -41,7 +42,32 @@ internal sealed partial class EssentialInstallationService : IEssentialInstallat
     private static readonly string[] VcLegacyYears = ["2005", "2008", "2010", "2012", "2013"];
 
     public Task<IReadOnlyDictionary<string, EssentialDetection>> DetectAsync(CancellationToken token) =>
-        Task.Run(async () => Evaluate(await InventoryAsync(token).ConfigureAwait(false)), token);
+        Task.Run<IReadOnlyDictionary<string, EssentialDetection>>(async () =>
+    {
+        var result = new Dictionary<string, EssentialDetection>(Evaluate(await InventoryAsync(token).ConfigureAwait(false)));
+        try
+        {
+            using var query = new ManagementObjectSearcher("SELECT PNPDeviceID FROM Win32_VideoController")
+                { Options = { Timeout = TimeSpan.FromSeconds(5), ReturnImmediately = true } };
+            using var rows = query.Get();
+            var devices = new List<string>();
+            foreach (ManagementBaseObject row in rows)
+            {
+                using (row)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (row["PNPDeviceID"] is string id && id.StartsWith(@"PCI\VEN_", StringComparison.OrdinalIgnoreCase))
+                        devices.Add(id);
+                }
+            }
+            foreach (var (app, vendor) in new[] { ("amd", @"PCI\VEN_1002&"), ("nvidia", @"PCI\VEN_10DE&") })
+                if (result[app].State != EssentialState.Installed && devices.Count > 0 &&
+                    !devices.Any(id => id.StartsWith(vendor, StringComparison.OrdinalIgnoreCase)))
+                    result[app] = new(EssentialState.NotApplicable);
+        }
+        catch (Exception ex) when (ex is ManagementException || ProbeFailure(ex)) { }
+        return result;
+    }, token);
 
     internal static IReadOnlyDictionary<string, EssentialDetection> Evaluate(EssentialInventory inventory)
     {
@@ -287,7 +313,7 @@ internal sealed partial class EssentialInstallationService : IEssentialInstallat
     [GeneratedRegex(@"^PythonSoftwareFoundation\.Python\.3\.\d+_(\d+\.\d+\.\d+\.\d+)_(x86|x64|arm64)__qbz5n2kfra8p0$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex PythonStoreName();
 
-    private static EssentialState ReadFramework35()
+    internal static EssentialState ReadFramework35()
     {
         // NDP is a positive fallback on Windows installations without an available WMI provider.
         try

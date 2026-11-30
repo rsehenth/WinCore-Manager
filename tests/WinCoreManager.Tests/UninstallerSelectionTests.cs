@@ -392,8 +392,7 @@ public class UninstallerSelectionTests
         Assert.False(row.CanSelect);
         Assert.False(model.CanSelectAll);
         Assert.False(model.UninstallSelectedCommand.CanExecute(null));
-        Assert.Equal(LocalizationService.Source(Environment.IsPrivilegedProcess
-            ? "Message.Uninstaller.ElevatedSession" : "Message.Uninstaller.UntrustedMachineCommand"), model.UninstallSelectedDisabledReason);
+        Assert.Equal(LocalizationService.Source("Message.Uninstaller.UntrustedMachineCommand"), model.UninstallSelectedDisabledReason);
         Assert.True(model.ShowWindowsUninstall);
         Assert.True(model.OpenWindowsInstalledAppsCommand.CanExecute(null));
         model.OpenWindowsInstalledAppsCommand.Execute(null);

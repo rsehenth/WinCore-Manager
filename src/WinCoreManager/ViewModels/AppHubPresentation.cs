@@ -71,7 +71,6 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
         {
             if (value == _model.Category) return;
             _model.Category = value;
-            if (HasWinGetSearch && value != AppCategory.All) SearchText = "";
             SearchInputChanged();
         }
     }
@@ -79,17 +78,19 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
         .Select(group => new AppHubGroup(group.Key, group.Select(card => _cards[card.App.Id]).ToArray())).ToArray();
     public IReadOnlyList<AppHubCard> Selected => _model.SelectedAppIds.Select(CardFor).ToArray();
     public IReadOnlyList<AppHubCategory> Categories => _cards.Values
-        .Where(card => card.ManualOnly == (SelectedFilter == AppHubFilter.OfficialLinks)).GroupBy(card => card.Card!.App.Category)
+        .Where(card => Matches(card.Card!)).GroupBy(card => card.Card!.App.Category)
         .Select(group => new AppHubCategory(group.Key, group.Count()))
-        .Prepend(new(AppCategory.All, _cards.Values.Count(card => card.ManualOnly == (SelectedFilter == AppHubFilter.OfficialLinks)))).ToArray();
+        .Prepend(new(AppCategory.All, _cards.Values.Count(card => Matches(card.Card!)))).ToArray();
     public IReadOnlyList<AppHubFilterOption> FilterOptions => Enum.GetValues<AppHubFilter>()
         .Select(value => new AppHubFilterOption(value, L($"Functional.AppFilter.{value}"))).ToArray();
 
-    public string Subtitle => F("Functional.AppCatalog", _cards.Values.Count(card => !card.ManualOnly));
+    public string Subtitle => F("Functional.AppCatalog", _cards.Count);
     public bool HasSelection => _model.SelectedAppIds.Count > 0;
     public bool IsLoading => _model.RefreshAppCenterCommand.IsRunning;
     public bool IsEmpty => !IsLoading && Groups.Count == 0;
-    public string InstalledText => !_model.AppCenterChecked || IsLoading || _model.InstallationAvailabilityReason is "WinGetUnavailable" or "WinGetRequiresStandardUser"
+    public string EmptyBody => L(!_model.AppCenterChecked && SelectedFilter is AppHubFilter.Installed or AppHubFilter.NotInstalled
+        ? "AppHub.EmptyUnchecked" : "AppHub.EmptyBody");
+    public string InstalledText => !_model.AppCenterChecked || IsLoading || _model.InstallationAvailabilityReason is "WinGetUnavailable" or "WinGetUserContextUnavailable"
         ? L("Functional.InstalledUnknown") : F("AppHub.InstalledSummary", _cards.Values.Count(card => !card.ManualOnly && card.Installed),
         _cards.Values.Count(card => !card.ManualOnly));
     public string SelectedText => F("AppHub.SelectedCount", _model.SelectedAppIds.Count);
@@ -123,7 +124,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
     private bool Blocked => _model.AppChangesBlocked?.Invoke() == true;
     private bool IsInstalling => _model.InstallSelectedAppsCommand.IsRunning;
     private bool CanInstall() => HasInstallableSelection && !IsInstalling && !IsLoading && !Blocked && _model.AppCenterChecked
-        && _model.InstallationAvailabilityReason is null && _model.ConfirmInstallation is not null;
+        && Selected.All(card => _model.IsInstallationAvailable(card.Package)) && _model.ConfirmInstallation is not null;
     private bool CanRefresh() => !IsInstalling && !IsLoading;
     private bool CanEdit() => !IsInstalling;
     private bool CanSaveKit() => CanEdit() && HasSelection && !string.IsNullOrWhiteSpace(KitName);
@@ -218,6 +219,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
         OnPropertyChanged(nameof(Categories));
         OnPropertyChanged(nameof(Groups));
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(EmptyBody));
         OnPropertyChanged(nameof(ShowRecommendedHeading));
         SearchInputChanged();
     }
@@ -225,10 +227,10 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
     private bool Matches(EssentialAppCard card) => SelectedFilter switch
     {
         AppHubFilter.OfficialLinks => !card.CanInstall,
-        AppHubFilter.Installed => card.CanInstall && card.IsInstalled,
-        AppHubFilter.NotInstalled => card.CanInstall && card.Detection.State == EssentialState.NotInstalled,
+        AppHubFilter.Installed => card.IsInstalled,
+        AppHubFilter.NotInstalled => card.Detection.State == EssentialState.NotInstalled,
         AppHubFilter.Selected => card.CanInstall && _model.IsAppSelected(card.App.Id),
-        _ => card.CanInstall,
+        _ => true,
     };
 
     private void UpdateCatalog()
@@ -239,6 +241,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
             else _cards.Add(card.App.Id, new(_model, card));
         }
         OnPropertyChanged(nameof(Groups));
+        OnPropertyChanged(nameof(Categories));
         OnPropertyChanged(nameof(SelectedCategory));
         OnPropertyChanged(nameof(SearchText));
         OnPropertyChanged(nameof(InstalledText));
@@ -268,7 +271,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
     {
         foreach (var card in _cards.Values) card.NotifySelection();
         foreach (var card in _searchRows.Concat(_knownPackages.Values).Distinct()) card.NotifySelection();
-        foreach (var property in new[] { nameof(IsLoading), nameof(IsEmpty), nameof(Error), nameof(QueueMessage), nameof(InstalledText),
+        foreach (var property in new[] { nameof(IsLoading), nameof(IsEmpty), nameof(EmptyBody), nameof(Error), nameof(QueueMessage), nameof(InstalledText),
             nameof(ShowPackageRecovery), nameof(ShowRecommendedHeading) })
             OnPropertyChanged(property);
         RefreshCommand.NotifyCanExecuteChanged();
@@ -334,7 +337,9 @@ public sealed class AppHubCard : ObservableObject
         _model = model;
         Card = card;
         Key = card.App.Id;
-        IconLoader = card.CanInstall ? token => model.LoadAppIconAsync(Key, token) : null;
+        // Ícone do catálogo oficial (com cache persistente) também para cartões só-manual; o fallback
+        // continua sendo o ícone real do programa instalado.
+        IconLoader = token => model.LoadAppIconAsync(Key, token);
     }
 
     internal AppHubCard(EssentialsViewModel model, AppCatalogEntry entry, Action<AppHubCard> remember)
@@ -345,6 +350,8 @@ public sealed class AppHubCard : ObservableObject
         Key = AppCenterCatalog.SelectionKey(AppPackageIdentity.From(entry.Package));
         if (AppCenterCatalog.RecommendedKey(entry.Package.Id, entry.Package.Source) is { } curatedKey)
             IconLoader = token => model.LoadAppIconAsync(curatedKey, token);
+        else if (entry.Detection.State == EssentialState.Installed)
+            IconLoader = token => model.LoadInstalledAppIconAsync(entry.Package.Name, token);
     }
 
     private EssentialDetection Detection => _entry?.Detection ?? Card?.Detection ?? new(EssentialState.NotVerified);
@@ -363,7 +370,20 @@ public sealed class AppHubCard : ObservableObject
     public Func<CancellationToken, Task<BitmapSource?>>? IconLoader { get; }
     public bool Installed => Detection.State == EssentialState.Installed;
     public bool ManualOnly => Card is { CanInstall: false };
-    public bool CanSelect => !ManualOnly && !_model.InstallSelectedAppsCommand.IsRunning;
+    public bool CanSelect => _model.IsInstallationAvailable(Package) && !_model.InstallSelectedAppsCommand.IsRunning;
+    public bool ShowSelectLabel => !Installed && CanSelect;
+    public bool CanOpenOfficial => Card is not null &&
+        (Installed || ManualOnly || Package?.Source == CuratedAppInstallation.FeatureSource || !_model.IsInstallationAvailable(Package));
+    public string? InstallMethod => Package is { } package ? L(package.Source switch
+    {
+        CuratedAppInstallation.FeatureSource => "AppHub.MethodFeature",
+        CuratedAppInstallation.OfficialSource => "AppHub.MethodOfficial",
+        _ when package.Id == CuratedAppInstallation.StirlingId && _model.InstallationAvailabilityReason is not null =>
+            "AppHub.MethodOfficial",
+        "msstore" => "AppHub.MethodStore",
+        _ => "AppHub.MethodWinGet",
+    }) : Detection.State == EssentialState.NotApplicable ? L("AppHub.InstallNotApplicable")
+        : Key == "orca" ? L("AppHub.OrcaManual") : L("AppHub.MethodManual");
     public bool IsSelected
     {
         get => _model.IsAppSelected(Key);
@@ -374,10 +394,15 @@ public sealed class AppHubCard : ObservableObject
             NotifySelection();
         }
     }
-    public FeatureStatus State => ManualOnly ? new(L("Functional.ManualLink"), "Neutral")
-        : Installed ? new(string.IsNullOrWhiteSpace(Detection.Version) ? L("Functional.Detected") :
+    public FeatureStatus State => Installed ? new(string.IsNullOrWhiteSpace(Detection.Version) ? L("Functional.Detected") :
             F("Functional.DetectedVersion", Detection.Version), "Success")
-        : Detection.State == EssentialState.NotVerified ? new(L("Functional.NotVerified"), "Warning") : new(L("Functional.NotInstalled"), "Neutral");
+        : Detection.State switch
+        {
+            // Antes de "Verificar instalados" o estado é neutro; depois, não verificado merece atenção.
+            EssentialState.NotVerified => new(L("Functional.NotVerified"), _model.AppCenterChecked ? "Warning" : "Neutral"),
+            EssentialState.NotApplicable => new(L("AppHub.InstallNotApplicable"), "Neutral"),
+            _ => new(L("Functional.NotInstalled"), "Neutral"),
+        };
     internal EssentialState InstallationState => Detection.State;
 
     internal void Update(EssentialAppCard card)
@@ -413,6 +438,9 @@ public sealed class AppHubCard : ObservableObject
     {
         OnPropertyChanged(nameof(IsSelected));
         OnPropertyChanged(nameof(CanSelect));
+        OnPropertyChanged(nameof(ShowSelectLabel));
+        OnPropertyChanged(nameof(CanOpenOfficial));
+        OnPropertyChanged(nameof(InstallMethod));
     }
 }
 

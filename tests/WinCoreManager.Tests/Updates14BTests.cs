@@ -6,7 +6,6 @@ using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -368,12 +367,12 @@ public sealed class Updates14BTests
             Assert.Equal(english ? "Preparing" : "Preparando", status.Text);
 
             service.Output!("Downloading synthetic file");
-            await WaitForStatus("DownloadIndeterminate");
+            await WaitForStatus("Downloading");
             Assert.True(progress.IsIndeterminate && progress.IsVisible);
             await CaptureAsync(page, $"indeterminado-{theme}-{language}");
 
             service.Output("██░ 85.4 MB / 203.1 MB");
-            await WaitForStatus("Downloading");
+            await WinGetCancellationTests.WaitUntilAsync(() => !progress.IsIndeterminate);
             Assert.False(progress.IsIndeterminate);
             Assert.InRange(progress.Value, 42.0, 42.1);
             Assert.Equal(english ? "Download progress" : "Progresso do download", AutomationProperties.GetName(progress));
@@ -392,14 +391,9 @@ public sealed class Updates14BTests
             service.Output("Starting package install...");
             await WaitForStatus("Installing");
 
-            if (theme == AppTheme.Light)
-            {
-                Assert.True(button.Focus());
-                var presentation = PresentationSource.FromVisual(button)!;
-                button.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, presentation, Environment.TickCount, Key.Space) { RoutedEvent = Keyboard.KeyDownEvent });
-                button.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, presentation, Environment.TickCount, Key.Space) { RoutedEvent = Keyboard.KeyUpEvent });
-            }
-            else Assert.IsAssignableFrom<IInvokeProvider>(peer.GetPattern(PatternInterface.Invoke)).Invoke();
+            // Use the accessibility action after checking focusability above. Synthesized key events
+            // depend on the foreground desktop and can be dropped by the invisible test window.
+            Assert.IsAssignableFrom<IInvokeProvider>(peer.GetPattern(PatternInterface.Invoke)).Invoke();
 
             await stopRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));
             await WaitForStatus("QueueStopping");

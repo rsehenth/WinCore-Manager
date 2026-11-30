@@ -26,6 +26,21 @@ public class LocalizationTests
     public void Current_value_line_is_fully_translated(string source, string expected) =>
         Assert.Equal(expected, PresentationText.Translate(source, English));
 
+    // Construir centenas de regex NonBacktracking de uma vez atrasava a abertura em inglês em cerca de 1 s.
+    [Fact]
+    public void Translation_catalog_builds_each_non_backtracking_regex_only_when_needed()
+    {
+        const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+        var catalog = typeof(PresentationText).GetMethod("BuildCatalog", Hidden)!.Invoke(null, [English])!;
+        var templates = ((System.Collections.IEnumerable)catalog.GetType().GetProperty("Templates")!.GetValue(catalog)!)
+            .Cast<object>().Select(template => (Lazy<Regex>)template.GetType().GetProperty("Pattern")!.GetValue(template)!)
+            .ToArray();
+
+        Assert.NotEmpty(templates);
+        Assert.DoesNotContain(templates, pattern => pattern.IsValueCreated);
+        Assert.True(templates[0].Value.Options.HasFlag(RegexOptions.NonBacktracking));
+    }
+
     [Fact]
     public Task Audit12H05_loaded_pages_recompose_multiple_warnings_on_language_switch() => WpfTestThread.Run(async () =>
     {
@@ -370,8 +385,8 @@ public class LocalizationTests
 
             var texts = Descendants<TextBlock>(page).Select(t => t.Text).ToArray();
             Assert.Contains(language == "en-US" ? "Settings" : "Configurações", texts);
-            Assert.Contains(language == "en-US" ? "WinCore Manager Updates" : "Atualizações do WinCore Manager", texts);
-            Assert.Contains(loc["Message.Updater.Idle"], texts);
+            Assert.Contains(loc["Updater.Simple.Title"], texts);
+            Assert.Contains(loc["Updater.Simple.Idle"], texts);
             Assert.Null(page.FindName("WinGetInactivitySelector"));
             Assert.Equal(theme, themes.Current);
             Assert.Equal(language, loc.CultureName);

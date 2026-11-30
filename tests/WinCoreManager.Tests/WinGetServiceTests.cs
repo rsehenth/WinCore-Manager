@@ -17,7 +17,7 @@ public class WinGetServiceTests
         {
             if (start.ArgumentList[0] == "upgrade") launches++;
             return Task.FromResult(new ProcessRunResult { Output = [OfficialWinget] });
-        }, () => false);
+        });
 
         var result = await service.UpgradePackageAsync(new()
         {
@@ -80,7 +80,7 @@ public class WinGetServiceTests
             calls.Add(arguments);
             var export = trusted ? OfficialWinget : OfficialWinget.Replace("cdn.winget.microsoft.com", "other.invalid");
             return Task.FromResult(new ProcessRunResult { Output = arguments[0] == "source" ? [export] : [] });
-        }, () => false);
+        });
         var result = await service.UpgradePackageAsync(new()
         {
             Id = "Fixture.App", Name = "Fixture", Source = source, AvailableVersion = "2.0"
@@ -108,7 +108,7 @@ public class WinGetServiceTests
             };
             if (arguments[0] == "install") output?.Invoke("10 MB / 20 MB");
             return Task.FromResult(new ProcessRunResult { Output = [data] });
-        }, () => false);
+        });
         var appWinGet = (WinCoreManager.Services.Functional.IAppWinGet)service;
         Assert.True((await appWinGet.InstallAppAsync("unknown", (_, _) => { }, new(), default)).StartFailed);
         Assert.Empty(calls);

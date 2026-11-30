@@ -1,6 +1,8 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Localization;
 
@@ -34,6 +36,29 @@ internal static partial class WinGetNative
         if (QueryInformationJobObject(job, BasicAccountingInformation, out var info, (uint)Marshal.SizeOf<Accounting>(), 0) == 0)
             throw new Win32Exception();
         return info.ActiveProcesses;
+    }
+
+    internal static IReadOnlyList<WinGetProcessIdentity>? ReadActiveJobMembers(SafeFileHandle job, uint count)
+    {
+        if (count is 0 or > 512) return null;
+        var length = 8 + (int)count * IntPtr.Size;
+        var list = Marshal.AllocHGlobal(length);
+        try
+        {
+            if (QueryJobProcessList(job, 3, list, (uint)length, 0) == 0 ||
+                Marshal.ReadInt32(list, 4) != count) return null;
+            var identities = new List<WinGetProcessIdentity>((int)count);
+            for (var index = 0; index < count; index++)
+            {
+                var pid = (uint)Marshal.ReadIntPtr(list, 8 + index * IntPtr.Size).ToInt64();
+                using var process = new SafeProcessHandle(OpenProcess(0x1000, 0, pid), ownsHandle: true);
+                if (pid == 0 || process.IsInvalid || !IsMember(process, job) || CaptureIdentity(process, pid) is not { } identity)
+                    return null;
+                identities.Add(identity);
+            }
+            return identities;
+        }
+        finally { Marshal.FreeHGlobal(list); }
     }
 
     internal static bool IsMember(SafeProcessHandle process, SafeFileHandle job) =>
@@ -108,6 +133,37 @@ internal static partial class WinGetNative
         if (state == uint.MaxValue) nativeError = Marshal.GetLastPInvokeError();
         return state != 0;
     }
+
+    internal static bool IsInstallerOrUnverified(WinGetProcessIdentity identity)
+    {
+        try
+        {
+            using var process = Process.GetProcessById((int)identity.Pid);
+            if (process.StartTime.ToUniversalTime().ToFileTimeUtc() != identity.Created) return true;
+            return process.ProcessName.ToUpperInvariant() is "MSIEXEC" or "WINGET" or "WINGETSERVER"
+                or "APPINSTALLERCLI" or "WINDOWSPACKAGEMANAGERSERVER";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception)
+        { return true; }
+    }
+
+    internal static string? ReadOriginalImage(WinGetProcessIdentity identity)
+    {
+        using var process = new SafeProcessHandle(OpenProcess(0x1000, 0, identity.Pid), ownsHandle: true);
+        if (process.IsInvalid || CaptureIdentity(process, identity.Pid) != identity) return null;
+        var buffer = new StringBuilder(32_768);
+        var length = (uint)buffer.Capacity;
+        return QueryFullProcessImageNameW(process, 0, buffer, ref length) ? buffer.ToString() : null;
+    }
+
+    internal static bool IsSystemConsoleHost(WinGetProcessIdentity identity) =>
+        string.Equals(ReadOriginalImage(identity), Path.Combine(Environment.SystemDirectory, "conhost.exe"),
+            StringComparison.OrdinalIgnoreCase);
+
+    [DllImport("kernel32.dll", ExactSpelling = true, CharSet = CharSet.Unicode)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool QueryFullProcessImageNameW(SafeProcessHandle process, uint flags, StringBuilder path, ref uint length);
 
     // Documented Windows Installer signal: the service holds this mutex while a transaction executes.
     // It also covers MSI work started by brokers outside the supervised tree. Unknown states count as busy.
@@ -207,6 +263,10 @@ internal static partial class WinGetNative
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     private static partial int QueryInformationJobObject(SafeFileHandle job, int kind, out Accounting info, uint length, nint returned);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "QueryInformationJobObject", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial int QueryJobProcessList(SafeFileHandle job, int kind, nint info, uint length, nint returned);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     private static partial int IsProcessInJob(SafeProcessHandle process, SafeFileHandle job, out int result);

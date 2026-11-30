@@ -20,7 +20,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Icon.History}">
+            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.history}">
                 <HeaderedContentControl.Header>
                     <StackPanel>
                         <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" />

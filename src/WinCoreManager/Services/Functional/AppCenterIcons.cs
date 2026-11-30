@@ -6,7 +6,9 @@ using System.Net;
 using System.Net.Http;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.Services.Startup;
+using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.Services.Functional;
 
@@ -16,31 +18,106 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
     private static readonly HttpClient DefaultClient = new(new HttpClientHandler
     {
         AllowAutoRedirect = false, UseCookies = false, AutomaticDecompression = DecompressionMethods.None,
-    }) { Timeout = TimeSpan.FromSeconds(12) };
+    })
+    {
+        Timeout = TimeSpan.FromSeconds(20),
+        // Alguns CDNs oficiais recusam requisições sem User-Agent.
+        DefaultRequestHeaders = { UserAgent = { new("WinCoreManager", GitHubReleases.InstalledVersion.ToString()) } },
+    };
 
     private static readonly IReadOnlyDictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        // Ícones apenas de domínios oficiais de cada editor, com cache persistente de 7 dias e
+        // cache negativo: nenhuma imagem é baixada arbitrariamente a cada abertura.
         ["desktop8"] = "https://dotnet.microsoft.com/favicon.ico",
         ["desktop10"] = "https://dotnet.microsoft.com/favicon.ico",
+        ["desktop11"] = "https://dotnet.microsoft.com/favicon.ico",
+        ["vc-redist"] = "https://learn.microsoft.com/favicon.ico",
+        ["directx"] = "https://www.microsoft.com/favicon.ico",
+        ["framework35"] = "https://dotnet.microsoft.com/favicon.ico",
         ["klite"] = "https://www.codecguide.com/mpc_logo.png",
         ["git"] = "https://git-scm.com/images/logos/downloads/Git-Icon-1788C.png",
         ["vscode"] = "https://raw.githubusercontent.com/microsoft/vscode/main/resources/win32/code.ico",
         ["nodejs"] = "https://nodejs.org/static/images/favicons/favicon.png",
         ["windirstat"] = "https://windirstat.net/favicon.ico",
         ["winrar"] = "https://www.win-rar.com/favicon.ico",
+        ["python"] = "https://www.python.org/static/favicon.ico",
+        ["java"] = "https://www.java.com/favicon.ico",
+        ["kiro"] = "https://kiro.dev/favicon.ico",
+        ["opencode"] = "https://opencode.ai/favicon.ico",
+        ["qoder"] = "https://img.alicdn.com/imgextra/i4/O1CN01QkSxiCocd3D0prc8_!!6000000008124-2-tps-412-412.png",
+        ["commandcode"] = "https://commandcode.ai/favicon.ico",
+        ["stirling"] = "https://raw.githubusercontent.com/Stirling-Tools/Stirling-PDF/v3.5.0/app/core/src/main/resources/static/favicon-32x32.png",
+        ["tracedraw"] = "https://raw.githubusercontent.com/tracedraw/tracedraw/v0.54.0/assets/icon/tracedraw.ico",
+        ["misterdownload"] = "https://raw.githubusercontent.com/anefzaoui/misterdownloadmanager/v0.5.2/website/favicon.ico",
+        ["artcraft"] = "https://raw.githubusercontent.com/storytold/artcraft/17ae36bca601a3617dfabb6f54bd7d7806955a15/crates/desktop/artcraft/icons/128x128.png",
+        ["recordly"] = "https://raw.githubusercontent.com/webadderallorg/Recordly/5c705051908abbf1cd639535421640607afe6cb7/icons/icons/png/128x128.png",
+        ["nextgenup"] = "https://raw.githubusercontent.com/riponcm/nextgenUp/a0d370eeab147f065a23e25ca70e644e11564dc0/src-tauri/icons/128x128.png",
+        ["arroxy"] = "https://raw.githubusercontent.com/antonio-orionus/Arroxy/6df64a067f063c53a25c8deaca02e1345ffb1f87/flatpak/icons/128x128.png",
+        ["vc-aio"] = "https://www.techpowerup.com/favicon.ico",
+        ["nvidia"] = "https://www.nvidia.com/favicon.ico",
+        ["amd"] = "https://avatars.githubusercontent.com/u/430818?v=4&s=64",
+        ["orca"] = "https://orca.dev/favicon.ico?favicon.0b_4r1oldigkv.ico",
+        ["freebuff"] = "https://freebuff.com/favicon/favicon-32x32.ico?v=2026-11-15",
     };
 
     private sealed record IconCache(DateTimeOffset ReadAt, int Width, int Height, byte[] Pixels);
     private sealed record Entry(DateTimeOffset Expires, BitmapSource? Source);
+    private static readonly ConcurrentDictionary<(bool Package, string Path), Entry> LocalCache = new();
+    private static readonly SemaphoreSlim LocalLoads = new(4);
     private readonly HttpClient _client = client ?? DefaultClient;
     private readonly ConcurrentDictionary<string, Entry> _cache = new(StringComparer.Ordinal);
-    private readonly SemaphoreSlim _gate = new(1);
+    private readonly SemaphoreSlim _downloads = new(4);
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _iconGates = new(StringComparer.Ordinal);
+
+    // Cadeia de exibição — port de icons.py get_icon/_candidates: catálogo → DisplayIcon/registro →
+    // executável do comando → executável da pasta de instalação → manifesto Appx → ícone genérico.
+    internal static async Task<BitmapSource?> ReadForDisplayAsync(Func<CancellationToken, Task<BitmapSource?>>? catalog,
+        string? registration, string? executable, string? packageRoot, CancellationToken token,
+        string? installLocation = null, string? title = null)
+    {
+        if (catalog is not null && await catalog(token).ConfigureAwait(false) is { } known) return known;
+        return await ReadLocalAsync(registration, false, token).ConfigureAwait(false) ??
+            await ReadLocalAsync(executable, false, token).ConfigureAwait(false) ??
+            await ReadInstalledFolderIconAsync(installLocation, title, token).ConfigureAwait(false) ??
+            await ReadLocalAsync(packageRoot, true, token).ConfigureAwait(false) ??
+            (RegisteredProgramIcon.TryParse(registration ?? "", out _, out _) ||
+                RegisteredProgramIcon.TryParse(executable ?? "", out _, out _)
+                ? await Task.Run(ProgramIconFallback.ApplicationIcon, token).ConfigureAwait(false) : null);
+    }
+
+    private static async Task<BitmapSource?> ReadInstalledFolderIconAsync(string? location, string? title,
+        CancellationToken token)
+    {
+        if (location is not { Length: > 0 }) return null;
+        var executable = await Task.Run(() => ProgramIconSource.BestExecutable(location, title), token).ConfigureAwait(false);
+        return executable is null ? null : await ReadLocalAsync(executable, false, token).ConfigureAwait(false);
+    }
+
+    private static async Task<BitmapSource?> ReadLocalAsync(string? path, bool package, CancellationToken token)
+    {
+        if (path is not { Length: > 0 and <= 1024 }) return null;
+        var key = (package, path);
+        if (LocalCache.TryGetValue(key, out var saved) && saved.Expires > DateTimeOffset.UtcNow) return saved.Source;
+        await LocalLoads.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            if (LocalCache.TryGetValue(key, out saved) && saved.Expires > DateTimeOffset.UtcNow) return saved.Source;
+            var source = await (package ? PackagedProgramIcon.ReadAsync(path, token)
+                : RegisteredProgramIcon.ReadAsync(path, token)).ConfigureAwait(false);
+            if (LocalCache.Count >= 512) LocalCache.Clear();
+            LocalCache[key] = new(DateTimeOffset.UtcNow.AddMinutes(source is null ? 1 : 15), source);
+            return source;
+        }
+        finally { LocalLoads.Release(); }
+    }
 
     internal async Task<BitmapSource?> ReadAsync(string id, CancellationToken token)
     {
         if (!Sources.TryGetValue(id, out var url)) return null;
         if (_cache.TryGetValue(id, out var existing) && existing.Expires > DateTimeOffset.UtcNow) return existing.Source;
-        await _gate.WaitAsync(token);
+        var gate = _iconGates.GetOrAdd(id, static _ => new(1));
+        await gate.WaitAsync(token).ConfigureAwait(false);
         try
         {
             var now = DateTimeOffset.UtcNow;
@@ -52,6 +129,7 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
                 return saved;
             }
 
+            await _downloads.WaitAsync(token).ConfigureAwait(false);
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(TimeSpan.FromSeconds(12));
             try
@@ -69,7 +147,7 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
                     body.Write(buffer, 0, count);
                 }
                 var bytes = body.ToArray();
-                var image = await Task.Run(() => Decode(bytes, url.EndsWith(".ico", StringComparison.Ordinal)), token);
+                var image = await Task.Run(() => Decode(bytes, new Uri(url).AbsolutePath.EndsWith(".ico", StringComparison.OrdinalIgnoreCase)), token);
                 if (image is not null)
                 {
                     try { await Task.Run(() => Save(id, now, image), token); }
@@ -80,8 +158,9 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
             }
             catch (OperationCanceledException) when (!token.IsCancellationRequested) { return Remember(null); }
             catch (Exception ex) when (ex is HttpRequestException or IOException) { return Remember(null); }
+            finally { _downloads.Release(); }
         }
-        finally { _gate.Release(); }
+        finally { gate.Release(); }
 
         BitmapSource? Remember(BitmapSource? source)
         {

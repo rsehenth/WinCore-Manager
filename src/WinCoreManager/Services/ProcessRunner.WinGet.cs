@@ -101,6 +101,15 @@ public static partial class ProcessRunner
                 }
 
                 var activeMembers = job is null ? 0u : WinGetNative.ActiveProcesses(job);
+                var appKeepsPipesOpen = false;
+                if (exited && exitCode == 0 && !token.IsCancellationRequested &&
+                    activeMembers > 0 && job is not null && control is { IsPostInstallApp: not null } &&
+                    WinGetNative.ReadActiveJobMembers(job, activeMembers) is { Count: > 0 } members &&
+                    control.OnlyPostInstallAppAndConsoleHosts(members))
+                {
+                    activeMembers = 0;
+                    appKeepsPipesOpen = true;
+                }
                 controlledProcesses = !exited || activeMembers > 0 ? ControlledProcessState.Active
                     : job is null ? ControlledProcessState.NotObserved : ControlledProcessState.Exited;
                 if (control is not null && (clock.Elapsed >= nextSnapshot || exited && !rootExitObserved))
@@ -108,6 +117,18 @@ public static partial class ProcessRunner
                     delegatedActive = control.ObserveDelegates();
                     rootExitObserved = exited;
                     nextSnapshot = clock.Elapsed + TimeSpan.FromMilliseconds(250);
+                }
+                if (exited && activeMembers > 0 && exitCode == 0 && !cancelSent &&
+                    externalInstallerPossible && control is { DelegateSettleWindow.Ticks: > 0 } && job is not null)
+                {
+                    settleUntil ??= clock.Elapsed + control.DelegateSettleWindow;
+                    if (clock.Elapsed >= settleUntil)
+                    {
+                        var remaining = WinGetNative.ReadActiveJobMembers(job, activeMembers);
+                        var recorded = remaining is not null && control.RememberJobMembers(remaining);
+                        delegatedActive = true;
+                        return Result(cancelled: false, interrupted: !recorded);
+                    }
                 }
                 if (exited && activeMembers == 0)
                 {
@@ -124,7 +145,7 @@ public static partial class ProcessRunner
                         if (clock.Elapsed >= drainUntil)
                         {
                             AddDiagnostic("Message.ProcessOutputDrainTimeout");
-                            return Result(cancelled: false, interrupted: true);
+                            return Result(cancelled: false, interrupted: !appKeepsPipesOpen && !CanReviewOpenPipes());
                         }
                     }
                 }
@@ -163,7 +184,9 @@ public static partial class ProcessRunner
                     if (control is not null) control.State = WinGetControlState.Cancelling;
                     try
                     {
-                        if (job is not null && activeMembers > 0 && OwnsRoot() && WinGetNative.IsMember(handle, job))
+                        if (externalInstallerPossible && (WinGetNative.WindowsInstallerBusy() || delegatedActive))
+                            return BatchStopUnconfirmed();
+                        if (!externalInstallerPossible && job is not null && activeMembers > 0 && OwnsRoot() && WinGetNative.IsMember(handle, job))
                             WinGetNative.Terminate(job);
                         else if (!exited && OwnsRoot())
                             WinGetNative.TerminateRoot(handle);
@@ -186,7 +209,8 @@ public static partial class ProcessRunner
                 {
                     if (forced) return BatchStopUnconfirmed();
                     delegatedActive = control!.ObserveDelegates();
-                    if ((externalInstallerPossible && delegatedActive) || exited || !OwnsRoot()) return BatchStopUnconfirmed();
+                    if ((externalInstallerPossible && (delegatedActive || WinGetNative.WindowsInstallerBusy())) ||
+                        exited || !OwnsRoot()) return BatchStopUnconfirmed();
 
                     // An upgrade can delegate outside the job, even while WinGet is printing download
                     // progress. Automatically stop only the verified root in that case and keep the receipt.
@@ -232,6 +256,9 @@ public static partial class ProcessRunner
                 }
                 return true;
             }
+
+            bool CanReviewOpenPipes() => externalInstallerPossible && !cancelSent && exitCode == 0 && delegatedActive &&
+                controlledProcesses == ControlledProcessState.Exited && control is { IdentityPersisted: true, IdentityPersistenceError: null };
 
             ProcessRunResult BatchStopUnconfirmed()
             {

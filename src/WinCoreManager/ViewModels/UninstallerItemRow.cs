@@ -39,10 +39,20 @@ public partial class UninstallerItemRow : ObservableObject
     public string Name => Program.Name;
 
     public string DisplayVersion => Program.DisplayVersion;
-    public Task<System.Windows.Media.Imaging.BitmapSource?> ReadIconAsync(CancellationToken token) =>
-        RegisteredProgramIcon.ReadAsync(Program.DisplayIconRegistration, token);
+    public string? RegisteredIcon => Program.DisplayIconRegistration is { Length: > 0 } registration ? registration : null;
+    // MSI: o ícone do produto vem do Windows Installer (ProductIcon); demais: o executável do comando oficial.
+    public string? ExecutableIcon => Program.IsMsi
+        ? Program.MsiProductCode != Guid.Empty
+            ? WindowsMsiInventory.ReadProductProperty(Program.MsiProductCode, "ProductIcon") : null
+        : UninstallCommandSplitter.TrySeparate(Program.UninstallString, out var command) ? command.FileName : null;
+    public string? PackageIconRoot => Program.Kind == ProgramKind.StoreApp ? Program.InstallLocation : null;
+    public string? ProgramInstallLocation => Program.InstallLocation is { Length: > 0 } location ? location
+        : Program.IsMsi && Program.MsiProductCode != Guid.Empty
+            ? WindowsMsiInventory.ReadProductProperty(Program.MsiProductCode, "InstallLocation") : null;
 
     public string Publisher => Program.Publisher;
+    public string CommandSummary => Program.UninstallString.Length <= 2048
+        ? Program.UninstallString : Program.UninstallString[..2048] + "…";
 
     public string Origin => Program.Origin;
 
@@ -71,6 +81,18 @@ public partial class UninstallerItemRow : ObservableObject
 
     public string? UnavailableReason { get; internal set; }
     internal bool NeedsWindowsUninstall { get; set; }
+
+    /// <summary>Marcada quando o pré-consentimento recusa a entrada após a seleção: o motivo passa
+    /// a desabilitar a caixa de seleção até a próxima revalidação do inventário.</summary>
+    internal void MarkUnavailable(string reason)
+    {
+        UnavailableReason = reason;
+        OnPropertyChanged(nameof(UnavailableReason));
+        OnPropertyChanged(nameof(SelectionHelp));
+        OnPropertyChanged(nameof(CanSelect));
+        OnPropertyChanged(nameof(IsBatchSelectable));
+    }
+
     public string? SelectionHelp => UnavailableReason
         ?? (Classification.Policy == RemovalPolicy.Blocked ? ProtectionInfo : null);
 

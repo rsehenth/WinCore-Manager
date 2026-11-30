@@ -17,6 +17,51 @@ public sealed class AppCenter2WorkflowTests : IDisposable
     private static readonly string[] Selected = ["winget:Fixture.Alpha", "msstore:Fixture.Alpha"];
     private readonly string _root = Path.Combine(Path.GetTempPath(), "WinCore.AppCenter2." + Guid.NewGuid().ToString("N"));
 
+    [Theory]
+    [InlineData("framework35", CuratedAppInstallation.FeatureSource)]
+    [InlineData("stirling", CuratedAppInstallation.OfficialSource)]
+    public async Task Curated_apps_use_the_same_consent_queue_inventory_and_history(string id, string source)
+    {
+        var installer = new InstallerSim { MissingSource = "winget" };
+        var native = new CuratedFixture();
+        var history = new TestHistory();
+        var store = new WinGetInterruptionStore(_root);
+        var appCenter = new AppCenter(installer.Service, history, native);
+        var declined = await appCenter.RunAsync([id], _ => false, Reserve(store), _ => { }, default);
+        Assert.Empty(declined.Results);
+        Assert.Empty(native.Executed);
+        Assert.False(store.HasReceipt);
+        var report = await appCenter.RunAsync([id], packages =>
+        {
+            Assert.Equal(source, Assert.Single(packages).Source);
+            Assert.Empty(native.Executed);
+            return true;
+        }, Reserve(store), _ => { }, default);
+        Assert.Equal(AppInstallState.Installed, Assert.Single(report.Results).State);
+        Assert.Equal(source, Assert.Single(native.Executed));
+        Assert.Equal(HistoryStatus.Success, Assert.Single(history.Records).Status);
+        Assert.False(store.HasReceipt);
+        Assert.DoesNotContain(installer.Calls, args => args[0] == "install");
+    }
+
+    private sealed class CuratedFixture : ICuratedAppInstallation
+    {
+        internal List<string> Executed { get; } = [];
+        public bool CanUse(WinGetPackage package) => CuratedAppInstallation.IsIdentity(package.Id, package.Source);
+        public Task<EssentialDetection> DetectAsync(WinGetPackage package, CancellationToken token) =>
+            Task.FromResult(Executed.Contains(package.Source) ? new EssentialDetection(EssentialState.Installed, package.AvailableVersion)
+                : new EssentialDetection(EssentialState.NotInstalled));
+        public Task<ProcessRunResult> InstallAsync(WinGetPackage package, Action<string, double?> stage,
+            WinGetProcessControl control, CancellationToken token)
+        {
+            control.PersistLaunchIntent?.Invoke();
+            control.RootIdentity = new(424242, DateTime.UtcNow.ToFileTimeUtc());
+            Executed.Add(package.Source);
+            return Task.FromResult(new ProcessRunResult { ExitCode = 0, HasExitCode = true,
+                Observation = new(ControlledProcessState.Exited, DelegatedProcessState.Possible) });
+        }
+    }
+
     [Fact]
     public async Task Name_search_passes_user_text_as_one_argument_and_keeps_inventory_evidence()
     {
@@ -127,6 +172,23 @@ public sealed class AppCenter2WorkflowTests : IDisposable
     }
 
     [Fact]
+    public Task Opening_the_app_center_does_not_detect_installed_apps_until_asked() => WpfTestThread.Run(async () =>
+    {
+        var fixture = new InstallerSim();
+        var model = new EssentialsViewModel(new EssentialNavigation(_ => false), new EssentialInstallationService(),
+            new AppCenter(fixture.Service, new TestHistory()), new AppKitStore(new FunctionalStateStore(_root)),
+            new AppCenterIcons(new FunctionalStateStore(Path.Combine(_root, "icons"))));
+
+        await model.OpenAppCenterCommand.ExecuteAsync(null);
+        Assert.False(model.AppCenterChecked);
+        Assert.DoesNotContain(fixture.Calls, args => args[0] == "list");
+
+        await model.RefreshAppCenterCommand.ExecuteAsync(null);
+        Assert.True(model.AppCenterChecked);
+        Assert.Contains(fixture.Calls, args => args[0] == "list");
+    });
+
+    [Fact]
     public Task Search_cancels_old_query_virtualizes_results_and_keeps_selection_across_catalogs() => WpfTestThread.Run(async () =>
     {
         var catalog = new SearchSim();
@@ -231,7 +293,7 @@ public sealed class AppCenter2WorkflowTests : IDisposable
                 };
             }
             return Task.FromResult(result);
-        }, () => false);
+        });
 
         private ProcessRunResult RunInstall(string key, Action<string> progress, WinGetProcessControl control, CancellationToken token)
         {

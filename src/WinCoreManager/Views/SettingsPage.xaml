@@ -1,8 +1,7 @@
 <UserControl x:Class="WinCoreManager.Views.SettingsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:loc="clr-namespace:WinCoreManager.Localization"
-             xmlns:views="clr-namespace:WinCoreManager.Views">
+             xmlns:loc="clr-namespace:WinCoreManager.Localization">
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="UpdateVisibility" />
@@ -11,7 +10,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="920" HorizontalAlignment="Stretch">
 
-            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Icon.Settings}" Margin="0">
+            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.settings_main}" Margin="0">
                 <HeaderedContentControl.Header>
                     <StackPanel>
                         <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" />
@@ -33,11 +32,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource IconTile}" VerticalAlignment="Top">
-                            <TextBlock Text="&#xE790;" Style="{StaticResource IconText}"
-                                       Foreground="{DynamicResource AccentTextBrush}"
-                                       HorizontalAlignment="Center" />
-                        </Border>
+                        <Image Source="{StaticResource Art.appearance}" Style="{StaticResource ArtIcon}" Width="40" Height="40" VerticalAlignment="Top" />
                         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="{loc:Loc UI.Appearance}" Style="{StaticResource CardTitleText}" />
                             <TextBlock Text="{loc:Loc UI.CustomizeTheAppearanceOfWinCoreManager}"
@@ -90,64 +85,67 @@
                 </Grid>
             </Border>
 
-            <views:AdvancedSensorsSettings x:Name="AdvancedSection" DataContext="{Binding Advanced}" Margin="0,0,0,16">
-                <views:AdvancedSensorsSettings.Style>
-                    <Style TargetType="{x:Type views:AdvancedSensorsSettings}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding}" Value="{x:Null}">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </views:AdvancedSensorsSettings.Style>
-            </views:AdvancedSensorsSettings>
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                <WrapPanel>
+                    <TextBlock VerticalAlignment="Center" Margin="0,0,14,4">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource CardTitleText}">
+                                <Setter Property="Text" Value="{loc:Loc Administrator.StandardMode}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsAdministrator}" Value="True">
+                                        <Setter Property="Text" Value="{loc:Loc Administrator.AdminMode}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Button Content="{loc:Loc Administrator.Restart}" Command="{Binding RestartAsAdministratorCommand}"
+                            Margin="0,0,0,4"
+                            Visibility="{Binding CanRestartAsAdministrator, Converter={StaticResource UpdateVisibility}}" />
+                </WrapPanel>
+            </Border>
 
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16" DataContext="{Binding SelfUpdate}">
                 <StackPanel>
-                    <TextBlock Text="{loc:Loc Updater.Title}" Style="{StaticResource CardTitleText}" />
-                    <TextBlock Text="{loc:Localized InstalledVersion, FormatKey=Updater.InstalledVersion, Translate=False}"
-                               Style="{StaticResource CaptionText}" Margin="0,4,0,0" />
-                    <TextBlock Text="{loc:Localized StatusText}" TextWrapping="Wrap" Margin="0,8,0,0"
+                    <TextBlock Text="{loc:Loc Updater.Simple.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Localized InstalledVersion, FormatKey=Updater.Simple.CurrentVersion, Translate=False}"
+                               Style="{StaticResource CaptionText}" Margin="0,6,0,0" />
+                    <TextBlock Text="{loc:Localized AvailableVersion, FormatKey=Updater.Simple.LatestVersion, Translate=False}"
+                               Style="{StaticResource CaptionText}" Margin="0,3,0,0"
+                               Visibility="{Binding HasRelease, Converter={StaticResource UpdateVisibility}}" />
+                    <TextBlock Text="{loc:Localized SimpleStatusText}" Margin="0,10,0,0" TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite" />
-                    <StackPanel Visibility="{Binding HasOffer, Converter={StaticResource UpdateVisibility}}" Margin="0,8,0,0">
-                        <TextBlock Text="{loc:Localized AvailableVersion, FormatKey=Updater.AvailableVersion, Translate=False}" />
-                        <TextBlock Text="{loc:Localized ReleaseDate, FormatKey=Updater.PublishDate, NumberFormat=d}"
-                                   Visibility="{Binding HasReleaseDate, Converter={StaticResource UpdateVisibility}}" />
-                        <TextBlock Text="{loc:Loc Updater.ManualRequired}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
-                                   Visibility="{Binding HasManualOffer, Converter={StaticResource UpdateVisibility}}" />
-                        <TextBlock Text="{loc:Localized PackageMiB, FormatKey=Updater.PackageSize, NumberFormat=N1}" Margin="0,3,0,0" />
-                        <StackPanel Visibility="{Binding HasReleaseNotes, Converter={StaticResource UpdateVisibility}}" Margin="0,9,0,0">
-                            <TextBlock Text="{loc:Loc Updater.ReleaseNotes}" FontWeight="SemiBold" />
-                            <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
-                                <TextBlock Text="{Binding ReleaseNotes}" TextWrapping="Wrap" Margin="0,5,0,0" />
-                            </ScrollViewer>
-                        </StackPanel>
-                    </StackPanel>
                     <ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="1" Height="8" Margin="0,10,0,0"
                                  AutomationProperties.Name="{loc:Loc Updater.DownloadProgress}"
                                  Visibility="{Binding IsDownloading, Converter={StaticResource UpdateVisibility}}" />
                     <WrapPanel Margin="0,12,0,0">
-                        <Button Content="{loc:Loc Updater.Check}" Command="{Binding CheckCommand}" Margin="0,0,8,4" />
-                        <Button Content="{loc:Loc Updater.Install}" Command="{Binding UpdateCommand}" Margin="0,0,8,4"
-                                Visibility="{Binding CanInstallOffer, Converter={StaticResource UpdateVisibility}}" />
-                        <Button Content="{loc:Loc UI.Cancel}" Command="{Binding CancelCommand}" Margin="0,0,8,4">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsBusy}" Value="True">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding HasOffer}" Value="True">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                        <Button Content="{loc:Loc Updater.OpenRelease}" Command="{Binding OpenReleaseCommand}" Margin="0,0,8,4"
-                                Visibility="{Binding HasReleasePage, Converter={StaticResource UpdateVisibility}}" />
+                        <Button Content="{loc:Loc Updater.Simple.Check}" Command="{Binding CheckCommand}" Margin="0,0,8,4"
+                                Visibility="{Binding ShowCheckAction, Converter={StaticResource UpdateVisibility}}" />
+                        <Button Content="{loc:Loc Updater.Simple.Install}" Command="{Binding ApplyUpdateCommand}" Margin="0,0,8,4"
+                                Style="{StaticResource PrimaryButton}"
+                                Visibility="{Binding SupportsAutomaticInstall, Converter={StaticResource UpdateVisibility}}" />
+                        <Button Content="{loc:Loc Updater.Simple.OfficialDownload}" Command="{Binding OpenReleaseCommand}"
+                                IsEnabled="{Binding IsIdle}" Margin="0,0,8,4"
+                                Visibility="{Binding ShowOfficialDownload, Converter={StaticResource UpdateVisibility}}" />
+                        <Button Content="{loc:Loc UI.Cancel}" Command="{Binding CancelCommand}" Margin="0,0,8,4"
+                                Visibility="{Binding IsBusy, Converter={StaticResource UpdateVisibility}}" />
                     </WrapPanel>
+                    <CheckBox Content="{loc:Loc Updater.CheckOnStartup}" IsChecked="{Binding CheckOnStartup, Mode=TwoWay}"
+                              IsEnabled="{Binding IsIdle}" Margin="0,12,0,0" />
+                    <Expander Header="{loc:Loc Updater.Simple.Preferences}" Margin="0,10,0,0">
+                        <WrapPanel Margin="0,7,0,0">
+                            <Label Content="{loc:Loc Updater.Channel}" Target="{Binding ElementName=UpdateChannelPicker}"
+                                   Padding="0,7,12,0" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <ComboBox x:Name="UpdateChannelPicker" SelectedIndex="{Binding ChannelIndex, Mode=TwoWay}"
+                                      IsEnabled="{Binding IsIdle}" MinWidth="166"
+                                      AutomationProperties.Name="{loc:Loc Updater.Channel}">
+                                <ComboBoxItem Content="{loc:Loc Updater.ChannelStable}" />
+                                <ComboBoxItem Content="{loc:Loc Updater.ChannelPrerelease}" />
+                            </ComboBox>
+                            <Button Content="{loc:Loc Updater.Simple.SavePortable}" Command="{Binding DownloadCommand}"
+                                    Margin="8,0,0,0" Visibility="{Binding HasManualOffer, Converter={StaticResource UpdateVisibility}}" />
+                        </WrapPanel>
+                    </Expander>
                 </StackPanel>
             </Border>
 

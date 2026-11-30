@@ -1,4 +1,6 @@
 using WinCoreManager.Services.Functional;
+using System.IO;
+using System.Net.Http;
 using System.Windows.Automation;
 using System.Reflection;
 using System.Windows;
@@ -11,6 +13,7 @@ using System.Windows.Threading;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.ViewModels;
@@ -20,6 +23,41 @@ namespace WinCoreManager.Tests;
 
 public sealed partial class StartupPresentationTests
 {
+    private static readonly HttpClient NoReleaseClient = new();
+    internal static readonly GitHubReleases NoReleaseChecks = new(
+        NoReleaseClient, null, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+
+    [Theory]
+    [InlineData("pt-BR", "Um arquivo necessário está indisponível.", "Não foi possível consultar os programas instalados.", "Não foi possível atualizar a lista.")]
+    [InlineData("en-US", "A required file is unavailable.", "Could not scan installed apps.", "Could not refresh the list.")]
+    public Task First_inventory_failure_is_localized_and_reopening_retries(string language, string applicationError,
+        string uninstallError, string startupError) => WpfTestThread.Run(async () =>
+    {
+        var locale = LocalizationService.Current;
+        locale.Apply(language);
+        var missing = new FileNotFoundException("Unable to find the specified file.", "fixture.exe");
+        var state = new ScreenFixture();
+        state.Inventory.Failure = missing;
+        var programs = new TransientProgramInventory(missing);
+        var model = state.CreateMain(inventory: programs);
+
+        Assert.StartsWith(applicationError, App.UnexpectedErrorText(missing), StringComparison.Ordinal);
+        await model.Uninstallers.LoadCommand.ExecuteAsync(null);
+        Assert.True(model.Uninstallers.ScanFailed);
+        Assert.StartsWith(uninstallError, PresentationText.Translate(model.Uninstallers.StatusText, locale.Culture), StringComparison.Ordinal);
+        await model.Startup.RefreshCommand.ExecuteAsync(null);
+        Assert.False(model.Startup.InventoryRead);
+        Assert.Equal(startupError, PresentationText.Translate(model.Startup.Message, locale.Culture));
+
+        state.Inventory.Failure = null;
+        await model.Uninstallers.LoadCommand.ExecuteAsync(null);
+        await model.Startup.RefreshCommand.ExecuteAsync(null);
+        Assert.Equal(2, programs.Loads);
+        Assert.False(model.Uninstallers.ScanFailed);
+        Assert.True(model.Startup.InventoryRead);
+        Assert.NotEmpty(model.Startup.Rows);
+    });
+
     [Fact]
     public async Task Pesquisa_por_nome_fabricante_e_caminho_combina_com_filtros()
     {
@@ -173,12 +211,13 @@ public sealed partial class StartupPresentationTests
             {
                 var footer = Assert.IsType<StackPanel>(window.FindName("FooterNav"));
                 var about = Assert.IsType<RadioButton>(window.FindName("AboutNav"));
-                Assert.Same(about, footer.Children[^2]);
-                Assert.Same(window.FindName("VersionLabel"), footer.Children[^1]);
+                Assert.Same(about, footer.Children[^3]);
+                Assert.Same(window.FindName("VersionLabel"), footer.Children[^2]);
+                Assert.Same(window.FindName("AdministratorModeLabel"), footer.Children[^1]);
                 Assert.Null(window.FindName("GitHubLink"));
                 var fix = Assert.IsType<Button>(window.FindName("FixMyPcLink"));
                 Assert.Equal("Experimente o FixMyPC", fix.Content);
-                Assert.Same(fix, footer.Children[^3]);
+                Assert.Same(fix, footer.Children[^4]);
                 Assert.True(fix.IsEnabled);
                 var invoke = Assert.IsAssignableFrom<IInvokeProvider>(new ButtonAutomationPeer(fix).GetPattern(PatternInterface.Invoke));
                 invoke.Invoke();
@@ -191,7 +230,7 @@ public sealed partial class StartupPresentationTests
                 var aboutPage = Assert.Single(Descendants<AboutPage>(window));
                 var version = Assert.IsType<TextBlock>(aboutPage.FindName("AboutVersion"));
                 Assert.Contains(vm.AppVersion, version.Text);
-                Assert.Contains("Licença: MIT", Assert.IsType<TextBlock>(aboutPage.FindName("AboutLicense")).Text);
+                Assert.Contains("GPLv3 para o produto distribuído", Assert.IsType<TextBlock>(aboutPage.FindName("AboutLicense")).Text);
 
                 var startupNav = Descendants<RadioButton>(window).Single(button => Equals(button.Content, "Inicializar"));
                 startupNav.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
@@ -366,7 +405,7 @@ public sealed partial class StartupPresentationTests
             Assert.True(cancel.IsEnabled && cancel.IsTabStop);
             var operationPanel = Assert.IsType<Border>(page.FindName("UpdateOperationPanel"));
             Assert.True(operationPanel.IsVisible && operationPanel.ActualHeight > 0);
-            Assert.Equal(language == "pt-BR" ? "Baixando instalador — progresso detalhado indisponível." : "Downloading installer — detailed progress unavailable.",
+            Assert.Equal(language == "pt-BR" ? "Baixando…" : "Downloading…",
                 Assert.IsType<TextBlock>(page.FindName("UpdateOperationStatus")).Text);
             Assert.Contains(language == "pt-BR" ? "1 de 2" : "1 of 2", locale.Format("UpdateOperation.QueuePosition", "Fixture 1", 1, 2));
 
@@ -554,7 +593,7 @@ public sealed partial class StartupPresentationTests
         }
     });
 
-    private static IEnumerable<T> Descendants<T>(DependencyObject root)
+    internal static IEnumerable<T> Descendants<T>(DependencyObject root)
     {
         for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
@@ -574,6 +613,9 @@ public sealed partial class StartupPresentationTests
         Func<UninstallersViewModel, WindowsAppsViewModel> windowsApps, IHistoryService history, IUninstallExecutor executor) =>
         new ScreenFixture().CreateMain(history: history, essentials: essentials, privacy: privacy, drivers: drivers,
             windowsApps: windowsApps, executor: executor);
+
+    internal static MainViewModel CreateFixtureMain(SettingsViewModel? settings = null) =>
+        new ScreenFixture().CreateMain(viewSettings: settings);
 
     private sealed class ScreenFixture
     {
@@ -597,7 +639,8 @@ public sealed partial class StartupPresentationTests
         public MainViewModel CreateMain(IWinGetService? service = null, IHistoryService? history = null,
             IProgramInventoryService? inventory = null, EssentialsViewModel? essentials = null,
             PrivacyViewModel? privacy = null, DriversViewModel? drivers = null,
-            Func<UninstallersViewModel, WindowsAppsViewModel>? windowsApps = null, IUninstallExecutor? executor = null)
+            Func<UninstallersViewModel, WindowsAppsViewModel>? windowsApps = null, IUninstallExecutor? executor = null,
+            SettingsViewModel? viewSettings = null)
         {
             history ??= new FakeHistoryService();
             var winGet = service ?? new OfflineWinGet();
@@ -613,12 +656,14 @@ public sealed partial class StartupPresentationTests
                 new UninstallBatchRunner(planner, executor ?? new FakeUninstallExecutor(), history), new FakeResidueAnalysisService());
             var features = new WindowsFeaturesFixture(history);
             var hardware = new HardwareViewModel(new HardwareTestInventory(), new HardwareTestScheduler());
+            viewSettings ??= new SettingsViewModel(Settings, history, winGet, null, null,
+                new SelfUpdateViewModel(Settings, NoReleaseChecks, GitHubReleases.InstalledVersion, Settings.DataDirectory));
             return new(dashboard, updates, maintenance, uninstallers, Startup, features.CleanupPage, features.TweaksPage, hardware, essentials ?? new(essentialNavigation), historyPage,
-                new SettingsViewModel(Settings, history, winGet), About, privacy, drivers, windowsApps?.Invoke(uninstallers));
+                viewSettings, About, privacy, drivers, windowsApps?.Invoke(uninstallers));
         }
     }
 
-    private sealed class OfflineWinGet : IWinGetService
+    internal sealed class OfflineWinGet : IWinGetService
     {
         public string? ExecutablePath => null;
         public WinGetAvailability? LastDetection => null;
@@ -634,6 +679,7 @@ public sealed partial class StartupPresentationTests
     {
         public int Loads { get; private set; }
         public bool Fail { get; set; }
+        public Exception? Failure { get; set; }
         public StartupEntry[] Entries { get; } =
         [
             new("steam", "Steam", "Valve", StartupSource.UserFolder, StartupStatus.Enabled,
@@ -648,8 +694,21 @@ public sealed partial class StartupPresentationTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             Loads++;
+            if (Failure is { } failure) return Task.FromException<StartupInventoryResult>(failure);
             if (Fail) throw new System.IO.IOException();
             return Task.FromResult(new StartupInventoryResult(Entries.ToArray(), []));
+        }
+    }
+
+    private sealed class TransientProgramInventory(FileNotFoundException failure) : IProgramInventoryService
+    {
+        public int Loads { get; private set; }
+        public async Task<IReadOnlyList<InstalledProgram>> GetInstalledProgramsAsync(CancellationToken cancellationToken = default)
+        {
+            await Task.Yield();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (++Loads == 1) throw failure;
+            return [];
         }
     }
 

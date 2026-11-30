@@ -118,7 +118,7 @@ public class AuditoriaFinalTests
             if (start.ArgumentList[0] == "source") return Task.FromResult(new ProcessRunResult { Output = [official] });
             if (start.ArgumentList[0] == "upgrade") upgrade = start;
             return Task.FromResult(new ProcessRunResult { Observation = WinGetOperationFixture.Complete });
-        }, () => false, readMachineScope: package => machine && package.Id == "ArtCraft.DeckCraft");
+        }, readMachineScope: package => machine && package.Id == "ArtCraft.DeckCraft");
         var deckCraft = new WinGetPackage
         {
             Name = "DeckCraft", Id = "ArtCraft.DeckCraft", Source = "winget", InstalledVersion = "0.18.1", AvailableVersion = "0.19.1",

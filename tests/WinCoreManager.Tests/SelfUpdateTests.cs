@@ -6,7 +6,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using WinCoreManager.Services;
 using WinCoreManager.Services.SelfUpdate;
+using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
@@ -70,6 +72,501 @@ public sealed class SelfUpdateTests
         Assert.Equal(UpdateState.LocalBuild, (await local.CheckAsync(Installed, default)).State);
     }
 
+    [Theory]
+    [InlineData("0.2.0-rc.4", "v0.2.0-rc.5", "Available")]
+    [InlineData("0.2.0-rc.5", "v0.2.0-rc.5", "Current")]
+    [InlineData("0.2.0-rc.10", "v0.2.0-rc.9", "Current")]
+    public async Task Rc_versions_are_detected_by_default(string installed, string tag, string expected)
+    {
+        using var client = Fake(release: Release(tag, prerelease: true,
+            asset: $"WinCoreManager-{tag[1..]}-win-x64-portable.zip"));
+        var result = await Releases(client).CheckAsync(ParseVersion(installed), default);
+        Assert.Equal(expected, result.State.ToString());
+    }
+
+    [Theory]
+    [InlineData((int)UpdateChannel.Stable, "0.2.1")]
+    [InlineData((int)UpdateChannel.Prerelease, "0.3.0-rc.10")]
+    public async Task Channel_selects_highest_eligible_version_across_pages(int channel, string expected)
+    {
+        string Rc(string suffix, bool draft = false) => Release($"v0.3.0-rc.{suffix}", draft, prerelease: true,
+            asset: $"WinCoreManager-0.3.0-rc.{suffix}-win-x64-portable.zip");
+        using var client = new HttpClient(new Handler((request, _) =>
+        {
+            var uri = request.RequestUri!;
+            Assert.Equal("api.github.com", uri.Host);
+            if (uri.AbsolutePath == $"/repos/{Repository}")
+                return Task.FromResult(new HttpResponseMessage { Content = new StringContent(Identity(RepositoryId)) });
+            Assert.Equal($"/repos/{Repository}/releases", uri.AbsolutePath);
+            if (uri.Query.EndsWith("&page=1", StringComparison.Ordinal))
+            {
+                var first = new HttpResponseMessage { Content = new StringContent($"[{Rc("9")},{Rc("50", draft: true)}]") };
+                first.Headers.Add("Link", "<https://ignored.invalid/untrusted>; rel=\"next\"");
+                return Task.FromResult(first);
+            }
+            Assert.EndsWith("&page=2", uri.Query);
+            var stable = Release("v0.2.1", asset: "WinCoreManager-0.2.1-win-x64-portable.zip");
+            return Task.FromResult(new HttpResponseMessage { Content = new StringContent($"[{stable},{Rc("10")},{Rc("1")}]") });
+        }));
+        var result = await Releases(client).CheckAsync(ParseVersion("0.2.0-rc.4"), (UpdateChannel)channel, default);
+        Assert.Equal(UpdateState.Available, result.State);
+        Assert.Equal(expected, result.Offer?.Version.ToString());
+        Assert.NotNull(result.Release?.PublishedAt);
+    }
+
+    [Fact]
+    public async Task A_newer_stable_release_is_accepted_by_the_prerelease_channel()
+    {
+        var stable = Release("v0.2.0", asset: "WinCoreManager-0.2.0-win-x64-portable.zip");
+        var rc = Release("v0.2.0-rc.30", prerelease: true, asset: "WinCoreManager-0.2.0-rc.30-win-x64-portable.zip");
+        using var client = Fake(release: $"[{stable},{rc}]");
+        var result = await Releases(client).CheckAsync(ParseVersion("0.2.0-rc.5"), default);
+        Assert.Equal("0.2.0", result.Offer?.Version.ToString());
+    }
+
+    [Fact]
+    public async Task Releases_without_expected_win_x64_portable_zip_are_ignored_in_favor_of_highest_compatible_release()
+    {
+        var setupOnly = Release("v0.3.0-rc.3", prerelease: true, asset: "WinCoreManager-0.3.0-rc.3-win-x64-setup.exe");
+        var notesOnly = Release("v0.3.0-rc.2", prerelease: true, asset: null);
+        var validPortable = Release("v0.3.0-rc.1", prerelease: true, asset: "WinCoreManager-0.3.0-rc.1-win-x64-portable.zip");
+        using var client = Fake(release: $"[{setupOnly},{notesOnly},{validPortable}]");
+        var releases = Releases(client);
+
+        var available = await releases.CheckAsync(ParseVersion("0.2.0-rc.6"), UpdateChannel.Prerelease, default);
+        Assert.Equal(UpdateState.Available, available.State);
+        Assert.Equal("0.3.0-rc.1", available.Offer?.Version.ToString());
+
+        var alreadyCurrent = await releases.CheckAsync(ParseVersion("0.3.0-rc.1"), UpdateChannel.Prerelease, default);
+        Assert.Equal(UpdateState.Current, alreadyCurrent.State);
+        Assert.Null(alreadyCurrent.Offer);
+    }
+
+    [Fact]
+    public async Task Commits_and_tags_without_published_releases_do_not_trigger_updates()
+    {
+        var draft = Release("v0.3.0", draft: true, asset: "WinCoreManager-0.3.0-win-x64-portable.zip");
+        using var client = new HttpClient(new Handler((request, _) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            Assert.DoesNotContain("/tags", path, StringComparison.Ordinal);
+            Assert.DoesNotContain("/commits", path, StringComparison.Ordinal);
+            return Task.FromResult(path switch
+            {
+                $"/repos/{Repository}" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Identity(RepositoryId)) },
+                $"/repos/{Repository}/releases" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"[{draft}]") },
+                _ => throw new InvalidOperationException(request.RequestUri.AbsoluteUri),
+            });
+        }));
+        var result = await Releases(client).CheckAsync(Installed, UpdateChannel.Stable, default);
+        Assert.Equal(UpdateState.ReleaseUnavailable, result.State);
+        Assert.Null(result.Offer);
+    }
+
+    [Fact]
+    public async Task Channel_and_startup_preferences_persist_and_missing_key_states_exact_requirement()
+    {
+        using var temp = new Temp();
+        var portable = Directory.CreateDirectory(Path.Combine(temp.Path, "portable")).FullName;
+        var data = Path.Combine(temp.Path, "profile");
+        File.WriteAllText(Path.Combine(portable, PortablePackage.Manifest), "");
+        var checkCount = 0;
+        using var client = new HttpClient(new Handler((request, _) =>
+        {
+            if (request.RequestUri!.AbsolutePath == $"/repos/{Repository}/releases") checkCount++;
+            var body = request.RequestUri.AbsolutePath == $"/repos/{Repository}"
+                ? Identity(RepositoryId)
+                : "[" + Release("v0.2.0-rc.6", prerelease: true, asset: "WinCoreManager-0.2.0-rc.6-win-x64-portable.zip") + "]";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
+        }));
+        var installed = ParseVersion("0.2.0-rc.5");
+        var vm = new SelfUpdateViewModel(new SettingsService(portable, data), Releases(client), installed, portable,
+            publisherPublicKey: null, isLegacySetup: _ => false);
+
+        Assert.True(vm.CheckOnStartup);
+        Assert.Equal((int)UpdateChannel.Prerelease, vm.ChannelIndex);
+        Assert.Equal((int)UpdateChannel.Stable,
+            new SelfUpdateViewModel(new SettingsService(portable, data), Releases(client), ParseVersion("0.2.0"), portable,
+                publisherPublicKey: null, isLegacySetup: _ => false).ChannelIndex);
+
+        vm.CheckOnStartup = false;
+        var disabledStartup = new SelfUpdateViewModel(new SettingsService(portable, data), Releases(client), installed, portable,
+            publisherPublicKey: null, isLegacySetup: _ => false);
+        Assert.False(disabledStartup.CheckOnStartup);
+        disabledStartup.CheckOnStartupIfEnabled();
+        Assert.Equal(0, checkCount);
+
+        vm.CheckOnStartup = true;
+        vm.CheckOnStartupIfEnabled();
+        await vm.CheckCommand.ExecutionTask!;
+        Assert.Equal(1, checkCount);
+        Assert.Equal(UpdateState.MissingProductionKey, vm.State);
+        Assert.Contains("P-256", WinCoreManager.Localization.PresentationText.Translate(vm.StatusText,
+            System.Globalization.CultureInfo.GetCultureInfo("en-US")), StringComparison.Ordinal);
+        Assert.Equal("0.2.0-rc.6", vm.AvailableVersion);
+        Assert.True(vm.ShowBanner);
+        Assert.True(vm.HasManualOffer);
+        Assert.True(vm.DownloadCommand.CanExecute(null));
+        Assert.False(vm.ApplyUpdateCommand.CanExecute(null));
+
+        vm.ChannelIndex = (int)UpdateChannel.Stable;
+        await vm.CheckCommand.ExecutionTask!;
+        Assert.Equal(UpdateState.ReleaseUnavailable, vm.State);
+        Assert.Equal((int)UpdateChannel.Stable,
+            new SelfUpdateViewModel(new SettingsService(portable, data), Releases(client), installed, portable,
+                publisherPublicKey: null, isLegacySetup: _ => false).ChannelIndex);
+    }
+
+    [Fact]
+    public async Task Banner_publishes_the_new_offer_with_its_own_status_after_a_failed_download()
+    {
+        using var temp = new Temp();
+        string tag = "v0.10.0";
+        string asset = AssetName;
+        using var client = new HttpClient(new Handler((request, _) =>
+        {
+            var content = request.RequestUri!.AbsolutePath switch
+            {
+                $"/repos/{Repository}" => (HttpContent)new StringContent(Identity(RepositoryId)),
+                $"/repos/{Repository}/releases" => new StringContent("[" + Release(tag, asset: asset) + "]"),
+                var path when path == $"/{Repository}/releases/download/{tag}/{asset}" =>
+                    new ByteArrayContent(tag == "v0.10.0" ? [30, 20, 10] : Asset),
+                _ => throw new InvalidOperationException(request.RequestUri.AbsoluteUri),
+            };
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        }));
+        var destination = Path.Combine(temp.Path, "manual.zip");
+        var vm = new SelfUpdateViewModel(new TestSettings(), Releases(client), Installed, temp.Path,
+            publisherPublicKey: null, isLegacySetup: _ => false)
+        {
+            PickSavePath = _ => destination,
+        };
+
+        await vm.CheckCommand.ExecuteAsync(null);
+        await vm.DownloadCommand.ExecuteAsync(null);
+        Assert.Equal(UpdateState.VerificationFailed, vm.State);
+        Assert.True(vm.ShowBanner);
+        Assert.False(File.Exists(destination));
+
+        tag = "v0.11.0";
+        asset = "WinCoreManager-0.11.0-win-x64-portable.zip";
+        var seen = new List<(string Version, UpdateState State)>();
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(SelfUpdateViewModel.ShowBanner) && vm.ShowBanner)
+                seen.Add((vm.AvailableVersion, vm.State));
+        };
+        await vm.CheckCommand.ExecuteAsync(null);
+
+        var expected = Environment.IsPrivilegedProcess ? UpdateState.ElevatedBlocked : UpdateState.MissingProductionKey;
+        Assert.Equal(("0.11.0", expected), Assert.Single(seen));
+        Assert.True(vm.HasManualOffer);
+        Assert.False(vm.ApplyUpdateCommand.CanExecute(null));
+        await vm.DownloadCommand.ExecuteAsync(null);
+        Assert.Equal(UpdateState.Downloaded, vm.State);
+        Assert.Equal(Asset, File.ReadAllBytes(destination));
+    }
+
+    [Fact]
+    public async Task Legacy_setup_installations_are_excluded_from_automatic_zip_updates_and_guided_to_migrate()
+    {
+        using var temp = new Temp();
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var publicKey = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
+        var setupDir = Directory.CreateDirectory(Path.Combine(temp.Path, "legacy-setup")).FullName;
+        WriteRealPortableLayout(setupDir, signer, incoming: false);
+
+        var zipBytes = BuildSignedReleaseZip(temp.Path, "0.2.0-rc.6", signer, out var sigBytes);
+        var releaseJson = ReleaseWithSignature("v0.2.0-rc.6", prerelease: true,
+            asset: "WinCoreManager-0.2.0-rc.6-win-x64-portable.zip", zipBytes, sigBytes);
+        using var client = FakeWithSignature("v0.2.0-rc.6", "WinCoreManager-0.2.0-rc.6-win-x64-portable.zip", releaseJson, zipBytes, sigBytes);
+        var releases = Releases(client);
+        var settings = new SettingsService(setupDir, Path.Combine(temp.Path, "profile"));
+        var vm = new SelfUpdateViewModel(settings, releases, ParseVersion("0.2.0-rc.5"), setupDir,
+            publisherPublicKey: publicKey, isLegacySetup: _ => true);
+
+        await vm.CheckCommand.ExecuteAsync(null);
+        Assert.Equal(UpdateState.LegacySetupMigrationRequired, vm.State);
+        Assert.False(vm.SupportsAutomaticInstall);
+        Assert.False(vm.ApplyUpdateCommand.CanExecute(null));
+        Assert.True(vm.DownloadCommand.CanExecute(null));
+
+        var check = await releases.CheckAsync(ParseVersion("0.2.0-rc.5"), UpdateChannel.Prerelease, default);
+        var coordinator = new PortableUpdateCoordinator(releases, publicKey, setupDir, _ => true);
+        var refused = await Assert.ThrowsAsync<UpdateException>(() =>
+            coordinator.PrepareAsync(check.Offer!, new Progress<double>(), CancellationToken.None));
+        Assert.Equal(UpdateState.LegacySetupMigrationRequired, refused.State);
+    }
+
+    [Fact]
+    public async Task Unsigned_local_manifest_and_unsigned_release_package_report_specific_migration_reasons()
+    {
+        using var temp = new Temp();
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var publicKey = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
+        var portable = Directory.CreateDirectory(Path.Combine(temp.Path, "portable")).FullName;
+        WriteRealPortableLayout(portable, signer: null, incoming: false);
+
+        var zipBytes = BuildSignedReleaseZip(temp.Path, "0.2.0-rc.6", signer, out var sigBytes);
+        var signedRelease = ReleaseWithSignature("v0.2.0-rc.6", prerelease: true,
+            asset: "WinCoreManager-0.2.0-rc.6-win-x64-portable.zip", zipBytes, sigBytes);
+        using var signedClient = FakeWithSignature("v0.2.0-rc.6", "WinCoreManager-0.2.0-rc.6-win-x64-portable.zip", signedRelease, zipBytes, sigBytes);
+        var vmWithoutLocalSig = new SelfUpdateViewModel(new SettingsService(portable, Path.Combine(temp.Path, "profile")),
+            Releases(signedClient), ParseVersion("0.2.0-rc.5"), portable, publisherPublicKey: publicKey, isLegacySetup: _ => false);
+
+        await vmWithoutLocalSig.CheckCommand.ExecuteAsync(null);
+        Assert.Equal(UpdateState.UnsignedInstalledManifest, vmWithoutLocalSig.State);
+        Assert.False(vmWithoutLocalSig.SupportsAutomaticInstall);
+        Assert.True(vmWithoutLocalSig.DownloadCommand.CanExecute(null));
+
+        File.WriteAllBytes(Path.Combine(portable, PortablePackage.ManifestSignature),
+            signer.SignData(File.ReadAllBytes(Path.Combine(portable, PortablePackage.Manifest)), HashAlgorithmName.SHA256));
+        var unsignedRelease = Release("v0.2.0-rc.6", prerelease: true,
+            asset: "WinCoreManager-0.2.0-rc.6-win-x64-portable.zip",
+            digest: "sha256:" + Convert.ToHexString(SHA256.HashData(zipBytes)), assetSize: zipBytes.Length);
+        using var unsignedClient = Fake(release: unsignedRelease);
+        var vmWithoutReleaseSig = new SelfUpdateViewModel(new SettingsService(portable, Path.Combine(temp.Path, "profile2")),
+            Releases(unsignedClient), ParseVersion("0.2.0-rc.5"), portable, publisherPublicKey: publicKey, isLegacySetup: _ => false);
+
+        await vmWithoutReleaseSig.CheckCommand.ExecuteAsync(null);
+        Assert.Equal(UpdateState.UnsignedReleasePackage, vmWithoutReleaseSig.State);
+        Assert.False(vmWithoutReleaseSig.SupportsAutomaticInstall);
+        Assert.True(vmWithoutReleaseSig.DownloadCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Authenticated_portable_update_applies_after_confirmation_preserves_data_and_reports_result()
+    {
+        if (Environment.IsPrivilegedProcess) return;
+        using var temp = new Temp();
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var publicKey = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
+        var root = Directory.CreateDirectory(Path.Combine(temp.Path, "portable")).FullName;
+        var profile = Directory.CreateDirectory(Path.Combine(temp.Path, "profile")).FullName;
+        WriteRealPortableLayout(root, signer, incoming: false);
+
+        var settingsPath = Path.Combine(root, "settings.json");
+        File.WriteAllText(settingsPath, """{"PortableMode":true,"Language":"en-US","Theme":"Light","UpdateChannel":"Prerelease"}""");
+        var dataDir = Directory.CreateDirectory(Path.Combine(root, "Data")).FullName;
+        var dbPath = Path.Combine(dataDir, "history.db");
+        using (var sqlite = new SqliteConnection($"Data Source={dbPath};Pooling=False"))
+        {
+            sqlite.Open();
+            using var cmd = sqlite.CreateCommand();
+            cmd.CommandText = "CREATE TABLE history(entry TEXT); INSERT INTO history VALUES('keep-me');";
+            cmd.ExecuteNonQuery();
+        }
+        var profileNote = Path.Combine(profile, "receipt.json");
+        File.WriteAllText(profileNote, """{"queued":false}""");
+        var originalSettings = File.ReadAllText(settingsPath);
+        var originalDbHash = SHA256.HashData(File.ReadAllBytes(dbPath));
+        var oldExeHash = SHA256.HashData(File.ReadAllBytes(Path.Combine(root, PortablePackage.Executable)));
+
+        var zipBytes = BuildSignedReleaseZip(temp.Path, "1.0.0-rc.2", signer, out var sigBytes);
+        var releaseJson = ReleaseWithSignature("v1.0.0-rc.2", prerelease: true,
+            asset: "WinCoreManager-1.0.0-rc.2-win-x64-portable.zip", zipBytes, sigBytes);
+        using var client = FakeWithSignature("v1.0.0-rc.2", "WinCoreManager-1.0.0-rc.2-win-x64-portable.zip", releaseJson, zipBytes, sigBytes);
+        var releases = Releases(client);
+        string? launchedRunner = null;
+        UpdateVersion? launchedVersion = null;
+        var closed = false;
+        var confirmed = false;
+        var vm = new SelfUpdateViewModel(new SettingsService(root, profile), releases, ParseVersion("1.0.0-rc.1"), root,
+            publisherPublicKey: publicKey, isLegacySetup: _ => false)
+        {
+            CanCloseApp = () => true,
+            ConfirmUpdate = _ => confirmed,
+            LaunchHelper = (runner, version) => { launchedRunner = runner; launchedVersion = version; },
+            CloseForUpdate = () => closed = true,
+        };
+
+        await vm.CheckCommand.ExecuteAsync(null);
+        Assert.Equal(UpdateState.Available, vm.State);
+        Assert.True(vm.SupportsAutomaticInstall);
+        Assert.True(vm.ShowBanner);
+
+        // The staged package is discarded if the user declines the close confirmation.
+        await vm.ApplyUpdateCommand.ExecuteAsync(null);
+        Assert.Null(launchedRunner);
+        Assert.False(closed);
+        Assert.Equal(UpdateState.Canceled, vm.State);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(Path.Combine(root, PortablePackage.WorkDirectory)));
+
+        // User confirms: package is downloaded, verified by SHA-256 and P-256, and staged for helper swap.
+        confirmed = true;
+        await vm.ApplyUpdateCommand.ExecuteAsync(null);
+        Assert.NotNull(launchedRunner);
+        Assert.Equal("1.0.0-rc.2", launchedVersion?.ToString());
+        Assert.True(closed);
+
+        // Simulate helper executing the authenticated transaction on the staged job.
+        var work = Path.GetDirectoryName(launchedRunner)!;
+        var transaction = new PortableUpdateTransaction(root, work);
+        PortablePackage.Extract(Path.Combine(work, "release.zip"), transaction.Staging, CancellationToken.None);
+        PortablePackage.VerifyLayout(transaction.Staging, launchedVersion!);
+        transaction.Apply(publisherKey: publicKey);
+        transaction.Complete();
+
+        Assert.NotEqual(oldExeHash, SHA256.HashData(File.ReadAllBytes(Path.Combine(root, PortablePackage.Executable))));
+        Assert.Equal(originalSettings, File.ReadAllText(settingsPath));
+        Assert.Equal(originalDbHash, SHA256.HashData(File.ReadAllBytes(dbPath)));
+        Assert.Equal("""{"queued":false}""", File.ReadAllText(profileNote));
+
+        // Reopened app reports update outcome clearly and startup auto-check does not erase it.
+        var reopened = new SelfUpdateViewModel(new SettingsService(root, profile), releases, ParseVersion("1.0.0-rc.2"), root,
+            publisherPublicKey: publicKey, isLegacySetup: _ => false);
+        reopened.NotifyUpdatedFrom(ParseVersion("1.0.0-rc.1"));
+        reopened.CheckOnStartupIfEnabled();
+        if (reopened.CheckCommand.ExecutionTask is { } startupTask) await startupTask;
+        Assert.Equal(UpdateState.Updated, reopened.State);
+        Assert.True(reopened.ShowBanner);
+        Assert.Contains("1.0.0-rc.1", reopened.StatusText, StringComparison.Ordinal);
+        Assert.Contains("1.0.0-rc.2", reopened.StatusText, StringComparison.Ordinal);
+
+        // Authenticated job with preserved-*.bin files is pruned after completion.
+        PortableUpdateCoordinator.PruneFinalized(root);
+        Assert.False(Directory.Exists(work));
+    }
+
+    [Fact]
+    public Task ApplyUpdate_closes_real_MainWindow_and_confirmation_renders_English() => WpfTestThread.Run(async () =>
+    {
+        if (Environment.IsPrivilegedProcess) return;
+        using var temp = new Temp();
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var publicKey = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
+        var root = Directory.CreateDirectory(Path.Combine(temp.Path, "portable")).FullName;
+        var profile = Directory.CreateDirectory(Path.Combine(temp.Path, "profile")).FullName;
+        WriteRealPortableLayout(root, signer, incoming: false);
+
+        var zipBytes = BuildSignedReleaseZip(temp.Path, "1.0.0-rc.2", signer, out var sigBytes);
+        var releaseJson = ReleaseWithSignature("v1.0.0-rc.2", prerelease: true,
+            asset: "WinCoreManager-1.0.0-rc.2-win-x64-portable.zip", zipBytes, sigBytes);
+        using var client = FakeWithSignature("v1.0.0-rc.2", "WinCoreManager-1.0.0-rc.2-win-x64-portable.zip", releaseJson, zipBytes, sigBytes);
+        var releases = Releases(client);
+
+        var loc = WinCoreManager.Localization.LocalizationService.Current;
+        loc.Apply("en-US");
+        var mainVm = StartupPresentationTests.CreateFixtureMain();
+        var window = new MainWindow(mainVm) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+        var previousMain = System.Windows.Application.Current.MainWindow;
+        System.Windows.Application.Current.MainWindow = window;
+        window.Show();
+        var awaitConfirmation = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(25) };
+        try
+        {
+            string? capturedDialogText = null;
+            bool? wasApplyingAtClose = null;
+            SelfUpdateViewModel? vm = null;
+            vm = new SelfUpdateViewModel(new SettingsService(root, profile), releases, ParseVersion("1.0.0-rc.1"), root,
+                publisherPublicKey: publicKey, isLegacySetup: _ => false)
+            {
+                LaunchHelper = (_, _) => { },
+                CloseForUpdate = () =>
+                {
+                    wasApplyingAtClose = vm!.IsApplying;
+                    window.Close();
+                },
+            };
+            await vm.CheckCommand.ExecuteAsync(null);
+            awaitConfirmation.Tick += (_, _) =>
+            {
+                var dialog = System.Windows.Application.Current.Windows.OfType<WinCoreManager.Views.LocalizedDialog>()
+                    .SingleOrDefault(item => item.Owner == window && item.IsVisible);
+                if (dialog is null) return;
+                awaitConfirmation.Stop();
+                capturedDialogText = WinCoreManager.Localization.PresentationText.Translate(dialog.Message, loc.Culture);
+                dialog.AcceptButton.RaiseEvent(new System.Windows.RoutedEventArgs(
+                    System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            };
+            awaitConfirmation.Start();
+            await vm.ApplyUpdateCommand.ExecuteAsync(null);
+            Assert.False(vm.IsApplying);
+            Assert.False(wasApplyingAtClose);
+            Assert.NotNull(capturedDialogText);
+            Assert.Contains("The update to 1.0.0-rc.2 is ready", capturedDialogText, StringComparison.Ordinal);
+            Assert.DoesNotContain("Baixar e instalar", capturedDialogText, StringComparison.Ordinal);
+            Assert.False(window.IsVisible);
+        }
+        finally
+        {
+            awaitConfirmation.Stop();
+            if (window.IsVisible) window.Close();
+            System.Windows.Application.Current.MainWindow = previousMain;
+            loc.Apply("pt-BR");
+        }
+    });
+
+    [Theory]
+    [InlineData("tampered-zip-signature")]
+    [InlineData("tampered-manifest-signature")]
+    [InlineData("wrong-key")]
+    public async Task Tampered_or_untrusted_portable_packages_are_refused_without_touching_installation(string mutation)
+    {
+        if (Environment.IsPrivilegedProcess) return;
+        using var temp = new Temp();
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var attacker = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var trustedKey = Convert.ToBase64String((mutation == "wrong-key" ? attacker : signer).ExportSubjectPublicKeyInfo());
+        var root = Directory.CreateDirectory(Path.Combine(temp.Path, "portable")).FullName;
+        WriteRealPortableLayout(root, mutation == "wrong-key" ? attacker : signer, incoming: false);
+        var beforeExe = File.ReadAllBytes(Path.Combine(root, PortablePackage.Executable));
+
+        var zipBytes = BuildSignedReleaseZip(temp.Path, "0.2.0-rc.6", signer, out var sigBytes,
+            corruptManifestSig: mutation == "tampered-manifest-signature");
+        if (mutation == "tampered-zip-signature") sigBytes[0] ^= 0xFF;
+
+        var releaseJson = ReleaseWithSignature("v0.2.0-rc.6", prerelease: true,
+            asset: "WinCoreManager-0.2.0-rc.6-win-x64-portable.zip", zipBytes, sigBytes);
+        using var client = FakeWithSignature("v0.2.0-rc.6", "WinCoreManager-0.2.0-rc.6-win-x64-portable.zip", releaseJson, zipBytes, sigBytes);
+        var releases = Releases(client);
+        var check = await releases.CheckAsync(ParseVersion("0.2.0-rc.5"), UpdateChannel.Prerelease, default);
+        var coordinator = new PortableUpdateCoordinator(releases, trustedKey, root, _ => false);
+
+        var error = await Assert.ThrowsAsync<UpdateException>(() =>
+            coordinator.PrepareAsync(check.Offer!, new Progress<double>(), CancellationToken.None));
+        Assert.Equal(UpdateState.VerificationFailed, error.State);
+        Assert.Equal(beforeExe, File.ReadAllBytes(Path.Combine(root, PortablePackage.Executable)));
+        var workRoot = Path.Combine(root, PortablePackage.WorkDirectory);
+        Assert.True(!Directory.Exists(workRoot) || Directory.GetFileSystemEntries(workRoot).Length == 0);
+    }
+
+    [Fact]
+    public async Task Canceling_portable_update_during_preparation_cleans_up_job_and_preserves_data()
+    {
+        if (Environment.IsPrivilegedProcess) return;
+        using var temp = new Temp();
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var publicKey = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
+        var root = Directory.CreateDirectory(Path.Combine(temp.Path, "portable")).FullName;
+        WriteRealPortableLayout(root, signer, incoming: false);
+        File.WriteAllText(Path.Combine(root, "settings.json"), """{"PortableMode":true}""");
+
+        var zipBytes = BuildSignedReleaseZip(temp.Path, "0.2.0-rc.6", signer, out var sigBytes);
+        var releaseJson = ReleaseWithSignature("v0.2.0-rc.6", prerelease: true,
+            asset: "WinCoreManager-0.2.0-rc.6-win-x64-portable.zip", zipBytes, sigBytes);
+        using var client = FakeWithSignature("v0.2.0-rc.6", "WinCoreManager-0.2.0-rc.6-win-x64-portable.zip", releaseJson, zipBytes, sigBytes);
+        var releases = Releases(client);
+        var vm = new SelfUpdateViewModel(new SettingsService(root, Path.Combine(temp.Path, "profile")),
+            releases, ParseVersion("0.2.0-rc.5"), root, publisherPublicKey: publicKey, isLegacySetup: _ => false)
+        {
+            CanCloseApp = () => true,
+            ConfirmUpdate = _ => true,
+        };
+
+        await vm.CheckCommand.ExecuteAsync(null);
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SelfUpdateViewModel.Progress) && vm.Progress > 0)
+                vm.CancelCommand.Execute(null);
+        };
+        await vm.ApplyUpdateCommand.ExecuteAsync(null);
+        Assert.Equal(UpdateState.Canceled, vm.State);
+        var workRoot = Path.Combine(root, PortablePackage.WorkDirectory);
+        Assert.True(!Directory.Exists(workRoot) || Directory.GetFileSystemEntries(workRoot).Length == 0);
+        Assert.Equal("""{"PortableMode":true}""", File.ReadAllText(Path.Combine(root, "settings.json")));
+    }
+
     [Fact]
     public void PacoteExigeAssinaturaDoPublicadorERejeitaAlteracao()
     {
@@ -110,7 +607,7 @@ public sealed class SelfUpdateTests
         Assert.Equal(UpdateState.ReleaseUnavailable, (await Releases(none).CheckAsync(Installed, CancellationToken.None)).State);
         Assert.Equal(UpdateState.RateLimited, (await Releases(rate).CheckAsync(Installed, CancellationToken.None)).State);
         Assert.Equal(UpdateState.InvalidResponse, (await Releases(broken).CheckAsync(Installed, CancellationToken.None)).State);
-        Assert.Equal(UpdateState.Network, (await Releases(unavailable).CheckAsync(Installed, CancellationToken.None)).State);
+        Assert.Equal("GitHubUnavailable", (await Releases(unavailable).CheckAsync(Installed, CancellationToken.None)).State.ToString());
     }
 
     [Fact]
@@ -175,7 +672,22 @@ public sealed class SelfUpdateTests
             var error = await Assert.ThrowsAsync<UpdateException>(() =>
                 releases.DownloadAsync(offer, file, new Progress<double>(), CancellationToken.None));
             Assert.Equal(UpdateState.VerificationFailed, error.State);
+            Assert.False(File.Exists(file));
         }
+    }
+
+    [Fact]
+    public async Task Cancellation_during_download_removes_the_partial_file()
+    {
+        using var temp = new Temp();
+        using var client = Fake(body: Asset);
+        using var cancel = new CancellationTokenSource();
+        var releases = Releases(client);
+        var offer = (await releases.CheckAsync(Installed, default)).Offer!;
+        var path = Path.Combine(temp.Path, "payload.part");
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            releases.DownloadAsync(offer, path, new InlineProgress(cancel.Cancel), cancel.Token));
+        Assert.False(File.Exists(path));
     }
 
     [Fact]
@@ -187,7 +699,7 @@ public sealed class SelfUpdateTests
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var server = Task.Run(async () =>
         {
-            foreach (var body in new[] { Identity(RepositoryId), Release() })
+            foreach (var body in new[] { Identity(RepositoryId), "[" + Release() + "]" })
             {
                 using var socket = await listener.AcceptTcpClientAsync(stop.Token);
                 await using var stream = socket.GetStream();
@@ -463,6 +975,122 @@ public sealed class SelfUpdateTests
             Assert.Throws<UpdateException>(() => PortablePackage.ResolveRoot(Path.GetPathRoot(temp.Path)!)).State);
     }
 
+    private static void WriteRealPortableLayout(string root, ECDsa? signer, bool incoming)
+    {
+        Directory.CreateDirectory(root);
+        var appDll = typeof(App).Assembly.Location;
+        var appExe = Path.ChangeExtension(appDll, ".exe");
+        string[] payload = [PortablePackage.Executable, PortablePackage.Helper, "WinCoreManager.dll",
+            "WinCoreManager.runtimeconfig.json", "WinCoreManager.deps.json", "en-US/WinCoreManager.resources.dll",
+            "coreclr.dll", "hostpolicy.dll", "e_sqlite3.dll"];
+        var rows = new List<string>();
+        foreach (var relative in payload.Order(StringComparer.Ordinal))
+        {
+            var destination = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            if (relative == "WinCoreManager.dll") File.Copy(appDll, destination, overwrite: true);
+            else if (relative is PortablePackage.Executable or PortablePackage.Helper)
+            {
+                File.Copy(appExe, destination, overwrite: true);
+                if (incoming && relative == PortablePackage.Executable)
+                {
+                    using var append = File.Open(destination, FileMode.Append);
+                    append.WriteByte(0x5A);
+                }
+            }
+            else File.WriteAllText(destination, incoming ? "incoming-" + relative : "installed-" + relative);
+            rows.Add($"{Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(destination)))}  {relative}");
+        }
+        var manifest = Path.Combine(root, PortablePackage.Manifest);
+        File.WriteAllLines(manifest, rows, new UTF8Encoding(false));
+        if (signer is not null)
+        {
+            File.WriteAllBytes(manifest + ".sig", signer.SignData(File.ReadAllBytes(manifest), HashAlgorithmName.SHA256));
+        }
+        var recoveryDir = Directory.CreateDirectory(Path.Combine(root, PortablePackage.RecoveryDirectory)).FullName;
+        File.Copy(appExe, Path.Combine(recoveryDir, PortablePackage.RecoveryHelper), overwrite: true);
+    }
+
+    private static byte[] BuildSignedReleaseZip(string scratch, string version, ECDsa signer, out byte[] signature,
+        bool corruptManifestSig = false)
+    {
+        var packageParent = Directory.CreateDirectory(Path.Combine(scratch, "pkg-" + Guid.NewGuid().ToString("N"))).FullName;
+        var packageDir = Directory.CreateDirectory(Path.Combine(packageParent, "WinCoreManager")).FullName;
+        WriteRealPortableLayout(packageDir, signer, incoming: true);
+        Directory.CreateDirectory(Path.Combine(packageDir, "Data"));
+        File.WriteAllText(Path.Combine(packageDir, "settings.json"), "{\"PortableMode\":true}\n");
+        File.WriteAllText(Path.Combine(packageDir, "RECUPERACAO-RECOVERY.md"), "Recovery guide");
+        if (corruptManifestSig)
+        {
+            var sigPath = Path.Combine(packageDir, PortablePackage.ManifestSignature);
+            var sig = File.ReadAllBytes(sigPath);
+            sig[0] ^= 0xFF;
+            File.WriteAllBytes(sigPath, sig);
+        }
+        var zipPath = Path.Combine(scratch, $"WinCoreManager-{version}-win-x64-portable.zip");
+        if (File.Exists(zipPath)) File.Delete(zipPath);
+        ZipFile.CreateFromDirectory(packageDir, zipPath, CompressionLevel.Optimal, includeBaseDirectory: true);
+        if (version is "0.2.0-rc.6" or "1.0.0-rc.2" && !corruptManifestSig)
+        {
+            // Simulate Windows PowerShell (.NET Framework) ZipFile backslash entry separators as well.
+            var backslashZip = zipPath + ".bs";
+            using (var src = ZipFile.OpenRead(zipPath))
+            using (var dst = ZipFile.Open(backslashZip, ZipArchiveMode.Create))
+            {
+                foreach (var entry in src.Entries)
+                {
+                    var created = dst.CreateEntry(entry.FullName.Replace('/', '\\'), CompressionLevel.Optimal);
+                    if (!entry.FullName.EndsWith('/'))
+                    {
+                        using var input = entry.Open();
+                        using var output = created.Open();
+                        input.CopyTo(output);
+                    }
+                }
+            }
+            File.Move(backslashZip, zipPath, overwrite: true);
+        }
+        var bytes = File.ReadAllBytes(zipPath);
+        signature = signer.SignData(bytes, HashAlgorithmName.SHA256);
+        return bytes;
+    }
+
+    private static string ReleaseWithSignature(string tag, bool prerelease, string asset, byte[] zipBytes, byte[] sigBytes) =>
+        JsonSerializer.Serialize(new
+        {
+            tag_name = tag, draft = false, prerelease, body = "Portable release notes.", published_at = "2026-11-29T12:00:00Z",
+            assets = new object[]
+            {
+                new
+                {
+                    name = asset, state = "uploaded", content_type = "application/zip", size = zipBytes.Length,
+                    browser_download_url = $"https://github.com/{Repository}/releases/download/{tag}/{asset}",
+                    digest = "sha256:" + Convert.ToHexString(SHA256.HashData(zipBytes)),
+                },
+                new
+                {
+                    name = asset + ".sig", state = "uploaded", content_type = "application/octet-stream", size = sigBytes.Length,
+                    browser_download_url = $"https://github.com/{Repository}/releases/download/{tag}/{asset}.sig",
+                },
+            },
+        });
+
+    private static HttpClient FakeWithSignature(string tag, string asset, string releaseJson, byte[] zipBytes, byte[] sigBytes) =>
+        new(new Handler((request, _) =>
+        {
+            var response = request.RequestUri!.AbsolutePath switch
+            {
+                $"/repos/{Repository}" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Identity(RepositoryId)) },
+                $"/repos/{Repository}/releases" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("[" + releaseJson + "]") },
+                var p when p == $"/{Repository}/releases/download/{tag}/{asset}" =>
+                    new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(zipBytes) },
+                var p when p == $"/{Repository}/releases/download/{tag}/{asset}.sig" =>
+                    new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(sigBytes) },
+                _ => throw new InvalidOperationException(request.RequestUri.AbsoluteUri),
+            };
+            return Task.FromResult(response);
+        }));
+
     private static (string Root, PortableUpdateTransaction Update) SetupTransaction(string temp)
     {
         var root = Directory.CreateDirectory(Path.Combine(temp, "portable")).FullName;
@@ -494,17 +1122,18 @@ public sealed class SelfUpdateTests
         UpdateVersion.TryParse(version, out var parsed) ? parsed : throw new ArgumentException(version);
 
     private static GitHubReleases Releases(HttpClient client, string? repository = Repository) =>
-        new(client, repository, RepositoryId, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        new(client, repository, RepositoryId, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5));
 
     private static string Release(string tag = "v0.10.0", bool draft = false, bool prerelease = false,
         string? asset = AssetName, string? download = null, string? digest = null, int? assetSize = null) => JsonSerializer.Serialize(new
         {
-            tag_name = tag, draft, prerelease, body = "Synthetic notes.",
+            tag_name = tag, draft, prerelease, body = "Synthetic notes.", published_at = "2026-11-29T12:00:00Z",
             assets = asset is null ? [] : new[]
             {
                 new
                 {
-                    name = asset, state = "uploaded", content_type = "application/zip", size = assetSize ?? Asset.Length,
+                    name = asset, state = "uploaded", content_type = asset.EndsWith(".exe", StringComparison.Ordinal) ?
+                        "application/x-msdownload" : "application/zip", size = assetSize ?? Asset.Length,
                     browser_download_url = download ?? $"https://github.com/{Repository}/releases/download/{tag}/{asset}",
                     digest = digest ?? "sha256:" + Digest,
                 }
@@ -521,7 +1150,8 @@ public sealed class SelfUpdateTests
             var response = request.RequestUri.AbsolutePath switch
             {
                 $"/repos/{Repository}" => new HttpResponseMessage(repoStatus) { Content = new StringContent(Identity(repoId)) },
-                $"/repos/{Repository}/releases/latest" => new HttpResponseMessage(releaseStatus) { Content = new StringContent(release ?? Release()) },
+                $"/repos/{Repository}/releases" => new HttpResponseMessage(releaseStatus) { Content = new StringContent(
+                    release?.StartsWith('[') == true ? release : "[" + (release ?? Release()) + "]") },
                 $"/{Repository}/releases/download/v0.10.0/{AssetName}" when body is not null =>
                     new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body) },
                 _ => throw new InvalidOperationException(request.RequestUri.AbsoluteUri),
@@ -537,6 +1167,11 @@ public sealed class SelfUpdateTests
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             respond(request, cancellationToken);
+    }
+
+    private sealed class InlineProgress(Action callback) : IProgress<double>
+    {
+        public void Report(double _) => callback();
     }
 
     private sealed class Temp : IDisposable

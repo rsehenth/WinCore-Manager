@@ -1,44 +1,105 @@
 <#
 .SYNOPSIS
-Builds the release artifacts from one set of binaries: portable ZIP, installer and SHA256SUMS.txt.
+Builds the Windows x64 portable ZIP, corresponding-source ZIP, optional P-256 signature and SHA256SUMS.txt.
 .DESCRIPTION
-The SensorHost administrative gate is always built closed. Nothing is installed on this computer.
-Requires the .NET SDK from global.json, the Visual C++ build tools (native AOT) and Inno Setup 6.7 or newer.
+By default the administrative gates and production update trust are closed. Nothing is installed on this computer.
+Portable update authentication uses only an external P-256 signer (-PortablePublicKeyFile and -PortableSigner), without
+Inno Setup, SignPath or a commercial Authenticode certificate. Authenticode options remain solely for privileged components
+such as SensorHost / SensorSetup when -EnableAdvancedSetup is requested.
+Requires the .NET SDK from global.json and the Visual C++ build tools (native AOT for WinCore.SensorSetup).
 #>
 [CmdletBinding()]
 param(
     [string] $Dotnet = 'dotnet',
     [string] $ReleaseDirectory,
-    [string] $InnoCompiler,
-    [string] $RuntimeVersion = '10.0.15'
+    [string] $RuntimeVersion = '10.0.15',
+    [string] $SignTool,
+    [ValidatePattern('^[0-9a-fA-F]{40}$')] [string] $CodeSigningThumbprint,
+    [ValidatePattern('^[0-9a-fA-F]{64}$')] [string] $PublisherCertificateSha256,
+    [uri] $TimestampUrl,
+    [switch] $EnableAdvancedSetup,
+    [switch] $PublishedBuild,
+    [string] $PortablePublicKeyFile,
+    [string] $PortableSigner
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-Add-Type -AssemblyName System.IO.Compression.FileSystem
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
 $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $encoding = [Text.UTF8Encoding]::new($false)
+$globalJson = Get-Content -LiteralPath (Join-Path $repo 'global.json') -Raw | ConvertFrom-Json
+$requiredSdk = $globalJson.sdk.version
+if ($Dotnet -eq 'dotnet') {
+    $ErrorActionPreference = 'Continue'
+    $listedSdks = @(& $Dotnet --list-sdks 2>$null)
+    $ErrorActionPreference = 'Stop'
+    if (!($listedSdks | Where-Object { $_ -match "^$([regex]::Escape($requiredSdk))\s" }) -and
+        (Test-Path -LiteralPath "$env:USERPROFILE\.dotnet\dotnet.exe")) {
+        $Dotnet = "$env:USERPROFILE\.dotnet\dotnet.exe"
+    }
+}
+
 [xml] $props = Get-Content -LiteralPath (Join-Path $repo 'Directory.Build.props') -Raw
 $version = $props.Project.PropertyGroup.Version.'#text'
 if ($version -cnotmatch '^(\d+\.\d+\.\d+)(?:-rc\.(\d+))?$') { throw "Invalid version: $version" }
-$numericVersion = '{0}.{1}' -f $Matches[1], $(if ($Matches[2]) { $Matches[2] } else { 0 })
 
-if (!$InnoCompiler) {
-    $InnoCompiler = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-        "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+$signed = [bool]($SignTool -or $CodeSigningThumbprint -or $PublisherCertificateSha256 -or $TimestampUrl)
+if ($signed) {
+    if (!$SignTool -or !$CodeSigningThumbprint -or !$PublisherCertificateSha256 -or
+        !$TimestampUrl -or !$TimestampUrl.IsAbsoluteUri -or $TimestampUrl.Scheme -ne 'https' -or
+        $TimestampUrl.UserInfo -or $TimestampUrl.AbsoluteUri.Contains('$')) {
+        throw 'Authenticode signing requires the Windows SDK SignTool, a certificate thumbprint, its independently confirmed SHA-256, and an HTTPS timestamp URL.'
+    }
+    $SignTool = (Resolve-Path -LiteralPath $SignTool).Path
+    if ([IO.Path]::GetFileName($SignTool) -ine 'signtool.exe' -or $SignTool.Contains('$') -or
+        (Get-AuthenticodeSignature -LiteralPath $SignTool).Status -ne 'Valid') {
+        throw 'Use a trusted Windows SDK signtool.exe.'
+    }
+    $cert = Get-Item -LiteralPath "Cert:\CurrentUser\My\$CodeSigningThumbprint"
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $actualPin = ([BitConverter]::ToString($sha.ComputeHash($cert.RawData))).Replace('-', '') }
+    finally { $sha.Dispose() }
+    if (!$cert.HasPrivateKey -or $actualPin -ine $PublisherCertificateSha256 -or
+        !($cert.EnhancedKeyUsageList | Where-Object { $_.ObjectId -eq '1.3.6.1.5.5.7.3.3' }) -or
+        $cert.NotBefore -gt (Get-Date) -or $cert.NotAfter -le (Get-Date)) {
+        throw 'The provisioned certificate does not match the expected production code-signing identity.'
+    }
 }
-if (!$InnoCompiler) { throw 'Inno Setup compiler not found. Pass -InnoCompiler.' }
+if ($EnableAdvancedSetup -and !$signed) {
+    throw 'Advanced Setup requires validated production Authenticode signing options.'
+}
+
+if (!$PortablePublicKeyFile -and $env:WINCORE_PORTABLE_PUBLIC_KEY_FILE) { $PortablePublicKeyFile = $env:WINCORE_PORTABLE_PUBLIC_KEY_FILE }
+if (!$PortableSigner -and $env:WINCORE_PORTABLE_SIGNER) { $PortableSigner = $env:WINCORE_PORTABLE_SIGNER }
+$signPortable = [bool]($PortablePublicKeyFile -or $PortableSigner)
+if ($signPortable) {
+    if (!$PortablePublicKeyFile -or !$PortableSigner) {
+        throw 'Portable authentication requires both -PortablePublicKeyFile and -PortableSigner.'
+    }
+    $PortableSigner = (Resolve-Path -LiteralPath $PortableSigner).Path
+    $portableKey = (Get-Content -LiteralPath $PortablePublicKeyFile -Raw).Trim()
+    if ($portableKey -cnotmatch '^[A-Za-z0-9+/]{122}==$|^[A-Za-z0-9+/]{122,123}=$') {
+        throw 'Use a base64 DER P-256 SubjectPublicKeyInfo public key.'
+    }
+}
+
+$advancedGate = $EnableAdvancedSetup.ToString().ToLowerInvariant()
+$buildChannel = if ($PublishedBuild) { 'Published' } else { 'Candidate' }
+$updatePins = @()
+if ($signPortable) { $updatePins += "-p:WinCoreUpdatePublisherPublicKey=$portableKey" }
 # The native AOT link step locates the C++ tools through vswhere.
 $env:PATH += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
 
 if (!$ReleaseDirectory) { $ReleaseDirectory = Join-Path $repo "artifacts/release-$version" }
 $release = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ReleaseDirectory)
 $zipName = "WinCoreManager-$version-win-x64-portable.zip"
+$sourceName = "WinCoreManager-$version-source.zip"
 $zip = Join-Path $release $zipName
-$setup = Join-Path $release "WinCoreManager-$version-win-x64-setup.exe"
+$sourceZip = Join-Path $release $sourceName
 $sums = Join-Path $release 'SHA256SUMS.txt'
-foreach ($file in @($zip, $setup, $sums)) {
+foreach ($file in @($zip, $sourceZip, $sums, "$zip.sig")) {
     if (Test-Path -LiteralPath $file) { throw "Release artifact already exists: $file" }
 }
 $null = New-Item -ItemType Directory -Force -Path $release
@@ -49,11 +110,74 @@ function Get-Sha256([string] $Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
+function New-CorrespondingSource([string] $Destination) {
+    $directories = @('src', 'tools', 'tests', 'distribution', 'installer', '.github', 'docs/assets')
+    $files = @('global.json', 'Directory.Build.props', 'WinCoreManager.sln', '.gitignore', '.editorconfig',
+        'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'LICENSE', 'LICENSE-BCUninstaller.txt',
+        'NOTICE-BCUninstaller.md', 'LICENSE-StellarHub.txt', 'NOTICE-StellarHub.md', 'LICENSE-WinCore-Original-MIT.txt',
+        'THIRD-PARTY-NOTICES.md', 'docs/README.pt-BR.md', 'docs/LICENSING.md', 'docs/UPDATER-P256.md', 'tasks/RECUPERACAO-RECOVERY.md')
+    if (Test-Path -LiteralPath (Join-Path $repo '.git')) {
+        $files += @(git.exe -c core.quotepath=false ls-files --cached --others --exclude-standard -- @directories)
+        if ($LASTEXITCODE -ne 0) { throw 'Could not enumerate repository source files.' }
+    } else {
+        foreach ($directory in $directories) {
+            $files += @(Get-ChildItem -LiteralPath (Join-Path $repo $directory) -File -Force -Recurse |
+                ForEach-Object { $_.FullName.Substring($repo.Length + 1).Replace('\', '/') } |
+                Where-Object { $_ -notmatch '(^|/)(bin|obj|artifacts|TestResults|\.vs|\.git)(/|$)|\.(pfx|key|pem|trx|zip|tmp)$' })
+        }
+    }
+    $sourceArchive = [IO.Compression.ZipFile]::Open($Destination, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($file in ($files | Sort-Object -CaseSensitive -Unique)) {
+            $path = [IO.Path]::GetFullPath((Join-Path $repo $file))
+            if (!$path.StartsWith($repo + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+                throw "Invalid source path: $file"
+            }
+            if (!(Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+            if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                throw "Unexpected source link: $file"
+            }
+            $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($sourceArchive, $path,
+                "WinCoreManager-$version-source/$($file.Replace('\', '/'))", [IO.Compression.CompressionLevel]::Optimal)
+        }
+        foreach ($required in @('LICENSE', 'LICENSE-WinCore-Original-MIT.txt', 'NOTICE-StellarHub.md', 'NOTICE-BCUninstaller.md',
+            'global.json', 'tools/New-PortableRelease.ps1', 'src/WinCoreManager/WinCoreManager.csproj')) {
+            if (!(Test-Path -LiteralPath (Join-Path $repo $required))) { throw "Missing corresponding source: $required" }
+        }
+    } finally { $sourceArchive.Dispose() }
+}
+
+function Confirm-ProductionSignature([string] $Path) {
+    & $SignTool verify /pa /all /tw $Path | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Authenticode validation failed: $Path" }
+    $proof = Get-AuthenticodeSignature -LiteralPath $Path
+    if ($proof.Status -ne 'Valid' -or $null -eq $proof.TimeStamperCertificate -or
+        $proof.SignerCertificate.Thumbprint -ine $CodeSigningThumbprint) {
+        throw "Unexpected signer or timestamp: $Path"
+    }
+}
+
+function Protect-ProductionBinary([string] $Path) {
+    if (!$signed) { return }
+    & $SignTool sign /sha1 $CodeSigningThumbprint /fd SHA256 /tr $TimestampUrl.AbsoluteUri /td SHA256 $Path | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Authenticode signing failed: $Path" }
+    Confirm-ProductionSignature $Path
+}
+
+function Protect-PortableContent([string] $Path) {
+    # The signer receives two file paths. Its private key stays under the publisher's control outside repository and artifacts.
+    $global:LASTEXITCODE = 0
+    & $PortableSigner $Path "$Path.sig" | Out-Host
+    if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath "$Path.sig") -or (Get-Item -LiteralPath "$Path.sig").Length -ne 64) {
+        throw "Expected a 64-byte IEEE P1363 ECDSA signature: $Path.sig"
+    }
+}
+
 function Publish-Project([string] $Name, [string] $Destination, [string[]] $ExtraArguments) {
     $options = @(
         '-c', 'Release', '-r', 'win-x64', '-warnaserror', '--nologo',
         '-p:DebugType=None', '-p:DebugSymbols=false', '-p:IncludeSourceRevisionInInformationalVersion=false',
-        '-p:ContinuousIntegrationBuild=true', '-p:WinCoreSensorAdministrativeHomologated=false',
+        '-p:ContinuousIntegrationBuild=true', "-p:WinCoreSensorAdministrativeHomologated=$advancedGate",
         '--artifacts-path', (Join-Path $scratch "build/$Name"), '-o', $Destination
     )
     & $Dotnet publish "src/$Name/$Name.csproj" @options @ExtraArguments | Out-Host
@@ -62,7 +186,7 @@ function Publish-Project([string] $Name, [string] $Destination, [string[]] $Extr
 
 function Assert-Exit([string] $Image, [int] $Expected, [string[]] $Arguments) {
     $start = @{ FilePath = $Image; WorkingDirectory = (Split-Path -Parent $Image); WindowStyle = 'Hidden'; PassThru = $true }
-    if ($Arguments) { $start.ArgumentList = $Arguments }
+    if ($Arguments) { $start.ArgumentList = @($Arguments | ForEach-Object { '"' + $_ + '"' }) -join ' ' }
     $process = Start-Process @start
     try {
         $null = $process.Handle
@@ -77,6 +201,7 @@ try {
     $hostDirectory = Join-Path $portable 'SensorHost'
     # SensorHost stays framework-dependent: it uses the machine-wide .NET runtime, serviced by Windows.
     Publish-Project 'WinCore.SensorHost' $hostDirectory @('--self-contained', 'false', '-p:PublishSingleFile=true')
+    Protect-ProductionBinary (Join-Path $hostDirectory 'WinCore.SensorHost.exe')
     $hostPayload = [ordered]@{
         'WinCore.SensorHost.exe' = 'WinCoreSensorHostSha256'
         'MonoPosixHelper.dll'    = 'WinCoreSensorHostMonoSha256'
@@ -85,20 +210,25 @@ try {
     $actual = @(Get-ChildItem -LiteralPath $hostDirectory -Recurse -File | ForEach-Object { $_.FullName.Substring($hostDirectory.Length + 1) })
     if (Compare-Object @($hostPayload.Keys) $actual -CaseSensitive) { throw 'Unexpected SensorHost payload.' }
     $pins = @(foreach ($name in $hostPayload.Keys) { "-p:$($hostPayload[$name])=$(Get-Sha256 (Join-Path $hostDirectory $name))" })
+    if ($signed) { $pins += "-p:WinCoreSensorSetupSignerSha256=$PublisherCertificateSha256" }
 
     $setupOutput = Join-Path $scratch 'sensor-setup'
     Publish-Project 'WinCore.SensorSetup' $setupOutput (@('-p:PublishAot=true', "-p:RuntimeFrameworkVersion=$RuntimeVersion") + $pins)
     $helperSetup = Join-Path $setupOutput 'WinCore.SensorSetup.exe'
+    Protect-ProductionBinary $helperSetup
     $null = New-Item -ItemType Directory -Force -Path $portable
     Copy-Item -LiteralPath $helperSetup -Destination $portable
     $pins += "-p:WinCoreSensorSetupSha256=$(Get-Sha256 $helperSetup)"
 
-    Publish-Project 'WinCoreManager' $portable ($pins + $selfContained + '-p:WinCoreBuildChannel=Candidate')
+    Publish-Project 'WinCoreManager' $portable ($pins + $updatePins + $selfContained + "-p:WinCoreBuildChannel=$buildChannel")
+    Protect-ProductionBinary (Join-Path $portable 'WinCoreManager.exe')
+    Protect-ProductionBinary (Join-Path $portable 'WinCoreManager.dll')
 
     $updaterOutput = Join-Path $scratch 'updater'
     Publish-Project 'WinCoreManager.Update' $updaterOutput ($selfContained + @('-p:PublishSingleFile=true',
-        '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:PublishTrimmed=true'))
+        '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:PublishTrimmed=true') + $updatePins)
     $updater = Join-Path $updaterOutput 'WinCoreManager.Update.exe'
+    Protect-ProductionBinary $updater
     $null = New-Item -ItemType Directory -Path (Join-Path $portable 'Recovery'), (Join-Path $portable 'Data')
     Copy-Item -LiteralPath $updater -Destination $portable
     Copy-Item -LiteralPath $updater -Destination (Join-Path $portable 'Recovery/WinCoreManager.Recover.exe')
@@ -111,34 +241,50 @@ try {
     } | Where-Object { $_ -cnotin $excluded })
     [Array]::Sort($paths, [StringComparer]::Ordinal)
     $rows = foreach ($path in $paths) { "$(Get-Sha256 (Join-Path $portable $path))  $path" }
-    [IO.File]::WriteAllLines((Join-Path $portable 'WinCoreManager.package.sha256'), [string[]] $rows, $encoding)
+    $manifest = Join-Path $portable 'WinCoreManager.package.sha256'
+    [IO.File]::WriteAllLines($manifest, [string[]] $rows, $encoding)
+    if ($signPortable) { Protect-PortableContent $manifest }
 
     $draftZip = Join-Path $scratch $zipName
-    [IO.Compression.ZipFile]::CreateFromDirectory($portable, $draftZip, [IO.Compression.CompressionLevel]::Optimal, $true)
+    $archive = [IO.Compression.ZipFile]::Open($draftZip, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        $null = $archive.CreateEntry('WinCoreManager/Data/')
+        $allFiles = @(Get-ChildItem -LiteralPath $portable -File -Recurse | Sort-Object FullName)
+        foreach ($item in $allFiles) {
+            $entryName = 'WinCoreManager/' + $item.FullName.Substring($portable.Length + 1).Replace('\', '/')
+            $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $item.FullName, $entryName, [IO.Compression.CompressionLevel]::Optimal)
+        }
+    } finally { $archive.Dispose() }
+    if ($signPortable) { Protect-PortableContent $draftZip }
     & (Join-Path $PSScriptRoot 'Test-PortableReleaseFootprint.ps1') -Package $draftZip | Out-Host
 
-    # Smoke the extracted ZIP: layout and hashes, SensorHost refusing a normal token, administrative gate closed.
+    # Smoke the extracted ZIP: layout, manifest, recovery verification, SensorHost refusing a normal token, administrative gate closed.
     $smoke = Join-Path $scratch 'smoke'
     [IO.Compression.ZipFile]::ExtractToDirectory($draftZip, $smoke)
     $app = Join-Path $smoke 'WinCoreManager'
     Assert-Exit (Join-Path $app 'WinCoreManager.exe') 0 @('--verify-wincore-package', $version)
-    Assert-Exit (Join-Path $app 'SensorHost/WinCore.SensorHost.exe') 3
-    Assert-Exit (Join-Path $app 'SensorHost/WinCore.SensorHost.exe') 20 @('--sensor-service')
-    foreach ($verb in 'install', 'repair', 'remove') {
-        Assert-Exit (Join-Path $app 'WinCore.SensorSetup.exe') 20 @($verb, 'S-1-5-21-1-2-3-1001')
+    Assert-Exit (Join-Path $app 'Recovery/WinCoreManager.Recover.exe') 0 @('--quiet')
+    if ($signPortable) {
+        Assert-Exit (Join-Path $app 'WinCoreManager.exe') 0 @('--verify-wincore-release', $draftZip, "$draftZip.sig")
+    }
+    if (!$EnableAdvancedSetup) {
+        Assert-Exit (Join-Path $app 'SensorHost/WinCore.SensorHost.exe') 3
+        Assert-Exit (Join-Path $app 'SensorHost/WinCore.SensorHost.exe') 20 @('--sensor-service')
+        foreach ($verb in 'install', 'repair', 'remove') {
+            Assert-Exit (Join-Path $app 'WinCore.SensorSetup.exe') 20 @($verb, 'S-1-5-21-1-2-3-1001')
+        }
     }
 
-    & $InnoCompiler '/Qp' "/DAppVersion=$version" "/DNumericVersion=$numericVersion" "/DSourceDir=$portable" "/DOutputDir=$scratch" `
-        (Join-Path $repo 'installer/WinCoreManager.iss') | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)." }
-    $draftSetup = Join-Path $scratch ([IO.Path]::GetFileName($setup))
-
+    $draftSource = Join-Path $scratch $sourceName
+    New-CorrespondingSource $draftSource
     Move-Item -LiteralPath $draftZip -Destination $zip
-    Move-Item -LiteralPath $draftSetup -Destination $setup
-    [IO.File]::WriteAllText($sums, (@(
-        "$(Get-Sha256 $setup)  $([IO.Path]::GetFileName($setup))"
-        "$(Get-Sha256 $zip)  $zipName"
-    ) -join "`n") + "`n", $encoding)
+    Move-Item -LiteralPath $draftSource -Destination $sourceZip
+    $checksums = @("$(Get-Sha256 $zip)  $zipName", "$(Get-Sha256 $sourceZip)  $sourceName")
+    if ($signPortable) {
+        Move-Item -LiteralPath "$draftZip.sig" -Destination "$zip.sig"
+        $checksums += "$(Get-Sha256 "$zip.sig")  $zipName.sig"
+    }
+    [IO.File]::WriteAllLines($sums, [string[]] $checksums, $encoding)
     Get-Content -LiteralPath $sums | Out-Host
 }
 finally {

@@ -38,10 +38,14 @@
                 <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{loc:Localized Reason}" TextWrapping="Wrap">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                            <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding Reason}" Value="{x:Null}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding DataContext.ShowDetails, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
+                                                                            </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
                             </Style.Triggers>
                         </Style>
                     </TextBlock.Style>
@@ -68,7 +72,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,10">
-            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Icon.Sensor}" Margin="0,0,0,8">
+            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.sensors}" Margin="0,0,0,8">
                 <HeaderedContentControl.Header>
                     <StackPanel>
                         <TextBlock Text="{loc:Loc UI.Sensors}" Style="{StaticResource PageTitleText}" />
@@ -79,34 +83,20 @@
             <!-- Estado do monitoramento e hora da última leitura. -->
             <Border Style="{StaticResource CardBorder}" Padding="14,10">
                 <StackPanel>
-                    <WrapPanel>
-                        <TextBlock Text="{loc:Localized AvailableComponentCount, FormatKey=Sensors.AvailableCount}" FontWeight="SemiBold" Margin="0,0,14,4" />
-                        <TextBlock Text="{loc:Localized Notices.Count, FormatKey=Sensors.NoticeCount}" Style="{StaticResource CaptionText}" Margin="0,0,14,4" />
-                        <TextBlock Text="{loc:Localized LastUpdate}" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
-                    </WrapPanel>
-                    <WrapPanel Margin="0,0,0,3">
-                        <TextBlock Text="{loc:Localized Host.Status}" Style="{StaticResource HideWhenEmpty}" FontWeight="SemiBold" Margin="0,0,12,2" />
-                        <TextBlock Text="{loc:Localized HostSampleTime, FormatKey=Advanced.SensorSampleAt, NumberFormat=T}"
-                                   Style="{StaticResource CaptionText}"
-                                   Visibility="{Binding HasHostSample, Converter={StaticResource SensorVisibility}}" />
-                    </WrapPanel>
+                    <TextBlock Text="{loc:Loc Sensors.Simple.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Localized MonitoringStatus, FormatKey=Sensors.Simple.Status}" FontWeight="SemiBold" Margin="0,4,0,0" />
+                    <TextBlock Text="{loc:Localized MonitoringDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                    <TextBlock Text="{loc:Localized CpuTemperatureText, FormatKey=Sensors.Simple.Cpu}" FontWeight="SemiBold" Margin="0,10,0,0" />
+                    <TextBlock Text="{loc:Localized CpuTemperatureExplanation}" Style="{StaticResource HideWhenEmpty}"
+                               TextWrapping="Wrap" Margin="0,3,0,0" />
+                    <Button Content="{loc:Loc Administrator.Restart}" Command="{Binding RestartAsAdministratorCommand}"
+                            HorizontalAlignment="Left" Margin="0,8,0,0"
+                            Visibility="{Binding CanRestartForSensors, Converter={StaticResource SensorVisibility}}" />
                     <TextBlock Text="{loc:Localized Status}" Style="{StaticResource HideWhenEmpty}" TextWrapping="Wrap"
-                               Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite" />
+                               AutomationProperties.LiveSetting="Polite" />
                 <WrapPanel Margin="0,5,0,0">
                     <Button x:Name="SensorPauseButton" Content="{loc:Localized PauseLabel}" Command="{Binding TogglePauseCommand}"
                             MinWidth="96" Margin="0,0,6,4" />
-                    <Button x:Name="SensorDetailsButton" Command="{Binding ToggleDetailsCommand}" Margin="0,0,6,4">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                <Setter Property="Content" Value="{loc:Loc Sensors.Details}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding ShowDetails}" Value="True">
-                                        <Setter Property="Content" Value="{loc:Loc Sensors.HideDetails}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
                     <Button Content="{loc:Loc Sensors.DiskDetails}" Command="{Binding ShowDriveHealthCommand}" Margin="0,0,0,4"
                             Visibility="{Binding CanOpenDriveHealth, Converter={StaticResource SensorVisibility}}" />
                 </WrapPanel>
@@ -139,10 +129,7 @@
                             <Border Style="{StaticResource CardBorder}" Margin="0,0,10,10" Padding="18,14" VerticalAlignment="Top">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,8">
-                                        <Border Style="{StaticResource IconTile}" Margin="0,0,12,0">
-                                            <Path Data="{Binding Id, Converter={StaticResource SensorIcon}}" Style="{StaticResource LineIcon}" Width="21" Height="21"
-                                                  TextElement.Foreground="{DynamicResource CyanBrush}" />
-                                        </Border>
+                                        <Image Source="{Binding Id, Converter={StaticResource SensorIcon}}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,12,0" />
                                         <TextBlock Text="{loc:Localized Name}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <TextBlock Text="{loc:Localized ConditionLabel}" FontWeight="SemiBold" TextWrapping="Wrap">
@@ -196,6 +183,29 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <Expander Header="{loc:Loc Sensors.Simple.Advanced}" Margin="0,8,0,12" HorizontalContentAlignment="Stretch">
+                    <StackPanel Margin="0,7,0,0">
+                        <WrapPanel>
+                            <TextBlock Text="{loc:Localized AvailableComponentCount, FormatKey=Sensors.AvailableCount}" Margin="0,0,14,4" />
+                            <TextBlock Text="{loc:Localized LastUpdate}" Style="{StaticResource CaptionText}" />
+                        </WrapPanel>
+                        <WrapPanel Margin="0,4,0,4">
+                            <TextBlock Text="{loc:Localized Host.Status}" Style="{StaticResource HideWhenEmpty}" Margin="0,0,12,0" />
+                            <TextBlock Text="{loc:Localized HostSampleTime, FormatKey=Advanced.SensorSampleAt, NumberFormat=T}"
+                                       Visibility="{Binding HasHostSample, Converter={StaticResource SensorVisibility}}" />
+                        </WrapPanel>
+                    <Button x:Name="SensorDetailsButton" Command="{Binding ToggleDetailsCommand}" Margin="0,0,6,4">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Content" Value="{loc:Loc Sensors.Details}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ShowDetails}" Value="True">
+                                        <Setter Property="Content" Value="{loc:Loc Sensors.HideDetails}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                 <TextBlock Text="{loc:Loc Sensors.Unavailable}" FontWeight="SemiBold" Margin="0,7,0,5"
                            Visibility="{Binding HasItems, ElementName=SensorNotices, Converter={StaticResource SensorVisibility}}" />
                 <ItemsControl x:Name="SensorNotices" ItemsSource="{Binding Notices}">
@@ -208,6 +218,19 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                        <v:AdvancedSensorsSettings x:Name="AdvancedSection" DataContext="{Binding Advanced}" Margin="0,8,0,0">
+                            <v:AdvancedSensorsSettings.Style>
+                                <Style TargetType="{x:Type v:AdvancedSensorsSettings}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </v:AdvancedSensorsSettings.Style>
+                        </v:AdvancedSensorsSettings>
+                    </StackPanel>
+                </Expander>
             </StackPanel>
         </ScrollViewer>
     </Grid>

@@ -29,20 +29,28 @@ public sealed partial class DriverPresentation : FunctionalPresentation
                 _seenBackup = backup;
                 _backups.Insert(0, new(backup, DateTimeOffset.Now));
             }
-            if (e.PropertyName is nameof(model.IsWorking) or nameof(model.Installed))
+            if (e.PropertyName is nameof(model.IsWorking) or nameof(model.Installed) or nameof(model.InventoryRead))
                 foreach (var row in _updates) row.NotifyAvailability();
             NotifyOperation();
         };
         foreach (var command in new[] { model.SearchUpdatesCommand, model.ReadInventoryCommand, model.ReadHistoryCommand })
             command.PropertyChanged += (_, _) => NotifyOperation();
         model.BackupCommand.PropertyChanged += (_, _) => NotifyOperation();
+        model.InstallCommand.PropertyChanged += (_, _) => NotifyOperation();
     }
 
     [ObservableProperty] private int _selectedTab;
     [ObservableProperty] private string _searchText = "";
 
     public bool IsSearching => _model.IsWorking;
-    public string WorkText => _model.SearchUpdatesCommand.IsRunning ? L("Drivers.Searching")
+    public double WorkPercentage => _model.InstallProgress?.Percentage ?? 0;
+    public bool IsWorkIndeterminate => _model.InstallProgress?.Percentage is null;
+    public string WorkText => _model.InstallProgress is { } progress
+        ? F($"Functional.DriverPhase.{progress.Phase}", progress.Title) +
+            (progress.Percentage is { } percent ? " " + F("Functional.DriverPercent", percent) : "")
+        : _model.InstallCommand.IsRunning ? L("Functional.DriverInstalling")
+        : _model.IsReadingInventory ? L("Drivers.CheckingDevices")
+        : _model.IsSearchingUpdates ? L("Drivers.Searching")
         : _model.BackupCommand.IsRunning ? L("Functional.DriverExporting") : L("Functional.DriverReading");
     public string? Error => _model.Error is { } error ? L($"Functional.DriverError.{error}") : _folderError;
     public string? Message => string.Join(" ", new[]
@@ -50,12 +58,26 @@ public sealed partial class DriverPresentation : FunctionalPresentation
         _model.Search?.Partial == true ? L("Functional.DriverPartial") : null,
         _model.Plan is { MayRequireRestart: true } ? L("Functional.DriverPlanRestart") : null,
         _model.Plan is { } plan ? F("Functional.DriverPlan", plan.Candidates.Count, plan.BackupEligibleInf.Count) : null,
+        _model.LastInstall is { } attempt && _model.Plan is null ? F("Functional.DriverResultSummary",
+            attempt.Items.Count(item => item.State == DriverInstallState.Succeeded),
+            attempt.Items.Count(item => item.RestartRequired == true),
+            attempt.Items.Count(item => item.State != DriverInstallState.Succeeded && item.RestartRequired != true)) : null,
+        _model.LastInstall?.Items.FirstOrDefault(item => item.State != DriverInstallState.Succeeded && item.Detail is not null)
+            ?.Detail is { } detail ? L($"Functional.DriverExecutionDetail.{detail}") : null,
     }.Where(value => value is not null));
-    public bool RestartRequired => _model.Search?.RestartPending == true;
-    public bool IsInstallationLocked => !_model.InstallationEnabled;
-    public string InstalledCount => _model.InventoryRead ? F("Functional.ReadCount", _model.Installed.Count) : "—";
+    public bool ShowInstall => _model.SupportsInstallation && HasUpdates;
+    public bool RestartRequired => _model.Search?.RestartPending == true ||
+        _model.LastInstall?.Items.Any(item => item.RestartRequired == true) == true;
+    public bool IsInstallationLocked => !_model.SupportsInstallation;
+    public bool CanRetryInventory => _model.InventoryFailed;
+    private string InventoryStatus => _model.IsReadingInventory ? L("Drivers.CheckingDevices")
+        : _model.InventoryFailed ? L("Drivers.InventoryUnavailable") : "—";
+    public string InstalledCount => _model.InventoryRead
+        ? F("Functional.ReadCount", _model.Installed.Count(driver => !string.IsNullOrEmpty(driver.Inf))) : InventoryStatus;
     public string UpdateCount => _model.Search is { } search ? F("Functional.ReadCount", search.Candidates.Count) : "—";
-    public string ExportableCount => _model.InventoryRead ? F("Functional.ReadCount", ExportableInf.Count) : "—";
+    public string InstallableCount => _model.InventoryRead && _model.Search is not null
+        ? F("Functional.ReadCount", _updates.Count(row => row.Eligible)) : InventoryStatus;
+    public string ExportableCount => _model.InventoryRead ? F("Functional.ReadCount", ExportableInf.Count) : InventoryStatus;
     public string LastSearchText => _model.LastSearchAt is { } date ? Date(date) : "—";
 
     public IReadOnlyList<DriverUpdateRow> Updates => _updates;
@@ -64,14 +86,15 @@ public sealed partial class DriverPresentation : FunctionalPresentation
     public bool SearchPending => !_model.IsWorking && _model.Search is null;
     public string SelectionText => SelectedCount == 0 ? L("Drivers.NothingSelected") : F("Functional.DriverSelected", SelectedCount);
     private int SelectedCount => _updates.Count(row => row.IsSelected);
-    public bool CanSelectAll => _updates.Count(row => row.CanSelect) is > 0 and <= 100;
+    private IEnumerable<DriverUpdateRow> Recommended => _updates.Where(row => row.CanSelect && !row.Candidate.Optional);
+    public bool CanSelectAll => Recommended.Count() is > 0 and <= 100;
     public bool AllSelected
     {
-        get => _updates.Any(row => row.CanSelect) && _updates.Where(row => row.CanSelect).All(row => row.IsSelected);
+        get => Recommended.Any() && Recommended.All(row => row.IsSelected);
         set
         {
             if (!CanSelectAll) return;
-            foreach (var row in _updates.Where(row => row.CanSelect)) row.SetSelected(value);
+            foreach (var row in Recommended) row.SetSelected(value);
             SelectionChanged();
         }
     }
@@ -97,13 +120,39 @@ public sealed partial class DriverPresentation : FunctionalPresentation
     private IReadOnlyList<string> ExportableInf => _model.Installed.Select(row => row.Inf).Where(DriverUpdateService.IsExportableInf)
         .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     private IReadOnlyList<string> BackupInf => _model.Plan?.BackupEligibleInf ?? ExportableInf;
-    public string BackupSelection => !_model.CanExport ? L("Functional.DriverAdmin")
+    public string BackupSelection => !_model.CanExport ? L(WindowsSessionCapabilities.IsAdministrator
+        ? "Drivers.BackupUnavailable" : "Functional.DriverAdmin")
         : BackupInf.Count > 128 ? L("Functional.DriverBackupLimit")
         : _model.Plan is { } ? BackupInf.Count > 0 ? F("Functional.BackupPlanCount", BackupInf.Count) : L("Functional.BackupPlanEmpty")
         : BackupInf.Count > 0 ? F("Functional.BackupAllCount", BackupInf.Count) : L("Functional.BackupNoInf");
+    internal Func<Task>? RequestAdministratorRestart { get; set; }
+    internal Func<IReadOnlyList<DriverIdentity>, Task>? RequestAdministratorInstall { get; set; }
+    public bool ShowBackupElevation => !_model.CanExport &&
+        WindowsSessionCapabilities.AdministratorAccess == OperationAccess.RequiresElevation && BackupInf.Count is > 0 and <= 128;
+    [RelayCommand]
+    private Task ElevateForBackupAsync() => ShowBackupElevation && Idle()
+        ? RequestAdministratorRestart?.Invoke() ?? Task.CompletedTask : Task.CompletedTask;
     private bool Idle() => !_model.IsWorking;
     private bool CanPrepare() => Idle() && _model.InventoryRead && SelectedCount is > 0 and <= 100;
     private bool CanBackup() => Idle() && _model.CanExport && _model.ConfirmBackup is not null && BackupInf.Count is > 0 and <= 128;
+    private bool CanInstall() => CanPrepare() && _model.ConfirmInstall is not null &&
+        (_model.CanInstall || _model.CanElevateForInstall && RequestAdministratorInstall is not null) &&
+        _model.Search is { OfficialWindowsUpdate: true, Partial: false, RestartPending: false } &&
+        _updates.Where(row => row.IsSelected).All(row => CanSelect(row.Candidate));
+
+    private DriverIdentity[] Selection() =>
+        _updates.Where(row => row.IsSelected).Select(row => DriverIdentity.Of(row.Candidate)).ToArray();
+
+    [RelayCommand(CanExecute = nameof(CanInstall))]
+    private async Task InstallAsync()
+    {
+        if (!CanInstall()) return;
+        var selection = Selection();
+        _model.PrepareCommand.Execute(selection);
+        if (_model.Plan is not { ExecutorEnabled: true } plan) return;
+        if (_model.CanInstall) await _model.InstallCommand.ExecuteAsync(null);
+        else if (_model.ConfirmInstall!(plan)) await RequestAdministratorInstall!(selection);
+    }
 
     [RelayCommand(CanExecute = nameof(Idle))]
     private async Task SearchAsync()
@@ -112,7 +161,10 @@ public sealed partial class DriverPresentation : FunctionalPresentation
         await _model.SearchUpdatesCommand.ExecuteAsync(null);
     }
 
-    [RelayCommand(CanExecute = nameof(Idle))]
+    private bool CanReadInventory() => _model.ReadInventoryCommand.CanExecute(null) &&
+        (!_model.IsWorking || _model.IsSearchingUpdates && !_model.IsReadingInventory);
+
+    [RelayCommand(CanExecute = nameof(CanReadInventory))]
     private Task ReadInventoryAsync() => _model.ReadInventoryCommand.ExecuteAsync(null);
 
     [RelayCommand(CanExecute = nameof(Idle))]
@@ -126,7 +178,7 @@ public sealed partial class DriverPresentation : FunctionalPresentation
     [RelayCommand(CanExecute = nameof(CanPrepare))]
     private void Prepare()
     {
-        _model.PrepareCommand.Execute(_updates.Where(row => row.IsSelected).Select(row => DriverIdentity.Of(row.Candidate)).ToArray());
+        _model.PrepareCommand.Execute(Selection());
         if (_model.Plan is not null) SelectedTab = 2;
     }
 
@@ -140,6 +192,7 @@ public sealed partial class DriverPresentation : FunctionalPresentation
         _model.ReadInventoryCommand.Cancel();
         _model.ReadHistoryCommand.Cancel();
         _model.BackupCommand.Cancel();
+        _model.InstallCommand.Cancel();
     }
 
     [RelayCommand]
@@ -184,6 +237,7 @@ public sealed partial class DriverPresentation : FunctionalPresentation
         OnPropertyChanged(nameof(AllSelected));
         OnPropertyChanged(nameof(SelectionText));
         PrepareCommand.NotifyCanExecuteChanged();
+        InstallCommand.NotifyCanExecuteChanged();
     }
 
     private void NotifyOperation()
@@ -194,15 +248,27 @@ public sealed partial class DriverPresentation : FunctionalPresentation
         ReadHistoryCommand.NotifyCanExecuteChanged();
         PrepareCommand.NotifyCanExecuteChanged();
         BackupCommand.NotifyCanExecuteChanged();
+        InstallCommand.NotifyCanExecuteChanged();
         OpenDeviceManagerCommand.NotifyCanExecuteChanged();
     }
 
-    internal string InstalledVersion(DriverCandidate candidate)
-    {
-        if (string.IsNullOrWhiteSpace(candidate.HardwareId)) return "—";
-        var versions = _model.Installed.Where(driver => DriverUpdateService.Matches(candidate, driver))
+    internal string[] InstalledVersions(DriverCandidate candidate) =>
+        _model.Installed.Where(driver => DriverUpdateService.Matches(candidate, driver))
             .Select(driver => driver.Version).Where(version => !string.IsNullOrWhiteSpace(version)).Distinct().ToArray();
-        return versions.Length == 0 ? "—" : string.Join(", ", versions);
+
+    internal bool CanSelect(DriverCandidate candidate) => _model.InventoryRead &&
+        _model.Search is { Partial: false, RestartPending: false } &&
+        DriverUpdateService.IsEligible(candidate, _model.Installed);
+
+    /// <summary>Por que a oferta não pode ser selecionada — o bloqueio nunca é silencioso nem genérico:
+    /// a restrição oficial da oferta vem primeiro, depois o estado do dispositivo correspondente.</summary>
+    internal string? SelectionReason(DriverCandidate candidate)
+    {
+        if (!_model.InventoryRead) return L("Drivers.SelectionUnverified");
+        if (DriverUpdateService.EligibilityRestriction(candidate, _model.Installed) is { } restriction)
+            return L(restriction);
+        if (_model.Search is not { Partial: false, RestartPending: false }) return L("Drivers.SelectionUnverified");
+        return candidate.Optional ? L("Drivers.SelectionOptional") : null;
     }
 }
 
@@ -226,13 +292,34 @@ public sealed class DriverUpdateRow(DriverPresentation page, DriverCandidate can
     public string Device => candidate.Title;
     public string Manufacturer => TextOrDash(candidate.Manufacturer);
     public string Provider => TextOrDash(candidate.Provider);
-    public string InstalledVersion => page.InstalledVersion(candidate);
+    public string InstalledVersion => TextOrDash(string.Join(", ", page.InstalledVersions(candidate)));
     public string AvailableVersion => TextOrDash(candidate.Version);
+    public string? VersionComparison
+    {
+        get
+        {
+            if (page.InstalledVersions(candidate) is not [var installed] ||
+                !Version.TryParse(installed, out var current) || !Version.TryParse(candidate.Version, out var offered)) return null;
+            return L(offered.CompareTo(current) switch
+            {
+                > 0 => "Drivers.VersionHigher",
+                < 0 => "Drivers.VersionLower",
+                _ => "Drivers.VersionEqual",
+            });
+        }
+    }
     public string Source => L("Functional.WindowsUpdate");
-    public FeatureStatus Signature => DriverDeviceRow.SignatureFor(candidate.SignatureVerified);
+    // WinCore verifies the offer's source (the official Windows Update catalog, official search); Windows itself
+    // validates the driver payload's signature when staging it. The label must say exactly that — never
+    // "not verified" for a cataloged offer, nor "signed" as if WinCore had checked the binary.
+    public FeatureStatus Signature => candidate.SignatureVerified is false
+        ? DriverDeviceRow.SignatureFor(false)
+        : new(L("Functional.WuSignatureCatalog"), "Info");
     public bool? RequiresRestart => candidate.Restart switch { DriverRebootBehavior.Always => true, DriverRebootBehavior.Never => false, _ => null };
     public string RestartText => L($"Functional.DriverReboot.{candidate.Restart}");
-    public bool CanSelect => unique && !page.IsSearching;
+    internal bool Eligible => unique && page.CanSelect(candidate);
+    public bool CanSelect => !page.IsSearching && Eligible;
+    public string? SelectionReason => unique ? page.SelectionReason(candidate) : L("Functional.DriverError.InvalidSelection");
     public bool IsSelected
     {
         get => _isSelected;
@@ -240,7 +327,11 @@ public sealed class DriverUpdateRow(DriverPresentation page, DriverCandidate can
     }
 
     internal bool SetSelected(bool selected) => CanSelect && SetProperty(ref _isSelected, selected, nameof(IsSelected));
-    internal void NotifyAvailability() => OnPropertyChanged(string.Empty);
+    internal void NotifyAvailability()
+    {
+        if (!Eligible) SetProperty(ref _isSelected, false, nameof(IsSelected));
+        OnPropertyChanged(string.Empty);
+    }
 }
 
 public sealed record DriverDeviceRow(InstalledDriver Driver)
@@ -307,6 +398,7 @@ public sealed record DriverHistoryRow(DriverHistoryEntry Entry)
         Entry.ExecutionState is null || Entry.HResult != 0 ? $"HRESULT 0x{unchecked((uint)Entry.HResult):X8}" : null,
         Entry.Detail is { } detail ? L($"Functional.DriverExecutionDetail.{detail}") : null,
         Entry.RestartRequired == true ? L("Functional.DriverReboot.Always") : null,
+        Entry.RestoreRequested is { } requested ? L(requested ? "Functional.DriverRestoreRequested" : "Functional.DriverRestoreUnavailable") : null,
         Entry.ExecutionState is DriverInstallState.Succeeded or DriverInstallState.Partial && Entry.RestartRequired is null
             ? L("Functional.DriverReboot.Unknown") : null,
     }.Where(value => value is not null));

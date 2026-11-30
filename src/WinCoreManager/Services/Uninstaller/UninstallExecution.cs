@@ -2,8 +2,10 @@
  * Adaptado de Bulk Crap Uninstaller (source/UninstallTools/Uninstaller/UninstallManager.cs)
  * Copyright (c) 2017 Marcin Szeniak (https://github.com/Klocman/) — Apache License Version 2.0
  * http://www.apache.org/licenses/LICENSE-2.0
- * Alterações: execução direta do executável validado. HKLM usa o verbo runas e o handle retornado
- * pelo Windows, sem interpretador intermediário. Cancelamento
+ * Alterações: execução direta do executável validado. HKLM solicita UAC no modo padrão
+ * e usa o token atual no modo administrador; instalações por usuário executam na mesma
+ * sessão (como no BCU), com o binário fixado por digest no consentimento e reverificado
+ * no lançamento. O WinCore supervisiona o handle retornado pelo Windows. Cancelamento
  * NUNCA encerra um desinstalador ativo (aguarda a saída natural); mapeamento de códigos MSI;
  * lote estritamente sequencial com resultados preservados e histórico integrado.
  */
@@ -24,23 +26,24 @@ public interface IUninstallExecutor
     Task<UninstallExecutionResult> ExecuteAsync(UninstallPlan plan, Action<string>? onOutputLine, CancellationToken cancellationToken);
 }
 
+/// <summary>Entrada recusada no pré-consentimento, com o plano afetado e o motivo exato.</summary>
+internal sealed record ConsentRefusal(UninstallPlan Plan, string Reason);
+
 /// <summary>Executor real: inicia o desinstalador oficial e aguarda a saída natural.</summary>
 public sealed class ProcessUninstallExecutor : IUninstallExecutor
 {
     private readonly Func<UninstallPlan, bool> _matchesRegistration;
-    private readonly Func<string, bool> _protectedImagePath;
     private readonly Func<ProcessStartInfo, Process?> _startElevated;
     private readonly Func<InstalledProgram, bool?> _entryExists;
     private readonly (string Image, bool IsPrivileged)? _fixture;
 
     public ProcessUninstallExecutor() : this(MachineUninstallPolicy.MatchesRegistration,
-        MachineUninstallPolicy.IsProtectedImagePath, Process.Start, MachineUninstallPolicy.EntryExists) { }
+        Process.Start, MachineUninstallPolicy.EntryExists) { }
 
-    private ProcessUninstallExecutor(Func<UninstallPlan, bool> matchesRegistration, Func<string, bool> protectedImagePath,
+    internal ProcessUninstallExecutor(Func<UninstallPlan, bool> matchesRegistration,
         Func<ProcessStartInfo, Process?> startElevated, Func<InstalledProgram, bool?> entryExists)
     {
         _matchesRegistration = matchesRegistration;
-        _protectedImagePath = protectedImagePath;
         _startElevated = startElevated;
         _entryExists = entryExists;
     }
@@ -48,7 +51,7 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
     internal ProcessUninstallExecutor(string fixtureImage, string fixtureArguments, bool isPrivileged,
         Func<UninstallPlan, bool> matchesRegistration, Action<ProcessStartInfo> requestElevation,
         Func<InstalledProgram, bool?> entryExists)
-        : this(matchesRegistration, path => path == fixtureImage, request =>
+        : this(matchesRegistration, request =>
         {
             requestElevation(request);
             return Process.Start(new ProcessStartInfo(fixtureImage, fixtureArguments)
@@ -74,7 +77,7 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
         var planner = new UninstallPlanner();
         if (!plan.IsExecutable || policy == RemovalPolicy.Blocked
             || (policy == RemovalPolicy.RequiresReview && !plan.ReviewConfirmed)
-            || (machine && (!plan.PreparedForConsent || !plan.ConsentGranted))
+            || (NeedsImageConsent(plan) && (!plan.PreparedForConsent || !plan.ConsentGranted))
             || (!Matches(planner.CreatePlan(plan.Program, silentPreferred: false), plan)
                 && (!plan.Program.HasQuietUninstall || !Matches(planner.CreatePlan(plan.Program, silentPreferred: true), plan))))
         {
@@ -95,12 +98,14 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
             return await ExecuteAppxAsync(plan, onOutputLine, cancellationToken, reservation).ConfigureAwait(false);
         }
 
+        var needsUac = machine && !IsPrivilegedSession;
+        var needsStandardToken = !machine && IsPrivilegedSession && _fixture is null;
         var startInfo = new ProcessStartInfo
         {
             FileName = plan.ExecutablePath,
             Arguments = plan.Arguments,
-            UseShellExecute = machine,
-            Verb = machine ? "runas" : string.Empty,
+            UseShellExecute = needsUac,
+            Verb = needsUac ? "runas" : string.Empty,
             WorkingDirectory = Path.GetDirectoryName(plan.ExecutablePath) ?? Environment.SystemDirectory,
         };
 
@@ -113,12 +118,15 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
             directoryPins.Pin(startInfo.WorkingDirectory);
             using var executable = WindowsStartupFileMove.OpenVerifiedFileForRead(startInfo.FileName);
             if (plan.OptionalWin32 && (!plan.ConsentGranted || !OptionalWindowsApps.IsOneDrive(plan.Program)
-                || (!machine && !MachineUninstallPolicy.MatchesCurrentUserRegistration(plan))
                 || StartupSignature.VerifiedPublisher(startInfo.FileName) != "Microsoft Corporation"))
                 return Unavailable(plan, LocalizationService.Source("Optional.Win32Unverified"));
-            if (IsMachineExecutable(plan) && (plan.ApprovedImage is null ||
+            if (RequiresProtectedImage(plan) && !MachineUninstallPolicy.IsProtectedUninstallImage(startInfo.FileName))
+                return Unavailable(plan, LocalizationService.Source("Uninstaller.UnprotectedImage"));
+            if (NeedsImageConsent(plan) && (plan.ApprovedImage is null ||
                 MachineUninstallPolicy.ReadImage(executable, startInfo.FileName) != plan.ApprovedImage))
                 return Unavailable(plan, LocalizationService.Source("Message.Uninstaller.ImageChanged"));
+            if (_fixture is null && !_matchesRegistration(plan))
+                return Unavailable(plan, LocalizationService.Source("Message.Uninstaller.UntrustedMachineCommand"));
 
             void OnStarted()
             {
@@ -131,10 +139,12 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
             control = reservation?.Control ?? new WinGetProcessControl();
             cancellationToken.ThrowIfCancellationRequested();
             reservation?.MarkUninstallLaunchPending(plan.Program.Name);
-            if (machine)
+            if (machine || needsStandardToken)
             {
-                onOutputLine?.Invoke(LocalizationService.Source("Message.Uninstaller.AwaitingUac", plan.Program.Name));
-                result = await LaunchElevatedAsync(startInfo, plan, OnStarted, control, cancellationToken).ConfigureAwait(false);
+                if (needsUac)
+                    onOutputLine?.Invoke(LocalizationService.Source("Message.Uninstaller.AwaitingUac", plan.Program.Name));
+                result = await LaunchObservedAsync(startInfo, plan, OnStarted, control, cancellationToken,
+                    needsStandardToken).ConfigureAwait(false);
             }
             else
                 result = await ProcessRunner.RunObservedAsync(startInfo, onOutputLine, onOutputLine, cancellationToken,
@@ -143,7 +153,9 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
         }
         catch (Exception ex) when (MachineUninstallPolicy.IsValidationError(ex) || ex is InvalidOperationException)
         {
-            result = new ProcessRunResult { StartFailed = !launched, Interrupted = launched, HasExitCode = false, StartError = ex.Message };
+            DiagnosticTrace.Operation("uninstall.launch", ex, launched ? "process may remain" : "nothing started");
+            result = new ProcessRunResult { StartFailed = !launched, Interrupted = launched, HasExitCode = false,
+                StartError = ex.Message, StartErrorCode = (ex as System.ComponentModel.Win32Exception)?.NativeErrorCode };
         }
 
         if (result.StartFailed)
@@ -165,7 +177,7 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
         // removed the registration. Root exit 0 plus the entry gone is the uninstall's own completion evidence, so a
         // process still open after the settle window is reported instead of holding every package change.
         var lingering = false;
-        if (!cancellationToken.IsCancellationRequested && control?.RootIdentity is not null &&
+        if (plan.Method == UninstallMethod.Executable && !cancellationToken.IsCancellationRequested && control?.RootIdentity is not null &&
             result is { HasExitCode: true, ExitCode: 0, Observation: { ControlledProcesses: ControlledProcessState.Exited,
                 Delegation: DelegatedProcessState.KnownActive } } && !WinGetNative.WindowsInstallerBusy() && EntryRemoved(plan))
         {
@@ -193,16 +205,20 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
             };
 
         var (outcome, message) = DescribeExit(result.ExitCode, plan.Method);
-        if (outcome == UninstallOutcome.Success)
+        if (outcome is UninstallOutcome.Success or UninstallOutcome.SuccessRebootRequired)
         {
             bool? stillInstalled;
             try { stillInstalled = _entryExists(plan.Program); }
             catch (Exception ex) when (MachineUninstallPolicy.IsValidationError(ex)) { stillInstalled = null; }
             (outcome, message) = stillInstalled switch
             {
+                true when outcome == UninstallOutcome.SuccessRebootRequired =>
+                    (UninstallOutcome.Interrupted, LocalizationService.Source("Uninstaller.RebootPending")),
                 true => (UninstallOutcome.Failure, LocalizationService.Source("Message.Uninstaller.StillListed", plan.Program.Name)),
                 false => (outcome, message),
-                null => (UninstallOutcome.Interrupted, LocalizationService.Source("Message.Uninstaller.InventoryUnverified", plan.Program.Name)),
+                null => (UninstallOutcome.Interrupted, outcome == UninstallOutcome.SuccessRebootRequired
+                    ? LocalizationService.Source("Uninstaller.RebootPending")
+                    : LocalizationService.Source("Message.Uninstaller.InventoryUnverified", plan.Program.Name)),
             };
         }
         return new UninstallExecutionResult
@@ -253,42 +269,59 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
         catch (Exception ex) when (MachineUninstallPolicy.IsValidationError(ex)) { return false; }
     }
 
+    private bool IsPrivilegedSession => _fixture?.IsPrivileged ?? WindowsSessionCapabilities.IsAdministrator;
+
     internal string? GetLaunchRestriction(UninstallPlan plan)
     {
-        if (_fixture?.IsPrivileged ?? Environment.IsPrivilegedProcess)
-            return LocalizationService.Source("Message.Uninstaller.ElevatedSession");
         // The fixture substitutes its image for machine MSI and uses only that image for executable plans.
         if (_fixture is { } fixture &&
             !(plan.Method == UninstallMethod.Executable && plan.ExecutablePath == fixture.Image ||
               plan.Method == UninstallMethod.Msi && MachineUninstallPolicy.IsMachine(plan.Program)))
             return LocalizationService.Source("Message.UninstallIsUnsupportedForThisEntry");
-        if (!MachineUninstallPolicy.IsMachine(plan.Program)) return null;
+        if (plan.Method == UninstallMethod.CurrentUserAppx) return null;
+        var machine = MachineUninstallPolicy.IsMachine(plan.Program);
+        if (_fixture is not null && !machine) return null;
+        if (_fixture is null && !machine && IsPrivilegedSession && !WindowsSessionCapabilities.CanUseDesktopUser())
+            return LocalizationService.Source("Uninstaller.StandardUserUnavailable");
         try
         {
-            if (_matchesRegistration(plan) && (!IsMachineExecutable(plan) || _protectedImagePath(plan.ExecutablePath)))
+            // A seleção aplica a mesma política do pré-consentimento: a imagem protegida é
+            // avaliada aqui, e não apenas no consentimento, para que a elegibilidade exibida
+            // e a execução jamais divirjam sobre as mesmas ACLs.
+            if (_matchesRegistration(plan))
+            {
+                if (RequiresProtectedImage(plan) && !MachineUninstallPolicy.IsProtectedUninstallImage(plan.ExecutablePath))
+                    return LocalizationService.Source("Uninstaller.UnprotectedImage");
                 return null;
+            }
         }
         catch (Exception ex) when (MachineUninstallPolicy.IsValidationError(ex)) { }
-        return LocalizationService.Source("Message.Uninstaller.UntrustedMachineCommand");
+        return LocalizationService.Source(plan.Method == UninstallMethod.Msi ? "Uninstaller.MsiContextUnverified"
+            : "Message.Uninstaller.UntrustedMachineCommand");
     }
 
     internal static bool IsMachineExecutable(UninstallPlan plan) => plan.Method == UninstallMethod.Executable
         && MachineUninstallPolicy.IsMachine(plan.Program);
 
+    private bool NeedsImageConsent(UninstallPlan plan) => plan.Method is UninstallMethod.Executable or UninstallMethod.Msi &&
+        (_fixture is null || MachineUninstallPolicy.IsMachine(plan.Program));
+
+    private bool RequiresProtectedImage(UninstallPlan plan) =>
+        _fixture is null && (plan.Method == UninstallMethod.Msi || IsMachineExecutable(plan));
+
     internal string? PrepareForConsent(UninstallPlan plan)
     {
-        if (!MachineUninstallPolicy.IsMachine(plan.Program)) return GetLaunchRestriction(plan);
         if (GetLaunchRestriction(plan) is { } restriction) return restriction;
+        if (!NeedsImageConsent(plan)) return null;
         try
         {
-            if (IsMachineExecutable(plan))
-            {
-                using var pins = new WindowsStartupFileMove.DirectoryPins();
-                pins.Pin(Path.GetDirectoryName(plan.ExecutablePath)!);
-                using var executable = WindowsStartupFileMove.OpenVerifiedFileForRead(plan.ExecutablePath);
-                plan.ApprovedImage = MachineUninstallPolicy.ReadImage(executable, plan.ExecutablePath);
-                if (plan.ApprovedImage is null) return LocalizationService.Source("Message.Uninstaller.UntrustedMachineCommand");
-            }
+            using var pins = new WindowsStartupFileMove.DirectoryPins();
+            pins.Pin(Path.GetDirectoryName(plan.ExecutablePath)!);
+            using var executable = WindowsStartupFileMove.OpenVerifiedFileForRead(plan.ExecutablePath);
+            if (RequiresProtectedImage(plan) && !MachineUninstallPolicy.IsProtectedUninstallImage(plan.ExecutablePath))
+                return LocalizationService.Source("Uninstaller.UnprotectedImage");
+            plan.ApprovedImage = MachineUninstallPolicy.ReadImage(executable, plan.ExecutablePath);
+            if (plan.ApprovedImage is null) return LocalizationService.Source("Message.Uninstaller.UntrustedMachineCommand");
             plan.PreparedForConsent = true;
             return null;
         }
@@ -298,8 +331,8 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
         }
     }
 
-    private async Task<ProcessRunResult> LaunchElevatedAsync(ProcessStartInfo startInfo, UninstallPlan plan, Action onStarted,
-        WinGetProcessControl control, CancellationToken token)
+    private async Task<ProcessRunResult> LaunchObservedAsync(ProcessStartInfo startInfo, UninstallPlan plan, Action onStarted,
+        WinGetProcessControl control, CancellationToken token, bool standardToken)
     {
         var clock = Stopwatch.StartNew();
         Process? started;
@@ -310,11 +343,14 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
             started = await Task.Run(() =>
             {
                 token.ThrowIfCancellationRequested();
-                if (!_matchesRegistration(plan) ||
-                    IsMachineExecutable(plan) && !_protectedImagePath(startInfo.FileName))
+                if (!_matchesRegistration(plan))
                     throw new IOException(LocalizationService.Source("Message.Uninstaller.UntrustedMachineCommand"));
+                if (RequiresProtectedImage(plan) && !MachineUninstallPolicy.IsProtectedUninstallImage(startInfo.FileName))
+                    throw new IOException(LocalizationService.Source("Uninstaller.UnprotectedImage"));
                 token.ThrowIfCancellationRequested();
-                return _startElevated(startInfo);
+                return standardToken
+                    ? WindowsSessionCapabilities.LaunchStandardProcess(startInfo.FileName, startInfo.Arguments, startInfo.WorkingDirectory)
+                    : _startElevated(startInfo);
             }).ConfigureAwait(false);
         }
         catch (Win32Exception ex)
@@ -362,7 +398,7 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
             0 => (UninstallOutcome.Success, LocalizationService.Source("Message.Complete")),
             3010 => (UninstallOutcome.SuccessRebootRequired, LocalizationService.Source("Message.CompleteRestartingWindowsIsRecommended")),
             1641 => (UninstallOutcome.SuccessRebootRequired, LocalizationService.Source("Message.CompleteTheInstallerRequestedARestart")),
-            1602 => (UninstallOutcome.Cancelled, LocalizationService.Source("Message.TheUserCanceledTheUninstallInTheInstaller")),
+            1602 or 1223 => (UninstallOutcome.Cancelled, LocalizationService.Source("Message.TheUserCanceledTheUninstallInTheInstaller")),
             1605 => (UninstallOutcome.Failure, LocalizationService.Source("Message.WindowsInstallerCouldNotFindTheRegisteredProduct")),
             1618 => (UninstallOutcome.Failure, LocalizationService.Source("Message.AnotherWindowsInstallerOperationIsInProgressTry")),
             1622 => (UninstallOutcome.Failure, LocalizationService.Source("Message.CouldNotOpenTheInstallationLog")),
@@ -401,15 +437,17 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
     internal string? GetLaunchRestriction(UninstallPlan plan) =>
         executor is ProcessUninstallExecutor process ? process.GetLaunchRestriction(plan) : null;
 
-    internal Task<List<(string Name, string? Reason)>> CheckConsentPlansAsync(IReadOnlyList<UninstallPlan> plans)
+    internal Task<List<ConsentRefusal>> CheckConsentPlansAsync(IReadOnlyList<UninstallPlan> plans)
     {
-        List<(string, string?)> CheckPlans() => plans.Select(plan => (plan.Program.Name, plan.IsExecutable
+        List<ConsentRefusal> CheckPlans() => plans
+            .Select(plan => (Plan: plan, Reason: plan.IsExecutable
                 ? (executor as ProcessUninstallExecutor)?.PrepareForConsent(plan)
                 : plan.NotExecutableReason ?? LocalizationService.Source("Message.Unsupported")))
-            .Where(entry => entry.Item2 is not null).ToList();
+            .Where(entry => entry.Reason is not null)
+            .Select(entry => new ConsentRefusal(entry.Plan, entry.Reason!))
+            .ToList();
 
-        return executor is ProcessUninstallExecutor && plans.Any(plan => MachineUninstallPolicy.IsMachine(plan.Program))
-            ? Task.Run(CheckPlans) : Task.FromResult(CheckPlans());
+        return executor is ProcessUninstallExecutor ? Task.Run(CheckPlans) : Task.FromResult(CheckPlans());
     }
 
     public Task<UninstallBatchReport> RunAsync(

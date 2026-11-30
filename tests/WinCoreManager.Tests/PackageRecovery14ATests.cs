@@ -142,7 +142,7 @@ public sealed partial class StartupPresentationTests
     [Theory]
     [InlineData("active-root", "OriginalProcessPending")]
     [InlineData("active-delegate", "RecoveryDelegateActive")]
-    [InlineData("unknown-delegate", "RecoveryDelegateUnverified")]
+    // A KnownActive delegate after WinGet exit 0 is released on explicit dismissal: see App_left_running_by_a_completed_install.
     [InlineData("launch-without-identity", "RecoveryRestart")]
     [InlineData("no-inventory", "RecoveryInventory")]
     [InlineData("unreadable", "DismissUnreadableReceipt")]

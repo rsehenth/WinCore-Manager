@@ -192,9 +192,46 @@ public sealed partial class StartupPresentationTests
         }
     });
 
+    // Ollama: WinGet returned 0 and the installer left the app running. Verification waits for the requested version;
+    // an explicit dismissal releases the lock even before that, so the app can never stay locked.
     [Theory]
-    [InlineData("active-delegate", "RecoveryDelegateActive")]
-    [InlineData("delegate-unverified", "RecoveryDelegateUnverified")]
+    [InlineData("verify", "1.0", false)]
+    [InlineData("verify", "2.0", true)]
+    [InlineData("dismiss", "1.0", true)]
+    [InlineData("dismiss-unverified", "1.0", false)]
+    public Task App_left_running_by_a_completed_install_does_not_hold_the_lock(string action, string installed, bool released) =>
+        WpfTestThread.Run(async () =>
+    {
+        var settings = new TestSettings();
+        var store = WinGetOperationTests.ReviewStore(settings, () => WinGetOperationTests.BootBefore);
+        using var current = Process.GetCurrentProcess();
+        var app = new WinGetProcessIdentity((uint)current.Id, current.StartTime.ToUniversalTime().ToFileTimeUtc());
+        WriteDockerReceipt14C(store, action == "dismiss-unverified" ? null : app, action == "dismiss-unverified");
+        var history = new FakeHistoryService();
+        var winget = new WinGetOperationFixture(0) { Version = _ => installed };
+        var updates = new UpdatesViewModel(winget, history, settings, store) { ConfirmInterruptionReview = (_, _) => true };
+
+        if (action == "verify")
+        {
+            await updates.ResolveInterruptionCommand.ExecuteAsync(null);
+            if (released) await updates.ReviewInterruptionCommand.ExecuteAsync(null);
+        }
+        else await updates.DismissWarningCommand.ExecuteAsync(null);
+
+        Assert.Equal(!released, store.HasReceipt);
+        Assert.Equal(!released, updates.BlocksPackageChanges);
+        if (!released)
+        {
+            Assert.Contains(LocalizationService.Source(action == "dismiss-unverified" ? "UpdateOperation.RecoveryDelegateUnverified"
+                : "UpdateOperation.RecoveryDelegateActive", Docker14A.Id), updates.RecoveryActionStatus);
+            Assert.Empty(history.Records);
+        }
+        else
+            Assert.Equal(installed == "2.0" ? HistoryStatus.Success : HistoryStatus.Interrupted, Assert.Single(history.Records).Status);
+        Assert.Empty(winget.Launched);
+    });
+
+    [Theory]
     [InlineData("corrupt", "DismissUnreadableReceipt")]
     [InlineData("inventory-unavailable", "RecoveryInventory")]
     [InlineData("boot-invalid", "RecoveryBootUnavailable")]

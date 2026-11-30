@@ -31,7 +31,7 @@
     </UserControl.Resources>
     <ScrollViewer x:Name="HardwareScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1060">
-            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Icon.Computer}">
+            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.my_computer}">
                 <HeaderedContentControl.Header>
                     <StackPanel>
                         <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
@@ -50,7 +50,19 @@
                            VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
             </WrapPanel>
 
-            <ItemsControl x:Name="HardwareSummary" ItemsSource="{Binding SummaryCards}" Margin="0,0,-8,3">
+            <WrapPanel Margin="0,0,0,6">
+                <RadioButton GroupName="HardwareViewMode" Content="{loc:Loc Hardware.ByCategory}"
+                             Command="{Binding ShowCategoryViewCommand}" IsChecked="{Binding ShowCategories, Mode=OneWay}"
+                             Margin="0,0,16,4" />
+                <RadioButton GroupName="HardwareViewMode" Content="{loc:Loc Hardware.FullList}"
+                             Command="{Binding ShowListViewCommand}" IsChecked="{Binding ShowFullList, Mode=OneWay}"
+                             Margin="0,0,0,4" />
+            </WrapPanel>
+            <TextBlock Text="{loc:Localized ViewModeStatus}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" />
+
+            <ItemsControl x:Name="HardwareSummary" ItemsSource="{Binding SummaryCards}" Margin="0,0,-8,3"
+                          Visibility="{Binding ShowCategories, Converter={StaticResource VisibleWhenTrue}}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><h:TileGrid MinItemWidth="250" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
@@ -58,8 +70,8 @@
                     <DataTemplate>
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,8,8" Padding="18,14" Background="{DynamicResource TileBlueBrush}">
                             <StackPanel>
-                                <Path Data="{Binding Title, Converter={StaticResource HardwareIcon}}" Style="{StaticResource LineIcon}" Width="30" Height="30"
-                                      HorizontalAlignment="Left" Margin="0,0,0,10" TextElement.Foreground="{DynamicResource CyanBrush}" />
+                                <Image Source="{Binding Title, Converter={StaticResource HardwareIcon}}" Style="{StaticResource ArtIcon}" Width="40" Height="40"
+                                      HorizontalAlignment="Left" Margin="0,0,0,10" />
                                 <TextBlock Text="{loc:Localized Title}" Style="{StaticResource FieldLabelText}" TextWrapping="Wrap" />
                                 <TextBlock Text="{loc:Localized Summary}" Style="{StaticResource ValueText}" FontSize="16" Margin="0,4,0,0" />
                                 <TextBlock Text="{loc:Localized Status}" Style="{StaticResource OptionalCaptionText}" Margin="0,4,0,0" />
@@ -69,22 +81,47 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <ItemsControl x:Name="HardwareSections" ItemsSource="{Binding Sections}">
+            <ItemsControl x:Name="HardwareSections">
+                <ItemsControl.Style>
+                    <Style TargetType="ItemsControl">
+                        <Setter Property="ItemsSource" Value="{Binding Sections}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ShowFullList}" Value="True">
+                                <Setter Property="ItemsSource" Value="{Binding FullListSections}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ItemsControl.Style>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8" Padding="14,6">
                             <Expander Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.Name="{loc:Localized Title}">
+                                <Expander.Style>
+                                    <Style TargetType="Expander">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DataContext.ShowFullList, RelativeSource={RelativeSource AncestorType=v:HardwarePage}}" Value="True">
+                                                <Setter Property="IsExpanded" Value="True" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Expander.Style>
                                 <Expander.Header>
                                     <DockPanel Margin="4,7,6,7">
-                                        <Path Data="{Binding Title, Converter={StaticResource HardwareIcon}}" Style="{StaticResource LineIcon}" Margin="0,0,12,0"
-                                              TextElement.Foreground="{DynamicResource CyanBrush}" />
+                                        <Image Source="{Binding Title, Converter={StaticResource HardwareIcon}}" Style="{StaticResource ArtIcon}" Width="28" Height="28" Margin="0,0,12,0" />
                                         <StackPanel>
                                             <TextBlock Text="{loc:Localized Title}" Style="{StaticResource SectionText}" TextWrapping="Wrap" />
                                             <TextBlock Text="{loc:Localized Status}" Style="{StaticResource OptionalCaptionText}" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Expander.Header>
-                                <ItemsControl ItemsSource="{Binding Devices}" Margin="8,0,4,5" />
+                                <StackPanel Margin="8,0,4,5">
+                                    <ItemsControl ItemsSource="{Binding Devices}" />
+                                    <Button Content="{loc:Loc Hardware.CopySection}" Click="OnCopySection"
+                                            HorizontalAlignment="Left" Margin="0,4,0,4"
+                                            Visibility="{Binding DataContext.ShowFullList, RelativeSource={RelativeSource AncestorType=v:HardwarePage}, Converter={StaticResource VisibleWhenTrue}}" />
+                                    <TextBlock x:Name="CopyStatus" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap"
+                                               AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
                             </Expander>
                         </Border>
                     </DataTemplate>

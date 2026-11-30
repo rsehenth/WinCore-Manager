@@ -23,7 +23,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel>
-            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Icon.Power}" Margin="0">
+            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.startup}" Margin="0">
                 <HeaderedContentControl.Header>
                     <StackPanel>
                         <TextBlock Text="{loc:Loc Startup.Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
@@ -35,8 +35,7 @@
             <h:TileGrid x:Name="SummaryCards" MinItemWidth="190" Margin="0,14,-12,-12">
                 <Border Style="{StaticResource StatCard}">
                     <DockPanel>
-                        <Path Data="{StaticResource Icon.Box}" Style="{StaticResource LineIcon}" Width="24" Height="24" Margin="0,0,14,0"
-                              TextElement.Foreground="{DynamicResource CyanBrush}" />
+                        <Image Source="{StaticResource Art.startup_entries_found}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,14,0" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Startup.CardTotal}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding TotalCount}" Style="{StaticResource ValueText}" FontSize="20" />
@@ -45,8 +44,7 @@
                 </Border>
                 <Border Style="{StaticResource StatCard}">
                     <DockPanel>
-                        <Path Data="{StaticResource Icon.Check}" Style="{StaticResource LineIcon}" Width="24" Height="24" Margin="0,0,14,0"
-                              TextElement.Foreground="{DynamicResource SuccessBrush}" />
+                        <Image Source="{StaticResource Art.startup_enabled}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,14,0" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Startup.CardEnabled}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding EnabledCount}" Style="{StaticResource ValueText}" FontSize="20" />
@@ -55,8 +53,7 @@
                 </Border>
                 <Border Style="{StaticResource StatCard}">
                     <DockPanel>
-                        <Path Data="{StaticResource Icon.Power}" Style="{StaticResource LineIcon}" Width="24" Height="24" Margin="0,0,14,0"
-                              TextElement.Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <Image Source="{StaticResource Art.startup_disabled}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,14,0" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Startup.CardDisabled}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding DisabledCount}" Style="{StaticResource ValueText}" FontSize="20" />
@@ -97,7 +94,7 @@
                         Visibility="{Binding IsBusy, Converter={StaticResource Show}}" />
             </WrapPanel>
             <TextBlock Text="{loc:Localized CountText}" Style="{StaticResource CaptionText}" />
-            <ProgressBar IsIndeterminate="True" Height="4" Margin="0,4,0,0" AutomationProperties.Name="{loc:Loc Startup.Reading}"
+            <ProgressBar IsIndeterminate="True" Margin="0,4,0,0" AutomationProperties.Name="{loc:Loc Startup.Reading}"
                          Visibility="{Binding IsBusy, Converter={StaticResource Show}}" />
             <TextBlock Text="{loc:Localized Message}" Style="{StaticResource OptionalCaptionText}" AutomationProperties.LiveSetting="Polite" />
             <TextBlock Text="{loc:Localized Warning}" Style="{StaticResource OptionalCaptionText}" MaxHeight="38"
@@ -116,7 +113,7 @@
                                 <DataTemplate>
                                     <DockPanel VerticalAlignment="Center">
                                         <c:AppIcon DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,10,0" Title="{Binding Name}"
-                                                   FilePath="{Binding FilePath}" />
+                                                   FilePath="{Binding FilePath}" PackageRoot="{Binding PackageIconRoot}" />
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Style="{StaticResource Cell}" />
                                             <TextBlock Text="{Binding Publisher}" Style="{StaticResource CaptionText}"
@@ -225,6 +222,9 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{loc:Loc Administrator.Restart}" Command="{Binding ElevateForEntryCommand}"
+                            CommandParameter="{Binding SelectedRow}" Margin="8,0,0,0"
+                            Visibility="{Binding SelectedRow.CanRestartForEntry, Converter={StaticResource Show}}" />
                     <Button DockPanel.Dock="Right" Content="{loc:Loc Startup.OpenLocation}" Command="{Binding OpenLocationCommand}"
                             Padding="10,0" Margin="8,0,0,0" />
                     <TextBlock Text="{Binding SelectedRow.Name}" Style="{StaticResource SectionText}" TextTrimming="CharacterEllipsis"

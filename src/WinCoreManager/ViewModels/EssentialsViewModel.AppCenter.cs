@@ -8,6 +8,7 @@ using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Functional;
 using WinCoreManager.Services.Startup;
+using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.ViewModels;
 
@@ -16,6 +17,7 @@ public partial class EssentialsViewModel
     private AppCenter? _appCenter;
     private AppKitStore? _kits;
     private AppCenterIcons? _icons;
+    private readonly IProgramInventoryService? _inventory;
     internal TryReserveOperation? TryReservePackageChange { get; set; }
     private IReadOnlyDictionary<string, EssentialDetection> _catalogStates = new Dictionary<string, EssentialDetection>();
     internal Func<bool>? AppChangesBlocked { get; set; }
@@ -25,6 +27,8 @@ public partial class EssentialsViewModel
     internal AppCatalog? Catalog => _appCenter?.Catalog;
     public bool CanUseAppCenter => _appCenter is not null;
     public Func<IReadOnlyList<WinGetPackage>, bool>? ConfirmInstallation { get; set; }
+    internal bool IsInstallationAvailable(WinGetPackage? package) => package is not null &&
+        (InstallationAvailabilityReason is null || _appCenter?.CanInstallWithoutWinGet(package) == true);
 
     [ObservableProperty] private IReadOnlyList<string> _selectedAppIds = [];
     [ObservableProperty] private IReadOnlyList<AppInstallProgress> _installationProgress = [];
@@ -36,11 +40,12 @@ public partial class EssentialsViewModel
     [ObservableProperty] private bool _appCenterChecked;
 
     internal EssentialsViewModel(IEssentialNavigation navigation, IEssentialInstallationService installation,
-        AppCenter appCenter, AppKitStore kits, AppCenterIcons icons) : this(navigation, installation)
+        AppCenter appCenter, AppKitStore kits, AppCenterIcons icons, IProgramInventoryService? inventory = null) : this(navigation, installation)
     {
         _appCenter = appCenter;
         _kits = kits;
         _icons = icons;
+        _inventory = inventory;
         AppHub = new(this);
     }
 
@@ -69,26 +74,48 @@ public partial class EssentialsViewModel
         }
     }
 
-    public Task<BitmapSource?> LoadAppIconAsync(string id, CancellationToken token) =>
-        _icons?.ReadAsync(id, token) ?? Task.FromResult<BitmapSource?>(null);
+    public async Task<BitmapSource?> LoadAppIconAsync(string id, CancellationToken token)
+    {
+        if (EssentialApp.BundledArt(id) is { } art) return art;
+        if (_icons is not null && await _icons.ReadAsync(id, token).ConfigureAwait(false) is { } known) return known;
+        // Sem ícone curado: o ícone real do programa instalado (DisplayIcon/MSI/pasta), port de icons.py.
+        return EssentialAppCatalog.Apps.FirstOrDefault(app => app.Id == id) is { } app
+            ? await LoadInstalledAppIconAsync(app.ProductName, token).ConfigureAwait(false)
+            : null;
+    }
+
+    internal Task<BitmapSource?> LoadInstalledAppIconAsync(string name, CancellationToken token) =>
+        ProgramIconService.ForInstalledNameAsync(name, _inventory, token);
+
+    // Abrir a Central carrega disponibilidade, histórico e kits; detectar instalados só a pedido.
+    [RelayCommand]
+    private Task OpenAppCenterAsync() => LoadAppCenterAsync(detectInstalled: false, CancellationToken.None);
 
     [RelayCommand(IncludeCancelCommand = true)]
-    private async Task RefreshAppCenterAsync(CancellationToken token)
+    private Task RefreshAppCenterAsync(CancellationToken token) => LoadAppCenterAsync(detectInstalled: true, token);
+
+    private async Task LoadAppCenterAsync(bool detectInstalled, CancellationToken token)
     {
         if (_appCenter is null || _kits is null) return;
         AppCenterError = null;
         try
         {
             InstallationAvailabilityReason = await _appCenter.CheckInstallationAsync(token);
-            AppCenterChecked = true;
             AppInstallationHistory = await _appCenter.HistoryAsync();
             AppKits = await Task.Run(_kits.Read, token);
-            _catalogStates = InstallationAvailabilityReason is "WinGetUnavailable" or "WinGetRequiresStandardUser"
+            if (!detectInstalled) return;
+            _states = await _installation.DetectAsync(token);
+            _catalogStates = InstallationAvailabilityReason is "WinGetUnavailable" or "WinGetUserContextUnavailable"
                 ? new Dictionary<string, EssentialDetection>() : await _appCenter.DetectAsync(token);
+            AppCenterChecked = true;
             UpdateResults();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception ex) when (AppCenterFailure(ex)) { AppCenterError = "RefreshFailed"; }
+        catch (Exception ex) when (AppCenterFailure(ex))
+        {
+            DiagnosticTrace.Operation("app-center.inventory", ex, "previous results retained");
+            AppCenterError = "RefreshFailed";
+        }
     }
 
     [RelayCommand(IncludeCancelCommand = true)]
@@ -131,7 +158,11 @@ public partial class EssentialsViewModel
         {
             InstallationProgress = selection.Select(id => new AppInstallProgress(id, AppInstallState.Cancelled)).ToArray();
         }
-        catch (Exception ex) when (AppCenterFailure(ex)) { AppCenterError = "InstallationFailed"; }
+        catch (Exception ex) when (AppCenterFailure(ex))
+        {
+            DiagnosticTrace.Operation("app-center.install", ex, "see package recovery");
+            AppCenterError = "InstallationFailed";
+        }
         finally { IsValidatingApps = false; }
     }
 

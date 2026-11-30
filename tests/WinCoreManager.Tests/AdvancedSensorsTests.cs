@@ -7,9 +7,11 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using WinCore.SensorClient;
 using WinCore.SensorContracts;
+using WinCoreManager.Localization;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Functional;
 using WinCoreManager.Services.Hardware;
+using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
 using Xunit;
@@ -237,9 +239,70 @@ public sealed class AdvancedSensorsTests : IDisposable
         Assert.Single(_provider.Calls);
     }
     [Fact]
+    public Task Settings_opens_on_first_navigation_and_after_reopening_the_portable_profile() => WpfTestThread.Run(async () =>
+    {
+        var portable = Directory.CreateDirectory(Path.Combine(_directory, "portable with spaces")).FullName;
+        var profile = Path.Combine(_directory, "local");
+        var settingsPath = Path.Combine(portable, "settings.json");
+        const string initialSettings = """{"PortableMode":true,"CheckUpdatesOnStartup":false}""";
+        File.WriteAllText(settingsPath, initialSettings);
+        var locale = LocalizationService.Current;
+
+        foreach (var first in new[] { true, false })
+        {
+            var settings = new SettingsService(portable, profile);
+            locale.Apply(settings.Settings.Language);
+            var sensors = Open();
+            Assert.Equal(first, sensors.NeedsOnboarding);
+            if (first) await sensors.ChangeAsync(AdvancedAction.RestoreLimited);
+            else await sensors.CheckAsync();
+            var advanced = new AdvancedSensorsViewModel(sensors, new NoNavigation());
+            var update = new SelfUpdateViewModel(settings, StartupPresentationTests.NoReleaseChecks,
+                GitHubReleases.InstalledVersion, portable);
+            var viewModel = new SettingsViewModel(settings, new FakeHistoryService(), new StartupPresentationTests.OfflineWinGet(),
+                theme: null, advanced: advanced, selfUpdate: update);
+            var main = StartupPresentationTests.CreateFixtureMain(viewModel);
+            var window = new MainWindow(main) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0, Left = -4500 };
+            try
+            {
+                window.Show();
+                Assert.Same(main.Dashboard, main.CurrentViewModel);
+                main.OpenSettingsCommand.Execute(null);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                window.UpdateLayout();
+                var page = Assert.Single(StartupPresentationTests.Descendants<SettingsPage>(window));
+                Assert.Null(page.FindName("AdvancedSection"));
+                Assert.False(advanced.PrefersAdvanced);
+                Assert.Contains("Advanced.Limited", advanced.Setup.Keys);
+                var language = Assert.IsType<ComboBox>(page.FindName("LanguageSelector"));
+                var channel = Assert.IsType<ComboBox>(page.FindName("UpdateChannelPicker"));
+                Assert.Equal(first ? LocalizationService.Portuguese : LocalizationService.English,
+                    Assert.IsType<LanguageOption>(language.SelectedItem).Code);
+                Assert.Equal((int)(first ? UpdateChannel.Prerelease : UpdateChannel.Stable), channel.SelectedIndex);
+                Assert.False(update.CheckOnStartup);
+                if (first)
+                {
+                    Assert.Equal(initialSettings, File.ReadAllText(settingsPath));
+                    language.SelectedIndex = 1;
+                    channel.SelectedIndex = (int)UpdateChannel.Stable;
+                    Assert.Equal(LocalizationService.English, settings.Settings.Language);
+                    Assert.Equal(nameof(UpdateChannel.Stable), settings.Settings.UpdateChannel);
+                }
+                main.OpenSensors();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                window.UpdateLayout();
+                var monitor = Assert.Single(StartupPresentationTests.Descendants<SensorPanel>(window));
+                Assert.Same(advanced, Assert.IsType<AdvancedSensorsSettings>(monitor.FindName("AdvancedSection")).DataContext);
+                Assert.False(Assert.Single(StartupPresentationTests.Descendants<Expander>(monitor)).IsExpanded);
+            }
+            finally { window.Close(); }
+        }
+    });
+
+    [Fact]
     public Task Settings_switch_turns_the_feature_on_and_off_and_snaps_back_when_cancelled() => WpfTestThread.Run(async () =>
     {
-        var sensors = Open(new CandidateAdvancedSetupProvider());
+        var sensors = Open();
         var viewModel = new AdvancedSensorsViewModel(sensors, new NoNavigation());
         var view = new AdvancedSensorsSettings { DataContext = viewModel };
         var window = new Window { Content = view, Width = 700, Height = 600, ShowInTaskbar = false, Left = -4000 };
@@ -276,6 +339,44 @@ public sealed class AdvancedSensorsTests : IDisposable
         }
         finally { window.Close(); }
     });
+
+    [Fact]
+    public Task Unsigned_candidate_onboarding_only_offers_limited_mode() => WpfTestThread.Run(async () =>
+    {
+        var sensors = Open(new CandidateAdvancedSetupProvider());
+        var viewModel = new AdvancedSensorsViewModel(sensors, new NoNavigation());
+        Assert.False(viewModel.CanConfigure);
+        Assert.False(viewModel.CanChangeMode);
+        var owner = new Window { Width = 300, Height = 200, ShowInTaskbar = false, Left = -4000 };
+        owner.Show();
+        try
+        {
+            var activation = Visibility.Visible;
+            _ = Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+            {
+                var welcome = Application.Current.Windows.OfType<AdvancedOnboardingWindow>().Single();
+                activation = ((Button)welcome.FindName("EnableAdvanced")!).Visibility;
+                welcome.Close();
+            });
+            await viewModel.RunFirstUseAsync(owner);
+            Assert.Equal(Visibility.Collapsed, activation);
+            Assert.Equal(AdvancedChoice.Limited, Open().Preference.Choice);
+        }
+        finally { owner.Close(); }
+    });
+
+    [Fact]
+    public async Task Authenticated_existing_installation_skips_onboarding_and_checks_the_live_connection()
+    {
+        _endpoint.Inspecting = _ => Task.FromResult(new SensorHostResult(SensorConnection.Stopped));
+        _endpoint.Sample = AvailableSample();
+        var sensors = Open();
+        await sensors.CheckAsync();
+        Assert.False(sensors.NeedsOnboarding);
+        Assert.Equal(AdvancedSetupState.Ready, sensors.Current.Setup);
+        Assert.Empty(_provider.Calls);
+        Assert.Equal(SensorProtocol.HostVersion, Open().Preference.InstalledFor);
+    }
 
     [Fact]
     public async Task A_hung_host_inspection_times_out_and_releases_the_operation_lock()
@@ -392,6 +493,15 @@ public sealed class AdvancedSensorsTests : IDisposable
     {
         public bool OpenWeb(Uri uri) => false;
         public bool OpenFileLocation(string path) => false;
+    }
+
+    [Fact]
+    public void Elevated_session_reads_the_cpu_directly_and_standard_session_waits_for_sensorhost()
+    {
+        var advanced = Open();
+        Assert.IsType<CpuTemperatureSensors>(WindowsSensorFactory.CpuTemperature(advanced, elevated: true));
+        Assert.IsType<HostTemperatures>(WindowsSensorFactory.CpuTemperature(advanced, elevated: false));
+        Assert.IsType<CpuTemperatureSensors>(WindowsSensorFactory.CpuTemperature(null, elevated: false));
     }
 
     private AdvancedSensors Open(IAdvancedSetupProvider? provider = null, TimeSpan? verification = null) => new(

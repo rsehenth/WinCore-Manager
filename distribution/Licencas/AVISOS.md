@@ -10,6 +10,7 @@
 | SQLitePCLRaw (bundle, config, core e provider) | 3.0.5 | Apache-2.0. Copyright 2014–2026 SourceGear, LLC, conforme os metadados dos pacotes. Texto em `SQLitePCLRaw-LICENSE.txt`. |
 | SQLite (`e_sqlite3.dll`) | 3.53.4 | Domínio público. Texto do pacote em `SQLite-NuGet-LICENSE.txt`. |
 | YamlDotNet | 18.1.0 | MIT. Copyright Antoine Aubry e colaboradores. Texto em `YamlDotNet.LICENSE.txt`. |
+| Portes de inventário e ofertas de drivers, Central de Apps e ícones do StellarHub | `b06b84b5a55f82d1e78fdf18640dd835d957fe30` | GPLv3. Esteban Arosemena e colaboradores. Texto em `StellarHub.LICENSE.txt`, adaptações em `NOTICE-StellarHub.md`. O produto combinado usa GPLv3. |
 | Código adaptado do BCUninstaller | 6.3.0 de referência | Apache-2.0. Marcin Szeniak (Klocman). Licença e aviso de adaptações junto ao executável. |
 | Regras e enumeração da Limpeza adaptadas do BitBroom | v1.2.6, `7117bc6cb4b031289dc5b0f01bf312b4c201ce7f` | MIT. Copyright (c) 2026 BitBroom Contributors. Texto em `BitBroom.LICENSE.txt`. |
 | Diagnóstico de catálogos WinGet adaptado do UniGetUI | `ff61c877c4f8d6052b3910722b430cc10025efe4` | MIT. Copyright (c) 2025 Martí Climent. Texto em `UniGetUI.LICENSE.txt`. |

@@ -96,6 +96,16 @@
         <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
 
+    <!-- Ícones ilustrados (Art.* em Icons.xaml): PNG 128 px reduzido sem serrilhar. -->
+    <Style x:Key="ArtIcon" TargetType="Image">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
     <!-- ============ 9. FOCO DE TECLADO ============ -->
     <Style x:Key="FocusRing">
         <Setter Property="Control.Template">
@@ -556,8 +566,8 @@
          (RelativeTransform em unidades relativas — independe da largura). -->
     <Style TargetType="ProgressBar">
         <Setter Property="Height" Value="6" />
-        <Setter Property="Foreground" Value="{DynamicResource CyanBrush}" />
-        <Setter Property="Background" Value="{DynamicResource ToggleOffBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ProgressFillBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ProgressTrackBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Template">
             <Setter.Value>
@@ -565,26 +575,24 @@
                     <Grid>
                         <Border x:Name="PART_Track"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="2" />
+                                CornerRadius="4" />
                         <Border x:Name="PART_Indicator"
                                 Background="{TemplateBinding Foreground}"
-                                CornerRadius="2"
+                                CornerRadius="4"
                                 HorizontalAlignment="Left" />
                         <Border x:Name="indBar"
                                 h:ProgressMotion.Animate="True"
-                                CornerRadius="2"
+                                CornerRadius="4"
                                 Visibility="Collapsed">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                     <LinearGradientBrush.RelativeTransform>
                                         <TranslateTransform />
                                     </LinearGradientBrush.RelativeTransform>
-                                    <GradientStop Color="{DynamicResource AccentColorClear}" Offset="0" />
-                                    <GradientStop Color="{DynamicResource AccentColorClear}" Offset="0.35" />
-                                    <GradientStop Color="{DynamicResource AccentColor}" Offset="0.35" />
-                                    <GradientStop Color="{DynamicResource AccentColor}" Offset="0.65" />
-                                    <GradientStop Color="{DynamicResource AccentColorClear}" Offset="0.65" />
-                                    <GradientStop Color="{DynamicResource AccentColorClear}" Offset="1" />
+                                    <GradientStop Color="{DynamicResource AccentColorClear}" Offset="0.2" />
+                                    <GradientStop Color="{DynamicResource AccentColor}" Offset="0.45" />
+                                    <GradientStop Color="{DynamicResource ProgressGlowColor}" Offset="0.6" />
+                                    <GradientStop Color="{DynamicResource AccentColorClear}" Offset="0.8" />
                                 </LinearGradientBrush>
                             </Border.Background>
                         </Border>
@@ -816,7 +824,7 @@
     </Style>
 
     <!-- ============ 19. NAVEGAÇÃO LATERAL ============ -->
-    <!-- Tag = Geometry do ícone (Themes/Icons.xaml). Selecionado: gradiente azul e contorno iluminado. -->
+    <!-- Tag = ImageSource ou Geometry (Themes/Icons.xaml). A placa clara mantém o ícone azul legível no item selecionado. Selecionado: gradiente azul e contorno iluminado. -->
     <Style x:Key="NavButtonBase" TargetType="ButtonBase">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="FontSize" Value="14" />
@@ -844,6 +852,7 @@
                                 <VisualState x:Name="Pressed">
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="hoverLayer" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="content" Storyboard.TargetProperty="Opacity" To="0.7" Duration="0" />
                                     </Storyboard>
                                 </VisualState>
                                 <VisualState x:Name="Disabled">
@@ -869,20 +878,26 @@
                         <Border x:Name="selectedLayer" Background="{DynamicResource NavSelectedBrush}"
                                 BorderBrush="{DynamicResource GlowBorderBrush}" BorderThickness="1"
                                 CornerRadius="{StaticResource RadiusMd}" Opacity="0" />
-                        <Grid Margin="16,6,10,6" VerticalAlignment="Center">
+                        <Grid x:Name="content" Margin="10,4,10,4" VerticalAlignment="Center">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <ContentControl x:Name="glyph" Content="{TemplateBinding Tag}" Focusable="False"
-                                            Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center">
-                                <ContentControl.ContentTemplate>
-                                    <DataTemplate>
-                                        <Path Data="{Binding}" Style="{StaticResource LineIcon}" Width="19" Height="19" />
-                                    </DataTemplate>
-                                </ContentControl.ContentTemplate>
-                            </ContentControl>
-                            <ContentPresenter x:Name="label" Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center"
+                            <Border x:Name="plate" Width="28" Height="28" CornerRadius="{StaticResource RadiusSm}" Background="Transparent">
+                                <ContentControl x:Name="glyph" Content="{TemplateBinding Tag}" Focusable="False"
+                                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <ContentControl.Resources>
+                                        <DataTemplate DataType="{x:Type Geometry}">
+                                            <Path Data="{Binding}" Style="{StaticResource LineIcon}" Width="19" Height="19" />
+                                        </DataTemplate>
+                                        <DataTemplate DataType="{x:Type ImageSource}">
+                                            <Image Source="{Binding}" Style="{StaticResource ArtIcon}" />
+                                        </DataTemplate>
+                                    </ContentControl.Resources>
+                                </ContentControl>
+                            </Border>
+                            <ContentPresenter x:Name="label" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
                                               TextElement.Foreground="{TemplateBinding Foreground}">
                                 <ContentPresenter.Resources>
                                     <Style TargetType="TextBlock">
@@ -894,7 +909,7 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="ToggleButton.IsChecked" Value="True">
-                            <Setter TargetName="glyph" Property="Foreground" Value="{DynamicResource OnPrimaryBrush}" />
+                            <Setter TargetName="plate" Property="Background" Value="{DynamicResource IconPlateBrush}" />
                             <Setter TargetName="label" Property="TextElement.Foreground" Value="{DynamicResource OnPrimaryBrush}" />
                             <Setter TargetName="label" Property="TextElement.FontWeight" Value="SemiBold" />
                         </Trigger>
@@ -1019,7 +1034,11 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <StackPanel x:Name="layoutRoot" Orientation="Horizontal" Background="Transparent">
+                    <Grid x:Name="layoutRoot" Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
                         <VisualStateManager.CustomVisualStateManager>
                             <h:MotionVisualStateManager />
                         </VisualStateManager.CustomVisualStateManager>
@@ -1066,8 +1085,8 @@
                                 </Ellipse.RenderTransform>
                             </Ellipse>
                         </Grid>
-                        <ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
-                    </StackPanel>
+                        <ContentPresenter Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="knob" Property="Fill" Value="{DynamicResource OnAccentBrush}" />
@@ -1164,7 +1183,7 @@
 
 
     <!-- ============ 28. CABEÇALHO DE PÁGINA ============ -->
-    <!-- Tag = Geometry do módulo; Header = título + subtítulo; Content = ações contextuais. -->
+    <!-- Tag = ImageSource do módulo; Header = título + subtítulo; Content = ações contextuais. -->
     <Style x:Key="PageHeader" TargetType="HeaderedContentControl">
         <Setter Property="Focusable" Value="False" />
         <Setter Property="IsTabStop" Value="False" />
@@ -1178,11 +1197,8 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Border x:Name="tile" Width="52" Height="52" Margin="0,0,16,0" VerticalAlignment="Top" CornerRadius="{StaticResource RadiusLg}"
-                                Background="{DynamicResource TileBlueBrush}" BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1">
-                            <Path Data="{TemplateBinding Tag}" Style="{StaticResource LineIcon}" Width="25" Height="25"
-                                  TextElement.Foreground="{DynamicResource CyanBrush}" />
-                        </Border>
+                        <Image x:Name="tile" Source="{TemplateBinding Tag}" Style="{StaticResource ArtIcon}" Width="48" Height="48"
+                               Margin="0,0,16,0" VerticalAlignment="Top" />
                         <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" />
                         <ContentPresenter Grid.Column="2" ContentSource="Content" VerticalAlignment="Center" Margin="14,0,0,0" />
                     </Grid>

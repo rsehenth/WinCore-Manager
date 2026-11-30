@@ -29,4 +29,67 @@
     <Geometry x:Key="Icon.Calendar">M3 5 H21 V21 H3 Z M3 10 H21 M7 2 V7 M17 2 V7 M7 14 H10 M14 14 H17 M7 17 H10</Geometry>
     <Geometry x:Key="Icon.Chart">M5 21 V13 M12 21 V3 M19 21 V9</Geometry>
     <Geometry x:Key="Icon.Warning">M12 3 L22 21 H2 Z M12 9 V15 M12 18 V18.2</Geometry>
+
+    <!-- Ícones ilustrados oficiais (PNG transparente, Assets/Icons). -->
+    <BitmapImage x:Key="Art.about" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/about.png" />
+    <BitmapImage x:Key="Art.appearance" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/appearance.png" />
+    <BitmapImage x:Key="Art.audio" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/audio.png" />
+    <BitmapImage x:Key="Art.battery" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/battery.png" />
+    <BitmapImage x:Key="Art.central_apps" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/central_apps.png" />
+    <BitmapImage x:Key="Art.central_apps_main" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/central_apps_main.png" />
+    <BitmapImage x:Key="Art.cleanup" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/cleanup.png" />
+    <BitmapImage x:Key="Art.cleanup_analysis" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/cleanup_analysis.png" />
+    <BitmapImage x:Key="Art.dashboard" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/dashboard.png" />
+    <BitmapImage x:Key="Art.dns_refresh" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/dns_refresh.png" />
+    <BitmapImage x:Key="Art.drive_check" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/drive_check.png" />
+    <BitmapImage x:Key="Art.driver_updater" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/driver_updater.png" />
+    <BitmapImage x:Key="Art.energy" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/energy.png" />
+    <BitmapImage x:Key="Art.folder_options" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/folder_options.png" />
+    <BitmapImage x:Key="Art.gpu" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/gpu.png" />
+    <BitmapImage x:Key="Art.health_scan" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/health_scan.png" />
+    <BitmapImage x:Key="Art.history" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/history.png" />
+    <BitmapImage x:Key="Art.maintenance" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/maintenance.png" />
+    <BitmapImage x:Key="Art.memory_ram" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/memory_ram.png" />
+    <BitmapImage x:Key="Art.monitors" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/monitors.png" />
+    <BitmapImage x:Key="Art.motherboard_firmware" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/motherboard_firmware.png" />
+    <BitmapImage x:Key="Art.my_computer" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/my_computer.png" />
+    <BitmapImage x:Key="Art.network" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/network.png" />
+    <BitmapImage x:Key="Art.performance_settings" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/performance_settings.png" />
+    <BitmapImage x:Key="Art.privacy_security" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/privacy_security.png" />
+    <BitmapImage x:Key="Art.processor" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/processor.png" />
+    <BitmapImage x:Key="Art.repair_complete" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/repair_complete.png" />
+    <BitmapImage x:Key="Art.restore_health" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/restore_health.png" />
+    <BitmapImage x:Key="Art.sensor_cpu" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_cpu.png" />
+    <BitmapImage x:Key="Art.sensor_gpu" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_gpu.png" />
+    <BitmapImage x:Key="Art.sensor_memory" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_memory.png" />
+    <BitmapImage x:Key="Art.sensors" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensors.png" />
+    <BitmapImage x:Key="Art.settings_main" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/settings_main.png" />
+    <BitmapImage x:Key="Art.startup" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/startup.png" />
+    <BitmapImage x:Key="Art.storage" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/storage.png" />
+    <BitmapImage x:Key="Art.system_os" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/system_os.png" />
+    <BitmapImage x:Key="Art.system_restore" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/system_restore.png" />
+    <BitmapImage x:Key="Art.tweaks" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/tweaks.png" />
+    <BitmapImage x:Key="Art.uninstaller" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/uninstaller.png" />
+    <BitmapImage x:Key="Art.updates" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/updates.png" />
+    <BitmapImage x:Key="Art.verification" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/verification.png" />
+    <BitmapImage x:Key="Art.windows_volume" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/windows_volume.png" />
+    <!-- Cartões-resumo de Atualizações, Desinstalador e Inicialização. -->
+    <BitmapImage x:Key="Art.updates_available" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/updates_available.png" />
+    <BitmapImage x:Key="Art.updates_selected" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/updates_selected.png" />
+    <BitmapImage x:Key="Art.updates_hidden" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/updates_hidden.png" />
+    <BitmapImage x:Key="Art.updates_last_check" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/updates_last_check.png" />
+    <BitmapImage x:Key="Art.uninstaller_installed_apps" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/uninstaller_installed_apps.png" />
+    <BitmapImage x:Key="Art.uninstaller_shown_in_list" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/uninstaller_shown_in_list.png" />
+    <BitmapImage x:Key="Art.uninstaller_selected" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/uninstaller_selected.png" />
+    <BitmapImage x:Key="Art.uninstaller_technical_components" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/uninstaller_technical_components.png" />
+    <BitmapImage x:Key="Art.startup_entries_found" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/startup_entries_found.png" />
+    <BitmapImage x:Key="Art.startup_enabled" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/startup_enabled.png" />
+    <BitmapImage x:Key="Art.startup_disabled" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/startup_disabled.png" />
+    <!-- Central de Apps: Art.app.<id do catálogo> substitui o favicon baixado. -->
+    <BitmapImage x:Key="Art.app.amd" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/amd_drivers.png" />
+    <BitmapImage x:Key="Art.app.framework35" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/dotnet_framework_35.png" />
+    <BitmapImage x:Key="Art.app.freebuff" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/freebuff.png" />
+    <BitmapImage x:Key="Art.app.misterdownload" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/mister_download_manager.png" />
+    <BitmapImage x:Key="Art.app.stirling" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/stirling_pdf.png" />
+    <BitmapImage x:Key="Art.app.tracedraw" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/tracedraw.png" />
 </ResourceDictionary>

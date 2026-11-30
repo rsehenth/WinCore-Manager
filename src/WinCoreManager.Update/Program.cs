@@ -16,7 +16,7 @@ internal static partial class Program
             Environment.IsPrivilegedProcess || !GitHubReleases.OfficialIdentityConfigured ||
             ReleaseTrust.PublisherPublicKey is not { } publisherKey ||
             args is not [var requested, var parentId, var parentStart] ||
-            !UpdateVersion.TryParse(requested, out var version) || !version.IsStable ||
+            !UpdateVersion.TryParse(requested, out var version) ||
             !int.TryParse(parentId, NumberStyles.None, CultureInfo.InvariantCulture, out var pid) || pid <= 0 ||
             !long.TryParse(parentStart, NumberStyles.None, CultureInfo.InvariantCulture, out var started) || started <= 0)
             return 2;
@@ -26,14 +26,18 @@ internal static partial class Program
             work.Parent is not { Name: PortablePackage.WorkDirectory, Parent: { } installation })
             return 2;
         var root = installation.FullName;
+        string? job = null;
         try
         {
             root = PortableFileSystem.ResolveRoot(root);
-            var job = Path.Combine(root, PortablePackage.WorkDirectory, work.Name);
+            if (SetupInstallation.IsRegistered(root))
+                throw new UpdateException(UpdateState.LegacySetupMigrationRequired);
+            job = Path.Combine(root, PortablePackage.WorkDirectory, work.Name);
             using var paths = new PortableFileSystem();
             paths.PinDirectory(job);
             WaitForParent(root, pid, started);
             var transaction = new PortableUpdateTransaction(root, job);
+            UpdateVersion previous;
             using (var lease = PortableUpdateLease.TryAcquire(root) ?? throw new UpdateException(UpdateState.Failed))
             {
                 EnsureNoApplicationProcess(root);
@@ -41,7 +45,7 @@ internal static partial class Program
                     throw new UpdateException(UpdateState.Failed);
                 var restartablePrevious = PortablePackage.ReadSignedManifest(root, publisherKey);
                 PortablePackage.VerifyFiles(root, restartablePrevious.Files);
-                var previous = ReadInstalledVersion(root);
+                previous = ReadInstalledVersion(root);
                 if (version.CompareTo(previous) <= 0)
                 {
                     throw new UpdateException(UpdateState.VerificationFailed);
@@ -65,7 +69,7 @@ internal static partial class Program
                 transaction.FinishVerifiedUpdate(() => VerifyStartup(root, version), publisherKey);
             }
 
-            Restart(root);
+            Restart(root, previous);
             return 0;
         }
         catch (Exception ex) when (RecoveryEntry.IsRecoveryFailure(ex))
@@ -143,21 +147,26 @@ internal static partial class Program
         }
     }
 
-    private static void Restart(string root)
+    private static void Restart(string root, UpdateVersion previous)
     {
         var start = new ProcessStartInfo(PortablePackage.PayloadPath(root, PortablePackage.Executable))
         {
             WorkingDirectory = root,
             UseShellExecute = false,
         };
+        start.ArgumentList.Add("--updated-from");
+        start.ArgumentList.Add(previous.ToString());
         using var restarted = Process.Start(start) ?? throw new UpdateException(UpdateState.Failed);
     }
 
     private static void NotifyFailure(string root)
     {
         var english = false;
+        var rolledBack = false;
         try
         {
+            var currentJob = Path.Combine(root, PortablePackage.WorkDirectory, new DirectoryInfo(AppContext.BaseDirectory).Name);
+            rolledBack = PortableUpdateTransaction.HasMarker(currentJob, PortableUpdateTransaction.RolledBackFile);
             english = IsEnglish(Path.Combine(root, "settings.json"), out var portable);
             if (!portable)
             {
@@ -169,9 +178,17 @@ internal static partial class Program
 
         var culture = CultureInfo.GetCultureInfo(english ? "en-US" : "pt-BR");
         var resources = new ResourceManager("WinCoreManager.Localization.Strings", typeof(Program).Assembly);
-        var message = resources.GetString("Updater.HelperFailure", culture)!;
-        message += "\n" + string.Format(culture, resources.GetString("Updater.HelperRecovery", culture)!,
-            Path.Combine(PortablePackage.RecoveryDirectory, PortablePackage.RecoveryHelper));
+        string message;
+        if (rolledBack && resources.GetString("Updater.HelperRolledBack", culture) is { } restored)
+        {
+            message = restored;
+        }
+        else
+        {
+            message = resources.GetString("Updater.HelperFailure", culture)!;
+            message += "\n" + string.Format(culture, resources.GetString("Updater.HelperRecovery", culture)!,
+                Path.Combine(PortablePackage.RecoveryDirectory, PortablePackage.RecoveryHelper));
+        }
         Notify(message, warning: true);
     }
 

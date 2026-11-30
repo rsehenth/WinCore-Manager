@@ -79,6 +79,7 @@ public sealed class InstalledProgram
     public string QuietUninstallString { get; init; } = string.Empty;
     public Guid BundleProviderKey { get; init; }
     public Guid MsiProductCode { get; init; }
+    internal uint MsiContext { get; set; }
     public ProgramKind Kind { get; init; }
 
     internal string? OptionalPackageFamily { get; init; }
@@ -87,7 +88,7 @@ public sealed class InstalledProgram
     public bool HasUninstallString => UninstallString.Length > 0;
     public bool HasQuietUninstall => QuietUninstallString.Length > 0;
     public bool IsMsi => Kind == ProgramKind.Msi;
-    public string InstallationScope => LocalizationService.Source(MachineUninstallPolicy.IsMachine(this)
+    public string InstallationScope => LocalizationService.Source((MsiContext == WindowsMsiInventory.Machine || MachineUninstallPolicy.IsMachine(this))
         ? "Uninstaller.ScopeMachine" : "Uninstaller.ScopeUser");
 
     public string KindLabel => Kind switch

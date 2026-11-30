@@ -60,16 +60,13 @@ try {
         0x06,0x08,0x2A,0x86,0x48,0xCE,0x3D,0x03,0x01,0x07,0x03,0x42,0x00,0x04)
     $blob = $signer.Key.Export([Security.Cryptography.CngKeyBlobFormat]::EccPublicBlob)
     $labKey = [Convert]::ToBase64String([byte[]]($header + $blob[8..71]))
-    $trustPath = "$src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs"
-    $trust = [IO.File]::ReadAllText($trustPath)
-    Check ($trust.Contains('PublisherPublicKey = null;')) 'Fixture requires an unconfigured source copy.'
-    [IO.File]::WriteAllText($trustPath, $trust.Replace('PublisherPublicKey = null;', ('PublisherPublicKey = "{0}";' -f $labKey)), $utf8)
     $programPath = "$src/WinCoreManager.Update/Program.cs"
     $program = [IO.File]::ReadAllText($programPath)
     Check ($program.Contains('NotifyFailure(root);')) 'Failure notification hook missing.'
     [IO.File]::WriteAllText($programPath, $program.Replace('NotifyFailure(root);', 'File.WriteAllText(Path.Combine(root, "Data", "failure"), ex.ToString());'), $utf8)
     Publish "$src/WinCoreManager.Update/WinCoreManager.Update.csproj" $helper @(
-        '-p:PublishSingleFile=true','-p:IncludeNativeLibrariesForSelfExtract=true', '-p:PublishTrimmed=true')
+        '-p:PublishSingleFile=true','-p:IncludeNativeLibrariesForSelfExtract=true', '-p:PublishTrimmed=true',
+        "-p:WinCoreUpdatePublisherPublicKey=$labKey")
 
     [IO.File]::WriteAllText("$fixture/WinCoreManager.csproj", @'
 <Project Sdk="Microsoft.NET.Sdk">

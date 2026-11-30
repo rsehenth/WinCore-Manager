@@ -58,7 +58,7 @@
 
         <!-- Cabeçalho -->
         <StackPanel Grid.Row="0" Margin="0,0,0,12">
-            <HeaderedContentControl x:Name="Header" Style="{StaticResource PageHeader}" Tag="{StaticResource Icon.Update}" Margin="0">
+            <HeaderedContentControl x:Name="Header" Style="{StaticResource PageHeader}" Tag="{StaticResource Art.updates}" Margin="0">
                 <HeaderedContentControl.Header>
                     <StackPanel>
                         <TextBlock x:Name="PageHeading" Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" />
@@ -87,8 +87,7 @@
             <h:TileGrid x:Name="SummaryCards" MinItemWidth="190" Margin="0,14,-12,-12">
                 <Border Style="{StaticResource StatCard}" Background="{DynamicResource TileBlueBrush}">
                     <DockPanel>
-                        <Path Data="{StaticResource Icon.Download}" Style="{StaticResource LineIcon}" Width="24" Height="24" Margin="0,0,14,0"
-                              TextElement.Foreground="{DynamicResource CyanBrush}" />
+                        <Image Source="{StaticResource Art.updates_available}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,14,0" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Updates.CardAvailable}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                             <TextBlock FontSize="20">
@@ -108,8 +107,7 @@
                 </Border>
                 <Border Style="{StaticResource StatCard}">
                     <DockPanel>
-                        <Path Data="{StaticResource Icon.Check}" Style="{StaticResource LineIcon}" Width="24" Height="24" Margin="0,0,14,0"
-                              TextElement.Foreground="{DynamicResource SuccessBrush}" />
+                        <Image Source="{StaticResource Art.updates_selected}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,14,0" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Updates.CardSelected}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding SelectedCount}" Style="{StaticResource ValueText}" FontSize="20" />
@@ -118,8 +116,7 @@
                 </Border>
                 <Border Style="{StaticResource StatCard}">
                     <DockPanel>
-                        <Path Data="{StaticResource Icon.Box}" Style="{StaticResource LineIcon}" Width="24" Height="24" Margin="0,0,14,0"
-                              TextElement.Foreground="{DynamicResource PurpleBrush}" />
+                        <Image Source="{StaticResource Art.updates_hidden}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,14,0" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Updates.CardHidden}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding HiddenUpdates.Count}" Style="{StaticResource ValueText}" FontSize="20" />
@@ -128,8 +125,7 @@
                 </Border>
                 <Border Style="{StaticResource StatCard}">
                     <DockPanel>
-                        <Path Data="{StaticResource Icon.Calendar}" Style="{StaticResource LineIcon}" Width="24" Height="24" Margin="0,0,14,0"
-                              TextElement.Foreground="{DynamicResource CyanBrush}" />
+                        <Image Source="{StaticResource Art.updates_last_check}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,14,0" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Updates.CardLastScan}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                             <TextBlock Text="{loc:Localized LastScanTime.LocalDateTime, NumberFormat=g, NullText=—}" Style="{StaticResource ValueText}" FontSize="16" />

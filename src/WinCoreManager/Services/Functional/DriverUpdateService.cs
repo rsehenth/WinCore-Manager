@@ -9,20 +9,23 @@ using WinCoreManager.Services.Uninstaller;
 namespace WinCoreManager.Services.Functional;
 
 public sealed record InstalledDriver(string DeviceId, string Name, string Manufacturer, string Provider, string Version,
-    string Inf, string HardwareId, bool? IsSigned, string? Signer);
+    string Inf, string HardwareId, bool? IsSigned, string? Signer, bool Present = true, string? PnpHardwareIds = null,
+    string? DeviceClass = null);
 public enum DriverRebootBehavior { Unknown, Never, Always, MayRequire }
 public sealed record DriverCandidate(Guid Id, int Revision, string Title, string Manufacturer, string Provider,
-    string HardwareId, string? Version, DateTime? DriverDate, DriverRebootBehavior Restart, bool? SignatureVerified = null);
+    string HardwareId, string? Version, DateTime? DriverDate, DriverRebootBehavior Restart, bool? SignatureVerified = null,
+    bool OfferedForInstallation = true, DriverInstallDetail? Restriction = null, bool Optional = false,
+    string? DeviceClass = null);
 public readonly record struct DriverIdentity(Guid Id, int Revision)
 {
     internal bool IsValid => Id != Guid.Empty && Revision > 0;
     internal static DriverIdentity Of(DriverCandidate candidate) => new(candidate.Id, candidate.Revision);
 }
 public sealed record DriverSearch(IReadOnlyList<DriverCandidate> Candidates, bool Partial, bool? RestartPending,
-    bool OfficialWindowsUpdate = false);
+    bool OfficialWindowsUpdate = false, bool ManagedPolicy = false);
 public sealed record DriverHistoryEntry(Guid Id, int Revision, string Title, DateTime Date, int Operation, int Result, int HResult,
     string? ClientApplicationId = null, DriverInstallState? ExecutionState = null, bool? RestartRequired = null,
-    DriverInstallDetail? Detail = null, bool OfficialWindowsUpdate = false);
+    DriverInstallDetail? Detail = null, bool OfficialWindowsUpdate = false, bool? RestoreRequested = null);
 public sealed record DriverBackup(string Directory, IReadOnlyList<string> Exported, IReadOnlyList<string> Failed, bool Cancelled);
 public sealed record DriverInstallPlan(IReadOnlyList<DriverCandidate> Candidates, IReadOnlyList<InstalledDriver> MatchingDrivers,
     IReadOnlyList<string> BackupEligibleInf, bool MayRequireRestart, bool ExecutorEnabled, bool ImpactVerified = false);
@@ -36,29 +39,74 @@ internal interface IDriverPlatform
     bool CanExport { get; }
 }
 
-internal sealed partial class DriverUpdateService(IDriverPlatform platform, string backupRoot, bool machineScoped = false)
+internal interface IDriverInstallation
+{
+    OperationAccess Access { get; }
+    bool PrepareRecovery(CancellationToken token);
+    DriverInstallItem InstallOfficial(Guid operation, DriverCandidate candidate, Func<bool> sameImpact,
+        Func<DriverInstallDetail?> prepareProtection, Action checkpoint, IProgress<DriverInstallProgress>? progress,
+        CancellationToken token);
+}
+
+internal sealed partial class DriverUpdateService(IDriverPlatform platform, string backupRoot, bool machineScoped = false,
+    IDriverInstallation? controlledInstallation = null)
 {
     private readonly SemaphoreSlim _search = new(1);
-    internal static bool InstallationEnabled => false;
+    private readonly IDriverInstallation? _installation = controlledInstallation ?? (machineScoped ? platform as IDriverInstallation : null);
     internal bool CanExport => platform.CanExport;
+    internal OperationAccess InstallationAccess => _installation?.Access ?? OperationAccess.Unsupported;
     private DriverInstallExecutor Executor => new(new FunctionalStateStore(backupRoot, machineScoped));
 
     internal async Task<DriverInstallAttempt?> InstallAsync(DriverInstallPlan plan, Func<DriverInstallPlan, bool> confirm,
-        CancellationToken token)
+        CancellationToken token, IProgress<DriverInstallProgress>? progress = null, Action<DriverBackup>? backupCompleted = null)
     {
-        if (!InstallationEnabled || platform is not WindowsDriverPlatform windows || !Environment.IsPrivilegedProcess ||
-            !machineScoped)
-            throw new InvalidOperationException("Driver installation is locked pending VM qualification.");
+        if (_installation is not { Access: OperationAccess.Available } installation)
+            throw new InvalidOperationException($"Driver installation is unavailable: {InstallationAccess}.");
         var live = await InventoryAsync(token);
+        token.ThrowIfCancellationRequested();
         if (!plan.ExecutorEnabled || !DriverInstallExecutor.HasSameImpact(plan, live) || !confirm(plan)) return null;
+        var protectionPrepared = false;
+        var restoreRequested = false;
         return await Task.Run(() => Executor.Run(plan, live, _ => true,
             (operation, candidate, checkpoint, cancellation) =>
             {
-                if (!DriverInstallExecutor.HasSameImpact(plan, windows.Inventory(cancellation), candidate))
+                var before = platform.Inventory(cancellation);
+                if (!DriverInstallExecutor.HasSameImpact(plan, before, candidate))
                     return DriverInstallItem.For(candidate, DriverInstallState.Rejected, DriverInstallDetail.ImpactChanged);
-                return windows.InstallOfficial(operation, candidate,
-                    () => DriverInstallExecutor.HasSameImpact(plan, windows.Inventory(cancellation), candidate), checkpoint, cancellation);
-            }, () => windows.History(token), token), token);
+                DriverInstallDetail? PrepareProtection()
+                {
+                    if (protectionPrepared) return null;
+                    progress?.Report(new(candidate.Title, DriverInstallPhase.Protection));
+                    if (plan.BackupEligibleInf.Count > 0)
+                    {
+                        if (plan.BackupEligibleInf.Count > 128) return DriverInstallDetail.BackupFailed;
+                        var backup = BackupAsync(plan.BackupEligibleInf, _ => true, cancellation).GetAwaiter().GetResult();
+                        cancellation.ThrowIfCancellationRequested();
+                        if (backup is not null) backupCompleted?.Invoke(backup);
+                        if (backup is null || backup.Exported.Count != plan.BackupEligibleInf.Count || backup.Cancelled)
+                            return DriverInstallDetail.BackupFailed;
+                    }
+                    restoreRequested = installation.PrepareRecovery(cancellation);
+                    protectionPrepared = true;
+                    return null;
+                }
+                var result = installation.InstallOfficial(operation, candidate,
+                    () => DriverInstallExecutor.HasSameImpact(plan, platform.Inventory(cancellation), candidate),
+                    PrepareProtection, checkpoint, progress, cancellation);
+                if (result.State != DriverInstallState.Succeeded) return result with { RestoreRequested = restoreRequested };
+                progress?.Report(new(candidate.Title, DriverInstallPhase.Verifying));
+                IReadOnlyList<InstalledDriver> after = [];
+                try { after = platform.Inventory(CancellationToken.None); }
+                catch (Exception ex) when (DriverInstallExecutor.Expected(ex)) { }
+                var verified = DriverInstallExecutor.HasExpectedVersion(candidate, before, after);
+                return result with
+                {
+                    State = verified ? DriverInstallState.Succeeded : DriverInstallState.Partial,
+                    Detail = verified ? null : result.RestartRequired == true
+                        ? DriverInstallDetail.VerificationAfterRestart : DriverInstallDetail.VersionUnconfirmed,
+                    RestoreRequested = restoreRequested,
+                };
+            }, () => platform.History(token), token), token);
     }
 
     internal Task<IReadOnlyList<InstalledDriver>> InventoryAsync(CancellationToken token) =>
@@ -120,16 +168,59 @@ internal sealed partial class DriverUpdateService(IDriverPlatform platform, stri
             throw new ArgumentException("Driver selection is absent or ambiguous.", nameof(selection));
         var matches = installed.Where(item => options.Any(option => Matches(option, item))).ToArray();
         var impactVerified = scan is { OfficialWindowsUpdate: true, Partial: false, RestartPending: false } &&
-            options.All(option => option.SignatureVerified != false && option.Restart != DriverRebootBehavior.Unknown &&
-                matches.Any(item => Matches(option, item)));
+            options.All(option => IsEligible(option, matches));
         return new(Array.AsReadOnly(options), Array.AsReadOnly(matches), Array.AsReadOnly(matches.Select(item => item.Inf)
             .Where(IsExportableInf).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()),
-            options.Any(option => option.Restart != DriverRebootBehavior.Never), InstallationEnabled && impactVerified, impactVerified);
+            options.Any(option => option.Restart != DriverRebootBehavior.Never), impactVerified, impactVerified);
+    }
+
+    // The restart behavior is informational for the plan (MayRequireRestart already covers anything but Never);
+    // a failed InstallationBehavior read must not make a real offer unselectable.
+    internal static bool IsEligible(DriverCandidate candidate, IReadOnlyList<InstalledDriver> installed) =>
+        EligibilityRestriction(candidate, installed) is null;
+
+    // Port of StellarHub drivers.py _classify. Check every impacted device because a WUA offer can target several.
+    internal static string? EligibilityRestriction(DriverCandidate candidate, IReadOnlyList<InstalledDriver> installed)
+    {
+        if (string.IsNullOrWhiteSpace(candidate.HardwareId))
+            return "Drivers.SelectionIncompatible";
+        var matches = installed.Where(item => MatchesHardware(candidate, item)).ToArray();
+        var present = matches.Where(item => item.Present).ToArray();
+        if (present.Length == 0) return matches.Length > 0 ? "Drivers.SelectionNoDevicePresent" : "Drivers.SelectionNoDeviceMatch";
+        if (candidate.Restriction is { } restriction) return $"Drivers.OfferRestriction.{restriction}";
+        if (candidate is not { OfferedForInstallation: true, SignatureVerified: not false, Title.Length: > 0 and <= 1024 })
+            return "Drivers.SelectionIncompatible";
+        if (!string.IsNullOrEmpty(candidate.DeviceClass) && present.Any(item => !string.IsNullOrEmpty(item.DeviceClass) &&
+            !candidate.DeviceClass.Equals(item.DeviceClass, StringComparison.OrdinalIgnoreCase)))
+            return "Drivers.SelectionIncompatible";
+        if (Version.TryParse(candidate.Version, out var offered) &&
+            present.Any(item => Version.TryParse(item.Version, out var current) && offered < current))
+            return "Drivers.SelectionOlder";
+        return null;
     }
 
     internal static bool Matches(DriverCandidate candidate, InstalledDriver driver) =>
+        driver.Present && MatchesHardware(candidate, driver);
+
+    private static bool MatchesHardware(DriverCandidate candidate, InstalledDriver driver) =>
         !string.IsNullOrWhiteSpace(candidate.HardwareId) && !string.IsNullOrWhiteSpace(driver.DeviceId) &&
-        candidate.HardwareId.Equals(driver.HardwareId, StringComparison.OrdinalIgnoreCase);
+        OfferedHardwareIds(candidate.HardwareId).Any(offer => driver.PnpHardwareIds is { } ids
+            ? ids.Split('\n').Any(id => SameDevice(offer, id))
+            : SameDevice(offer, driver.HardwareId));
+
+    // Windows Update's DriverHardwareID is frequently a multi-string ("PCI\...;PCI\...") and may omit the device's
+    // revision suffix. Match the way StellarHub matches its catalog: any offered id against any of the device's
+    // ids, identical or a less/more specific form cut at a separator ("ACPI\INT340" is not a form of "ACPI\INT3400").
+    internal static string[] OfferedHardwareIds(string offered) =>
+        offered.Split([';', '\0'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    internal static bool SameDevice(string first, string second) =>
+        string.Equals(first, second, StringComparison.OrdinalIgnoreCase) ||
+        HardwareIdPrefix(first, second) || HardwareIdPrefix(second, first);
+
+    private static bool HardwareIdPrefix(string shorter, string longer) =>
+        longer.StartsWith(shorter, StringComparison.OrdinalIgnoreCase) &&
+        (longer.Length == shorter.Length || longer[shorter.Length] is '&' or '\\' or '_');
 
     internal async Task<DriverBackup?> BackupAsync(IEnumerable<string> selection, Func<IReadOnlyList<string>, bool> confirm,
         CancellationToken token)
@@ -179,13 +270,15 @@ internal sealed partial class DriverUpdateService(IDriverPlatform platform, stri
     private static partial Regex PublishedInf();
 }
 
-internal sealed partial class WindowsDriverPlatform(bool online = true) : IDriverPlatform
+internal sealed partial class WindowsDriverPlatform(bool online = true) : IDriverPlatform, IDriverInstallation
 {
     private const string DriverCategory = "ebfc1fc5-71a4-4f7b-9aca-3b9a503104a0";
-    public bool CanExport => Environment.IsPrivilegedProcess;
+    public bool CanExport => WindowsSessionCapabilities.IsAdministrator;
+    public OperationAccess Access => !online ? OperationAccess.Unsupported : WindowsSessionCapabilities.AdministratorAccess;
 
     public IReadOnlyList<InstalledDriver> Inventory(CancellationToken token)
     {
+        var devices = DriverSetupApi.Read(token);
         using var query = new ManagementObjectSearcher(
             "SELECT DeviceID, DeviceName, Manufacturer, DriverProviderName, DriverVersion, InfName, HardWareID, IsSigned, Signer FROM Win32_PnPSignedDriver")
             { Options = { ReturnImmediately = true, Timeout = TimeSpan.FromSeconds(15) } };
@@ -199,9 +292,23 @@ internal sealed partial class WindowsDriverPlatform(bool online = true) : IDrive
                 string Read(string field) => row[field] as string ?? "";
                 var id = Read("DeviceID");
                 if (id.Length > 0)
+                {
+                    devices.TryGetValue(id, out var hardware);
                     result.Add(new(id, Read("DeviceName"), Read("Manufacturer"), Read("DriverProviderName"),
-                        Read("DriverVersion"), Read("InfName"), Read("HardWareID"), row["IsSigned"] as bool?, Read("Signer")));
+                        Read("DriverVersion"), Read("InfName"), Read("HardWareID"), row["IsSigned"] as bool?, Read("Signer"),
+                        hardware?.Present == true, hardware?.Ids, hardware?.DeviceClass));
+                }
             }
+        }
+        // Port of drivers.py _devices_for/_classify: offers are evaluated against PRESENT devices, not only
+        // devices that already have a driver. A connected device that is still driver-less (its offer exists in
+        // the WU catalog) must stay selectable; only the device list carries its hardware and compatible ids.
+        var bound = result.Select(row => row.DeviceId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var (id, device) in devices)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!bound.Contains(id)) result.Add(new(id, device.Name, "", "", "", "", "", null, null,
+                device.Present, device.Ids, device.DeviceClass));
         }
         return result;
     }
@@ -212,6 +319,8 @@ internal sealed partial class WindowsDriverPlatform(bool online = true) : IDrive
         deadline.CancelAfter(TimeSpan.FromMinutes(4));
         using var com = new ComScope();
         dynamic session = CreateSession(com, "WinCore Manager");
+        var managed = online && ManagedDriverSource();
+        if (managed) return new([], true, ReadPendingRestart(com), ManagedPolicy: true);
         var searcher = CreateOfficialSearcher((object)session, com, online);
         dynamic result = SearchNative(searcher, DriverCriteria, com, token);
         var code = (int)result.ResultCode;
@@ -233,9 +342,12 @@ internal sealed partial class WindowsDriverPlatform(bool online = true) : IDrive
                 !new DriverIdentity(id, (int)identity.RevisionNumber).IsValid) continue;
             string title = update.Title;
             var version = VersionSuffix().Match(title);
+            var restriction = ReadOfferRestriction(update, item);
             candidates.Add(new(id, (int)identity.RevisionNumber, title, (string)update.DriverManufacturer,
                 (string)update.DriverProvider, (string)update.DriverHardwareID, version.Success ? version.Value : null,
-                (DateTime)update.DriverVerDate, ReadRestart(update, item)));
+                (DateTime)update.DriverVerDate, ReadRestart(update, item), OfferedForInstallation:
+                restriction is null, Restriction: restriction, Optional: (bool)update.BrowseOnly,
+                DeviceClass: (string?)update.DriverClass));
         }
         return new(candidates, code == 3 || candidates.Count != count, ReadPendingRestart(com), OfficialWindowsUpdate: online);
     }

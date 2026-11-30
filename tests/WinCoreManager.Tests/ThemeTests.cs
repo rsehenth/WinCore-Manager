@@ -601,7 +601,9 @@ public class ThemeTests
             }
 
             Assert.DoesNotContain(texts, t => t.Contains("Dar uma estrela", StringComparison.OrdinalIgnoreCase));
-            Assert.Equal("Licença: MIT. Copyright (c) 2026 Lucas Sehnem.", ((TextBlock)page.FindName("AboutLicense")!).Text);
+            var license = ((TextBlock)page.FindName("AboutLicense")!).Text;
+            Assert.Contains("GPLv3 para o produto distribuído", license);
+            Assert.Contains("Lucas Sehnem", license);
             Assert.Contains(Descendants<Button>(page), b => Equals(b.Content, "Experimente o FixMyPC"));
 
             ((Button)page.FindName("AuthorLink")!).Command.Execute(null);

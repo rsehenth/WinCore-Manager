@@ -5,7 +5,7 @@ using HostSnapshot = WinCore.SensorContracts.SensorSnapshot;
 
 namespace WinCoreManager.Services.Hardware;
 
-public sealed record SensorHostTelemetry(string StatusKey, DateTimeOffset? SampleAt)
+public sealed record SensorHostTelemetry(string StatusKey, DateTimeOffset? SampleAt, bool CpuAccessRequiresElevation = false)
 {
     public LocalizedMessages Status => new(StatusKey);
 }
@@ -15,14 +15,15 @@ internal sealed class HostTemperatures(AdvancedSensors advanced, TimeProvider cl
     internal const string Source = "WinCore SensorHost · LibreHardwareMonitor · PawnIO";
     public string Category => LocalizationService.Source("Sensors.CpuTemperature");
     public TimeSpan Interval => TimeSpan.Zero;
+    private bool? _cpuAccessRestricted;
 
     public SensorBatch Read(CancellationToken token)
     {
         if (advanced.Preference is not { Choice: AdvancedChoice.Advanced, Installed: true })
         {
             var pawn = advanced.Current.PawnIo;
-            return Unavailable("Advanced.SensorLimited", pawn == PawnIoAvailability.Missing
-                ? "Advanced.PawnMissing" : "Advanced.SensorLimitedReason");
+            return WithoutCpuReading("Advanced.SensorLimited", pawn == PawnIoAvailability.Missing
+                ? "Advanced.PawnMissing" : "Advanced.SensorLimitedReason", ReadingState.NoReading);
         }
 
         var result = advanced.ReadAsync(token).GetAwaiter().GetResult();
@@ -31,9 +32,18 @@ internal sealed class HostTemperatures(AdvancedSensors advanced, TimeProvider cl
             var connection = result.Connection == SensorConnection.Unavailable && advanced.Current.Host == SensorConnection.Stopped
                 ? SensorConnection.Stopped : result.Connection;
             var key = StatusKey(connection);
-            return Unavailable(key, key, connection == SensorConnection.TimedOut ? ReadingState.TimedOut : ReadingState.NoReading);
+            return WithoutCpuReading(key, key, connection == SensorConnection.TimedOut ? ReadingState.TimedOut : ReadingState.NoReading);
         }
         return Project(snapshot, clock.GetUtcNow());
+    }
+
+    private SensorBatch WithoutCpuReading(string status, string reason, ReadingState state)
+    {
+        var result = Unavailable(status, reason, state);
+        if (advanced.Current.PawnIo == PawnIoAvailability.Detected &&
+            (_cpuAccessRestricted ??= LibreCpuTemperatureSession.IsIntelWithRestrictedDriver()))
+            result = result with { Host = new(status, null, CpuAccessRequiresElevation: true) };
+        return result;
     }
 
     public void Dispose() { }

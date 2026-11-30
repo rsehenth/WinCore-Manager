@@ -14,9 +14,13 @@ namespace VisualHarness;
 
 internal static partial class Program
 {
+    // --driver-online 1: consulta real ao Windows Update (somente leitura) para validar a seleção
+    // de ofertas em hardware real. Sem a flag, a plataforma fica offline para capturas determinísticas.
+    // machineScoped como no aplicativo real: sem isso a instalação ficaria Unsupported no harness.
     private static void ConfigureFunctionalCapture(IServiceCollection services) =>
         services.AddSingleton(_ => new DriversViewModel(new DriverUpdateService(
-            new WindowsDriverPlatform(online: false), Path.Combine(Args["out"], "unused-driver-backups"))));
+            new WindowsDriverPlatform(online: Args.TryGetValue("driver-online", out var enabled) && enabled == "1"),
+            Path.Combine(Args["out"], "unused-driver-backups"), machineScoped: true)));
 
     private static async Task CaptureFunctional(Window shell, MainViewModel model, string output, string tag, double scale)
     {

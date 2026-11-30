@@ -20,6 +20,7 @@ public static class WindowEffects
     private const int DWMWA_BORDER_COLOR = 34;
     private const int DWMWA_CAPTION_COLOR = 35;
     private const int DWMWA_TEXT_COLOR = 36;
+    private const int DWMWA_CLOAK = 13;
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
@@ -35,8 +36,14 @@ public static class WindowEffects
     {
     }
 
+    /// <summary>Janela "mostrada" para o WPF, mas ainda não exibida pelo Windows. Retorna false se não for possível.</summary>
+    public static bool SetCloaked(Window window, bool cloaked) =>
+        TrySetAttribute(new WindowInteropHelper(window).EnsureHandle(), DWMWA_CLOAK, cloaked ? 1 : 0);
+
     public static void Apply(Window window)
     {
+        // A splash é uma janela transparente em outra thread, com os próprios cantos e borda.
+        if (window is Views.SplashWindow) return;
         try
         {
             var hwnd = new WindowInteropHelper(window).EnsureHandle();

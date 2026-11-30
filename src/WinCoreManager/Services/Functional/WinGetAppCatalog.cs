@@ -76,6 +76,10 @@ public sealed partial class WinGetService : IAppCatalogSource
             if (deadline.IsCancellationRequested) return (null, AppCatalogState.TimedOut);
             if (run.StartFailed && run.StartError == LocalizationService.Source("UpdateOperation.UntrustedSource"))
                 return (null, AppCatalogState.UntrustedSource);
+            if (run.StartFailed && run.StartError == LocalizationService.Source("UpdateOperation.StandardUserContextUnavailable"))
+                return (null, AppCatalogState.WinGetUserContextUnavailable);
+            if (run.StartFailed && run.StartError == LocalizationService.Source("UpdateOperation.UntrustedAppInstaller"))
+                return (null, AppCatalogState.WinGetUnavailable);
             if (run.StartFailed || run.Cancelled || run.Interrupted || !run.HasExitCode)
                 return (null, AppCatalogState.Failed);
             if (FindSourceWarning(run) is not null || IsCatalogNetworkError(run.ExitCode))

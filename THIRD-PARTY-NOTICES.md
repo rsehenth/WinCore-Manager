@@ -1,6 +1,6 @@
 # Third-party notices
 
-The [MIT License](LICENSE) covers the original WinCore Manager code. It does not replace the licenses of the components listed here. Versions are those resolved at the time of writing; license data comes from each NuGet package's metadata and bundled files.
+The combined WinCore Manager application is distributed under [GPL version 3](LICENSE). Original MIT attributions remain in [LICENSE-WinCore-Original-MIT.txt](LICENSE-WinCore-Original-MIT.txt). See the [distribution and corresponding source instructions](docs/LICENSING.md).
 
 Full texts and upstream notices for redistributed components are in [`distribution/Licencas/`](distribution/Licencas/) and, for YamlDotNet, [`src/WinCoreManager/ThirdParty/`](src/WinCoreManager/ThirdParty/). `dotnet publish` copies them all into the package's `Licencas/` folder, together with this file and the MIT license as `Licencas/WinCoreManager-LICENSE.txt`. Paths linked here are repository paths.
 
@@ -9,10 +9,13 @@ Full texts and upstream notices for redistributed components are in [`distributi
 | Component | Version / origin | License | Use | Obligations |
 | --- | --- | --- | --- | --- |
 | [Bulk Crap Uninstaller](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller), © 2017 Marcin Szeniak (Klocman) | Reference 6.3.0 | Apache-2.0 | Parts of the uninstaller and leftover services are ported or adapted | Keep file headers, state changes, include [the license](LICENSE-BCUninstaller.txt) and [NOTICE](NOTICE-BCUninstaller.md) |
+| [StellarHub](https://github.com/estebanarosemena/StellarHub), © Esteban Arosemena (with Claude) | [b06b84b5a55f82d1e78fdf18640dd835d957fe30](https://github.com/estebanarosemena/StellarHub/tree/b06b84b5a55f82d1e78fdf18640dd835d957fe30) | **GPL-3.0** | Icon extraction pipeline, driver hardware-ID matching, MSI product verification model and the elevated-winget context approach are ported or adapted | Keep file headers stating the origin, include the [full GPL-3.0 text](distribution/Licencas/StellarHub.LICENSE.txt) and [NOTICE](NOTICE-StellarHub.md); **portions derived from StellarHub are distributed under GPL-3.0 — see the notice** |
 | [BitBroom](https://github.com/pwnapplehat/BitBroom), Copyright (c) 2026 BitBroom Contributors | [v1.2.6, 7117bc6cb4b031289dc5b0f01bf312b4c201ce7f](https://github.com/pwnapplehat/BitBroom/tree/7117bc6cb4b031289dc5b0f01bf312b4c201ce7f) | MIT | Cleanup rules, metadata filtering and protected paths | Preserve the copyright and [full MIT license](distribution/Licencas/BitBroom.LICENSE.txt) |
 | [UniGetUI](https://github.com/Devolutions/UniGetUI), Copyright (c) 2025 Martí Climent | [ff61c877c4f8d6052b3910722b430cc10025efe4](https://github.com/Devolutions/UniGetUI/tree/ff61c877c4f8d6052b3910722b430cc10025efe4) | MIT | WinGet listing exit-code and source-warning classification | Preserve the copyright and [full MIT license](distribution/Licencas/UniGetUI.LICENSE.txt) |
 
 `NOTICE-BCUninstaller.md` lists every derived file. Those portions remain under Apache-2.0. It also credits Siderite for the Sift4 algorithm.
+
+`NOTICE-StellarHub.md` lists every file ported or adapted from StellarHub at commit `b06b84b5a55f82d1e78fdf18640dd835d957fe30`. **Those portions are a derivative work of GPL-3.0 software**: distributing a build that contains them (portable ZIP, installer, repository release) grants that distribution under GPL-3.0 and requires making the corresponding complete source available to recipients, including the modified WinCore files. Private, local, personal use does not trigger those obligations. The MIT license of the original WinCore Manager code keeps applying to the parts that are not derived from StellarHub; it does not replace GPL-3.0 for the derived portions.
 
 BitBroom's `Catalog/CategoryCatalog.cs` informed the selected rules in `CleanupCatalog.cs`. `Engine/FileSystemWalker.cs` and `Engine/PathGuard.cs` informed metadata-first enumeration and path exclusions in `CleanupFiles.cs`. The WinCore implementation retains its existing NTFS identity checks and handle-based deletion.
 
@@ -38,7 +41,7 @@ UniGetUI's [`WinGetCliHelper.cs`](https://github.com/Devolutions/UniGetUI/blob/f
 | [Mono.Posix.NETStandard](https://www.nuget.org/packages/Mono.Posix.NETStandard/1.0.0) | 1.0.0 | MIT, with upstream third-party terms | `Mono.Posix.NETStandard-LICENSE.txt` |
 | [System.IO.Ports](https://github.com/dotnet/dotnet/tree/c2435c3e0f46de784341ac3ed62863ce77e117b4) and matching native assets where applicable | 10.0.3 | MIT | `NET-LICENSE.txt`, `System-IO-Ports-THIRD-PARTY-NOTICES.txt` |
 
-The monitoring assemblies are distributed as unmodified, separately replaceable DLLs. Their corresponding MPL source is available at the revisions linked above. Any distributed changes to MPL-covered files must be made available under MPL-2.0. The PawnIO module source, build scripts and dependencies are available at the linked 0.1.6 release. WinCore Manager's MIT terms permit replacing components and reverse engineering to debug modifications to the LGPL modules. The official driver enforces its own signed-module policy.
+The monitoring assemblies are distributed as unmodified, separately replaceable DLLs. Their corresponding MPL source is available at the revisions linked above. Any distributed changes to MPL-covered files must be made available under MPL-2.0. The PawnIO module source, build scripts and dependencies are available at the linked 0.1.6 release. The component licenses permit replacing components and reverse engineering to debug modifications to the LGPL modules. The official driver enforces its own signed-module policy.
 
 ## Build and test dependencies (not redistributed)
 
@@ -57,7 +60,7 @@ The monitoring assemblies are distributed as unmodified, separately replaceable 
 - The optional [PawnIO driver and installer](https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0) are external to the package. The [driver license](https://github.com/namazso/PawnIO/blob/2.2.0/COPYING) is GPL-2.0-or-later with the upstream exception.
 - [smartmontools 7.5](https://github.com/smartmontools/smartmontools/releases/tag/RELEASE_7_5) was used as an external diagnostic reference. The GPL-licensed executable and source are absent from the distributed application.
 - WinGet, SFC, DISM, CHKDSK and other Windows tools are not distributed.
-- Applications listed under App Center, and Microsoft Activation Scripts, are links to third-party sites. None of their code or binaries is included. Their names and trademarks belong to their owners.
+- The App Center can open publisher pages or install through WinGet, Windows servicing and verified publisher distribution. Installers and publisher icons retrieved on demand are outside the WinCore release archives. Their names and trademarks belong to their owners.
 
 ## DiskScope — MIT
 
@@ -72,6 +75,6 @@ reader for ATA and NVMe telemetry. Windows storage, WDDM and disk performance co
 come from the installed Windows platform. Advanced Space Analysis uses the
 project scanner and the .NET SHA-256 API. WinDirStat served as a workflow reference.
 
-## Build tools
+## Historical installer scripts (not redistributed)
 
-The installer is built with [Inno Setup](https://jrsoftware.org/isinfo.php), Copyright (C) Jordan Russell and Martijn Laan, under the [Inno Setup License](https://jrsoftware.org/files/is/license.txt). The setup program contains Inno Setup runtime code.
+The portable ZIP distribution does not use or bundle an installer runtime. Historical scripts preserved in `installer/` targeted [Inno Setup](https://jrsoftware.org/isinfo.php), Copyright (C) Jordan Russell and Martijn Laan, under the [Inno Setup License](https://jrsoftware.org/files/is/license.txt).

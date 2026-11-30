@@ -139,7 +139,7 @@ public sealed class WinGetCompletion12MTests
         {
             _first = first;
             Store = new(_settings.DataDirectory, () => { BootReads++; return "100"; });
-            _service = new(() => "synthetic-alias", RunCommandAsync, () => false, ReadRegisteredPackages);
+            _service = new(() => "synthetic-alias", RunCommandAsync, ReadRegisteredPackages);
             ViewModel = new(_service, History, _settings, Store);
         }
 

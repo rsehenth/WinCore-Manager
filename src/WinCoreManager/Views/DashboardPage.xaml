@@ -72,13 +72,54 @@
                         </StackPanel>
                     </DockPanel>
                     <DockPanel VerticalAlignment="Center">
-                        <Path Data="{StaticResource Icon.Update}" Style="{StaticResource LineIcon}" Width="30" Height="30" Margin="0,0,14,0"
-                              TextElement.Foreground="{DynamicResource OnHeroAccentBrush}" />
+                        <Image Source="{StaticResource Art.updates}" Style="{StaticResource ArtIcon}" Width="32" Height="32" Margin="0,0,14,0" />
                         <TextBlock Text="{loc:Localized UpdatesSummaryText}" Foreground="{DynamicResource OnHeroBrush}" TextWrapping="Wrap"
                                    VerticalAlignment="Center" />
                     </DockPanel>
                 </h:SplitPanel>
             </Border>
+
+            <!-- Modo padrão: cartão explicativo com ação; esconder ao escolher continuar. -->
+            <Border Padding="16,14" Margin="0,0,0,14">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource CardBorder}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding DataContext.IsAdministrator, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding StandardModeCardDismissed}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Administrator.CardTitle}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,6,0,12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
+                               Text="{loc:Loc Administrator.CardBody}" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="{loc:Loc Administrator.Restart}" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding DataContext.Settings.RestartAsAdministratorFromDashboardCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                        <Button Margin="8,0,0,0" Content="{loc:Loc Administrator.ContinueStandard}" Style="{StaticResource GhostButton}"
+                                Command="{Binding DataContext.DismissStandardModeCardCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Modo Administrador ativo: apenas um indicador discreto. -->
+            <TextBlock Margin="0,0,0,14" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
+                       Text="{loc:Loc Administrator.DashboardActive}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding DataContext.IsAdministrator, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
 
             <!-- Acesso rápido -->
             <h:TileGrid MinItemWidth="228" Margin="0,0,-12,2">
@@ -86,7 +127,7 @@
                         AutomationProperties.Name="{loc:Loc UI.OpenUpdates}">
                     <DockPanel>
                         <Border Style="{StaticResource TileIcon}">
-                            <Path Data="{StaticResource Icon.Update}" Style="{StaticResource LineIcon}" Width="24" Height="24" TextElement.Foreground="{DynamicResource CyanBrush}" />
+                            <Image Source="{StaticResource Art.updates}" Style="{StaticResource ArtIcon}" Width="32" Height="32" />
                         </Border>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{loc:Loc UI.Updates}" Style="{StaticResource SectionText}" TextWrapping="Wrap" />
@@ -98,7 +139,7 @@
                         AutomationProperties.Name="{loc:Loc UI.OpenMaintenance}">
                     <DockPanel>
                         <Border Style="{StaticResource TileIcon}">
-                            <Path Data="{StaticResource Icon.Wrench}" Style="{StaticResource LineIcon}" Width="24" Height="24" TextElement.Foreground="{DynamicResource PurpleBrush}" />
+                            <Image Source="{StaticResource Art.maintenance}" Style="{StaticResource ArtIcon}" Width="32" Height="32" />
                         </Border>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{loc:Loc UI.Maintenance}" Style="{StaticResource SectionText}" TextWrapping="Wrap" />
@@ -110,7 +151,7 @@
                         AutomationProperties.Name="{loc:Loc Dashboard.OpenCleanup}">
                     <DockPanel>
                         <Border Style="{StaticResource TileIcon}">
-                            <Path Data="{StaticResource Icon.Clean}" Style="{StaticResource LineIcon}" Width="24" Height="24" TextElement.Foreground="{DynamicResource WarningBrush}" />
+                            <Image Source="{StaticResource Art.cleanup}" Style="{StaticResource ArtIcon}" Width="32" Height="32" />
                         </Border>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{loc:Loc Message.Cleanup}" Style="{StaticResource SectionText}" TextWrapping="Wrap" />
@@ -122,7 +163,7 @@
                         AutomationProperties.Name="{loc:Loc Message.Tweaks}">
                     <DockPanel>
                         <Border Style="{StaticResource TileIcon}">
-                            <Path Data="{StaticResource Icon.Sliders}" Style="{StaticResource LineIcon}" Width="24" Height="24" TextElement.Foreground="{DynamicResource CyanBrush}" />
+                            <Image Source="{StaticResource Art.tweaks}" Style="{StaticResource ArtIcon}" Width="32" Height="32" />
                         </Border>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{loc:Loc Message.Tweaks}" Style="{StaticResource SectionText}" TextWrapping="Wrap" />
@@ -139,7 +180,7 @@
                         <DockPanel DockPanel.Dock="Top">
                             <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{loc:Loc UI.Sensors}"
                                     Command="{Binding OpenPageCommand}" CommandParameter="sensors" Margin="8,-6,-8,0" />
-                            <Path Data="{StaticResource Icon.Chart}" Style="{StaticResource LineIcon}" Margin="0,0,10,0" TextElement.Foreground="{DynamicResource CyanBrush}" />
+                            <Image Source="{StaticResource Art.health_scan}" Style="{StaticResource ArtIcon}" Width="22" Height="22" Margin="0,0,10,0" />
                             <TextBlock Text="{loc:Loc Dashboard.Performance}" Style="{StaticResource SectionText}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         </DockPanel>
                         <!-- Estado e hora da leitura: valores de uma sessão pausada nunca parecem atuais. -->
@@ -156,8 +197,8 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="2,0,2,6">
-                                        <Grid Width="124" Height="124">
-                                            <h:ArcGauge Value="{Binding Percent}" Track="{DynamicResource ToggleOffBrush}">
+                                        <Grid Width="130" Height="130">
+                                            <h:ArcGauge x:Name="Arc" Value="{Binding Percent}" Track="{DynamicResource ProgressTrackBrush}">
                                                 <h:ArcGauge.Style>
                                                     <Style TargetType="h:ArcGauge">
                                                         <Setter Property="Stroke" Value="{DynamicResource CyanBrush}" />
@@ -176,15 +217,15 @@
                                                 </h:ArcGauge.Style>
                                             </h:ArcGauge>
                                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                <TextBlock Text="{Binding Value}" Style="{StaticResource ValueText}" FontSize="22" HorizontalAlignment="Center" />
-                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
-                                                    <Path Data="{Binding IconKey, Converter={StaticResource IconByKey}}" Style="{StaticResource LineIcon}" Width="14" Height="14"
-                                                          Margin="0,0,5,0" TextElement.Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                    <TextBlock Text="{loc:Localized Label}" Style="{StaticResource CaptionText}" />
-                                                </StackPanel>
+                                                <Path Data="{Binding IconKey, Converter={StaticResource IconByKey}}" Style="{StaticResource LineIcon}" Width="15" Height="15"
+                                                      HorizontalAlignment="Center" TextElement.Foreground="{Binding Stroke, ElementName=Arc}" />
+                                                <TextBlock Text="{Binding Value}" Style="{StaticResource ValueText}" FontSize="26" HorizontalAlignment="Center"
+                                                           Margin="0,2,0,0" />
+                                                <TextBlock Text="{loc:Localized Label}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center"
+                                                           MaxWidth="96" TextTrimming="CharacterEllipsis" ToolTip="{loc:Localized Label}" />
                                             </StackPanel>
                                         </Grid>
-                                        <TextBlock Text="{loc:Localized Detail}" Style="{StaticResource CaptionText}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,-6,0,0" />
+                                        <TextBlock Text="{loc:Localized Detail}" Style="{StaticResource CaptionText}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,-4,0,0" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -199,7 +240,7 @@
                                Opacity="{DynamicResource ArtOpacity}" IsHitTestVisible="False" />
                         <StackPanel>
                             <DockPanel>
-                                <Path Data="{StaticResource Icon.Windows}" Style="{StaticResource LineIcon}" Margin="0,0,10,0" TextElement.Foreground="{DynamicResource CyanBrush}" />
+                                <Image Source="{StaticResource Art.system_os}" Style="{StaticResource ArtIcon}" Width="22" Height="22" Margin="0,0,10,0" />
                                 <TextBlock Text="{loc:Loc WindowsCard.Title}" Style="{StaticResource SectionText}" TextWrapping="Wrap" />
                             </DockPanel>
                             <TextBlock Text="{Binding Activation.Name}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0" />
@@ -291,7 +332,7 @@
                         <DockPanel Margin="0,0,0,8">
                             <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{loc:Loc Dashboard.ViewHistory}"
                                     Command="{Binding GoToHistoryCommand}" Margin="8,-6,-8,0" />
-                            <Path Data="{StaticResource Icon.History}" Style="{StaticResource LineIcon}" Margin="0,0,10,0" TextElement.Foreground="{DynamicResource CyanBrush}" />
+                            <Image Source="{StaticResource Art.history}" Style="{StaticResource ArtIcon}" Width="22" Height="22" Margin="0,0,10,0" />
                             <TextBlock Text="{loc:Loc Dashboard.RecentActivity}" Style="{StaticResource SectionText}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         </DockPanel>
                         <TextBlock Text="{loc:Loc Dashboard.NoActivity}" Style="{StaticResource EmptyStateText}" Margin="0,18"
@@ -329,7 +370,7 @@
             <!-- Ações rápidas: apenas abrem as páginas; nada é executado daqui. -->
             <Border Style="{StaticResource CardBorder}">
                 <WrapPanel>
-                    <Path Data="{StaticResource Icon.Bolt}" Style="{StaticResource LineIcon}" Margin="0,0,10,8" TextElement.Foreground="{DynamicResource CyanBrush}" />
+                    <Image Source="{StaticResource Art.energy}" Style="{StaticResource ArtIcon}" Width="22" Height="22" Margin="0,0,10,8" />
                     <TextBlock Text="{loc:Loc Dashboard.QuickActions}" Style="{StaticResource SectionText}" VerticalAlignment="Center" Margin="0,0,18,8" />
                     <Button Style="{StaticResource PrimaryButton}" Content="{loc:Loc UI.OpenUpdates}" Command="{Binding GoToUpdatesCommand}" Margin="0,0,10,8" />
                     <Button Content="{loc:Loc UI.OpenMaintenance}" Command="{Binding GoToMaintenanceCommand}" Margin="0,0,10,8" />

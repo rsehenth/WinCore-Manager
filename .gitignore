@@ -1,12 +1,18 @@
 # .NET, WPF and MSBuild
-bin/
-obj/
+[Bb]in/
+[Oo]bj/
 /.artifacts/
 /artifacts/
-/Debug/
-/Release/
-/publish/
+[Dd]ebug/
+[Rr]elease/
+publish/
+/out/
 /staging/
+/installer/Output/
+.build-*/
+portable.pending-*/
+WinCoreManager.package.sha256
+WinCoreManager-*-setup.exe
 /graphify-out/
 *.binlog
 *.tlog
@@ -21,24 +27,31 @@ obj/
 !.vscode/launch.json
 *.user
 *.suo
+*.rsuser
 *.userosscache
+*.sln.docstates
 *.pubxml.user
 *.DotSettings.user
 _ReSharper*/
 *.sw?
 *~
+*.orig
 Thumbs.db
 desktop.ini
+.DS_Store
 
 # Test, coverage and diagnostic output
-TestResults/
+[Tt]est[Rr]esults/
 coverage-report/
+/Diagnostics/
 *.trx
 *.coverage
 *.coveragexml
 coverage*.xml
 coverage*.json
 *.dmp
+*.mdmp
+*.hdmp
 *.etl
 *.nettrace
 *.diagsession
@@ -48,8 +61,12 @@ coverage*.json
 # Application data and private settings
 /Data/
 /Quarantine/
+/AppKits/
+/AppIconCache/
+/Recovery/
 /settings.json
 /settings.local.json
+appsettings.*.local.json
 /StartupBackups/
 /StartupRunBackups/
 /Tweaks/
@@ -79,6 +96,9 @@ secrets.json
 *.pfx
 *.p12
 *.pem
+*.p8
+*.pkcs8
+*.jwk
 *.key
 *.snk
 *.publishsettings
@@ -88,11 +108,15 @@ secrets.json
 !/tasks/RECUPERACAO-RECOVERY.md
 /.commandcode/
 /.claude/
+/.codex/
+/.cursor/
+/.context-mode/
 /PROMPT-REDESIGN.md
 /DESIGN.md
 
 # Release builds, backups, local captures and signing material
 *.zip
+*.sig
 *.bak
 /Backups/
 *.cer
@@ -112,9 +136,12 @@ secrets.json
 *.viso
 *.nvram
 
-# Local logs of caches and dumps
-*.mdmp
+# Local caches
 *.cache
 
 # Python tools
 __pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/

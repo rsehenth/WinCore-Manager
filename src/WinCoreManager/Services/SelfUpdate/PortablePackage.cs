@@ -119,7 +119,15 @@ internal static class PortablePackage
         }
 
         using var archive = ZipFile.OpenRead(zip);
-        if (archive.Entries.Count > MaximumEntries)
+        if (archive.Entries.Count is 0 or > MaximumEntries)
+        {
+            throw new UpdateException(UpdateState.VerificationFailed);
+        }
+
+        const string rootPrefix = "WinCoreManager/";
+        var normalized = archive.Entries.Select(entry => (Entry: entry, Name: entry.FullName.Replace('\\', '/'))).ToArray();
+        var prefixed = normalized.All(item => item.Name.StartsWith(rootPrefix, StringComparison.Ordinal));
+        if (!prefixed && normalized.Any(item => item.Name.StartsWith(rootPrefix, StringComparison.Ordinal)))
         {
             throw new UpdateException(UpdateState.VerificationFailed);
         }
@@ -127,29 +135,49 @@ internal static class PortablePackage
         var entries = new Dictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         long expanded = 0;
-        foreach (var entry in archive.Entries)
+        foreach (var (entry, fullName) in normalized)
         {
             token.ThrowIfCancellationRequested();
-            var relative = entry.FullName;
+            if (fullName.Contains("//", StringComparison.Ordinal) || fullName.StartsWith('/'))
+            {
+                throw new UpdateException(UpdateState.VerificationFailed);
+            }
+            var relative = prefixed ? fullName[rootPrefix.Length..] : fullName;
             var unixType = (entry.ExternalAttributes >> 16) & 0xF000;
-            var directory = relative.EndsWith('/');
-            if (!seen.Add(relative.TrimEnd('/')) || (entry.ExternalAttributes & 0x400) != 0 ||
+            var directory = fullName.EndsWith('/');
+            if ((entry.ExternalAttributes & 0x400) != 0 ||
                 (unixType != 0 && unixType != (directory ? 0x4000 : 0x8000)) ||
                 ((entry.ExternalAttributes & 0x10) != 0 && !directory))
             {
                 throw new UpdateException(UpdateState.VerificationFailed);
             }
 
-            if (directory)
+            if (prefixed && relative.Length == 0)
             {
-                if (entry.Length != 0 || relative is not ("Data/" or "en/" or "en-US/" or "Licencas/"))
+                if (!directory || entry.Length != 0 || !seen.Add("/"))
                 {
                     throw new UpdateException(UpdateState.VerificationFailed);
                 }
                 continue;
             }
 
-            if (relative == "settings.json" && entry.Length <= 16 * 1024)
+            if (!seen.Add(relative.TrimEnd('/')))
+            {
+                throw new UpdateException(UpdateState.VerificationFailed);
+            }
+
+            if (directory)
+            {
+                if (entry.Length != 0 || relative is not ("Data/" or "en/" or "en-US/" or "Licencas/" or "SensorHost/" or "Recovery/"))
+                {
+                    throw new UpdateException(UpdateState.VerificationFailed);
+                }
+                continue;
+            }
+
+            if ((relative == "settings.json" && entry.Length <= 16 * 1024) ||
+                (relative == "RECUPERACAO-RECOVERY.md" && entry.Length <= 256 * 1024) ||
+                (relative == "Recovery/WinCoreManager.Recover.exe" && entry.Length is > 0 and <= 32 * 1024 * 1024))
             {
                 continue;
             }

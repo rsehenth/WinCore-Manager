@@ -61,7 +61,7 @@ internal static partial class Program
         await Save(model.Essentials, "app-center", async () =>
         {
             var hub = model.Essentials.AppHub!;
-            if (hub.RefreshCommand.ExecutionTask is { } refresh) await refresh;
+            await hub.RefreshCommand.ExecuteAsync(null);
             hub.SearchText = "video";
             await hub.SearchTask;
             hub.SearchRows[0].IsSelected = true;

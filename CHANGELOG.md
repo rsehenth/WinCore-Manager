@@ -1,5 +1,149 @@
 # Changelog
 
+## 1.0.0-rc.5 - 2026-11-30 (pre-release)
+
+First public release since `0.2.0-rc.5`. It also contains everything in the local candidates `0.2.0-rc.6` to `1.0.0-rc.4` listed below; where a later entry differs from an earlier one, the later one applies.
+
+### Added
+
+- Start-up splash screen with the WinCore logo, mountain art and an animated progress bar, in Dark, Light and high contrast, with no added delay.
+- Driver installation through Windows Update, after confirmation and with administrator rights, with OEM package backup and a restore point request.
+- Startup can turn Store app startup tasks off and on.
+- TraceDraw, Stirling PDF and .NET Framework 3.5 in App Center; 30 recommended apps.
+- Persistent **Full list** view of the hardware inventory in My Computer.
+- Update check across Stable and Prerelease channels with an update banner.
+
+### Changed
+
+- Distribution is now a portable ZIP only. The Inno Setup installer is discontinued; see the README for the manual migration.
+- The combined application is licensed under GPL version 3 (it was MIT), and each release ships the corresponding source ZIP.
+- New illustrated icons, refined Dark and Light themes, redrawn Dashboard gauges and uniform progress bars.
+- Drivers and App Center no longer query on page open.
+- Maintenance cancellation is reported at once, with a wait counter.
+- Privacy & Security offers seven policies; "Activity publishing" was removed.
+- CPU temperature is read again on supported Intel processors when WinCore runs as administrator and PawnIO is installed.
+- READMEs rewritten, with 11 real screenshots.
+
+### Fixed
+
+- Uninstaller: legitimate entries that were blocked are selectable again, with Registry and Windows Installer verification and a digest-bound confirmation for executables.
+- WinGet works in administrator sessions.
+- Updates no longer stay locked when an installer leaves its app running.
+- Slow first start in English.
+
+### Known limitations
+
+- Unsigned binaries. The production P-256 key is not provisioned: this candidate does not install updates by itself, and moving to a newer one is done by extracting its ZIP.
+- Driver installation, app installation, real uninstalls, startup changes and repairs are not signed off across physical hardware.
+- SensorHost setup stays blocked.
+
+*Resumo em português:* tela de abertura, instalação de drivers pelo Windows Update, correções no Desinstalador e no WinGet, ícones e temas revisados. Distribuição apenas em ZIP portátil, sob GPLv3, com atualização manual enquanto não houver chave P-256 de produção.
+
+## 1.0.0-rc.4 (local candidate) — visual refinement
+
+- Updates, Uninstaller and Startup summary cards use the new illustrated icons.
+- Drivers no longer queries Windows Update when the page opens; only the local inventory is read. App Center no longer checks installed apps on open; use Check installed.
+- Update progress shows the plain phase instead of a "detailed progress unavailable" message.
+- Maintenance cancellation reports immediately and keeps a live wait counter. In an elevated session the read-only checks (SFC verify, DISM CheckHealth/ScanHealth) are now stopped; repairs are never killed.
+- Dashboard gauges redrawn; operation progress bars share one height.
+
+## 1.0.0-rc.2 (local candidate)
+
+- Uninstaller verifies registry and MSI context, protects machine-wide EXE launches with Windows ACL checks, and binds confirmation to the executable digest. User-scope uninstallers run under the standard desktop token.
+- Drivers loads SetupAPI inventory alongside Windows Update and displays compatibility and optional-offer status before selection.
+- Privacy actions wrap in narrow windows. My Computer adds a persistent Full list view over the shared hardware inventory.
+- App Center adds TraceDraw and Stirling PDF installation through verified catalog entries, plus the official Stirling PDF MSI fallback and Windows servicing for .NET Framework 3.5 where supported.
+- The combined release uses GPLv3 and packages the corresponding source alongside the portable ZIP.
+
+## 1.0.0-rc.1 (local candidate)
+
+- Uninstaller: legitimate machine-scoped entries are selectable again. The registry-snapshot
+  comparison and the explicit-command rule stay, but the launch gate for executable uninstallers is now
+  the pinned image digest (fixed at consent, re-verified at launch with the directory pins) instead of
+  the Program Files ACL heuristic that rejected Steam, Battle.net (`C:\ProgramData`), games installed on
+  other drives and publisher-owned ACLs. A per-user app is no longer refused just because the session is
+  elevated (it runs in the same session, the way BCU does). MSI products whose ARP entry is under HKLM
+  while the Windows Installer database registered them per user (ArtCraft Launcher, Blender, Python
+  Launcher, Teams Meeting Add-in) are verified with the context-agnostic `MsiQueryProductState` ported
+  from StellarHub's `msi_installed`, and products listed by `MsiEnumProductsEx` no longer duplicate a row
+  that already has an ARP entry. A real probe of this machine's inventory went from 25 blocked entries
+  to 0 (evidence: VisualHarness `--uninstall-readonly`).
+- Driver Updater: the page now shows the results of a valid search immediately (the search stays in the
+  session's ViewModel) and starts one automatically only when there is no valid result — StellarHub's
+  `last_search` behavior, without duplicate Windows Update queries. Offer eligibility is evaluated
+  against PRESENT devices (including devices that still have no driver), not only against
+  `Win32_PnPSignedDriver` rows, the way StellarHub's `_devices_for`/`_classify` does. A non-selectable
+  offer now shows its exact reason: the official offer restriction (not applicable / requires user
+  interaction) first, then the device state (disconnected ghost / no hardware match).
+- App Center: every curated package ID was verified with `winget search --id <ID> --exact --source
+  winget` — 21 of the 30 recommendations now have a trusted WinGet package and full install flow
+  (vc-redist, DirectX, .NET Desktop Runtime 11, Python, Java, Kiro, OpenCode, Qoder, Command Code,
+  ArtCraft, Recordly, Arroxy, Mister Download Manager join the previous eight). Cards that stay
+  link-only keep an official-icon loader too, and icon URLs were added from each vendor's official
+  domain with the persistent 7-day cache and negative caching (no arbitrary downloads per open).
+- Privacy: the "Activity publishing" (Publicação de atividades) control was removed from the Tracking
+  and diagnostics tab and from the fixed catalog. Existing backups on disk are preserved and the real
+  Windows policy is never changed by this removal.
+- About: third-party credit entries were removed from the interface; the app now points to the official
+  repository, where `THIRD-PARTY-NOTICES.md`, `NOTICE-*.md` and the license texts keep the attribution
+  and distribution obligations (they also ship inside the portable ZIP's `Licencas` folder).
+- Licensing: the new StellarHub ports (present-device eligibility, exact offer reasons, last-search
+  behavior) are registered in `NOTICE-StellarHub.md`.
+
+## 0.2.0-rc.10 (local candidate)
+
+- WinGet in administrator mode: the desktop-user worker token is duplicated with the access rights
+  `CreateProcessWithTokenW` requires (the missing `TOKEN_ADJUST_DEFAULT`/`TOKEN_ADJUST_SESSIONID` made the
+  launch fail with native code 5), and when Windows cannot supply a verified standard context of the same
+  account, winget runs directly in the elevated desktop context with the alias verified and pinned — the way
+  StellarHub runs it. Updates and App Center no longer become entirely unusable.
+- Driver Updater: Windows Update hardware IDs are matched the way StellarHub matches them (multi-string
+  offers, revision suffixes, separator boundaries), a failed `InstallationBehavior` read no longer makes a
+  real offer unselectable, bundled offers are eligible, the driver EULA is accepted through the official API
+  right before download, and the signature column says "Cataloged by Windows Update" — precisely what was
+  verified — instead of "Not verified" for every cataloged offer.
+- Uninstaller: machine-scoped MSI products are verified through the Windows Installer service (product state
+  and installation context) instead of the registry-ACL whitelist that rejected legitimate installs; the
+  field-by-field snapshot and ACL gates remain for executable uninstallers, where a tampered binary would
+  actually run. MSI products listed only by `MsiEnumProductsEx` are no longer blanket-blocked.
+- Icons: the icon extractor (ported from StellarHub) runs in every session, extracts at 48 px with
+  `SHDefExtractIconW`, adds the MSI ProductIcon and the program's own installation-folder executable as
+  sources, persists PNGs on disk with mtime/size invalidation and negative entries, and falls back to the
+  Explorer application icon instead of initials when an executable has no icon of its own. Startup Store
+  entries get their package icon again (binding fixed).
+- Dashboard: the standard-mode notice is now a card that explains what needs elevation and offers
+  "Restart as administrator" (consent is the UAC prompt itself) and "Continue in standard mode"; an elevated
+  session shows a discreet "Administrator mode active" indicator.
+- Licensing: StellarHub (GPL-3.0, commit `b06b84b`) portions are documented in
+  `NOTICE-StellarHub.md` and `THIRD-PARTY-NOTICES.md` with the derived-work distribution obligations.
+
+## 0.2.0-rc.9 (local candidate)
+
+- Driver Updater installs confirmed, eligible offers through Windows Update with UAC when needed, OEM INF backup, native progress and installed-version verification.
+- Hardware inventory regression tests render Portuguese explicitly. The WinGet regression verifies that a changed source is refused before launch.
+
+## 0.2.0-rc.8 (local candidate)
+
+- Updates no longer stay locked when an installer leaves its app running after WinGet returned 0 (Ollama). "Verify completion" concludes once a fresh inventory shows the requested version, and "Dismiss warning" always releases after confirmation unless WinGet itself is still running.
+- Startup can enable and disable Store app startup tasks with the same per-user switch as Task Manager. Tasks set by policy stay read-only.
+- Driver Updater prepares a plan for selected Windows Update drivers.
+- CPU temperature is read directly through an installed PawnIO driver when WinCore runs as administrator. A standard session still waits for the signed SensorHost.
+- Optional diagnostics: `tools/Start-WinCoreDiagnostics.ps1` captures the runtime stack of a crash and, with `WINCORE_DIAGNOSTICS=1`, sanitized details of unhandled errors.
+
+## 0.2.0-rc.7 (local candidate)
+
+- Publish an update offer and its matching status together so the banner can show the current check result.
+- Let the Uninstaller retry its initial inventory after a failed scan and localize inventory and missing-file messages in Portuguese and English.
+- Cover the first navigation to Settings and reopening a portable profile in automated WPF tests.
+- Remove the release-candidate label from About.
+
+## 0.2.0-rc.6 (local candidate)
+
+- Distribution is now exclusively a Windows x64 portable ZIP (`WinCoreManager-<version>-win-x64-portable.zip`), optional `.zip.sig` signature and `SHA256SUMS.txt`, built without Inno Setup. Historical `installer/` files are preserved in the repository, and legacy Setup installations are excluded from automatic ZIP updates with manual migration guidance.
+- WinCore checks official GitHub Releases on startup (configurable) across Stable and Prerelease channels, picks the highest compatible Windows x64 portable SemVer above the installed version while ignoring drafts and releases without the expected ZIP, surfaces an update banner on open, applies authenticated updates after confirmation, and reports the result on restart.
+- Portable ZIP and package manifest authentication use ECDSA P-256 (`WinCoreUpdatePublisherPublicKey`) without requiring commercial Authenticode or SignPath for the portable archive; SHA-256 integrity checks and manual ZIP downloads remain available while the production P-256 key is pending.
+- Privileged gates remain enforced: SensorHost administrative setup explains its production Authenticode requirement, and driver installation explains that it remains disabled pending validation.
+
 ## 0.2.0-rc.5 - 2026-11-29 (pre-release)
 
 ### Added

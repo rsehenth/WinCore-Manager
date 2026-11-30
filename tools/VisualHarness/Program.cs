@@ -30,6 +30,9 @@ internal static partial class Program
         if (Args.ContainsKey("telemetry-readonly") || Args.ContainsKey("cpu-temperature-readonly"))
             return ProbeTelemetry(Args["out"], Args.ContainsKey("cpu-temperature-readonly"));
         if (Args.ContainsKey("appcenter-readonly")) return ProbeAppCatalog(Args["out"]).GetAwaiter().GetResult();
+        if (Args.ContainsKey("uninstall-readonly")) return ProbeUninstallValidation(Args["out"]);
+        if (Args.ContainsKey("drivers-readonly")) return ProbeDriversValidation(Args["out"]);
+        if (Args.ContainsKey("appcenter-curated")) return ProbeCuratedAppCenter(Args["out"]);
         if (Args.ContainsKey("appcenter-2")) Args["out"] = Path.GetFullPath(Args["out"]);
         var app = new App(services =>
         {
@@ -149,6 +152,21 @@ internal static partial class Program
             if (items[i].ViewModel is SettingsViewModel)
             {
                 if (vm.Settings.SelfUpdate.CheckCommand.ExecutionTask is { } check) await check;
+                if (Args.ContainsKey("update-settings"))
+                {
+                    var page = Descendant<WinCoreManager.Views.SettingsPage>(window);
+                    var channel = (FrameworkElement)page.FindName("UpdateChannelPicker")!;
+                    for (var parent = VisualTreeHelper.GetParent(channel); parent is not null; parent = VisualTreeHelper.GetParent(parent))
+                    {
+                        if (parent is System.Windows.Controls.Border { DataContext: SelfUpdateViewModel } card)
+                        {
+                            if (Args["update-settings"] == "available")
+                                await PreviewPrereleaseAsync(card, outDir);
+                            card.BringIntoView();
+                            break;
+                        }
+                    }
+                }
                 await Settle(200);
             }
             if (items[i].ViewModel is EssentialsViewModel && vm.Essentials.RefreshCommand.ExecutionTask is { } detection)

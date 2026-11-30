@@ -178,7 +178,7 @@ public partial class UpdatesPage : UserControl
             _compact = compact;
             PageGrid.Margin = compact ? new Thickness(16, 12, 16, 12) : _pagePadding;
             PageHeading.FontSize = compact ? 20 : 30;
-            Header.Tag = compact ? null : FindResource("Icon.Update");
+            Header.Tag = compact ? null : FindResource("Art.updates");
             PackagesGrid.RowHeight = compact ? 38 : 46;
             FitUpdateControls();
         }

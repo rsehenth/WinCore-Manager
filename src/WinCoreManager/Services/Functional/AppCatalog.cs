@@ -9,7 +9,8 @@ public sealed record AppPackageIdentity(string Id, string Source)
     [JsonIgnore] public string Key => $"{Source}:{Id}";
 
     internal static bool IsValid(string? id, string? source) => id is { Length: > 0 and <= 128 } &&
-        source is not null && WinGetTrust.IsAllowedSource(source) && WingetTableParser.IsActionableId(id);
+        source is not null && (CuratedAppInstallation.IsIdentity(id, source) ||
+            WinGetTrust.IsAllowedSource(source) && WingetTableParser.IsActionableId(id));
 
     internal static AppPackageIdentity From(WinGetPackage package) => new(package.Id, package.Source);
 
@@ -29,12 +30,13 @@ internal sealed record AppCatalogQuery(string Text, string Source, bool Exact)
 {
     internal bool IsValid => Text.Length is > 0 and <= 128 &&
         !Text.StartsWith('-') && !Text.Any(ch => char.IsControl(ch) || char.GetUnicodeCategory(ch) == System.Globalization.UnicodeCategory.Format) &&
-        (Exact ? AppPackageIdentity.IsValid(Text, Source) : Text.Length >= 2 && WinGetTrust.IsAllowedSource(Source));
+        WinGetTrust.IsAllowedSource(Source) && (Exact ? AppPackageIdentity.IsValid(Text, Source) : Text.Length >= 2);
 }
 
 internal enum AppCatalogState
 {
-    Loading, Ready, NoResults, Offline, CachedOffline, UntrustedSource, WinGetUnavailable, TimedOut, Failed, InvalidQuery
+    Loading, Ready, NoResults, Offline, CachedOffline, UntrustedSource, WinGetUnavailable, WinGetUserContextUnavailable,
+    TimedOut, Failed, InvalidQuery
 }
 
 internal sealed record AppCatalogEntry(WinGetPackage Package, EssentialDetection Detection, string? Publisher = null);

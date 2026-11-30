@@ -29,7 +29,8 @@ internal static partial class Program
         var app = model.Essentials;
         var hub = app.AppHub!;
         model.NavItems.Single(item => ReferenceEquals(item.ViewModel, app)).IsSelected = true;
-        if (hub.RefreshCommand.ExecutionTask is { } refresh) await refresh;
+        await hub.RefreshCommand.ExecuteAsync(null);
+        await Settle(300);
         var visual = Descendant<AppHubView>(window);
         async Task Save(string name)
         {

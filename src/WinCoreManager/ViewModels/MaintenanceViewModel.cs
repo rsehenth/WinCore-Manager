@@ -1,5 +1,6 @@
 using WinCoreManager.Localization;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -53,7 +54,18 @@ public partial class MaintenanceViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
+    [NotifyPropertyChangedFor(nameof(CancelLabel))]
     private bool _isCancelRequested;
+
+    public string CancelLabel => LocalizationService.Source(IsCancelRequested ? "Maintenance.Cancelling" : "UI.Cancel");
+
+    /// <summary>Linha ao vivo do cartão de progresso: tempo decorrido ou espera do cancelamento.</summary>
+    [ObservableProperty]
+    private string _operationDetail = string.Empty;
+
+    private readonly Stopwatch _clock = new();
+    private DispatcherTimer? _ticker;
+    private bool _terminatesOnCancel;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunToolCommand))]
@@ -114,7 +126,8 @@ public partial class MaintenanceViewModel : ViewModelBase
         using var cancellation = new CancellationTokenSource();
         _cts = cancellation;
 
-        IsCancelRequested = false;
+        // Processo elevado por UAC pertence a outro nível de integridade e não pode ser encerrado daqui.
+        BeginOperation(terminatesOnCancel: tool.SafeToTerminate && IsElevatedSession);
         PackageConflictRunning = ConflictsWithPackageChanges(tool);
         IsRunning = true;
         CurrentOperation = LocalizationService.Source("Message.Running0", tool.DisplayName);
@@ -156,10 +169,7 @@ public partial class MaintenanceViewModel : ViewModelBase
         }
         finally
         {
-            _cts = null;
-            CurrentOperation = string.Empty;
-            IsRunning = false;
-            PackageConflictRunning = false;
+            EndOperation();
         }
     }
 
@@ -201,8 +211,7 @@ public partial class MaintenanceViewModel : ViewModelBase
         using var packageLease = reservation;
         using var cancellation = new CancellationTokenSource();
         _cts = cancellation;
-        IsCancelRequested = false;
-
+        BeginOperation(terminatesOnCancel: false);
         PackageConflictRunning = IsRunning = true;
         StatusText = LocalizationService.Source("Message.RunningFullRepairDISMRestoreHealthSFCScannow");
         AddLog(LocalizationService.Source("Message.FullRepairStarted0HHMmSs", DateTime.Now));
@@ -244,10 +253,7 @@ public partial class MaintenanceViewModel : ViewModelBase
         }
         finally
         {
-            _cts = null;
-            CurrentOperation = string.Empty;
-            IsRunning = false;
-            PackageConflictRunning = false;
+            EndOperation();
         }
     }
 
@@ -255,9 +261,37 @@ public partial class MaintenanceViewModel : ViewModelBase
     private void Cancel()
     {
         IsCancelRequested = true;
-        _cts?.Cancel();
         StatusText = LocalizationService.Source("Message.CancellationRequestedTheCurrentStepMayNeedTo");
+        AddLog(StatusText);
+        _clock.Restart();
+        UpdateOperationDetail();
+        _cts?.Cancel();
     }
+
+    private void BeginOperation(bool terminatesOnCancel)
+    {
+        IsCancelRequested = false;
+        _terminatesOnCancel = terminatesOnCancel;
+        _clock.Restart();
+        UpdateOperationDetail();
+        _ticker ??= new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal,
+            (_, _) => UpdateOperationDetail(), Dispatcher.CurrentDispatcher);
+        _ticker.Start();
+    }
+
+    private void EndOperation()
+    {
+        _ticker?.Stop();
+        _cts = null;
+        OperationDetail = CurrentOperation = string.Empty;
+        IsRunning = false;
+        PackageConflictRunning = false;
+    }
+
+    private void UpdateOperationDetail() => OperationDetail = !IsCancelRequested
+        ? LocalizationService.Source("Maintenance.Elapsed", _clock.Elapsed.ToString(@"hh\:mm\:ss"))
+        : LocalizationService.Source(_terminatesOnCancel ? "Maintenance.CancelStopping" : "Maintenance.CancelWaiting",
+            (int)_clock.Elapsed.TotalSeconds);
 
     private bool CanCancel() => IsRunning && !IsCancelRequested;
 

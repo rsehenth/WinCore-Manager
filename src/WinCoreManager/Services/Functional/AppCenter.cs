@@ -19,34 +19,58 @@ internal static class AppCenterCatalog
 {
     private static readonly Dictionary<string, string> Packages = new(StringComparer.Ordinal)
     {
+        // Cada ID foi confirmado com `winget search --id <ID> --exact --source winget`.
         ["desktop8"] = "Microsoft.DotNet.DesktopRuntime.8",
         ["desktop10"] = "Microsoft.DotNet.DesktopRuntime.10",
+        ["desktop11"] = "Microsoft.DotNet.DesktopRuntime.11",
+        ["vc-redist"] = "Microsoft.VCRedist.2015+.x64",
+        ["directx"] = "Microsoft.DirectX",
         ["klite"] = "CodecGuide.K-LiteCodecPack.Mega",
         ["winrar"] = "RARLab.WinRAR",
         ["windirstat"] = "WinDirStat.WinDirStat",
         ["nodejs"] = "OpenJS.NodeJS.LTS",
         ["git"] = "Git.Git",
         ["vscode"] = "Microsoft.VisualStudioCode",
+        ["python"] = "Python.Python.3.13",
+        ["java"] = "Oracle.JavaRuntimeEnvironment",
+        ["kiro"] = "Amazon.Kiro",
+        ["opencode"] = "Anomaly.OpenCode.Desktop",
+        ["qoder"] = "Alibaba.Qoder",
+        ["commandcode"] = "CommandCode.CommandCodeDesktop",
+        ["artcraft"] = "ArtCraft.ArtCraft",
+        ["recordly"] = "Webadderall.Recordly",
+        ["arroxy"] = "AntonioOrionus.Arroxy",
+        ["misterdownload"] = "AhmedNefzaoui.MisterDownloadManager",
+        ["stirling"] = CuratedAppInstallation.StirlingId,
     };
 
-    internal static WinGetPackage? PackageFor(string id) =>
-        Packages.TryGetValue(id, out var package)
+    internal const string TraceDrawStoreId = "9P50L12VHF33";
+    internal static WinGetPackage? PackageFor(string id) => id switch
+    {
+        "framework35" when CuratedAppInstallation.FeatureSupported => CuratedAppInstallation.Feature(),
+        "tracedraw" => new() { Id = TraceDrawStoreId, Name = "TraceDraw", Source = "msstore" },
+        _ => Packages.TryGetValue(id, out var package)
             ? new() { Id = package, Name = EssentialAppCatalog.Apps.Single(a => a.Id == id).ProductName, Source = "winget" }
-            : null;
+            : null,
+    };
 
     internal const int SelectionLimit = 32;
 
-    internal static string? RecommendedKey(string id, string source) => source == "winget"
-        ? Packages.FirstOrDefault(pair => pair.Value.Equals(id, StringComparison.OrdinalIgnoreCase)).Key : null;
+    internal static string? RecommendedKey(string id, string source) =>
+        (id, source) is (CuratedAppInstallation.FeatureId, CuratedAppInstallation.FeatureSource) ? "framework35"
+        : (id, source) is (CuratedAppInstallation.StirlingId, CuratedAppInstallation.OfficialSource) ? "stirling"
+        : source == "msstore" && id.Equals(TraceDrawStoreId, StringComparison.OrdinalIgnoreCase) ? "tracedraw"
+        : source == "winget" ? Packages.FirstOrDefault(pair => pair.Value.Equals(id, StringComparison.OrdinalIgnoreCase)).Key : null;
 
     internal static string SelectionKey(AppPackageIdentity identity) => RecommendedKey(identity.Id, identity.Source) ?? identity.Key;
 
     internal static WinGetPackage? PackageByIdentity(string? receiptTarget) => AppPackageIdentity.Parse(receiptTarget)?.AsPackage()
         ?? Packages.Where(pair => pair.Value == receiptTarget).Select(pair => PackageFor(pair.Key)).SingleOrDefault();
 
-    internal static WinGetPackage? PackageForSelection(string key) => PackageFor(key) ?? AppPackageIdentity.Parse(key)?.AsPackage();
+    internal static WinGetPackage? PackageForSelection(string key) => PackageFor(key) ??
+        (key == "framework35" ? CuratedAppInstallation.Feature() : AppPackageIdentity.Parse(key)?.AsPackage());
 
-    internal static string ReceiptTarget(WinGetPackage package) => RecommendedKey(package.Id, package.Source) is not null
+    internal static string ReceiptTarget(WinGetPackage package) => package.Source == "winget" && RecommendedKey(package.Id, package.Source) is not null
         ? package.Id : AppPackageIdentity.From(package).Key;
 
     internal static AppPackageIdentity[] ValidateKitPackages(IEnumerable<AppPackageIdentity> packages)
@@ -82,11 +106,15 @@ internal interface IAppWinGet
             ? (package, AppCatalogState.Ready) : (null, AppCatalogState.NoResults));
 }
 
-internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history)
+internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICuratedAppInstallation? curated = null)
 {
     internal AppCatalog? Catalog { get; } = winGet is IAppCatalogSource source ? new(source) : null;
 
     internal Task<string?> CheckInstallationAsync(CancellationToken token) => winGet.CheckAppInstallationAsync(token);
+
+    internal bool CanInstallWithoutWinGet(WinGetPackage package) => curated?.CanUse(package) == true ||
+        package.Id == CuratedAppInstallation.StirlingId && package.Source == "winget" &&
+        curated?.CanUse(CuratedAppInstallation.OfficialStirling()) == true;
 
     internal Task<IReadOnlyList<HistoryRecord>> HistoryAsync() => history.QueryAsync(new() { Type = HistoryType.AppInstall });
 
@@ -97,7 +125,8 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history)
         foreach (var app in EssentialAppCatalog.Apps.Where(app => AppCenterCatalog.PackageFor(app.Id) is not null))
         {
             token.ThrowIfCancellationRequested();
-            result[app.Id] = await winGet.DetectAppAsync(app.Id, token);
+            var package = AppCenterCatalog.PackageFor(app.Id)!;
+            result[app.Id] = await DetectPackageAsync(package, token);
         }
         return result;
     }
@@ -115,12 +144,14 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history)
         foreach (var (identity, id) in identities.Zip(ids))
         {
             token.ThrowIfCancellationRequested();
-            var target = AppCenterCatalog.PackageFor(id) ?? identity.AsPackage();
-            var (package, state) = unavailableSources.TryGetValue(target.Source, out var failure)
-                ? (null, failure) : await winGet.VerifyAppAsync(target, token);
+            var target = AppCenterCatalog.PackageForSelection(id) ?? identity.AsPackage();
+            var (package, state) = !CanInstallWithoutWinGet(target) && unavailableSources.TryGetValue(target.Source, out var failure)
+                ? (null, failure) : await VerifyPackageAsync(target, token);
             if (state is AppCatalogState.Offline or AppCatalogState.TimedOut or AppCatalogState.UntrustedSource or AppCatalogState.WinGetUnavailable)
                 unavailableSources[target.Source] = state;
-            if (state == AppCatalogState.Ready && package is not null && package.Id == target.Id && package.Source == target.Source)
+            if (state == AppCatalogState.Ready && package is not null && package.Id == target.Id &&
+                (package.Source == target.Source || (package.Id, package.Source) is
+                    (CuratedAppInstallation.StirlingId, CuratedAppInstallation.OfficialSource)))
             {
                 packages.Add(package);
                 validation.Add(new(id, AppInstallState.Waiting));
@@ -146,9 +177,10 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history)
                 ProcessRunResult? run = null;
                 AppInstallState state;
                 string? installedVersion = null;
+                string? failureDetail = null;
                 try
                 {
-                    var installed = await winGet.DetectAppAsync(package, token);
+                    var installed = await DetectPackageAsync(package, token);
                     if (installed.State == EssentialState.Installed)
                     {
                         installedVersion = installed.Version;
@@ -158,7 +190,7 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history)
                     {
                         progress(new(id, AppInstallState.Installing, "UpdateOperation.Preparing"));
                         using var cancel = token.Register(control.RequestBatchStop);
-                        run = await winGet.InstallAppAsync(package,
+                        run = await InstallPackageAsync(package,
                             (stage, percent) => progress(new(id, AppInstallState.Installing, stage, Percent: percent)), control, token);
                         var safe = !control.LaunchIntentPersisted && run is { StartFailed: true, Interrupted: false }
                             || lease.CanAdvance(run, control);
@@ -171,13 +203,16 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history)
                             : AppInstallState.Failed;
                         if (state == AppInstallState.Failed && run is { StartFailed: false, HasExitCode: true, ExitCode: 0 })
                         {
-                            installed = await winGet.DetectAppAsync(package, CancellationToken.None);
+                            installed = await DetectPackageAsync(package, CancellationToken.None, afterInstall: true);
                             if (installed.State == EssentialState.Installed)
                             {
                                 installedVersion = installed.Version;
                                 state = AppInstallState.Installed;
                             }
+                            else failureDetail = "Functional.AppError.InventoryNotConfirmed";
                         }
+                        else if (state == AppInstallState.Failed && run is { StartFailed: false, HasExitCode: true })
+                            failureDetail = WingetExitCodes.Describe(run.ExitCode);
                     }
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -192,7 +227,7 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history)
                 }
 
                 var entry = new AppInstallProgress(id, state,
-                    run?.StartError, run?.HasExitCode == true ? run.ExitCode : null, InstalledVersion: installedVersion);
+                    run?.StartError ?? failureDetail, run?.HasExitCode == true ? run.ExitCode : null, InstalledVersion: installedVersion);
                 results.Add(entry);
                 progress(entry);
                 try
@@ -230,4 +265,38 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history)
             return new(results, hold, historyIncomplete);
         }
     }
+
+    // App Hangar's serial queue stays shared for every source. The WinGet path retains source verification
+    // and installer supervision. Direct providers can only handle their own curated identities.
+    private async Task<(WinGetPackage?, AppCatalogState)> VerifyPackageAsync(WinGetPackage target, CancellationToken token)
+    {
+        if (CuratedAppInstallation.IsIdentity(target.Id, target.Source))
+        {
+            var known = target.Source == CuratedAppInstallation.FeatureSource
+                ? CuratedAppInstallation.Feature() : CuratedAppInstallation.OfficialStirling();
+            return curated?.CanUse(known) == true ? (known, AppCatalogState.Ready) : (null, AppCatalogState.NoResults);
+        }
+        if (target.Source == "winget" && target.Id == CuratedAppInstallation.StirlingId &&
+            curated?.CanUse(CuratedAppInstallation.OfficialStirling()) == true &&
+            await winGet.CheckAppInstallationAsync(token) is not null)
+            return (CuratedAppInstallation.OfficialStirling(), AppCatalogState.Ready);
+        var verified = await winGet.VerifyAppAsync(target, token);
+        if (verified.State != AppCatalogState.Ready && target.Source == "winget" && target.Id == CuratedAppInstallation.StirlingId &&
+            curated?.CanUse(CuratedAppInstallation.OfficialStirling()) == true)
+            return (CuratedAppInstallation.OfficialStirling(), AppCatalogState.Ready);
+        return verified;
+    }
+
+    private Task<EssentialDetection> DetectPackageAsync(WinGetPackage package, CancellationToken token, bool afterInstall = false) =>
+        CuratedAppInstallation.IsIdentity(package.Id, package.Source)
+            ? (afterInstall ? curated?.VerifyInstalledAsync(package, token) : curated?.DetectAsync(package, token))
+                ?? Task.FromResult(new EssentialDetection(EssentialState.NotVerified))
+            : winGet.DetectAppAsync(package, token);
+
+    private Task<ProcessRunResult> InstallPackageAsync(WinGetPackage package, Action<string, double?> stage,
+        WinGetProcessControl control, CancellationToken token) =>
+        CuratedAppInstallation.IsIdentity(package.Id, package.Source)
+            ? curated?.InstallAsync(package, stage, control, token) ?? Task.FromResult(new ProcessRunResult
+                { StartFailed = true, HasExitCode = false, StartError = "AppUnavailable" })
+            : winGet.InstallAppAsync(package, stage, control, token);
 }

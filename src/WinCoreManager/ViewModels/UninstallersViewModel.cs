@@ -1,6 +1,7 @@
 using WinCoreManager.Localization;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -337,12 +338,11 @@ public partial class UninstallersViewModel : ViewModelBase
     [RelayCommand]
     private async Task LoadAsync()
     {
-        if (_initialized)
+        if (_initialized || IsBusy)
         {
             return;
         }
 
-        _initialized = true;
         await ScanAsync().ConfigureAwait(true);
     }
 
@@ -400,10 +400,26 @@ public partial class UninstallersViewModel : ViewModelBase
         var unavailable = await _batch.CheckConsentPlansAsync(plans).ConfigureAwait(true);
         if (unavailable.Count > 0)
         {
+            // O estado mudou entre a seleção e o consentimento: somente as entradas afetadas são
+            // interrompidas e explicadas; as independentes e válidas seguem para a confirmação.
+            var refusedPlans = new HashSet<UninstallPlan>(unavailable.Select(entry => entry.Plan));
+            var refusedPrograms = new HashSet<InstalledProgram>(unavailable.Select(entry => entry.Plan.Program));
             foreach (var entry in unavailable)
-                AppendLog($"{entry.Name}: {entry.Reason}");
-            await ScanAsync();
-            return [];
+            {
+                AppendLog($"{entry.Plan.Program.Name}: {entry.Reason}");
+                if (selected.FirstOrDefault(row => ReferenceEquals(row.Program, entry.Plan.Program)) is { } row)
+                    row.MarkUnavailable(entry.Reason);
+            }
+
+            selected = selected.Where(row => !refusedPrograms.Contains(row.Program)).ToList();
+            plans = plans.Where(plan => !refusedPlans.Contains(plan)).ToList();
+            if (plans.Count == 0)
+            {
+                await ScanAsync();
+                return [];
+            }
+
+            RecountSelected();
         }
 
         var warnings = plans.SelectMany(plan => plan.Warnings).Distinct(StringComparer.Ordinal).ToList();
@@ -513,7 +529,8 @@ public partial class UninstallersViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            AppendLog(LocalizationService.Source("Message.UnexpectedUninstallError0", ex.Message));
+            DiagnosticTrace.Operation("uninstall.batch", ex, "inventory will refresh");
+            AppendLog(LocalizationService.Source("Message.UnexpectedUninstallError0", DiagnosticTrace.SafeReason(ex)));
             foreach (var row in selected.Where(r => r.Status is UninstallRowStatus.Queued or UninstallRowStatus.Running))
             {
                 row.Status = UninstallRowStatus.Failed;
@@ -736,6 +753,7 @@ public partial class UninstallersViewModel : ViewModelBase
             }
 
             RebuildCatalog();
+            _initialized = true;
             concluida = true;
         }
         catch (OperationCanceledException)
@@ -745,7 +763,8 @@ public partial class UninstallersViewModel : ViewModelBase
         catch (Exception ex)
         {
             ScanFailed = true;
-            StatusText = LocalizationService.Source("Message.CouldNotScanInstalledApps0", ex.Message);
+            DiagnosticTrace.Operation("uninstall.inventory", ex, "previous inventory retained");
+            StatusText = LocalizationService.Source("Uninstaller.InventoryUnavailable", DiagnosticTrace.SafeReason(ex));
         }
         finally
         {

@@ -17,6 +17,7 @@ public sealed class WinGetAvailability
     public string? ExecutablePath { get; init; }
 
     public string? Error { get; init; }
+    internal bool UserContextUnavailable { get; init; }
 }
 
 public sealed class WinGetScanResult
@@ -63,7 +64,6 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
 {
     private readonly Func<string?> _resolveExecutable;
     private readonly Func<ProcessStartInfo, Action<string>?, CancellationToken, WinGetProcessControl?, bool, Task<ProcessRunResult>> _run;
-    private readonly Func<bool> _isElevated;
     private readonly Func<string, IReadOnlyList<string>> _readRegisteredPackages;
     private readonly Func<WinGetPackage, CancellationToken, Task<bool?>> _readLocationRequirement;
     private readonly Func<WinGetPackage, CancellationToken, Task<bool>> _readMsiMetadata;
@@ -77,14 +77,14 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager"))) { }
 
     internal WinGetService(WinGetInterruptionStore store) :
-        this(ResolveExecutablePath, RunVerifiedAsync, MaintenanceService.IsCurrentProcessElevated,
+        this(ResolveLaunchPath, RunInUserContextAsync,
              WinGetTrust.ReadRegisteredPackageNames, WinGetInstallerRequirements.ReadLocationRequirementAsync,
              WinGetBattleNetInstallation.Windows, WinGetInstallerRequirements.ReadAuditedMsiAsync,
              WinGetMsiInventory.Read, IsMachineOnlyInstall) => _directUpgradeStore = store;
 
     internal WinGetService(Func<string?> resolveExecutable,
         Func<ProcessStartInfo, Action<string>?, CancellationToken, WinGetProcessControl?, bool, Task<ProcessRunResult>> run,
-        Func<bool> isElevated, Func<string, IReadOnlyList<string>>? readRegisteredPackages = null,
+        Func<string, IReadOnlyList<string>>? readRegisteredPackages = null,
         Func<WinGetPackage, CancellationToken, Task<bool?>>? readLocationRequirement = null,
         WinGetBattleNetInstallation? battleNetInstallation = null,
         Func<WinGetPackage, CancellationToken, Task<bool>>? readMsiMetadata = null,
@@ -94,7 +94,6 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
         _readMachineScope = readMachineScope ?? (_ => false);
         _resolveExecutable = resolveExecutable;
         _run = run;
-        _isElevated = isElevated;
         _readRegisteredPackages = readRegisteredPackages ?? (_ => []);
         _readLocationRequirement = readLocationRequirement ??
             ((package, _) => Task.FromResult<bool?>(WinGetInstallerRequirements.IsBattleNet(package)));
@@ -103,7 +102,38 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
         _readMsiRegistration = readMsiRegistration ?? (_ => null);
     }
 
-    private static Task<ProcessRunResult> RunVerifiedAsync(ProcessStartInfo startInfo, Action<string>? output,
+    private static string? ResolveLaunchPath() => WindowsSessionCapabilities.IsAdministrator
+        ? StandardWinGetWorker.AliasMarker : ResolveExecutablePath();
+
+    private static Task<ProcessRunResult> RunInUserContextAsync(ProcessStartInfo startInfo, Action<string>? output,
+        CancellationToken token, WinGetProcessControl? control, bool externalInstallerPossible) =>
+        RunInUserContextAsync(startInfo, output, token, control, externalInstallerPossible,
+            WindowsSessionCapabilities.IsAdministrator, StandardWinGetWorker.RunAsync, ResolveExecutablePath, RunVerifiedAsync);
+
+    // Elevated sessions first ask for the desktop-user worker. When Windows cannot supply a verified standard
+    // context of the same account (an elevated shell, a remote session), winget still runs directly in the
+    // elevated context of the same desktop account — the way StellarHub's updater does — with the alias verified
+    // and pinned and the same process observation. A refusal from the worker's allowlist is never rerouted.
+    internal static async Task<ProcessRunResult> RunInUserContextAsync(ProcessStartInfo startInfo, Action<string>? output,
+        CancellationToken token, WinGetProcessControl? control, bool externalInstallerPossible, bool isAdministrator,
+        Func<ProcessStartInfo, Action<string>?, CancellationToken, WinGetProcessControl?, bool, Task<ProcessRunResult>> runAsStandardUser,
+        Func<string?> resolveAlias,
+        Func<ProcessStartInfo, Action<string>?, CancellationToken, WinGetProcessControl?, bool, Task<ProcessRunResult>> runVerified)
+    {
+        if (!isAdministrator)
+            return await runVerified(startInfo, output, token, control, externalInstallerPossible).ConfigureAwait(false);
+        var worker = await runAsStandardUser(startInfo, output, token, control, externalInstallerPossible).ConfigureAwait(false);
+        if (!NeedsElevatedFallback(worker)) return worker;
+        if (startInfo.FileName != StandardWinGetWorker.AliasMarker || resolveAlias() is not { } path) return worker;
+        var direct = WinGetTrust.StartInfo(path, startInfo.ArgumentList.ToArray());
+        return await runVerified(direct, output, token, control, externalInstallerPossible).ConfigureAwait(false);
+    }
+
+    internal static bool NeedsElevatedFallback(ProcessRunResult worker) =>
+        worker.StartFailed && !worker.Interrupted &&
+        worker.StartError == LocalizationService.Source("UpdateOperation.StandardUserContextUnavailable");
+
+    internal static Task<ProcessRunResult> RunVerifiedAsync(ProcessStartInfo startInfo, Action<string>? output,
         CancellationToken token, WinGetProcessControl? control, bool externalInstallerPossible) =>
         ProcessRunner.RunWinGetAsync(startInfo, output, token, control, externalInstallerPossible, () =>
         {
@@ -141,15 +171,6 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
 
     public async Task<WinGetAvailability> DetectAsync(CancellationToken cancellationToken = default)
     {
-        if (_isElevated())
-        {
-            ExecutablePath = null;
-            return LastDetection = new WinGetAvailability
-            {
-                Error = LocalizationService.Source("Message.OpenWinCoreManagerWithoutAdministratorPrivilegesToUse"),
-            };
-        }
-
         var path = await Task.Run(_resolveExecutable, cancellationToken).ConfigureAwait(false);
         if (path is null)
         {
@@ -188,6 +209,8 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
                 IsInstalled = false,
                 ExecutablePath = path,
                 Error = DescribeStartFailure(result, path),
+                UserContextUnavailable = result.StartError ==
+                    LocalizationService.Source("UpdateOperation.StandardUserContextUnavailable"),
             };
             return LastDetection;
         }
@@ -313,29 +336,35 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
         return unique;
     }
 
-    private async Task<bool> SourceIsTrustedAsync(string path, string source, CancellationToken cancellationToken)
+    private async Task<ProcessRunResult?> CheckSourceAsync(string path, string source, CancellationToken cancellationToken)
     {
-        if (!WinGetTrust.IsAllowedSource(source) || cancellationToken.IsCancellationRequested) return false;
+        if (cancellationToken.IsCancellationRequested)
+            return new() { StartFailed = true, Cancelled = true, HasExitCode = false };
+        if (!WinGetTrust.IsAllowedSource(source)) return PreflightFailure("UpdateOperation.UntrustedSource");
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(5));
         var start = WinGetTrust.StartInfo(path, "source", "export", "--name", source, "--disable-interactivity");
         var run = await _run(start, null, deadline.Token, null, false).ConfigureAwait(false);
-        return !deadline.IsCancellationRequested && !run.StartFailed && !run.Cancelled && !run.Interrupted &&
-            run.HasExitCode && run.ExitCode == 0 && WinGetTrust.IsTrustedExport(source, string.Join('\n', run.Output));
+        if (cancellationToken.IsCancellationRequested)
+            return new() { StartFailed = true, Cancelled = true, HasExitCode = false };
+        if (deadline.IsCancellationRequested) return PreflightFailure("UpdateOperation.ScanTimeout");
+        if (run.StartFailed && run.StartError is not null) return run;
+        return !run.StartFailed && !run.Cancelled && !run.Interrupted && run.HasExitCode && run.ExitCode == 0 &&
+            WinGetTrust.IsTrustedExport(source, string.Join('\n', run.Output))
+            ? null : PreflightFailure("UpdateOperation.UntrustedSource");
     }
 
     private async Task<ProcessRunResult> RunScopedAsync(ProcessStartInfo start, string source, Action<string>? output,
         CancellationToken token, WinGetProcessControl? control, bool externalInstallerPossible, Func<bool>? confirmLocation = null)
     {
-        // Revalidate the exact official source immediately before the command boundary.
+        // Treat a changed or unreadable source between preflight and launch as a refusal.
         // The CLI still resolves the name independently. This does not lock the catalog configuration.
-        if (!await SourceIsTrustedAsync(start.FileName, source, token).ConfigureAwait(false) ||
-            !await SourceIsTrustedAsync(start.FileName, source, token).ConfigureAwait(false))
-            return new() { StartFailed = true, Cancelled = token.IsCancellationRequested, HasExitCode = false,
-                StartError = LocalizationService.Source("UpdateOperation.UntrustedSource") };
+        if (await CheckSourceAsync(start.FileName, source, token).ConfigureAwait(false) is { } refusal) return refusal;
 
         if (confirmLocation?.Invoke() == false)
             return PreflightFailure("UpdateOperation.BattleNetFolderInvalid");
+        if (await CheckSourceAsync(start.FileName, source, token).ConfigureAwait(false) is { } launchRefusal)
+            return launchRefusal;
         return await _run(start, output, token, control, externalInstallerPossible).ConfigureAwait(false);
     }
 
@@ -392,7 +421,6 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
         try
         {
             token.ThrowIfCancellationRequested();
-            if (_isElevated()) return PreflightFailure("UpdateOperation.UntrustedAppInstaller");
             var required = await _readLocationRequirement(package, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             if (required is null || unknown && !required.Value)
@@ -468,6 +496,7 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
 
         control.MsixUpgrade = null;
         control.MsiUpgrade = null;
+        control.IsPostInstallApp = WinGetPostInstallApp.For(package.Id, package.Source);
         using var msi = control.InstallLocation is null && WinGetMsiUpgrade.IsExactTarget(package) &&
             await _readMsiMetadata(package, cancellationToken).ConfigureAwait(false) &&
             await SupportsBoundedUpgradeAsync(path, cancellationToken).ConfigureAwait(false)
@@ -600,7 +629,7 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
     private static bool IsUnknownInstalledVersion(WinGetPackage package) => WingetTableParser.IsUnknownVersion(package.InstalledVersion);
 
     private Task<string?> GetExecutableForCurrentSessionAsync(CancellationToken token) =>
-        _isElevated() ? Task.FromResult<string?>(null) : Task.Run(_resolveExecutable, token);
+        Task.Run(_resolveExecutable, token);
 
     /// <summary>Componhe o diagnóstico de falha de inicialização com o código nativo exato.</summary>
     internal static string DescribeStartFailure(ProcessRunResult result, string executablePath)

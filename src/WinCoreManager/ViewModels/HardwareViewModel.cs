@@ -1,6 +1,8 @@
 using WinCoreManager.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System.IO;
+using WinCoreManager.Services;
 using WinCoreManager.Services.Hardware;
 
 namespace WinCoreManager.ViewModels;
@@ -9,19 +11,63 @@ public sealed partial class HardwareViewModel : ViewModelBase
 {
     private readonly IHardwareInventory _inventory;
     private readonly ISensorScheduler _scheduler;
+    private readonly ISettingsService? _settings;
 
-    public HardwareViewModel(IHardwareInventory inventory, ISensorScheduler scheduler)
+    public HardwareViewModel(IHardwareInventory inventory, ISensorScheduler scheduler, ISettingsService? settings = null)
     {
         _inventory = inventory;
         _scheduler = scheduler;
+        _settings = settings;
+        _showFullList = settings?.Settings.HardwareFullList == true;
         Title = LocalizationService.Source("Message.MyComputer");
     }
 
-    [ObservableProperty] private IReadOnlyList<HardwareSection> _sections = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FullListSections))]
+    private IReadOnlyList<HardwareSection> _sections = [];
     [ObservableProperty] private IReadOnlyList<HardwareSection> _summaryCards = [];
     [ObservableProperty] private string? _windowsSummary;
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private bool _isReading;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowCategories))]
+    private bool _showFullList;
+    [ObservableProperty] private string? _viewModeStatus;
+    public bool ShowCategories => !ShowFullList;
+    public IReadOnlyList<HardwareSection> FullListSections => Sections.SelectMany(section =>
+    {
+        if (section.Title != LocalizationService.Source("Message.MotherboardAndFirmware")) return new[] { section };
+        var (firmware, board) = (section.Devices.Where(IsFirmware).ToArray(),
+            section.Devices.Where(device => !IsFirmware(device)).ToArray());
+        return new[]
+        {
+            InventoryText.Section(LocalizationService.Source("Hardware.Motherboard"), board, section.State),
+            InventoryText.Section(LocalizationService.Source("Hardware.Firmware"), firmware, ReadingState.NoReading),
+        };
+    }).ToArray();
+
+    private static bool IsFirmware(HardwareDevice device) => device.Id.StartsWith("firmware/", StringComparison.Ordinal);
+
+    [RelayCommand]
+    private void ShowCategoryView() => SetViewMode(false);
+
+    [RelayCommand]
+    private void ShowListView() => SetViewMode(true);
+
+    private void SetViewMode(bool fullList)
+    {
+        ShowFullList = fullList;
+        ViewModeStatus = null;
+        if (_settings is null || _settings.Settings.HardwareFullList == fullList) return;
+        var previous = _settings.Settings.HardwareFullList;
+        _settings.Settings.HardwareFullList = fullList;
+        try { _settings.Save(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _settings.Settings.HardwareFullList = previous;
+            ViewModeStatus = LocalizationService.Source("Hardware.ViewSaveFailed");
+        }
+    }
 
     public SensorPanelViewModel CreateSensorPanel() => new(_scheduler);
 

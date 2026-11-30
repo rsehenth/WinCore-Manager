@@ -1,5 +1,10 @@
 using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using WinCoreManager.Services;
 using WinCoreManager.Services.Functional;
+using WinCoreManager.ViewModels;
+using WinCoreManager.Views;
 using Xunit;
 
 namespace WinCoreManager.Tests;
@@ -13,6 +18,75 @@ public sealed class DriverFunctionalClosureTests
     private static DriverIdentity Identity(DriverCandidate candidate) => new(candidate.Id, candidate.Revision);
 
     [Fact]
+    public Task First_open_reads_only_inventory_and_a_requested_search_reaches_the_controlled_executor() =>
+        WpfTestThread.Run(async () =>
+        {
+            var root = Directory.CreateTempSubdirectory("wincore-driver-open-");
+            using var wua = new ManualResetEventSlim();
+            var operations = new InstallationFixture(true, false, true) { WaitForSearch = wua };
+            var model = new DriversViewModel(new DriverUpdateService(operations, root.FullName, controlledInstallation: operations));
+            var view = new DriversView { DataContext = model.Presentation };
+            var window = new Window { Content = view, Width = 1050, Height = 740, ShowInTaskbar = false };
+            try
+            {
+                window.Show();
+                model.Open();
+                await model.ReadInventoryCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.True(model.InventoryRead);
+                // Abrir a aba não consulta o Windows Update; só o botão o faz.
+                Assert.Null(model.SearchUpdatesCommand.ExecutionTask);
+                Assert.False(model.IsSearchingUpdates);
+                Assert.True(model.Presentation.SearchPending);
+                model.Presentation.SearchCommand.Execute(null);
+                Assert.True(model.IsSearchingUpdates);
+                Assert.Null(model.Search);
+                wua.Set();
+                await model.SearchUpdatesCommand.ExecutionTask!;
+                var completedSearch = model.Search;
+                model.Open();
+                Assert.Same(completedSearch, model.Search);
+                var offer = Assert.Single(model.Presentation.Updates);
+                Assert.True(offer.CanSelect);
+                offer.IsSelected = true;
+                model.ConfirmInstall = plan => Assert.Single(plan.Candidates) == Candidate;
+                Assert.True(model.Presentation.InstallCommand.CanExecute(null));
+                await model.Presentation.InstallCommand.ExecuteAsync(null);
+                Assert.Equal(DriverInstallState.Succeeded, Assert.Single(model.LastInstall!.Items).State);
+                Assert.Equal("oem1.inf", Assert.Single(model.LastBackup!.Exported));
+                Assert.Equal(Candidate.Version, Assert.Single(model.Installed).Version);
+                Assert.Equal(["revalidate", "backup", "restore", "download", "install"], operations.Calls);
+            }
+            finally
+            {
+                wua.Set();
+                window.Close();
+                root.Delete(recursive: true);
+            }
+        });
+
+    [Fact]
+    public void Optional_offers_are_not_bulk_selected_and_disconnected_devices_and_downgrades_have_distinct_reasons()
+    {
+        var optional = Candidate with { Optional = true };
+        var model = new DriversViewModel(new DriverUpdateService(new ReadPlatform(), ""));
+        model.Installed = [Device];
+        model.InventoryRead = true;
+        model.Search = Scan(optional);
+        var row = Assert.Single(model.Presentation.Updates);
+        Assert.False(model.Presentation.CanSelectAll);
+        Assert.NotNull(row.SelectionReason);
+        row.IsSelected = true;
+        Assert.True(row.IsSelected);
+        Assert.Equal("Drivers.SelectionNoDevicePresent",
+            DriverUpdateService.EligibilityRestriction(optional, [Device with { Present = false }]));
+        Assert.Equal("Drivers.SelectionNoDeviceMatch", DriverUpdateService.EligibilityRestriction(optional, []));
+        Assert.Equal("Drivers.SelectionOlder",
+            DriverUpdateService.EligibilityRestriction(optional, [Device with { Version = "3.0" }]));
+        Assert.Equal("Drivers.SelectionIncompatible",
+            DriverUpdateService.EligibilityRestriction(optional with { DeviceClass = "Ports" }, [Device with { DeviceClass = "DiskDrive" }]));
+    }
+
+    [Fact]
     public void Exact_plan_declines_stale_revision_and_exposes_conservative_impact()
     {
         var scan = Scan(Candidate, Candidate with { Revision = 8 });
@@ -20,24 +94,53 @@ public sealed class DriverFunctionalClosureTests
         Assert.Equal(7, Assert.Single(plan.Candidates).Revision);
         Assert.Equal("oem1.inf", Assert.Single(plan.BackupEligibleInf));
         Assert.True(plan.ImpactVerified);
-        Assert.False(plan.ExecutorEnabled);
+        Assert.True(plan.ExecutorEnabled);
+        Assert.False(DriverUpdateService.PrepareExact(scan with { Partial = true }, [Identity(Candidate)], [Device]).ExecutorEnabled);
         Assert.Throws<ArgumentException>(() => DriverUpdateService.PrepareExact(scan, [new(Candidate.Id, 9)], [Device]));
         Assert.Throws<ArgumentException>(() => DriverUpdateService.PrepareExact(scan, [Identity(Candidate), new(Candidate.Id, 8)], [Device]));
         Assert.False(DriverUpdateService.PrepareExact(scan with { Partial = true }, [Identity(Candidate)], [Device]).ImpactVerified);
         Assert.False(DriverUpdateService.PrepareExact(scan with { OfficialWindowsUpdate = false }, [Identity(Candidate)], [Device]).ImpactVerified);
         Assert.False(DriverUpdateService.PrepareExact(scan, [Identity(Candidate)], []).ImpactVerified);
+        Assert.False(DriverUpdateService.PrepareExact(scan, [Identity(Candidate)], [Device with { Present = false }]).ExecutorEnabled);
+        Assert.False(DriverUpdateService.PrepareExact(Scan(Candidate with { OfferedForInstallation = false }),
+            [Identity(Candidate)], [Device]).ExecutorEnabled);
     }
 
     [Fact]
-    public async Task Distribution_gate_precedes_confirmation_journal_and_platform()
+    public void A_present_device_without_an_installed_driver_keeps_its_offer_selectable()
+    {
+        // Port of drivers.py _devices_for: the eligibility basis is the PRESENT device list, not only
+        // devices that already carry a driver (Win32_PnPSignedDriver misses driver-less devices).
+        var presentOnly = new InstalledDriver("USB\\VID_0E8D&PID_0003", "MediaTek USB Port", "", "", "", "", "",
+            null, null, true, "USB\\VID_0E8D&PID_0003\nUSB\\CLASS_FF");
+        var offer = Candidate with { HardwareId = "usb\\vid_0e8d&pid_0003" };
+        Assert.True(DriverUpdateService.Matches(offer, presentOnly));
+        Assert.True(DriverUpdateService.IsEligible(offer, [presentOnly]));
+        Assert.False(DriverUpdateService.IsEligible(offer, [presentOnly with { Present = false }]));
+        Assert.False(DriverUpdateService.IsEligible(offer, []));
+        Assert.True(DriverUpdateService.IsEligible(Candidate, [Device])); // dispositivo com driver continua elegível
+    }
+
+    [Fact]
+    public void A_restricted_offer_keeps_its_exact_reason_and_is_never_eligible()
+    {
+        var restricted = Candidate with { OfferedForInstallation = false, Restriction = DriverInstallDetail.UnattendedUnsupported };
+        Assert.False(restricted.OfferedForInstallation);
+        Assert.False(DriverUpdateService.IsEligible(restricted, [Device]));
+        Assert.True(DriverUpdateService.IsEligible(Candidate with { Restriction = null }, [Device]));
+    }
+
+    [Fact]
+    public async Task Offline_and_non_machine_services_cannot_access_the_native_installer()
     {
         var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
         var service = new DriverUpdateService(new WindowsDriverPlatform(false), root);
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.InstallAsync(null!, _ => throw new Xunit.Sdk.XunitException("Unexpected confirmation"), CancellationToken.None));
-        Assert.Throws<InvalidOperationException>(() => new WindowsDriverPlatform().InstallOfficial(Guid.NewGuid(), Candidate,
+        Assert.Throws<InvalidOperationException>(() => new WindowsDriverPlatform(online: false).InstallOfficial(Guid.NewGuid(), Candidate,
             () => throw new Xunit.Sdk.XunitException("Unexpected impact review"),
-            () => throw new Xunit.Sdk.XunitException("Unexpected native checkpoint"), CancellationToken.None));
+            () => throw new Xunit.Sdk.XunitException("Unexpected protection preparation"),
+            () => throw new Xunit.Sdk.XunitException("Unexpected native checkpoint"), null, CancellationToken.None));
         Assert.False(Directory.Exists(root));
     }
 
@@ -86,7 +189,8 @@ public sealed class DriverFunctionalClosureTests
         var wrongRevision = related with { Revision = Candidate.Revision + 1 };
         var merged = DriverInstallExecutor.MergeHistory([related, unrelated, wrongRevision, related], [attempt]);
         Assert.Equal(3, merged.Count);
-        Assert.Contains(merged, row => row.ExecutionState == DriverInstallState.Succeeded && row.Revision == Candidate.Revision);
+        Assert.Contains(merged, row => row.ExecutionState == DriverInstallState.Partial &&
+            row.Detail == DriverInstallDetail.VersionUnconfirmed && row.Revision == Candidate.Revision);
         Assert.Contains(merged, row => row == unrelated);
         Assert.Contains(merged, row => row == wrongRevision);
         Assert.Single(DriverInstallExecutor.MergeHistory([related with { Operation = 2 },
@@ -100,7 +204,7 @@ public sealed class DriverFunctionalClosureTests
             (_, candidate, _, _) => DriverInstallItem.For(candidate, DriverInstallState.Rejected, DriverInstallDetail.RestartPending),
             () => [related], CancellationToken.None)!;
         Assert.NotEqual(Guid.Empty, next.OperationId);
-        Assert.Equal(DriverInstallState.Succeeded, Assert.Single(fixture.Reopen().Read()
+        Assert.Equal(DriverInstallState.Partial, Assert.Single(fixture.Reopen().Read()
             .Single(row => row.OperationId == attempt.OperationId).Items).State);
     }
 
@@ -136,6 +240,133 @@ public sealed class DriverFunctionalClosureTests
         Assert.Equal(DriverInstallState.Cancelled, WindowsDriverPlatform.ClassifyResult(5, 0));
         Assert.Equal(DriverInstallState.Partial, WindowsDriverPlatform.ClassifyResult(3, 0));
         Assert.Equal(DriverInstallState.Indeterminate, WindowsDriverPlatform.ClassifyResult(1, 0));
+    }
+
+    [Theory]
+    [InlineData(true, false, true, DriverInstallState.Succeeded, null)]
+    [InlineData(false, true, true, DriverInstallState.Partial, DriverInstallDetail.VerificationAfterRestart)]
+    [InlineData(false, false, true, DriverInstallState.Partial, DriverInstallDetail.VersionUnconfirmed)]
+    [InlineData(false, false, false, DriverInstallState.Rejected, DriverInstallDetail.BackupFailed)]
+    public async Task Selected_install_runs_the_real_coordinator_with_controlled_Windows_operations(bool applied,
+        bool reboot, bool exportWorks, DriverInstallState expected, DriverInstallDetail? detail)
+    {
+        var root = Directory.CreateTempSubdirectory("wincore-driver-install-");
+        try
+        {
+            var operations = new InstallationFixture(applied, reboot, exportWorks);
+            var service = new DriverUpdateService(operations, root.FullName, controlledInstallation: operations);
+            var inventory = await service.InventoryAsync(default);
+            var scan = await service.SearchAsync(default);
+            var plan = DriverUpdateService.PrepareExact(scan, [Identity(Candidate)], inventory);
+            Assert.Null(await service.InstallAsync(plan, _ => false, default));
+            Assert.Empty(operations.Calls);
+            DriverBackup? backup = null;
+            var confirmations = 0;
+            var progress = new ProgressSink();
+            var attempt = await service.InstallAsync(plan, selection =>
+            {
+                confirmations++;
+                Assert.Equal(Identity(Candidate), Identity(Assert.Single(selection.Candidates)));
+                return true;
+            }, default, progress, value => backup = value);
+            Assert.Equal(1, confirmations);
+            Assert.NotNull(attempt);
+            Assert.NotNull(backup);
+            var item = Assert.Single(attempt.Items);
+            Assert.Equal(expected, item.State);
+            Assert.Equal(detail, item.Detail);
+            Assert.Equal(exportWorks ? new[] { "revalidate", "backup", "restore", "download", "install" }
+                : new[] { "revalidate", "backup" }, operations.Calls.ToArray());
+            var entry = Assert.Single((await service.ReadHistorySnapshotAsync(default)).Entries);
+            Assert.Equal(expected, entry.ExecutionState);
+            Assert.Equal(exportWorks ? reboot : (bool?)null, entry.RestartRequired);
+            if (exportWorks)
+            {
+                Assert.True(entry.RestoreRequested);
+                Assert.Equal("oem1.inf", Assert.Single(backup.Exported));
+                Assert.Contains(progress.Values, value => value is { Phase: DriverInstallPhase.Installing, Percentage: 65 });
+                Assert.Contains(progress.Values, value => value.Phase == DriverInstallPhase.Verifying);
+            }
+            else Assert.Equal("oem1.inf", Assert.Single(backup.Failed));
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public async Task Standard_UI_passes_only_confirmed_versions_to_the_administrator_handoff()
+    {
+        var operations = new InstallationFixture(false, false, true) { Access = OperationAccess.RequiresElevation };
+        var model = new ViewModels.DriversViewModel(new DriverUpdateService(
+            operations, "", controlledInstallation: operations));
+        var handoffs = new List<DriverIdentity>();
+        model.Presentation.RequestAdministratorInstall = selection =>
+        {
+            handoffs.AddRange(selection);
+            return Task.CompletedTask;
+        };
+        model.ConfirmInstall = _ => false;
+        await model.Presentation.ReadInventoryCommand.ExecuteAsync(null);
+        await model.Presentation.SearchCommand.ExecuteAsync(null);
+        Assert.Single(model.Presentation.Updates).IsSelected = true;
+        Assert.True(model.Presentation.InstallCommand.CanExecute(null));
+        await model.Presentation.InstallCommand.ExecuteAsync(null);
+        Assert.Empty(handoffs);
+        model.ConfirmInstall = _ => true;
+        await model.Presentation.InstallCommand.ExecuteAsync(null);
+        Assert.Equal(Identity(Candidate), Assert.Single(handoffs));
+        Assert.Empty(operations.Calls);
+    }
+
+    private sealed class ProgressSink : IProgress<DriverInstallProgress>
+    {
+        internal List<DriverInstallProgress> Values { get; } = [];
+        public void Report(DriverInstallProgress value) => Values.Add(value);
+    }
+
+    private sealed class InstallationFixture(bool applied, bool reboot, bool exportWorks) : IDriverPlatform, IDriverInstallation
+    {
+        internal List<string> Calls { get; } = [];
+        internal ManualResetEventSlim? WaitForSearch { get; init; }
+        private bool _installed;
+        public OperationAccess Access { get; init; } = OperationAccess.Available;
+        public bool CanExport => true;
+        public IReadOnlyList<InstalledDriver> Inventory(CancellationToken token) =>
+            [_installed && applied ? Device with { Version = Candidate.Version!, Inf = "oem2.inf" } : Device];
+        public DriverSearch Search(CancellationToken token)
+        {
+            WaitForSearch?.Wait(token);
+            return Scan(Candidate);
+        }
+        public IReadOnlyList<DriverHistoryEntry> History(CancellationToken token) => [];
+        public Task<bool> ExportAsync(string inf, string directory, CancellationToken token)
+        {
+            Calls.Add("backup");
+            if (exportWorks) File.WriteAllText(Path.Combine(directory, inf), "fixture");
+            return Task.FromResult(exportWorks);
+        }
+        public bool PrepareRecovery(CancellationToken token)
+        {
+            Calls.Add("restore");
+            return true;
+        }
+        public DriverInstallItem InstallOfficial(Guid operation, DriverCandidate candidate, Func<bool> sameImpact,
+            Func<DriverInstallDetail?> prepareProtection, Action checkpoint, IProgress<DriverInstallProgress>? progress,
+            CancellationToken token)
+        {
+            Assert.NotEqual(Guid.Empty, operation);
+            Assert.Equal(Candidate, candidate);
+            Calls.Add("revalidate");
+            Assert.True(sameImpact());
+            if (prepareProtection() is { } rejected)
+                return DriverInstallItem.For(candidate, DriverInstallState.Rejected, rejected);
+            Calls.Add("download");
+            Assert.True(sameImpact());
+            checkpoint();
+            Calls.Add("install");
+            progress?.Report(new(candidate.Title, DriverInstallPhase.Installing, 65));
+            _installed = true;
+            return new(Identity(candidate), candidate.Title, DriverInstallState.Succeeded, 2, 0, reboot);
+        }
     }
 
     private sealed class Fixture : IDisposable

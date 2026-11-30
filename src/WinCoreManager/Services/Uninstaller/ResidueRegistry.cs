@@ -214,7 +214,7 @@ public sealed class WindowsResidueRegistry : IResidueRegistryReader, IResidueReg
     }
 
     // RegistryKey segue links ao abrir; REG_OPTION_OPEN_LINK inspeciona o próprio nó.
-    private static bool IsSymbolicLink(ResidueRegistryHive hive, string subKeyPath, bool is64BitView)
+    internal static bool IsSymbolicLink(ResidueRegistryHive hive, string subKeyPath, bool is64BitView)
     {
         const int RegOptionOpenLink = 0x8;
         const int KeyQueryValue = 0x1;

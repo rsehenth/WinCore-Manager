@@ -35,6 +35,7 @@ public sealed partial class FunctionalRc4OperationsTests
             var previous = ThemeResources.Current;
             ThemeResources.Install(Application.Current.Resources, theme);
             var window = new MainWindow(model) { Width = width, Height = 690, ShowInTaskbar = false };
+            if (width > 1000) window.WindowState = WindowState.Maximized;
             var windowsApps = model.WindowsApps!;
             WindowsAppsWindow? modal = null;
             try
@@ -55,11 +56,24 @@ public sealed partial class FunctionalRc4OperationsTests
                     Assert.True(visual.PixelWidth > 0);
                 }
 
+                await Visit(model.Dashboard, () => null);
+                var dashboard = Assert.Single(Visuals<DashboardPage>(window));
+                // Modo padrão: cartão explicativo (título + corpo + continuar); elevado: indicador discreto.
+                Assert.Contains(Visuals<TextBlock>(dashboard), text => text.Text == LocalizationService.Current[
+                    model.IsAdministrator ? "Administrator.DashboardActive" : "Administrator.CardTitle"]);
+                Assert.Contains(Visuals<TextBlock>(dashboard), text => text.Text == LocalizationService.Current[
+                    model.IsAdministrator ? "Administrator.DashboardActive" : "Administrator.CardBody"]);
+                var restart = Assert.Single(Visuals<Button>(dashboard),
+                    button => button.Command == model.Settings.RestartAsAdministratorFromDashboardCommand);
+                Assert.Equal(!model.IsAdministrator, restart.IsVisible);
+                Assert.Single(Visuals<Button>(dashboard), button => button.Command == model.DismissStandardModeCardCommand);
+
                 var appHub = model.Essentials.AppHub!;
                 await Visit(model.Essentials, () => appHub.RefreshCommand.ExecutionTask);
                 var appView = Assert.Single(Visuals<AppHubView>(window));
                 Assert.Same(appHub, appView.DataContext);
-                Assert.Equal(8, appHub.Groups.Sum(group => group.Apps.Count));
+                Assert.Equal(30, appHub.Groups.Sum(group => group.Apps.Count));
+                Assert.Equal(6, appHub.Groups.Count);
                 Assert.Contains(Visuals<TextBlock>(appView), text => text.Text == LocalizationService.Current.Format("AppHub.SelectedCount", 0));
                 Render(appView);
 
@@ -72,10 +86,40 @@ public sealed partial class FunctionalRc4OperationsTests
                 var privacy = model.Privacy!;
                 await Visit(privacy, () => privacy.RefreshCommand.ExecutionTask);
                 var privacyView = Assert.Single(Visuals<PrivacyView>(window));
-                Assert.Equal(8, privacy.Presentation.Tracking.Concat(privacy.Presentation.Permissions).Sum(group => group.Settings.Count));
+                // "Publicação de atividades" foi removida do catálogo (v1.0): 7 controles.
+                Assert.Equal(7, privacy.Presentation.Tracking.Concat(privacy.Presentation.Permissions).Sum(group => group.Settings.Count));
+                Assert.Equal(4, Assert.IsType<TabControl>(privacyView.FindName("Tabs")).Items.Count);
+                foreach (var tab in new[] { 1, 2 })
+                {
+                    privacy.Presentation.SelectedTab = tab;
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    var switches = Visuals<WinCoreManager.Components.ConfirmedSwitch>(privacyView).Where(toggle => toggle.IsVisible).ToArray();
+                    Assert.Equal(tab == 1 ? 5 : 2, switches.Length);
+                    foreach (var toggle in switches)
+                    {
+                        var label = Assert.Single(Visuals<TextBlock>(toggle));
+                        Assert.Equal(toggle.Content, label.Text);
+                        Assert.Equal(TextWrapping.Wrap, label.TextWrapping);
+                        var bounds = label.TransformToAncestor(toggle).TransformBounds(new Rect(label.RenderSize));
+                        Assert.True(bounds.Right <= toggle.ActualWidth + 1 && bounds.Bottom <= toggle.ActualHeight + 1);
+                    }
+                    Render(privacyView);
+                }
                 privacy.Presentation.SelectedTab = 3;
                 Render(privacyView);
                 Assert.DoesNotContain(Visuals<CheckBox>(privacyView), check => check.IsVisible);
+
+                await Visit(model.Hardware, () => model.Hardware.RefreshCommand.ExecutionTask);
+                var hardwareView = Assert.Single(Visuals<HardwarePage>(window));
+                var sections = model.Hardware.Sections;
+                Assert.True(Assert.IsType<ItemsControl>(hardwareView.FindName("HardwareSummary")).IsVisible);
+                model.Hardware.ShowListViewCommand.Execute(null);
+                hardwareView.UpdateLayout();
+                Assert.False(Assert.IsType<ItemsControl>(hardwareView.FindName("HardwareSummary")).IsVisible);
+                Assert.All(Visuals<Expander>(hardwareView), section => Assert.True(section.IsExpanded));
+                Assert.Same(sections, model.Hardware.Sections);
+                Assert.Contains(Visuals<TextBlock>(hardwareView), text => text.IsVisible && text.Text == "Teste");
+                Render(hardwareView);
 
                 var drivers = model.Drivers!;
                 await Visit(drivers, () => drivers.ReadInventoryCommand.ExecutionTask);
@@ -83,9 +127,13 @@ public sealed partial class FunctionalRc4OperationsTests
                 await drivers.Presentation.SearchCommand.ExecuteAsync(null);
                 Render(driversView);
                 Assert.True(drivers.Presentation.IsInstallationLocked);
-                Assert.Contains(Visuals<TextBlock>(driversView), text => text.Text == LocalizationService.Current["Drivers.InstallLocked"]);
-                Assert.DoesNotContain(Visuals<Button>(driversView), button =>
-                    Equals(button.Content, "Install selected") || Equals(button.Content, "Instalar selecionadas"));
+                Assert.Contains(Visuals<TextBlock>(driversView), text =>
+                    text.IsVisible && text.Text == LocalizationService.Current["Drivers.InstallLocked"]);
+                Assert.False(drivers.CanInstall);
+                var install = Assert.Single(Visuals<Button>(driversView),
+                    button => ReferenceEquals(button.Command, drivers.Presentation.InstallCommand));
+                Assert.False(install.IsVisible);
+                Assert.False(install.IsEnabled);
 
                 await Visit(model.Uninstallers, () => model.Uninstallers.LoadCommand.ExecutionTask);
                 var uninstallers = Assert.Single(Visuals<UninstallersPage>(window));
@@ -129,7 +177,8 @@ public sealed partial class FunctionalRc4OperationsTests
         await appHub.RefreshCommand.ExecuteAsync(null);
         var entries = appHub.Groups.SelectMany(group => group.Apps).ToArray();
         var git = entries.Single(app => app.Name == "Git");
-        var installed = entries.Single(row => row.Installed);
+        var installed = entries.Single(row => row.Key == "vscode");
+        Assert.True(installed.Installed);
         essentials.ConfirmInstallation = _ => true;
         Assert.True(installed.CanSelect);
         installed.IsSelected = true;
@@ -175,11 +224,11 @@ public sealed partial class FunctionalRc4OperationsTests
         var policy = privacy.Presentation.Tracking.SelectMany(group => group.Settings)
             .Single(row => row.Reading.Option.Id == "tailored-experiences");
         privacy.ConfirmChange = (_, _) => false;
-        await privacy.Presentation.ChangeCommand.ExecuteAsync(policy);
+        await privacy.Presentation.ToggleCommand.ExecuteAsync(policy);
         Assert.Empty(platform.Values);
         Assert.Empty(privacy.HistoryRows);
         privacy.ConfirmChange = (_, _) => true;
-        await privacy.Presentation.ChangeCommand.ExecuteAsync(policy);
+        await privacy.Presentation.ToggleCommand.ExecuteAsync(policy);
         Assert.Equal(PrivacyChangeStatus.Applied, privacy.LastChange);
         var change = Assert.Single(privacy.Presentation.History);
         Assert.True(change.CanUndo);
@@ -264,7 +313,7 @@ public sealed partial class FunctionalRc4OperationsTests
         IUninstallExecutor executor, IHistoryService history,
         Func<CancellationToken, Task<IReadOnlyList<OptionalPackage>?>>? read = null)
     {
-        var essentials = new EssentialsViewModel(new EssentialNavigation(_ => true), new EssentialInstallationService(),
+        var essentials = new EssentialsViewModel(new EssentialNavigation(_ => true), new EmptyLocalAppInventory(),
             new AppCenter(apps, history), new AppKitStore(new FunctionalStateStore(Path.Combine(_root, "kits"))),
             new AppCenterIcons(new FunctionalStateStore(Path.Combine(_root, "icons")), http));
         var policy = new PrivacyViewModel(Privacy(privacy), _ => Task.FromResult<IReadOnlyList<ProtectionReading>>(
@@ -297,5 +346,11 @@ public sealed partial class FunctionalRc4OperationsTests
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+    }
+
+    private sealed class EmptyLocalAppInventory : IEssentialInstallationService
+    {
+        public Task<IReadOnlyDictionary<string, EssentialDetection>> DetectAsync(CancellationToken token) =>
+            Task.FromResult<IReadOnlyDictionary<string, EssentialDetection>>(new Dictionary<string, EssentialDetection>());
     }
 }

@@ -290,6 +290,35 @@ public class RegistryProgramScannerTests
     }
 
     [Fact]
+    public async Task RegistrosComMesmoNomeDeChaveMasLocaisEProtecoesDistintosContinuamVisiveis()
+    {
+        const string path = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Produto";
+        var values = new Dictionary<string, object>
+        {
+            ["DisplayName"] = "Product", ["UninstallString"] = "uninstall.exe", ["InstallLocation"] = @"C:\App64",
+        };
+        var other = new Dictionary<string, object>(values) { ["InstallLocation"] = @"C:\App32", ["NoRemove"] = 1 };
+        var programs = await CreateScanner(new FakeRegistryKey("Produto", path, true, values),
+            new FakeRegistryKey("Produto", path, false, other)).GetInstalledProgramsAsync();
+
+        Assert.Equal(2, programs.Count);
+        Assert.Single(programs, program => program.IsProtected);
+    }
+
+    [Theory]
+    [InlineData("/uninstall \"{68012366-797C-41EC-AA25-7C7841BEDC33}\"")]
+    [InlineData("/x\"{68012366-797C-41EC-AA25-7C7841BEDC33}\" /passive")]
+    public async Task ComandoMsiInterativoComProdutoEntreAspasPreservaIdentidade(string arguments)
+    {
+        var key = new FakeRegistryKey("Produto", @"HKCU\...\Produto", true, new Dictionary<string, object>
+        {
+            ["DisplayName"] = "Product", ["UninstallString"] = "MsiExec.exe " + arguments,
+        });
+        var result = Assert.Single(await CreateScanner(key).GetInstalledProgramsAsync());
+        Assert.Equal(Guid.Parse("68012366-797C-41EC-AA25-7C7841BEDC33"), result.MsiProductCode);
+    }
+
+    [Fact]
     public async Task TipoSteamDetectadoPeloNomeDaChave()
     {
         var key = new FakeRegistryKey("Steam App 1234", @"HKLM\...\Steam App 1234", true, new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)

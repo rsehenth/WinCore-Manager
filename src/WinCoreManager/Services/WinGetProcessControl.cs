@@ -43,6 +43,7 @@ internal sealed class WinGetProcessControl
     internal Action<WinGetProcessIdentity[]>? PersistDelegates { get; set; }
     internal WinGetMsixUpgrade? MsixUpgrade { get; set; }
     internal WinGetMsiUpgrade? MsiUpgrade { get; set; }
+    internal Func<WinGetProcessIdentity, bool>? IsPostInstallApp { get; set; }
     // How long a known delegate or MSI transaction may keep working after WinGet exits before the attempt is
     // reported as "installer still active". Zero disables the wait.
     internal TimeSpan DelegateSettleWindow { get; set; } = TimeSpan.FromMinutes(2);
@@ -67,7 +68,29 @@ internal sealed class WinGetProcessControl
         foreach (var identity in WinGetNative.FindDescendants(root, _delegates))
             added |= _delegates.Add(identity);
         if (added) Persist(() => PersistDelegates?.Invoke([.. _delegates]));
-        return _delegates.Any(identity => WinGetNative.OriginalProcessMayStillBeActive(identity, out _));
+        if (IsPostInstallApp is null)
+            return _delegates.Any(identity => WinGetNative.OriginalProcessMayStillBeActive(identity, out _));
+        var active = _delegates.Where(identity => WinGetNative.OriginalProcessMayStillBeActive(identity, out _)).ToArray();
+        return active.Length > 0 && !OnlyPostInstallAppAndConsoleHosts(active);
+    }
+
+    internal bool OnlyPostInstallAppAndConsoleHosts(IReadOnlyList<WinGetProcessIdentity> active)
+    {
+        if (IsPostInstallApp is not { } isApp) return false;
+        var foundApp = false;
+        foreach (var identity in active)
+        {
+            if (isApp(identity)) foundApp = true;
+            else if (!WinGetNative.IsSystemConsoleHost(identity)) return false;
+        }
+        return foundApp;
+    }
+
+    internal bool RememberJobMembers(IReadOnlyList<WinGetProcessIdentity> members)
+    {
+        _delegates.UnionWith(members);
+        Persist(() => PersistDelegates?.Invoke([.. _delegates]));
+        return IdentityPersisted && IdentityPersistenceError is null && PersistDelegates is not null;
     }
 
     internal WinGetProcessIdentity? RootIdentity

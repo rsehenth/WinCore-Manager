@@ -9,7 +9,10 @@ namespace WinCoreManager.Services.Functional;
 
 public sealed record PrivacyOption(string Id, bool DeviceScope, int MinimumBuild, bool EnterpriseOnly = false);
 public enum PrivacyPolicyState { Unconfigured, Restricted, ConfiguredExternally, PendingRecovery, Unavailable }
-public sealed record PrivacyReading(PrivacyOption Option, PrivacyPolicyState State, bool CanApply, bool CanUndo);
+public sealed record PrivacyReading(PrivacyOption Option, PrivacyPolicyState State, bool CanApply, bool CanUndo)
+{
+    internal OperationAccess Access { get; init; } = OperationAccess.Unsupported;
+}
 public enum PrivacyChangeStatus { Applied, Undone, Cancelled, Conflict, Unavailable, Failed, Unconfirmed }
 public enum ProtectionState { Enabled, Disabled, Unknown }
 public sealed record ProtectionReading(string Id, ProtectionState State, string Evidence);
@@ -17,6 +20,7 @@ public sealed record ProtectionReading(string Id, ProtectionState State, string 
 internal interface IPrivacyPlatform
 {
     bool CanWrite(PrivacyOption option);
+    OperationAccess Access(PrivacyOption option) => CanWrite(option) ? OperationAccess.Available : OperationAccess.Unsupported;
     int? Read(PrivacyOption option);
     bool CompareExchange(PrivacyOption option, int? expected, int? desired);
 }
@@ -29,7 +33,6 @@ internal sealed class PrivacyService(IPrivacyPlatform platform, FunctionalStateS
         new("advertising-id", true, 14393),
         new("optional-diagnostics", true, 19041),
         new("tailored-experiences", false, 15063),
-        new("activity-history", true, 16299),
         new("windows-tips", true, 14393, EnterpriseOnly: true),
         new("feedback-requests", true, 14393),
         new("writing-personalization", true, 14393),
@@ -43,14 +46,16 @@ internal sealed class PrivacyService(IPrivacyPlatform platform, FunctionalStateS
             try
             {
                 var current = platform.Read(option);
-                var writable = platform.CanWrite(option);
+                var access = platform.Access(option);
+                var writable = access == OperationAccess.Available;
                 var backup = writable ? ReadBackup(Store(option), option) : null;
                 var restricted = current == WindowsPrivacyPlatform.RestrictedValue(option);
                 var state = backup is not null && current != backup.After ? PrivacyPolicyState.PendingRecovery
                     : restricted ? PrivacyPolicyState.Restricted
                     : current is null ? PrivacyPolicyState.Unconfigured : PrivacyPolicyState.ConfiguredExternally;
                 return new PrivacyReading(option, state, writable && backup is null && current is null,
-                    writable && backup is not null && (current == backup.After || current == backup.Before));
+                    writable && backup is not null && (current == backup.After || current == backup.Before))
+                { Access = current is not null && backup is null ? OperationAccess.PolicyManaged : access };
             }
             catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidDataException)
             { return new PrivacyReading(option, PrivacyPolicyState.Unavailable, false, false); }
@@ -133,7 +138,6 @@ internal sealed class WindowsPrivacyPlatform : IPrivacyPlatform
         "advertising-id" => (Policy + "AdvertisingInfo", "DisabledByGroupPolicy", 1),
         "optional-diagnostics" => (DataCollection, "AllowTelemetry", 1),
         "tailored-experiences" => (Cloud, "DisableTailoredExperiencesWithDiagnosticData", 1),
-        "activity-history" => (Policy + "System", "PublishUserActivities", 0),
         "windows-tips" => (Cloud, "DisableSoftLanding", 1),
         "feedback-requests" => (DataCollection, "DoNotShowFeedbackNotifications", 1),
         "clipboard-sync" => (Policy + "System", "AllowCrossDeviceClipboard", 0),
@@ -143,19 +147,24 @@ internal sealed class WindowsPrivacyPlatform : IPrivacyPlatform
 
     internal static int RestrictedValue(PrivacyOption option) => Address(option.Id).Restricted;
 
-    public bool CanWrite(PrivacyOption option)
+    public bool CanWrite(PrivacyOption option) => Access(option) == OperationAccess.Available;
+
+    public OperationAccess Access(PrivacyOption option)
     {
-        // HKCU\SOFTWARE\Policies is read-only for the account too, so user-scope policies also need elevation.
-        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, option.MinimumBuild) ||
-            !Environment.IsPrivilegedProcess) return false;
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, option.MinimumBuild)) return OperationAccess.Unsupported;
         using var root = Open(RegistryHive.LocalMachine);
         using var version = root.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
         var edition = version?.GetValue("EditionID") as string ?? "";
-        if (version?.GetValue("InstallationType") is not "Client") return false;
+        if (version?.GetValue("InstallationType") is not "Client") return OperationAccess.Unsupported;
         var enterprise = edition.StartsWith("Enterprise", StringComparison.OrdinalIgnoreCase) ||
             edition.StartsWith("Education", StringComparison.OrdinalIgnoreCase) ||
             edition.StartsWith("IoTEnterprise", StringComparison.OrdinalIgnoreCase);
-        return enterprise || !option.EnterpriseOnly && edition.StartsWith("Professional", StringComparison.OrdinalIgnoreCase);
+        if (!enterprise && (option.EnterpriseOnly || !edition.StartsWith("Professional", StringComparison.OrdinalIgnoreCase)))
+            return OperationAccess.Unsupported;
+        var access = WindowsSessionCapabilities.AdministratorAccess;
+        if (access != OperationAccess.Available) return access;
+        return option.DeviceScope || WindowsSessionCapabilities.CanUseDesktopUser()
+            ? OperationAccess.Available : OperationAccess.WrongUser;
     }
 
     public int? Read(PrivacyOption option)

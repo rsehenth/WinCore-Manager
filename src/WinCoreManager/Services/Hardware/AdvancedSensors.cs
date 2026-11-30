@@ -29,7 +29,7 @@ internal sealed record AdvancedPreference(AdvancedChoice Choice, string? Prepare
 }
 
 internal sealed record AdvancedStatus(AdvancedSetupState Setup, SensorConnection? Host, PawnIoAvailability PawnIo,
-    string? HostVersion = null, string? PawnIoVersion = null, string? ErrorKey = null);
+    string? HostVersion = null, string? PawnIoVersion = null, string? ErrorKey = null, bool RuntimeAvailable = true);
 
 internal interface IAdvancedSensorEndpoint
 {
@@ -69,6 +69,7 @@ internal sealed class WindowsAdvancedSensorEndpoint : IAdvancedSensorEndpoint
 
 internal interface IAdvancedSetupProvider
 {
+    bool CanConfigure => true;
     Task<AdvancedSetupResult> ApplyAsync(AdvancedAction action, CancellationToken token);
 }
 
@@ -104,6 +105,7 @@ internal sealed class AdvancedSensors
     public AdvancedPreference Preference => Volatile.Read(ref _preference);
     public AdvancedStatus Current => Volatile.Read(ref _status);
     public bool NeedsOnboarding => Preference.Choice == AdvancedChoice.NotConfigured;
+    public bool CanConfigure => _provider.CanConfigure;
     public event EventHandler? StatusChanged;
 
     public Task CheckAsync(CancellationToken token = default) => RunAsync(null, token);
@@ -155,6 +157,17 @@ internal sealed class AdvancedSensors
 
             var preference = Preference;
             var (host, pawn, version, runtime) = await VerifyAsync(preference, token).ConfigureAwait(false);
+            // A protected, committed installation for this Windows SID may outlive the local preference.
+            if (action is null && NeedsOnboarding && CanConfigure && runtime && host.Connection == SensorConnection.Stopped)
+            {
+                var existing = preference with { Choice = AdvancedChoice.Advanced, InstalledFor = SensorProtocol.HostVersion };
+                if (await SaveAsync(existing, token).ConfigureAwait(false))
+                {
+                    preference = existing;
+                    (host, pawn, version, runtime) = await VerifyAsync(preference, token).ConfigureAwait(false);
+                }
+                else error = "Advanced.PreferenceSaveFailed";
+            }
             UpdateStatus(Evaluate(preference, host, pawn, version, error, runtime));
         }
         catch (OperationCanceledException)
@@ -285,7 +298,7 @@ internal sealed class AdvancedSensors
         };
         var hostVersion = host.Connection == SensorConnection.Stopped ? SensorProtocol.HostVersion : host.Snapshot?.HostVersion;
         return new(setup, host.Connection, pawn, hostVersion, version,
-            error ?? (runtimeMissing ? "Advanced.RuntimeMissing" : outcomeError ?? connectionError));
+            error ?? (runtimeMissing ? "Advanced.RuntimeMissing" : outcomeError ?? connectionError), runtime);
     }
 
     private void UpdateStatus(AdvancedStatus status)

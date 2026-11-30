@@ -1,0 +1,127 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
+
+namespace WinCoreManager.Services;
+
+internal enum OperationAccess { Available, RequiresElevation, WrongUser, Unsupported, PolicyManaged, NotHomologated }
+
+internal static class WindowsSessionCapabilities
+{
+    internal static bool IsAdministrator => Environment.IsPrivilegedProcess;
+    internal static OperationAccess AdministratorAccess => IsAdministrator ? OperationAccess.Available : OperationAccess.RequiresElevation;
+    internal static string CurrentUserSid()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return identity.User?.Value ?? throw new UnauthorizedAccessException();
+    }
+
+    // The shell supplies the actual desktop token, including the user's logon session and package context.
+    // Never use a linked token for a different desktop user, including over-the-shoulder UAC.
+    internal static SafeAccessTokenHandle OpenStandardDesktopToken()
+    {
+        var window = GetShellWindow();
+        if (window == 0 || GetWindowThreadProcessId(window, out var pid) == 0 || pid == 0)
+            throw new Win32Exception(1168);
+        using var shell = Process.GetProcessById((int)pid);
+        using var current = Process.GetCurrentProcess();
+        if (shell.SessionId != current.SessionId) throw new Win32Exception(5);
+        if (!OpenProcessToken(shell.SafeHandle, 0x000A, out var token))
+            throw new Win32Exception();
+        using (token)
+        using (var shellIdentity = new WindowsIdentity(token.DangerousGetHandle()))
+        using (var currentIdentity = WindowsIdentity.GetCurrent())
+        {
+            if (currentIdentity.User is not { } currentSid || shellIdentity.User is not { } shellSid ||
+                !currentSid.Equals(shellSid) ||
+                new WindowsPrincipal(shellIdentity).IsInRole(WindowsBuiltInRole.Administrator) ||
+                !GetTokenInformation(token, 20, out var elevation, sizeof(int), out _) || elevation != 0)
+                throw new Win32Exception(5);
+            // CreateProcessWithTokenW requires the primary token to carry TOKEN_ASSIGN_PRIMARY | TOKEN_DUPLICATE |
+            // TOKEN_QUERY | TOKEN_ADJUST_DEFAULT | TOKEN_ADJUST_SESSIONID. Duplicating with only 0x000B makes the
+            // launch fail with ERROR_ACCESS_DENIED (5) even when SeImpersonatePrivilege is held.
+            const uint CreateProcessWithTokenAccess = 0x0001 | 0x0002 | 0x0008 | 0x0080 | 0x0100;
+            if (!DuplicateTokenEx(token, CreateProcessWithTokenAccess, 0, 2, 1, out var primary)) throw new Win32Exception();
+            return primary;
+        }
+    }
+
+    internal static bool CanUseDesktopUser()
+    {
+        if (!IsAdministrator) return true;
+        try { using var token = OpenStandardDesktopToken(); return !token.IsInvalid; }
+        catch (Exception ex) when (ex is Win32Exception or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        { return false; }
+    }
+
+    internal static Process LaunchStandardWorker(string image, string arguments) =>
+        LaunchStandardProcess(image, arguments, Environment.SystemDirectory, hidden: true);
+
+    internal static Process LaunchStandardProcess(string image, string arguments, string workingDirectory, bool hidden = false)
+    {
+        using var token = OpenStandardDesktopToken();
+        var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>() };
+        var commandLine = new StringBuilder($"\"{image}\" {arguments}");
+        if (!CreateProcessWithTokenW(token, 0, image, commandLine, hidden ? 0x08000000u : 0, 0,
+                workingDirectory, ref startup, out var info))
+            throw new Win32Exception();
+        using var process = new SafeProcessHandle(info.Process, ownsHandle: true);
+        using var thread = new SafeWaitHandle(info.Thread, ownsHandle: true);
+        var child = Process.GetProcessById(info.ProcessId);
+        try { _ = child.SafeHandle; return child; }
+        catch { child.Dispose(); throw; }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct StartupInfo
+    {
+        internal int Size;
+        private nint Reserved, Desktop, Title;
+        private int X, Y, XSize, YSize, XChars, YChars, Fill, Flags;
+        private short Show, ReservedCount;
+        private nint ReservedData, Input, Output, Error;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ProcessInfo
+    {
+        internal nint Process, Thread;
+        internal int ProcessId;
+        private int ThreadId;
+    }
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern nint GetShellWindow();
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern uint GetWindowThreadProcessId(nint window, out uint processId);
+
+    [DllImport("advapi32.dll", SetLastError = true, ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool OpenProcessToken(SafeProcessHandle process, uint access, out SafeAccessTokenHandle token);
+
+    [DllImport("advapi32.dll", SetLastError = true, ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetTokenInformation(SafeAccessTokenHandle token, int informationClass, out int information,
+        int length, out int returned);
+
+    [DllImport("advapi32.dll", SetLastError = true, ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DuplicateTokenEx(SafeAccessTokenHandle token, uint desiredAccess, nint attributes,
+        int impersonation, int type, out SafeAccessTokenHandle primary);
+
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateProcessWithTokenW(SafeAccessTokenHandle token, uint logonFlags, string application,
+        StringBuilder commandLine, uint creationFlags, nint environment, string workingDirectory,
+        ref StartupInfo startup, out ProcessInfo process);
+}

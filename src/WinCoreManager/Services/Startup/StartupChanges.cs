@@ -61,6 +61,8 @@ internal sealed class StartupChanges(StartupFolderSource folders, StartupBackupS
         token.ThrowIfCancellationRequested();
         if (expected.Source == StartupSource.ScheduledTask && tasks is not null)
             return tasks.SetEnabled(expected, enabled, token);
+        if (expected.Source == StartupSource.StoreTask)
+            return StartupStoreTaskSource.SetEnabled(expected, enabled, Conflict, token);
         var registry = expected.Source switch
         {
             StartupSource.UserRun => run,

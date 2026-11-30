@@ -1,9 +1,13 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
 using WinCoreManager.Localization;
+using WinCoreManager.Services;
 using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.Views;
 
@@ -13,41 +17,148 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
 {
     private static readonly Lazy<GitHubReleases> DefaultClient = new(GitHubReleases.Create);
     private readonly GitHubReleases _releases;
+    private readonly ISettingsService _settings;
+    private readonly UpdateVersion _installed;
+    private readonly string _appDirectory;
+    private readonly string? _publisherPublicKey;
+    private readonly Func<string, bool> _isLegacySetup;
     private UpdateOffer? _offer;
+    private UpdateRelease? _release;
     private Uri? _releasePage;
     private DateTimeOffset _lastCheck;
+    private UpdateChannel _channel;
+    private bool _checkOnStartup;
+    private bool _bannerDismissed;
+    private bool _hasStartupNotice;
+    private string? _updatedFrom;
+
+    internal SelfUpdateViewModel(ISettingsService settings) : this(settings, DefaultClient.Value,
+        GitHubReleases.InstalledVersion, AppContext.BaseDirectory, ReleaseTrust.PublisherPublicKey, SetupInstallation.IsRegistered) { }
+
+    internal SelfUpdateViewModel(ISettingsService settings, GitHubReleases releases, UpdateVersion installed, string appDirectory,
+        string? publisherPublicKey = null, Func<string, bool>? isLegacySetup = null)
+    {
+        (_settings, _releases, _installed, _appDirectory) = (settings, releases, installed, appDirectory);
+        _publisherPublicKey = publisherPublicKey;
+        _isLegacySetup = isLegacySetup ?? SetupInstallation.IsRegistered;
+        _channel = settings.Settings.UpdateChannel switch
+        {
+            nameof(UpdateChannel.Stable) => UpdateChannel.Stable,
+            nameof(UpdateChannel.Prerelease) => UpdateChannel.Prerelease,
+            _ => GitHubReleases.DefaultChannel(installed)
+        };
+        _checkOnStartup = settings.Settings.CheckUpdatesOnStartup;
+        _state = releases.IsConfigured ? UpdateState.Idle : UpdateState.NotConfigured;
+    }
+
+    internal Func<bool>? CanCloseApp { get; init; }
+    internal Func<UpdateOffer, bool>? ConfirmUpdate { get; init; }
+    internal Action<string, UpdateVersion>? LaunchHelper { get; init; }
+    internal Action? CloseForUpdate { get; init; }
+    internal Func<string, string?>? PickSavePath { get; init; }
+
+    public bool CheckOnStartup
+    {
+        get => _checkOnStartup;
+        set
+        {
+            if (value == _checkOnStartup || IsBusy) return;
+            var previous = _settings.Settings.CheckUpdatesOnStartup;
+            try
+            {
+                _settings.Settings.CheckUpdatesOnStartup = value;
+                _settings.Save();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                _settings.Settings.CheckUpdatesOnStartup = previous;
+                OnPropertyChanged();
+                State = UpdateState.PreferenceSaveFailed;
+                return;
+            }
+            _checkOnStartup = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public int ChannelIndex
+    {
+        get => (int)_channel;
+        set
+        {
+            if (value is not (0 or 1) || value == (int)_channel || IsBusy) return;
+            var previous = _settings.Settings.UpdateChannel;
+            try
+            {
+                _settings.Settings.UpdateChannel = ((UpdateChannel)value).ToString();
+                _settings.Save();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                _settings.Settings.UpdateChannel = previous;
+                OnPropertyChanged();
+                State = UpdateState.PreferenceSaveFailed;
+                return;
+            }
+            _channel = (UpdateChannel)value;
+            OnPropertyChanged();
+            _lastCheck = default;
+            CheckIfStale();
+        }
+    }
+
     public bool IsApplying => IsBusy && State != UpdateState.Checking;
+    public bool IsIdle => !IsBusy;
+
+    public void CheckOnStartupIfEnabled()
+    {
+        if (CheckOnStartup && !HasStartupNotice) CheckIfStale();
+    }
 
     public void CheckIfStale()
     {
         if (DateTimeOffset.UtcNow - _lastCheck >= TimeSpan.FromMinutes(10) && CheckCommand.CanExecute(null))
             CheckCommand.Execute(null);
     }
-    private CancellationTokenSource? _downloadCancellation;
 
-    internal SelfUpdateViewModel() : this(DefaultClient.Value) { }
-
-    internal SelfUpdateViewModel(GitHubReleases releases)
+    internal void NotifyUpdatedFrom(UpdateVersion previous)
     {
-        _releases = releases;
-        _state = releases.IsConfigured ? UpdateState.Idle : UpdateState.NotConfigured;
+        _updatedFrom = previous.ToString();
+        _bannerDismissed = false;
+        _hasStartupNotice = true;
+        State = UpdateState.Updated;
+        OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(HasStartupNotice));
+        OnPropertyChanged(nameof(ShowBanner));
+        OnPropertyChanged(nameof(BannerTitleText));
     }
 
-    public string InstalledVersion => GitHubReleases.InstalledVersion.ToString();
-    public string AvailableVersion => _offer?.Version.ToString() ?? "";
-    public string ReleaseNotes => _offer?.Notes ?? "";
+    public string InstalledVersion => _installed.ToString();
+    public string AvailableVersion => _release?.Version.ToString() ?? "";
+    public string ReleaseNotes => _release?.Notes ?? "";
     public double PackageMiB => (_offer?.Size ?? 0) / 1048576d;
-    public DateTime? ReleaseDate => _offer?.PublishedAt?.LocalDateTime;
-    public bool HasReleaseDate => ReleaseDate.HasValue;
-    public bool CanInstallOffer => HasOffer && ReleaseTrust.PublisherPublicKey is not null &&
-        System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture ==
-        System.Runtime.InteropServices.Architecture.X64 && !Environment.IsPrivilegedProcess &&
-        File.Exists(Path.Combine(AppContext.BaseDirectory, PortablePackage.ManifestSignature));
-    public bool HasManualOffer => HasOffer && !CanInstallOffer;
+    public DateTime? ReleaseDate => _release?.PublishedAt.LocalDateTime;
+    public bool HasRelease => _release is not null;
     public bool HasOffer => _offer is not null;
+    public bool HasNewerRelease => _release?.Version.CompareTo(_installed) > 0;
+    public bool ShowOfficialDownload => HasNewerRelease && HasReleasePage && !SupportsAutomaticInstall && !Environment.IsPrivilegedProcess;
+    public bool ShowCheckAction => !SupportsAutomaticInstall && !ShowOfficialDownload;
     public bool HasReleaseNotes => !string.IsNullOrWhiteSpace(ReleaseNotes);
     public bool HasReleasePage => _releasePage is not null;
     public bool IsDownloading => State == UpdateState.Downloading;
+    public bool HasStartupNotice => _hasStartupNotice;
+    public bool ShowBanner => !_bannerDismissed && (HasOffer || HasStartupNotice);
+    public string BannerTitleText => HasOffer
+        ? LocalizationService.Source("Updater.BannerAvailable", AvailableVersion)
+        : LocalizationService.Source("Updater.Title");
+
+    public bool SupportsAutomaticInstall => _offer is { HasSignature: true } offer && offer.Version.CompareTo(_installed) > 0 &&
+        RuntimeInformation.ProcessArchitecture == Architecture.X64 &&
+        !Environment.IsPrivilegedProcess && !_isLegacySetup(_appDirectory) &&
+        _publisherPublicKey is not null &&
+        File.Exists(Path.Combine(_appDirectory, PortablePackage.ManifestSignature));
+
+    public bool HasManualOffer => HasOffer && ShowOfficialDownload;
 
     private UpdateState _state;
     internal UpdateState State
@@ -58,38 +169,71 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             if (SetProperty(ref _state, value))
             {
                 OnPropertyChanged(nameof(StatusText));
+                OnPropertyChanged(nameof(SimpleStatusText));
                 OnPropertyChanged(nameof(IsDownloading));
                 OnPropertyChanged(nameof(IsApplying));
             }
         }
     }
 
-    public string StatusText => LocalizationService.Source($"Message.Updater.{State}");
+    public string StatusText => State == UpdateState.Updated && _updatedFrom is not null
+        ? LocalizationService.Source("Message.Updater.UpdatedFrom", _updatedFrom, InstalledVersion)
+        : LocalizationService.Source($"Message.Updater.{State}");
+
+    public string SimpleStatusText => LocalizationService.Source(State switch
+    {
+        UpdateState.Idle => "Updater.Simple.Idle",
+        UpdateState.Current or UpdateState.LocalBuild => "Updater.Simple.Current",
+        UpdateState.Available => "Updater.Simple.Available",
+        UpdateState.Checking => "Updater.Simple.Checking",
+        UpdateState.Downloading => "Updater.Simple.Downloading",
+        UpdateState.Verifying or UpdateState.Ready => "Updater.Simple.Preparing",
+        UpdateState.Updated => "Updater.Simple.Updated",
+        UpdateState.ElevatedBlocked => "Updater.Simple.StandardRequired",
+        UpdateState.IncompatiblePackage when HasNewerRelease => "Updater.Simple.Incompatible",
+        UpdateState.MissingProductionKey or UpdateState.UnsignedInstalledManifest or UpdateState.UnsignedReleasePackage
+            or UpdateState.LegacySetupMigrationRequired => "Updater.Simple.Manual",
+        UpdateState.Canceled => "Message.Canceled",
+        UpdateState.OperationActive => "Message.WaitForTheOperationBeforeClosing",
+        UpdateState.Downloaded => "Message.Updater.Downloaded",
+        UpdateState.RepositoryUnavailable or UpdateState.ReleaseUnavailable => "Updater.Simple.NoRelease",
+        UpdateState.InsufficientSpace or UpdateState.CannotWrite => $"Message.Updater.{State}",
+        UpdateState.InvalidResponse or UpdateState.NotConfigured or UpdateState.RateLimited or UpdateState.Network
+            or UpdateState.Timeout or UpdateState.GitHubUnavailable => "Updater.Simple.CheckFailed",
+        _ => "Updater.Simple.Failed",
+    });
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsApplying))]
+    [NotifyPropertyChangedFor(nameof(IsIdle))]
     [NotifyCanExecuteChangedFor(nameof(CheckCommand))]
-    [NotifyCanExecuteChangedFor(nameof(UpdateCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyUpdateCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DownloadCommand))]
     private bool _isBusy;
 
     [ObservableProperty]
     private double _progress;
 
     private bool CanCheck() => !IsBusy;
-    private bool CanUpdate() => CanInstallOffer && !IsBusy;
+    private bool CanApplyUpdate() => SupportsAutomaticInstall && !IsBusy;
+    private bool CanDownload() => HasOffer && !Environment.IsPrivilegedProcess && !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanCheck), IncludeCancelCommand = true)]
     private async Task CheckAsync(CancellationToken token)
     {
         IsBusy = true;
-        State = UpdateState.Checking;
-        SetOffer(null, null);
+        _hasStartupNotice = false;
+        _updatedFrom = null;
+        SetRelease(null, UpdateState.Checking);
+        OnPropertyChanged(nameof(HasStartupNotice));
         try
         {
-            var result = await _releases.CheckAsync(GitHubReleases.InstalledVersion, token);
+            var result = await _releases.CheckAsync(_installed, _channel, token);
             _lastCheck = DateTimeOffset.UtcNow;
-            SetOffer(result.Offer, result.ReleasePage);
-            State = result.State;
+            if (result.Offer is not null) _bannerDismissed = false;
+            var state = result.State == UpdateState.Available && result.Offer is { } offer
+                ? EvaluateOfferState(offer) : result.State;
+            SetRelease(result, state);
         }
         catch (OperationCanceledException)
         {
@@ -101,122 +245,230 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanUpdate))]
-    private async Task UpdateAsync()
+    private UpdateState EvaluateOfferState(UpdateOffer offer)
     {
-        if (!CanUpdate() || _offer is not { } offer || Application.Current?.MainWindow is not MainWindow window)
-            return;
-        if (!window.CanCloseForUpdate)
+        if (RuntimeInformation.ProcessArchitecture != Architecture.X64) return UpdateState.IncompatiblePackage;
+        if (_isLegacySetup(_appDirectory)) return UpdateState.LegacySetupMigrationRequired;
+        if (Environment.IsPrivilegedProcess) return UpdateState.ElevatedBlocked;
+        if (_publisherPublicKey is null) return UpdateState.MissingProductionKey;
+        if (!File.Exists(Path.Combine(_appDirectory, PortablePackage.ManifestSignature))) return UpdateState.UnsignedInstalledManifest;
+        if (!offer.HasSignature) return UpdateState.UnsignedReleasePackage;
+        return UpdateState.Available;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanApplyUpdate), IncludeCancelCommand = true)]
+    private async Task ApplyUpdateAsync(CancellationToken token)
+    {
+        if (!CanApplyUpdate() || _offer is not { } offer) return;
+        if (!CanCloseForUpdateNow())
         {
             State = UpdateState.OperationActive;
             return;
         }
-        var notes = ReleaseNotes.Length > 1000 ? ReleaseNotes[..1000] + "…" : ReleaseNotes;
-        if (!LocalizedDialog.Confirm(window, LocalizationService.Source("Updater.Title"),
-            LocalizationService.Source("Message.Updater.Confirm", InstalledVersion, offer.Version, PackageMiB) +
-                (offer.PublishedAt is { } published ? Environment.NewLine +
-                    LocalizationService.Current.Format("Updater.PublishDate", published.ToLocalTime().ToString("d", LocalizationService.Current.Culture)) : "") +
-                Environment.NewLine + Environment.NewLine + notes, "Updater.Install", "Updater.Later")) return;
-
         IsBusy = true;
         State = UpdateState.Downloading;
         Progress = 0;
-        using var cancellation = new CancellationTokenSource();
-        _downloadCancellation = cancellation;
         string? runner = null;
+        var launched = false;
         try
         {
             var progress = new Progress<double>(value => Progress = value);
-            runner = await Task.Run(() => new PortableUpdateCoordinator(_releases).PrepareAsync(offer, progress, cancellation.Token));
-            cancellation.Token.ThrowIfCancellationRequested();
-            if (!window.CanCloseForUpdate)
+            var phase = new Progress<UpdateState>(state => { if (State == UpdateState.Downloading) State = state; });
+            var coordinator = new PortableUpdateCoordinator(_releases, _publisherPublicKey, _appDirectory, _isLegacySetup);
+            runner = await Task.Run(() => coordinator.PrepareAsync(offer, progress, token, phase), token);
+            token.ThrowIfCancellationRequested();
+            if (!CanCloseForUpdateNow())
             {
-                throw new UpdateException(UpdateState.OperationActive);
+                State = UpdateState.OperationActive;
+                return;
+            }
+            State = UpdateState.Ready;
+            if (!(ConfirmUpdate?.Invoke(offer) ?? ConfirmWithDialog(offer)))
+            {
+                State = UpdateState.Canceled;
+                return;
+            }
+            token.ThrowIfCancellationRequested();
+            if (!CanCloseForUpdateNow())
+            {
+                State = UpdateState.OperationActive;
+                return;
             }
 
-            PortableUpdateCoordinator.Launch(runner, offer.Version);
-            runner = null;
-            State = UpdateState.Idle;
+            (LaunchHelper ?? PortableUpdateCoordinator.Launch)(runner, offer.Version);
+            launched = true;
+            State = UpdateState.Ready;
             IsBusy = false;
-            window.Close();
+            (CloseForUpdate ?? CloseMainWindow)();
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (IsUpdateFailure(ex))
         {
-            State = UpdateState.Canceled;
-        }
-        catch (UpdateException ex)
-        {
-            State = ex.State;
-        }
-        catch (Exception ex) when (ex is DirectoryNotFoundException or FileNotFoundException or BadImageFormatException or InvalidDataException)
-        {
-            State = UpdateState.IncompatiblePackage;
-        }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
-        {
-            State = UpdateState.CannotWrite;
-        }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            State = UpdateState.Failed;
+            if (ex is not OperationCanceledException)
+                DiagnosticTrace.Operation("portable-update.prepare", ex, "update not applied");
+            State = FailureState(ex);
         }
         finally
         {
-            if (runner is not null)
+            if (runner is not null && !launched)
             {
                 try { PortableUpdateCoordinator.Discard(runner); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UpdateException) { }
+                catch (Exception ex) when (IsUpdateFailure(ex)) { }
             }
-            _downloadCancellation = null;
             IsBusy = false;
         }
     }
 
+    [RelayCommand(CanExecute = nameof(CanDownload), IncludeCancelCommand = true)]
+    private async Task DownloadAsync(CancellationToken token)
+    {
+        if (!CanDownload() || _offer is not { } offer) return;
+        var suggested = Path.GetFileName(offer.Download.LocalPath);
+        var destination = PickSavePath is not null ? PickSavePath(suggested) : ChooseSavePath(suggested);
+        if (string.IsNullOrWhiteSpace(destination)) return;
+
+        IsBusy = true;
+        State = UpdateState.Downloading;
+        Progress = 0;
+        try
+        {
+            var progress = new Progress<double>(value => Progress = value);
+            var phase = new Progress<UpdateState>(state => { if (State == UpdateState.Downloading) State = state; });
+            await DownloadManualAsync(offer, destination, progress, phase, token);
+            State = UpdateState.Downloaded;
+        }
+        catch (Exception ex) when (IsUpdateFailure(ex))
+        {
+            State = FailureState(ex);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private bool CanCloseForUpdateNow() => CanCloseApp?.Invoke() ??
+        (Application.Current?.MainWindow is MainWindow window && window.CanCloseForUpdate);
+
+    private bool ConfirmWithDialog(UpdateOffer offer)
+    {
+        if (Application.Current?.MainWindow is not MainWindow window) return false;
+        var loc = LocalizationService.Current;
+        return LocalizedDialog.Confirm(window, loc["Updater.Simple.Title"], loc.Format("Updater.Simple.Confirm", offer.Version),
+            "Updater.Simple.Install", "Updater.Later");
+    }
+
+    private static void CloseMainWindow() => (Application.Current?.MainWindow as MainWindow)?.Close();
+
+    private static string? ChooseSavePath(string fileName)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = LocalizationService.Current["Updater.Download"],
+            FileName = fileName,
+            AddExtension = true,
+            DefaultExt = ".zip",
+            Filter = "ZIP (*.zip)|*.zip",
+            OverwritePrompt = false,
+        };
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    private async Task DownloadManualAsync(UpdateOffer offer, string destination, IProgress<double> progress,
+        IProgress<UpdateState> phase, CancellationToken token)
+    {
+        // Use a sibling scratch file. The selected destination appears only after digest and byte count match.
+        var scratch = destination + "." + Guid.NewGuid().ToString("N") + ".part";
+        if (File.Exists(destination)) throw new UpdateException(UpdateState.CannotWrite);
+        var downloaded = false;
+        try
+        {
+            await _releases.DownloadAsync(offer, scratch, progress, token, phase);
+            downloaded = true;
+            // Keep Windows' Internet-origin checks on NTFS destinations; FAT32/exFAT omit ADS without invalidating the verified ZIP.
+            try
+            {
+                await File.WriteAllTextAsync(scratch + ":Zone.Identifier",
+                    "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=" + offer.Download.AbsoluteUri + "\r\n", token);
+            }
+            catch (Exception ex) when (ex is IOException or NotSupportedException or UnauthorizedAccessException or ArgumentException) { }
+            token.ThrowIfCancellationRequested();
+            File.Move(scratch, destination, overwrite: false);
+        }
+        finally
+        {
+            if (downloaded)
+            {
+                try { File.Delete(scratch); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
+    }
+
+    private static bool IsUpdateFailure(Exception ex) => ex is OperationCanceledException or UpdateException or IOException or
+        UnauthorizedAccessException or BadImageFormatException or InvalidDataException or Win32Exception or
+        System.Security.SecurityException or NotSupportedException;
+
+    private static UpdateState FailureState(Exception ex) => ex switch
+    {
+        OperationCanceledException => UpdateState.Canceled,
+        UpdateException error => error.State,
+        DirectoryNotFoundException or FileNotFoundException or BadImageFormatException or InvalidDataException => UpdateState.IncompatiblePackage,
+        Win32Exception { NativeErrorCode: 1223 } => UpdateState.Canceled,
+        Win32Exception => UpdateState.Failed,
+        _ => UpdateState.CannotWrite
+    };
+
     [RelayCommand]
     private void Cancel()
     {
-        if (_downloadCancellation is not null)
-        {
-            _downloadCancellation.Cancel();
-        }
-        else if (IsBusy)
-        {
-            CheckCancelCommand.Execute(null);
-        }
-        else
-        {
-            SetOffer(null, _releasePage);
-            State = UpdateState.Canceled;
-        }
+        if (ApplyUpdateCommand.IsRunning) ApplyUpdateCancelCommand.Execute(null);
+        else if (DownloadCommand.IsRunning) DownloadCancelCommand.Execute(null);
+        else if (CheckCommand.IsRunning) CheckCancelCommand.Execute(null);
+        else State = UpdateState.Canceled;
+    }
+
+    [RelayCommand]
+    private void DismissBanner()
+    {
+        _bannerDismissed = true;
+        _hasStartupNotice = false;
+        OnPropertyChanged(nameof(HasStartupNotice));
+        OnPropertyChanged(nameof(ShowBanner));
     }
 
     [RelayCommand]
     private void OpenRelease()
     {
-        // This link can only come from the release client after it confirms the repository identity.
-        if (_releasePage is null)
-        {
-            return;
-        }
-
+        // Only links constructed by the client after the repository identity check reach this command.
+        if (_releasePage is null || IsBusy || !ShowOfficialDownload) return;
         try { using var browser = Process.Start(new ProcessStartInfo(_releasePage.AbsoluteUri) { UseShellExecute = true }); }
-        catch (System.ComponentModel.Win32Exception) { State = UpdateState.Failed; }
+        catch (Win32Exception) { State = UpdateState.Failed; }
     }
 
-    private void SetOffer(UpdateOffer? offer, Uri? releasePage)
+    private void SetRelease(UpdateCheck? result, UpdateState state)
     {
-        _offer = offer;
-        _releasePage = releasePage;
+        _offer = result?.Offer;
+        _release = result?.Release;
+        _releasePage = result?.ReleasePage;
+        // WPF reads the banner properties synchronously when notified.
+        State = state;
         OnPropertyChanged(nameof(HasOffer));
-        OnPropertyChanged(nameof(ReleaseDate));
-        OnPropertyChanged(nameof(HasReleaseDate));
-        OnPropertyChanged(nameof(CanInstallOffer));
+        OnPropertyChanged(nameof(HasNewerRelease));
+        OnPropertyChanged(nameof(ShowOfficialDownload));
+        OnPropertyChanged(nameof(ShowCheckAction));
+        OnPropertyChanged(nameof(SimpleStatusText));
+        OnPropertyChanged(nameof(HasRelease));
+        OnPropertyChanged(nameof(SupportsAutomaticInstall));
         OnPropertyChanged(nameof(HasManualOffer));
+        OnPropertyChanged(nameof(ShowBanner));
+        OnPropertyChanged(nameof(BannerTitleText));
+        OnPropertyChanged(nameof(ReleaseDate));
         OnPropertyChanged(nameof(HasReleaseNotes));
         OnPropertyChanged(nameof(HasReleasePage));
         OnPropertyChanged(nameof(AvailableVersion));
         OnPropertyChanged(nameof(ReleaseNotes));
         OnPropertyChanged(nameof(PackageMiB));
-        UpdateCommand.NotifyCanExecuteChanged();
+        ApplyUpdateCommand.NotifyCanExecuteChanged();
+        DownloadCommand.NotifyCanExecuteChanged();
     }
 }

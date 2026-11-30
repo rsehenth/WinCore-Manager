@@ -6,20 +6,35 @@ using WinCoreManager.Services.Startup;
 
 namespace WinCoreManager.Services.SelfUpdate;
 
-internal sealed class PortableUpdateCoordinator(GitHubReleases releases)
+internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string? publisherPublicKey,
+    string appDirectory, Func<string, bool>? isLegacySetup = null)
 {
-    public async Task<string> PrepareAsync(UpdateOffer offer, IProgress<double> progress, CancellationToken token)
+    private readonly Func<string, bool> _isLegacySetup = isLegacySetup ?? SetupInstallation.IsRegistered;
+
+    public PortableUpdateCoordinator(GitHubReleases releases)
+        : this(releases, ReleaseTrust.PublisherPublicKey, AppContext.BaseDirectory, SetupInstallation.IsRegistered) { }
+
+    public async Task<string> PrepareAsync(UpdateOffer offer, IProgress<double> progress, CancellationToken token,
+        IProgress<UpdateState>? phase = null)
     {
         if (Environment.IsPrivilegedProcess)
         {
             throw new UpdateException(UpdateState.CannotWrite);
         }
-        if (!releases.IsConfigured || ReleaseTrust.PublisherPublicKey is not { } publisherKey)
+        if (_isLegacySetup(appDirectory))
+        {
+            throw new UpdateException(UpdateState.LegacySetupMigrationRequired);
+        }
+        if (!releases.IsConfigured || publisherPublicKey is not { } publisherKey || !offer.HasSignature)
         {
             throw new UpdateException(UpdateState.NotConfigured);
         }
 
-        var root = PortableFileSystem.ResolveRoot(AppContext.BaseDirectory);
+        var root = PortableFileSystem.ResolveRoot(appDirectory);
+        if (_isLegacySetup(root))
+        {
+            throw new UpdateException(UpdateState.LegacySetupMigrationRequired);
+        }
         var installed = PortablePackage.ReadSignedManifest(root, publisherKey).Files;
         PortablePackage.VerifyFiles(root, installed, token);
         PortablePackage.VerifyExecutable(Path.Combine(root, PortablePackage.RecoveryDirectory, PortablePackage.RecoveryHelper));
@@ -41,7 +56,7 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases)
         try
         {
             var zip = Path.Combine(work, "release.zip");
-            await releases.DownloadAsync(offer, zip, progress, token).ConfigureAwait(false);
+            await releases.DownloadAsync(offer, zip, progress, token, phase).ConfigureAwait(false);
             var signature = zip + ".sig";
             await releases.DownloadSignatureAsync(offer, signature, token).ConfigureAwait(false);
             var preview = Path.Combine(work, "preview");
@@ -81,6 +96,10 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases)
         }
 
         var root = PortableFileSystem.ResolveRoot(AppContext.BaseDirectory);
+        if (SetupInstallation.IsRegistered(root))
+        {
+            throw new UpdateException(UpdateState.LegacySetupMigrationRequired);
+        }
         var work = Path.GetDirectoryName(runner);
         if (work is null || !Guid.TryParseExact(Path.GetFileName(work), "N", out _) ||
             !string.Equals(Path.GetDirectoryName(work), Path.Combine(root, PortablePackage.WorkDirectory), StringComparison.OrdinalIgnoreCase) ||
@@ -174,7 +193,7 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases)
                         PortablePackage.CheckPath(payload.FullName);
                         if (payload is DirectoryInfo child)
                         {
-                            if (child.Name is not ("en" or "en-US" or "Licencas")) return;
+                            if (child.Name is not ("en" or "en-US" or "Licencas" or "SensorHost")) return;
                             pins.Pin(child.FullName);
                             subdirectories.Add(child.FullName);
                             foreach (var item in child.EnumerateFileSystemInfos())
@@ -194,8 +213,7 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases)
                 else if (entry.Name != marker)
                 {
                     if (entry.Name is not (PortablePackage.Helper or "release.zip" or "release.zip.sig" or RecoveryAuthorization.FileName) &&
-                        !(entry.Name is ['s', 'w', 'a', 'p', '-', .., '.', 't', 'm', 'p'] &&
-                          Guid.TryParseExact(entry.Name.AsSpan(5, entry.Name.Length - 9), "N", out _))) return;
+                        !IsTransientJobFile(entry.Name)) return;
                     files.Add(entry.FullName);
                 }
             }
@@ -219,5 +237,17 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases)
         }
         PortablePackage.CheckPath(work);
         Directory.Delete(work);
+    }
+
+    private static bool IsTransientJobFile(string name)
+    {
+        if (name.StartsWith("swap-", StringComparison.Ordinal) && name.EndsWith(".tmp", StringComparison.Ordinal))
+            return Guid.TryParseExact(name.AsSpan(5, name.Length - 9), "N", out _);
+        foreach (var prefix in new[] { "preserved-previous-", "preserved-incoming-", "preserved-main-", "preserved-damaged-binary-" })
+        {
+            if (name.StartsWith(prefix, StringComparison.Ordinal) && name.EndsWith(".bin", StringComparison.Ordinal))
+                return Guid.TryParseExact(name.AsSpan(prefix.Length, name.Length - prefix.Length - 4), "N", out _);
+        }
+        return false;
     }
 }

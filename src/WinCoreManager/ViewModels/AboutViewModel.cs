@@ -16,8 +16,8 @@ public partial class AboutViewModel : ViewModelBase
     public string AppVersion { get; }
     public string Platform => $"Windows · {RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()}";
     public string RepositoryText => $"github.com/{GitHubReleases.OfficialRepository}";
-    public string BuildChannel => LocalizationService.Source(GitHubReleases.IsPublishedBuild ? "About.Published"
-        : AppVersion.Contains("-rc.", StringComparison.Ordinal) ? "About.Candidate" : "About.Development");
+    public string? BuildChannel => GitHubReleases.IsPublishedBuild ? LocalizationService.Source("About.Published")
+        : AppVersion.Contains("-rc.", StringComparison.Ordinal) ? null : LocalizationService.Source("About.Development");
     public string AuthorName => "Lucas Sehnem";
     public string AuthorProfileText => "github.com/rsehenth";
     [ObservableProperty] private string _linkMessage = "";
@@ -39,18 +39,6 @@ public partial class AboutViewModel : ViewModelBase
 
     [RelayCommand]
     private void OpenRepository() => Open(new Uri("https://" + RepositoryText));
-
-    [RelayCommand]
-    private void OpenBcu() => Open(new Uri("https://github.com/BCUninstaller/Bulk-Crap-Uninstaller"));
-
-    [RelayCommand]
-    private void OpenBitBroom() => Open(new Uri("https://github.com/pwnapplehat/BitBroom"));
-
-    [RelayCommand]
-    private void OpenUniGetUI() => Open(new Uri("https://github.com/Devolutions/UniGetUI"));
-
-    [RelayCommand]
-    private void OpenDiskScope() => Open(new Uri("https://github.com/UnstableNT/diskscope"));
 
     private void Open(Uri destination)
     {

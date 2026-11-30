@@ -8,10 +8,10 @@ public sealed class SensorIconConverter : System.Windows.Data.IValueConverter
     public object? Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
     {
         var id = value as string ?? "";
-        var key = id.StartsWith("cpu/", StringComparison.Ordinal) ? "Icon.Cpu"
-            : id.StartsWith("board/", StringComparison.Ordinal) ? "Icon.Computer"
-            : id == "ram" ? "Icon.Ram"
-            : id.StartsWith("disk/", StringComparison.Ordinal) ? "Icon.Disk" : "Icon.Gpu";
+        var key = id.StartsWith("cpu/", StringComparison.Ordinal) ? "Art.sensor_cpu"
+            : id.StartsWith("board/", StringComparison.Ordinal) ? "Art.motherboard_firmware"
+            : id == "ram" ? "Art.sensor_memory"
+            : id.StartsWith("disk/", StringComparison.Ordinal) ? "Art.storage" : "Art.sensor_gpu";
         return System.Windows.Application.Current?.TryFindResource(key);
     }
 

@@ -14,38 +14,52 @@ internal sealed record UninstallImage(CleanupFileIdentity Identity, string Diges
 
 internal static class MachineUninstallPolicy
 {
-    private const uint ChangeSecurityOrDelete = 0x500D0000; // GENERIC_ALL/WRITE, WRITE_OWNER/DAC, DELETE.
-    private static readonly HashSet<string> TrustedAdministrators =
-    [
-        "S-1-5-18", // Local System
-        "S-1-5-32-544", // Administrators
-        "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464", // TrustedInstaller
-    ];
+    private const uint ChangeSecurityOrDelete = 0xD0000; // WRITE_OWNER, WRITE_DAC, DELETE.
 
     internal static bool IsMachine(InstalledProgram program) =>
+        program.IsMsi && program.MsiContext != 0 ? program.MsiContext == WindowsMsiInventory.Machine :
         ResiduePathRules.TryParseRegistryPath(program.RegistryPath, out var hive, out _) &&
         hive == ResidueRegistryHive.LocalMachine;
 
     internal static bool MatchesRegistration(UninstallPlan plan)
     {
         var program = plan.Program;
-        if (!TryGetRegistration(program, out var hive, out var view, out var leaf) ||
-            hive != RegistryHive.LocalMachine)
+        if (plan.Method == UninstallMethod.Msi)
+        {
+            if (program.MsiContext == 0 || WindowsMsiInventory.ReadUniqueContext(program.MsiProductCode) != program.MsiContext)
+                return false;
+            if (program.RegistryPath.Length == 0) return true;
+        }
+
+        if (!TryGetRegistration(program, out var hive, out var view, out var leaf)) return false;
+        var scope = hive == RegistryHive.LocalMachine ? ResidueRegistryHive.LocalMachine : ResidueRegistryHive.CurrentUser;
+        if (plan.Method == UninstallMethod.Msi && hive == RegistryHive.CurrentUser && IsMachine(program))
             return false;
 
+        const string path = WindowsUninstallRegistryView.UninstallPath;
+        var registration = $@"{path}\{leaf}";
         using var baseKey = RegistryKey.OpenBaseKey(hive, view);
-        using var root = baseKey.OpenSubKey(WindowsUninstallRegistryView.UninstallPath, writable: false);
+        using var root = baseKey.OpenSubKey(path, writable: false);
         using var key = root?.OpenSubKey(leaf, writable: false);
         if (root is null || key is null) return false;
-        // Windows clients ship a legacy Terminal Server Users ACE on this branch. Allow only
-        // its stock mask, inherited by the leaf, outside Terminal Services sessions.
-        var rootAcl = root.GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access);
-        var keyAcl = key.GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access);
-        const uint registryChanges = ChangeSecurityOrDelete | 0x26; // SetValue, CreateSubKey, CreateLink
-        var localClient = IsLocalWindowsClient();
-        if (!IsAdministratorControlled(rootAcl, registryChanges, localClient) ||
-            !IsAdministratorControlled(keyAcl, registryChanges, localClient, inheritedOnly: true))
-            return false;
+        if (WindowsResidueRegistry.IsSymbolicLink(scope, path, program.Is64Bit) ||
+            WindowsResidueRegistry.IsSymbolicLink(scope, registration, program.Is64Bit)) return false;
+
+        if (hive == RegistryHive.LocalMachine)
+        {
+            // Machine registrations must be administered by a trusted principal, independently of the file hash.
+            // KEY_CREATE_LINK alone cannot create or redirect a child. Windows also requires
+            // KEY_CREATE_SUB_KEY, and the explicit link probe above catches preexisting links.
+            const uint registryWrite = ChangeSecurityOrDelete | 0x6; // SET_VALUE, CREATE_SUB_KEY
+            // Windows client templates keep the legacy Terminal Server ACE. The exception only applies to
+            // that exact default grant, inherited on the child, and never to file or directory ACLs.
+            var allowLegacy = IsLocalWindowsClient();
+            if (!IsAdministratorControlled(MachineUninstallAcl.ReadRegistryKey(root.Handle), registryWrite,
+                    registry: true, allowLegacyTerminalAce: allowLegacy) ||
+                !IsAdministratorControlled(MachineUninstallAcl.ReadRegistryKey(key.Handle), registryWrite,
+                    registry: true, allowLegacyTerminalAce: allowLegacy, inheritedOnly: true))
+                return false;
+        }
 
         var current = RegistryProgramScanner.TryCreateFromRegistry(
             new WindowsUninstallRegistryView.RegistryUninstallKey(key, leaf, program.Is64Bit));
@@ -57,33 +71,21 @@ internal static class MachineUninstallPolicy
             current.QuietUninstallString != program.QuietUninstallString)
             return false;
 
-        if (plan.Method == UninstallMethod.Msi) return true;
-        var raw = key.GetValue("UninstallString", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
-        return raw == program.UninstallString && IsExplicitCommand(raw, plan.ExecutablePath, plan.Arguments);
-    }
-
-    internal static bool MatchesCurrentUserRegistration(UninstallPlan plan)
-    {
-        var program = plan.Program;
-        if (!TryGetRegistration(program, out var hive, out var view, out var leaf) || hive != RegistryHive.CurrentUser)
-            return false;
-        using var baseKey = RegistryKey.OpenBaseKey(hive, view);
-        using var key = baseKey.OpenSubKey($@"{WindowsUninstallRegistryView.UninstallPath}\{leaf}", writable: false);
-        if (key is null) return false;
-        var current = RegistryProgramScanner.TryCreateFromRegistry(
-            new WindowsUninstallRegistryView.RegistryUninstallKey(key, leaf, program.Is64Bit));
-        return current is not null && OptionalWindowsApps.IsOneDrive(current) &&
-            current.DisplayVersion == program.DisplayVersion && current.UninstallString == program.UninstallString &&
-            ProgramClassifier.Evaluate(current).Policy == RemovalPolicy.AllowedWithConfirmation;
+        if (plan.Method == UninstallMethod.Msi || hive == RegistryHive.CurrentUser) return true;
+        return IsExplicitCommand(current.UninstallString, plan.ExecutablePath, plan.Arguments) ||
+            current.HasQuietUninstall && IsExplicitCommand(current.QuietUninstallString, plan.ExecutablePath, plan.Arguments);
     }
 
     internal static bool? EntryExists(InstalledProgram program)
     {
-        if (!TryGetRegistration(program, out var hive, out var view, out var leaf)) return null;
-        using var baseKey = RegistryKey.OpenBaseKey(hive, view);
-        using var root = baseKey.OpenSubKey(WindowsUninstallRegistryView.UninstallPath, writable: false);
-        using var entry = root?.OpenSubKey(leaf, writable: false);
-        return entry is not null;
+        if (TryGetRegistration(program, out var hive, out var view, out var leaf))
+        {
+            using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+            using var entry = baseKey.OpenSubKey($@"{WindowsUninstallRegistryView.UninstallPath}\{leaf}", writable: false);
+            if (entry is not null) return true;
+            if (!program.IsMsi) return false;
+        }
+        return program.IsMsi ? WindowsMsiInventory.IsProductInstalled(program.MsiProductCode, program.MsiContext) : null;
     }
 
     private static bool TryGetRegistration(InstalledProgram program, out RegistryHive hive, out RegistryView view,
@@ -124,11 +126,67 @@ internal static class MachineUninstallPolicy
         return !quoted;
     }
 
+    internal static UninstallImage? ReadImage(FileStream stream, string path)
+    {
+        if (ResidueFileGuard.ReadUninstallIdentity(stream.SafeFileHandle, path) is not { } identity) return null;
+        using (var pe = new PEReader(stream, PEStreamOptions.LeaveOpen))
+        {
+            var headers = pe.PEHeaders;
+            var characteristics = headers.CoffHeader.Characteristics;
+            if (headers.PEHeader is null || !characteristics.HasFlag(Characteristics.ExecutableImage) ||
+                characteristics.HasFlag(Characteristics.Dll))
+                return null;
+        }
+        stream.Position = 0;
+        return new(identity, Convert.ToHexString(SHA256.HashData(stream)));
+    }
+
     internal static bool IsProtectedImagePath(string path)
     {
-        const uint writeFile = ChangeSecurityOrDelete | 0x116; // write/append data, EA, attributes
-        var fileAcl = new FileInfo(path).GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access);
-        return IsAdministratorControlled(fileAcl, writeFile) && IsProtectedProgramFilesDirectory(Path.GetDirectoryName(path)!);
+        const uint writeFile = ChangeSecurityOrDelete | 0x116;
+        var acl = MachineUninstallAcl.ReadFile(path);
+        return IsAdministratorControlled(acl, writeFile) && IsProtectedProgramFilesDirectory(Path.GetDirectoryName(path)!);
+    }
+
+    internal static bool IsProtectedUninstallImage(string path)
+    {
+        const uint writeFile = ChangeSecurityOrDelete | 0x116;
+        var fileAcl = MachineUninstallAcl.ReadFile(path);
+        if (!IsAdministratorControlled(fileAcl, writeFile)) return false;
+
+        var folder = new DirectoryInfo(Path.GetDirectoryName(path)!);
+        var chain = new List<ImageChainComponent>();
+        for (DirectoryInfo? current = folder; current is not null; current = current.Parent)
+        {
+            chain.Add(new(MachineUninstallAcl.ReadFile(current.FullName),
+                IsImmediate: current.FullName == folder.FullName,
+                IsReparsePoint: (current.Attributes & FileAttributes.ReparsePoint) != 0));
+        }
+        return IsProtectedImageChain(chain);
+    }
+
+    /// <summary>
+    /// Componente da cadeia de diretórios entre a pasta do executável e a raiz do volume.
+    /// Atributos e atributos estendidos isolados não substituem, renomeiam ou
+    /// redirecionam componentes da cadeia.
+    /// </summary>
+    internal readonly record struct ImageChainComponent(RawSecurityDescriptor Folder, bool IsImmediate, bool IsReparsePoint);
+
+    internal static bool IsProtectedImageChain(IReadOnlyList<ImageChainComponent> chain)
+    {
+        // Substituir um componente exige DELETE/DELETE_CHILD (apagar ou renomear a pasta ou os
+        // filhos dela), reescrever ACL ou proprietário. Criar arquivos e
+        // pastas importa apenas na pasta imediata (plantio de biblioteca ao lado do executável
+        // que será elevado); em ancestrais é criação de irmãos, sem efeito sobre o caminho.
+        const uint replaceChain = ChangeSecurityOrDelete | 0x40; // DELETE_CHILD
+        const uint plantBesideImage = replaceChain | 0x6; // criar arquivo/pasta na pasta do executável
+        foreach (var component in chain)
+        {
+            if (component.IsReparsePoint) return false;
+            if (!IsAdministratorControlled(component.Folder, component.IsImmediate ? plantBesideImage : replaceChain))
+                return false;
+        }
+        return true;
     }
 
     internal static bool IsProtectedProgramFilesDirectory(string folder)
@@ -144,48 +202,15 @@ internal static class MachineUninstallPolicy
             // The Windows volume root can allow creating sibling folders. Deleting or
             // replacing an existing child, including through a junction, stays prohibited.
             var changes = current.Parent is null ? writeFile & ~4u : writeFile;
-            var acl = current.GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access);
+            var acl = MachineUninstallAcl.ReadFile(current.FullName);
             if (!IsAdministratorControlled(acl, changes | 0x40)) return false; // DELETE_CHILD
         }
         return true;
     }
 
-    internal static UninstallImage? ReadImage(FileStream stream, string path)
-    {
-        if (ResidueFileGuard.ReadCleanupIdentity(stream.SafeFileHandle, path) is not { } identity) return null;
-        using (var pe = new PEReader(stream, PEStreamOptions.LeaveOpen))
-        {
-            var headers = pe.PEHeaders;
-            var characteristics = headers.CoffHeader.Characteristics;
-            if (headers.PEHeader is null || !characteristics.HasFlag(Characteristics.ExecutableImage) ||
-                characteristics.HasFlag(Characteristics.Dll))
-                return null;
-        }
-        stream.Position = 0;
-        return new(identity, Convert.ToHexString(SHA256.HashData(stream)));
-    }
-
-    private static bool IsAdministratorControlled(ObjectSecurity security, uint writeMask,
-        bool allowLegacyTerminalAce = false, bool inheritedOnly = false)
-    {
-        var descriptor = new RawSecurityDescriptor(security.GetSecurityDescriptorBinaryForm(), 0);
-        if (descriptor.Owner is not { } owner || !TrustedAdministrators.Contains(owner.Value) ||
-            descriptor.DiscretionaryAcl is not { } acl)
-            return false;
-        foreach (var entry in acl)
-        {
-            if (entry is not QualifiedAce ace) return false;
-            var mask = (uint)ace.AccessMask;
-            if (ace.AceQualifier != AceQualifier.AccessAllowed || (ace.AceFlags & AceFlags.InheritOnly) != 0 ||
-                (mask & writeMask) == 0 || TrustedAdministrators.Contains(ace.SecurityIdentifier.Value))
-                continue;
-            if (allowLegacyTerminalAce && ace.SecurityIdentifier.Value == "S-1-5-13" && mask == 0x3001F &&
-                (!inheritedOnly || (ace.AceFlags & AceFlags.Inherited) != 0))
-                continue;
-            return false;
-        }
-        return true;
-    }
+    internal static bool IsAdministratorControlled(RawSecurityDescriptor descriptor, uint writeMask,
+        bool registry = false, bool allowLegacyTerminalAce = false, bool inheritedOnly = false) =>
+        MachineUninstallAcl.IsAdministratorControlled(descriptor, writeMask, registry, allowLegacyTerminalAce, inheritedOnly);
 
     private static bool IsLocalWindowsClient()
     {
@@ -193,10 +218,11 @@ internal static class MachineUninstallPolicy
         if (identity.Groups is not { } groups || groups.Any(sid => sid.Value is "S-1-5-13" or "S-1-5-14"))
             return false;
         using var options = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\ProductOptions");
-        return options?.GetValue("ProductType") is "WinNT";
+        using var terminal = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Terminal Server");
+        return options?.GetValue("ProductType") is "WinNT" && terminal?.GetValue("TSAppCompat") is null or 0;
     }
 
     internal static bool IsValidationError(Exception error) =>
         error is IOException or UnauthorizedAccessException or Win32Exception or SecurityException or
-            ArgumentException or BadImageFormatException;
+            ArgumentException or BadImageFormatException or InvalidOperationException;
 }

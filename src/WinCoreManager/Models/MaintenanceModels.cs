@@ -44,12 +44,13 @@ public sealed class MaintenanceToolDef
 
     public string Key { get; }
 
-    public string Glyph => Key switch
+    public string IconKey => Key switch
     {
-        "flushdns" => "\uE968",
-        "chkdsk_scan" => "\uEDA2",
-        "dism_restorehealth" or "sfc_scannow" => "\uE90F",
-        _ => "\uE73E",
+        "flushdns" => "Art.dns_refresh",
+        "chkdsk_scan" => "Art.drive_check",
+        "dism_restorehealth" => "Art.restore_health",
+        "dism_checkhealth" or "dism_scanhealth" => "Art.health_scan",
+        _ => "Art.verification",
     };
 
     public string ActionLabel => LocalizationService.Source(Key switch
@@ -74,6 +75,9 @@ public sealed class MaintenanceToolDef
     public string Arguments { get; }
 
     public bool RequiresElevation { get; }
+
+    // Só verificações que não alteram o Windows podem ter o processo encerrado no cancelamento.
+    internal bool SafeToTerminate => Key is "sfc_verifyonly" or "dism_checkhealth" or "dism_scanhealth";
 
     public string Description { get; }
 

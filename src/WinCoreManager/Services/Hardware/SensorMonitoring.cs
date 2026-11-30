@@ -137,8 +137,12 @@ internal sealed class WindowsSensorFactory(IMemoryFacts memory, IGraphicsAdapter
     private readonly StorageSensors _storage = new(wmi, new WindowsDiskTemperatures(), smart);
 
     public IReadOnlyList<ISensorProvider> Create() =>
-        [new WindowsPerformanceSensors(memory), advanced is null
-            ? new CpuTemperatureSensors(() => new LibreCpuTemperatureSession())
-            : new HostTemperatures(advanced, TimeProvider.System),
+        [new WindowsPerformanceSensors(memory), CpuTemperature(advanced, Environment.IsPrivilegedProcess),
             new NvidiaSensors(graphics), new WindowsGpuEngineSensors(graphics, wmi), _storage];
+
+    // An elevated session reads the CPU through an already installed PawnIO driver, as rc.4 did; a standard session
+    // needs the SensorHost service, which stays gated until its binaries carry a production signature.
+    internal static ISensorProvider CpuTemperature(AdvancedSensors? advanced, bool elevated) => advanced is null || elevated
+        ? new CpuTemperatureSensors(() => new LibreCpuTemperatureSession())
+        : new HostTemperatures(advanced, TimeProvider.System);
 }

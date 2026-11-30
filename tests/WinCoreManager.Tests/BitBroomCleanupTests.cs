@@ -222,7 +222,7 @@ public sealed class BitBroomCleanupTests
     }
 
     [Fact]
-    public void BitBroom_credit_and_cleanup_text_are_localized_and_link_to_the_official_project()
+    public void Cleanup_text_is_localized_and_the_about_card_points_to_the_repository_notices()
     {
         var loc = LocalizationService.Current;
         var original = loc.CultureName;
@@ -235,10 +235,9 @@ public sealed class BitBroomCleanupTests
                 LocalizationService.Source("Cleanup.Result", 2, 1, 0, "8 KB"), loc.Culture));
             loc.Apply("pt-BR");
             Assert.Equal("Limpeza avançada do Windows", loc["Cleanup.NativeSection"]);
-            Assert.Contains("Componentes de análise", loc["Cleanup.BitBroomCredit"]);
-            var navigation = new RecordingNavigation();
-            new AboutViewModel(navigation).OpenBitBroomCommand.Execute(null);
-            Assert.Equal("https://github.com/pwnapplehat/BitBroom", navigation.Opened?.AbsoluteUri);
+            // O Sobre não lista componentes de terceiros; os avisos ficam no repositório oficial.
+            Assert.DoesNotContain("BitBroom", loc["About.ThirdPartyNoticesOnGitHub"]);
+            Assert.Contains("THIRD-PARTY-NOTICES.md", loc["About.ThirdPartyNoticesOnGitHub"]);
         }
         finally { loc.Apply(original); }
     }

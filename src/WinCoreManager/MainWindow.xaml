@@ -19,6 +19,7 @@
         FontSize="14">
 
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BannerVisibility" />
         <h:ResourceKeyConverter x:Key="IconByKey" />
         <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
             <views:DashboardPage />
@@ -117,7 +118,7 @@
                 <!-- Rodapé: montanhas atrás do topo dos links -->
                 <Grid DockPanel.Dock="Bottom">
                     <Image x:Name="SidebarArt" Source="pack://application:,,,/WinCoreManager;component/Assets/Nebula/montanhas-painel.png"
-                           Stretch="Uniform" VerticalAlignment="Top" Opacity="{DynamicResource ArtOpacity}" IsHitTestVisible="False" />
+                           Stretch="Uniform" VerticalAlignment="Top" Opacity="{DynamicResource SidebarArtOpacity}" IsHitTestVisible="False" />
                     <StackPanel x:Name="FooterNav" VerticalAlignment="Bottom" Margin="0,0,0,10">
                         <TextBlock Text="{loc:Localized About.LinkMessage}" TextWrapping="Wrap" Margin="20,0"
                                    AutomationProperties.LiveSetting="Polite">
@@ -133,11 +134,24 @@
                         </TextBlock>
                         <Button x:Name="FixMyPcLink" Content="{loc:Loc UI.TryFixMyPC}" Tag="{StaticResource Icon.External}"
                                 Command="{Binding About.OpenFixMyPcCommand}" Style="{StaticResource NavLinkButton}" />
-                        <RadioButton x:Name="AboutNav" Content="{loc:Localized AboutNavItem.Title}" Tag="{StaticResource Icon.Info}"
+                        <RadioButton x:Name="AboutNav" Content="{loc:Localized AboutNavItem.Title}" Tag="{StaticResource Art.about}"
                                      GroupName="nav" IsChecked="{Binding AboutNavItem.IsSelected, Mode=TwoWay}"
                                      Style="{StaticResource NavRadioButton}" />
                         <TextBlock x:Name="VersionLabel" Style="{StaticResource CaptionText}" Margin="28,2,12,0">
                             <Run Text="{loc:Loc UI.Version}" /><Run Text="{Binding AppVersion, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock x:Name="AdministratorModeLabel" Margin="28,2,12,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                                    <Setter Property="Text" Value="{loc:Loc Administrator.StandardMode}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAdministrator}" Value="True">
+                                            <Setter Property="Text" Value="{loc:Loc Administrator.AdminMode}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
                         </TextBlock>
                     </StackPanel>
                 </Grid>
@@ -162,7 +176,33 @@
         </Border>
 
         <Border Grid.Column="1" Background="{DynamicResource PageGradientBrush}">
-            <ContentControl Content="{Binding CurrentViewModel}" IsTabStop="False" />
+            <DockPanel>
+                <Border x:Name="SelfUpdateBanner" DockPanel.Dock="Top" Style="{StaticResource InfoBanner}" Margin="24,14,24,0"
+                        Visibility="{Binding Settings.SelfUpdate.ShowBanner, Converter={StaticResource BannerVisibility}}">
+                    <DockPanel>
+                        <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+                            <Button Content="{loc:Loc Updater.Simple.Install}" Command="{Binding Settings.SelfUpdate.ApplyUpdateCommand}"
+                                    Style="{StaticResource PrimaryButton}" Margin="0,2,8,2"
+                                    Visibility="{Binding Settings.SelfUpdate.SupportsAutomaticInstall, Converter={StaticResource BannerVisibility}}" />
+                            <Button Content="{loc:Loc Updater.Simple.OfficialDownload}" Command="{Binding Settings.SelfUpdate.OpenReleaseCommand}"
+                                    Margin="0,2,8,2"
+                                    Visibility="{Binding Settings.SelfUpdate.ShowOfficialDownload, Converter={StaticResource BannerVisibility}}" />
+                            <Button Content="{loc:Loc Updater.OpenUpdater}" Command="{Binding OpenSettingsCommand}"
+                                    Margin="0,2,8,2"
+                                    Visibility="{Binding Settings.SelfUpdate.HasOffer, Converter={StaticResource BannerVisibility}}" />
+                            <Button Content="{loc:Loc Updater.Later}" Command="{Binding Settings.SelfUpdate.DismissBannerCommand}"
+                                    Style="{StaticResource GhostButton}" Margin="0,2,0,2" />
+                        </WrapPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{loc:Localized Settings.SelfUpdate.BannerTitleText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Localized Settings.SelfUpdate.SimpleStatusText}" Style="{StaticResource CaptionText}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                       AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <ContentControl Content="{Binding CurrentViewModel}" IsTabStop="False" />
+            </DockPanel>
         </Border>
     </Grid>
 </Window>

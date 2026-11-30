@@ -1,7 +1,6 @@
 using WinCoreManager.Localization;
 using System.Diagnostics;
 using System.IO;
-using System.Security.Principal;
 using WinCoreManager.Helpers;
 using WinCoreManager.Models;
 
@@ -246,7 +245,7 @@ public sealed class MaintenanceService
             StandardErrorEncoding = encoding,
         };
         return await ProcessRunner.RunObservedAsync(startInfo, onOutputLine, onOutputLine, cancellationToken,
-            terminateOnCancellation: false, observation: ProcessObservationPolicy.Maintenance, control: control).ConfigureAwait(false);
+            terminateOnCancellation: tool.SafeToTerminate, observation: ProcessObservationPolicy.Maintenance, control: control).ConfigureAwait(false);
     }
 
     internal static System.Text.Encoding OutputEncoding(MaintenanceToolDef tool) =>
@@ -349,11 +348,7 @@ public sealed class MaintenanceService
         }
     }
 
-    public static bool IsCurrentProcessElevated()
-    {
-        using var identity = WindowsIdentity.GetCurrent();
-        return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
-    }
+    public static bool IsCurrentProcessElevated() => WindowsSessionCapabilities.IsAdministrator;
 
     private static IReadOnlyList<MaintenanceToolDef> BuildCatalog()
     {

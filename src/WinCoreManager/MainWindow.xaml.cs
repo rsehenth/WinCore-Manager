@@ -1,6 +1,8 @@
 using System.Windows;
 using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
+using WinCoreManager.Services;
+using WinCoreManager.Services.Functional;
 using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
 
@@ -19,25 +21,36 @@ public partial class MainWindow : Window
 
     private static bool LocalWritesIdle(MainViewModel viewModel) =>
         !viewModel.Startup.ChangeCommand.IsRunning && !viewModel.Cleanup.EmptyCommand.IsRunning && !viewModel.Cleanup.EmptyNativeCommand.IsRunning &&
+        viewModel.Settings.Advanced?.IsBusy != true &&
         !viewModel.Tweaks.ApplyCommand.IsRunning && !viewModel.Tweaks.UndoCommand.IsRunning &&
         !viewModel.Settings.ClearHistoryCommand.IsRunning && !viewModel.Essentials.InstallSelectedAppsCommand.IsRunning &&
         viewModel.Privacy?.IsChanging != true && viewModel.WindowsApps?.IsRemoving != true &&
-        viewModel.Drivers?.BackupCommand.IsRunning != true;
+        viewModel.Drivers?.BackupCommand.IsRunning != true && viewModel.Drivers?.InstallCommand.IsRunning != true;
 
     internal bool CanCloseNormally => OperationsIdle
         && DataContext is MainViewModel viewModel && !viewModel.Settings.SelfUpdate.IsApplying;
 
     internal Func<IReadOnlyList<string>, string?>? ChooseUpdateCloseAction { get; set; }
     private bool _askingAboutClose;
+    private bool _restartingAsAdministrator;
 
     public MainWindow(MainViewModel viewModel)
     {
         InitializeComponent();
         DataContext = viewModel;
+        viewModel.Settings.RequestAdministratorRestart = () => RestartAsAdministratorAsync(viewModel);
+        viewModel.Settings.RequestAdministratorRestartFromDashboard = () => RestartAsAdministratorAsync(viewModel, skipConfirmation: true);
+        viewModel.Sensors.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
+        viewModel.Startup.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
         var loc = LocalizationService.Current;
         viewModel.Essentials.ConfirmInstallation = packages => LocalizedDialog.Confirm(this, loc["Functional.AppConfirmTitle"],
             loc["Functional.AppConfirm"] + Environment.NewLine + Environment.NewLine +
-            string.Join(Environment.NewLine, packages.Select(package => $"{package.Name} ({package.Id} · {package.Source})")), "AppHub.Install");
+            string.Join(Environment.NewLine, packages.Select(package => package.Source switch
+            {
+                CuratedAppInstallation.FeatureSource => $"{package.Name} · {loc["AppHub.MethodFeature"]}",
+                CuratedAppInstallation.OfficialSource => $"{package.Name} {package.AvailableVersion} · {loc["AppHub.MethodOfficial"]}",
+                _ => $"{package.Name} ({package.Id} · {package.Source})",
+            })), "AppHub.Install");
         viewModel.Essentials.AppHub?.UpdateAvailability();
         if (viewModel.Privacy is { } privacy)
             privacy.ConfirmChange = (option, undo) => LocalizedDialog.Confirm(this,
@@ -46,9 +59,18 @@ public partial class MainWindow : Window
                     loc[option.DeviceScope ? "Functional.ScopeDevice" : "Functional.ScopeUser"],
                     loc["Functional.PrivacyVerifyNote"]), undo ? "Common.Undo" : "Functional.ApplyPrivacy");
         if (viewModel.Drivers is { } drivers)
+        {
+            drivers.Presentation.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
+            drivers.Presentation.RequestAdministratorInstall = selection => RestartAsAdministratorAsync(viewModel, selection);
             drivers.ConfirmBackup = inf => LocalizedDialog.Confirm(this, loc["Drivers.TabBackup"],
                 loc["Functional.DriverBackupConfirm"] + Environment.NewLine + Environment.NewLine + string.Join(", ", inf),
                 "Drivers.BackupNow");
+            drivers.ConfirmInstall = plan => LocalizedDialog.Confirm(this, loc["Drivers.Install"],
+                loc.Format("Functional.DriverInstallConfirm", plan.Candidates.Count) + Environment.NewLine + Environment.NewLine +
+                string.Join(Environment.NewLine, plan.Candidates.Select(candidate => $"• {candidate.Title}")) +
+                (plan.Candidates.Any(candidate => candidate.Optional) ?
+                    Environment.NewLine + Environment.NewLine + loc["Drivers.OptionalConsent"] : ""), "Drivers.Install");
+        }
         var workArea = SystemParameters.WorkArea;
         MinWidth = Math.Min(MinWidth, workArea.Width);
         MinHeight = Math.Min(MinHeight, workArea.Height);
@@ -96,6 +118,7 @@ public partial class MainWindow : Window
         };
         Closing += async (_, e) =>
         {
+            if (_restartingAsAdministrator) { e.Cancel = true; return; }
             if (CanCloseNormally) return;
             e.Cancel = true;
             if (_askingAboutClose) return;
@@ -157,5 +180,31 @@ public partial class MainWindow : Window
             }
             finally { _askingAboutClose = false; }
         };
+    }
+
+    private async Task RestartAsAdministratorAsync(MainViewModel viewModel, IReadOnlyList<DriverIdentity>? selection = null,
+        bool skipConfirmation = false)
+    {
+        if (_restartingAsAdministrator || viewModel.IsAdministrator) return;
+        var loc = LocalizationService.Current;
+        bool CanRestart() => CanCloseForUpdate && CanCloseNormally;
+        if (!CanRestart())
+        {
+            LocalizedDialog.Inform(this, loc["Administrator.Required"], loc["Message.WaitForTheOperationBeforeClosing"]);
+            return;
+        }
+        if (!skipConfirmation && selection is null && LocalizedDialog.Choose(this, loc["Administrator.Required"], loc["Administrator.Explanation"],
+                "Common.Cancel", ["Administrator.Restart", "Administrator.Continue"]) != "Administrator.Restart") return;
+
+        _restartingAsAdministrator = true;
+        IsEnabled = false;
+        AdministratorRestartResult result;
+        try { result = await AdministratorRestart.RequestAsync(
+            selection is null ? viewModel.AdministratorReturnPage : AdministratorPage.Drivers, CanRestart, selection); }
+        finally { IsEnabled = true; _restartingAsAdministrator = false; }
+
+        if (result == AdministratorRestartResult.Transferred) Application.Current.Shutdown();
+        else if (result == AdministratorRestartResult.Failed)
+            LocalizedDialog.Inform(this, loc["Administrator.Required"], loc["Administrator.RestartFailed"]);
     }
 }

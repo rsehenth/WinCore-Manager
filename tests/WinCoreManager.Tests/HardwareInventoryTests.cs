@@ -8,6 +8,25 @@ namespace WinCoreManager.Tests;
 
 public sealed class HardwareInventoryTests
 {
+    [Fact]
+    public async Task Full_list_preference_round_trips_and_reuses_inventory_sections()
+    {
+        var root = System.IO.Directory.CreateTempSubdirectory("wincore-hardware-mode-");
+        try
+        {
+            WinCoreManager.Services.SettingsService OpenSettings() => new(root.FullName, System.IO.Path.Combine(root.FullName, "local"));
+            var first = new HardwareViewModel(new HardwareTestInventory(), new HardwareTestScheduler(), OpenSettings());
+            await first.RefreshCommand.ExecuteAsync(null);
+            var sections = first.Sections;
+            Assert.True(first.ShowCategories);
+            first.ShowListViewCommand.Execute(null);
+            Assert.Same(sections, first.Sections);
+            Assert.True(new HardwareViewModel(new HardwareTestInventory(), new HardwareTestScheduler(), OpenSettings()).ShowFullList);
+            first.ShowCategoryViewCommand.Execute(null);
+            Assert.False(new HardwareViewModel(new HardwareTestInventory(), new HardwareTestScheduler(), OpenSettings()).ShowFullList);
+        }
+        finally { root.Delete(recursive: true); }
+    }
     private static readonly DateTimeOffset Now = new(2026, 1, 2, 12, 0, 0, TimeSpan.Zero);
 
     [Theory]
@@ -63,7 +82,7 @@ public sealed class HardwareInventoryTests
         var wmi = new TestHardwareWmi();
         wmi.Add("SoftwareLicensingProduct", R(("LicenseFamily", "Professional"), ("LicenseStatus", status), ("PartialProductKey", "SEGREDO")));
         var result = new WindowsLicensingProvider(wmi).ReadActivation("Professional", Now, default);
-        Assert.Equal(display, result.Display);
+        Assert.Equal(display, result.Render(LocalizationService.SourceCulture));
         Assert.Equal(state, result.State);
         Assert.Equal("windows", result.ComponentId);
         Assert.Equal(Now, result.Timestamp);
@@ -83,7 +102,7 @@ public sealed class HardwareInventoryTests
         var wmi = new TestHardwareWmi();
         wmi.Results["SoftwareLicensingProduct"] = new(state, []);
         var result = new WindowsLicensingProvider(wmi).ReadActivation("Professional", Now, default);
-        Assert.Equal("Não foi possível verificar", result.Display);
+        Assert.Equal("Não foi possível verificar", result.Render(LocalizationService.SourceCulture));
         Assert.Equal(state, result.State);
     }
 
@@ -118,7 +137,8 @@ public sealed class HardwareInventoryTests
     {
         var wmi = new TestHardwareWmi();
         wmi.Add("SoftwareLicensingProduct", R(("LicenseFamily", "Professional"), ("LicenseStatus", 0)), R(("LicenseFamily", "Professional"), ("LicenseStatus", 1)));
-        Assert.Equal("Não foi possível verificar", new WindowsLicensingProvider(wmi).ReadActivation("Professional", Now, default).Display);
+        var reading = new WindowsLicensingProvider(wmi).ReadActivation("Professional", Now, default);
+        Assert.Equal("Não foi possível verificar", reading.Render(LocalizationService.SourceCulture));
     }
 
     [Theory]
@@ -139,7 +159,7 @@ public sealed class HardwareInventoryTests
         Assert.Equal(build + ".99", Field(device, "Compilação").Value);
         Assert.Equal(arch, Field(device, "Arquitetura do processador").Value);
         Assert.Equal(arch, Field(device, "Arquitetura do sistema").Value);
-        Assert.Equal(secure, Field(device, "Secure Boot").Display);
+        Assert.Equal(secure, Field(device, "Secure Boot").Render(LocalizationService.SourceCulture));
         Assert.IsType<DateTime>(Field(device, "Data de instalação informada").Value);
     }
 
@@ -244,8 +264,8 @@ public sealed class HardwareInventoryTests
         Assert.Equal(32UL << 30, Field(device, "Total instalado").Value);
         Assert.Equal(31UL << 30, Field(device, "Total utilizável").Value);
         Assert.Equal(2, device.Children!.Count);
-        Assert.Equal("16 GiB", Field(device.Children[0], "Capacidade").Display);
-        Assert.Equal("Não informado pelo SMBIOS", Field(device.Children[1], "Modelo (Part Number)").Display);
+        Assert.Equal("16 GiB", Field(device.Children[0], "Capacidade").Render(LocalizationService.SourceCulture));
+        Assert.Equal("Não informado pelo SMBIOS", Field(device.Children[1], "Modelo (Part Number)").Render(LocalizationService.SourceCulture));
         Assert.Equal("MT/s", Field(device.Children[1], "Velocidade configurada").Unit);
         Assert.DoesNotContain("RAM-PRIVADO", JsonSerializer.Serialize(device));
     }

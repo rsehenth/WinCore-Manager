@@ -234,7 +234,7 @@ public sealed class PackageCoordination12KTests
                 + "\"Identifier\":\"Microsoft.Winget.Source_8wekyb3d8bbwe\",\"Data\":\"Microsoft.Winget.Source_8wekyb3d8bbwe\","
                 + "\"TrustLevel\":[\"Trusted\",\"StoreOrigin\"]}"
             ] });
-        }, () => false);
+        });
         var result = await service.UpgradePackageAsync(new WinGetPackage
             { Name = "Fixture", Id = "Fixture.1", AvailableVersion = "2.0", Source = "winget" }, null, default);
         Assert.Equal(2, exports);

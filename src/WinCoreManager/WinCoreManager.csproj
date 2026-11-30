@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <AssemblyMetadata Include="WinCoreBuildChannel" Value="$(WinCoreBuildChannel)" />
+    <AssemblyMetadata Include="WinCoreUpdatePublisherPublicKey" Value="$(WinCoreUpdatePublisherPublicKey)" Condition="'$(WinCoreUpdatePublisherPublicKey)' != ''" />
     <AssemblyMetadata Include="WinCoreSensorHostSha256" Value="$(WinCoreSensorHostSha256)"
                       Condition="'$(WinCoreSensorHostSha256)' != ''" />
     <AssemblyMetadata Include="WinCoreSensorHostMonoSha256" Value="$(WinCoreSensorHostMonoSha256)"
@@ -50,11 +51,15 @@
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\Nebula\*.png" />
+    <Resource Include="Assets\Icons\*.png" />
     <None Update="ThirdParty\YamlDotNet.LICENSE.txt" TargetPath="Licencas\YamlDotNet.LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
     <!-- Licenças no pacote publicado. Na raiz o verificador de pacote só aceita os arquivos do BCUninstaller; o restante vai em Licencas\. -->
     <None Include="..\..\LICENSE" TargetPath="Licencas\WinCoreManager-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\LICENSE-WinCore-Original-MIT.txt" TargetPath="Licencas\LICENSE-WinCore-Original-MIT.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\docs\LICENSING.md" TargetPath="Licencas\LICENSING.md" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\THIRD-PARTY-NOTICES.md" TargetPath="Licencas\THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\distribution\Licencas\*" TargetPath="Licencas\%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\NOTICE-StellarHub.md" TargetPath="Licencas\NOTICE-StellarHub.md" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\LICENSE-BCUninstaller.txt;..\..\NOTICE-BCUninstaller.md" TargetPath="%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="WinCoreManager.Tests" />
     <InternalsVisibleTo Include="WinGetFixture" />

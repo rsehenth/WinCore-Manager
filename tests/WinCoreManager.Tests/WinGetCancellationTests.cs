@@ -50,6 +50,60 @@ public class WinGetCancellationTests
     }
 
     [Fact]
+    public async Task Successful_root_that_leaves_a_job_child_records_it_and_returns_without_terminating_it()
+    {
+        WinGetProcessIdentity[] observed = [];
+        var control = new WinGetProcessControl
+        {
+            PersistRoot = _ => { },
+            PersistDelegates = members => observed = members,
+            DelegateSettleWindow = TimeSpan.FromMilliseconds(250),
+        };
+        var childId = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var run = ProcessRunner.RunWinGetAsync(Fixture("orphan"), line =>
+        {
+            if (line.StartsWith("child ")) childId.TrySetResult(int.Parse(line[6..]));
+        }, default, control);
+        using var child = Process.GetProcessById(await childId.Task.WaitAsync(TimeSpan.FromSeconds(8)));
+        _ = child.SafeHandle;
+        try
+        {
+            var result = await run.WaitAsync(TimeSpan.FromSeconds(8));
+            Assert.True(result.HasExitCode);
+            Assert.Equal(0, result.ExitCode);
+            Assert.False(result.Interrupted || child.HasExited);
+            Assert.False(result.Observation.IsConclusive);
+            Assert.Contains(observed, identity => identity.Pid == child.Id);
+        }
+        finally { if (!child.HasExited) child.Kill(); }
+    }
+
+    [Fact]
+    public async Task Verified_post_install_application_does_not_block_completion_or_get_terminated()
+    {
+        var childId = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var control = new WinGetProcessControl
+        {
+            PersistRoot = _ => { },
+            PersistDelegates = _ => { },
+            DelegateSettleWindow = TimeSpan.FromSeconds(30),
+            IsPostInstallApp = identity => childId.Task.IsCompletedSuccessfully && identity.Pid == childId.Task.Result,
+        };
+        var run = ProcessRunner.RunWinGetAsync(Fixture("orphan"), line =>
+        {
+            if (line.StartsWith("child ")) childId.TrySetResult(int.Parse(line[6..]));
+        }, default, control);
+        using var child = Process.GetProcessById(await childId.Task.WaitAsync(TimeSpan.FromSeconds(8)));
+        try
+        {
+            var result = await run.WaitAsync(TimeSpan.FromSeconds(8));
+            Assert.True(result.HasExitCode && result.ExitCode == 0 && result.Observation.IsConclusive);
+            Assert.False(result.Interrupted || child.HasExited);
+        }
+        finally { if (!child.HasExited) child.Kill(); }
+    }
+
+    [Fact]
     public async Task Hidden_process_gets_eof_without_an_input_or_cancel_action()
     {
         var result = await ProcessRunner.RunWinGetAsync(Fixture("stdin"), null, default, new(),

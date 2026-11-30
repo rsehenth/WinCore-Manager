@@ -17,7 +17,7 @@
     </UserControl.Resources>
     <ScrollViewer x:Name="CleanupScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1320">
-            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Icon.Clean}">
+            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.cleanup}">
                 <HeaderedContentControl.Header>
                     <StackPanel>
                         <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
@@ -37,10 +37,7 @@
                 <StackPanel>
                     <h:SplitPanel Breakpoint="720" Ratio="0.68">
                         <DockPanel VerticalAlignment="Center">
-                            <Border Style="{StaticResource IconTile}" Width="52" Height="52" Margin="0,0,16,0">
-                                <Path Data="{StaticResource Icon.Disk}" Style="{StaticResource LineIcon}" Width="26" Height="26"
-                                      TextElement.Foreground="{DynamicResource CyanBrush}" />
-                            </Border>
+                            <Image Source="{StaticResource Art.windows_volume}" Style="{StaticResource ArtIcon}" Width="48" Height="48" Margin="0,0,16,0" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{loc:Localized VolumeText}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
                                 <TextBlock Text="{loc:Localized CapacityText, BinarySizes=True}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" />
@@ -54,8 +51,7 @@
                             </StackPanel>
                         </DockPanel>
                         <DockPanel VerticalAlignment="Center">
-                            <Path Data="{StaticResource Icon.Chart}" Style="{StaticResource LineIcon}" Width="30" Height="30" Margin="4,0,14,0"
-                                  TextElement.Foreground="{DynamicResource CyanBrush}" />
+                            <Image Source="{StaticResource Art.cleanup_analysis}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="4,0,14,0" />
                             <TextBlock Text="{loc:Localized EstimateText, BinarySizes=True}" TextWrapping="Wrap" FontWeight="SemiBold"
                                        Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" />
                         </DockPanel>
@@ -178,7 +174,7 @@
                     <Border Style="{StaticResource CardBorder}" Margin="0,14,0,0">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,6">
-                                <Path Data="{StaticResource Icon.Windows}" Style="{StaticResource LineIcon}" Margin="0,0,10,0" TextElement.Foreground="{DynamicResource CyanBrush}" />
+                                <Image Source="{StaticResource Art.system_os}" Style="{StaticResource ArtIcon}" Width="22" Height="22" Margin="0,0,10,0" />
                                 <TextBlock Text="{loc:Loc Cleanup.NativeSection}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
                             </DockPanel>
                             <TextBlock Text="{loc:Loc Cleanup.NativeDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
