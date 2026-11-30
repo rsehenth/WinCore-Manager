@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Management;
+using System.Security.Principal;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using WinCoreManager.Services.Startup;
@@ -29,6 +30,8 @@ public sealed record DriverHistoryEntry(Guid Id, int Revision, string Title, Dat
 public sealed record DriverBackup(string Directory, IReadOnlyList<string> Exported, IReadOnlyList<string> Failed, bool Cancelled);
 public sealed record DriverInstallPlan(IReadOnlyList<DriverCandidate> Candidates, IReadOnlyList<InstalledDriver> MatchingDrivers,
     IReadOnlyList<string> BackupEligibleInf, bool MayRequireRestart, bool ExecutorEnabled, bool ImpactVerified = false);
+public enum DriverDownloadOutcome { Succeeded, Cancelled, Failed, NotApplicable, IdentityMismatch, PolicyBlocked, AccessDenied, EulaRequired }
+public sealed record DriverDownloadResult(Guid Id, int Revision, string Title, DriverDownloadOutcome Outcome, int HResult = 0);
 
 internal interface IDriverPlatform
 {
@@ -48,12 +51,23 @@ internal interface IDriverInstallation
         CancellationToken token);
 }
 
+// Optional capability: only a platform backed by the real Windows Update Agent can fetch content. Downloading
+// places the payload in Windows' own managed cache; it never stages or installs anything on a device.
+internal interface IDriverDownload
+{
+    OperationAccess DownloadAccess { get; }
+    DriverDownloadResult DownloadOfficial(DriverCandidate candidate, IProgress<DriverInstallProgress>? progress,
+        CancellationToken token);
+}
+
 internal sealed partial class DriverUpdateService(IDriverPlatform platform, string backupRoot, bool machineScoped = false,
     IDriverInstallation? controlledInstallation = null)
 {
     private readonly SemaphoreSlim _search = new(1);
+    private readonly SemaphoreSlim _download = new(1);
     private readonly IDriverInstallation? _installation = controlledInstallation ?? (machineScoped ? platform as IDriverInstallation : null);
     internal bool CanExport => platform.CanExport;
+    internal OperationAccess DownloadAccess => (platform as IDriverDownload)?.DownloadAccess ?? OperationAccess.Unsupported;
     internal OperationAccess InstallationAccess => _installation?.Access ?? OperationAccess.Unsupported;
     private DriverInstallExecutor Executor => new(new FunctionalStateStore(backupRoot, machineScoped));
 
@@ -107,6 +121,33 @@ internal sealed partial class DriverUpdateService(IDriverPlatform platform, stri
                     RestoreRequested = restoreRequested,
                 };
             }, () => platform.History(token), token), token);
+    }
+
+    // Download is decoupled from installation on purpose: an official offer whose device is absent (or that
+    // cannot be installed unattended) may still be fetched into the WUA managed cache. Eligibility for
+    // installation is unchanged and is never inferred from a successful download.
+    internal static bool IsDownloadable(DriverCandidate candidate) =>
+        DriverIdentity.Of(candidate).IsValid && !string.IsNullOrWhiteSpace(candidate.HardwareId) &&
+        candidate.SignatureVerified is not false && candidate.Restriction is not DriverInstallDetail.NotApplicable;
+
+    internal async Task<DriverDownloadResult> DownloadAsync(DriverCandidate candidate, CancellationToken token,
+        IProgress<DriverInstallProgress>? progress = null)
+    {
+        if (platform is not IDriverDownload download || !IsDownloadable(candidate) || download.DownloadAccess == OperationAccess.Unsupported)
+            return new(candidate.Id, candidate.Revision, candidate.Title, DriverDownloadOutcome.NotApplicable);
+        if (download.DownloadAccess == OperationAccess.RequiresElevation)
+            return new(candidate.Id, candidate.Revision, candidate.Title, DriverDownloadOutcome.AccessDenied);
+        try
+        {
+            await _download.WaitAsync(token);
+            try
+            {
+                return await Task.Run(() => download.DownloadOfficial(candidate, progress, token), token);
+            }
+            finally { _download.Release(); }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        { return new(candidate.Id, candidate.Revision, candidate.Title, DriverDownloadOutcome.Cancelled); }
     }
 
     internal Task<IReadOnlyList<InstalledDriver>> InventoryAsync(CancellationToken token) =>
@@ -270,11 +311,21 @@ internal sealed partial class DriverUpdateService(IDriverPlatform platform, stri
     private static partial Regex PublishedInf();
 }
 
-internal sealed partial class WindowsDriverPlatform(bool online = true) : IDriverPlatform, IDriverInstallation
+internal sealed partial class WindowsDriverPlatform(bool online = true) : IDriverPlatform, IDriverInstallation, IDriverDownload
 {
     private const string DriverCategory = "ebfc1fc5-71a4-4f7b-9aca-3b9a503104a0";
     public bool CanExport => WindowsSessionCapabilities.IsAdministrator;
     public OperationAccess Access => !online ? OperationAccess.Unsupported : WindowsSessionCapabilities.AdministratorAccess;
+    public OperationAccess DownloadAccess { get; } = GetDownloadAccess(online);
+
+    private static OperationAccess GetDownloadAccess(bool online)
+    {
+        if (!online) return OperationAccess.Unsupported;
+        using var identity = WindowsIdentity.GetCurrent();
+        var principal = new WindowsPrincipal(identity);
+        return principal.IsInRole(WindowsBuiltInRole.Administrator) || principal.IsInRole(WindowsBuiltInRole.PowerUser)
+            ? OperationAccess.Available : OperationAccess.RequiresElevation;
+    }
 
     public IReadOnlyList<InstalledDriver> Inventory(CancellationToken token)
     {

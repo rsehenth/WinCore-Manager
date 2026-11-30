@@ -147,6 +147,7 @@ public sealed partial class DriversViewModel : ViewModelBase
     internal bool CanInstall => _service.InstallationAccess == OperationAccess.Available;
     internal bool CanElevateForInstall => _service.InstallationAccess == OperationAccess.RequiresElevation;
     internal bool SupportsInstallation => CanInstall || CanElevateForInstall;
+    internal OperationAccess DownloadAccess => _service.DownloadAccess;
     private DriverInstallAttempt? _lastInstall;
     internal DriverInstallAttempt? LastInstall { get => _lastInstall; private set => SetProperty(ref _lastInstall, value); }
     [ObservableProperty] private IReadOnlyList<InstalledDriver> _installed = [];
@@ -270,6 +271,27 @@ public sealed partial class DriversViewModel : ViewModelBase
                 }, token);
                 if (LastBackup is null)
                     Error = token.IsCancellationRequested || confirmationRequested && !accepted ? "DriverCancelled" : "BackupUnavailable";
+            }, token)
+            : Task.CompletedTask;
+
+    // Download sem instalação: busca novamente a oferta exata no Windows Update, confirma a identidade e baixa
+    // para o cache gerenciado. Não prepara plano, não prepara backup e nunca habilita a instalação.
+    [RelayCommand(IncludeCancelCommand = true)]
+    private Task DownloadAsync(DriverIdentity identity, CancellationToken token) =>
+        identity.IsValid && Search is { OfficialWindowsUpdate: true }
+            ? RunAsync("DownloadFailed", async () =>
+            {
+                var candidate = Search!.Candidates.FirstOrDefault(item => DriverIdentity.Of(item) == identity);
+                if (candidate is null || !DriverUpdateService.IsDownloadable(candidate)) { Error = "InvalidSelection"; return; }
+                Presentation.SetDownloading(identity);
+                DriverDownloadResult result;
+                var progress = new Progress<DriverInstallProgress>(value => { if (IsWorking) InstallProgress = value; });
+                try { result = await _service.DownloadAsync(candidate, token, progress); }
+                finally { InstallProgress = null; Presentation.ClearDownloading(identity); }
+                Presentation.RecordDownload(result);
+                if (result.Outcome is DriverDownloadOutcome.Failed) Error = "DownloadFailed";
+                else if (result.Outcome is DriverDownloadOutcome.PolicyBlocked) Error = "ManagedPolicy";
+                else if (result.Outcome is DriverDownloadOutcome.Cancelled) Error = "DriverCancelled";
             }, token)
             : Task.CompletedTask;
 

@@ -37,6 +37,11 @@ public sealed partial class DriverPresentation : FunctionalPresentation
             command.PropertyChanged += (_, _) => NotifyOperation();
         model.BackupCommand.PropertyChanged += (_, _) => NotifyOperation();
         model.InstallCommand.PropertyChanged += (_, _) => NotifyOperation();
+        model.DownloadCommand.PropertyChanged += (_, _) =>
+        {
+            foreach (var row in _updates) row.NotifyAvailability();
+            NotifyOperation();
+        };
     }
 
     [ObservableProperty] private int _selectedTab;
@@ -133,6 +138,26 @@ public sealed partial class DriverPresentation : FunctionalPresentation
     private Task ElevateForBackupAsync() => ShowBackupElevation && Idle()
         ? RequestAdministratorRestart?.Invoke() ?? Task.CompletedTask : Task.CompletedTask;
     private bool Idle() => !_model.IsWorking;
+    // Download separado da instalação: só ofertas da busca oficial do Windows Update, com identidade válida.
+    // A presença do dispositivo é exigência de instalação, não de download.
+    internal OperationAccess DownloadAccess => _model.DownloadAccess;
+    internal bool CanDownload(DriverCandidate candidate) => DownloadAccess != OperationAccess.Unsupported &&
+        _model.Search is { OfficialWindowsUpdate: true } && DriverUpdateService.IsDownloadable(candidate);
+    private bool CanDownloadRow(DriverUpdateRow? row) => row is { CanDownloadNow: true } && Idle();
+
+    [RelayCommand(CanExecute = nameof(CanDownloadRow))]
+    private Task DownloadAsync(DriverUpdateRow? row) =>
+        row is { CanDownloadNow: true } && Idle()
+            ? _model.DownloadCommand.ExecuteAsync(DriverIdentity.Of(row.Candidate))
+            : Task.CompletedTask;
+
+    internal void SetDownloading(DriverIdentity identity) => Row(identity)?._setDownloading(true);
+    internal void ClearDownloading(DriverIdentity identity) => Row(identity)?._setDownloading(false);
+    internal void RecordDownload(DriverDownloadResult result) =>
+        Row(new DriverIdentity(result.Id, result.Revision))?._setDownloadOutcome(result.Outcome);
+    private DriverUpdateRow? Row(DriverIdentity identity) =>
+        _updates.FirstOrDefault(row => DriverIdentity.Of(row.Candidate) == identity);
+
     private bool CanPrepare() => Idle() && _model.InventoryRead && SelectedCount is > 0 and <= 100;
     private bool CanBackup() => Idle() && _model.CanExport && _model.ConfirmBackup is not null && BackupInf.Count is > 0 and <= 128;
     private bool CanInstall() => CanPrepare() && _model.ConfirmInstall is not null &&
@@ -193,6 +218,7 @@ public sealed partial class DriverPresentation : FunctionalPresentation
         _model.ReadHistoryCommand.Cancel();
         _model.BackupCommand.Cancel();
         _model.InstallCommand.Cancel();
+        _model.DownloadCommand.Cancel();
     }
 
     [RelayCommand]
@@ -249,6 +275,7 @@ public sealed partial class DriverPresentation : FunctionalPresentation
         PrepareCommand.NotifyCanExecuteChanged();
         BackupCommand.NotifyCanExecuteChanged();
         InstallCommand.NotifyCanExecuteChanged();
+        DownloadCommand.NotifyCanExecuteChanged();
         OpenDeviceManagerCommand.NotifyCanExecuteChanged();
     }
 
@@ -330,6 +357,43 @@ public sealed class DriverUpdateRow(DriverPresentation page, DriverCandidate can
     internal void NotifyAvailability()
     {
         if (!Eligible) SetProperty(ref _isSelected, false, nameof(IsSelected));
+        OnPropertyChanged(string.Empty);
+    }
+
+    private DriverDownloadOutcome? _downloadOutcome;
+    private bool _downloading;
+
+    // Download e instalação são controles independentes: um download bem-sucedido nunca torna a oferta instalável.
+    public bool ShowDownloadAction => unique && page.CanDownload(candidate) &&
+        _downloadOutcome is null or DriverDownloadOutcome.Failed or DriverDownloadOutcome.Cancelled;
+    public bool CanDownloadNow => ShowDownloadAction && page.DownloadAccess == OperationAccess.Available
+        && !page.IsSearching && !_downloading;
+    public string? DownloadText => _downloading ? L("Drivers.Downloading") : _downloadOutcome switch
+    {
+        DriverDownloadOutcome.Succeeded => L("Drivers.DownloadCached"),
+        DriverDownloadOutcome.Failed => L("Drivers.DownloadFailed"),
+        DriverDownloadOutcome.Cancelled => L("Drivers.DownloadCancelled"),
+        DriverDownloadOutcome.IdentityMismatch => L("Drivers.DownloadChanged"),
+        DriverDownloadOutcome.NotApplicable => L("Drivers.DownloadRestricted"),
+        DriverDownloadOutcome.PolicyBlocked => L("Drivers.DownloadPolicy"),
+        DriverDownloadOutcome.AccessDenied => L("Drivers.DownloadAccessDenied"),
+        DriverDownloadOutcome.EulaRequired => L("Drivers.DownloadEulaRequired"),
+        _ when ShowDownloadAction && page.DownloadAccess == OperationAccess.RequiresElevation => L("Drivers.DownloadAccessDenied"),
+        _ when ShowDownloadAction => L("Drivers.DownloadHint"),
+        _ => null,
+    };
+
+    internal void _setDownloading(bool value)
+    {
+        if (!SetProperty(ref _downloading, value, nameof(CanDownloadNow))) return;
+        OnPropertyChanged(nameof(DownloadText));
+        OnPropertyChanged(nameof(ShowDownloadAction));
+    }
+
+    internal void _setDownloadOutcome(DriverDownloadOutcome outcome)
+    {
+        _downloading = false;
+        _downloadOutcome = outcome;
         OnPropertyChanged(string.Empty);
     }
 }

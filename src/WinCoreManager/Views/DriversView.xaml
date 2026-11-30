@@ -209,6 +209,24 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="{loc:Loc Drivers.DownloadColumn}" Width="190">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel VerticalAlignment="Center" Margin="0,6">
+                                                    <Button Content="{loc:Loc Drivers.DownloadAction}" MinHeight="32" Padding="12,2"
+                                                            HorizontalAlignment="Left"
+                                                            Command="{Binding DataContext.DownloadCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                            CommandParameter="{Binding}"
+                                                            IsEnabled="{Binding CanDownloadNow, Mode=OneWay}"
+                                                            Visibility="{Binding ShowDownloadAction, Converter={StaticResource Show}}"
+                                                            AutomationProperties.HelpText="{Binding DownloadText}" />
+                                                    <TextBlock Text="{Binding DownloadText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                                               Margin="0,4,0,0"
+                                                               Visibility="{Binding DownloadText, Converter={StaticResource HasText}}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Border>

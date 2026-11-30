@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -22,6 +23,7 @@ public partial class DashboardViewModel
 
     internal Func<(long Total, long Free, string Root)?> SystemVolume { get; set; } = ReadSystemVolume;
 
+    private readonly ObservableCollection<DashboardGauge> _gaugeItems = [];
     [ObservableProperty] private IReadOnlyList<DashboardGauge> _gauges = [];
 
     internal void Attach(SensorPanelViewModel sensors, HardwareViewModel hardware)
@@ -57,14 +59,12 @@ public partial class DashboardViewModel
         var gpu = graphics.FirstOrDefault(group => group.Readings.Any(reading => reading.Percentage.HasValue)) ?? graphics.FirstOrDefault();
         var gpuTemperature = gpu?.Readings.FirstOrDefault(reading => reading.Unit == "°C");
 
-        Gauges =
-        [
-            Gauge("CPU", "Icon.Cpu", Load(cpu), Temperature(package)),
-            Gauge("RAM", "Icon.Ram", Load(ram), ram?.Readings.FirstOrDefault(reading => reading.Unit == "B") is { Value: ulong free }
-                ? LocalizationService.Source("Dashboard.Free", HardwareReading.FormatBytes(free, LocalizationService.SourceCulture)) : ""),
-            Gauge("GPU", "Icon.Gpu", Load(gpu), Temperature(gpuTemperature)),
-            DiskGauge(),
-        ];
+        UpdateGauge(0, Gauge("CPU", "Icon.Cpu", Load(cpu), Temperature(package)));
+        UpdateGauge(1, Gauge("RAM", "Icon.Ram", Load(ram), ram?.Readings.FirstOrDefault(reading => reading.Unit == "B") is { Value: ulong free }
+            ? LocalizationService.Source("Dashboard.Free", HardwareReading.FormatBytes(free, LocalizationService.SourceCulture)) : ""));
+        UpdateGauge(2, Gauge("GPU", "Icon.Gpu", Load(gpu), Temperature(gpuTemperature)));
+        UpdateGauge(3, DiskGauge());
+        Gauges = _gaugeItems;
 
         // Rotulado para "Acesso restrito" não parecer referir-se ao uso mostrado no medidor.
         static string Temperature(HardwareReading? reading) =>
@@ -72,6 +72,15 @@ public partial class DashboardViewModel
 
         static double Load(SensorGroup? group) =>
             group?.Readings.FirstOrDefault(reading => reading.Percentage.HasValue)?.Percentage ?? double.NaN;
+    }
+
+    // Item replacement lets WPF reuse the presenter and keeps the accessible name from DashboardGauge.
+    private void UpdateGauge(int index, DashboardGauge gauge)
+    {
+        if (_gaugeItems.Count == index)
+            _gaugeItems.Add(gauge);
+        else if (_gaugeItems[index] != gauge)
+            _gaugeItems[index] = gauge;
     }
 
     private static DashboardGauge Gauge(string label, string icon, double percent, string detail) =>

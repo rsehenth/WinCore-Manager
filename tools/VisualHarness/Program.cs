@@ -101,6 +101,12 @@ internal static partial class Program
         window.Width = double.Parse(size[0]); window.Height = double.Parse(size[1]);
         await Settle(300);
 
+        if (Args.ContainsKey("driver-download"))
+        {
+            await CaptureDriverDownload(outDir, tag, scale);
+            return;
+        }
+
         var items = vm.NavItems.Append(vm.AboutNavItem).ToList();
         if (Args.ContainsKey("readme"))
         {

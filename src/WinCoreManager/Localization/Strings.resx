@@ -5074,7 +5074,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Drivers.New" xml:space="preserve"><value>Nova: </value></data>
   <data name="Drivers.Signature" xml:space="preserve"><value>Assinatura</value></data>
   <data name="Drivers.InstallLocked" xml:space="preserve"><value>O Windows Update para drivers não está disponível nesta sessão.</value></data>
-  <data name="Drivers.SelectionNoDevicePresent" xml:space="preserve"><value>Este driver corresponde a um dispositivo que não está conectado.</value></data>
+  <data name="Drivers.SelectionNoDevicePresent" xml:space="preserve"><value>Este dispositivo não está conectado. A instalação está indisponível.</value></data>
   <data name="Drivers.SelectionNoDeviceMatch" xml:space="preserve"><value>Nenhum dispositivo do inventário corresponde ao identificador de hardware desta oferta.</value></data>
   <data name="Drivers.OfferRestriction.NotApplicable" xml:space="preserve"><value>O Windows Update informa que esta oferta não se aplica agora (já instalada, oculta ou beta).</value></data>
   <data name="Drivers.OfferRestriction.UnattendedUnsupported" xml:space="preserve"><value>A instalação desta oferta exige interação do usuário ou mídia adicional; o WinCore não pode executá-la automaticamente. Use o site ou a ferramenta do fabricante.</value></data>
@@ -5491,7 +5491,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Drivers.BackupUnavailable" xml:space="preserve"><value>A exportação de drivers está indisponível nesta sessão.</value></data>
   <data name="Drivers.VersionHigher" xml:space="preserve"><value>A versão oferecida é numericamente maior.</value></data>
   <data name="Drivers.VersionLower" xml:space="preserve"><value>A versão oferecida é numericamente menor. A oferta do Windows Update considera a compatibilidade.</value></data>
-  <data name="Drivers.VersionEqual" xml:space="preserve"><value>A versão exibida coincide com a instalada.</value></data>
+  <data name="Drivers.VersionEqual" xml:space="preserve"><value>A versão oferecida corresponde à versão identificada no inventário.</value></data>
   <data name="Drivers.CardInstallable" xml:space="preserve"><value>Atualizações instaláveis</value></data>
   <data name="Drivers.CheckingDevices" xml:space="preserve"><value>Verificando dispositivos</value></data>
   <data name="Drivers.InventoryUnavailable" xml:space="preserve"><value>Não foi possível consultar</value></data>
@@ -5500,6 +5500,19 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Drivers.SelectionOlder" xml:space="preserve"><value>A versão oferecida é anterior à instalada.</value></data>
   <data name="Drivers.SelectionOptional" xml:space="preserve"><value>Atualização opcional. Selecione manualmente se quiser revisar a instalação.</value></data>
   <data name="Drivers.OptionalConsent" xml:space="preserve"><value>A seleção inclui atualizações opcionais. A troca de driver pode afetar o funcionamento do dispositivo.</value></data>
+  <data name="Drivers.DownloadColumn" xml:space="preserve"><value>Download</value></data>
+  <data name="Drivers.DownloadAction" xml:space="preserve"><value>Baixar driver</value></data>
+  <data name="Drivers.DownloadHint" xml:space="preserve"><value>Baixar pacote sem instalar.</value></data>
+  <data name="Drivers.Downloading" xml:space="preserve"><value>Baixando pacote…</value></data>
+  <data name="Drivers.DownloadCached" xml:space="preserve"><value>Conteúdo baixado para o cache gerenciado pelo Windows Update. Não é um pacote portátil independente.</value></data>
+  <data name="Drivers.DownloadFailed" xml:space="preserve"><value>Falha no download do driver.</value></data>
+  <data name="Drivers.DownloadCancelled" xml:space="preserve"><value>Download cancelado. A tentativa pode ser repetida.</value></data>
+  <data name="Drivers.DownloadChanged" xml:space="preserve"><value>A oferta mudou desde a última busca. Procure atualizações novamente.</value></data>
+  <data name="Drivers.DownloadRestricted" xml:space="preserve"><value>Esta oferta está indisponível para download pelo Windows Update.</value></data>
+  <data name="Drivers.DownloadPolicy" xml:space="preserve"><value>As políticas do Windows impedem o download deste driver.</value></data>
+  <data name="Drivers.DownloadAccessDenied" xml:space="preserve"><value>O Windows Update exige uma conta com permissão para baixar drivers. Execute o WinCore como administrador.</value></data>
+  <data name="Drivers.DownloadEulaRequired" xml:space="preserve"><value>O Windows Update exige a revisão e a aceitação dos termos de licença desta oferta.</value></data>
+  <data name="Functional.DriverError.DownloadFailed" xml:space="preserve"><value>Não foi possível baixar o driver selecionado.</value></data>
   <data name="Privacy.Switch.advertising-id" xml:space="preserve"><value>Bloquear anúncios personalizados</value></data>
   <data name="Privacy.Switch.optional-diagnostics" xml:space="preserve"><value>Reduzir diagnóstico opcional</value></data>
   <data name="Privacy.Switch.tailored-experiences" xml:space="preserve"><value>Desativar experiências personalizadas</value></data>

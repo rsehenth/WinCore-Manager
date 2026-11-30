@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using WinCoreManager.Localization;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Functional;
 using WinCoreManager.ViewModels;
@@ -317,6 +318,162 @@ public sealed class DriverFunctionalClosureTests
         Assert.Empty(operations.Calls);
     }
 
+    [Fact]
+    public async Task An_offer_for_a_disconnected_device_can_be_downloaded_without_becoming_installable()
+    {
+        var platform = new DownloadPlatform();
+        var model = new DriversViewModel(new DriverUpdateService(platform, ""));
+        model.Installed = [Device with { Present = false }];
+        model.InventoryRead = true;
+        model.Search = Scan(Candidate);
+        var row = Assert.Single(model.Presentation.Updates);
+        // Instalação permanece bloqueada para dispositivo ausente; o download é um controle independente.
+        Assert.False(row.Eligible);
+        Assert.False(row.CanSelect);
+        Assert.False(model.Presentation.InstallCommand.CanExecute(null));
+        Assert.True(row.ShowDownloadAction);
+        Assert.True(row.CanDownloadNow);
+        Assert.Equal(LocalizationService.Source("Drivers.DownloadHint"), row.DownloadText);
+
+        await model.Presentation.DownloadCommand.ExecuteAsync(row);
+
+        Assert.Equal([Candidate], platform.Requests);
+        Assert.Equal(LocalizationService.Source("Drivers.DownloadCached"), row.DownloadText);
+        Assert.False(row.CanDownloadNow);
+        Assert.False(row.CanSelect);
+        Assert.Null(model.Plan);
+        Assert.Null(model.Error);
+        Assert.Null(model.LastInstall);
+    }
+
+    [Theory]
+    [InlineData(DriverDownloadOutcome.Failed, "DownloadFailed")]
+    [InlineData(DriverDownloadOutcome.PolicyBlocked, "ManagedPolicy")]
+    [InlineData(DriverDownloadOutcome.IdentityMismatch, null)]
+    [InlineData(DriverDownloadOutcome.NotApplicable, null)]
+    [InlineData(DriverDownloadOutcome.AccessDenied, null)]
+    [InlineData(DriverDownloadOutcome.EulaRequired, null)]
+    public async Task Download_outcomes_are_reported_on_the_row_and_in_the_banner(DriverDownloadOutcome outcome, string? error)
+    {
+        var platform = new DownloadPlatform { Outcome = outcome };
+        var model = new DriversViewModel(new DriverUpdateService(platform, ""));
+        model.InventoryRead = true;
+        model.Search = Scan(Candidate);
+        var row = Assert.Single(model.Presentation.Updates);
+
+        await model.Presentation.DownloadCommand.ExecuteAsync(row);
+
+        Assert.Equal(error, model.Error);
+        Assert.Equal(LocalizationService.Source(DownloadKey(outcome)), row.DownloadText);
+        // Só falha e cancelamento podem ser tentados novamente.
+        Assert.Equal(outcome is DriverDownloadOutcome.Failed, row.CanDownloadNow);
+    }
+
+    [Fact]
+    public async Task A_cancelled_download_reports_cancellation_and_stays_retryable()
+    {
+        var platform = new DownloadPlatform { Gate = new ManualResetEventSlim(false) };
+        var model = new DriversViewModel(new DriverUpdateService(platform, ""));
+        model.InventoryRead = true;
+        model.Search = Scan(Candidate);
+        var row = Assert.Single(model.Presentation.Updates);
+        var download = model.Presentation.DownloadCommand.ExecuteAsync(row);
+        Assert.True(platform.Gate!.Wait(TimeSpan.FromSeconds(5)));
+        model.Presentation.CancelCommand.Execute(null);
+        await download.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal("DriverCancelled", model.Error);
+        Assert.Equal(LocalizationService.Source(DownloadKey(DriverDownloadOutcome.Cancelled)), row.DownloadText);
+        Assert.True(row.CanDownloadNow);
+        Assert.False(row.CanSelect);
+    }
+
+    [Fact]
+    public async Task Cancellation_keeps_the_download_busy_until_the_provider_finishes()
+    {
+        using var started = new ManualResetEventSlim();
+        using var abortRequested = new ManualResetEventSlim();
+        using var finish = new ManualResetEventSlim();
+        using var cancellation = new CancellationTokenSource();
+        var platform = new DownloadPlatform { Gate = started, AbortRequested = abortRequested, FinishAbort = finish };
+        var service = new DriverUpdateService(platform, "");
+        var download = service.DownloadAsync(Candidate, cancellation.Token);
+
+        try
+        {
+            Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
+            cancellation.Cancel();
+            Assert.True(abortRequested.Wait(TimeSpan.FromSeconds(5)));
+            Assert.NotSame(download, await Task.WhenAny(download, Task.Delay(250)));
+        }
+        finally
+        {
+            cancellation.Cancel();
+            finish.Set();
+            await download.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        Assert.Equal(DriverDownloadOutcome.Cancelled, (await download).Outcome);
+    }
+
+    [Fact]
+    public void Download_rules_follow_the_offer_not_the_device_presence()
+    {
+        Assert.True(DriverUpdateService.IsDownloadable(Candidate));
+        // Restrições exclusivas de instalação não impedem o download; as da própria oferta impedem.
+        Assert.True(DriverUpdateService.IsDownloadable(Candidate with { Restriction = DriverInstallDetail.UnattendedUnsupported }));
+        Assert.False(DriverUpdateService.IsDownloadable(Candidate with { Restriction = DriverInstallDetail.NotApplicable }));
+        Assert.False(DriverUpdateService.IsDownloadable(Candidate with { HardwareId = "" }));
+        Assert.False(DriverUpdateService.IsDownloadable(Candidate with { SignatureVerified = false }));
+        Assert.False(DriverUpdateService.IsDownloadable(Candidate with { Id = Guid.Empty }));
+    }
+
+    [Fact]
+    public async Task Download_without_native_capability_or_offline_stays_unavailable()
+    {
+        var model = new DriversViewModel(new DriverUpdateService(new ReadPlatform(), ""));
+        model.InventoryRead = true;
+        model.Search = Scan(Candidate);
+        var row = Assert.Single(model.Presentation.Updates);
+        Assert.False(row.ShowDownloadAction);
+        Assert.Null(row.DownloadText);
+        Assert.False(model.Presentation.DownloadCommand.CanExecute(row));
+        await model.Presentation.DownloadCommand.ExecuteAsync(row);
+        Assert.Null(row.DownloadText);
+        Assert.Null(model.Error);
+
+        var offline = await new DriverUpdateService(new WindowsDriverPlatform(false), "")
+            .DownloadAsync(Candidate, CancellationToken.None);
+        Assert.Equal(DriverDownloadOutcome.NotApplicable, offline.Outcome);
+    }
+
+    [Fact]
+    public async Task Download_in_a_standard_session_explains_the_access_requirement_without_calling_the_provider()
+    {
+        var platform = new DownloadPlatform { DownloadAccess = OperationAccess.RequiresElevation };
+        var service = new DriverUpdateService(platform, "");
+        var model = new DriversViewModel(service) { Search = Scan(Candidate) };
+        var row = Assert.Single(model.Presentation.Updates);
+
+        Assert.True(row.ShowDownloadAction);
+        Assert.False(row.CanDownloadNow);
+        Assert.Equal(LocalizationService.Source("Drivers.DownloadAccessDenied"), row.DownloadText);
+        Assert.Equal(DriverDownloadOutcome.AccessDenied, (await service.DownloadAsync(Candidate, CancellationToken.None)).Outcome);
+        Assert.Empty(platform.Requests);
+    }
+
+    private static string DownloadKey(DriverDownloadOutcome outcome) => outcome switch
+    {
+        DriverDownloadOutcome.Succeeded => "Drivers.DownloadCached",
+        DriverDownloadOutcome.Failed => "Drivers.DownloadFailed",
+        DriverDownloadOutcome.Cancelled => "Drivers.DownloadCancelled",
+        DriverDownloadOutcome.IdentityMismatch => "Drivers.DownloadChanged",
+        DriverDownloadOutcome.NotApplicable => "Drivers.DownloadRestricted",
+        DriverDownloadOutcome.PolicyBlocked => "Drivers.DownloadPolicy",
+        DriverDownloadOutcome.AccessDenied => "Drivers.DownloadAccessDenied",
+        DriverDownloadOutcome.EulaRequired => "Drivers.DownloadEulaRequired",
+        _ => throw new ArgumentOutOfRangeException(nameof(outcome)),
+    };
+
     private sealed class ProgressSink : IProgress<DriverInstallProgress>
     {
         internal List<DriverInstallProgress> Values { get; } = [];
@@ -382,6 +539,38 @@ public sealed class DriverFunctionalClosureTests
                 ((_, _, _, _) => throw new Xunit.Sdk.XunitException("Unexpected native execution")), () => [], token);
 
         public void Dispose() => Directory.Delete(_root, recursive: true);
+    }
+
+    private sealed class DownloadPlatform : IDriverPlatform, IDriverDownload
+    {
+        internal DriverDownloadOutcome Outcome { get; init; } = DriverDownloadOutcome.Succeeded;
+        internal ManualResetEventSlim? Gate { get; init; }
+        internal ManualResetEventSlim? AbortRequested { get; init; }
+        internal ManualResetEventSlim? FinishAbort { get; init; }
+        internal List<DriverCandidate> Requests { get; } = [];
+        public bool CanExport => true;
+        public OperationAccess DownloadAccess { get; init; } = OperationAccess.Available;
+        public IReadOnlyList<InstalledDriver> Inventory(CancellationToken token) => [Device];
+        public DriverSearch Search(CancellationToken token) => Scan(Candidate);
+        public IReadOnlyList<DriverHistoryEntry> History(CancellationToken token) => [];
+        public Task<bool> ExportAsync(string inf, string directory, CancellationToken token) => Task.FromResult(false);
+
+        public DriverDownloadResult DownloadOfficial(DriverCandidate candidate, IProgress<DriverInstallProgress>? progress,
+            CancellationToken token)
+        {
+            Requests.Add(candidate);
+            progress?.Report(new(candidate.Title, DriverInstallPhase.Downloading, 40));
+            if (Gate is { } gate)
+            {
+                gate.Set();
+                while (!token.IsCancellationRequested) Thread.Sleep(10);
+                AbortRequested?.Set();
+                FinishAbort?.Wait(TimeSpan.FromSeconds(10));
+                token.ThrowIfCancellationRequested();
+            }
+            return new(candidate.Id, candidate.Revision, candidate.Title, Outcome,
+                Outcome is DriverDownloadOutcome.Failed ? unchecked((int)0x80244018) : 0);
+        }
     }
 
     private sealed class ReadPlatform : IDriverPlatform

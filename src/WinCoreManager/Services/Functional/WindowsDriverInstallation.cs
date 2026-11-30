@@ -143,6 +143,75 @@ internal sealed partial class WindowsDriverPlatform
         }
     }
 
+    // Download without installation through the official Windows Update Agent: the payload goes into Windows'
+    // managed cache ("C:\Windows\SoftwareDistribution\Download") and is never staged on a device or exposed as a
+    // standalone package. The offer's identity is rechecked against the live WUA search before any byte moves;
+    // install-only gates (user input, source prompts, reboot checks, device presence) do not apply to fetching.
+    public DriverDownloadResult DownloadOfficial(DriverCandidate candidate, IProgress<DriverInstallProgress>? progress,
+        CancellationToken token)
+    {
+        const int accessDenied = unchecked((int)0x80070005); // E_ACCESSDENIED
+        var identity = DriverIdentity.Of(candidate);
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            if (!identity.IsValid || string.IsNullOrWhiteSpace(candidate.HardwareId))
+                return new(candidate.Id, candidate.Revision, candidate.Title, DriverDownloadOutcome.NotApplicable);
+            if (!online) return new(candidate.Id, candidate.Revision, candidate.Title, DriverDownloadOutcome.NotApplicable);
+            if (DownloadAccess != OperationAccess.Available)
+                return new(candidate.Id, candidate.Revision, candidate.Title, DriverDownloadOutcome.AccessDenied, accessDenied);
+            if (ManagedDriverSource())
+                return new(candidate.Id, candidate.Revision, candidate.Title, DriverDownloadOutcome.PolicyBlocked);
+            using var com = new ComScope();
+            dynamic session = CreateSession(com, "WinCore Manager");
+            var searcher = CreateOfficialSearcher((object)session, com, connected: true);
+            dynamic result = SearchNative(searcher,
+                $"{DriverCriteria} and UpdateID='{candidate.Id:D}' and RevisionNumber={candidate.Revision}", com, token);
+            dynamic offered = com.Own(result.Updates);
+            if ((int)result.ResultCode != 2 || (int)offered.Count != 1)
+                return new(candidate.Id, candidate.Revision, candidate.Title, DriverDownloadOutcome.IdentityMismatch);
+            dynamic update = com.Own(offered.Item(0));
+            dynamic native = com.Own(update.Identity);
+            var restart = ReadRestart(update, com);
+            if (!Guid.TryParse((string)native.UpdateID, out Guid actual) || actual != candidate.Id ||
+                (int)native.RevisionNumber != candidate.Revision ||
+                !string.Equals((string)update.Title, candidate.Title, StringComparison.Ordinal) ||
+                !string.Equals((string)update.DriverHardwareID, candidate.HardwareId, StringComparison.OrdinalIgnoreCase) ||
+                (DateTime)update.DriverVerDate != candidate.DriverDate ||
+                restart != candidate.Restart && restart != DriverRebootBehavior.Unknown &&
+                    candidate.Restart != DriverRebootBehavior.Unknown)
+                return new(candidate.Id, candidate.Revision, candidate.Title, DriverDownloadOutcome.IdentityMismatch);
+            if ((int)update.Type != 2 || (bool)update.IsInstalled || (bool)update.IsHidden || (bool)update.IsBeta)
+                return new(candidate.Id, candidate.Revision, candidate.Title, DriverDownloadOutcome.NotApplicable);
+            token.ThrowIfCancellationRequested();
+            if (ManagedDriverSource())
+                return new(candidate.Id, candidate.Revision, candidate.Title, DriverDownloadOutcome.PolicyBlocked);
+            if ((bool)update.IsDownloaded)
+                return new(candidate.Id, candidate.Revision, candidate.Title, DriverDownloadOutcome.Succeeded);
+            if (!(bool)update.EulaAccepted)
+                return new(candidate.Id, candidate.Revision, candidate.Title, DriverDownloadOutcome.EulaRequired);
+            dynamic updates = com.Create("Microsoft.Update.UpdateColl");
+            _ = updates.Add(update);
+            if (Download((object)session, (object)updates, candidate, com, progress, token,
+                    requireAbortConfirmation: true) is { } failure)
+            {
+                var outcome = failure.HResult == accessDenied ? DriverDownloadOutcome.AccessDenied
+                    : failure.State == DriverInstallState.Cancelled ? DriverDownloadOutcome.Cancelled
+                    : DriverDownloadOutcome.Failed;
+                return new(candidate.Id, candidate.Revision, candidate.Title, outcome, failure.HResult);
+            }
+            return new(candidate.Id, candidate.Revision, candidate.Title,
+                (bool)update.IsDownloaded ? DriverDownloadOutcome.Succeeded : DriverDownloadOutcome.Failed);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        { return new(candidate.Id, candidate.Revision, candidate.Title, DriverDownloadOutcome.Cancelled); }
+        catch (Exception ex) when (DriverInstallExecutor.Expected(ex) || ex is SecurityException)
+        {
+            return new(candidate.Id, candidate.Revision, candidate.Title,
+                ex.HResult == accessDenied ? DriverDownloadOutcome.AccessDenied : DriverDownloadOutcome.Failed, ex.HResult);
+        }
+    }
+
     // Bundled driver offers install fine through the WUA (the parent drives its children) — StellarHub and
     // Windows Settings install them. The EULA is accepted through the official API right before the download.
     private static DriverInstallDetail? ReadOfferRestriction(dynamic update, ComScope com)
@@ -177,7 +246,7 @@ internal sealed partial class WindowsDriverPlatform
     }
 
     private static DriverInstallItem? Download(object session, object updates, DriverCandidate candidate, ComScope com,
-        IProgress<DriverInstallProgress>? progress, CancellationToken token)
+        IProgress<DriverInstallProgress>? progress, CancellationToken token, bool requireAbortConfirmation = false)
     {
         token.ThrowIfCancellationRequested();
         dynamic downloader = com.Own(((dynamic)session).CreateUpdateDownloader());
@@ -190,8 +259,11 @@ internal sealed partial class WindowsDriverPlatform
         {
             if (!WaitForJob(job, TimeSpan.FromMinutes(15), token,
                     ProgressReader((object)job, candidate.Title, DriverInstallPhase.Downloading, progress)))
-                return DriverInstallItem.For(candidate, token.IsCancellationRequested ? DriverInstallState.Cancelled : DriverInstallState.Failed,
-                    token.IsCancellationRequested ? DriverInstallDetail.DownloadCancelled : DriverInstallDetail.DownloadFailed);
+            {
+                var cancelled = token.IsCancellationRequested && !requireAbortConfirmation;
+                return DriverInstallItem.For(candidate, cancelled ? DriverInstallState.Cancelled : DriverInstallState.Failed,
+                    cancelled ? DriverInstallDetail.DownloadCancelled : DriverInstallDetail.DownloadFailed);
+            }
             dynamic download = com.Own(downloader.EndDownload(job));
             dynamic item = com.Own(download.GetUpdateResult(0));
             var (code, hresult) = ReadNativeResult((object)download, (object)item);
