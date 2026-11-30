@@ -22,9 +22,11 @@ public sealed partial class AppHubPresentation
     public bool ShowWinGetSearchOptions => HasWinGetSearch && SelectedFilter != AppHubFilter.OfficialLinks;
     public string SearchPlaceholder => L(ShowWinGetSearchOptions ? "AppHub.Search" :
         SelectedFilter == AppHubFilter.OfficialLinks ? "AppHub.SearchLinks" : "AppHub.SearchRecommended");
-    public bool ShowSearchResults => HasWinGetSearch && SelectedFilter != AppHubFilter.OfficialLinks &&
-        (SelectedFilter == AppHubFilter.Selected || SelectedCategory == AppCategory.All && !string.IsNullOrWhiteSpace(SearchText));
-    public bool ShowRecommended => SelectedFilter != AppHubFilter.Selected || !ShowSearchResults;
+    public bool ShowSearchResults => SelectedFilter == AppHubFilter.Selected ? HasWinGetSearch : !string.IsNullOrWhiteSpace(SearchText);
+    // Catálogo e resultados ocupam a mesma célula: nunca os dois ao mesmo tempo.
+    public bool ShowRecommended => !ShowSearchResults;
+    private bool QueriesWinGet => HasWinGetSearch && ShowSearchResults && SelectedCategory == AppCategory.All &&
+        SelectedFilter is not (AppHubFilter.OfficialLinks or AppHubFilter.Selected);
     public bool ShowRecommendedHeading => ShowRecommended && !IsEmpty && SelectedFilter != AppHubFilter.OfficialLinks;
     public bool CanRetrySearch => !IsSearching && _searchResult?.State is AppCatalogState.Offline or AppCatalogState.CachedOffline
         or AppCatalogState.TimedOut or AppCatalogState.UntrustedSource or AppCatalogState.Failed
@@ -41,31 +43,31 @@ public sealed partial class AppHubPresentation
                 return !HasSelection ? L("AppHub.SelectionEmpty") : null;
             if (!ShowSearchResults) return null;
             if (IsSearching) return L("AppHub.Searching");
-            if (_searchResult is null) return null;
-            if (_searchResult.State != AppCatalogState.Ready) return L($"AppHub.SearchState.{_searchResult.State}");
-            if (SearchRows.Count == 0) return L("AppHub.SearchFilterEmpty");
-            var result = new List<string> { F("AppHub.SearchCount", SearchRows.Count) };
-            if (_searchResult.HasMore) result.Add(L("AppHub.SearchLimit"));
-            if (_searchResult.Partial) result.Add(L("AppHub.SearchPartial"));
+            if (_searchResult is { State: not AppCatalogState.Ready }) return L($"AppHub.SearchState.{_searchResult.State}");
+            var count = SearchRows.Count;
+            if (count == 0) return _searchResult is null ? EmptyBody : L("AppHub.SearchFilterEmpty");
+            var result = new List<string> { count == 1 ? L("AppHub.SearchCountOne") : F("AppHub.SearchCount", count) };
+            if (_searchResult?.HasMore == true) result.Add(L("AppHub.SearchLimit"));
+            if (_searchResult?.Partial == true) result.Add(L("AppHub.SearchPartial"));
             return string.Join(" ", result);
         }
     }
 
-    public IReadOnlyList<AppHubCard> SearchRows => SelectedFilter switch
-    {
-        AppHubFilter.Selected => Selected,
-        AppHubFilter.Installed => DistinctSearchRows.Where(row => row.Installed).ToArray(),
-        AppHubFilter.NotInstalled => DistinctSearchRows.Where(row => row.InstallationState == EssentialState.NotInstalled).ToArray(),
-        _ => DistinctSearchRows
-    };
-
-    private IReadOnlyList<AppHubCard> DistinctSearchRows
+    // Recomendados que batem com a pesquisa vêm primeiro; o mesmo pacote vindo do WinGet não se repete.
+    public IReadOnlyList<AppHubCard> SearchRows
     {
         get
         {
-            var recommended = _model.Results.Where(Matches).Select(card => card.App.Id)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            return _searchRows.Where(row => !recommended.Contains(row.Key)).ToArray();
+            if (SelectedFilter == AppHubFilter.Selected) return Selected;
+            if (!ShowSearchResults) return [];
+            var recommended = _model.Results.Where(Matches).Select(card => _cards[card.App.Id]).ToArray();
+            var keys = recommended.Select(row => row.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return recommended.Concat(_searchRows.Where(row => !keys.Contains(row.Key) && SelectedFilter switch
+            {
+                AppHubFilter.Installed => row.Installed,
+                AppHubFilter.NotInstalled => row.InstallationState == EssentialState.NotInstalled,
+                _ => true
+            })).ToArray();
         }
     }
 
@@ -93,7 +95,7 @@ public sealed partial class AppHubPresentation
         _searchRows = [];
         _searchResult = null;
         IsSearching = false;
-        if (_model.Catalog is not { } catalog || !ShowSearchResults || SelectedFilter == AppHubFilter.Selected)
+        if (_model.Catalog is not { } catalog || !QueriesWinGet)
         {
             NotifySearch();
             return;

@@ -40,10 +40,11 @@ internal static partial class Program
         await Save("01-recommended");
         hub.SearchText = "video";
         await hub.SearchTask;
-        if (hub.SearchRows.Count != 4 || !visual.IsVisible) throw new InvalidOperationException("WinGet results did not load.");
-        hub.SearchRows[0].IsSelected = true;
-        hub.SearchRows[2].IsSelected = true;
-        await hub.ReadPackageDetailsCommand.ExecuteAsync(hub.SearchRows[0]);
+        if (hub.SearchRows.Count < 4 || !visual.IsVisible) throw new InvalidOperationException("WinGet results did not load.");
+        var found = hub.SearchRows.TakeLast(4).ToArray(); // recomendados que batem vêm antes dos pacotes do fixture
+        found[0].IsSelected = true;
+        found[2].IsSelected = true;
+        await hub.ReadPackageDetailsCommand.ExecuteAsync(found[0]);
         await Save("02-search");
         hub.ExactIdSearch = true;
         hub.SearchText = "VideoLAN.VLC";

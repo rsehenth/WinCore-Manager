@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Functional;
@@ -236,7 +237,40 @@ public sealed class AppCenter2WorkflowTests : IDisposable
         }
     });
 
-    private static string SourceOf(string[] args) => args[Array.IndexOf(args, "--source") + 1];
+    [Fact]
+    public Task Searching_replaces_the_catalog_with_a_single_result_list() => WpfTestThread.Run(async () =>
+    {
+        var model = new EssentialsViewModel(new EssentialNavigation(_ => false), new EssentialInstallationService(),
+            new AppCenter(new SearchSim(), new TestHistory()), new AppKitStore(new FunctionalStateStore(_root)),
+            new AppCenterIcons(new FunctionalStateStore(Path.Combine(_root, "icons"))));
+        var hub = model.AppHub!;
+        Assert.True(hub.ShowRecommended);
+        Assert.False(hub.ShowSearchResults);
+
+        hub.SearchText = "Visual Studio Code";
+        await hub.SearchTask.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.False(hub.ShowRecommended);
+        Assert.False(hub.ShowRecommendedHeading);
+        Assert.True(hub.ShowSearchResults);
+        Assert.Equal("vscode", hub.SearchRows[0].Key);
+        Assert.Equal(101, hub.SearchRows.Count);
+
+        // Categoria e links oficiais não consultam o WinGet, mas continuam em uma única lista.
+        hub.SelectedCategory = AppCategory.Ide;
+        Assert.False(hub.ShowRecommended);
+        Assert.Equal("vscode", Assert.Single(hub.SearchRows).Key);
+        Assert.Equal(LocalizationService.Current["AppHub.SearchCountOne"], hub.SearchStatus);
+
+        hub.SearchText = "nao-existe";
+        Assert.Empty(hub.SearchRows);
+        Assert.Equal(hub.EmptyBody, hub.SearchStatus);
+
+        hub.SearchText = "";
+        Assert.True(hub.ShowRecommended);
+        Assert.False(hub.ShowSearchResults);
+    });
+
+    private static string SourceOf(string[] args)=> args[Array.IndexOf(args, "--source") + 1];
 
     private static TryReserveOperation Reserve(WinGetInterruptionStore store) =>
         (PackageChangeKind kind, string target, out PackageChangeReservation? reservation) =>

@@ -274,7 +274,8 @@
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                                                ToolTip="{Binding Name}" />
                                                     <TextBlock Text="{Binding IdentityText}" Style="{StaticResource CaptionText}"
-                                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding IdentityText}" />
+                                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding IdentityText}"
+                                                               Visibility="{Binding IdentityText, Converter={StaticResource HasText}}" />
                                                     <TextBlock Text="{Binding AvailableVersionText}" Style="{StaticResource CaptionText}" Margin="0,3,0,0"
                                                                Visibility="{Binding AvailableVersionText, Converter={StaticResource HasText}}" />
                                                     <TextBlock Text="{Binding Publisher}" Style="{StaticResource CaptionText}"
@@ -283,16 +284,25 @@
                                                     <TextBlock Text="{Binding DetailText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                                                                AutomationProperties.LiveSetting="Polite"
                                                                Visibility="{Binding DetailText, Converter={StaticResource HasText}}" />
-                                                    <ContentControl Content="{Binding State}" Focusable="False" Margin="0,5,90,0"
+                                                    <ContentControl Content="{Binding State}" Focusable="False" Margin="0,5,240,0"
                                                                     ContentTemplate="{StaticResource StatusBadge}" />
                                                 </StackPanel>
                                             </DockPanel>
                                         </CheckBox>
-                                        <Button Content="{loc:Loc AppHub.PackageDetails}" Style="{StaticResource GhostButton}"
-                                                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,7" Padding="7,0" MinHeight="27"
-                                                AutomationProperties.HelpText="{Binding IdentityText}"
-                                                Command="{Binding DataContext.ReadPackageDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}" />
+                                        <!-- Fora do CheckBox: um cartão sem seleção não pode desabilitar os links. -->
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,7">
+                                            <Button Content="{loc:Loc AppHub.OfficialPage}" Style="{StaticResource GhostButton}"
+                                                    Padding="7,0" MinHeight="27"
+                                                    Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding CanOpenOfficial, Converter={StaticResource Show}}" />
+                                            <Button Content="{loc:Loc AppHub.PackageDetails}" Style="{StaticResource GhostButton}"
+                                                    Padding="7,0" MinHeight="27"
+                                                    AutomationProperties.HelpText="{Binding IdentityText}"
+                                                    Command="{Binding DataContext.ReadPackageDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding IdentityText, Converter={StaticResource HasText}}" />
+                                        </StackPanel>
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>

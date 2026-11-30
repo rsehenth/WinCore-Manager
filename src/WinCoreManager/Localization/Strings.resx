@@ -5361,7 +5361,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Advanced.ActivatingDetails" xml:space="preserve"><value>Ativação em andamento. Você pode fechar esta janela: a verificação continua em segundo plano, tem tempo limite e o resultado aparece em Configurações › Recursos avançados.</value></data>
   <data name="Advanced.DisableLimitedOnly" xml:space="preserve"><value>Desativar SensorHost (remoção bloqueada)</value></data>
   <data name="AppHub.Recommended" xml:space="preserve"><value>Recomendados</value></data>
-  <data name="AppHub.SearchHeading" xml:space="preserve"><value>Resultados do WinGet</value></data>
+  <data name="AppHub.SearchHeading" xml:space="preserve"><value>Resultados da busca</value></data>
   <data name="AppHub.SearchSelected" xml:space="preserve"><value>Aplicativos selecionados</value></data>
   <data name="AppHub.SearchModeLabel" xml:space="preserve"><value>Modo de pesquisa</value></data>
   <data name="AppHub.SearchSourceLabel" xml:space="preserve"><value>Fonte do pacote</value></data>
@@ -5369,6 +5369,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="AppHub.SearchById" xml:space="preserve"><value>ID exato</value></data>
   <data name="AppHub.Searching" xml:space="preserve"><value>Consultando o catálogo do WinGet…</value></data>
   <data name="AppHub.SearchCount" xml:space="preserve"><value>{0} resultados</value></data>
+  <data name="AppHub.SearchCountOne" xml:space="preserve"><value>1 resultado</value></data>
   <data name="AppHub.SearchLimit" xml:space="preserve"><value>Mostrando até 100. Refine a pesquisa para encontrar outros pacotes.</value></data>
   <data name="AppHub.SearchPartial" xml:space="preserve"><value>O WinGet retornou também linhas incompletas ou ambíguas.</value></data>
   <data name="AppHub.SearchFilterEmpty" xml:space="preserve"><value>Nenhum resultado corresponde ao filtro de instalação.</value></data>

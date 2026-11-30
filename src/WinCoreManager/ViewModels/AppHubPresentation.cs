@@ -247,7 +247,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
         OnPropertyChanged(nameof(InstalledText));
         OnPropertyChanged(nameof(InstallationHint));
         OnPropertyChanged(nameof(IsEmpty));
-        OnPropertyChanged(nameof(ShowRecommendedHeading));
+        NotifySearch();
         InstallCommand.NotifyCanExecuteChanged();
     }
 
