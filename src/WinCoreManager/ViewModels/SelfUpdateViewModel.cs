@@ -197,7 +197,9 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         UpdateState.OperationActive => "Message.WaitForTheOperationBeforeClosing",
         UpdateState.Downloaded => "Message.Updater.Downloaded",
         UpdateState.RepositoryUnavailable or UpdateState.ReleaseUnavailable => "Updater.Simple.NoRelease",
-        UpdateState.InsufficientSpace or UpdateState.CannotWrite => $"Message.Updater.{State}",
+        UpdateState.InsufficientSpace or UpdateState.CannotWrite or UpdateState.VerificationFailed => $"Message.Updater.{State}",
+        UpdateState.RateLimited or UpdateState.Network or UpdateState.Timeout or UpdateState.GitHubUnavailable
+            when HasOffer => "Updater.Simple.DownloadFailed",
         UpdateState.InvalidResponse or UpdateState.NotConfigured or UpdateState.RateLimited or UpdateState.Network
             or UpdateState.Timeout or UpdateState.GitHubUnavailable => "Updater.Simple.CheckFailed",
         _ => "Updater.Simple.Failed",
@@ -216,7 +218,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
 
     private bool CanCheck() => !IsBusy;
     private bool CanApplyUpdate() => SupportsAutomaticInstall && !IsBusy;
-    private bool CanDownload() => HasOffer && !Environment.IsPrivilegedProcess && !IsBusy;
+    private bool CanDownload() => HasManualOffer && !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanCheck), IncludeCancelCommand = true)]
     private async Task CheckAsync(CancellationToken token)
@@ -412,6 +414,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     {
         OperationCanceledException => UpdateState.Canceled,
         UpdateException error => error.State,
+        IOException io when (io.HResult & 0xffff) is 39 or 112 => UpdateState.InsufficientSpace,
         DirectoryNotFoundException or FileNotFoundException or BadImageFormatException or InvalidDataException => UpdateState.IncompatiblePackage,
         Win32Exception { NativeErrorCode: 1223 } => UpdateState.Canceled,
         Win32Exception => UpdateState.Failed,

@@ -2764,7 +2764,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.Updater.UnsignedReleasePackage" xml:space="preserve"><value>Nova versão disponível. A release não inclui a assinatura P-256 do pacote (.zip.sig) necessária para aplicação automática. Baixe o ZIP verificado por SHA-256 ou abra a release oficial.</value></data>
   <data name="Message.Updater.LegacySetupMigrationRequired" xml:space="preserve"><value>Nova versão disponível somente em ZIP portátil. Instalações antigas feitas pelo Setup ficam fora da atualização automática: baixe o ZIP, extraia em uma nova pasta gravável e migre seus dados de %LOCALAPPDATA%\WinCoreManager.</value></data>
   <data name="Message.Updater.ElevatedBlocked" xml:space="preserve"><value>Nova versão disponível. Reabra o WinCore Manager sem elevação de administrador para atualizar automaticamente ou baixe o ZIP manualmente.</value></data>
-  <data name="Message.Updater.Downloaded" xml:space="preserve"><value>ZIP salvo e SHA-256 conferido. Extraia em uma pasta nova e copie settings.json e Data\ se quiser migrar seus dados.</value></data>
+  <data name="Message.Updater.Downloaded" xml:space="preserve"><value>ZIP salvo após conferir o SHA-256 informado pelo GitHub. Confira o hash por um canal autenticado antes de executar o aplicativo. Para migrar, extraia em uma pasta nova e copie settings.json e Data\ da versão anterior.</value></data>
   <data name="Message.Updater.PreferenceSaveFailed" xml:space="preserve"><value>Não foi possível salvar a preferência de atualização. A configuração anterior continua em uso.</value></data>
   <data name="Message.Updater.Updated" xml:space="preserve"><value>WinCore Manager atualizado com sucesso.</value></data>
   <data name="Message.Updater.UpdatedFrom" xml:space="preserve"><value>WinCore Manager atualizado com sucesso da versão {0} para {1}.</value></data>
@@ -5455,23 +5455,24 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Updater.Simple.Current" xml:space="preserve"><value>Seu WinCore Manager está atualizado.</value></data>
   <data name="Updater.Simple.Available" xml:space="preserve"><value>Uma nova atualização está disponível.</value></data>
   <data name="Updater.Simple.Checking" xml:space="preserve"><value>Verificando atualizações…</value></data>
-  <data name="Updater.Simple.Downloading" xml:space="preserve"><value>Baixando atualização…</value></data>
+  <data name="Updater.Simple.Downloading" xml:space="preserve"><value>Baixando ZIP…</value></data>
   <data name="Updater.Simple.Preparing" xml:space="preserve"><value>Preparando atualização…</value></data>
   <data name="Updater.Simple.Updated" xml:space="preserve"><value>WinCore Manager atualizado com sucesso.</value></data>
   <data name="Updater.Simple.StandardRequired" xml:space="preserve"><value>Abra o WinCore Manager no modo padrão para atualizar.</value></data>
   <data name="Updater.Simple.Incompatible" xml:space="preserve"><value>Não há pacote portátil compatível nesta versão.</value></data>
-  <data name="Updater.Simple.Manual" xml:space="preserve"><value>Esta atualização precisa ser instalada manualmente.</value></data>
+  <data name="Updater.Simple.Manual" xml:space="preserve"><value>Instalação manual necessária. O download confere a integridade do ZIP pelo SHA-256 informado pelo GitHub.</value></data>
   <data name="Updater.Simple.CheckFailed" xml:space="preserve"><value>Não foi possível verificar atualizações. Tente novamente.</value></data>
+  <data name="Updater.Simple.DownloadFailed" xml:space="preserve"><value>Não foi possível baixar a atualização. Tente novamente.</value></data>
   <data name="Updater.Simple.NoRelease" xml:space="preserve"><value>Não foi possível encontrar uma versão neste canal.</value></data>
   <data name="Updater.Simple.Failed" xml:space="preserve"><value>Não foi possível concluir a atualização.</value></data>
   <data name="Updater.Simple.Check" xml:space="preserve"><value>Verificar atualizações</value></data>
-  <data name="Updater.Simple.Install" xml:space="preserve"><value>Atualizar agora</value></data>
+  <data name="Updater.DownloadAndUpdate" xml:space="preserve"><value>Baixar e atualizar</value></data>
+  <data name="Updater.Simple.Install" xml:space="preserve"><value>Instalar atualização</value></data>
   <data name="Updater.Simple.OfficialDownload" xml:space="preserve"><value>Abrir download oficial</value></data>
   <data name="Updater.Simple.Confirm" xml:space="preserve"><value>A atualização para {0} está pronta. O WinCore Manager será fechado e reaberto após a atualização.</value></data>
   <data name="Updater.Simple.Preferences" xml:space="preserve"><value>Preferências avançadas</value></data>
   <data name="Uninstaller.MsiContextUnverified" xml:space="preserve"><value>Não foi possível confirmar se este produto MSI pertence ao usuário ou ao computador. A desinstalação não foi iniciada.</value></data>
   <data name="Sensors.Simple.SetupGuide" xml:space="preserve"><value>Configurar monitoramento</value></data>
-  <data name="Updater.Simple.SavePortable" xml:space="preserve"><value>Salvar pacote portátil</value></data>
   <data name="Administrator.DashboardStandard" xml:space="preserve"><value>Modo padrão — algumas funções precisam de autorização.</value></data>
   <data name="Administrator.CardTitle" xml:space="preserve"><value>Alguns recursos precisam de permissão de administrador</value></data>
   <data name="Administrator.CardBody" xml:space="preserve"><value>O WinCore funciona normalmente para consultar informações e gerenciar aplicativos. Para alterar configurações protegidas do Windows, realizar manutenção e executar determinadas operações, é necessário autorizar o acesso de administrador.</value></data>

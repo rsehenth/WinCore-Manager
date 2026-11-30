@@ -181,7 +181,7 @@
                         Visibility="{Binding Settings.SelfUpdate.ShowBanner, Converter={StaticResource BannerVisibility}}">
                     <DockPanel>
                         <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
-                            <Button Content="{loc:Loc Updater.Simple.Install}" Command="{Binding Settings.SelfUpdate.ApplyUpdateCommand}"
+                            <Button Content="{loc:Loc Updater.DownloadAndUpdate}" Command="{Binding Settings.SelfUpdate.ApplyUpdateCommand}"
                                     Style="{StaticResource PrimaryButton}" Margin="0,2,8,2"
                                     Visibility="{Binding Settings.SelfUpdate.SupportsAutomaticInstall, Converter={StaticResource BannerVisibility}}" />
                             <Button Content="{loc:Loc Updater.Simple.OfficialDownload}" Command="{Binding Settings.SelfUpdate.OpenReleaseCommand}"
@@ -190,7 +190,11 @@
                             <Button Content="{loc:Loc Updater.OpenUpdater}" Command="{Binding OpenSettingsCommand}"
                                     Margin="0,2,8,2"
                                     Visibility="{Binding Settings.SelfUpdate.HasOffer, Converter={StaticResource BannerVisibility}}" />
+                            <Button Content="{loc:Loc UI.Cancel}" Command="{Binding Settings.SelfUpdate.CancelCommand}"
+                                    Margin="0,2,8,2"
+                                    Visibility="{Binding Settings.SelfUpdate.IsApplying, Converter={StaticResource BannerVisibility}}" />
                             <Button Content="{loc:Loc Updater.Later}" Command="{Binding Settings.SelfUpdate.DismissBannerCommand}"
+                                    IsEnabled="{Binding Settings.SelfUpdate.IsIdle}"
                                     Style="{StaticResource GhostButton}" Margin="0,2,0,2" />
                         </WrapPanel>
                         <StackPanel VerticalAlignment="Center">
@@ -198,6 +202,9 @@
                             <TextBlock Text="{loc:Localized Settings.SelfUpdate.SimpleStatusText}" Style="{StaticResource CaptionText}"
                                        Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"
                                        AutomationProperties.LiveSetting="Polite" />
+                            <ProgressBar Value="{Binding Settings.SelfUpdate.Progress, Mode=OneWay}" Maximum="1" Height="8" Margin="0,6,0,0"
+                                         AutomationProperties.Name="{loc:Loc Updater.DownloadProgress}"
+                                         Visibility="{Binding Settings.SelfUpdate.IsDownloading, Converter={StaticResource BannerVisibility}}" />
                         </StackPanel>
                     </DockPanel>
                 </Border>

@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.0-rc.9 - 2026-11-30 (pre-release)
+
+`1.0.0-rc.7` and `1.0.0-rc.8` were local laboratory builds and were not published.
+
+### Changed
+
+- Updater: when the update cannot be authenticated, **Download ZIP** is now a main button in Settings instead of sitting under the advanced preferences. The download shows real progress, can be canceled and checks size and SHA-256 against GitHub metadata. That is an integrity check, not a publisher signature.
+- Updater, for authenticated builds: **Download and update** replaces **Update now**, and the update banner shows download progress and a cancel button.
+
+### Fixed
+
+- Updater: package verification and the update helper compare the full SemVer of the app binary, pre-release label included, so a package of another release candidate is refused.
+- Updater: clearer messages for a failed download, a failed verification and a full disk.
+
+### Known limitations
+
+- **Automatic update installation is not available in this version.** The production P-256 key has not been provisioned; update by downloading the ZIP and extracting it.
+- Unsigned binaries. Driver installation, app installation, real uninstalls, startup changes and repairs are not signed off across physical hardware.
+- SensorHost setup stays blocked.
+
+*Resumo em português:* o botão Baixar ZIP passa a ficar em destaque nas Configurações, com progresso, cancelamento e conferência de integridade; a comparação de versão do updater passa a considerar o SemVer completo. A instalação automática continua bloqueada até existir a chave P-256 de produção.
+
 ## 1.0.0-rc.6 - 2026-11-30 (pre-release)
 
 ### Fixed

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
@@ -304,15 +305,20 @@ internal static class PortablePackage
             throw new UpdateException(UpdateState.IncompatiblePackage);
         }
 
-        var assembly = AssemblyName.GetAssemblyName(PayloadPath(root, "WinCoreManager.dll"));
+        var app = PayloadPath(root, "WinCoreManager.dll");
+        var assembly = AssemblyName.GetAssemblyName(app);
         if (assembly.Name != "WinCoreManager" || assembly.Version is not { } numeric ||
-            numeric != new Version(version.Major, version.Minor, version.Patch, 0))
+            numeric != new Version(version.Major, version.Minor, version.Patch, 0) ||
+            ReadBinaryVersion(app) != version)
         {
             throw new UpdateException(UpdateState.IncompatiblePackage);
         }
 
         VerifyAvailableSignatures(root);
     }
+
+    internal static UpdateVersion? ReadBinaryVersion(string app) =>
+        UpdateVersion.TryParse(FileVersionInfo.GetVersionInfo(app).ProductVersion, out var version) ? version : null;
 
     internal static void VerifyAvailableSignatures(string root)
     {

@@ -121,9 +121,12 @@
                     <WrapPanel Margin="0,12,0,0">
                         <Button Content="{loc:Loc Updater.Simple.Check}" Command="{Binding CheckCommand}" Margin="0,0,8,4"
                                 Visibility="{Binding ShowCheckAction, Converter={StaticResource UpdateVisibility}}" />
-                        <Button Content="{loc:Loc Updater.Simple.Install}" Command="{Binding ApplyUpdateCommand}" Margin="0,0,8,4"
+                        <Button Content="{loc:Loc Updater.DownloadAndUpdate}" Command="{Binding ApplyUpdateCommand}" Margin="0,0,8,4"
                                 Style="{StaticResource PrimaryButton}"
                                 Visibility="{Binding SupportsAutomaticInstall, Converter={StaticResource UpdateVisibility}}" />
+                        <Button Content="{loc:Loc Updater.Download}" Command="{Binding DownloadCommand}" Margin="0,0,8,4"
+                                Style="{StaticResource PrimaryButton}"
+                                Visibility="{Binding HasManualOffer, Converter={StaticResource UpdateVisibility}}" />
                         <Button Content="{loc:Loc Updater.Simple.OfficialDownload}" Command="{Binding OpenReleaseCommand}"
                                 IsEnabled="{Binding IsIdle}" Margin="0,0,8,4"
                                 Visibility="{Binding ShowOfficialDownload, Converter={StaticResource UpdateVisibility}}" />
@@ -142,8 +145,6 @@
                                 <ComboBoxItem Content="{loc:Loc Updater.ChannelStable}" />
                                 <ComboBoxItem Content="{loc:Loc Updater.ChannelPrerelease}" />
                             </ComboBox>
-                            <Button Content="{loc:Loc Updater.Simple.SavePortable}" Command="{Binding DownloadCommand}"
-                                    Margin="8,0,0,0" Visibility="{Binding HasManualOffer, Converter={StaticResource UpdateVisibility}}" />
                         </WrapPanel>
                     </Expander>
                 </StackPanel>

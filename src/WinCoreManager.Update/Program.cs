@@ -45,7 +45,8 @@ internal static partial class Program
                     throw new UpdateException(UpdateState.Failed);
                 var restartablePrevious = PortablePackage.ReadSignedManifest(root, publisherKey);
                 PortablePackage.VerifyFiles(root, restartablePrevious.Files);
-                previous = ReadInstalledVersion(root);
+                previous = PortablePackage.ReadBinaryVersion(PortablePackage.PayloadPath(root, "WinCoreManager.dll"))
+                    ?? throw new UpdateException(UpdateState.VerificationFailed);
                 if (version.CompareTo(previous) <= 0)
                 {
                     throw new UpdateException(UpdateState.VerificationFailed);
@@ -77,12 +78,6 @@ internal static partial class Program
             NotifyFailure(root);
             return 3;
         }
-    }
-
-    private static UpdateVersion ReadInstalledVersion(string root)
-    {
-        var installed = FileVersionInfo.GetVersionInfo(PortablePackage.PayloadPath(root, "WinCoreManager.dll")).ProductVersion;
-        return UpdateVersion.TryParse(installed, out var version) ? version : throw new UpdateException(UpdateState.VerificationFailed);
     }
 
     private static void WaitForParent(string root, int pid, long started)
