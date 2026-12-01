@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0-rc.11 - 2026-11-30 (pre-release)
+## 1.0.0-rc.12 - 2026-11-30 (pre-release)
 
 ### Changed
 

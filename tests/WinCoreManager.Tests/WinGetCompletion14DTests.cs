@@ -297,12 +297,11 @@ public sealed class WinGetCompletion14DTests
                     Assert.True(externalInstallerPossible);
                     var item = Argument("--id");
                     Launches.Add(item);
-                    // The stdin fixture exits only after the runner has attempted to assign its Job Object.
-                    var fixture = WinGetCancellationTests.Fixture(Scenario == "reboot-warning" ? "success-with-reboot-warning" : "stdin");
+                    var fixture = WinGetCancellationTests.Fixture(Scenario == "reboot-warning" ? "success-with-reboot-warning" : "supervised-success");
                     if (item == GitHub && Scenario == "missing-identity") control.PersistRoot = null;
                     if (item == GitHub && Scenario == "reboot-exit")
                     {
-                        fixture = WinGetCancellationTests.Fixture("exit-code");
+                        fixture = WinGetCancellationTests.Fixture("supervised-exit-code");
                         fixture.ArgumentList.Add("3010");
                     }
                     if (item == GitHub && Scenario is "active-installer" or "detached-delegate")

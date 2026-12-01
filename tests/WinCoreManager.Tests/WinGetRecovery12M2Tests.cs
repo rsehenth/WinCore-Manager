@@ -655,7 +655,7 @@ public class WinGetRecovery12M2Tests
             UpgradeArguments.Add([.. args]);
             Launches.Add(args.Where(arg => arg.StartsWith("--", StringComparison.Ordinal))
                 .ToDictionary(arg => arg, arg => args.IndexOf(arg) + 1 < args.Count ? Get(arg) : ""));
-            return await ProcessRunner.RunWinGetAsync(WinGetCancellationTests.Fixture("success"), output,
+            return await ProcessRunner.RunWinGetAsync(WinGetCancellationTests.Fixture("supervised-success"), output,
                 token, control, externalInstallerPossible);
         }
     }

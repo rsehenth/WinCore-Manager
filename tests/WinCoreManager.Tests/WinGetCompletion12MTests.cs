@@ -237,9 +237,9 @@ public sealed class WinGetCompletion12MTests
             var fixture = WinGetCancellationTests.Fixture(Mode switch
             {
                 "quiet-delegate" => Mode,
-                "reboot" or "failure" => "exit-code",
+                "reboot" or "failure" => "supervised-exit-code",
                 "early-exit" or "cancel-zero" => "wait-for-release",
-                _ => "success",
+                _ => "supervised-success",
             });
             if (Mode is "quiet-delegate" or "early-exit" or "cancel-zero")
             {

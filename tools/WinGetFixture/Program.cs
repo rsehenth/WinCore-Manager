@@ -7,6 +7,13 @@ using WinCoreManager.Services;
 
 switch (args[0])
 {
+    case "supervised-success":
+        // The runner closes redirected input after attempting to attach the process to its Job Object.
+        Console.ReadLine();
+        goto case "success";
+    case "supervised-exit-code":
+        Console.ReadLine();
+        goto case "exit-code";
     case "success":
         Console.WriteLine("Successfully installed");
         Console.Error.WriteLine("fixture stderr");
