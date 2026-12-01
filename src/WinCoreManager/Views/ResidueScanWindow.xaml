@@ -47,7 +47,19 @@
         </Style>
     </Window.Resources>
 
-    <Grid Margin="24,20,24,16">
+    <ScrollViewer x:Name="ResidueViewport" VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
+    <Border Padding="24,20,24,16" Height="{Binding ActualHeight, ElementName=ResidueViewport}">
+        <Border.Style>
+            <Style TargetType="Border">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding ShowBcuPanel}" Value="True">
+                        <Setter Property="MinHeight" Value="650" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -56,12 +68,14 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Cabeçalho -->
         <StackPanel Grid.Row="0" Margin="0,0,0,14">
-            <StackPanel Orientation="Horizontal">
-                <Border Style="{StaticResource IconTile}" Background="{DynamicResource AccentSubtleBrush}" Margin="0,0,14,0">
+            <DockPanel>
+                <Border DockPanel.Dock="Left" VerticalAlignment="Top"
+                        Style="{StaticResource IconTile}" Background="{DynamicResource AccentSubtleBrush}" Margin="0,0,14,0">
                     <TextBlock Text="&#xE912;"
                                Style="{StaticResource IconText}"
                                FontSize="18"
@@ -69,13 +83,13 @@
                                HorizontalAlignment="Center" />
                 </Border>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" />
+                    <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
                     <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis">
                         <Run Text="{loc:Loc UI.App}" /><Run Text="{Binding ProgramDisplayName, Mode=OneWay}" FontWeight="SemiBold" />
                         <Run Text="{loc:Localized ProgramDetails}" Foreground="{DynamicResource TextMutedBrush}" />
                     </TextBlock>
                 </StackPanel>
-            </StackPanel>
+            </DockPanel>
         </StackPanel>
 
         <!-- Filtros e ações -->
@@ -241,8 +255,34 @@
             </TabControl>
         </DockPanel>
 
+        <Border x:Name="BcuPanel" Grid.Row="3"
+                Style="{StaticResource CardBorder}"
+                Padding="12,8" Margin="0,8,0,0"
+                Visibility="{Binding ShowBcuPanel, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="{loc:Localized ProtectedMachineCount, FormatKey=ResidueAdvanced.Bcu.Panel0}"
+                           FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{loc:Loc ResidueAdvanced.Bcu.Explain}" Margin="0,3,0,0"
+                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                <TextBlock x:Name="BcuUnavailable" Text="{loc:Loc ResidueAdvanced.Bcu.NotInstalled}" Margin="0,3,0,0"
+                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
+                           Visibility="{Binding BcuDetected, Converter={StaticResource InverseBoolToVis}}" />
+                <Button x:Name="OpenBcuButton" Margin="0,6,0,0" HorizontalAlignment="Left"
+                        Style="{StaticResource PrimaryButton}"
+                        Content="{loc:Loc ResidueAdvanced.Bcu.OpenBcu}"
+                        AutomationProperties.Name="{loc:Loc ResidueAdvanced.Bcu.OpenBcu}"
+                        Command="{Binding OpenBcuCommand}"
+                        Visibility="{Binding BcuDetected, Converter={StaticResource BoolToVis}}" />
+                <Button x:Name="OpenBcuSiteButton" Margin="0,6,0,0" HorizontalAlignment="Left"
+                        Content="{loc:Loc ResidueAdvanced.Bcu.OpenSite}"
+                        AutomationProperties.Name="{loc:Loc ResidueAdvanced.Bcu.OpenSite}"
+                        Command="{Binding OpenBcuSiteCommand}"
+                        Visibility="{Binding BcuDetected, Converter={StaticResource InverseBoolToVis}}" />
+            </StackPanel>
+        </Border>
+
         <!-- Progresso -->
-        <Border Grid.Row="3"
+        <Border Grid.Row="4"
                 Style="{StaticResource CardBorder}"
                 Padding="16,12"
                 Margin="0,12,0,0"
@@ -271,7 +311,7 @@
         </Border>
 
         <!-- Log -->
-        <Border Grid.Row="4"
+        <Border Grid.Row="5"
                 Style="{StaticResource CardBorder}"
                 Padding="0"
                 Margin="0,12,0,0"
@@ -289,7 +329,7 @@
         </Border>
 
         <!-- Quarentena -->
-        <Expander Grid.Row="5"
+        <Expander Grid.Row="6"
                   Margin="0,12,0,0"
                   Header="{loc:Localized QuarantineEntries.Count, FormatKey=Residue.Quarantine}"
                   Visibility="{Binding HasQuarantineEntries, Converter={StaticResource BoolToVis}}">
@@ -339,7 +379,7 @@
         </Expander>
 
         <!-- Barra inferior -->
-        <Grid Grid.Row="6" Margin="0,14,0,0">
+        <Grid Grid.Row="7" Margin="0,14,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -349,11 +389,13 @@
                        Foreground="{DynamicResource TextSecondaryBrush}"
                        VerticalAlignment="Center"
                        TextWrapping="Wrap" />
-            <Button Grid.Column="1"
+            <Button x:Name="CloseButton" Grid.Column="1"
                     Content="{loc:Loc UI.Close}"
                     MinWidth="110"
                     IsCancel="True"
                     VerticalAlignment="Center" />
         </Grid>
     </Grid>
+    </Border>
+    </ScrollViewer>
 </Window>

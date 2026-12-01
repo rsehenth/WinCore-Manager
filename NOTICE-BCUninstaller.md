@@ -29,6 +29,18 @@ distribuído sob a **Apache License Version 2.0**.
 | `src/WinCoreManager/Services/Uninstaller/ResidueCleanup.cs` | Conceitos de `JunkManager`/`CleanUpResults` e `RegistryKeyJunk.Backup`/`Delete` | Plano revalidado por nova detecção e impressão digital; backup obrigatório; execução sequencial; cancelamento preserva itens concluídos; sem shell e sem tomada de posse de arquivos |
 | `src/WinCoreManager/Models/UninstallerModels.cs` | Taxonomia `UninstallerType` | Enumeração renomeada para `ProgramKind` e simplificada |
 
+## Encaminhamento supervisionado
+
+O encaminhamento abre a interface do BCU sem argumentos após confirmação. A detecção usa
+os diretórios padrão em Program Files e Program Files (x86) definidos pelo
+[`BcuSetup.iss`](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller/blob/v6.3/installer/BcuSetup.iss).
+Os SHA-256 do executável, do assembly principal e dos dois manifestos .NET vêm do ZIP
+`BCUninstaller_6.3.0_net8.0-windows10.0.18362.0.zip` da
+[versão oficial 6.3](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller/releases/tag/v6.3)
+(SHA-256 do ZIP `4bfa602517b0cd4e81519ae12f4fdb087625aa93f2fed5c99f5c049117ce5c17`).
+A verificação também exige diretório local sem redirecionamentos e permissões de
+instalação administradas. Outras versões e locais de instalação podem ser abertos manualmente.
+
 ## Componentes NÃO reutilizados
 
 Interface gráfica do BCU (Windows Forms/ObjectListView), `UninstallerAutomatizer` (automação

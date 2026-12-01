@@ -22,6 +22,7 @@ public partial class ResidueScanWindow : Window
         MaxHeight = SystemParameters.WorkArea.Height;
         SourceInitialized += (_, _) => Helpers.WindowEffects.Apply(this);
         DataContext = viewModel;
+        viewModel.ConfirmBcuHandler = installation => Task.FromResult(AskOpenBcu(this, installation));
         ResultDetails.DataContext = null;
         Loaded += OnLoaded;
         Closing += OnClosing;
@@ -53,7 +54,10 @@ public partial class ResidueScanWindow : Window
             App.Services.GetRequiredService<IResidueAnalysisService>(),
             App.Services.GetRequiredService<ResidueCleanupPlanner>(),
             App.Services.GetRequiredService<ResidueCleanupExecutor>(),
-            App.Services.GetRequiredService<IResidueQuarantineService>());
+            App.Services.GetRequiredService<IResidueQuarantineService>(),
+            bcuIntegration: App.Services.GetRequiredService<IBcuIntegration>(),
+            pathRules: App.Services.GetRequiredService<ResiduePathRules>(),
+            externalNavigation: App.Services.GetRequiredService<IExternalNavigation>());
 
         var window = new ResidueScanWindow(viewModel)
         {
@@ -63,6 +67,11 @@ public partial class ResidueScanWindow : Window
         viewModel.AskOverwriteHandler = entry => Task.FromResult(AskOverwrite(window, entry));
         window.ShowDialog();
     }
+
+    private static bool AskOpenBcu(Window owner, BcuInstallation installation) => LocalizedDialog.Confirm(owner,
+        LocalizationService.Current["ResidueAdvanced.Bcu.ConfirmTitle"],
+        LocalizationService.Current.Format("ResidueAdvanced.Bcu.ConfirmBody0", installation.ExecutablePath),
+        acceptKey: "ResidueAdvanced.Bcu.OpenBcu");
 
     private static bool ShowConfirmation(Window owner, ResidueCleanupConfirmationRequest request) =>
         ResidueCleanupConfirmDialog.Show(owner, request);

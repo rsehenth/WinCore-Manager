@@ -10,8 +10,22 @@ using Xunit;
 
 namespace WinCoreManager.Tests;
 
-public sealed class DriverFunctionalClosureTests
+[CollectionDefinition(DriverLocalizationCollection.Name, DisableParallelization = true)]
+public sealed class DriverLocalizationCollection
 {
+    public const string Name = "Driver download localization";
+}
+
+[Collection(DriverLocalizationCollection.Name)]
+public sealed class DriverFunctionalClosureTests : IDisposable
+{
+    // DownloadText reads the current process-wide culture, while Source always uses pt-BR.
+    private readonly string _previousLanguage = LocalizationService.Current.CultureName;
+
+    public DriverFunctionalClosureTests() => LocalizationService.Current.Apply(LocalizationService.Portuguese);
+
+    public void Dispose() => LocalizationService.Current.Apply(_previousLanguage);
+
     private static readonly InstalledDriver Device = new("device-1", "Adapter", "Maker", "Provider", "1", "oem1.inf", "HW1", true, "Signer");
     private static readonly DriverCandidate Candidate = new(Guid.NewGuid(), 7, "Adapter 2.0.0", "Maker", "Provider",
         "HW1", "2.0.0", null, DriverRebootBehavior.MayRequire);

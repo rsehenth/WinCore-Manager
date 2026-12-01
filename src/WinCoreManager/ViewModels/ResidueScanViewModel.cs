@@ -1,6 +1,7 @@
 using WinCoreManager.Localization;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -105,11 +106,16 @@ public partial class ResidueScanViewModel : ViewModelBase
     private readonly ResidueCleanupPlanner _planner;
     private readonly ResidueCleanupExecutor _executor;
     private readonly IResidueQuarantineService _quarantine;
+    private readonly IBcuIntegration? _bcu;
+    private readonly ResiduePathRules? _rules;
+    private readonly IExternalNavigation? _navigation;
     private readonly SynchronizationContext _ui;
     private CancellationTokenSource? _cts;
     private ICollectionView? _filteredView;
     private bool? registryTab;
     private ResidueScanResult? _lastScan;
+    private BcuInstallation? _bcuInstallation;
+    private int _protectedMachineCount;
 
     public ResidueScanViewModel(
         InstalledProgram program,
@@ -118,7 +124,10 @@ public partial class ResidueScanViewModel : ViewModelBase
         ResidueCleanupPlanner planner,
         ResidueCleanupExecutor executor,
         IResidueQuarantineService quarantine,
-        SynchronizationContext? uiContext = null)
+        SynchronizationContext? uiContext = null,
+        IBcuIntegration? bcuIntegration = null,
+        ResiduePathRules? pathRules = null,
+        IExternalNavigation? externalNavigation = null)
     {
         Title = LocalizationService.Source("Message.AdvancedLeftoverCleanup");
         _program = program;
@@ -127,6 +136,9 @@ public partial class ResidueScanViewModel : ViewModelBase
         _planner = planner;
         _executor = executor;
         _quarantine = quarantine;
+        _bcu = bcuIntegration;
+        _rules = pathRules;
+        _navigation = externalNavigation;
         // No app: contexto do dispatcher da UI. Em testes: contexto imediato injetado.
         _ui = uiContext ?? new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher);
 
@@ -173,6 +185,7 @@ public partial class ResidueScanViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SummaryText))]
     [NotifyPropertyChangedFor(nameof(HasItems))]
+    [NotifyPropertyChangedFor(nameof(ShowBcuPanel))]
     private bool _isScanning;
 
     [ObservableProperty]
@@ -197,6 +210,8 @@ public partial class ResidueScanViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasQuarantineEntries))]
+    [NotifyCanExecuteChangedFor(nameof(OpenBcuCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenBcuSiteCommand))]
     private bool _isBusy;
 
     /// <summary>Somente itens elegíveis são marcados (nunca ambíguos, protegidos ou de baixa confiança).</summary>
@@ -209,6 +224,25 @@ public partial class ResidueScanViewModel : ViewModelBase
     public bool HasItems => Rows.Count > 0;
 
     public bool HasQuarantineEntries => QuarantineEntries.Count > 0;
+
+    public int ProtectedMachineCount => _protectedMachineCount;
+    public bool ShowBcuPanel => !IsScanning && ProtectedMachineCount > 0;
+    public bool BcuDetected => _bcuInstallation is not null;
+    public Func<BcuInstallation, Task<bool>>? ConfirmBcuHandler { get; set; }
+
+    private bool IsMachineScope(ResidueItem item)
+    {
+        if (item.IsRegistry)
+            return item.Category == ResidueCategory.RegistryKey
+                && ResiduePathRules.TryParseRegistryPath(item.Location, out var hive, out _)
+                && hive == ResidueRegistryHive.LocalMachine;
+
+        if (_rules is null || !ResiduePathRules.TryNormalize(item.Location, out var path))
+            return false;
+
+        return new[] { _rules.ProgramFiles, _rules.ProgramFilesX86, _rules.ProgramData }.Any(root =>
+            ResiduePathRules.IsSameOrUnder(path, root) && !path.Equals(root, StringComparison.OrdinalIgnoreCase));
+    }
 
     public string SummaryText
     {
@@ -347,6 +381,8 @@ public partial class ResidueScanViewModel : ViewModelBase
 
         IsScanning = true;
         IsBusy = true;
+        _protectedMachineCount = 0;
+        _bcuInstallation = null;
         StatusText = LocalizationService.Source("Message.ScanningForLeftoversReadOnly");
         CurrentOperation = string.Empty;
         Rows.Clear();
@@ -372,11 +408,18 @@ public partial class ResidueScanViewModel : ViewModelBase
             _lastScan = result;
             foreach (var item in result.Items)
             {
-                    Rows.Add(new ResidueItemRow(item, _quarantine.DescribeUnsupportedItem(item)));
+                var unsupported = IsMachineScope(item)
+                    ? LocalizationService.Source("ResidueAdvanced.Bcu.MachineReadOnly")
+                    : _quarantine.DescribeUnsupportedItem(item);
+                Rows.Add(new ResidueItemRow(item, unsupported));
             }
 
             HookRowEvents();
             RecountSelected();
+            var protectedCount = Rows.Count(row => !row.CanSelect && IsMachineScope(row.Item));
+            if (protectedCount > 0 && _bcu is not null)
+                _bcuInstallation = await Task.Run(_bcu.FindInstallation).ConfigureAwait(true);
+            _protectedMachineCount = protectedCount;
             StatusText = result.Items.Count == 0
                 ? LocalizationService.Source("Message.NoLikelyLeftoversWereFoundForThisApp")
                 : LocalizationService.Source("Message.PossibleLeftoversFound0ReviewTheClassificationBefore", result.Items.Count);
@@ -397,10 +440,44 @@ public partial class ResidueScanViewModel : ViewModelBase
                 cancellation.Dispose();
             }
 
+            OnPropertyChanged(nameof(ProtectedMachineCount));
+            OnPropertyChanged(nameof(BcuDetected));
             IsScanning = false;
             IsBusy = false;
             OnPropertyChanged(nameof(SummaryText));
         }
+    }
+
+    private bool CanOpenBcu() => ShowBcuPanel && BcuDetected && !IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanOpenBcu))]
+    private async Task OpenBcuAsync()
+    {
+        if (!CanOpenBcu() || _bcuInstallation is not { } installation)
+            return;
+
+        if (ConfirmBcuHandler is null || !await ConfirmBcuHandler(installation).ConfigureAwait(true))
+        {
+            AppendLog(LocalizationService.Source("ResidueAdvanced.Bcu.Declined"));
+            return;
+        }
+
+        if (!CanOpenBcu() || _bcuInstallation != installation)
+            return;
+
+        var opened = await Task.Run(() => _bcu!.Launch(installation.ExecutablePath)).ConfigureAwait(true);
+        AppendLog(opened
+            ? LocalizationService.Source("ResidueAdvanced.Bcu.Opened0", installation.ExecutablePath)
+            : LocalizationService.Source("ResidueAdvanced.Bcu.OpenFailed0", installation.ExecutablePath));
+    }
+
+    private bool CanOpenBcuSite() => ShowBcuPanel && !BcuDetected && !IsBusy && _navigation is not null;
+
+    [RelayCommand(CanExecute = nameof(CanOpenBcuSite))]
+    private void OpenBcuSite()
+    {
+        if (CanOpenBcuSite() && !_navigation!.OpenWeb(new Uri(BcuIntegration.OfficialSite)))
+            AppendLog(LocalizationService.Source("ResidueAdvanced.Bcu.SiteFailed"));
     }
 
     private bool CanCleanupSelected() => !IsScanning && !IsCleaning && SelectedCount > 0;

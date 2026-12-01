@@ -129,6 +129,7 @@ public partial class App : Application
             sp.GetRequiredService<ResiduePathRules>(),
             Environment.IsPrivilegedProcess,
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Quarantine")));
+        services.AddSingleton<IBcuIntegration, BcuIntegration>();
         services.AddSingleton<ResidueCleanupPlanner>();
         services.AddSingleton<ResidueCleanupExecutor>();
         services.AddSingleton<UninstallBatchRunner>();
