@@ -570,6 +570,92 @@ public class ResidueDetectionTests : IDisposable
     }
 
     [Fact]
+    public void PastaSobFabricanteDesconhecidoEmDiretorioDaMaquinaEhEncontradaSomentePeloNome()
+    {
+        // Programa removido por outro desinstalador: sem entrada, sem fabricante conhecido.
+        // A pasta <Fabricante>\<Produto> em ProgramData continua precisa ser apresentada.
+        var folder = Path.Combine(_env.ProgramData, "VS Revo Group", "Exemplo App");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "dados.dat"), "conteúdo");
+
+        var result = _engine.Detect(Program(), [], CancellationToken.None);
+
+        var item = Assert.Single(result.Items, i => i.Location.Equals(folder, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(ResidueCategory.Folder, item.Category);
+        Assert.Equal(ResidueConfidence.Medium, item.Confidence);
+        Assert.False(item.IsEligibleForCleanup);
+        Assert.Contains(item.Justifications, r => r.Contains("não comprova propriedade exclusiva"));
+    }
+
+    [Fact]
+    public void PastaSobFabricanteDesconhecidoEmProgramFilesEhEncontradaSomentePeloNome()
+    {
+        var folder = Path.Combine(_env.ProgramFiles, "VS Revo Group", "Exemplo App");
+        Directory.CreateDirectory(folder);
+
+        var result = _engine.Detect(Program(), [], CancellationToken.None);
+
+        var item = Assert.Single(result.Items, i => i.Location.Equals(folder, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(ResidueConfidence.Medium, item.Confidence);
+        Assert.False(item.IsEligibleForCleanup);
+    }
+
+    [Fact]
+    public void InstalacaoPorUsuarioSobLocalProgramsEhEncontradaSomentePeloNome()
+    {
+        var folder = Path.Combine(_env.Local, "Programs", "Exemplo App");
+        Directory.CreateDirectory(folder);
+
+        var result = _engine.Detect(Program(), [], CancellationToken.None);
+
+        var item = Assert.Single(result.Items, i => i.Location.Equals(folder, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(ResidueConfidence.Medium, item.Confidence);
+        Assert.False(item.IsEligibleForCleanup);
+    }
+
+    [Fact]
+    public void ChaveSobFabricanteDesconhecidoNoRegistroEhEncontradaSomentePeloNome()
+    {
+        _registry.Add(ResidueRegistryHive.CurrentUser, @"SOFTWARE\VS Revo Group\Exemplo App");
+
+        var result = _engine.Detect(Program(), [], CancellationToken.None);
+
+        var item = Assert.Single(result.Items, i => i.Category == ResidueCategory.RegistryKey);
+        Assert.Equal(@"HKEY_CURRENT_USER\SOFTWARE\VS Revo Group\Exemplo App", item.Location);
+        Assert.Equal(ResidueConfidence.Medium, item.Confidence);
+        Assert.False(item.IsEligibleForCleanup);
+    }
+
+    [Fact]
+    public void ResiduoDeMaquinaComBloqueioDeProducaoFicaVisivelENaoElegivel()
+    {
+        // Regras de produção: limpeza privilegiada bloqueada. O resíduo continua listado,
+        // com o motivo específico — a proteção não pode esconder o resultado da busca.
+        var rules = new ResiduePathRules
+        {
+            WindowsDirectory = _env.WindowsDir,
+            ProgramFiles = _env.ProgramFiles,
+            ProgramFilesX86 = _env.ProgramFilesX86,
+            ProgramData = _env.ProgramData,
+            UserProfile = Path.Combine(_env.Root, "Users", "atual"),
+            AppDataRoaming = _env.Roaming,
+            AppDataLocal = _env.Local,
+            AppBaseDirectory = _env.AppBase,
+            BlockMachineCleanup = true,
+        };
+        var engine = new ResidueDetectionEngine(_uninstallView, _registry, rules);
+        var folder = Path.Combine(_env.ProgramData, "VS Revo Group", "Exemplo App");
+        Directory.CreateDirectory(folder);
+
+        var result = engine.Detect(Program(), [], CancellationToken.None);
+
+        var item = Assert.Single(result.Items, i => i.Location.Equals(folder, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(ResidueConfidence.Protected, item.Confidence);
+        Assert.False(item.IsEligibleForCleanup);
+        Assert.Contains(item.Justifications, r => r.Contains("diretório da máquina"));
+    }
+
+    [Fact]
     public void CancelamentoInterrompeADeteccao()
     {
         for (var i = 0; i < 30; i++)

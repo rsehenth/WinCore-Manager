@@ -423,9 +423,19 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
             token.ThrowIfCancellationRequested();
             var required = await _readLocationRequirement(package, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
-            if (required is null || unknown && !required.Value)
+            // Battle.net (e qualquer versão instalada desconhecida) exige o manifesto para
+            // verificar a instalação — sem ele, a tentativa não começa.
+            if (unknown && required is not true)
                 return PreflightFailure("UpdateOperation.InstallerMetadataUnavailable");
-            if (unknown)
+            if (required is null)
+            {
+                // Manifesto indisponível na leitura (rede, CDN ou revisão no repositório). A versão
+                // anunciada vem do índice da própria fonte do WinGet: o upgrade padrão deixa o
+                // WinGet validar tudo na origem — inclusive exigir pasta de instalação — e falhar
+                // de forma limpa quando algo não bater. Nada é instalado no lugar errado.
+                control.PreflightNote = LocalizationService.Source("UpdateOperation.ManifestDegraded");
+            }
+            else if (unknown)
             {
                 var inspector = _battleNetInstallation!;
                 var installation = await Task.Run(() => inspector.Find(package), token).ConfigureAwait(false);
@@ -533,8 +543,13 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
                 authorization.Installation, authorization.Location, out _) == true).ConfigureAwait(false);
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (local.Length > 0)
-            result.InstallerFailureDetail = WinGetFailureDiagnostics.Read(package, result, startedUtc,
-                Path.Combine(local, "Packages", WinGetTrust.AppInstallerFamily, "LocalState", "DiagOutputDir"));
+        {
+            var diagDirectory = Path.Combine(local, "Packages", WinGetTrust.AppInstallerFamily, "LocalState", "DiagOutputDir");
+            // Diagnóstico específico conhecido primeiro; na falta dele, trecho final do log do
+            // instalador desta tentativa — a falha vem com a causa em palavras do próprio log.
+            result.InstallerFailureDetail = WinGetFailureDiagnostics.Read(package, result, startedUtc, diagDirectory) ??
+                WinGetFailureDiagnostics.ReadInstallerLogSummary(result, startedUtc, diagDirectory);
+        }
         return result;
     }
 

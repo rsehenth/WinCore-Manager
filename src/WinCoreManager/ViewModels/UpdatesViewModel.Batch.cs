@@ -119,6 +119,14 @@ public partial class UpdatesViewModel
 
     partial void OnHasInterruptedUpdateChanged(bool value)
     {
+        OnPropertyChanged(nameof(ShowInterruptionPanel));
+        if (!value)
+        {
+            _warningSuppressed = false;
+            OnPropertyChanged(nameof(PendingPackageChangeHint));
+        }
+
+        EnsureInterruptionPolling();
         if (value) RecoveryFeedback = string.Empty;
         if (!value && OperationStatus == LocalizationService.Source("UpdateOperation.QueueNeedsReview"))
         {

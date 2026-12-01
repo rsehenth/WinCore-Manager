@@ -121,7 +121,9 @@
                                 Margin="16,0,0,0" />
                     </Grid>
                     <ProgressBar Margin="0,12,0,0"
-                                 IsIndeterminate="True"
+                                 IsIndeterminate="{Binding ProgressIndeterminate}"
+                                 Value="{Binding ProgressValue}"
+                                 Maximum="100"
                                  AutomationProperties.Name="{loc:Loc UI.MaintenanceProgress}" />
                 </StackPanel>
             </Border>

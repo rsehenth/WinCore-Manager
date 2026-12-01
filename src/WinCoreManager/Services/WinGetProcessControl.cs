@@ -43,6 +43,12 @@ internal sealed class WinGetProcessControl
     internal Action<WinGetProcessIdentity[]>? PersistDelegates { get; set; }
     internal WinGetMsixUpgrade? MsixUpgrade { get; set; }
     internal WinGetMsiUpgrade? MsiUpgrade { get; set; }
+
+    /// <summary>
+    /// Nota de degradação do preflight (ex.: manifesto indisponível na leitura) para o Registro
+    /// da operação — o upgrade segue no modo padrão do WinGet, que valida o manifesto na origem.
+    /// </summary>
+    internal string? PreflightNote { get; set; }
     internal Func<WinGetProcessIdentity, bool>? IsPostInstallApp { get; set; }
     // How long a known delegate or MSI transaction may keep working after WinGet exits before the attempt is
     // reported as "installer still active". Zero disables the wait.

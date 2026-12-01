@@ -134,7 +134,7 @@
                 </Border>
             </h:TileGrid>
             <Border x:Name="UpdateInterruptionPanel" Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,8,0,0"
-                    Visibility="{Binding HasInterruptedUpdate, Converter={StaticResource BoolToVis}}">
+                    Visibility="{Binding ShowInterruptionPanel, Converter={StaticResource BoolToVis}}">
                 <StackPanel>
                     <TextBlock Text="{loc:Localized InterruptionTarget}" FontWeight="SemiBold" TextWrapping="Wrap" />
                     <TextBlock Text="{loc:Localized InterruptionState}" TextWrapping="Wrap">

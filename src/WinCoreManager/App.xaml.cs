@@ -94,6 +94,7 @@ public partial class App : Application
             var tagline = LocalizationService.Current["Shell.Tagline"];
             var status = LocalizationService.Current["Splash.Services"];
             var version = GitHubReleases.InstalledVersion.ToString();
+            _splashStartedUtcTicks = DateTime.UtcNow.Ticks;
             _splash = SplashHost.Start(() => new SplashWindow(theme, tagline, version, status));
         }
 
@@ -326,7 +327,7 @@ public partial class App : Application
         mainWindow.Show();
         if (_splash is not null)
         {
-            _ = Dispatcher.InvokeAsync(EndSplash, DispatcherPriority.Background);
+            _ = Dispatcher.InvokeAsync(() => EndSplash(), DispatcherPriority.Background);
         }
         if (handoff?.DriverSelection is { } driverSelection &&
             ((MainViewModel)mainWindow.DataContext).Drivers is { } driverPage)
@@ -341,7 +342,7 @@ public partial class App : Application
         _ = Dispatcher.InvokeAsync(selfUpdate.CheckOnStartupIfEnabled, DispatcherPriority.ApplicationIdle);
         if (Services.GetRequiredService<ISettingsService>() is SettingsService { LoadProblem: { } problem })
         {
-            EndSplash();
+            EndSplash(immediate: true);
             MessageBox.Show(mainWindow, PresentationText.Translate(problem, LocalizationService.Current.Culture),
                 "WinCore Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
@@ -351,26 +352,70 @@ public partial class App : Application
         _ = InitializeDashboardAsync();
     }
 
-    /// <summary>Revela a janela principal, se já existir, e encerra a splash. Pode ser chamado mais de uma vez.</summary>
-    private void EndSplash()
+    /// <summary>
+    /// Duração mínima da splash de boot: a animação de abertura tem sempre pelo menos 3 segundos.
+    /// PCs mais lentos apenas estendem a duração naturalmente — a splash nunca fecha antes de a
+    /// interface real terminar de carregar.
+    /// </summary>
+    internal static readonly TimeSpan SplashMinimumDuration = TimeSpan.FromSeconds(3);
+
+    /// <summary>Quanto tempo a splash ainda precisa ficar aberta para respeitar a duração mínima.</summary>
+    internal static TimeSpan SplashRemaining(long startedUtcTicks, DateTime nowUtc, bool immediate)
+    {
+        if (immediate || startedUtcTicks <= 0) return TimeSpan.Zero;
+        var remaining = SplashMinimumDuration - (nowUtc - new DateTime(startedUtcTicks, DateTimeKind.Utc));
+        return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+    }
+
+    private long _splashStartedUtcTicks;
+
+    /// <summary>Revela a janela principal, se já existir, e encerra a splash. Pode ser chamado mais de uma vez.
+    /// O caminho normal respeita a duração mínima; caminhos de erro e encerramento revelam na hora.</summary>
+    private void EndSplash(bool immediate = false)
     {
         if (_splash is not { } splash) return;
         _splash = null;
-        if (_cloaked is { } window)
+        if (_cloaked is null)
         {
-            _cloaked = null;
-            splash.Report(LocalizationService.Current["Splash.Ready"]);
-            splash.BringToFront();
-            WindowEffects.SetCloaked(window, false);
-            window.Activate();
+            splash.Close();
+            return;
         }
 
+        var remaining = SplashRemaining(_splashStartedUtcTicks, DateTime.UtcNow, immediate);
+        if (remaining > TimeSpan.Zero)
+        {
+            // A espera roda no dispatcher — a UI segue fluida e a animação vive no thread da splash.
+            var reveal = new DispatcherTimer(remaining, DispatcherPriority.Background, (sender, _) =>
+            {
+                if (sender is DispatcherTimer timer) timer.Stop();
+                RevealMainWindow(splash);
+            }, Dispatcher.CurrentDispatcher);
+            reveal.Start();
+            return;
+        }
+
+        RevealMainWindow(splash);
+    }
+
+    private void RevealMainWindow(SplashHost splash)
+    {
+        if (_cloaked is not { } window)
+        {
+            splash.Close();
+            return;
+        }
+
+        _cloaked = null;
+        splash.Report(LocalizationService.Current["Splash.Ready"]);
+        splash.BringToFront();
+        WindowEffects.SetCloaked(window, false);
+        window.Activate();
         splash.Close();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
-        EndSplash();
+        EndSplash(immediate: true);
         SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
         _portableLease?.Dispose();
         _instanceLease?.Dispose();
@@ -426,7 +471,7 @@ public partial class App : Application
 
         _portableLease?.Dispose();
         _portableLease = null;
-        EndSplash();
+        EndSplash(immediate: true);
         MessageBox.Show(LocalizationService.Current[needsRecovery ? "Updater.RecoveryBlocked" : "Updater.PackageBusy"],
             "WinCore Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
         return false;
@@ -559,7 +604,7 @@ public partial class App : Application
     private static void ShowFatalError(string source, Exception ex)
     {
         DiagnosticTrace.Unhandled(source, ex);
-        if (Current is App app && app.Dispatcher.CheckAccess()) app.EndSplash();
+        if (Current is App app && app.Dispatcher.CheckAccess()) app.EndSplash(immediate: true);
         MessageBox.Show(
             UnexpectedErrorText(ex),
             "WinCore Manager",

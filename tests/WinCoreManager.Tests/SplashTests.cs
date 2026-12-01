@@ -89,4 +89,24 @@ public class SplashTests
         Assert.False(string.IsNullOrWhiteSpace(english));
         Assert.NotEqual(portuguese, english);
     }
+
+    [Fact]
+    public void TheBootSplashAlwaysLastsAtLeastThreeSeconds()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(3), App.SplashMinimumDuration);
+        var now = DateTime.UtcNow;
+
+        // Abertura recém-iniciada: a splash fica aberta até completar o mínimo...
+        var remaining = App.SplashRemaining(now.Ticks, now.AddMilliseconds(50), immediate: false);
+        Assert.True(remaining > TimeSpan.Zero);
+        Assert.True(remaining <= App.SplashMinimumDuration);
+
+        // ...e PCs lentos não esperam mais do que o carregamento real exigir.
+        Assert.Equal(TimeSpan.Zero,
+            App.SplashRemaining(now.AddSeconds(-3.5).Ticks, now, immediate: false));
+
+        // Caminhos de erro e encerramento revelam na hora, sem esperar o mínimo.
+        Assert.Equal(TimeSpan.Zero, App.SplashRemaining(now.Ticks, now, immediate: true));
+        Assert.Equal(TimeSpan.Zero, App.SplashRemaining(0, now, immediate: false));
+    }
 }

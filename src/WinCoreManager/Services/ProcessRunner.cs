@@ -255,6 +255,8 @@ public static partial class ProcessRunner
 public sealed record ProcessObservationPolicy(TimeSpan MaximumWait, TimeSpan AfterCancellation)
 {
     internal static readonly ProcessObservationPolicy Direct = new(TimeSpan.FromMinutes(15), TimeSpan.FromSeconds(3));
-    internal static readonly ProcessObservationPolicy Maintenance = new(TimeSpan.FromMinutes(90), TimeSpan.FromSeconds(30));
+    // O cancelamento de manutenção encerra o processo de forma ativa e confirmada; a pequena
+    // carência existe apenas para observar a saída depois da terminação solicitada.
+    internal static readonly ProcessObservationPolicy Maintenance = new(TimeSpan.FromMinutes(90), TimeSpan.FromSeconds(5));
     internal static readonly ProcessObservationPolicy Uninstall = new(TimeSpan.FromMinutes(45), TimeSpan.FromSeconds(20));
 }

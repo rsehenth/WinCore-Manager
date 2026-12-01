@@ -4029,6 +4029,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.RecoveryCheckingDismissal" xml:space="preserve"><value>Checking whether the warning can be safely dismissed…</value></data>
   <data name="UpdateOperation.RecoveryCheckingInventory" xml:space="preserve"><value>Checking WinGet inventory again…</value></data>
   <data name="UpdateOperation.RecoveryDismissBlocked" xml:space="preserve"><value>The warning is still in place.</value></data>
+  <data name="UpdateOperation.DismissSuppressedWhileActive" xml:space="preserve"><value>Warning hidden. The recorded process is still running: actions that conflict with it remain blocked, and the lock is released automatically once the process exits.</value></data>
+  <data name="UpdateOperation.RecoveryMaintenanceReleased" xml:space="preserve"><value>The recorded maintenance process is no longer active. Lock released automatically.</value></data>
+  <data name="UpdateOperation.AutoReleaseRecord" xml:space="preserve"><value>The app verified that the process recorded for this maintenance operation is no longer active and released the lock automatically, without intervention.</value></data>
   <data name="UpdateOperation.RecoveryReviewDeclined" xml:space="preserve"><value>Review canceled. The operation is still pending.</value></data>
   <data name="UpdateOperation.RecoveryReviewNext" xml:space="preserve"><value>Check the result in the app or installer logs. Then review the residual risk to decide whether to close the pending operation.</value></data>
   <data name="UpdateOperation.RecoveryInventoryExpectedVersion" xml:space="preserve"><value>WinGet found the requested version ({0}). The outcome still requires review.</value></data>
@@ -4059,6 +4062,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.SelectBattleNetFolder" xml:space="preserve"><value>Select the Battle.net launcher folder (not the games folder)</value></data>
   <data name="UpdateOperation.SelectInstallFolder" xml:space="preserve"><value>Select the install folder for {0}</value></data>
   <data name="UpdateOperation.InstallerMetadataUnavailable" xml:space="preserve"><value>The installer manifest for this version could not be verified. Refresh updates and try again.</value></data>
+  <data name="UpdateOperation.ManifestDegraded" xml:space="preserve"><value>Manifest validation unavailable for this version (network, CDN, or repository revision). Proceeding with the standard WinGet upgrade, which validates the manifest at the source.</value></data>
+  <data name="UpdateOperation.InstallerLogExcerpt" xml:space="preserve"><value>Installer log for this attempt (final excerpt):</value></data>
   <data name="UpdateOperation.UnknownInstalledVersion" xml:space="preserve"><value>WinGet could not identify the installed version. Check the app’s version, use the publisher’s update feature, or refresh inventory.</value></data>
   <data name="UpdatesList.Hide" xml:space="preserve"><value>Hide from this list</value></data>
   <data name="UpdatesList.ManageHidden" xml:space="preserve"><value>Manage hidden updates</value></data>
@@ -5566,6 +5571,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Drivers.Downloading" xml:space="preserve"><value>Downloading package…</value></data>
   <data name="Drivers.DownloadCached" xml:space="preserve"><value>Content downloaded to the cache managed by Windows Update. It is not a standalone portable package.</value></data>
   <data name="Drivers.DownloadFailed" xml:space="preserve"><value>The driver download failed.</value></data>
+  <data name="Drivers.DownloadFailedCode" xml:space="preserve"><value>{0} Windows code: 0x{1}.</value></data>
   <data name="Drivers.DownloadCancelled" xml:space="preserve"><value>Download canceled. The attempt can be repeated.</value></data>
   <data name="Drivers.DownloadChanged" xml:space="preserve"><value>The offer changed since the last search. Search for updates again.</value></data>
   <data name="Drivers.DownloadRestricted" xml:space="preserve"><value>This offer is unavailable for download through Windows Update.</value></data>
@@ -5605,6 +5611,11 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Maintenance.Elapsed" xml:space="preserve"><value>Elapsed: {0}</value></data>
   <data name="Maintenance.CancelStopping" xml:space="preserve"><value>Cancellation requested {0} s ago. Stopping the check.</value></data>
   <data name="Maintenance.CancelWaiting" xml:space="preserve"><value>Cancellation requested {0} s ago. The current step cannot be safely interrupted; no further step will start.</value></data>
+  <data name="Maintenance.CancelTerminateTitle" xml:space="preserve"><value>Interrupt {0}?</value></data>
+  <data name="Maintenance.CancelTerminateWarning" xml:space="preserve"><value>The process will be terminated now and the operation will remain incomplete. An interrupted repair may not have fixed every file: run the tool again whenever you want to finish it. Do you want to interrupt?</value></data>
+  <data name="Maintenance.CancelTerminate" xml:space="preserve"><value>Interrupt now</value></data>
+  <data name="Maintenance.PhaseRepairing" xml:space="preserve"><value>Repair phase in progress (recorded in this run's CBS.log).</value></data>
+  <data name="Maintenance.CbsSummary" xml:space="preserve"><value>CBS.log summary for this run: {0} repair(es) reported, {1} item(s) not repaired.</value></data>
   <data name="Splash.Services" xml:space="preserve"><value>Initializing services...</value></data>
   <data name="Splash.Interface" xml:space="preserve"><value>Preparing interface...</value></data>
   <data name="Splash.Dashboard" xml:space="preserve"><value>Preparing dashboard...</value></data>

@@ -48,11 +48,14 @@ public sealed partial class DriverPresentation : FunctionalPresentation
     [ObservableProperty] private string _searchText = "";
 
     public bool IsSearching => _model.IsWorking;
-    public double WorkPercentage => _model.InstallProgress?.Percentage ?? 0;
-    public bool IsWorkIndeterminate => _model.InstallProgress?.Percentage is null;
+    // A API do Windows Update não fornece porcentagem confiável para payloads de driver: ela
+    // permanece 0 (ou -1) durante quase toda a operação. Barra determinada em 0% pareceria
+    // travada; enquanto não houver percentual real (> 0), o indicador é indeterminado.
+    public double WorkPercentage => _model.InstallProgress?.Percentage is { } percent and > 0 ? percent : 0;
+    public bool IsWorkIndeterminate => _model.InstallProgress?.Percentage is null or 0;
     public string WorkText => _model.InstallProgress is { } progress
         ? F($"Functional.DriverPhase.{progress.Phase}", progress.Title) +
-            (progress.Percentage is { } percent ? " " + F("Functional.DriverPercent", percent) : "")
+            (progress.Percentage is { } percent and > 0 ? " " + F("Functional.DriverPercent", percent) : "")
         : _model.InstallCommand.IsRunning ? L("Functional.DriverInstalling")
         : _model.IsReadingInventory ? L("Drivers.CheckingDevices")
         : _model.IsSearchingUpdates ? L("Drivers.Searching")
@@ -138,11 +141,13 @@ public sealed partial class DriverPresentation : FunctionalPresentation
     private Task ElevateForBackupAsync() => ShowBackupElevation && Idle()
         ? RequestAdministratorRestart?.Invoke() ?? Task.CompletedTask : Task.CompletedTask;
     private bool Idle() => !_model.IsWorking;
-    // Download separado da instalação: só ofertas da busca oficial do Windows Update, com identidade válida.
-    // A presença do dispositivo é exigência de instalação, não de download.
+    // Download é pré-baixa no cache do Windows Update para uma instalação que a própria pessoa
+    // vai confirmar: só faz sentido para ofertas elegíveis — dispositivo presente e compatível.
+    // Dispositivo ausente mantém o motivo explícito na linha, sem botão de download inútil.
     internal OperationAccess DownloadAccess => _model.DownloadAccess;
     internal bool CanDownload(DriverCandidate candidate) => DownloadAccess != OperationAccess.Unsupported &&
-        _model.Search is { OfficialWindowsUpdate: true } && DriverUpdateService.IsDownloadable(candidate);
+        _model.Search is { OfficialWindowsUpdate: true } &&
+        DriverUpdateService.IsEligible(candidate, _model.Installed) && DriverUpdateService.IsDownloadable(candidate);
     private bool CanDownloadRow(DriverUpdateRow? row) => row is { CanDownloadNow: true } && Idle();
 
     [RelayCommand(CanExecute = nameof(CanDownloadRow))]
@@ -154,7 +159,7 @@ public sealed partial class DriverPresentation : FunctionalPresentation
     internal void SetDownloading(DriverIdentity identity) => Row(identity)?._setDownloading(true);
     internal void ClearDownloading(DriverIdentity identity) => Row(identity)?._setDownloading(false);
     internal void RecordDownload(DriverDownloadResult result) =>
-        Row(new DriverIdentity(result.Id, result.Revision))?._setDownloadOutcome(result.Outcome);
+        Row(new DriverIdentity(result.Id, result.Revision))?._setDownloadOutcome(result);
     private DriverUpdateRow? Row(DriverIdentity identity) =>
         _updates.FirstOrDefault(row => DriverIdentity.Of(row.Candidate) == identity);
 
@@ -361,6 +366,7 @@ public sealed class DriverUpdateRow(DriverPresentation page, DriverCandidate can
     }
 
     private DriverDownloadOutcome? _downloadOutcome;
+    private int _downloadHResult;
     private bool _downloading;
 
     // Download e instalação são controles independentes: um download bem-sucedido nunca torna a oferta instalável.
@@ -371,7 +377,8 @@ public sealed class DriverUpdateRow(DriverPresentation page, DriverCandidate can
     public string? DownloadText => _downloading ? L("Drivers.Downloading") : _downloadOutcome switch
     {
         DriverDownloadOutcome.Succeeded => L("Drivers.DownloadCached"),
-        DriverDownloadOutcome.Failed => L("Drivers.DownloadFailed"),
+        DriverDownloadOutcome.Failed => _downloadHResult is 0 ? L("Drivers.DownloadFailed")
+            : F("Drivers.DownloadFailedCode", L("Drivers.DownloadFailed"), _downloadHResult.ToString("X8", System.Globalization.CultureInfo.InvariantCulture)),
         DriverDownloadOutcome.Cancelled => L("Drivers.DownloadCancelled"),
         DriverDownloadOutcome.IdentityMismatch => L("Drivers.DownloadChanged"),
         DriverDownloadOutcome.NotApplicable => L("Drivers.DownloadRestricted"),
@@ -390,10 +397,11 @@ public sealed class DriverUpdateRow(DriverPresentation page, DriverCandidate can
         OnPropertyChanged(nameof(ShowDownloadAction));
     }
 
-    internal void _setDownloadOutcome(DriverDownloadOutcome outcome)
+    internal void _setDownloadOutcome(DriverDownloadResult result)
     {
         _downloading = false;
-        _downloadOutcome = outcome;
+        _downloadOutcome = result.Outcome;
+        _downloadHResult = result.HResult;
         OnPropertyChanged(string.Empty);
     }
 }

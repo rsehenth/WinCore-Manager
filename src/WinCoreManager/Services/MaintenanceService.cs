@@ -17,6 +17,13 @@ public sealed class MaintenanceOutcome
     public long DurationMs { get; init; }
 
     public string Message { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Verdadeiro quando a execução terminou de forma conclusiva (saída observada, nenhum
+    /// descendente conhecido ativo). Nesse caso o recibo de mudança de pacotes pode — e deve —
+    /// ser liberado imediatamente, inclusive em falhas e cancelamentos.
+    /// </summary>
+    internal bool ExitObserved { get; set; }
 }
 
 /// <summary>
@@ -189,11 +196,20 @@ public sealed class MaintenanceService
 
             // Fixed Windows maintenance commands have a synchronous tool-result contract.
             // A surviving observed descendant or an unverified launch overrides that result.
-            outcome = reservation is not null && !reservation.CanAdvance(result)
-                ? new MaintenanceOutcome { Tool = tool, Status = MaintenanceStatus.Interrupted,
-                    ExitCode = result.HasExitCode && !result.StartFailed ? result.ExitCode : null,
-                    DurationMs = result.DurationMs, Message = LocalizationService.Source("UpdateOperation.PendingEvidence") }
-                : MapOutcome(tool, result);
+            var canAdvance = reservation is not null && reservation.CanAdvance(result);
+            if (canAdvance)
+            {
+                outcome = MapOutcome(tool, result);
+                outcome.ExitObserved = true;
+            }
+            else
+            {
+                outcome = reservation is not null
+                    ? new MaintenanceOutcome { Tool = tool, Status = MaintenanceStatus.Interrupted,
+                        ExitCode = result.HasExitCode && !result.StartFailed ? result.ExitCode : null,
+                        DurationMs = result.DurationMs, Message = LocalizationService.Source("UpdateOperation.PendingEvidence") }
+                    : MapOutcome(tool, result);
+            }
         }
 
         if (!await RecordHistoryAsync(tool, arguments, outcome, driveLetter).ConfigureAwait(false))
@@ -245,7 +261,7 @@ public sealed class MaintenanceService
             StandardErrorEncoding = encoding,
         };
         return await ProcessRunner.RunObservedAsync(startInfo, onOutputLine, onOutputLine, cancellationToken,
-            terminateOnCancellation: tool.SafeToTerminate, observation: ProcessObservationPolicy.Maintenance, control: control).ConfigureAwait(false);
+            terminateOnCancellation: tool.UserCancellable, observation: ProcessObservationPolicy.Maintenance, control: control).ConfigureAwait(false);
     }
 
     internal static System.Text.Encoding OutputEncoding(MaintenanceToolDef tool) =>

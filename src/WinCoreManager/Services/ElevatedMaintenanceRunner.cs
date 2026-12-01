@@ -49,6 +49,10 @@ internal static class ElevatedMaintenanceRunner
         // when UAC is approved with a different administrator account. Verify the client PID as well.
         await using var pipe = new NamedPipeServerStream(
             pipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+        // One-way control channel: the only message ever written is "cancel", telling the elevated
+        // wrapper to stop the exact child process it started. The client PID is verified before use.
+        await using var controlPipe = new NamedPipeServerStream(
+            pipeName + "-ctl", PipeDirection.Out, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
 
         var startInfo = new ProcessStartInfo
         {
@@ -109,6 +113,7 @@ internal static class ElevatedMaintenanceRunner
         control?.CaptureRoot(process);
         // Observe the delegated tool without terminating the launcher or its children.
         using var captureDeadline = new CancellationTokenSource();
+        using var cancellationSignal = new CancellationSignal(controlPipe, process.Id, cancellationToken);
         var output = new List<string>();
         var capture = ReadOutputAsync(pipe, process.Id, output, onOutputLine, completionMarker, captureDeadline.Token);
         var diagnostic = startInfo.RedirectStandardError ? process.StandardError.ReadToEndAsync(captureDeadline.Token) : null;
@@ -142,11 +147,14 @@ internal static class ElevatedMaintenanceRunner
         else if (cancellationToken.IsCancellationRequested)
             errors.Add(LocalizationService.Source("Message.CancellationRequestedTheCurrentStepFinishedBeforeMaintenance"));
 
+        // A cancellation is only reported as such when the wrapper actually exited: while the
+        // delegated tool may still be alive the run stays Interrupted, never "cancelled".
         return new ProcessRunResult
         {
             ExitCode = observed.Exited ? process.ExitCode : -1,
             HasExitCode = observed.Exited,
             Interrupted = !observed.Exited,
+            Cancelled = observed.Exited && cancellationToken.IsCancellationRequested,
             Observation = new(!observed.Exited ? ControlledProcessState.Active :
                     childCompleted ? ControlledProcessState.Exited : ControlledProcessState.NotObserved,
                 observed.DelegateActive ? DelegatedProcessState.KnownActive : DelegatedProcessState.Possible),
@@ -154,6 +162,65 @@ internal static class ElevatedMaintenanceRunner
             Errors = errors,
             DurationMs = stopwatch.ElapsedMilliseconds,
         };
+    }
+
+    /// <summary>
+    /// Signals "cancel" to the elevated wrapper the moment the user cancels. The wrapper only
+    /// ever stops the exact child process it started (by PID captured at spawn, never by name).
+    /// If the wrapper never connects, or already exited, nothing is written.
+    /// </summary>
+    private sealed class CancellationSignal : IDisposable
+    {
+        private readonly NamedPipeServerStream _pipe;
+        private readonly Task _connect;
+        private readonly CancellationTokenRegistration _registration;
+
+        public CancellationSignal(NamedPipeServerStream pipe, int processId, CancellationToken cancellationToken)
+        {
+            _pipe = pipe;
+            _connect = ConnectAsync(pipe, processId);
+            _registration = cancellationToken.Register(
+                static state => _ = Task.Run(((CancellationSignal)state!).WriteCancel), this);
+        }
+
+        private static async Task ConnectAsync(NamedPipeServerStream pipe, int processId)
+        {
+            var deadline = Stopwatch.StartNew();
+            try
+            {
+                while (!pipe.IsConnected && deadline.Elapsed < TimeSpan.FromSeconds(30))
+                {
+                    try
+                    {
+                        await pipe.WaitForConnectionAsync(CancellationToken.None)
+                            .WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+                    }
+                    catch (TimeoutException) { continue; }
+                    if (GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var clientId) && clientId == (uint)processId) return;
+                    pipe.Disconnect();
+                }
+            }
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException)
+            {
+                // The pipe disappears when the run ends before the wrapper connected.
+            }
+        }
+
+        private void WriteCancel()
+        {
+            try
+            {
+                if (!_connect.Wait(TimeSpan.FromSeconds(10)) || !_pipe.IsConnected) return;
+                using var writer = new StreamWriter(_pipe, new UTF8Encoding(false), bufferSize: 64, leaveOpen: true) { AutoFlush = true };
+                writer.WriteLine("cancel");
+            }
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException or AggregateException)
+            {
+                // The wrapper already exited or the pipe is gone; there is nothing to signal.
+            }
+        }
+
+        public void Dispose() => _registration.Dispose();
     }
 
     private static async Task<bool> ReadOutputAsync(NamedPipeServerStream pipe, int processId, List<string> lines,
@@ -193,14 +260,19 @@ internal static class ElevatedMaintenanceRunner
     {
         static string Literal(string value) => "'" + value.Replace("'", "''") + "'";
 
+        var controlPipeName = pipeName + "-ctl";
         var script = $$"""
             $ErrorActionPreference = 'Stop'
             $pipe = [IO.Pipes.NamedPipeClientStream]::new('.', {{Literal(pipeName)}}, [IO.Pipes.PipeDirection]::Out,
                 [IO.Pipes.PipeOptions]::None, [Security.Principal.TokenImpersonationLevel]::Anonymous)
+            $ctl = [IO.Pipes.NamedPipeClientStream]::new('.', {{Literal(controlPipeName)}}, [IO.Pipes.PipeDirection]::In,
+                [IO.Pipes.PipeOptions]::None, [Security.Principal.TokenImpersonationLevel]::Anonymous)
             try {
                 $pipe.Connect(10000)
+                $ctl.Connect(10000)
                 $writer = [IO.StreamWriter]::new($pipe, [Text.Encoding]::UTF8)
                 $writer.AutoFlush = $true
+                $ctlReader = [IO.StreamReader]::new($ctl, [Text.Encoding]::UTF8)
                 try {
                     $info = [Diagnostics.ProcessStartInfo]::new()
                     $info.FileName = {{Literal(executablePath)}}
@@ -216,9 +288,10 @@ internal static class ElevatedMaintenanceRunner
                     try {
                         $stdout = $child.StandardOutput.ReadLineAsync()
                         $stderr = $child.StandardError.ReadLineAsync()
+                        $cancel = $ctlReader.ReadLineAsync()
                         $drain = $null
-                        while (($null -ne $stdout) -or ($null -ne $stderr)) {
-                            [Threading.Tasks.Task[]]$pending = @($stdout, $stderr) -ne $null
+                        while (($null -ne $stdout) -or ($null -ne $stderr) -or ($null -ne $cancel)) {
+                            [Threading.Tasks.Task[]]$pending = @($stdout, $stderr, $cancel) -ne $null
                             [void][Threading.Tasks.Task]::WaitAny($pending, 100)
                             if (($null -ne $stdout) -and $stdout.IsCompleted) {
                                 $line = $stdout.GetAwaiter().GetResult()
@@ -229,6 +302,13 @@ internal static class ElevatedMaintenanceRunner
                                 $line = $stderr.GetAwaiter().GetResult()
                                 if ($null -eq $line) { $stderr = $null }
                                 else { $writer.WriteLine($line); $stderr = $child.StandardError.ReadLineAsync() }
+                            }
+                            if (($null -ne $cancel) -and $cancel.IsCompleted) {
+                                $signal = $cancel.GetAwaiter().GetResult()
+                                $cancel = $null
+                                if ($signal -eq 'cancel') {
+                                    try { if (-not $child.HasExited) { Stop-Process -Id $child.Id -Force } } catch { }
+                                }
                             }
                             if ($child.HasExited) {
                                 if ($null -eq $drain) { $drain = [Diagnostics.Stopwatch]::StartNew() }
@@ -245,9 +325,14 @@ internal static class ElevatedMaintenanceRunner
                     $writer.WriteLine($_.Exception.Message)
                     exit 1
                 } finally {
+                    $ctlReader.Dispose()
                     $writer.Dispose()
                 }
+            } catch {
+                try { $writer.WriteLine($_.Exception.Message) } catch { }
+                exit 1
             } finally {
+                $ctl.Dispose()
                 $pipe.Dispose()
             }
             """;

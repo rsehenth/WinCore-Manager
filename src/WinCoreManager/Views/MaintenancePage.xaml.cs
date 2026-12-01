@@ -32,6 +32,7 @@ public partial class MaintenancePage : UserControl
         if (_viewModel is not null)
         {
             _viewModel.ConfirmHandler = ConfirmAsync;
+            _viewModel.CancelConfirmHandler = CancelTerminateAsync;
             _viewModel.LogLines.CollectionChanged += OnLogChanged;
             _viewModel.PropertyChanged += OnViewModelChanged;
         }
@@ -47,6 +48,10 @@ public partial class MaintenancePage : UserControl
     private Task<bool> ConfirmAsync(MaintenanceConfirmationRequest request) =>
         Task.FromResult(Window.GetWindow(this) is { } owner && MaintenanceConfirmDialog.Show(owner, request));
 
+    private Task<bool> CancelTerminateAsync(string title, string message) =>
+        Task.FromResult(Window.GetWindow(this) is { } owner &&
+            LocalizedDialog.Confirm(owner, title, message, "Maintenance.CancelTerminate"));
+
     private void Detach()
     {
         if (_viewModel is not null)
@@ -54,6 +59,11 @@ public partial class MaintenancePage : UserControl
             if (_viewModel.ConfirmHandler == ConfirmAsync)
             {
                 _viewModel.ConfirmHandler = null;
+            }
+
+            if (_viewModel.CancelConfirmHandler == CancelTerminateAsync)
+            {
+                _viewModel.CancelConfirmHandler = null;
             }
 
             _viewModel.LogLines.CollectionChanged -= OnLogChanged;

@@ -4029,6 +4029,9 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="UpdateOperation.RecoveryCheckingDismissal" xml:space="preserve"><value>Verificando se é seguro ignorar o aviso…</value></data>
   <data name="UpdateOperation.RecoveryCheckingInventory" xml:space="preserve"><value>Reconsultando o inventário WinGet…</value></data>
   <data name="UpdateOperation.RecoveryDismissBlocked" xml:space="preserve"><value>O aviso foi mantido.</value></data>
+  <data name="UpdateOperation.DismissSuppressedWhileActive" xml:space="preserve"><value>Aviso ocultado. O processo registrado ainda está ativo: as ações que conflitam com ele seguem bloqueadas e o bloqueio será liberado automaticamente quando o processo encerrar.</value></data>
+  <data name="UpdateOperation.RecoveryMaintenanceReleased" xml:space="preserve"><value>Processo de manutenção registrado não está mais ativo. Bloqueio liberado automaticamente.</value></data>
+  <data name="UpdateOperation.AutoReleaseRecord" xml:space="preserve"><value>O aplicativo verificou que o processo registrado nesta operação de manutenção não está mais ativo e liberou o bloqueio automaticamente, sem intervenção.</value></data>
   <data name="UpdateOperation.RecoveryReviewDeclined" xml:space="preserve"><value>Revisão cancelada. A operação continua pendente.</value></data>
   <data name="UpdateOperation.RecoveryReviewNext" xml:space="preserve"><value>Confira o resultado no aplicativo ou nos registros do instalador. Depois, revise o risco residual para decidir se a pendência pode ser encerrada.</value></data>
   <data name="UpdateOperation.RecoveryInventoryExpectedVersion" xml:space="preserve"><value>O WinGet encontrou a versão solicitada ({0}). A confirmação do resultado ainda exige revisão.</value></data>
@@ -4059,6 +4062,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="UpdateOperation.SelectBattleNetFolder" xml:space="preserve"><value>Selecione a pasta do launcher Battle.net (não a pasta dos jogos)</value></data>
   <data name="UpdateOperation.SelectInstallFolder" xml:space="preserve"><value>Selecione a pasta de instalação de {0}</value></data>
   <data name="UpdateOperation.InstallerMetadataUnavailable" xml:space="preserve"><value>Não foi possível validar o manifesto desta versão. Reconsulte as atualizações e tente novamente.</value></data>
+  <data name="UpdateOperation.ManifestDegraded" xml:space="preserve"><value>Validação de manifesto indisponível para esta versão (rede, CDN ou revisão no repositório). Seguindo com o upgrade padrão do WinGet, que valida o manifesto na origem.</value></data>
+  <data name="UpdateOperation.InstallerLogExcerpt" xml:space="preserve"><value>Log do instalador desta tentativa (trecho final):</value></data>
   <data name="UpdateOperation.UnknownInstalledVersion" xml:space="preserve"><value>O WinGet não identificou a versão instalada. Verifique a versão no aplicativo, use o recurso de atualização do fabricante ou reconsulte o inventário.</value></data>
   <data name="UpdatesList.Hide" xml:space="preserve"><value>Ocultar desta lista</value></data>
   <data name="UpdatesList.ManageHidden" xml:space="preserve"><value>Gerenciar ocultos</value></data>
@@ -5566,6 +5571,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Drivers.Downloading" xml:space="preserve"><value>Baixando pacote…</value></data>
   <data name="Drivers.DownloadCached" xml:space="preserve"><value>Conteúdo baixado para o cache gerenciado pelo Windows Update. Não é um pacote portátil independente.</value></data>
   <data name="Drivers.DownloadFailed" xml:space="preserve"><value>Falha no download do driver.</value></data>
+  <data name="Drivers.DownloadFailedCode" xml:space="preserve"><value>{0} Código do Windows: 0x{1}.</value></data>
   <data name="Drivers.DownloadCancelled" xml:space="preserve"><value>Download cancelado. A tentativa pode ser repetida.</value></data>
   <data name="Drivers.DownloadChanged" xml:space="preserve"><value>A oferta mudou desde a última busca. Procure atualizações novamente.</value></data>
   <data name="Drivers.DownloadRestricted" xml:space="preserve"><value>Esta oferta está indisponível para download pelo Windows Update.</value></data>
@@ -5605,6 +5611,11 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Maintenance.Elapsed" xml:space="preserve"><value>Tempo decorrido: {0}</value></data>
   <data name="Maintenance.CancelStopping" xml:space="preserve"><value>Cancelamento solicitado há {0} s. Encerrando a verificação.</value></data>
   <data name="Maintenance.CancelWaiting" xml:space="preserve"><value>Cancelamento solicitado há {0} s. A etapa atual não pode ser interrompida com segurança; nenhuma outra será iniciada.</value></data>
+  <data name="Maintenance.CancelTerminateTitle" xml:space="preserve"><value>Interromper {0}?</value></data>
+  <data name="Maintenance.CancelTerminateWarning" xml:space="preserve"><value>O processo será encerrado agora e a operação ficará incompleta. Um reparo interrompido pode não ter corrigido todos os arquivos: execute a ferramenta novamente quando quiser concluí-la. Deseja interromper?</value></data>
+  <data name="Maintenance.CancelTerminate" xml:space="preserve"><value>Interromper agora</value></data>
+  <data name="Maintenance.PhaseRepairing" xml:space="preserve"><value>Fase de reparo em andamento (registrada no CBS.log desta execução).</value></data>
+  <data name="Maintenance.CbsSummary" xml:space="preserve"><value>Resumo do CBS.log desta execução: {0} reparo(s) relatado(s), {1} item(ns) não reparado(s).</value></data>
   <data name="Splash.Services" xml:space="preserve"><value>Inicializando serviços...</value></data>
   <data name="Splash.Interface" xml:space="preserve"><value>Preparando interface...</value></data>
   <data name="Splash.Dashboard" xml:space="preserve"><value>Preparando painel...</value></data>
