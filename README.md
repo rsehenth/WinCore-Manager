@@ -228,6 +228,8 @@ For an authenticated release with an external P-256 signer (the private key stay
   -PortableSigner $ExternalP256SignerPath
 ```
 
+`-PublishedBuild` runs `tools/Assert-ReleaseGate.ps1` before and after the build: the checkout must be clean (untracked files included), the commit must already be on `origin`, and the `build-test` CI run for that exact commit must be green. There is no bypass. The source ZIP contains only tracked files plus `SOURCE-COMMIT.txt`. After tagging that commit, publish with `.\tools\Publish-GitHubRelease.ps1 -ReleaseDirectory <folder>`, which re-runs the gate, verifies `SHA256SUMS.txt`, and checks that the tag, the packaged commit and the CI-green commit are the same.
+
 | Path | Contents |
 | --- | --- |
 | `src/` | WPF application, SensorHost projects and the update and recovery helper |

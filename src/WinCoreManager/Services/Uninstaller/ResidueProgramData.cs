@@ -19,6 +19,13 @@ public enum ProgramDataRemovalOutcome
 public sealed record ProgramDataRemovalResult(ProgramDataRemovalOutcome Outcome, string Detail);
 
 /// <summary>
+/// Identidade de um objeto do sistema de arquivos (série do volume + FileId de 128 bits). Não muda
+/// quando a pasta é renomeada ou movida para a Lixeira no mesmo volume; muda quando outra pasta
+/// ocupa o mesmo caminho.
+/// </summary>
+public sealed record DirectoryIdentity(ulong VolumeSerialNumber, UInt128 FileId);
+
+/// <summary>
 /// Remoção supervisionada de pastas de resíduo em ProgramData: a única operação destrutiva
 /// desta rota é o envio à Lixeira por IFileOperation. Nunca há exclusão permanente nem
 /// substituição por outro mecanismo em caso de falha.
@@ -31,8 +38,112 @@ public interface IResidueRecycleRemover
     /// <summary>Verdadeiro quando a sessão atual já pode excluir a pasta (elevação desnecessária).</summary>
     bool CanDeleteInCurrentSession(string directoryPath);
 
-    /// <summary>Envia a pasta à Lixeira após reverificar a identidade do caminho.</summary>
-    ProgramDataRemovalResult RemoveToRecycleBin(string directoryPath);
+    /// <summary>Identidade atual do objeto no caminho (sem seguir reparse points); null se inacessível.</summary>
+    DirectoryIdentity? CaptureIdentity(string directoryPath);
+
+    /// <summary>
+    /// Envia à Lixeira somente o objeto aprovado: a identidade é conferida antes, imediatamente antes
+    /// do shell mover o item (PreDeleteItem) e no item criado na Lixeira (PostDeleteItem).
+    /// </summary>
+    ProgramDataRemovalResult RemoveToRecycleBin(string directoryPath, DirectoryIdentity approved);
+}
+
+/// <summary>
+/// Prova de identidade da operação nativa: recusa o item se, no instante do envio, o caminho já não
+/// contém o objeto aprovado, e só declara sucesso quando o item que chegou à Lixeira é esse objeto.
+/// Contagem global da Lixeira não é usada como prova.
+/// </summary>
+internal sealed class RecycleIdentityGuard(string path, DirectoryIdentity approved, Func<string, DirectoryIdentity?> readIdentity)
+{
+    private bool _approvedOnce;
+    private bool _permanentRefused;
+    private bool _substituted;
+    private bool _deleteReported;
+    private int _deleteResult;
+    private string? _recycledPath;
+
+    internal string Path { get; } = path;
+
+    /// <summary>
+    /// Chamado pelo shell antes de cada item (PreDeleteItem); false aborta o item. Só a própria pasta
+    /// aprovada, uma única vez e como envio à Lixeira é aceita: se o shell não puder reciclar e passar a
+    /// excluir item a item (caminho permanente), cada item é recusado — mesmo após confirmação nativa.
+    /// </summary>
+    internal bool AllowDelete(string? itemPath, bool recycling = true)
+    {
+        if (_approvedOnce || !recycling)
+        {
+            _permanentRefused = true;
+            return false;
+        }
+
+        if (itemPath is null
+            || !string.Equals(System.IO.Path.TrimEndingDirectorySeparator(itemPath), Path, StringComparison.OrdinalIgnoreCase)
+            || readIdentity(itemPath) != approved)
+        {
+            _substituted = true;
+            return false;
+        }
+
+        _approvedOnce = true;
+        return true;
+    }
+
+    /// <summary>Chamado pelo shell após o envio (PostDeleteItem) com o item criado na Lixeira.</summary>
+    internal void Deleted(int result, string? recycledPath)
+    {
+        _deleteReported = true;
+        _deleteResult = result;
+        _recycledPath = recycledPath;
+    }
+
+    internal ProgramDataRemovalResult Verdict(int performResult, bool aborted)
+    {
+        if (_permanentRefused)
+        {
+            return Failed(LocalizationService.Source("Message.Supervised.PermanentDeleteRefused"));
+        }
+
+        if (_substituted)
+        {
+            return Failed(LocalizationService.Source("Message.Supervised.IdentityChanged"));
+        }
+
+        // Sem a conferência do PreDeleteItem não há prova de identidade no instante do envio.
+        if (!_deleteReported || !_approvedOnce)
+        {
+            if (performResult == WindowsRecycleRemover.HresultCancelled || aborted)
+            {
+                return new(ProgramDataRemovalOutcome.Cancelled, LocalizationService.Source("Message.Supervised.Cancelled"));
+            }
+
+            return Failed(performResult < 0
+                ? WindowsRecycleRemover.DescribeHresult(performResult)
+                : LocalizationService.Source("Message.Supervised.NotConfirmed"));
+        }
+
+        // HRESULT de sucesso não é só S_OK: para pastas o shell devolve COPYENGINE_S_DONT_PROCESS_CHILDREN.
+        if (_deleteResult < 0)
+        {
+            return _deleteResult == WindowsRecycleRemover.HresultCancelled
+                ? new(ProgramDataRemovalOutcome.Cancelled, LocalizationService.Source("Message.Supervised.Cancelled"))
+                : Failed(WindowsRecycleRemover.DescribeHresult(_deleteResult));
+        }
+
+        // Sem item na Lixeira, ou item de outra identidade: nunca é sucesso.
+        if (_recycledPath is null || readIdentity(_recycledPath) != approved)
+        {
+            return Failed(LocalizationService.Source(_recycledPath is null
+                ? "Message.Supervised.NotConfirmed"
+                : "Message.Supervised.RecycledOtherObject"));
+        }
+
+        return readIdentity(Path) == approved
+            ? Failed(LocalizationService.Source("Message.Supervised.NotConfirmed"))
+            : new(ProgramDataRemovalOutcome.SentToRecycleBin, string.Empty);
+    }
+
+    private static ProgramDataRemovalResult Failed(string detail) => new(ProgramDataRemovalOutcome.Failed, detail);
 }
 
 /// <summary>
@@ -80,15 +191,44 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
     private const uint FofAllowUndo = 0x40;
     private const uint FofNoErrorUi = 0x400;
     private const uint FofNoConnectedElements = 0x2000;
+    private const uint TsfDeleteRecycleIfPossible = 0x80;
     private const uint FofxRecycleOnDelete = 0x00080000;
-    private const int HresultCancelled = unchecked((int)0x800704C7);
+    internal const int HresultCancelled = unchecked((int)0x800704C7);
     private const int HresultAccessDenied = unchecked((int)0x80070005);
     private const uint FileReadAttributes = 0x80;
     private const uint DeleteAccess = 0x00010000;
     private const uint FileShareAll = 1 | 2 | 4;
     private const uint OpenExisting = 3;
     private const uint FlagBackupSemantics = 0x02000000;
+    private const uint FlagOpenReparsePoint = 0x00200000;
+    private const int FileIdInfoClass = 18;
+    private const uint SigdnFileSysPath = 0x80058000;
     private static readonly Guid FileOperationClsid = new("3AD05575-8857-4850-9277-11B85BDB8E09");
+
+    // Uma operação por vez: duas remoções concorrentes do mesmo objeto nunca correm em paralelo.
+    private static readonly Lock OperationGate = new();
+
+    private readonly Func<RecycleIdentityGuard, ProgramDataRemovalResult> _shell;
+
+    public WindowsRecycleRemover() : this(null)
+    {
+    }
+
+    /// <summary>Testes substituem a operação do shell; o padrão é IFileOperation real.</summary>
+    internal WindowsRecycleRemover(Func<RecycleIdentityGuard, ProgramDataRemovalResult>? shell) =>
+        _shell = shell ?? PerformRecycleDelete;
+
+    public DirectoryIdentity? CaptureIdentity(string directoryPath)
+    {
+        try
+        {
+            return ReadIdentity(Path.TrimEndingDirectorySeparator(Path.GetFullPath(directoryPath)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
 
     public bool IsRecycleBinAvailable(string directoryPath)
     {
@@ -130,12 +270,27 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
         }
     }
 
-    public ProgramDataRemovalResult RemoveToRecycleBin(string directoryPath)
+    public ProgramDataRemovalResult RemoveToRecycleBin(string directoryPath, DirectoryIdentity approved)
+    {
+        lock (OperationGate)
+        {
+            return RemoveApproved(directoryPath, approved);
+        }
+    }
+
+    private ProgramDataRemovalResult RemoveApproved(string directoryPath, DirectoryIdentity approved)
     {
         var identityProblem = VerifyDirectoryIdentity(directoryPath);
         if (identityProblem is not null)
         {
             return new(ProgramDataRemovalOutcome.Failed, identityProblem);
+        }
+
+        // Mesmo caminho, outro objeto (pasta recriada/substituída após a aprovação): recusa.
+        if (CaptureIdentity(directoryPath) != approved)
+        {
+            return new(ProgramDataRemovalOutcome.Failed,
+                LocalizationService.Source("Message.Supervised.IdentityChanged"));
         }
 
         if (!IsRecycleBinAvailable(directoryPath))
@@ -144,12 +299,14 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
                 LocalizationService.Source("Message.Supervised.BinUnavailable"));
         }
 
+        var guard = new RecycleIdentityGuard(
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(directoryPath)), approved, CaptureIdentity);
         ProgramDataRemovalResult? result = null;
         var thread = new Thread(() =>
         {
             try
             {
-                result = PerformRecycleDelete(directoryPath);
+                result = _shell(guard);
             }
             catch (Exception ex) when (ex is COMException or IOException or UnauthorizedAccessException
                                           or ArgumentException or InvalidOperationException)
@@ -176,11 +333,19 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
     private const int SlotPerformOperations = 21;
     private const int SlotGetAnyOperationsAborted = 22;
 
-    private ProgramDataRemovalResult PerformRecycleDelete(string path)
+    private static ProgramDataRemovalResult PerformRecycleDelete(RecycleIdentityGuard guard) =>
+        PerformShellDelete(guard, FofAllowUndo | FofxRecycleOnDelete);
+
+    /// <summary>
+    /// Operação do shell com o sink da guarda. Produção usa somente as flags de reciclagem; os testes
+    /// passam 0 para forçar o caminho permanente do shell e provar que a guarda recusa cada item.
+    /// </summary>
+    internal static ProgramDataRemovalResult PerformShellDelete(RecycleIdentityGuard guard, uint recycleFlags)
     {
-        var binBefore = QueryRecycleBinCount(path);
-        var operationFlags = FofSilent | FofNoConfirmation | FofAllowUndo
-            | FofNoErrorUi | FofNoConnectedElements | FofxRecycleOnDelete;
+        var path = guard.Path;
+        // Sem FOF_WANTNUKEWARNING: o WinCore nunca oferece exclusão permanente; se o shell não puder
+        // reciclar, a guarda recusa no PreDeleteItem.
+        var operationFlags = FofSilent | FofNoConfirmation | FofNoErrorUi | FofNoConnectedElements | recycleFlags;
         var classId = FileOperationClsid;
         var iidIFileOperation = IidIFileOperation;
         var creation = CoCreateInstance(ref classId, IntPtr.Zero, ClsctxInprocServer,
@@ -214,9 +379,13 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
                     LocalizationService.Source("Message.TheItemChangedOrDisappearedSinceThePreview"));
             }
 
+            var sink = new ProgressSink(guard);
+            var sinkPointer = Marshal.GetComInterfaceForObject<ProgressSink, IFileOperationProgressSink>(sink);
             try
             {
-                var delete = deleteItem(operation, item, IntPtr.Zero);
+                // O sink acompanha o item: PreDeleteItem confere a identidade no instante do envio e
+                // PostDeleteItem entrega o item criado na Lixeira para a prova final.
+                var delete = deleteItem(operation, item, sinkPointer);
                 if (delete != 0)
                 {
                     return new(ProgramDataRemovalOutcome.Failed, DescribeHresult(delete));
@@ -224,19 +393,12 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
 
                 var performed = performOperations(operation);
                 var abortedHr = getAnyOperationsAborted(operation, out var aborted);
-                if (performed == HresultCancelled || (abortedHr == 0 && aborted))
-                {
-                    return new(ProgramDataRemovalOutcome.Cancelled,
-                        LocalizationService.Source("Message.Supervised.Cancelled"));
-                }
-
-                if (performed != 0)
-                {
-                    return new(ProgramDataRemovalOutcome.Failed, DescribeHresult(performed));
-                }
+                return guard.Verdict(performed, abortedHr == 0 && aborted);
             }
             finally
             {
+                Marshal.Release(sinkPointer);
+                GC.KeepAlive(sink);
                 Marshal.Release(item);
             }
         }
@@ -244,36 +406,118 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
         {
             Marshal.Release(operation);
         }
-
-        // Confirmação real: a pasta precisa ter saído do local E a contagem da Lixeira precisa
-        // aumentar. Sem as duas provas, o resultado é falha — nunca sucesso presumido.
-        if (Directory.Exists(path))
-        {
-            return new(ProgramDataRemovalOutcome.Failed,
-                LocalizationService.Source("Message.TheItemChangedOrDisappearedSinceThePreview"));
-        }
-
-        var binAfter = QueryRecycleBinCount(path);
-        if (binAfter < 0 || binAfter <= binBefore)
-        {
-            return new(ProgramDataRemovalOutcome.Failed,
-                LocalizationService.Source("Message.Supervised.NotConfirmed"));
-        }
-
-        return new(ProgramDataRemovalOutcome.SentToRecycleBin, string.Empty);
     }
 
-    private long QueryRecycleBinCount(string directoryPath)
+    /// <summary>Identidade do objeto no caminho, sem seguir junction/symlink.</summary>
+    private static DirectoryIdentity? ReadIdentity(string path)
     {
-        var root = Path.GetPathRoot(Path.GetFullPath(directoryPath));
-        if (root is null || root.Length == 0)
+        using var handle = CreateFileW(path, FileReadAttributes, FileShareAll, IntPtr.Zero, OpenExisting,
+            FlagBackupSemantics | FlagOpenReparsePoint, IntPtr.Zero);
+        if (handle.IsInvalid
+            || !GetFileInformationByHandleEx(handle, FileIdInfoClass, out var info, (uint)Marshal.SizeOf<FileIdInfo>()))
         {
-            return -1;
+            return null;
         }
 
-        var info = new ShQueryRbInfo { CbSize = (uint)Marshal.SizeOf<ShQueryRbInfo>() };
-        return SHQueryRecycleBin(root, ref info) == 0 ? info.NumItems : -1;
+        return new(info.VolumeSerialNumber, new UInt128(info.FileIdHigh, info.FileIdLow));
     }
+
+    private static string? ShellItemPath(IntPtr shellItem)
+    {
+        if (shellItem == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        var getDisplayName = GetVtableDelegate<GetDisplayNameSignature>(Marshal.ReadIntPtr(shellItem), SlotGetDisplayName);
+        if (getDisplayName(shellItem, SigdnFileSysPath, out var name) != 0 || name == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        try
+        {
+            return Marshal.PtrToStringUni(name);
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(name);
+        }
+    }
+
+    // IShellItem: IUnknown (3) + BindToHandler + GetParent → GetDisplayName no slot 5.
+    private const int SlotGetDisplayName = 5;
+
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    private delegate int GetDisplayNameSignature(IntPtr self, uint sigdn, out IntPtr name);
+
+    [ComImport]
+    [Guid("04b0f1a7-9490-44bc-96e1-4296a31252e2")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IFileOperationProgressSink
+    {
+        [PreserveSig] int StartOperations();
+        [PreserveSig] int FinishOperations(int result);
+        [PreserveSig] int PreRenameItem(uint flags, IntPtr item, IntPtr newName);
+        [PreserveSig] int PostRenameItem(uint flags, IntPtr item, IntPtr newName, int result, IntPtr created);
+        [PreserveSig] int PreMoveItem(uint flags, IntPtr item, IntPtr destination, IntPtr newName);
+        [PreserveSig] int PostMoveItem(uint flags, IntPtr item, IntPtr destination, IntPtr newName, int result, IntPtr created);
+        [PreserveSig] int PreCopyItem(uint flags, IntPtr item, IntPtr destination, IntPtr newName);
+        [PreserveSig] int PostCopyItem(uint flags, IntPtr item, IntPtr destination, IntPtr newName, int result, IntPtr created);
+        [PreserveSig] int PreDeleteItem(uint flags, IntPtr item);
+        [PreserveSig] int PostDeleteItem(uint flags, IntPtr item, int result, IntPtr created);
+        [PreserveSig] int PreNewItem(uint flags, IntPtr destination, IntPtr newName);
+        [PreserveSig] int PostNewItem(uint flags, IntPtr destination, IntPtr newName, IntPtr templateName, uint attributes, int result, IntPtr created);
+        [PreserveSig] int UpdateProgress(uint workTotal, uint workSoFar);
+        [PreserveSig] int ResetTimer();
+        [PreserveSig] int PauseTimer();
+        [PreserveSig] int ResumeTimer();
+    }
+
+    [ComVisible(true)]
+    [ClassInterface(ClassInterfaceType.None)]
+    internal sealed class ProgressSink(RecycleIdentityGuard guard) : IFileOperationProgressSink
+    {
+        // Envio à Lixeira chega com TSF_DELETE_RECYCLE_IF_POSSIBLE; o caminho permanente chega sem ela e,
+        // além disso, avisa cada item interno antes de excluí-lo (comprovado com o shell real nos testes).
+        public int PreDeleteItem(uint flags, IntPtr item) =>
+            guard.AllowDelete(ShellItemPath(item), (flags & TsfDeleteRecycleIfPossible) != 0) ? 0 : HresultCancelled;
+
+        public int PostDeleteItem(uint flags, IntPtr item, int result, IntPtr created)
+        {
+            guard.Deleted(result, ShellItemPath(created));
+            return 0;
+        }
+
+        public int StartOperations() => 0;
+        public int FinishOperations(int result) => 0;
+        public int PreRenameItem(uint flags, IntPtr item, IntPtr newName) => 0;
+        public int PostRenameItem(uint flags, IntPtr item, IntPtr newName, int result, IntPtr created) => 0;
+        public int PreMoveItem(uint flags, IntPtr item, IntPtr destination, IntPtr newName) => 0;
+        public int PostMoveItem(uint flags, IntPtr item, IntPtr destination, IntPtr newName, int result, IntPtr created) => 0;
+        public int PreCopyItem(uint flags, IntPtr item, IntPtr destination, IntPtr newName) => 0;
+        public int PostCopyItem(uint flags, IntPtr item, IntPtr destination, IntPtr newName, int result, IntPtr created) => 0;
+        public int PreNewItem(uint flags, IntPtr destination, IntPtr newName) => 0;
+        public int PostNewItem(uint flags, IntPtr destination, IntPtr newName, IntPtr templateName, uint attributes, int result, IntPtr created) => 0;
+        public int UpdateProgress(uint workTotal, uint workSoFar) => 0;
+        public int ResetTimer() => 0;
+        public int PauseTimer() => 0;
+        public int ResumeTimer() => 0;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FileIdInfo
+    {
+        public ulong VolumeSerialNumber;
+        public ulong FileIdLow;
+        public ulong FileIdHigh;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetFileInformationByHandleEx(
+        SafeFileHandle handle, int informationClass, out FileIdInfo information, uint bufferSize);
 
     private static bool IsNukeOnDelete(string volumeRoot)
     {
@@ -357,7 +601,7 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
         }
     }
 
-    private static string DescribeHresult(int hresult)
+    internal static string DescribeHresult(int hresult)
     {
         if (hresult == HresultAccessDenied)
         {

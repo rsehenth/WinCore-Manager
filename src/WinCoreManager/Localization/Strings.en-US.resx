@@ -5637,6 +5637,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.Supervised.ElevationFailed" xml:space="preserve"><value>Could not restart as administrator; the folder remains.</value></data>
   <data name="Message.Supervised.BinUnavailable" xml:space="preserve"><value>The Recycle Bin is unavailable for this volume; nothing was removed.</value></data>
   <data name="Message.Supervised.NotConfirmed" xml:space="preserve"><value>The folder left its location, but the Recycle Bin delivery could not be confirmed.</value></data>
+  <data name="Message.Supervised.IdentityChanged" xml:space="preserve"><value>The folder at this path is no longer the approved object (it was replaced or recreated). Nothing was sent to the Recycle Bin.</value></data>
+  <data name="Message.Supervised.PermanentDeleteRefused" xml:space="preserve"><value>Windows could not send the folder to the Recycle Bin. WinCore never authorizes permanent deletion: the operation was refused and nothing was deleted.</value></data>
+  <data name="Message.Supervised.RecycledOtherObject" xml:space="preserve"><value>The item that reached the Recycle Bin does not match the approved folder. It remains restorable from the Recycle Bin; check it before emptying the bin.</value></data>
   <data name="Message.Supervised.Failed0" xml:space="preserve"><value>Failed to send to the Recycle Bin: {0}</value></data>
   <data name="Message.Supervised.AccessDenied" xml:space="preserve"><value>Access denied — the folder requires administrator permission.</value></data>
   <data name="Message.Supervised.ValidateFailed0" xml:space="preserve"><value>Supervised removal blocked during revalidation: {0}</value></data>

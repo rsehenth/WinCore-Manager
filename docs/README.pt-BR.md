@@ -228,6 +228,8 @@ Para uma release autenticada com um assinador P-256 externo (a chave privada fic
   -PortableSigner $ExternalP256SignerPath
 ```
 
+`-PublishedBuild` executa `tools/Assert-ReleaseGate.ps1` antes e depois do build: checkout limpo (inclusive sem arquivos não rastreados), commit já presente em `origin` e execução `build-test` do CI verde para esse mesmo commit. Não há bypass. O ZIP de fontes contém só arquivos rastreados e `SOURCE-COMMIT.txt`. Depois de criar a tag nesse commit, publique com `.\tools\Publish-GitHubRelease.ps1 -ReleaseDirectory <pasta>`, que repete o gate, confere o `SHA256SUMS.txt` e exige que tag, commit empacotado e commit com CI verde sejam o mesmo.
+
 | Caminho | Conteúdo |
 | --- | --- |
 | `src/` | Aplicativo WPF, projetos do SensorHost e o auxiliar de atualização e recuperação |

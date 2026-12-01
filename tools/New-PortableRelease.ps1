@@ -19,6 +19,8 @@ param(
     [uri] $TimestampUrl,
     [switch] $EnableAdvancedSetup,
     [switch] $PublishedBuild,
+    # Published builds: the exact commit to distribute (defaults to HEAD); it must be clean, pushed and CI-green.
+    [ValidatePattern('^[0-9a-f]{40}$')] [string] $Commit,
     [string] $PortablePublicKeyFile,
     [string] $PortableSigner
 )
@@ -40,6 +42,17 @@ if ($Dotnet -eq 'dotnet') {
         $Dotnet = "$env:USERPROFILE\.dotnet\dotnet.exe"
     }
 }
+
+# Provenance: a published build comes only from a fixed, clean, pushed and CI-green commit (no bypass).
+# Candidate builds record the commit and mark a dirty tree; they are never distributable.
+if ($PublishedBuild) {
+    $sourceCommit = & (Join-Path $PSScriptRoot 'Assert-ReleaseGate.ps1') -Commit $Commit | Select-Object -Last 1
+    $commitLabel = $sourceCommit
+} else {
+    $sourceCommit = (git.exe -C $repo rev-parse HEAD).Trim()
+    $commitLabel = if (@(git.exe -C $repo status --porcelain --untracked-files=all)) { "$sourceCommit-dirty" } else { $sourceCommit }
+}
+if ($sourceCommit -cnotmatch '^[0-9a-f]{40}$') { throw 'Could not determine the source commit.' }
 
 [xml] $props = Get-Content -LiteralPath (Join-Path $repo 'Directory.Build.props') -Raw
 $version = $props.Project.PropertyGroup.Version.'#text'
@@ -117,7 +130,8 @@ function New-CorrespondingSource([string] $Destination) {
         'NOTICE-BCUninstaller.md', 'LICENSE-StellarHub.txt', 'NOTICE-StellarHub.md', 'LICENSE-WinCore-Original-MIT.txt',
         'THIRD-PARTY-NOTICES.md', 'docs/README.pt-BR.md', 'docs/LICENSING.md', 'docs/UPDATER-P256.md', 'tasks/RECUPERACAO-RECOVERY.md')
     if (Test-Path -LiteralPath (Join-Path $repo '.git')) {
-        $files += @(git.exe -c core.quotepath=false ls-files --cached --others --exclude-standard -- @directories)
+        # Tracked files only: untracked work never leaks into the distributed source.
+        $files += @(git.exe -c core.quotepath=false ls-files --cached -- @directories)
         if ($LASTEXITCODE -ne 0) { throw 'Could not enumerate repository source files.' }
     } else {
         foreach ($directory in $directories) {
@@ -140,6 +154,9 @@ function New-CorrespondingSource([string] $Destination) {
             $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($sourceArchive, $path,
                 "WinCoreManager-$version-source/$($file.Replace('\', '/'))", [IO.Compression.CompressionLevel]::Optimal)
         }
+        $commitEntry = $sourceArchive.CreateEntry("WinCoreManager-$version-source/SOURCE-COMMIT.txt")
+        $writer = [IO.StreamWriter]::new($commitEntry.Open(), $encoding)
+        try { $writer.Write($commitLabel + [char]10) } finally { $writer.Dispose() }
         foreach ($required in @('LICENSE', 'LICENSE-WinCore-Original-MIT.txt', 'NOTICE-StellarHub.md', 'NOTICE-BCUninstaller.md',
             'global.json', 'tools/New-PortableRelease.ps1', 'src/WinCoreManager/WinCoreManager.csproj')) {
             if (!(Test-Path -LiteralPath (Join-Path $repo $required))) { throw "Missing corresponding source: $required" }
@@ -277,14 +294,22 @@ try {
 
     $draftSource = Join-Path $scratch $sourceName
     New-CorrespondingSource $draftSource
+
+    # The binaries and source above must still correspond to the gated commit (no edits or checkout during the build).
+    if ($PublishedBuild) {
+        $null = & (Join-Path $PSScriptRoot 'Assert-ReleaseGate.ps1') -Commit $sourceCommit
+    }
+
     Move-Item -LiteralPath $draftZip -Destination $zip
     Move-Item -LiteralPath $draftSource -Destination $sourceZip
+    # The commit travels inside the source ZIP (SOURCE-COMMIT.txt), so its hash below binds it too.
     $checksums = @("$(Get-Sha256 $zip)  $zipName", "$(Get-Sha256 $sourceZip)  $sourceName")
     if ($signPortable) {
         Move-Item -LiteralPath "$draftZip.sig" -Destination "$zip.sig"
         $checksums += "$(Get-Sha256 "$zip.sig")  $zipName.sig"
     }
     [IO.File]::WriteAllLines($sums, [string[]] $checksums, $encoding)
+    & (Join-Path $PSScriptRoot 'Test-ReleaseChecksums.ps1') -ReleaseDirectory $release | Out-Host
     Get-Content -LiteralPath $sums | Out-Host
 }
 finally {

@@ -147,14 +147,16 @@ internal static class ElevatedMaintenanceRunner
         else if (cancellationToken.IsCancellationRequested)
             errors.Add(LocalizationService.Source("Message.CancellationRequestedTheCurrentStepFinishedBeforeMaintenance"));
 
-        // A cancellation is only reported as such when the wrapper actually exited: while the
-        // delegated tool may still be alive the run stays Interrupted, never "cancelled".
+        // A cancellation is only reported as such when the wrapper exited AND confirmed (completion
+        // marker, written after WaitForExit) that the controlled tool ended. Otherwise the tool may
+        // still be alive and the run stays Interrupted, never "cancelled".
+        var cancelUnconfirmed = cancellationToken.IsCancellationRequested && !childCompleted;
         return new ProcessRunResult
         {
             ExitCode = observed.Exited ? process.ExitCode : -1,
             HasExitCode = observed.Exited,
-            Interrupted = !observed.Exited,
-            Cancelled = observed.Exited && cancellationToken.IsCancellationRequested,
+            Interrupted = !observed.Exited || cancelUnconfirmed,
+            Cancelled = observed.Exited && cancellationToken.IsCancellationRequested && childCompleted,
             Observation = new(!observed.Exited ? ControlledProcessState.Active :
                     childCompleted ? ControlledProcessState.Exited : ControlledProcessState.NotObserved,
                 observed.DelegateActive ? DelegatedProcessState.KnownActive : DelegatedProcessState.Possible),
@@ -169,58 +171,78 @@ internal static class ElevatedMaintenanceRunner
     /// ever stops the exact child process it started (by PID captured at spawn, never by name).
     /// If the wrapper never connects, or already exited, nothing is written.
     /// </summary>
-    private sealed class CancellationSignal : IDisposable
+    internal sealed class CancellationSignal : IDisposable
     {
+        private static readonly byte[] CancelMessage = "cancel\r\n"u8.ToArray();
         private readonly NamedPipeServerStream _pipe;
-        private readonly Task _connect;
+        private readonly CancellationTokenSource _lifetime = new();
         private readonly CancellationTokenRegistration _registration;
+        private int _sent;
 
-        public CancellationSignal(NamedPipeServerStream pipe, int processId, CancellationToken cancellationToken)
+        public CancellationSignal(NamedPipeServerStream pipe, int processId, CancellationToken cancellationToken,
+            TimeSpan? connectTimeout = null)
         {
             _pipe = pipe;
-            _connect = ConnectAsync(pipe, processId);
-            _registration = cancellationToken.Register(
-                static state => _ = Task.Run(((CancellationSignal)state!).WriteCancel), this);
+            Connection = AcceptAsync(pipe, (uint)processId, connectTimeout ?? TimeSpan.FromSeconds(30), _lifetime.Token);
+            // A cancellation requested before the wrapper connects is still delivered once it does.
+            _registration = cancellationToken.Register(static state => _ = ((CancellationSignal)state!).SendAsync(), this);
         }
 
-        private static async Task ConnectAsync(NamedPipeServerStream pipe, int processId)
+        /// <summary>True once the expected wrapper PID is connected; false on timeout, disposal or failure.</summary>
+        internal Task<bool> Connection { get; }
+
+        /// <summary>Completes after the cancel request was written (or could not be).</summary>
+        internal Task Sent { get; private set; } = Task.CompletedTask;
+
+        private static async Task<bool> AcceptAsync(NamedPipeServerStream pipe, uint processId, TimeSpan timeout,
+            CancellationToken lifetime)
         {
-            var deadline = Stopwatch.StartNew();
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+            deadline.CancelAfter(timeout);
             try
             {
-                while (!pipe.IsConnected && deadline.Elapsed < TimeSpan.FromSeconds(30))
+                while (true)
                 {
-                    try
-                    {
-                        await pipe.WaitForConnectionAsync(CancellationToken.None)
-                            .WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
-                    }
-                    catch (TimeoutException) { continue; }
-                    if (GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var clientId) && clientId == (uint)processId) return;
-                    pipe.Disconnect();
+                    // Exactly one pending wait per pipe: timeout and disposal cancel the native wait itself
+                    // instead of abandoning it and starting another on the same handle.
+                    await pipe.WaitForConnectionAsync(deadline.Token).ConfigureAwait(false);
+                    if (GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var clientId) && clientId == processId) return true;
+                    pipe.Disconnect(); // Wrong client: dropped before anything is transmitted.
                 }
             }
-            catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException)
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException
+                                           or InvalidOperationException)
             {
-                // The pipe disappears when the run ends before the wrapper connected.
+                return false;
             }
         }
 
-        private void WriteCancel()
+        private Task SendAsync()
+        {
+            if (Interlocked.Exchange(ref _sent, 1) != 0) return Sent;
+            return Sent = WriteAsync();
+        }
+
+        private async Task WriteAsync()
         {
             try
             {
-                if (!_connect.Wait(TimeSpan.FromSeconds(10)) || !_pipe.IsConnected) return;
-                using var writer = new StreamWriter(_pipe, new UTF8Encoding(false), bufferSize: 64, leaveOpen: true) { AutoFlush = true };
-                writer.WriteLine("cancel");
+                if (!await Connection.ConfigureAwait(false)) return;
+                await _pipe.WriteAsync(CancelMessage, _lifetime.Token).ConfigureAwait(false);
+                await _pipe.FlushAsync(_lifetime.Token).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is IOException or ObjectDisposedException or AggregateException)
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException)
             {
                 // The wrapper already exited or the pipe is gone; there is nothing to signal.
             }
         }
 
-        public void Dispose() => _registration.Dispose();
+        public void Dispose()
+        {
+            _registration.Dispose();
+            _lifetime.Cancel();
+            _lifetime.Dispose();
+        }
     }
 
     private static async Task<bool> ReadOutputAsync(NamedPipeServerStream pipe, int processId, List<string> lines,

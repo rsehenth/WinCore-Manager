@@ -133,6 +133,7 @@ public class ResidueSupervisedViewModelTests : IDisposable
 
         Assert.Equal(1, _remover.RemoveCalls);
         Assert.Equal(eligible.Location, Assert.Single(_remover.RemovedPaths));
+        Assert.Equal(new DirectoryIdentity(7, 42), Assert.Single(_remover.ApprovedIdentities));
         Assert.Empty(viewModel.Rows);
         Assert.Equal(LocalizationService.Source("Message.Supervised.SentToRecycleBin0", eligible.Location),
             viewModel.StatusText);
@@ -196,7 +197,27 @@ public class ResidueSupervisedViewModelTests : IDisposable
         Assert.Equal(LocalizationService.Source("Message.Supervised.BinUnavailable"), viewModel.StatusText);
     }
 
+    [Fact]
+    public async Task IdentidadeIlegivelNaoEnviaNadaALixeira()
+    {
+        var eligible = EligibleItem();
+        var viewModel = await ScannedAsync(eligible);
+        _remover.Identity = null;
+        viewModel.ConfirmHandler = _ => Task.FromResult(true);
+
+        await viewModel.RemoveResidueCommand.ExecuteAsync(Assert.Single(viewModel.Rows));
+
+        Assert.Equal(0, _remover.RemoveCalls);
+        Assert.Single(viewModel.Rows);
+        Assert.Equal(
+            LocalizationService.Source("Message.Supervised.ValidateFailed0",
+                LocalizationService.Source("Message.TheItemChangedOrDisappearedSinceThePreview")),
+            viewModel.StatusText);
+    }
+
     // ---------------------------------------------------------------- Elevação
+    // Independe de o processo de teste ser administrador (runner do GitHub é elevado): a decisão
+    // usa só a permissão efetiva informada pelo removedor.
 
     [Fact]
     public async Task PastaProtegidaSolicitaElevacaoECancelamentoDoUacPreservaTudo()
@@ -311,10 +332,17 @@ public class ResidueSupervisedViewModelTests : IDisposable
 
         public bool CanDeleteInCurrentSession(string directoryPath) => CanDelete;
 
-        public ProgramDataRemovalResult RemoveToRecycleBin(string directoryPath)
+        public DirectoryIdentity? Identity { get; set; } = new(7, 42);
+
+        public List<DirectoryIdentity> ApprovedIdentities { get; } = [];
+
+        public DirectoryIdentity? CaptureIdentity(string directoryPath) => Identity;
+
+        public ProgramDataRemovalResult RemoveToRecycleBin(string directoryPath, DirectoryIdentity approved)
         {
             RemoveCalls++;
             RemovedPaths.Add(directoryPath);
+            ApprovedIdentities.Add(approved);
             return RemovalResult;
         }
     }
