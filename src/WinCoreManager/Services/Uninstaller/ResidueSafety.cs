@@ -55,21 +55,62 @@ public sealed class ResiduePathRules
         "CrashDumps", "D3DSCache", "ConnectedDevicesPlatform", "Publishers", "NuGet",
     };
 
-    public static ResiduePathRules ForEnvironment(string? dataDirectory = null) => new()
+    public static ResiduePathRules ForEnvironment(string? dataDirectory = null)
     {
-        BlockMachineCleanup = true,
-        AdditionalProtectedDirectories = new[] { dataDirectory, Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager") }
-            .OfType<string>().Where(path => Path.IsPathFullyQualified(path)).ToArray(),
-        WindowsDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Windows),
-        ProgramFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-        ProgramFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-        ProgramData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-        UserProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-        AppDataRoaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        AppDataLocal = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        AppBaseDirectory = AppContext.BaseDirectory,
+        var machineQuarantine = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData) is
+            { Length: > 0 } commonData ? Path.Combine(commonData, "WinCoreManager", "MachineQuarantine") : string.Empty;
+        return new ResiduePathRules
+        {
+            BlockMachineCleanup = true,
+            AdditionalProtectedDirectories = new[] { dataDirectory, Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager"), machineQuarantine }
+                .OfType<string>().Where(path => Path.IsPathFullyQualified(path)).ToArray(),
+            WindowsDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+            ProgramFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            ProgramFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+            ProgramData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            UserProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            AppDataRoaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            AppDataLocal = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            AppBaseDirectory = AppContext.BaseDirectory,
+        };
+    }
+
+    /// <summary>
+    /// Loja de quarentena protegida da máquina: criada com DACL restrito a SYSTEM/Administradores,
+    /// usada somente por sessões elevadas para resíduos de máquina de propriedade exclusiva.
+    /// </summary>
+    public string MachineQuarantineDirectory => ProgramData.Length == 0
+        ? string.Empty
+        : Path.Combine(ProgramData, "WinCoreManager", "MachineQuarantine");
+
+    /// <summary>Cópia das regras sem o bloqueio global de limpeza da máquina; usada apenas pela loja privilegiada.</summary>
+    internal ResiduePathRules WithMachineCleanupAllowed() => new()
+    {
+        WindowsDirectory = WindowsDirectory,
+        ProgramFiles = ProgramFiles,
+        ProgramFilesX86 = ProgramFilesX86,
+        ProgramData = ProgramData,
+        UserProfile = UserProfile,
+        AppDataRoaming = AppDataRoaming,
+        AppDataLocal = AppDataLocal,
+        AppBaseDirectory = AppBaseDirectory,
+        AdditionalProtectedDirectories = AdditionalProtectedDirectories,
+        BlockMachineCleanup = false,
     };
+
+    /// <summary>Verdadeiro quando o caminho está estritamente dentro de uma das raízes de máquina.</summary>
+    public bool IsMachineCleanupPath(string fullPath)
+    {
+        if (!TryNormalize(fullPath, out var normalized))
+        {
+            return false;
+        }
+
+        return new[] { ProgramFiles, ProgramFilesX86, ProgramData }.Any(root => root.Length > 0
+            && IsSameOrUnder(normalized, root)
+            && !normalized.Equals(root, StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>Raiz padrão de escaneamento (sem o diretório de instalação do programa).</summary>
     public IEnumerable<string> StandardRoots
@@ -195,8 +236,12 @@ public sealed class ResiduePathRules
     /// <summary>
     /// Motivo de proteção de um caminho do sistema de arquivos (null = pode ser avaliado pela confiança).
     /// O chamador informa se o item é um reparse point (symlink/junction).
+    /// allowMachineCleanup libera SOMENTE a regra geral de diretórios da máquina: só deve ser
+    /// verdadeiro quando a detecção validar o local de instalação exato de uma entrada em HKLM
+    /// para um produto removido, e a execução
+    /// permanece condicionada à quarentena protegida da máquina em sessão elevada.
     /// </summary>
-    public string? DescribeFileSystemProtection(string fullPath, bool isReparsePoint)
+    public string? DescribeFileSystemProtection(string fullPath, bool isReparsePoint, bool allowMachineCleanup = false)
     {
         if (!TryNormalize(fullPath, out var normalized))
         {
@@ -219,7 +264,7 @@ public sealed class ResiduePathRules
             return LocalizationService.Source("Message.WindowsFolderOrSystemComponent");
         }
 
-        if (BlockMachineCleanup && new[] { ProgramFiles, ProgramFilesX86, ProgramData }
+        if (BlockMachineCleanup && !allowMachineCleanup && new[] { ProgramFiles, ProgramFilesX86, ProgramData }
             .Any(root => root.Length > 0 && IsSameOrUnder(normalized, root)))
         {
             return LocalizationService.Source("Message.Safety.PrivilegedResidueUnavailable");

@@ -7,21 +7,75 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
+using System.Text.Json;
 using Microsoft.Win32.SafeHandles;
+using WinCoreManager.Models;
 using WinCoreManager.Services.Functional;
 using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.Services;
 
-internal enum AdministratorPage { Settings, Sensors, Drivers, Startup, Privacy, Maintenance, Uninstaller, Dashboard }
+internal enum AdministratorPage { Settings, Sensors, Drivers, Startup, Privacy, Maintenance, Uninstaller, Dashboard, ResidueCleanup }
 internal enum AdministratorRestartResult { Transferred, Cancelled, Failed }
+
+/// <summary>
+/// Identidade do programa e do resíduo candidato, levada para a sessão elevada. O caminho NÃO é
+/// uma instrução: a instância elevada refaz a detecção completa e só oferece remoção para itens
+/// que o próprio pipeline dela classificar como elegíveis, sempre com confirmação explícita.
+/// </summary>
+internal sealed record ResidueRemovalPayload(
+    string RegistryPath, string RegistryKeyName, bool Is64Bit, string Name, string Publisher,
+    string InstallLocation, string ResiduePath)
+{
+    internal const int MaxLength = 4500;
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    internal static ResidueRemovalPayload? FromProgram(InstalledProgram program, string residuePath)
+    {
+        if (program.RegistryPath.Length == 0 || program.RegistryKeyName.Length == 0 || program.Name.Length == 0 ||
+            !Path.IsPathRooted(residuePath))
+            return null;
+        return new(program.RegistryPath, program.RegistryKeyName, program.Is64Bit, program.Name,
+            program.Publisher, program.InstallLocation, residuePath);
+    }
+
+    internal string Serialize() => JsonSerializer.Serialize(this, JsonOptions);
+
+    internal static ResidueRemovalPayload? Parse(string json)
+    {
+        if (json.Length == 0 || json.Length > MaxLength) return null;
+        try
+        {
+            return JsonSerializer.Deserialize<ResidueRemovalPayload>(json, JsonOptions) is { } candidate &&
+                !string.IsNullOrEmpty(candidate.RegistryPath) && !string.IsNullOrEmpty(candidate.RegistryKeyName) &&
+                !string.IsNullOrEmpty(candidate.Name) && !string.IsNullOrEmpty(candidate.ResiduePath) &&
+                Path.IsPathRooted(candidate.ResiduePath)
+                ? candidate : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    internal InstalledProgram ToProgram() => new()
+    {
+        Name = Name,
+        Publisher = Publisher,
+        RegistryKeyName = RegistryKeyName,
+        RegistryPath = RegistryPath,
+        Is64Bit = Is64Bit,
+        InstallLocation = InstallLocation,
+    };
+}
 
 internal sealed record AdministratorHandoff(int ParentPid, Guid Token, AdministratorPage Page)
 {
     internal const string Option = "--restart-as-administrator";
     internal string PipeName => $"WinCore.Manager.Admin.{Token:N}";
     internal IReadOnlyList<DriverIdentity>? DriverSelection { get; init; }
+    internal ResidueRemovalPayload? ResidueSelection { get; init; }
 
     internal static AdministratorHandoff? Parse(string[] args)
     {
@@ -31,7 +85,11 @@ internal sealed record AdministratorHandoff(int ParentPid, Guid Token, Administr
             !Enum.TryParse<AdministratorPage>(page, out var target) || !Enum.IsDefined(target) || target.ToString() != page)
             return null;
         if (args.Length == 4) return new(parent, id, target);
-        if (target != AdministratorPage.Drivers || args[4].Length > 4500) return null;
+        if (args[4].Length > ResidueRemovalPayload.MaxLength) return null;
+        if (target == AdministratorPage.ResidueCleanup)
+            return ResidueRemovalPayload.Parse(args[4]) is { } residue
+                ? new(parent, id, target) { ResidueSelection = residue } : null;
+        if (target != AdministratorPage.Drivers) return null;
         var selection = new List<DriverIdentity>();
         foreach (var entry in args[4].Split(','))
         {
@@ -52,13 +110,17 @@ internal static class AdministratorRestart
     private const byte Acknowledged = 3;
 
     internal static async Task<AdministratorRestartResult> RequestAsync(AdministratorPage page, Func<bool> canClose,
-        IReadOnlyList<DriverIdentity>? driverSelection = null)
+        IReadOnlyList<DriverIdentity>? driverSelection = null, ResidueRemovalPayload? residue = null)
     {
         if (Environment.IsPrivilegedProcess || !canClose()) return AdministratorRestartResult.Failed;
         try
         {
             var executable = Environment.ProcessPath ?? throw new InvalidOperationException();
-            var handoff = new AdministratorHandoff(Environment.ProcessId, Guid.NewGuid(), page) { DriverSelection = driverSelection };
+            var handoff = new AdministratorHandoff(Environment.ProcessId, Guid.NewGuid(), page)
+            {
+                DriverSelection = driverSelection,
+                ResidueSelection = residue,
+            };
             using var paths = new WindowsStartupFileMove.DirectoryPins();
             var start = CreateStartInfo(executable, handoff, paths);
             using var pin = WindowsStartupFileMove.OpenVerifiedFileForRead(start.FileName);
@@ -174,6 +236,8 @@ internal static class AdministratorRestart
         if (handoff.DriverSelection is { } selection)
             start.ArgumentList.Add(string.Join(',', selection.Select(item =>
                 FormattableString.Invariant($"{item.Id:N}:{item.Revision}"))));
+        if (handoff.ResidueSelection is { } residue)
+            start.ArgumentList.Add(residue.Serialize());
         return start;
     }
 

@@ -43,6 +43,65 @@ public sealed class AdministratorRestartTests
         Assert.Null(AdministratorHandoff.Parse([AdministratorHandoff.Option, "123", Token, "Startup", $"{update}:7"]));
     }
 
+    [Fact]
+    public void Residue_handoff_accepts_a_validated_payload_only_on_the_residue_page()
+    {
+        var payload = NewPayload();
+        var valid = Assert.IsType<AdministratorHandoff>(AdministratorHandoff.Parse(
+            [AdministratorHandoff.Option, "123", Token, "ResidueCleanup", payload.Serialize()]));
+        Assert.Equal(AdministratorPage.ResidueCleanup, valid.Page);
+        Assert.Equal(payload, valid.ResidueSelection);
+        Assert.Null(valid.DriverSelection);
+
+        var plain = Assert.IsType<AdministratorHandoff>(
+            AdministratorHandoff.Parse([AdministratorHandoff.Option, "123", Token, "ResidueCleanup"]));
+        Assert.Null(plain.ResidueSelection);
+
+        Assert.Null(AdministratorHandoff.Parse([AdministratorHandoff.Option, "123", Token, "ResidueCleanup", "{invalid"]));
+        Assert.Null(AdministratorHandoff.Parse([AdministratorHandoff.Option, "123", Token, "ResidueCleanup", "{}"]));
+        Assert.Null(AdministratorHandoff.Parse([AdministratorHandoff.Option, "123", Token, "Drivers", payload.Serialize()]));
+        Assert.Null(AdministratorHandoff.Parse(
+            [AdministratorHandoff.Option, "123", Token, "ResidueCleanup", NewPayload(residuePath: @"relative\path").Serialize()]));
+        Assert.Null(AdministratorHandoff.Parse([AdministratorHandoff.Option, "123", Token, "ResidueCleanup",
+            new string('a', 4600)]));
+    }
+
+    [Fact]
+    public void Residue_payload_round_trips_and_validates()
+    {
+        var program = new WinCoreManager.Models.InstalledProgram
+        {
+            Name = "Revo Uninstaller Pro",
+            Publisher = "VS Revo Group",
+            RegistryKeyName = "RevoUninstallerPro",
+            RegistryPath = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RevoUninstallerPro",
+            Is64Bit = true,
+            InstallLocation = @"C:\ProgramData\VS Revo Group\Revo Uninstaller Pro",
+        };
+        const string residue = @"C:\ProgramData\VS Revo Group\Revo Uninstaller Pro";
+        var payload = ResidueRemovalPayload.FromProgram(program, residue);
+
+        Assert.NotNull(payload);
+        var parsed = ResidueRemovalPayload.Parse(payload!.Serialize());
+        Assert.Equal(payload, parsed);
+        Assert.Equal(program.RegistryPath, parsed!.ToProgram().RegistryPath);
+        Assert.Equal(program.Name, parsed.ToProgram().Name);
+        Assert.Equal(program.RegistryKeyName, parsed.ToProgram().RegistryKeyName);
+
+        Assert.Null(ResidueRemovalPayload.Parse(string.Empty));
+        Assert.Null(ResidueRemovalPayload.Parse("{\"name\":1}"));
+        Assert.Null(ResidueRemovalPayload.FromProgram(program, @"relative\path"));
+        Assert.Null(ResidueRemovalPayload.FromProgram(new WinCoreManager.Models.InstalledProgram
+        {
+            Name = "x", RegistryKeyName = "k", RegistryPath = string.Empty,
+        }, residue));
+    }
+
+    private static ResidueRemovalPayload NewPayload(string residuePath = @"C:\ProgramData\VS Revo Group\Revo Uninstaller Pro") =>
+        new(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RevoUninstallerPro",
+            "RevoUninstallerPro", true, "Revo Uninstaller Pro", "VS Revo Group",
+            @"C:\ProgramData\VS Revo Group\Revo Uninstaller Pro", residuePath);
+
     [Theory]
     [InlineData("cooperate", true)]
     [InlineData("exit-without-ack", false)]

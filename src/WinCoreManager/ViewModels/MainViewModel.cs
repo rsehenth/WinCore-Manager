@@ -214,6 +214,7 @@ public partial class MainViewModel : ObservableObject
         AdministratorPage.Privacy => Privacy,
         AdministratorPage.Maintenance => Maintenance,
         AdministratorPage.Uninstaller => Uninstallers,
+        AdministratorPage.ResidueCleanup => Uninstallers,
         _ => Settings,
     }) ?? Settings);
 

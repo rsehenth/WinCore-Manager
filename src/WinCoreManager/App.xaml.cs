@@ -122,6 +122,7 @@ public partial class App : Application
         services.AddSingleton<IUninstallExecutor, ProcessUninstallExecutor>();
         services.AddSingleton<OptionalAppInventory>();
         services.AddSingleton<IResidueAnalysisService, ResidueAnalysisService>();
+        // Keep machine residues read-only until the privileged store and restore paths can be trusted.
         services.AddSingleton<IResidueQuarantineService>(sp => new ResidueQuarantineService(
             Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "Quarantine"),
             sp.GetRequiredService<IResidueRegistryReader>(),
@@ -129,6 +130,8 @@ public partial class App : Application
             sp.GetRequiredService<ResiduePathRules>(),
             Environment.IsPrivilegedProcess,
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Quarantine")));
+        // Rota supervisionada de ProgramData: envio à Lixeira por IFileOperation, sem exclusão permanente.
+        services.AddSingleton<IResidueRecycleRemover, WindowsRecycleRemover>();
         services.AddSingleton<ResidueCleanupPlanner>();
         services.AddSingleton<ResidueCleanupExecutor>();
         services.AddSingleton<UninstallBatchRunner>();
@@ -295,6 +298,24 @@ public partial class App : Application
                 return;
             }
             ((MainViewModel)mainWindow.DataContext).OpenAdministratorPage(handoff.Page);
+            if (handoff.ResidueSelection is { } residueSelection && handoff.Page == AdministratorPage.ResidueCleanup)
+            {
+                // Sessão elevada: reabre a análise de resíduos do programa; a janela revalida tudo
+                // e só oferece remoção para itens que o próprio pipeline classificar como elegíveis.
+                _ = Dispatcher.InvokeAsync(async () =>
+                {
+                    try
+                    {
+                        var programs = await Services.GetRequiredService<IProgramInventoryService>()
+                            .GetInstalledProgramsAsync(CancellationToken.None);
+                        ResidueScanWindow.Show(mainWindow, residueSelection.ToProgram(), programs.ToList());
+                    }
+                    catch (Exception error)
+                    {
+                        DiagnosticTrace.Operation("residue.handoff", error, "residue window not opened");
+                    }
+                }, DispatcherPriority.ApplicationIdle);
+            }
         }
         if (_splash is not null)
         {

@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using WinCoreManager.Models;
+using WinCoreManager.Services;
 using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.ViewModels;
 
@@ -52,7 +53,8 @@ public partial class ResidueScanWindow : Window
             App.Services.GetRequiredService<ResidueCleanupPlanner>(),
             App.Services.GetRequiredService<ResidueCleanupExecutor>(),
             App.Services.GetRequiredService<IResidueQuarantineService>(),
-            pathRules: App.Services.GetRequiredService<ResiduePathRules>());
+            pathRules: App.Services.GetRequiredService<ResiduePathRules>(),
+            recycleRemover: App.Services.GetRequiredService<IResidueRecycleRemover>());
 
         var window = new ResidueScanWindow(viewModel)
         {
@@ -60,8 +62,16 @@ public partial class ResidueScanWindow : Window
         };
         viewModel.ConfirmHandler = request => Task.FromResult(ShowConfirmation(window, request));
         viewModel.AskOverwriteHandler = entry => Task.FromResult(AskOverwrite(window, entry));
+        viewModel.OpenLocationHandler = path => Task.FromResult(AskOpenLocation(window, path));
         window.ShowDialog();
     }
+
+    /// <summary>Oferta de remoção manual: abre o local no Explorador quando a remoção não foi possível.</summary>
+    private static bool AskOpenLocation(Window owner, string path) =>
+        LocalizedDialog.Confirm(owner,
+            LocalizationService.Source("Message.Supervised.OpenLocationTitle"),
+            LocalizationService.Source("Message.Supervised.OpenLocationMessage0", path))
+        && App.Services.GetRequiredService<IExternalNavigation>().OpenFileLocation(path);
 
     private static bool ShowConfirmation(Window owner, ResidueCleanupConfirmationRequest request) =>
         ResidueCleanupConfirmDialog.Show(owner, request);
@@ -77,7 +87,15 @@ public partial class ResidueScanWindow : Window
         UpdateResultDetails();
     }
 
-    private void OnResultSelected(object sender, SelectionChangedEventArgs e) => UpdateResultDetails();
+    private void OnResultSelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is DataGrid grid && _viewModel is not null)
+        {
+            _viewModel.SelectedResidueRow = grid.SelectedItem as ResidueItemRow;
+        }
+
+        UpdateResultDetails();
+    }
 
     private void UpdateResultDetails()
     {

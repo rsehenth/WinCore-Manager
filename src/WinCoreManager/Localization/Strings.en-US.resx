@@ -3660,7 +3660,58 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
     <value>This uninstaller requires privileges that WinCore Manager does not request. Execution was blocked.</value>
   </data>
   <data name="Message.Safety.PrivilegedResidueUnavailable" xml:space="preserve">
-    <value>Leftovers in machine installation or data directories are read-only in this version.</value>
+    <value>Leftover in a machine directory without proven exclusive ownership: it is only removed when it belongs exclusively to the uninstalled app; folders shared with Windows or other apps remain protected.</value>
+  </data>
+  <data name="Message.Safety.MachineCleanupRequiresElevation" xml:space="preserve">
+    <value>Leftover in a machine directory: requires running as administrator and uses the protected machine quarantine.</value>
+  </data>
+  <data name="Message.Safety.MachineCleanupUnavailable" xml:space="preserve">
+    <value>Machine residue cleanup is unavailable in this version.</value>
+  </data>
+  <data name="Message.Safety.MachineStoreUnavailable0" xml:space="preserve">
+    <value>The protected machine quarantine is unavailable: {0}</value>
+  </data>
+  <data name="Message.Safety.MachineStoreCommonAccess" xml:space="preserve">
+    <value>the store contents are accessible to standard accounts</value>
+  </data>
+  <data name="Message.Safety.MachineStoreOwnerTakeover" xml:space="preserve">
+    <value>the store control can be taken back by its owner</value>
+  </data>
+  <data name="Message.Safety.MachineAclWriteRisk01" xml:space="preserve">
+    <value>{0} '{1}' grants modify rights to standard accounts ({2}); the protected machine quarantine refuses to move it.</value>
+  </data>
+  <data name="Message.Safety.MachineAclDeleteRisk01" xml:space="preserve">
+    <value>{0} '{1}' grants delete or control rights to standard accounts ({2}); the protected machine quarantine refuses to move it.</value>
+  </data>
+  <data name="Message.Safety.MachineAclFolder" xml:space="preserve">
+    <value>the folder</value>
+  </data>
+  <data name="Message.Safety.MachineAclParentFolder" xml:space="preserve">
+    <value>the parent folder</value>
+  </data>
+  <data name="Message.Safety.MachineQuarantineDestination0" xml:space="preserve">
+    <value>Machine leftovers go to the protected quarantine at '{0}' and can be restored from an administrator session.</value>
+  </data>
+  <data name="ResidueAdvanced.ExclusiveMachineDataFolder" xml:space="preserve">
+    <value>Exclusive data folder of the removed app, inside the publisher folder in machine directories, with the whole tree verified.</value>
+  </data>
+  <data name="ResidueAdvanced.TabFiles0" xml:space="preserve">
+    <value>Files ({0})</value>
+  </data>
+  <data name="ResidueAdvanced.TabRegistry0" xml:space="preserve">
+    <value>Registry ({0})</value>
+  </data>
+  <data name="ResidueAdvanced.RegistryEmpty" xml:space="preserve">
+    <value>No leftover keys for this app were found in the Registry (HKCU, HKLM and Wow6432Node, 32-bit and 64-bit views).</value>
+  </data>
+  <data name="ResidueAdvanced.RegistryProtectedOnly0" xml:space="preserve">
+    <value>{0} key(s) found in the Registry, but none eligible: all of them belong to Windows, are shared or belong to another installation. The reason is shown on each row.</value>
+  </data>
+  <data name="ResidueAdvanced.FilesEmpty" xml:space="preserve">
+    <value>No leftover files or folders for this app were found in the standard roots.</value>
+  </data>
+  <data name="ResidueAdvanced.FilesProtectedOnly0" xml:space="preserve">
+    <value>{0} item(s) found under files/folders, but none eligible: all of them are protected or ambiguous. The reason is shown on each row.</value>
   </data>
   <data name="ResidueAdvanced.ProtectedResidues0" xml:space="preserve">
     <value>Protected leftovers ({0})</value>
@@ -5558,4 +5609,30 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Splash.Interface" xml:space="preserve"><value>Preparing interface...</value></data>
   <data name="Splash.Dashboard" xml:space="preserve"><value>Preparing dashboard...</value></data>
   <data name="Splash.Ready" xml:space="preserve"><value>Ready.</value></data>
+  <data name="ResidueAdvanced.Supervised.RemoveButton" xml:space="preserve"><value>Remove leftover</value></data>
+  <data name="ResidueAdvanced.Supervised.RemoveButtonToolTip" xml:space="preserve"><value>Sends this leftover folder to the Recycle Bin (supervised, reversible operation)</value></data>
+  <data name="ResidueAdvanced.Supervised.BatchExcluded" xml:space="preserve"><value>Eligible ProgramData folder: use the Remove leftover button (sends it to the Recycle Bin); excluded from batch cleanup.</value></data>
+  <data name="ResidueAdvanced.Supervised.OnlyFolders" xml:space="preserve"><value>Only folders are eligible for supervised removal in this step.</value></data>
+  <data name="ResidueAdvanced.Supervised.NoOwnership" xml:space="preserve"><value>No proof of exclusive ownership: no HKLM-registered location proves this folder belongs to the removed app; a name match alone is not enough.</value></data>
+  <data name="ResidueAdvanced.Supervised.OnlyProgramData" xml:space="preserve"><value>Outside this step's scope: only data folders under ProgramData are accepted.</value></data>
+  <data name="Message.Supervised.ConfirmTitle0" xml:space="preserve"><value>Remove leftover from {0}?</value></data>
+  <data name="Message.Supervised.ConfirmRecycle" xml:space="preserve"><value>The folder below will be sent to the Recycle Bin (you can restore it later). WinCore re-verifies the path, ownership and contents before removing.</value></data>
+  <data name="Message.Supervised.ConfirmElevation" xml:space="preserve"><value>The folder is protected and requires administrator permission. WinCore will restart with elevation (UAC), revalidate the folder and ask for your confirmation again before sending it to the Recycle Bin.</value></data>
+  <data name="Message.Supervised.SendingToRecycleBin" xml:space="preserve"><value>Sending folder to the Recycle Bin...</value></data>
+  <data name="Message.Supervised.SentToRecycleBin0" xml:space="preserve"><value>Folder sent to the Recycle Bin: {0}</value></data>
+  <data name="Message.Supervised.Cancelled" xml:space="preserve"><value>Operation cancelled; nothing was removed.</value></data>
+  <data name="Message.Supervised.UacCancelled" xml:space="preserve"><value>Administrator permission cancelled (UAC); the folder remains.</value></data>
+  <data name="Message.Supervised.ElevationTransferred" xml:space="preserve"><value>Session transferred to WinCore as administrator; confirm the removal in the new window.</value></data>
+  <data name="Message.Supervised.ElevationFailed" xml:space="preserve"><value>Could not restart as administrator; the folder remains.</value></data>
+  <data name="Message.Supervised.BinUnavailable" xml:space="preserve"><value>The Recycle Bin is unavailable for this volume; nothing was removed.</value></data>
+  <data name="Message.Supervised.NotConfirmed" xml:space="preserve"><value>The folder left its location, but the Recycle Bin delivery could not be confirmed.</value></data>
+  <data name="Message.Supervised.Failed0" xml:space="preserve"><value>Failed to send to the Recycle Bin: {0}</value></data>
+  <data name="Message.Supervised.AccessDenied" xml:space="preserve"><value>Access denied — the folder requires administrator permission.</value></data>
+  <data name="Message.Supervised.ValidateFailed0" xml:space="preserve"><value>Supervised removal blocked during revalidation: {0}</value></data>
+  <data name="Message.Supervised.OpenLocationTitle" xml:space="preserve"><value>Manual removal</value></data>
+  <data name="Message.Supervised.OpenLocationMessage0" xml:space="preserve"><value>Automatic removal was not completed. Do you want to open the location in Explorer to remove the folder manually?
+
+{0}</value></data>
+  <data name="Message.Supervised.OpenedLocation0" xml:space="preserve"><value>Location opened for manual removal: {0}</value></data>
+  <data name="Message.AppStillInstalledNoResidues" xml:space="preserve"><value>The app is still installed — uninstall it before scanning for leftovers.</value></data>
 </root>

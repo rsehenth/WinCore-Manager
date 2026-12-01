@@ -1,6 +1,7 @@
 using WinCoreManager.Localization;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Windows;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -15,14 +16,21 @@ public partial class ResidueItemRow : ObservableObject
 {
     public override string ToString() => Location;
 
-    public ResidueItemRow(ResidueItem item, string? unavailableReason = null)
+    public ResidueItemRow(ResidueItem item, string? unavailableReason = null, bool canRemoveSupervised = false)
     {
         Item = item;
         UnavailableReason = unavailableReason;
+        CanRemoveSupervised = canRemoveSupervised;
     }
 
     public ResidueItem Item { get; }
     public string? UnavailableReason { get; }
+
+    /// <summary>
+    /// Verdadeiro quando o item é pasta de ProgramData elegível à rota supervisionada
+    /// (botão Remover resíduo, envio à Lixeira). Nunca entra na limpeza em lote.
+    /// </summary>
+    public bool CanRemoveSupervised { get; }
 
     public ResidueCategory Category => Item.Category;
 
@@ -106,12 +114,14 @@ public partial class ResidueScanViewModel : ViewModelBase
     private readonly ResidueCleanupExecutor _executor;
     private readonly IResidueQuarantineService _quarantine;
     private readonly ResiduePathRules? _rules;
+    private readonly IResidueRecycleRemover _remover;
     private readonly SynchronizationContext _ui;
     private CancellationTokenSource? _cts;
     private ICollectionView? _filteredView;
     private bool? registryTab;
     private ResidueScanResult? _lastScan;
     private int _protectedMachineCount;
+    private bool _programStillInstalled;
 
     public ResidueScanViewModel(
         InstalledProgram program,
@@ -121,7 +131,8 @@ public partial class ResidueScanViewModel : ViewModelBase
         ResidueCleanupExecutor executor,
         IResidueQuarantineService quarantine,
         SynchronizationContext? uiContext = null,
-        ResiduePathRules? pathRules = null)
+        ResiduePathRules? pathRules = null,
+        IResidueRecycleRemover? recycleRemover = null)
     {
         Title = LocalizationService.Source("Message.AdvancedLeftoverCleanup");
         _program = program;
@@ -131,17 +142,38 @@ public partial class ResidueScanViewModel : ViewModelBase
         _executor = executor;
         _quarantine = quarantine;
         _rules = pathRules;
+        _remover = recycleRemover ?? new WindowsRecycleRemover();
         // No app: contexto do dispatcher da UI. Em testes: contexto imediato injetado.
         _ui = uiContext ?? new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher);
 
-        Rows.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasRows));
+        Rows.CollectionChanged += (_, _) => OnRowsChanged();
+    }
+
+    private void OnRowsChanged()
+    {
+        OnPropertyChanged(nameof(HasRows));
+        OnPropertyChanged(nameof(FileCount));
+        OnPropertyChanged(nameof(RegistryCount));
+        OnPropertyChanged(nameof(ShowFilesEmpty));
+        OnPropertyChanged(nameof(ShowRegistryEmpty));
+        OnPropertyChanged(nameof(FilesEmptyMessage));
+        OnPropertyChanged(nameof(RegistryEmptyMessage));
     }
 
     /// <summary>Confirmação explícita antes de qualquer exclusão; null ou false cancela.</summary>
     public Func<ResidueCleanupConfirmationRequest, Task<bool>>? ConfirmHandler { get; set; }
 
-    /// <summary>Pergunta de sobrescrita na recuperação; null ou false não recupera.</summary>
     public Func<QuarantineEntry, Task<bool>>? AskOverwriteHandler { get; set; }
+
+    /// <summary>
+    /// Elevação por UAC para a rota supervisionada: reabre o WinCore como administrador e transfere
+    /// a sessão; a instância elevada revalida tudo e pede confirmação novamente. Injetável para testes.
+    /// </summary>
+    internal Func<ResidueRemovalPayload, Task<AdministratorRestartResult>> RequestElevation { get; set; } =
+        payload => AdministratorRestart.RequestAsync(AdministratorPage.ResidueCleanup, () => true, residue: payload);
+
+    /// <summary>Oferta de remoção manual (abre o local no Explorador); null desativa a oferta.</summary>
+    internal Func<string, Task<bool>>? OpenLocationHandler { get; set; }
 
     public string ProgramDisplayName => _program.Name.Length > 0 ? _program.Name : LocalizationService.Source("Message.AppEnteredManually");
 
@@ -178,6 +210,8 @@ public partial class ResidueScanViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(SummaryText))]
     [NotifyPropertyChangedFor(nameof(HasItems))]
     [NotifyPropertyChangedFor(nameof(ShowProtectedResiduesPanel))]
+    [NotifyPropertyChangedFor(nameof(ShowFilesEmpty))]
+    [NotifyPropertyChangedFor(nameof(ShowRegistryEmpty))]
     private bool _isScanning;
 
     [ObservableProperty]
@@ -215,6 +249,62 @@ public partial class ResidueScanViewModel : ViewModelBase
 
     public bool HasQuarantineEntries => QuarantineEntries.Count > 0;
 
+    /// <summary>Contagem por categoria, para os cabeçalhos das abas.</summary>
+    public int FileCount => Rows.Count(row => !row.Item.IsRegistry);
+
+    public int RegistryCount => Rows.Count(row => row.Item.IsRegistry);
+
+    private int EligibleFileCount => Rows.Count(row => !row.Item.IsRegistry && row.CanSelect);
+
+    private int EligibleRegistryCount => Rows.Count(row => row.Item.IsRegistry && row.Item.IsEligibleForCleanup && row.CanSelect);
+
+    /// <summary>Falso somente após uma varredura concluída sem falha; evita estado vazio enganoso.</summary>
+    private bool ScanSucceeded { get; set; }
+
+    /// <summary>Verdadeiro quando a aba de arquivos não oferece nenhum item elegível para limpeza.</summary>
+    public bool ShowFilesEmpty => !IsScanning && ScanSucceeded && EligibleFileCount == 0;
+
+    /// <summary>Verdadeiro quando a aba de Registro não oferece nenhuma chave elegível para limpeza.</summary>
+    public bool ShowRegistryEmpty => !IsScanning && ScanSucceeded && EligibleRegistryCount == 0;
+
+    /// <summary>Verdadeiro quando a varredura concluiu com o aplicativo ainda instalado: não há resíduo a informar.</summary>
+    public bool ProgramStillInstalled => _programStillInstalled;
+
+    private ResidueItemRow? _selectedResidueRow;
+
+    /// <summary>Linha atualmente selecionada nas grades; alvo do botão Remover resíduo da barra.</summary>
+    public ResidueItemRow? SelectedResidueRow
+    {
+        get => _selectedResidueRow;
+        set
+        {
+            if (ReferenceEquals(_selectedResidueRow, value)) return;
+            _selectedResidueRow = value;
+            OnPropertyChanged();
+            RemoveResidueCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    /// <summary>
+    /// Estado vazio da aba de arquivos: distingue nada encontrado de itens encontrados, mas
+    /// todos protegidos ou ambíguos.
+    /// </summary>
+    public string FilesEmptyMessage => ProgramStillInstalled
+        ? LocalizationService.Source("Message.AppStillInstalledNoResidues")
+        : FileCount == 0
+        ? LocalizationService.Source("ResidueAdvanced.FilesEmpty")
+        : LocalizationService.Source("ResidueAdvanced.FilesProtectedOnly0", FileCount);
+
+    /// <summary>
+    /// Estado vazio da aba de Registro, distinguindo: nenhum resíduo encontrado; chaves
+    /// encontradas, mas compartilhadas ou protegidas; elegíveis aparecem nas linhas.
+    /// </summary>
+    public string RegistryEmptyMessage => ProgramStillInstalled
+        ? LocalizationService.Source("Message.AppStillInstalledNoResidues")
+        : RegistryCount == 0
+        ? LocalizationService.Source("ResidueAdvanced.RegistryEmpty")
+        : LocalizationService.Source("ResidueAdvanced.RegistryProtectedOnly0", RegistryCount);
+
     public int ProtectedMachineCount => _protectedMachineCount;
     public bool ShowProtectedResiduesPanel => !IsScanning && ProtectedMachineCount > 0;
 
@@ -231,6 +321,13 @@ public partial class ResidueScanViewModel : ViewModelBase
         return new[] { _rules.ProgramFiles, _rules.ProgramFilesX86, _rules.ProgramData }.Any(root =>
             ResiduePathRules.IsSameOrUnder(path, root) && !path.Equals(root, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>Candidato da rota supervisionada: pasta estritamente dentro de ProgramData.</summary>
+    private bool IsProgramDataFolderCandidate(ResidueItem item) => !item.IsRegistry
+        && _rules is { } rules && rules.ProgramData.Length > 0
+        && ResiduePathRules.TryNormalize(item.Location, out var path)
+        && ResiduePathRules.IsSameOrUnder(path, rules.ProgramData)
+        && !path.Equals(rules.ProgramData, StringComparison.OrdinalIgnoreCase);
 
     public string SummaryText
     {
@@ -369,7 +466,11 @@ public partial class ResidueScanViewModel : ViewModelBase
 
         IsScanning = true;
         IsBusy = true;
+        ScanSucceeded = false;
+        OnPropertyChanged(nameof(ShowFilesEmpty));
+        OnPropertyChanged(nameof(ShowRegistryEmpty));
         _protectedMachineCount = 0;
+        _programStillInstalled = false;
         StatusText = LocalizationService.Source("Message.ScanningForLeftoversReadOnly");
         CurrentOperation = string.Empty;
         Rows.Clear();
@@ -393,20 +494,44 @@ public partial class ResidueScanViewModel : ViewModelBase
             }
 
             _lastScan = result;
+            _programStillInstalled = result.ProgramStillInstalled;
+            OnPropertyChanged(nameof(ProgramStillInstalled));
+            OnPropertyChanged(nameof(FilesEmptyMessage));
+            OnPropertyChanged(nameof(RegistryEmptyMessage));
             foreach (var item in result.Items)
             {
-                var unsupported = IsMachineScope(item)
-                    ? LocalizationService.Source("ResidueAdvanced.MachineReadOnly")
-                    : _quarantine.DescribeUnsupportedItem(item);
-                Rows.Add(new ResidueItemRow(item, unsupported));
+                string? unsupported;
+                var removable = false;
+                if (!IsMachineScope(item))
+                {
+                    unsupported = _quarantine.DescribeUnsupportedItem(item);
+                }
+                else if (IsProgramDataFolderCandidate(item))
+                {
+                    // Rota supervisionada de ProgramData: elegibilidade específica com motivo por item.
+                    var block = ProgramDataResiduePolicy.DescribeSupervisedBlock(item, _rules!);
+                    removable = block is null;
+                    unsupported = block ?? LocalizationService.Source("ResidueAdvanced.Supervised.BatchExcluded");
+                }
+                else
+                {
+                    unsupported = LocalizationService.Source("ResidueAdvanced.MachineReadOnly");
+                }
+
+                Rows.Add(new ResidueItemRow(item, unsupported, removable));
             }
 
             HookRowEvents();
             RecountSelected();
             _protectedMachineCount = Rows.Count(row => !row.CanSelect && IsMachineScope(row.Item));
-            StatusText = result.Items.Count == 0
-                ? LocalizationService.Source("Message.NoLikelyLeftoversWereFoundForThisApp")
-                : LocalizationService.Source("Message.PossibleLeftoversFound0ReviewTheClassificationBefore", result.Items.Count);
+            ScanSucceeded = true;
+            OnPropertyChanged(nameof(ShowFilesEmpty));
+            OnPropertyChanged(nameof(ShowRegistryEmpty));
+            StatusText = result.ProgramStillInstalled
+                ? LocalizationService.Source("Message.AppStillInstalledNoResidues")
+                : result.Items.Count == 0
+                    ? LocalizationService.Source("Message.NoLikelyLeftoversWereFoundForThisApp")
+                    : LocalizationService.Source("Message.PossibleLeftoversFound0ReviewTheClassificationBefore", result.Items.Count);
         }
         catch (OperationCanceledException)
         {
@@ -560,8 +685,210 @@ public partial class ResidueScanViewModel : ViewModelBase
     {
         var description = LocalizationService.Source("Message.FilesAndFoldersWillBeMovedToQuarantine");
         var alternate = selected.Select(_quarantine.AlternateStorage).FirstOrDefault(path => path is not null);
-        return alternate is null ? description : description + Environment.NewLine
-            + LocalizationService.Source("Message.Safety.SourceVolumeQuarantine0", alternate);
+        if (alternate is not null)
+        {
+            description += Environment.NewLine
+                + LocalizationService.Source("Message.Safety.SourceVolumeQuarantine0", alternate);
+        }
+
+
+        return description;
+    }
+
+    // ------------------------------------------------------- Remoção supervisionada (ProgramData)
+
+    private bool CanRemoveResidue(ResidueItemRow? row) =>
+        !IsScanning && !IsCleaning && row is { CanRemoveSupervised: true };
+
+    /// <summary>
+    /// Remoção supervisionada de uma pasta de resíduo em ProgramData: revalidação completa
+    /// (re-detecção, confiança alta, mesma impressão digital), política específica de ProgramData,
+    /// confirmação explícita com o caminho completo e envio à Lixeira por IFileOperation. Quando a
+    /// pasta é protegida, solicita elevação por UAC; falha ou cancelamento NUNCA degrada para
+    /// exclusão permanente.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanRemoveResidue))]
+    private async Task RemoveResidueAsync(ResidueItemRow? row)
+    {
+        if (row is not { CanRemoveSupervised: true } || _rules is null || IsScanning || IsCleaning)
+        {
+            return;
+        }
+
+        var cancellation = new CancellationTokenSource();
+        _cts = cancellation;
+        try
+        {
+            // 1. Revalidação completa pelo plano: re-detecção + confiança alta + mesma impressão digital.
+            CurrentOperation = LocalizationService.Source("Message.ValidatingItemsAgain");
+            var plan = await _planner.BuildPlanAsync(_program, _allPrograms, [row.Item], cancellation.Token)
+                .ConfigureAwait(true);
+            if (plan.IsEmpty)
+            {
+                var reason = plan.Blocked.FirstOrDefault()?.Message
+                    ?? LocalizationService.Source("Message.TheItemChangedOrDisappearedSinceThePreview");
+                AppendLog(LocalizationService.Source("Message.Supervised.ValidateFailed0", reason));
+                StatusText = LocalizationService.Source("Message.Supervised.ValidateFailed0", reason);
+                return;
+            }
+
+            var item = plan.Approved[0];
+
+            // 2. Política de ProgramData sobre o item revalidado (propriedade, escopo, proteção).
+            var block = ProgramDataResiduePolicy.DescribeSupervisedBlock(item, _rules);
+            if (block is not null)
+            {
+                AppendLog(LocalizationService.Source("Message.Blocked01", item.Location, block));
+                StatusText = block;
+                return;
+            }
+
+            var path = item.Location;
+            IsCleaning = true;
+            IsBusy = true;
+
+            // 3. Sessão já pode excluir → envio direto à Lixeira. Senão → elevação por UAC.
+            if (Environment.IsPrivilegedProcess || _remover.CanDeleteInCurrentSession(path))
+            {
+                await RemoveDirectlyAsync(item, path, cancellation.Token).ConfigureAwait(true);
+            }
+            else
+            {
+                await RemoveWithElevationAsync(item, path).ConfigureAwait(true);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            AppendLog(LocalizationService.Source("Message.Supervised.Cancelled"));
+            StatusText = LocalizationService.Source("Message.Supervised.Cancelled");
+        }
+        catch (Exception ex)
+        {
+            AppendLog(LocalizationService.Source("Message.Supervised.Failed0", ex.Message));
+            StatusText = LocalizationService.Source("Message.Supervised.Failed0", ex.Message);
+        }
+        finally
+        {
+            if (ReferenceEquals(_cts, cancellation))
+            {
+                _cts = null;
+                cancellation.Dispose();
+            }
+
+            IsCleaning = false;
+            IsBusy = false;
+            CurrentOperation = string.Empty;
+            RecountSelected();
+            OnPropertyChanged(nameof(SummaryText));
+        }
+    }
+
+    private async Task RemoveDirectlyAsync(ResidueItem item, string path, CancellationToken ct)
+    {
+        if (!await ConfirmRemovalAsync(item, LocalizationService.Source("Message.Supervised.ConfirmRecycle")).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        ct.ThrowIfCancellationRequested();
+        if (!_remover.IsRecycleBinAvailable(path))
+        {
+            AppendLog(LocalizationService.Source("Message.Supervised.BinUnavailable"));
+            StatusText = LocalizationService.Source("Message.Supervised.BinUnavailable");
+            await OfferManualRemovalAsync(path).ConfigureAwait(true);
+            return;
+        }
+
+        CurrentOperation = LocalizationService.Source("Message.Supervised.SendingToRecycleBin");
+        var result = await Task.Run(() => _remover.RemoveToRecycleBin(path), CancellationToken.None).ConfigureAwait(true);
+        switch (result.Outcome)
+        {
+            case ProgramDataRemovalOutcome.SentToRecycleBin:
+                AppendLog(LocalizationService.Source("Message.Supervised.SentToRecycleBin0", path));
+                StatusText = LocalizationService.Source("Message.Supervised.SentToRecycleBin0", path);
+                if (FindRow(item) is { } removed)
+                {
+                    Rows.Remove(removed);
+                }
+                break;
+
+            case ProgramDataRemovalOutcome.Cancelled:
+                AppendLog(LocalizationService.Source("Message.Supervised.Cancelled"));
+                StatusText = LocalizationService.Source("Message.Supervised.Cancelled");
+                break;
+
+            default:
+                AppendLog(LocalizationService.Source("Message.Supervised.Failed0", result.Detail));
+                StatusText = LocalizationService.Source("Message.Supervised.Failed0", result.Detail);
+                await OfferManualRemovalAsync(path).ConfigureAwait(true);
+                break;
+        }
+    }
+
+    private async Task RemoveWithElevationAsync(ResidueItem item, string path)
+    {
+        if (!await ConfirmRemovalAsync(item, LocalizationService.Source("Message.Supervised.ConfirmElevation")).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        var payload = ResidueRemovalPayload.FromProgram(_program, path);
+        if (payload is null)
+        {
+            AppendLog(LocalizationService.Source("Message.Supervised.ElevationFailed"));
+            StatusText = LocalizationService.Source("Message.Supervised.ElevationFailed");
+            return;
+        }
+
+        var result = await RequestElevation(payload).ConfigureAwait(true);
+        switch (result)
+        {
+            case AdministratorRestartResult.Transferred:
+                AppendLog(LocalizationService.Source("Message.Supervised.ElevationTransferred"));
+                Post(() => Application.Current?.Shutdown());
+                break;
+
+            case AdministratorRestartResult.Cancelled:
+                AppendLog(LocalizationService.Source("Message.Supervised.UacCancelled"));
+                StatusText = LocalizationService.Source("Message.Supervised.UacCancelled");
+                break;
+
+            default:
+                AppendLog(LocalizationService.Source("Message.Supervised.ElevationFailed"));
+                StatusText = LocalizationService.Source("Message.Supervised.ElevationFailed");
+                await OfferManualRemovalAsync(path).ConfigureAwait(true);
+                break;
+        }
+    }
+
+    private async Task<bool> ConfirmRemovalAsync(ResidueItem item, string description)
+    {
+        var request = new ResidueCleanupConfirmationRequest
+        {
+            Title = LocalizationService.Source("Message.Supervised.ConfirmTitle0", ProgramDisplayName),
+            Description = description,
+            Items = [item],
+            BlockedReasons = [],
+            TotalBytes = item.SizeBytes,
+        };
+
+        if (ConfirmHandler is null || !await ConfirmHandler(request).ConfigureAwait(true))
+        {
+            AppendLog(LocalizationService.Source("Message.TheUserCanceledCleanupBeforeConfirming"));
+            return false;
+        }
+
+        return true;
+    }
+
+    private async Task OfferManualRemovalAsync(string path)
+    {
+        if (OpenLocationHandler is null || !await OpenLocationHandler(path).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        AppendLog(LocalizationService.Source("Message.Supervised.OpenedLocation0", path));
     }
 
     // A revalidação recria os itens (novos Ids): casa por identidade de categoria + localização.

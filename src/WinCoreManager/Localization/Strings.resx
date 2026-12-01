@@ -3660,7 +3660,58 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
     <value>Este desinstalador precisa de privilégios que o WinCore Manager não solicita. A execução foi bloqueada.</value>
   </data>
   <data name="Message.Safety.PrivilegedResidueUnavailable" xml:space="preserve">
-    <value>Resíduos em diretórios de instalação ou dados da máquina são somente leitura nesta versão.</value>
+    <value>Resíduo em diretório da máquina sem propriedade exclusiva comprovada: só é removido quando pertence exclusivamente ao aplicativo desinstalado; pastas compartilhadas pelo Windows ou por outros aplicativos permanecem protegidas.</value>
+  </data>
+  <data name="Message.Safety.MachineCleanupRequiresElevation" xml:space="preserve">
+    <value>Resíduo em diretório da máquina: requer execução como administrador e usa a quarentena protegida da máquina.</value>
+  </data>
+  <data name="Message.Safety.MachineCleanupUnavailable" xml:space="preserve">
+    <value>A limpeza de resíduos da máquina está indisponível nesta versão.</value>
+  </data>
+  <data name="Message.Safety.MachineStoreUnavailable0" xml:space="preserve">
+    <value>A quarentena protegida da máquina não está disponível: {0}</value>
+  </data>
+  <data name="Message.Safety.MachineStoreCommonAccess" xml:space="preserve">
+    <value>o conteúdo da loja está acessível a contas comuns</value>
+  </data>
+  <data name="Message.Safety.MachineStoreOwnerTakeover" xml:space="preserve">
+    <value>o controle da loja pode ser retomado pelo proprietário</value>
+  </data>
+  <data name="Message.Safety.MachineAclWriteRisk01" xml:space="preserve">
+    <value>{0} '{1}' concede direitos de modificação a contas comuns ({2}); a quarentena protegida da máquina recusa movê-lo.</value>
+  </data>
+  <data name="Message.Safety.MachineAclDeleteRisk01" xml:space="preserve">
+    <value>{0} '{1}' concede direitos de exclusão ou controle a contas comuns ({2}); a quarentena protegida da máquina recusa movê-lo.</value>
+  </data>
+  <data name="Message.Safety.MachineAclFolder" xml:space="preserve">
+    <value>a pasta</value>
+  </data>
+  <data name="Message.Safety.MachineAclParentFolder" xml:space="preserve">
+    <value>a pasta pai</value>
+  </data>
+  <data name="Message.Safety.MachineQuarantineDestination0" xml:space="preserve">
+    <value>Resíduos de máquina vão para a quarentena protegida em '{0}' e podem ser recuperados em uma sessão como administrador.</value>
+  </data>
+  <data name="ResidueAdvanced.ExclusiveMachineDataFolder" xml:space="preserve">
+    <value>Pasta de dados exclusiva do aplicativo removido, dentro da pasta do fabricante nos diretórios da máquina, com a árvore verificada integralmente.</value>
+  </data>
+  <data name="ResidueAdvanced.TabFiles0" xml:space="preserve">
+    <value>Arquivos ({0})</value>
+  </data>
+  <data name="ResidueAdvanced.TabRegistry0" xml:space="preserve">
+    <value>Registro ({0})</value>
+  </data>
+  <data name="ResidueAdvanced.RegistryEmpty" xml:space="preserve">
+    <value>Nenhuma chave remanescente deste aplicativo foi encontrada no Registro (HKCU, HKLM e Wow6432Node, visões de 32 e 64 bits).</value>
+  </data>
+  <data name="ResidueAdvanced.RegistryProtectedOnly0" xml:space="preserve">
+    <value>{0} chave(s) encontrada(s) no Registro, mas nenhuma elegível: todas são do próprio Windows, compartilhadas ou de outra instalação. O motivo aparece em cada linha.</value>
+  </data>
+  <data name="ResidueAdvanced.FilesEmpty" xml:space="preserve">
+    <value>Nenhum arquivo ou pasta remanescente deste aplicativo foi encontrado nas raízes padrão.</value>
+  </data>
+  <data name="ResidueAdvanced.FilesProtectedOnly0" xml:space="preserve">
+    <value>{0} item(ns) encontrado(s) em arquivos/pastas, mas nenhuma elegível: todos são protegidos ou ambíguos. O motivo aparece em cada linha.</value>
   </data>
   <data name="ResidueAdvanced.ProtectedResidues0" xml:space="preserve">
     <value>Resíduos protegidos ({0})</value>
@@ -5558,4 +5609,30 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Splash.Interface" xml:space="preserve"><value>Preparando interface...</value></data>
   <data name="Splash.Dashboard" xml:space="preserve"><value>Preparando painel...</value></data>
   <data name="Splash.Ready" xml:space="preserve"><value>Pronto.</value></data>
+  <data name="ResidueAdvanced.Supervised.RemoveButton" xml:space="preserve"><value>Remover resíduo</value></data>
+  <data name="ResidueAdvanced.Supervised.RemoveButtonToolTip" xml:space="preserve"><value>Envia esta pasta de resíduo à Lixeira (operação supervisionada e reversível)</value></data>
+  <data name="ResidueAdvanced.Supervised.BatchExcluded" xml:space="preserve"><value>Pasta de ProgramData elegível: use o botão Remover resíduo (envio à Lixeira); fora da limpeza em lote.</value></data>
+  <data name="ResidueAdvanced.Supervised.OnlyFolders" xml:space="preserve"><value>Somente pastas são elegíveis para a remoção supervisionada nesta etapa.</value></data>
+  <data name="ResidueAdvanced.Supervised.NoOwnership" xml:space="preserve"><value>Sem prova de propriedade exclusiva: nenhum local registrado em HKLM comprova que a pasta pertence ao programa removido; a semelhança do nome não basta.</value></data>
+  <data name="ResidueAdvanced.Supervised.OnlyProgramData" xml:space="preserve"><value>Fora do escopo desta etapa: somente pastas de dados em ProgramData são aceitas.</value></data>
+  <data name="Message.Supervised.ConfirmTitle0" xml:space="preserve"><value>Remover resíduo de {0}?</value></data>
+  <data name="Message.Supervised.ConfirmRecycle" xml:space="preserve"><value>A pasta abaixo será enviada à Lixeira (é possível restaurá-la depois). O WinCore verifica novamente o caminho, a propriedade e o conteúdo antes de remover.</value></data>
+  <data name="Message.Supervised.ConfirmElevation" xml:space="preserve"><value>A pasta é protegida e requer permissão de administrador. O WinCore será reaberto com elevação (UAC), revalidará a pasta e pedirá sua confirmação novamente antes de enviar à Lixeira.</value></data>
+  <data name="Message.Supervised.SendingToRecycleBin" xml:space="preserve"><value>Enviando pasta à Lixeira...</value></data>
+  <data name="Message.Supervised.SentToRecycleBin0" xml:space="preserve"><value>Pasta enviada à Lixeira: {0}</value></data>
+  <data name="Message.Supervised.Cancelled" xml:space="preserve"><value>Operação cancelada; nada foi removido.</value></data>
+  <data name="Message.Supervised.UacCancelled" xml:space="preserve"><value>Permissão de administrador cancelada (UAC); a pasta permanece.</value></data>
+  <data name="Message.Supervised.ElevationTransferred" xml:space="preserve"><value>Sessão transferida ao WinCore como administrador; confirme a remoção na nova janela.</value></data>
+  <data name="Message.Supervised.ElevationFailed" xml:space="preserve"><value>Não foi possível reiniciar como administrador; a pasta permanece.</value></data>
+  <data name="Message.Supervised.BinUnavailable" xml:space="preserve"><value>A Lixeira está indisponível para este volume; nada foi removido.</value></data>
+  <data name="Message.Supervised.NotConfirmed" xml:space="preserve"><value>A pasta saiu do local, mas o envio à Lixeira não pôde ser confirmado.</value></data>
+  <data name="Message.Supervised.Failed0" xml:space="preserve"><value>Falha ao enviar à Lixeira: {0}</value></data>
+  <data name="Message.Supervised.AccessDenied" xml:space="preserve"><value>Acesso negado — a pasta requer permissão de administrador.</value></data>
+  <data name="Message.Supervised.ValidateFailed0" xml:space="preserve"><value>Remoção supervisionada bloqueada na revalidação: {0}</value></data>
+  <data name="Message.Supervised.OpenLocationTitle" xml:space="preserve"><value>Remoção manual</value></data>
+  <data name="Message.Supervised.OpenLocationMessage0" xml:space="preserve"><value>A remoção automática não foi concluída. Deseja abrir o local no Explorador para remover a pasta manualmente?
+
+{0}</value></data>
+  <data name="Message.Supervised.OpenedLocation0" xml:space="preserve"><value>Local aberto para remoção manual: {0}</value></data>
+  <data name="Message.AppStillInstalledNoResidues" xml:space="preserve"><value>O aplicativo ainda está instalado — desinstale-o para procurar resíduos.</value></data>
 </root>

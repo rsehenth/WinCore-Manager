@@ -65,6 +65,13 @@ public sealed class ResidueDetectionEngine(
     public ResidueScanResult Detect(InstalledProgram program, IReadOnlyList<InstalledProgram> allPrograms, CancellationToken ct)
     {
         var context = BuildContext(program, allPrograms);
+
+        // Aplicativo ainda instalado: não há resíduo a informar. A certeza exige a desinstalação.
+        if (context.IsStillInstalled)
+        {
+            return new ResidueScanResult { Program = program, ProgramStillInstalled = true, Items = [] };
+        }
+
         var items = new List<ResidueItem>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -72,10 +79,6 @@ public sealed class ResidueDetectionEngine(
         {
             ScanFileSystem(context, items, seen, ct);
             ScanRegistry(context, items, seen, ct);
-            if (context.IsStillInstalled)
-            {
-                items = items.Select(CapForInstalledProgram).ToList();
-            }
         }
         catch (OperationCanceledException)
         {
@@ -98,19 +101,6 @@ public sealed class ResidueDetectionEngine(
             Items = items.OrderByDescending(i => i.Confidence).ThenBy(i => i.Location, StringComparer.OrdinalIgnoreCase).ToList(),
         };
     }
-
-    private static ResidueItem CapForInstalledProgram(ResidueItem item) => item.Confidence != ResidueConfidence.High
-        ? item
-        : new ResidueItem
-        {
-            Id = item.Id,
-            Category = item.Category,
-            Location = item.Location,
-            Is64BitView = item.Is64BitView,
-            Confidence = ResidueConfidence.Medium,
-            Justifications = [.. item.Justifications, LocalizationService.Source("Message.TheAppIsStillListedAsInstalledUninstall")],
-            SizeBytes = item.SizeBytes,
-        };
 
     private ResidueDetectionContext BuildContext(InstalledProgram program, IReadOnlyList<InstalledProgram> allPrograms)
     {
@@ -220,14 +210,14 @@ public sealed class ResidueDetectionEngine(
                 if (child is DirectoryInfo directory)
                 {
                     ClassifyDirectory(context, directory, items, seen, ct, insidePublisherFolder: false);
-                    if (MatchesPublisher(context, directory.Name))
+                    // Recursão limitada a um nível: pastas do próprio fabricante recebem a evidência
+                    // extra de fabricante; as demais ainda são verificadas para localizar
+                    // <Fabricante>\<Produto> quando o fabricante não é conhecido (app já removido).
+                    var publisherFolder = MatchesPublisher(context, directory.Name);
+                    foreach (var grandchild in EnumerateChildrenSafe(directory.FullName).OfType<DirectoryInfo>())
                     {
-                        // Recursão limitada: somente dentro de pastas do próprio fabricante.
-                        foreach (var grandchild in EnumerateChildrenSafe(directory.FullName).OfType<DirectoryInfo>())
-                        {
-                            ct.ThrowIfCancellationRequested();
-                            ClassifyDirectory(context, grandchild, items, seen, ct, insidePublisherFolder: true);
-                        }
+                        ct.ThrowIfCancellationRequested();
+                        ClassifyDirectory(context, grandchild, items, seen, ct, insidePublisherFolder: publisherFolder);
                     }
                 }
                 else
@@ -321,21 +311,27 @@ public sealed class ResidueDetectionEngine(
             return;
         }
 
-        if (AddProtectedOrConflicts(context, path, directory.Name, isReparsePoint, match.Quality, reasons, items, seen))
+        // A exceção à proteção da máquina exige um local exato registrado em HKLM para o produto
+        // removido. Nomes de pasta e registros de desinstalação do usuário só orientam a detecção.
+        var registeredLocation = context.OwnedLocations.Any(location =>
+            ResiduePathRules.TryNormalize(location, out var normalized)
+            && normalized.Equals(ResiduePathRules.TryNormalize(path, out var candidate) ? candidate : string.Empty, StringComparison.OrdinalIgnoreCase));
+        var registeredMachineLocation = registeredLocation && !context.IsStillInstalled
+            && ResiduePathRules.TryParseRegistryPath(context.Program.RegistryPath, out var hive, out _)
+            && hive == ResidueRegistryHive.LocalMachine && rules.IsMachineCleanupPath(path);
+        if (AddProtectedOrConflicts(context, path, directory.Name, isReparsePoint, match.Quality, reasons, items, seen,
+            allowMachineCleanup: registeredMachineLocation))
         {
             return;
         }
 
         var scopeOk = rules.IsInsideApprovedScope(path, context.OwnedLocations.FirstOrDefault());
-        var isRegisteredLocation = explicitOwnedLocation
-                               || context.OwnedLocations.Any(location =>
-                                   ResiduePathRules.TryNormalize(location, out var normalized)
-                                   && normalized.Equals(ResiduePathRules.TryNormalize(path, out var candidate) ? candidate : string.Empty, StringComparison.OrdinalIgnoreCase));
+        var isRegisteredLocation = explicitOwnedLocation || registeredLocation;
         var nameMatches = match.Quality is ResidueNameMatcher.MatchQuality.Perfect or ResidueNameMatcher.MatchQuality.Containment;
         var sharedPublisher = context.Others.Any(other => ResidueNameMatcher.MatchesPublisherName(other.Publisher, directory.Name));
 
-        // Alta exige local registrado (ou a pasta de dados do usuário com o nome exato do programa removido),
-        // nome compatível e árvore inteira verificada; nome sozinho em outro lugar não basta.
+        // Alta exige local registrado ou a pasta de dados do usuário do programa removido,
+        // com nome exato e árvore inteira verificada.
         var userDataFolder = !isRegisteredLocation && !context.IsStillInstalled && IsUserDataFolder(path);
         var inspection = (isRegisteredLocation || userDataFolder) && match.Quality == ResidueNameMatcher.MatchQuality.Perfect &&
                          ResidueNameMatcher.IsExactProductName(context.ProductName, directory.Name) && scopeOk && !sharedPublisher
@@ -345,10 +341,10 @@ public sealed class ResidueDetectionEngine(
 
         ResidueConfidence confidence;
         string? fingerprint = null;
-        // In a removed app's own AppData folder, .dll/.js files are its runtime data (e.g. the WebView2 profile),
-        // not a program another app loads; elsewhere executables still keep the folder at Medium.
+        // In a removed app's AppData folder or recorded machine installation directory,
+        // executables are consistent with the expected contents.
         if (inspection is { Complete: true, HasReparsePoint: false, HasHardLinks: false } &&
-            (!inspection.HasExecutable || userDataFolder))
+            (!inspection.HasExecutable || userDataFolder || registeredMachineLocation))
         {
             confidence = ResidueConfidence.High;
             fingerprint = inspection.Fingerprint;
@@ -392,7 +388,8 @@ public sealed class ResidueDetectionEngine(
             reasons.Add(LocalizationService.Source("Message.WeakAssociationShownForReference"));
         }
 
-        AddItem(items, seen, ResidueCategory.Folder, path, confidence, reasons, MeasureSize(directory, ct), fingerprint: fingerprint);
+        AddItem(items, seen, ResidueCategory.Folder, path, confidence, reasons, MeasureSize(directory, ct),
+            fingerprint: fingerprint, requiresPrivilegedCleanup: confidence == ResidueConfidence.High && registeredMachineLocation);
     }
 
     // Directly under AppData\Local, AppData\Roaming or AppData\LocalLow: per-user data, never a shared program folder.
@@ -455,9 +452,10 @@ public sealed class ResidueDetectionEngine(
         ResidueNameMatcher.MatchQuality matchQuality,
         List<string> reasons,
         List<ResidueItem> items,
-        HashSet<string> seen)
+        HashSet<string> seen,
+        bool allowMachineCleanup = false)
     {
-        var protection = rules.DescribeFileSystemProtection(path, isReparsePoint);
+        var protection = rules.DescribeFileSystemProtection(path, isReparsePoint, allowMachineCleanup);
         if (protection is not null)
         {
             reasons.Add(protection);
@@ -687,6 +685,14 @@ public sealed class ResidueDetectionEngine(
             if (!publisherBranch)
             {
                 ClassifyRegistryKey(context, hive, branch, child, is64, items, seen);
+                // Um nível adicional: localiza <Fabricante>\<Produto> quando o fabricante não é
+                // conhecido (entrada de desinstalação já removida por outro desinstalador).
+                foreach (var subChild in registryReader.GetSubKeyNames(hive, branch, is64).Take(1024))
+                {
+                    token.ThrowIfCancellationRequested();
+                    ClassifyRegistryKey(context, hive, $@"{branch}\{subChild}", subChild, is64, items, seen);
+                }
+
                 continue;
             }
 
@@ -963,7 +969,8 @@ public sealed class ResidueDetectionEngine(
         IReadOnlyList<string> reasons,
         long sizeBytes,
         bool is64BitView = false,
-        string? fingerprint = null, string? valueName = null, string? valueType = null)
+        string? fingerprint = null, string? valueName = null, string? valueType = null,
+        bool requiresPrivilegedCleanup = false)
     {
         var identity = $"{category}|{location}|{is64BitView}|{valueName}";
         if (!seen.Add(identity))
@@ -983,6 +990,7 @@ public sealed class ResidueDetectionEngine(
             Fingerprint = fingerprint,
             ValueName = valueName,
             ValueType = valueType,
+            RequiresPrivilegedCleanup = requiresPrivilegedCleanup,
         });
     }
 }

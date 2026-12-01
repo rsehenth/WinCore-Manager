@@ -41,6 +41,11 @@ public sealed class ResidueItem
     public long SizeBytes { get; init; }
     /// <summary>Identidade e conteúdo observados na detecção; a execução exige exatamente o mesmo valor.</summary>
     public string? Fingerprint { get; init; }
+    /// <summary>
+    /// Verdadeiro quando o resíduo está em diretório da máquina (ProgramData/Program Files) e a
+    /// remoção exige a quarentena protegida da máquina em uma sessão como administrador.
+    /// </summary>
+    public bool RequiresPrivilegedCleanup { get; init; }
 
     public string? ValueName { get; init; }
     public string? ValueType { get; init; }
@@ -75,6 +80,8 @@ public sealed class ResidueScanResult
     public IReadOnlyList<ResidueItem> Items { get; init; } = Array.Empty<ResidueItem>();
     public bool ScanFailed { get; init; }
     public string? Error { get; init; }
+    /// <summary>Verdadeiro quando o aplicativo ainda está instalado: não há resíduos a informar.</summary>
+    public bool ProgramStillInstalled { get; init; }
 
     public int CountOf(ResidueCategory category) => Items.Count(i => i.Category == category);
     public int CountOf(ResidueConfidence confidence) => Items.Count(i => i.Confidence == confidence);
