@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.0.0-rc.14 - 2026-12-01 (pre-release)
+
+### Fixed
+
+- Maintenance: the interface no longer stays locked after a maintenance operation ends. Persistent receipts are released automatically once the tool's exit is conclusively observed — including failures and cancellations — and a stale lock clears itself through periodic reconciliation, without intervention.
+- Maintenance: supervised cancellation. SFC and DISM checks stop promptly; repairs are interrupted only after an explicit confirmation warning, and the process terminated is always exactly the one this app started (identity captured at spawn, never matched by name). Existing protection against conflicting operations is preserved.
+- App updater: manifest validation failures no longer block updates for known installed versions. When the manifest cannot be read (network, CDN or repository revision), the update proceeds as the standard WinGet upgrade, which validates the manifest at the source — including the scenario observed with Node.js. Transient network failures get one short retry; installer failures now carry the log's final excerpt.
+- Driver updater: download offers now require the device to be present and eligible, so there are no more downloads without a purpose for disconnected devices; the progress indicator stays indeterminate until a real percentage arrives and failed downloads show the Windows error code (HRESULT) on the row.
+
+### Added
+
+- Maintenance: live progress — a determinate bar when the tool reports a real percentage, SFC activity tracked from this run's CBS.log, and a CBS.log summary at the end.
+- Maintenance: the maintenance page stays usable after failures or cancellations.
+- Code signing preparation: `docs/SIGNING.md` documents what the SmartScreen warning is, the Authenticode signing pipeline with verification, and how anyone can verify a download.
+
+### Changed
+
+- Splash screen: the boot splash lasts at least three seconds, with the wait on a dispatcher timer so the interface thread is never blocked; error and exit paths reveal the main window immediately. Asynchronous preloading is preserved.
+
+### Known limitations
+
+- The portable ZIP is unsigned. Automatic update installation remains unavailable until the production P-256 key is provisioned; no disposable key was used to simulate production signing.
+
+*Resumo em português:* corrige o bloqueio persistente da interface após operações de manutenção, com liberação automática de recibos quando a saída da ferramenta é comprovada e reconciliação periódica de bloqueios antigos; melhora o cancelamento supervisionado de SFC e DISM, com confirmação explícita para interromper reparos e encerramento apenas do processo exato iniciado pelo aplicativo; adiciona progresso real e acompanhamento do CBS.log; torna o atualizador de aplicativos mais confiável — falhas de validação de manifestos não impedem mais atualizações (incluindo o Node.js), com retentativa para falhas de rede e trecho final do log do instalador; melhora a seleção, o download e as mensagens de erro do Atualizador de Drivers; splash screen com duração mínima de três segundos e carregamento assíncrono; documentação de assinatura de código e do aviso do SmartScreen. A instalação automática de atualizações continua bloqueada até a chave P-256 de produção ser provisionada.
+
 ## 1.0.0-rc.13 - 2026-12-01 (pre-release)
 
 ### Added

@@ -1,10 +1,10 @@
 # Updater portátil P-256
 
-## Estado em `1.0.0-rc.13`
+## Estado em `1.0.0-rc.14`
 
-A chave P-256 de produção não foi provisionada. A rc.13 é publicada sem chave pública incorporada, sem assinatura de manifesto e sem `.zip.sig`: a instalação automática fica bloqueada e a troca de versão é manual, por ZIP.
+A chave P-256 de produção não foi provisionada. A rc.14 é publicada sem chave pública incorporada, sem assinatura de manifesto e sem `.zip.sig`: a instalação automática fica bloqueada e a troca de versão é manual, por ZIP.
 
-Na rc.13:
+Na rc.14:
 
 - O aplicativo detecta versões novas no canal escolhido.
 - **Baixar ZIP**, nas Configurações, salva o pacote na pasta escolhida, com progresso real em bytes e cancelamento. Tamanho e SHA-256 são conferidos com os metadados do GitHub antes de o arquivo aparecer no destino. É uma verificação de integridade, não de autenticidade do publicador. Em sessão de administrador o botão não é oferecido.
@@ -14,7 +14,7 @@ Nas futuras versões autenticadas, a chave pública P-256 será incorporada ao a
 
 As seções de validação local abaixo registram ensaios de laboratório feitos com os pacotes `1.0.0-rc.7` e `1.0.0-rc.8`, que não foram publicados, e com chaves descartáveis.
 
-O empacotador gera o ZIP Windows x64 e aceita um assinador externo. Ele incorpora a mesma chave pública no aplicativo e no helper, assina o manifesto antes de compactar e assina o ZIP final. A verificação local pelo executável extraído precisa passar antes de o script entregar os artefatos. A versão configurada no checkout é `1.0.0-rc.13`. As versões usadas em laboratório não reservam a próxima versão de produção. [Empacotador](../tools/New-PortableRelease.ps1) · [Verificador](../src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs)
+O empacotador gera o ZIP Windows x64 e aceita um assinador externo. Ele incorpora a mesma chave pública no aplicativo e no helper, assina o manifesto antes de compactar e assina o ZIP final. A verificação local pelo executável extraído precisa passar antes de o script entregar os artefatos. A versão configurada no checkout é `1.0.0-rc.14`. As versões usadas em laboratório não reservam a próxima versão de produção. [Empacotador](../tools/New-PortableRelease.ps1) · [Verificador](../src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs)
 
 | Item | Contrato |
 | --- | --- |
@@ -315,7 +315,7 @@ No helper, `--verify-wincore-package` só roda após a autenticação do ZIP e d
 ## Critérios para o primeiro candidato de produção
 
 - Provisionamento executado pessoalmente pelo proprietário. O proprietário confirma a impressão digital do SPKI, a prova de restauração e a custódia, e autoriza expressamente a montagem do candidato.
-- Versão inédita superior a `1.0.0-rc.13`, canal aprovado e diretório de saída novo. Preserve os artefatos antes distribuídos e gere os quatro novos arquivos a partir da árvore de fontes aprovada.
+- Versão inédita superior a `1.0.0-rc.14`, canal aprovado e diretório de saída novo. Preserve os artefatos antes distribuídos e gere os quatro novos arquivos a partir da árvore de fontes aprovada.
 - SPKI de produção incorporado pelo empacotador no app e no helper, assinaturas verificadas com o SPKI aprovado, checksums válidos e verificação de release com código 0.
 - Repetição do bootstrap manual com o artefato de produção e do ensaio de atualização entre cópias elegíveis com dados fictícios. Inclua consentimento, preservação dos dados, reabertura e rollback controlado. A atualização real no computador principal e a publicação exigem autorizações específicas.
 
