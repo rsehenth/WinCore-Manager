@@ -19,7 +19,6 @@
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
-        <helpers:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis" />
         <helpers:InverseBooleanConverter x:Key="InverseBool" />
         <helpers:NullToCollapsedConverter x:Key="NullToCollapsed" />
         <Style x:Key="ResidueTab" TargetType="TabItem">
@@ -53,7 +52,7 @@
         <Border.Style>
             <Style TargetType="Border">
                 <Style.Triggers>
-                    <DataTrigger Binding="{Binding ShowBcuPanel}" Value="True">
+                    <DataTrigger Binding="{Binding ShowProtectedResiduesPanel}" Value="True">
                         <Setter Property="MinHeight" Value="650" />
                     </DataTrigger>
                 </Style.Triggers>
@@ -255,29 +254,15 @@
             </TabControl>
         </DockPanel>
 
-        <Border x:Name="BcuPanel" Grid.Row="3"
+        <Border x:Name="ProtectedResiduesPanel" Grid.Row="3"
                 Style="{StaticResource CardBorder}"
                 Padding="12,8" Margin="0,8,0,0"
-                Visibility="{Binding ShowBcuPanel, Converter={StaticResource BoolToVis}}">
+                Visibility="{Binding ShowProtectedResiduesPanel, Converter={StaticResource BoolToVis}}">
             <StackPanel>
-                <TextBlock Text="{loc:Localized ProtectedMachineCount, FormatKey=ResidueAdvanced.Bcu.Panel0}"
+                <TextBlock Text="{loc:Localized ProtectedMachineCount, FormatKey=ResidueAdvanced.ProtectedResidues0}"
                            FontWeight="SemiBold" TextWrapping="Wrap" />
-                <TextBlock Text="{loc:Loc ResidueAdvanced.Bcu.Explain}" Margin="0,3,0,0"
+                <TextBlock Text="{loc:Loc ResidueAdvanced.ProtectedResiduesDescription}" Margin="0,3,0,0"
                            Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                <TextBlock x:Name="BcuUnavailable" Text="{loc:Loc ResidueAdvanced.Bcu.NotInstalled}" Margin="0,3,0,0"
-                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
-                           Visibility="{Binding BcuDetected, Converter={StaticResource InverseBoolToVis}}" />
-                <Button x:Name="OpenBcuButton" Margin="0,6,0,0" HorizontalAlignment="Left"
-                        Style="{StaticResource PrimaryButton}"
-                        Content="{loc:Loc ResidueAdvanced.Bcu.OpenBcu}"
-                        AutomationProperties.Name="{loc:Loc ResidueAdvanced.Bcu.OpenBcu}"
-                        Command="{Binding OpenBcuCommand}"
-                        Visibility="{Binding BcuDetected, Converter={StaticResource BoolToVis}}" />
-                <Button x:Name="OpenBcuSiteButton" Margin="0,6,0,0" HorizontalAlignment="Left"
-                        Content="{loc:Loc ResidueAdvanced.Bcu.OpenSite}"
-                        AutomationProperties.Name="{loc:Loc ResidueAdvanced.Bcu.OpenSite}"
-                        Command="{Binding OpenBcuSiteCommand}"
-                        Visibility="{Binding BcuDetected, Converter={StaticResource InverseBoolToVis}}" />
             </StackPanel>
         </Border>
 

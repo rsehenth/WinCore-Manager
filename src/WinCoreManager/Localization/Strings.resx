@@ -3662,41 +3662,14 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.Safety.PrivilegedResidueUnavailable" xml:space="preserve">
     <value>Resíduos em diretórios de instalação ou dados da máquina são somente leitura nesta versão.</value>
   </data>
-  <data name="ResidueAdvanced.Bcu.Panel0" xml:space="preserve">
-    <value>Resíduos de máquina protegidos ({0})</value>
+  <data name="ResidueAdvanced.ProtectedResidues0" xml:space="preserve">
+    <value>Resíduos protegidos ({0})</value>
   </data>
-  <data name="ResidueAdvanced.Bcu.Explain" xml:space="preserve">
-    <value>Estes itens são somente leitura no WinCore. O BCU pode não encontrá-los se o aplicativo já saiu da lista de desinstalação.</value>
+  <data name="ResidueAdvanced.ProtectedResiduesDescription" xml:space="preserve">
+    <value>Alguns resíduos foram encontrados em áreas protegidas do Windows.&#10;&#10;Para preservar a integridade do sistema, a remoção automática desses itens não está disponível. Você pode consultar os detalhes e realizar uma análise manual.</value>
   </data>
-  <data name="ResidueAdvanced.Bcu.MachineReadOnly" xml:space="preserve">
+  <data name="ResidueAdvanced.MachineReadOnly" xml:space="preserve">
     <value>Resíduo de máquina somente leitura no WinCore.</value>
-  </data>
-  <data name="ResidueAdvanced.Bcu.OpenBcu" xml:space="preserve">
-    <value>Abrir o Bulk Crap Uninstaller</value>
-  </data>
-  <data name="ResidueAdvanced.Bcu.OpenSite" xml:space="preserve">
-    <value>Site oficial do BCU</value>
-  </data>
-  <data name="ResidueAdvanced.Bcu.NotInstalled" xml:space="preserve">
-    <value>Nenhuma instalação do BCU pôde ser verificada. Você pode abrir o programa manualmente.</value>
-  </data>
-  <data name="ResidueAdvanced.Bcu.ConfirmTitle" xml:space="preserve">
-    <value>Abrir aplicativo externo</value>
-  </data>
-  <data name="ResidueAdvanced.Bcu.ConfirmBody0" xml:space="preserve">
-    <value>Abrir o Bulk Crap Uninstaller em:&#10;{0}&#10;&#10;O WinCore não envia comandos nem listas. O BCU pode pedir permissão de administrador (UAC). Revise as sugestões no BCU. O WinCore não pode restaurar itens removidos por ele.</value>
-  </data>
-  <data name="ResidueAdvanced.Bcu.Opened0" xml:space="preserve">
-    <value>Bulk Crap Uninstaller aberto: {0}</value>
-  </data>
-  <data name="ResidueAdvanced.Bcu.OpenFailed0" xml:space="preserve">
-    <value>Não foi possível abrir o Bulk Crap Uninstaller ({0}).</value>
-  </data>
-  <data name="ResidueAdvanced.Bcu.Declined" xml:space="preserve">
-    <value>A abertura do Bulk Crap Uninstaller não foi confirmada.</value>
-  </data>
-  <data name="ResidueAdvanced.Bcu.SiteFailed" xml:space="preserve">
-    <value>Não foi possível abrir o site oficial do Bulk Crap Uninstaller.</value>
   </data>
   <data name="Message.CHKDSKReviewCleanupOutput" xml:space="preserve">
     <value>CHKDSK retornou o código informativo 2. Consulte o log para verificar o resultado da limpeza.</value>

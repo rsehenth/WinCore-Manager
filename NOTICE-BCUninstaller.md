@@ -31,7 +31,8 @@ distribuído sob a **Apache License Version 2.0**.
 
 ## Encaminhamento supervisionado
 
-O encaminhamento abre a interface do BCU sem argumentos após confirmação. A detecção usa
+O serviço de encaminhamento está desconectado da interface de limpeza avançada. Quando
+integrado a um fluxo com confirmação, o serviço abre a interface do BCU sem argumentos. A detecção usa
 os diretórios padrão em Program Files e Program Files (x86) definidos pelo
 [`BcuSetup.iss`](https://github.com/BCUninstaller/Bulk-Crap-Uninstaller/blob/v6.3/installer/BcuSetup.iss).
 Os SHA-256 do executável, do assembly principal e dos dois manifestos .NET vêm do ZIP

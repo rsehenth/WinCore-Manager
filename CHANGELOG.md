@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.0-rc.10 - 2026-11-30 (pre-release)
+
+### Changed
+
+- Dashboard: reduced repeated work while updating the overview.
+- Drivers: Windows Update can download an offered driver package without installing it. The installation flow keeps its existing eligibility and confirmation checks.
+- Advanced leftover cleanup: the protected leftovers panel explains why these items require manual review. Machine cleanup remains blocked.
+
+### Known limitations
+
+- The portable ZIP is unsigned. Automatic update installation remains unavailable until the production P-256 key is provisioned.
+
+*Resumo em português:* melhora o desempenho do Painel, permite baixar drivers sem instalá-los e torna informativo o painel de resíduos protegidos. A limpeza privilegiada e a instalação automática de atualizações continuam bloqueadas.
+
 ## 1.0.0-rc.9 - 2026-11-30 (pre-release)
 
 `1.0.0-rc.7` and `1.0.0-rc.8` were local laboratory builds and were not published.
