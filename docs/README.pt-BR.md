@@ -10,7 +10,7 @@
 
 O WinCore Manager reúne em uma só janela atualizações de aplicativos e drivers, reparo do sistema, desinstalação, inicialização, limpeza, configurações do Windows e informações de hardware. Ele primeiro lê, mostra o que encontrou e pede confirmação antes de mudar qualquer coisa. É escrito em C# com WPF sobre o .NET 10.
 
-**Versão deste repositório: 1.0.0-rc.10, uma versão candidata, não uma versão estável.** A [página de releases](https://github.com/rsehenth/WinCore-Manager/releases) lista as versões de fato publicadas. Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
+**Versão deste repositório: 1.0.0-rc.11, uma versão candidata, não uma versão estável.** A [página de releases](https://github.com/rsehenth/WinCore-Manager/releases) lista as versões de fato publicadas. Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
 
 **Conteúdo:** [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Instalação](#instalação-portátil), [Requisitos](#requisitos-de-sistema), [Segurança](#segurança-e-permissões), [Atualização do app](#atualização-do-wincore-manager), [Idiomas e temas](#idiomas-e-temas), [Limitações](#limitações-conhecidas), [Compilação](#compilação-a-partir-do-código-fonte), [Licença](#licença), [Autor](#autor)
 
@@ -176,7 +176,7 @@ Relate vulnerabilidades conforme a [política de segurança](../SECURITY.md).
 - O WinCore consulta as GitHub Releases oficiais ao abrir (opcional) ou quando você pede, no canal Estável ou Pré-release, e oferece a versão mais nova que tenha um ZIP portátil para Windows x64. Nada é aplicado sem a sua confirmação.
 - Para aplicar a atualização dentro do aplicativo, tudo isto é necessário: uma compilação que contenha a chave pública ECDSA P-256 do editor, um manifesto de pacote assinado na sua cópia, uma assinatura `.zip.sig` na release e uma sessão sem privilégios de administrador.
 - Com os requisitos atendidos, o tamanho, o SHA-256, a assinatura e o manifesto do ZIP são verificados, os arquivos atuais recebem backup e são substituídos, e o aplicativo reinicia. Uma atualização que falha é revertida, e `Recovery\WinCoreManager.Recover.exe` trata as interrompidas ([guia de recuperação](../tasks/RECUPERACAO-RECOVERY.md)). Suas configurações e a pasta `Data\` são preservadas.
-- **A chave de produção ainda não foi provisionada; por isso, a 1.0.0-rc.10 não instala atualizações sozinha.** Ela detecta versões novas, e **Baixar ZIP**, nas Configurações, salva o pacote na pasta que você escolher, com o progresso real do download e botão de cancelar. A instalação é feita por você, extraindo o arquivo. Em uma sessão de administrador, o botão de download não é oferecido.
+- **A chave de produção ainda não foi provisionada; por isso, a 1.0.0-rc.11 não instala atualizações sozinha.** Ela detecta versões novas, e **Baixar ZIP**, nas Configurações, salva o pacote na pasta que você escolher, com o progresso real do download e botão de cancelar. A instalação é feita por você, extraindo o arquivo. Em uma sessão de administrador, o botão de download não é oferecido.
 - O tamanho e o SHA-256 desse download são conferidos com os metadados informados pelo GitHub. É uma verificação de integridade, não uma assinatura do editor: ela não prova quem compilou o arquivo.
 - As futuras versões autenticadas trarão a chave pública P-256 no aplicativo e ZIPs e manifestos assinados. Depois de uma primeira migração manual para uma dessas compilações, as versões seguintes poderão ser instaladas de dentro do aplicativo, mediante confirmação.
 

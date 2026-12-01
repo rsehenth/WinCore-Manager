@@ -297,7 +297,8 @@ public sealed class WinGetCompletion14DTests
                     Assert.True(externalInstallerPossible);
                     var item = Argument("--id");
                     Launches.Add(item);
-                    var fixture = WinGetCancellationTests.Fixture(Scenario == "reboot-warning" ? "success-with-reboot-warning" : "success");
+                    // The stdin fixture exits only after the runner has attempted to assign its Job Object.
+                    var fixture = WinGetCancellationTests.Fixture(Scenario == "reboot-warning" ? "success-with-reboot-warning" : "stdin");
                     if (item == GitHub && Scenario == "missing-identity") control.PersistRoot = null;
                     if (item == GitHub && Scenario == "reboot-exit")
                     {

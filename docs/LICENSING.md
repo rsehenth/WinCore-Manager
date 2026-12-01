@@ -1,6 +1,6 @@
-# WinCore Manager 1.0.0-rc.10: licensing and distribution
+# WinCore Manager 1.0.0-rc.11: licensing and distribution
 
-The combined WinCore Manager application is distributed under GNU GPL version 3 (`LICENSE`). The portable ZIP carries the license and component notices (`Licencas\`, plus the Bulk Crap Uninstaller files in its root). Distribute `WinCoreManager-1.0.0-rc.10-win-x64-portable.zip` and `WinCoreManager-1.0.0-rc.10-source.zip` together through the same download channel. `SHA256SUMS.txt` identifies both archives.
+The combined WinCore Manager application is distributed under GNU GPL version 3 (`LICENSE`). The portable ZIP carries the license and component notices (`Licencas\`, plus the Bulk Crap Uninstaller files in its root). Distribute `WinCoreManager-1.0.0-rc.11-win-x64-portable.zip` and `WinCoreManager-1.0.0-rc.11-source.zip` together through the same download channel. `SHA256SUMS.txt` identifies both archives.
 
 ## Components and corresponding source
 
