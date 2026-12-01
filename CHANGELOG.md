@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.0-rc.13 - 2026-12-01 (pre-release)
+
+### Added
+
+- Advanced leftover cleanup: eligible leftovers under ProgramData can now be removed under supervision. Each candidate is checked against ownership-evidence criteria, removal asks for explicit confirmation, and elevated permission is requested through an authenticated handoff when needed. Eligible folders go to the Windows Recycle Bin; there is no permanent-delete fallback.
+
+### Changed
+
+- Leftover detection classifies ProgramData folders with more ownership evidence, so folders without sufficient evidence stay protected.
+
+### Known limitations
+
+- Protected leftover removal depends on eligibility criteria and your confirmation. Leftovers without enough ownership evidence remain protected. There is no guarantee of removing every leftover of an uninstalled program.
+- The portable ZIP is unsigned. Automatic update installation remains unavailable until the production P-256 key is provisioned.
+
+*Resumo em português:* a limpeza avançada passa a permitir a remoção supervisionada de resíduos elegíveis em ProgramData, com critérios de evidência de propriedade, confirmação explícita, elevação autenticada quando necessária e envio à Lixeira, sem exclusão permanente. Resíduos sem evidências suficientes permanecem protegidos. A instalação automática de atualizações continua bloqueada.
+
 ## 1.0.0-rc.12 - 2026-11-30 (pre-release)
 
 ### Changed

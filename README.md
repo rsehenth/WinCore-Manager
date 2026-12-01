@@ -10,7 +10,7 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 
 WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings and hardware information into a single window. It reads first, shows what it found and asks for confirmation before it changes anything. It is written in C# with WPF on .NET 10.
 
-**Version in this repository: 1.0.0-rc.12, a release candidate, not a stable release.** The [releases page](https://github.com/rsehenth/WinCore-Manager/releases) lists the builds that are actually published. Read [Known limitations](#known-limitations) before using it.
+**Version in this repository: 1.0.0-rc.13, a release candidate, not a stable release.** The [releases page](https://github.com/rsehenth/WinCore-Manager/releases) lists the builds that are actually published. Read [Known limitations](#known-limitations) before using it.
 
 **Contents:** [Screenshots](#screenshots), [Features](#features), [Installation](#portable-installation), [Requirements](#system-requirements), [Security](#security-and-permissions), [App updates](#updating-wincore-manager), [Languages and themes](#languages-and-themes), [Limitations](#known-limitations), [Build](#build-from-source), [License](#license), [Author](#author)
 
@@ -176,7 +176,7 @@ Report vulnerabilities as described in the [security policy](SECURITY.md).
 - WinCore checks the official GitHub Releases at startup (optional) or when you ask, on the Stable or Prerelease channel, and offers the highest newer version that has a Windows x64 portable ZIP. Nothing is applied without your confirmation.
 - Applying an update inside the app requires all of the following: a build that carries the publisher's ECDSA P-256 public key, a signed package manifest in your copy, a `.zip.sig` signature on the release, and a session without administrator rights.
 - When they are met, the ZIP size, SHA-256, signature and manifest are verified, the current files are backed up and replaced, and the app restarts. A failed update is rolled back, and `Recovery\WinCoreManager.Recover.exe` handles interrupted ones ([recovery guide, in Portuguese](tasks/RECUPERACAO-RECOVERY.md)). Your settings and `Data\` are kept.
-- **The production key has not been provisioned yet, so 1.0.0-rc.12 does not install updates by itself.** It detects newer versions, and **Download ZIP** in Settings saves the package to a folder you choose, with real download progress and a cancel button. You install it by extracting it yourself. In an administrator session the download button is not offered.
+- **The production key has not been provisioned yet, so 1.0.0-rc.13 does not install updates by itself.** It detects newer versions, and **Download ZIP** in Settings saves the package to a folder you choose, with real download progress and a cancel button. You install it by extracting it yourself. In an administrator session the download button is not offered.
 - The size and SHA-256 of that download are checked against the metadata GitHub reports. This is an integrity check, not a publisher signature: it does not prove who built the file.
 - Future authenticated releases will carry the public P-256 key in the app and signed ZIPs and manifests. After one manual migration to such a build, later versions can be installed from inside the app, after you confirm.
 
