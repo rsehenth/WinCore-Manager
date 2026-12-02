@@ -14,6 +14,7 @@ portable.pending-*/
 WinCoreManager.package.sha256
 WinCoreManager-*-setup.exe
 /graphify-out/
+/.worktrees/
 *.binlog
 *.tlog
 *_wpftmp.*
