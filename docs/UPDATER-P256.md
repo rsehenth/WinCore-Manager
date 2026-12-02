@@ -14,7 +14,7 @@ Nas futuras versões autenticadas, a chave pública P-256 será incorporada ao a
 
 As seções de validação local abaixo registram ensaios de laboratório feitos com os pacotes `1.0.0-rc.7` e `1.0.0-rc.8`, que não foram publicados, e com chaves descartáveis.
 
-O empacotador gera o ZIP Windows x64 e aceita um assinador externo. Ele incorpora a mesma chave pública no aplicativo e no helper, assina o manifesto antes de compactar e assina o ZIP final. A verificação local pelo executável extraído precisa passar antes de o script entregar os artefatos. A versão configurada no checkout é `1.0.0-rc.14`. As versões usadas em laboratório não reservam a próxima versão de produção. [Empacotador](../tools/New-PortableRelease.ps1) · [Verificador](../src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs)
+O empacotador gera o ZIP Windows x64 e aceita um assinador externo. Ele incorpora a mesma chave pública no aplicativo e no helper, assina o manifesto antes de compactar e assina o ZIP final. A verificação local pelo executável extraído precisa passar antes de o script entregar os artefatos. A versão configurada no checkout é `1.0.0-rc.15`. As versões usadas em laboratório não reservam a próxima versão de produção. [Empacotador](../tools/New-PortableRelease.ps1) · [Verificador](../src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs)
 
 | Item | Contrato |
 | --- | --- |

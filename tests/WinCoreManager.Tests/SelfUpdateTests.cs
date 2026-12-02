@@ -268,6 +268,28 @@ public sealed class SelfUpdateTests
     }
 
     [StandardUserFact]
+    public async Task Manual_zip_download_without_a_chosen_destination_changes_nothing()
+    {
+        using var temp = new Temp();
+        using var client = Fake(release: Release(), body: Asset);
+        var vm = new SelfUpdateViewModel(new TestSettings(), Releases(client), Installed, temp.Path,
+            publisherPublicKey: null, isLegacySetup: _ => false)
+        {
+            PickSavePath = _ => null,
+        };
+
+        await vm.CheckCommand.ExecuteAsync(null);
+        Assert.True(vm.HasManualOffer);
+        var state = vm.State;
+
+        await vm.DownloadCommand.ExecuteAsync(null);
+
+        Assert.Equal(state, vm.State);
+        Assert.False(vm.IsBusy);
+        Assert.Empty(Directory.GetFiles(temp.Path, "*", SearchOption.AllDirectories));
+    }
+
+    [StandardUserFact]
     public Task Manual_zip_is_visible_in_settings_and_cannot_launch_the_installer() => WpfTestThread.Run(async () =>
     {
         using var temp = new Temp();

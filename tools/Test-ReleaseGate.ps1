@@ -41,58 +41,65 @@ function gh {
     throw "Unexpected synthetic GitHub invocation: $args"
 }
 
-function Assert-Gate([string] $Name, [string] $Failure, [switch] $Signed) {
-    # The synthetic harness exercises the CI-evidence logic. Artifact, tag, SPKI and channel
-    # contracts for signed publication are enforced by Test-ReleaseChecksums and Assert-ReleaseTag.
-    try { $result = if ($Signed) { & $gate -Commit $commit } else { & $gate -Commit $commit -LegacyUnsigned } }
-    catch {
-        if (!$Failure -or $_.Exception.Message -notmatch $Failure) { throw }
-        Write-Host "PASS $Name"
-        return
-    }
-    if ($Failure -or $result -cne $commit) { throw "Unexpected result: $Name" }
-    Write-Host "PASS $Name"
-}
-
-Assert-Gate 'official workflow and attempt'
-$run.path = '.github/workflows/other.yml'
-Assert-Gate 'wrong workflow' 'unexpected official CI'
-$run.path = '.github/workflows/ci.yml'
-$run.head_repository = @{ full_name = 'other/WinCore-Manager' }
-Assert-Gate 'wrong head repository' 'unexpected official CI'
-$run.head_repository = @{ full_name = $slug }
-$run.head_sha = 'b' * 40
-Assert-Gate 'wrong workflow commit' 'unexpected official CI'
-$run.head_sha = $commit
-$runReply.total_count = 2
-Assert-Gate 'incomplete response' 'Missing, ambiguous'
-$runReply.total_count = 1
-$job.run_attempt = 1
-Assert-Gate 'job from a different attempt' 'jobs are missing or unsuccessful'
-$job.run_attempt = 2
-$run.conclusion = 'failure'
-Assert-Gate 'unsuccessful workflow' 'did not succeed'
-$run.conclusion = 'success'
-$origin = 'https://github.com/other/WinCore-Manager.git'
-Assert-Gate 'wrong origin' 'official GitHub repository'
-$origin = $repoUrl
-$dirty = $true
-Assert-Gate 'dirty checkout' 'must be clean'
-$dirty = $false
-Assert-Gate 'signed publication path' -Signed
-
-# Version eligibility lives on a fixture tree so the real checkout version cannot skew it.
+# The whole gate runs against a fixture tree with an explicit version so the real
+# checkout version cannot skew the legacy or signed paths.
 $fixtureRoot = Join-Path ([IO.Path]::GetTempPath()) "wincore-gate-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Path (Join-Path $fixtureRoot 'tools') | Out-Null
 Copy-Item -LiteralPath $gate -Destination (Join-Path $fixtureRoot 'tools')
+$fixtureGate = Join-Path $fixtureRoot 'tools/Assert-ReleaseGate.ps1'
+function Set-FixtureVersion([string] $Version) {
+    [IO.File]::WriteAllText((Join-Path $fixtureRoot 'Directory.Build.props'),
+        "<Project><PropertyGroup><Version>$Version</Version></PropertyGroup></Project>")
+}
 try {
+    Set-FixtureVersion '1.0.0-rc.14'
+
+    function Assert-Gate([string] $Name, [string] $Failure, [switch] $Signed) {
+        # The synthetic harness exercises the CI-evidence logic. Artifact, tag, SPKI and channel
+        # contracts for signed publication are enforced by Test-ReleaseChecksums and Assert-ReleaseTag.
+        try { $result = if ($Signed) { & $fixtureGate -Commit $commit } else { & $fixtureGate -Commit $commit -LegacyUnsigned } }
+        catch {
+            if (!$Failure -or $_.Exception.Message -notmatch $Failure) { throw }
+            Write-Host "PASS $Name"
+            return
+        }
+        if ($Failure -or $result -cne $commit) { throw "Unexpected result: $Name" }
+        Write-Host "PASS $Name"
+    }
+
+    Assert-Gate 'official workflow and attempt'
+    $run.path = '.github/workflows/other.yml'
+    Assert-Gate 'wrong workflow' 'unexpected official CI'
+    $run.path = '.github/workflows/ci.yml'
+    $run.head_repository = @{ full_name = 'other/WinCore-Manager' }
+    Assert-Gate 'wrong head repository' 'unexpected official CI'
+    $run.head_repository = @{ full_name = $slug }
+    $run.head_sha = 'b' * 40
+    Assert-Gate 'wrong workflow commit' 'unexpected official CI'
+    $run.head_sha = $commit
+    $runReply.total_count = 2
+    Assert-Gate 'incomplete response' 'Missing, ambiguous'
+    $runReply.total_count = 1
+    $job.run_attempt = 1
+    Assert-Gate 'job from a different attempt' 'jobs are missing or unsuccessful'
+    $job.run_attempt = 2
+    $run.conclusion = 'failure'
+    Assert-Gate 'unsuccessful workflow' 'did not succeed'
+    $run.conclusion = 'success'
+    $origin = 'https://github.com/other/WinCore-Manager.git'
+    Assert-Gate 'wrong origin' 'official GitHub repository'
+    $origin = $repoUrl
+    $dirty = $true
+    Assert-Gate 'dirty checkout' 'must be clean'
+    $dirty = $false
+    Set-FixtureVersion '1.0.0-rc.15'
+    Assert-Gate 'signed publication path' -Signed
+
     foreach ($case in @(
         @{ Version = '1.0.0-notag'; Signed = $true; Failure = 'tag-coherent version' },
         @{ Version = '2.0.0'; Signed = $false; Failure = 'limited to unsigned versions' }
     )) {
-        [IO.File]::WriteAllText((Join-Path $fixtureRoot 'Directory.Build.props'),
-            "<Project><PropertyGroup><Version>$($case.Version)</Version></PropertyGroup></Project>")
-        $fixtureGate = Join-Path $fixtureRoot 'tools/Assert-ReleaseGate.ps1'
+        Set-FixtureVersion $case.Version
         try {
             if ($case.Signed) { $null = & $fixtureGate -Commit $commit } else { $null = & $fixtureGate -Commit $commit -LegacyUnsigned }
             throw "Expected version refusal: $($case.Version)"
