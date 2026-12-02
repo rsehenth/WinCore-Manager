@@ -1,0 +1,319 @@
+﻿#Requires -Version 5.1
+<# Exercises the official menu and the real publisher with disposable inputs and synthetic external calls. #>
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+$source = Split-Path -Parent $PSScriptRoot
+$temp = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path.TrimEnd('\')
+$root = (New-Item -ItemType Directory -Path (Join-Path $temp ('wincore-menu-' + [guid]::NewGuid().ToString('N')))).FullName
+$originalEnvironment = @{}
+foreach ($name in @('PATH', 'TMP', 'TEMP', 'ProgramFiles(x86)', 'WINCORE_MENU_TEST_VS', 'WINCORE_MENU_TEST_SDK', 'WINCORE_P256_PRIVATE_KEY_FILE')) {
+    $originalEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+}
+
+function Assert-Condition([bool] $Ok, [string] $Message) {
+    if (!$Ok) { throw $Message }
+}
+
+function Read-Host([string] $Prompt, [switch] $AsSecureString) {
+    $state.Prompts.Add($Prompt)
+    if ($state.Inputs.Count -eq 0) { throw 'Unexpected prompt after scenario inputs were exhausted.' }
+    $next = $state.Inputs.Dequeue()
+    if ($next -is [scriptblock]) { $next = & $next }
+    if ($AsSecureString) {
+        $state.PrivatePrompts++
+        return (ConvertTo-SecureString -String $next -AsPlainText -Force)
+    }
+    return $next
+}
+
+function gh {
+    $global:LASTEXITCODE = 0
+    if ($args[0] -ceq 'api') {
+        Assert-Condition ($args -ccontains 'repos/rsehenth/WinCore-Manager/releases?per_page=100') 'Unexpected GitHub API request.'
+        return $state.Published
+    }
+    Assert-Condition ($args[0] -ceq 'release' -and $args -ccontains '--verify-tag') 'Unexpected GitHub release command.'
+    Assert-Condition (!$env:WINCORE_P256_PRIVATE_KEY_FILE) 'Custody path leaked into publisher.'
+    if ($args[1] -ceq 'create') {
+        Assert-Condition ($args -ccontains '--draft') 'First GitHub operation must create a draft.'
+        $state.Uploads.Add('create-draft')
+        if ($state.ChangeTagAfterDraft) { $state.TagAvailable = $false }
+    } elseif ($args[1] -ceq 'edit') {
+        Assert-Condition ($args -ccontains '--draft=false') 'Second GitHub operation must promote the verified draft.'
+        $state.Uploads.Add('promote-draft')
+    } else { throw 'Unexpected GitHub release operation.' }
+}
+
+function Get-ItemProperty {
+    param([string] $LiteralPath, [string] $Name)
+    if ($Name -cne 'KitsRoot10') { throw 'Unexpected registry query.' }
+    return [pscustomobject] @{ KitsRoot10 = $kits }
+}
+
+function Start-Process {
+    param([string] $FilePath, [string] $WorkingDirectory, [string] $ArgumentList, [string] $WindowStyle, [switch] $PassThru)
+    Assert-Condition ($PassThru -and $WindowStyle -eq 'Hidden') 'Unexpected smoke invocation.'
+    Assert-Condition (Test-Path -LiteralPath $FilePath -PathType Leaf) 'Smoke image was not extracted.'
+    Assert-Condition (!$env:WINCORE_P256_PRIVATE_KEY_FILE) 'Custody path leaked into smoke.'
+    $state.Smokes.Add($ArgumentList)
+    $exitCode = if ($state.FailRecovery -and $ArgumentList -ceq '"--quiet"') { 6 } else { 0 }
+    $fake = [pscustomobject] @{ Handle = 1; ExitCode = $exitCode }
+    $fake | Add-Member -MemberType ScriptMethod -Name WaitForExit -Value { param($Timeout) return ($Timeout -eq 30000) }
+    $fake | Add-Member -MemberType ScriptMethod -Name Dispose -Value {}
+    return $fake
+}
+
+function New-FixtureAssets([string] $Directory) {
+    $layout = Join-Path $root ('layout-' + [guid]::NewGuid().ToString('N'))
+    $app = Join-Path $layout 'WinCoreManager'
+    $recovery = Join-Path $app 'Recovery'
+    $null = New-Item -ItemType Directory -Path $recovery
+    [IO.File]::WriteAllText((Join-Path $app 'WinCoreManager.exe'), 'fixture, never executed')
+    [IO.File]::WriteAllText((Join-Path $recovery 'WinCoreManager.Recover.exe'), 'fixture, never executed')
+    $zip = Join-Path $Directory "WinCoreManager-$fixtureVersion-win-x64-portable.zip"
+    [IO.Compression.ZipFile]::CreateFromDirectory($layout, $zip)
+    [IO.File]::WriteAllText("$zip.sig", 'fixture, no signature')
+    [IO.File]::WriteAllText((Join-Path $Directory "WinCoreManager-$fixtureVersion-source.zip"), 'fixture')
+    [IO.File]::WriteAllText((Join-Path $Directory 'SHA256SUMS.txt'), 'fixture')
+}
+
+function Invoke-Scenario([object[]] $Inputs, [string] $Expected) {
+    $state.Inputs.Clear()
+    $state.Prompts.Clear()
+    foreach ($inputValue in $Inputs) { $state.Inputs.Enqueue($inputValue) }
+    $pathBefore = $env:PATH
+    $output = (& (Join-Path $checkout 'Release-WinCore.ps1') 6>&1) -join [Environment]::NewLine
+    Assert-Condition ($state.Inputs.Count -eq 0) 'The menu did not consume every scenario input.'
+    Assert-Condition ($output.Contains($Expected)) "Expected '$Expected' in menu output. Actual output: $output"
+    Assert-Condition (!$output.Contains($custodyMarker)) 'The fixture custody path was printed.'
+    Assert-Condition ($env:WINCORE_P256_PRIVATE_KEY_FILE -ceq 'inherited-test-marker') 'The inherited environment was not restored.'
+    Assert-Condition ($env:PATH -ceq $pathBefore) 'PATH was not restored.'
+    return $output
+}
+
+try {
+    $fixtureSha = 'a' * 40
+    $fixtureVersion = '9.0.0-rc.16'
+    $fixtureSdk = '77.1.2'
+    $state = @{
+        Inputs = [Collections.Generic.Queue[object]]::new()
+        Prompts = [Collections.Generic.List[string]]::new()
+        Uploads = [Collections.Generic.List[string]]::new()
+        Smokes = [Collections.Generic.List[string]]::new()
+        PrivatePrompts = 0; Builds = 0; Checks = 0; GateError = ''; Published = 'v1.0.0-rc.14'
+        FailBuild = $false; FailRecovery = $false; TagAvailable = $true; ChangeTagAfterDraft = $false
+    }
+    $checkout = Join-Path $root 'checkout fixture'
+    $tools = (New-Item -ItemType Directory -Path (Join-Path $checkout 'tools')).FullName
+    $bin = (New-Item -ItemType Directory -Path (Join-Path $root 'bin')).FullName
+    $programFiles = (New-Item -ItemType Directory -Path (Join-Path $root 'program files')).FullName
+    $vsInstaller = (New-Item -ItemType Directory -Path (Join-Path $programFiles 'Microsoft Visual Studio\Installer')).FullName
+    $visualStudio = Join-Path $root 'visual studio'
+    $linker = (New-Item -ItemType Directory -Path (Join-Path $visualStudio 'VC\Tools\MSVC\10.0\bin\Hostx64\x64')).FullName
+    $sdkLib = Join-Path $root 'windows-sdk\Lib\10.0.1.0'
+    $kits = Join-Path $root 'windows-sdk'
+    $kernel = (New-Item -ItemType Directory -Path (Join-Path $sdkLib 'um\x64')).FullName
+    $ucrt = (New-Item -ItemType Directory -Path (Join-Path $sdkLib 'ucrt\x64')).FullName
+    foreach ($file in @((Join-Path $kernel 'kernel32.lib'), (Join-Path $ucrt 'ucrt.lib'), (Join-Path $linker 'link.exe'))) {
+        [IO.File]::WriteAllText($file, 'fixture')
+    }
+    Copy-Item -LiteralPath (Join-Path $source 'Release-WinCore.ps1') -Destination $checkout
+    Copy-Item -LiteralPath (Join-Path $source 'tools\Publish-GitHubRelease.ps1') -Destination $tools
+    Set-Content -LiteralPath (Join-Path $checkout 'global.json') -Value ('{"sdk":{"version":"' + $fixtureSdk + '"}}')
+    $props = Join-Path $checkout 'Directory.Build.props'
+    $propsTemplate = '<Project><PropertyGroup><Version>{0}</Version></PropertyGroup></Project>'
+    Set-Content -LiteralPath $props -Value ($propsTemplate -f $fixtureVersion)
+
+    $nativeFixture = @'
+using System;
+using System.IO;
+using System.Reflection;
+public static class ReleaseMenuFixture
+{
+    public static int Main(string[] args)
+    {
+        switch (Path.GetFileName(Assembly.GetEntryAssembly().Location))
+        {
+            case "dotnet.exe":
+                if (args.Length == 1 && args[0] == "--version") Console.WriteLine(Environment.GetEnvironmentVariable("WINCORE_MENU_TEST_SDK"));
+                else if (args.Length == 3 && args[0] == "--list-runtimes" && args[1] == "--arch" && args[2] == "x64")
+                    Console.WriteLine("Microsoft.NETCore.App 10.0.15 [fixture]");
+                else return 1;
+                return 0;
+            case "vswhere.exe":
+                Console.WriteLine(Environment.GetEnvironmentVariable("WINCORE_MENU_TEST_VS"));
+                return 0;
+            default:
+                return args.Length == 4 && args[0] == "verify" &&
+                    Environment.GetEnvironmentVariable("WINCORE_P256_PRIVATE_KEY_FILE") == null ? 2 : 1;
+        }
+    }
+}
+'@
+    $fakeDotnet = Join-Path $bin 'dotnet.exe'
+    Add-Type -TypeDefinition $nativeFixture -OutputAssembly $fakeDotnet -OutputType ConsoleApplication
+    $signer = Join-Path $bin 'fixture-signer.exe'
+    Copy-Item -LiteralPath $fakeDotnet -Destination $signer
+    Copy-Item -LiteralPath $fakeDotnet -Destination (Join-Path $vsInstaller 'vswhere.exe')
+    $env:PATH = "$bin;$env:PATH"
+    $env:TMP = $root
+    $env:TEMP = $root
+    [Environment]::SetEnvironmentVariable('ProgramFiles(x86)', $programFiles, 'Process')
+    $env:WINCORE_MENU_TEST_VS = $visualStudio
+    $env:WINCORE_MENU_TEST_SDK = $fixtureSdk
+    $env:WINCORE_P256_PRIVATE_KEY_FILE = 'inherited-test-marker'
+    $publicKey = Join-Path $root 'public.b64'
+    $custodyMarker = Join-Path $root 'fixture-custody-path.txt'
+    [IO.File]::WriteAllText($custodyMarker, 'placeholder, no key')
+    # Canonical DER structure only. The fixture executables never perform cryptography.
+    $hex = '3059301306072A8648CE3D020106082A8648CE3D03010703420004' + ('01' * 64)
+    $der = [byte[]] $(for ($offset = 0; $offset -lt $hex.Length; $offset += 2) {
+        [Convert]::ToByte($hex.Substring($offset, 2), 16)
+    })
+    $rawPath = Join-Path $root 'public.der'
+    [IO.File]::WriteAllBytes($rawPath, $der)
+    [IO.File]::WriteAllText($publicKey, [Convert]::ToBase64String($der))
+    $pin = (Get-FileHash -LiteralPath $rawPath -Algorithm SHA256).Hash
+
+    Set-Content -LiteralPath (Join-Path $tools 'Assert-ReleaseGate.ps1') -Value @'
+param([string] $Commit, [switch] $LegacyUnsigned)
+if ($state.GateError) { throw $state.GateError }
+Assert-Condition (!$env:WINCORE_P256_PRIVATE_KEY_FILE) 'The gate saw the custody path.'
+Assert-Condition (!$LegacyUnsigned -and (!$Commit -or $Commit -ceq $fixtureSha)) 'Incorrect release gate identity.'
+return $fixtureSha
+'@
+    Set-Content -LiteralPath (Join-Path $tools 'Assert-ReleaseTag.ps1') -Value @'
+param($RepositoryDirectory, $Remote, $Tag, $Commit)
+Assert-Condition ($RepositoryDirectory -ceq $checkout -and $Remote -ceq 'https://github.com/rsehenth/WinCore-Manager.git') 'Wrong official tag repository.'
+Assert-Condition ($Tag -ceq "v$fixtureVersion" -and $Commit -ceq $fixtureSha) 'Wrong tag identity.'
+if (!$state.TagAvailable) { throw 'Fixture tag rejected.' }
+'@
+    Set-Content -LiteralPath (Join-Path $tools 'New-PortableRelease.ps1') -Value @'
+param($ReleaseDirectory, [switch] $PublishedBuild, $Commit, $PortablePublicKeyFile, $PortableSigner, $ApprovedSpkiSha256, $Dotnet)
+$state.Builds++
+Assert-Condition ($PublishedBuild -and $Commit -ceq $fixtureSha -and $Dotnet -ceq $fakeDotnet) 'Incorrect signed build delegation.'
+Assert-Condition ($PortablePublicKeyFile -ceq $publicKey -and $ApprovedSpkiSha256 -ceq $pin -and $PortableSigner -ceq $signer) 'Incorrect signing inputs.'
+Assert-Condition ($env:WINCORE_P256_PRIVATE_KEY_FILE -ceq $custodyMarker) 'The custody path was not passed to the packager.'
+$env:PATH = 'fixture-modified-path'
+if ($state.FailBuild) {
+    [IO.File]::WriteAllText((Join-Path $ReleaseDirectory 'evidence.txt'), 'preserve')
+    throw "Fixture build failed: $env:WINCORE_P256_PRIVATE_KEY_FILE"
+}
+New-FixtureAssets $ReleaseDirectory
+'@
+    Set-Content -LiteralPath (Join-Path $tools 'Test-ReleaseChecksums.ps1') -Value @'
+param($ReleaseDirectory, $Mode, $Version, $ExpectedCommit, $PortablePublicKeyFile, $ApprovedSpkiSha256, $Dotnet)
+$state.Checks++
+Assert-Condition (!$env:WINCORE_P256_PRIVATE_KEY_FILE) 'The verifier saw the custody path.'
+Assert-Condition ($Mode -ceq 'SignedPublished' -and $Version -ceq $fixtureVersion -and $ExpectedCommit -ceq $fixtureSha) 'Wrong verification identity.'
+Assert-Condition ($PortablePublicKeyFile -ceq $publicKey -and $ApprovedSpkiSha256 -ceq $pin) 'Wrong verification pin.'
+Assert-Condition (@(Get-ChildItem -LiteralPath $ReleaseDirectory -File).Count -eq 4) 'Expected four fixture assets.'
+return $fixtureSha
+'@
+
+    $null = Invoke-Scenario @('9', '2', '3') 'Valide os quatro artefatos'
+    Write-Host 'PASS invalid option, disabled publication and exit'
+
+    foreach ($errorText in @('Fixture checkout is dirty.', 'Fixture official CI is pending.')) {
+        $state.GateError = $errorText
+        $null = Invoke-Scenario @('1', '3') $errorText
+        Assert-Condition ($state.Prompts.Count -eq 2) 'A failed gate led to a preparation prompt.'
+    }
+    $state.GateError = ''
+    Write-Host 'PASS dirty checkout and pending exact-commit CI stop before inputs'
+
+    $fresh = Join-Path $root 'new release with spaces'
+    $env:WINCORE_MENU_TEST_SDK = 'unavailable'
+    $null = Invoke-Scenario @('1', '3') 'Instale o SDK .NET 77.1.2'
+    $env:WINCORE_MENU_TEST_SDK = $fixtureSdk
+    $env:WINCORE_MENU_TEST_VS = Join-Path $root 'missing visual studio'
+    $null = Invoke-Scenario @('1', $fresh, '3') 'incluindo link.exe'
+    $env:WINCORE_MENU_TEST_VS = $visualStudio
+    Assert-Condition (!(Test-Path -LiteralPath $fresh)) 'Preflight created the release directory.'
+    Write-Host 'PASS required SDK and native linker errors'
+
+    Set-Content -LiteralPath $props -Value ($propsTemplate -f '1.0.0-rc.15')
+    $null = Invoke-Scenario @('1', $fresh, '3') 'precisa ser posterior a v1.0.0-rc.15'
+    Set-Content -LiteralPath $props -Value ($propsTemplate -f $fixtureVersion)
+    $state.Published = 'v9.0.0'
+    $null = Invoke-Scenario @('1', $fresh, '3') 'precisa ser posterior a v9.0.0'
+    $state.Published = 'v1.0.0-rc.14'
+    Write-Host 'PASS reserved rc.15 and already distributed newer version'
+
+    $null = Invoke-Scenario @('1', $fresh, $publicKey, ('0' * 64), '3') 'diverge do valor aprovado'
+    $null = Invoke-Scenario @('1', $fresh, $publicKey, $pin, (Join-Path $root 'missing.exe'), '3') 'executável P-256 provisionado'
+    Assert-Condition ($state.PrivatePrompts -eq 0 -and $state.Builds -eq 0) 'Failed public preflight asked for custody.'
+    Write-Host 'PASS wrong fingerprint and missing signer stop before custody'
+
+    $race = Join-Path $root 'reserved by someone else'
+    $reserveDuringPrompt = {
+        $null = New-Item -ItemType Directory -Path $race
+        [IO.File]::WriteAllText((Join-Path $race 'keep.txt'), 'existing')
+        $custodyMarker
+    }
+    $null = Invoke-Scenario @('1', $race, $publicKey, $pin, $signer, $reserveDuringPrompt, '3') 'reservar uma pasta nova'
+    Assert-Condition ($state.Builds -eq 0 -and @(Get-ChildItem -LiteralPath $race -Force).Count -eq 1) 'Concurrent reservation touched an existing folder.'
+    Write-Host 'PASS staging acquired concurrently is never reused'
+
+    $failed = Join-Path $root 'failed build'
+    $state.FailBuild = $true
+    $null = Invoke-Scenario @('1', $failed, $publicKey, $pin, $signer, $custodyMarker, '2', '3') '[caminho protegido]'
+    $state.FailBuild = $false
+    $evidence = Join-Path $failed 'evidence.txt'
+    Assert-Condition ((Get-Content -LiteralPath $evidence -Raw) -ceq 'preserve') 'Build evidence was removed.'
+    $null = Invoke-Scenario @('1', $failed, 'VALIDAR', $publicKey, $pin, '2', '3') 'Retome pela opção 1'
+    Assert-Condition ($state.Builds -eq 1 -and $state.Checks -eq 0) 'The incomplete folder was passed to build or verification.'
+    Write-Host 'PASS build failure redaction, environment cleanup and partial folder preservation'
+
+    $output = Invoke-Scenario @('1', ('"' + $fresh + '"'), $publicKey, $pin, $signer, $custodyMarker, '3') 'validada. SHA'
+    Assert-Condition ($state.Builds -eq 2 -and $state.Smokes.Count -eq 3 -and $state.Checks -eq 1) 'Not all preparation checks ran.'
+    Assert-Condition ($state.Smokes[0].StartsWith('"--verify-wincore-package"') -and
+        $state.Smokes[1].StartsWith('"--verify-wincore-release"') -and $state.Smokes[2] -ceq '"--quiet"') 'Wrong smoke sequence.'
+    Assert-Condition (([regex]::Matches($output, '(?m)^[a-f0-9]{64}  ')).Count -eq 4) 'Expected four reported SHA-256 hashes.'
+    Write-Host 'PASS signed build delegation, all smokes and four hashes'
+
+    $resume = @('1', $fresh, 'VALIDAR', $publicKey, $pin)
+    $privatePromptsAfterBuild = $state.PrivatePrompts
+    $state.TagAvailable = $false
+    $null = Invoke-Scenario ($resume + @('2', '3')) 'Fixture tag rejected.'
+    Assert-Condition ($state.Uploads.Count -eq 0 -and $state.PrivatePrompts -eq $privatePromptsAfterBuild) 'Tag refusal or resume bypassed custody isolation.'
+    $state.TagAvailable = $true
+    $null = Invoke-Scenario ($resume + @('2', 'cancel', '3')) 'Publication was not authorized.'
+    Assert-Condition ($state.Uploads.Count -eq 0) 'Refused confirmation triggered an upload.'
+    Write-Host 'PASS resume requires no custody, missing tag and declined publication'
+
+    $approval = "v$fixtureVersion $fixtureSha"
+    $state.ChangeTagAfterDraft = $true
+    $null = Invoke-Scenario ($resume + @('2', $approval, '3')) 'Se ficou um rascunho'
+    Assert-Condition (($state.Uploads -join ',') -ceq 'create-draft') 'Changed remote tag did not leave the draft private.'
+    $state.ChangeTagAfterDraft = $false
+    $state.TagAvailable = $true
+    $state.Uploads.Clear()
+    $null = Invoke-Scenario ($resume + @('2', $approval, '3')) 'publicada no GitHub'
+    Assert-Condition (($state.Uploads -join ',') -ceq 'create-draft,promote-draft') 'Draft and promotion did not run in order.'
+    Write-Host 'PASS real publisher with simulated approval, draft, post-upload gate and promotion'
+
+    $state.Uploads.Clear()
+    $sums = Join-Path $fresh 'SHA256SUMS.txt'
+    $mutate = { [IO.File]::WriteAllText($sums, 'modified after validation'); '2' }
+    $null = Invoke-Scenario ($resume + @($mutate, '2', '3')) 'Os artefatos validados já não estão disponíveis ou mudaram'
+    Assert-Condition ($state.Uploads.Count -eq 0 -and ($state.Prompts -notmatch 'Owner approval').Count -eq $state.Prompts.Count) 'Changed assets reached the publisher.'
+    Write-Host 'PASS post-validation artifact modification disables publication'
+
+    $state.FailRecovery = $true
+    $null = Invoke-Scenario ($resume + @('2', '3')) 'WinCoreManager.Recover.exe falhou, código 6'
+    $preserved = @(Get-ChildItem -LiteralPath $root -Directory -Filter 'wincore-inspection-*')
+    Assert-Condition ($preserved.Count -eq 1 -and $state.Uploads.Count -eq 0) 'Recovery failure lost evidence or enabled publication.'
+    Write-Host 'PASS recovery smoke failure preserves inspection and blocks publication'
+} finally {
+    foreach ($name in $originalEnvironment.Keys) {
+        [Environment]::SetEnvironmentVariable($name, $originalEnvironment[$name], 'Process')
+    }
+    $target = Get-Item -LiteralPath $root
+    if ($target.Parent.FullName -ieq $temp -and $target.Name -cmatch '^wincore-menu-[a-f0-9]{32}$' -and
+        !($target.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        Remove-Item -LiteralPath $target.FullName -Recurse -Force
+    }
+}
