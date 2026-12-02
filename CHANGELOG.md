@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.0-rc.17 - Work in progress
+
+### Changed
+
+- App Center allows package review after availability is checked, without requiring a full installed-app scan first. Existing validation, confirmation and supervised execution remain in place.
+- Update failure rows open a diagnostic with the recorded result, exit code, time, observed phase and redacted excerpts. Retrying goes through the existing update review and safety checks.
+- Maintenance displays a waiting message immediately and records when tool output was last received; progress remains indeterminate until a percentage is reported.
+- Uninstaller inventory retains an unambiguous date from duplicate registry views and consults Windows Installer for a uniquely identified MSI product. MSI dates are labeled as installation or servicing dates.
+
+### Known limitations
+
+- The rc.17 changes require consolidated real Windows 11 validation. The exact cause and remedy for an update failure may remain unknown; available diagnostic excerpts do not prove a cause.
+- Install dates are unavailable when trustworthy metadata is absent. MSIX and package-manager date coverage still requires investigation.
+- DFC-02 remains unresolved; its root cause has not been established.
+
 ## 1.0.0-rc.16 - Unreleased
 
 Changes accumulated since the public rc.14; rc.15 was prepared locally and was not published.

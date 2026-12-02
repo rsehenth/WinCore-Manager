@@ -83,6 +83,9 @@ public partial class MaintenanceViewModel : ViewModelBase
     [ObservableProperty]
     private string _operationDetail = string.Empty;
 
+    [ObservableProperty]
+    private string _lastActivityText = string.Empty;
+
     private readonly Stopwatch _clock = new();
     private DispatcherTimer? _ticker;
     private bool _terminatesOnCancel;
@@ -174,7 +177,7 @@ public partial class MaintenanceViewModel : ViewModelBase
             var outcome = await _maintenance.RunAsync(
                 tool,
                 tool.Key == "chkdsk_scan" ? _selectedDrive : null,
-                AddLog,
+                OnToolOutput,
                 cancellation.Token, reservation).ConfigureAwait(true);
 
             // Toda saída conclusivamente observada libera o recibo — inclusive falha e
@@ -257,7 +260,7 @@ public partial class MaintenanceViewModel : ViewModelBase
 
         try
         {
-            var outcomes = await _maintenance.RunFullRepairAsync(AddLog, cancellation.Token, reservation).ConfigureAwait(true);
+            var outcomes = await _maintenance.RunFullRepairAsync(OnToolOutput, cancellation.Token, reservation).ConfigureAwait(true);
             foreach (var outcome in outcomes)
             {
                 AddLog($"{outcome.Tool.DisplayName}: {outcome.Message}");
@@ -334,6 +337,7 @@ public partial class MaintenanceViewModel : ViewModelBase
         ProgressValue = 0;
         _lastPercent = -1;
         _repairPhaseAnnounced = false;
+        LastActivityText = LocalizationService.Source("Maintenance.WaitingForOutput");
         _clock.Restart();
         UpdateOperationDetail();
         _ticker ??= new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal,
@@ -381,7 +385,7 @@ public partial class MaintenanceViewModel : ViewModelBase
             }
 
             HasCbsActivity = true;
-            AddLog($"CBS: {activity.Line}");
+            OnToolOutput($"CBS: {activity.Line}");
         }, null);
     }
 
@@ -436,6 +440,16 @@ public partial class MaintenanceViewModel : ViewModelBase
                 ? LocalizationService.Source("Message.Running0", toolName)
                 : string.Empty;
         }, null);
+    }
+
+    private void OnToolOutput(string line)
+    {
+        if (!string.IsNullOrWhiteSpace(line))
+        {
+            var received = DateTime.Now;
+            _ui.Post(_ => LastActivityText = LocalizationService.Source("Maintenance.LastActivity", received), null);
+        }
+        AddLog(line);
     }
 
     private void AddLog(string line)

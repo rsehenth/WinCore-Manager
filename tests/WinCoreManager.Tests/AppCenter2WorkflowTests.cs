@@ -183,6 +183,9 @@ public sealed class AppCenter2WorkflowTests : IDisposable
         await model.OpenAppCenterCommand.ExecuteAsync(null);
         Assert.False(model.AppCenterChecked);
         Assert.DoesNotContain(fixture.Calls, args => args[0] == "list");
+        model.ConfirmInstallation = _ => true;
+        model.SetAppSelected("git", true);
+        Assert.True(model.AppHub!.InstallCommand.CanExecute(null));
 
         await model.RefreshAppCenterCommand.ExecuteAsync(null);
         Assert.True(model.AppCenterChecked);

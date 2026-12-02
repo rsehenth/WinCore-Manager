@@ -9,7 +9,7 @@ public sealed class UpdatesDiagnosticsTests
     public void SessionDiagnosticIncludesVersionsAndCodeAndOmitsRawUrlAndPath()
     {
         var attempt = new UpdatePackageResult("Test App", "Test.App", "Failed", "Exit failed",
-            "Read C:\\private\\settings.json\nRequest https://example.test/?secret=sensitive-token\nWinGet diagnostic.",
+            "Read C:\\private\\settings.json\nRequest https://example.test/?secret=sensitive-token\ntoken=private-value\nWinGet diagnostic.",
             "1.2", "1.3", 42, new DateTimeOffset(2026, 11, 26, 19, 23, 0, TimeSpan.Zero));
         var text = UpdatesViewModel.FormatDiagnosis(attempt);
         Assert.Contains("Test.App", text);
@@ -19,6 +19,7 @@ public sealed class UpdatesDiagnosticsTests
         Assert.Contains("WinGet diagnostic.", text);
         Assert.DoesNotContain("settings.json", text);
         Assert.DoesNotContain("sensitive-token", text);
+        Assert.DoesNotContain("private-value", text);
         Assert.Equal(attempt.Log, UpdatesViewModel.FormatLog(attempt));
     }
 

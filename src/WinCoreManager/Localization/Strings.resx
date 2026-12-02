@@ -5654,4 +5654,12 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.Supervised.OpenedLocation0" xml:space="preserve"><value>Local aberto para remoção manual: {0}</value></data>
   <data name="Message.Supervised.PreservedInStaging0" xml:space="preserve"><value>A pasta aprovada permaneceu preservada em '{0}' sem sobrescrever a origem.</value></data>
   <data name="Message.AppStillInstalledNoResidues" xml:space="preserve"><value>O aplicativo ainda está instalado — desinstale-o para procurar resíduos.</value></data>
+  <data name="Maintenance.WaitingForOutput" xml:space="preserve"><value>Aguardando mensagens da ferramenta. Esta etapa pode levar alguns minutos.</value></data>
+  <data name="Maintenance.LastActivity" xml:space="preserve"><value>&#218;ltima mensagem recebida: {0:HH:mm:ss}</value></data>
+  <data name="UpdatesDiagnostics.FailureHelp" xml:space="preserve"><value>Abrir detalhes da falha</value></data>
+  <data name="UpdatesDiagnostics.FailureTitle" xml:space="preserve"><value>Diagn&#243;stico</value></data>
+  <data name="UpdatesDiagnostics.FailureGuidance" xml:space="preserve"><value>A causa pode ser inconclusiva. Verifique a mensagem e o c&#243;digo; feche o aplicativo, confira a conex&#227;o e tente novamente quando for seguro.</value></data>
+  <data name="UpdatesDiagnostics.Phase" xml:space="preserve"><value>Etapa</value></data>
+  <data name="UpdatesDiagnostics.Retry" xml:space="preserve"><value>Tentar novamente</value></data>
+  <data name="Uninstaller.MsiServiceDate" xml:space="preserve"><value>{0} (instala&#231;&#227;o ou manuten&#231;&#227;o)</value></data>
 </root>

@@ -25,6 +25,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
                 case nameof(model.Results): UpdateCatalog(); break;
                 case nameof(model.SelectedAppIds): UpdateSelection(); break;
                 case nameof(model.AppCenterChecked):
+                case nameof(model.AppCenterAvailabilityChecked):
                 case nameof(model.InstallationAvailabilityReason):
                     UpdateAvailability();
                     break;
@@ -123,7 +124,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
 
     private bool Blocked => _model.AppChangesBlocked?.Invoke() == true;
     private bool IsInstalling => _model.InstallSelectedAppsCommand.IsRunning;
-    private bool CanInstall() => HasInstallableSelection && !IsInstalling && !IsLoading && !Blocked && _model.AppCenterChecked
+    private bool CanInstall() => HasInstallableSelection && !IsInstalling && !IsLoading && !Blocked && _model.AppCenterAvailabilityChecked
         && Selected.All(card => _model.IsInstallationAvailable(card.Package)) && _model.ConfirmInstallation is not null;
     private bool CanRefresh() => !IsInstalling && !IsLoading;
     private bool CanEdit() => !IsInstalling;

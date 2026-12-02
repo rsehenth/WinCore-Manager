@@ -62,6 +62,8 @@ public class MaintenanceCancellationTests
             Assert.Equal(Localization.LocalizationService.Current["UI.Cancel"], button.Content);
             Assert.True(button.IsVisible && button.IsEnabled);
             Assert.Contains("00:00:00", detail.Text);
+            Assert.Equal(Localization.LocalizationService.Current["Maintenance.WaitingForOutput"], model.LastActivityText);
+            Assert.True(model.ProgressIndeterminate);
 
             model.CancelCommand.Execute(null);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);

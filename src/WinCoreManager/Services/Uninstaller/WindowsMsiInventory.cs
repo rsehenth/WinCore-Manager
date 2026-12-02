@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using WinCoreManager.Models;
@@ -23,6 +24,8 @@ internal static class WindowsMsiInventory
             if (!contextByCode.TryGetValue(item.MsiProductCode, out var context))
                 contextByCode[item.MsiProductCode] = context = ReadUniqueContext(item.MsiProductCode) ?? 0;
             item.MsiContext = context;
+            if (context != 0 && ParseServiceDate(ReadProperty(item.MsiProductCode.ToString("B"), context, "InstallDate").Value) is { } date)
+                item.SupplementInstallDate(date);
             return item;
         }).ToList();
         var registered = result.Where(item => item.IsMsi && item.MsiContext != 0)
@@ -51,6 +54,7 @@ internal static class WindowsMsiInventory
                 DisplayVersion = ReadProperty(code, context, "VersionString").Value ?? string.Empty,
                 Publisher = ReadProperty(code, context, "Publisher").Value ?? string.Empty,
                 InstallLocation = ReadProperty(code, context, "InstallLocation").Value ?? string.Empty,
+                InstallDate = ParseServiceDate(ReadProperty(code, context, "InstallDate").Value),
                 Origin = "Windows Installer",
                 MsiProductCode = guid,
                 Kind = ProgramKind.Msi,
@@ -59,6 +63,9 @@ internal static class WindowsMsiInventory
         }
         return result;
     }
+
+    internal static DateTime? ParseServiceDate(string? value) =>
+        DateTime.TryParseExact(value, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
 
     // MsiInfoAdder (BCU) fills inventory from Windows Installer. Query the exact instance and scope.
     internal static bool? IsProductInstalled(Guid code, uint context)
