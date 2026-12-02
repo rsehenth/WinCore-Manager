@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- New visual identity (logo, icon, banner, installer images), refined Light and Dark themes, WinCore loader and slimmer scrollbars.
+- Splash screen: the three-second minimum added in rc.14 was removed.
+- Updater hardening: authenticated UI readiness with rollback, publisher-signed recoverer identity, stricter packaging and publication gates. Signed publication stays blocked and no signed release exists.
+- Safer supervised removal of ProgramData leftovers and fixes to the elevated cancellation channel.
+- README screenshots and bilingual documentation refreshed.
+
 ## 1.0.0-rc.14 - 2026-12-01 (pre-release)
 
 ### Fixed

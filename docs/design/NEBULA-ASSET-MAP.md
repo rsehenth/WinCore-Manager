@@ -1,5 +1,7 @@
 # Nebula — mapa de assets
 
+> Registro histórico. A identidade do bode foi substituída: `banner-bode-e-montanhas.png` saiu do projeto e a marca atual está em `src/WinCoreManager/Assets/` (`logo.png`, `app.ico`, `Nebula/banner.png`).
+
 Origem: pacote `WinCore-Nebula-Assets`, fornecido pelo proprietário. Os recortes são pixels dos mockups aprovados (`04-guia/origem-recortes.json`); as ilustrações e ícones são reconstruções do pacote. Total de arte incorporada: **353.226 bytes**.
 
 ## Incorporados (WPF `Resource`, `src/WinCoreManager/Assets/Nebula/`)
