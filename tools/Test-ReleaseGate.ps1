@@ -41,10 +41,10 @@ function gh {
     throw "Unexpected synthetic GitHub invocation: $args"
 }
 
-function Assert-Gate([string] $Name, [string] $Failure) {
-    # The synthetic harness exercises the CI-evidence logic; the signed-publication
-    # interlock stays closed, so the legacy switch is explicit here.
-    try { $result = & $gate -Commit $commit -LegacyUnsigned }
+function Assert-Gate([string] $Name, [string] $Failure, [switch] $Signed) {
+    # The synthetic harness exercises the CI-evidence logic. Artifact, tag, SPKI and channel
+    # contracts for signed publication are enforced by Test-ReleaseChecksums and Assert-ReleaseTag.
+    try { $result = if ($Signed) { & $gate -Commit $commit } else { & $gate -Commit $commit -LegacyUnsigned } }
     catch {
         if (!$Failure -or $_.Exception.Message -notmatch $Failure) { throw }
         Write-Host "PASS $Name"
@@ -78,3 +78,35 @@ Assert-Gate 'wrong origin' 'official GitHub repository'
 $origin = $repoUrl
 $dirty = $true
 Assert-Gate 'dirty checkout' 'must be clean'
+$dirty = $false
+Assert-Gate 'signed publication path' -Signed
+
+# Version eligibility lives on a fixture tree so the real checkout version cannot skew it.
+$fixtureRoot = Join-Path ([IO.Path]::GetTempPath()) "wincore-gate-$([guid]::NewGuid().ToString('N'))"
+New-Item -ItemType Directory -Path (Join-Path $fixtureRoot 'tools') | Out-Null
+Copy-Item -LiteralPath $gate -Destination (Join-Path $fixtureRoot 'tools')
+try {
+    foreach ($case in @(
+        @{ Version = '1.0.0-notag'; Signed = $true; Failure = 'tag-coherent version' },
+        @{ Version = '2.0.0'; Signed = $false; Failure = 'limited to unsigned versions' }
+    )) {
+        [IO.File]::WriteAllText((Join-Path $fixtureRoot 'Directory.Build.props'),
+            "<Project><PropertyGroup><Version>$($case.Version)</Version></PropertyGroup></Project>")
+        $fixtureGate = Join-Path $fixtureRoot 'tools/Assert-ReleaseGate.ps1'
+        try {
+            if ($case.Signed) { $null = & $fixtureGate -Commit $commit } else { $null = & $fixtureGate -Commit $commit -LegacyUnsigned }
+            throw "Expected version refusal: $($case.Version)"
+        }
+        catch {
+            if ($_.Exception.Message -cnotmatch $case.Failure) { throw }
+            Write-Host "PASS version $($case.Version) refused"
+        }
+    }
+}
+finally {
+    $item = Get-Item -LiteralPath $fixtureRoot
+    if ($item.Parent.FullName -ieq ([IO.Path]::GetTempPath()).TrimEnd('\') -and
+        $item.Name -cmatch '^wincore-gate-[a-f0-9]{32}$' -and !($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        Remove-Item -LiteralPath $fixtureRoot -Recurse -Force
+    }
+}

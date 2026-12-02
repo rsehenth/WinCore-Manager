@@ -63,6 +63,102 @@ public sealed class HardwareInventoryTests
         Assert.Contains(field.Display, hardware.WindowsSummary);
     });
 
+    [Fact]
+    public Task Ativacao_congelada_do_inventario_e_corrigida_pelo_snapshot_do_painel() => WpfTestThread.Run(async () =>
+    {
+        var wmi = new TestHardwareWmi();
+        wmi.Add("Win32_OperatingSystem", R(("Caption", "Fixture Windows"), ("BuildNumber", "26100")));
+        wmi.Results["SoftwareLicensingProduct"] = new(ReadingState.Error, []);
+        var facts = new TestWindowsFacts("Enterprise", "25H2", 100, "UEFI", true, "x64", new(10, 0, 26100));
+        var licensing = new WindowsLicensingProvider(wmi);
+        var hardware = new HardwareViewModel(new OsInventory(new WindowsOsProvider(wmi, licensing, facts)), new HardwareTestScheduler());
+        await hardware.RefreshCommand.ExecuteAsync(null);
+        var label = LocalizationService.Source("Message.Activation");
+        var frozen = Field(Assert.Single(Assert.Single(hardware.Sections).Devices), label);
+        Assert.Equal(LocalizationService.Source("WindowsCard.Unknown"), frozen.Display);
+        Assert.Equal(ReadingState.Error, frozen.State);
+
+        hardware.PatchActivation(new WindowsActivationSnapshot(
+            new WindowsIdentity("Fixture Windows", "Enterprise", "25H2", "26100"), WindowsActivationState.Activated));
+        var healed = Field(Assert.Single(Assert.Single(hardware.Sections).Devices), label);
+        Assert.Equal(LocalizationService.Source("WindowsCard.Activated"), healed.Display);
+        Assert.Equal(ReadingState.Available, healed.State);
+        Assert.Contains(healed.Display, hardware.WindowsSummary);
+    });
+
+    [Fact]
+    public Task Snapshot_indeterminado_do_painel_nunca_apresenta_ativacao() => WpfTestThread.Run(async () =>
+    {
+        var wmi = new TestHardwareWmi();
+        wmi.Add("Win32_OperatingSystem", R(("Caption", "Fixture Windows"), ("BuildNumber", "26100")));
+        wmi.Results["SoftwareLicensingProduct"] = new(ReadingState.Error, []);
+        var facts = new TestWindowsFacts("Enterprise", "25H2", 100, "UEFI", true, "x64", new(10, 0, 26100));
+        var hardware = new HardwareViewModel(new OsInventory(new WindowsOsProvider(wmi, new WindowsLicensingProvider(wmi), facts)), new HardwareTestScheduler());
+        await hardware.RefreshCommand.ExecuteAsync(null);
+        var label = LocalizationService.Source("Message.Activation");
+        var sections = hardware.Sections;
+        var summary = hardware.WindowsSummary;
+
+        hardware.PatchActivation(new WindowsActivationSnapshot(
+            new WindowsIdentity("Fixture Windows", "Enterprise", "25H2", "26100"), WindowsActivationState.Unknown));
+
+        Assert.Same(sections, hardware.Sections);
+        Assert.Equal(summary, hardware.WindowsSummary);
+        var field = Field(Assert.Single(Assert.Single(hardware.Sections).Devices), label);
+        Assert.Equal(LocalizationService.Source("WindowsCard.Unknown"), field.Display);
+    });
+
+    [Fact]
+    public Task Ativacao_definida_do_inventario_nao_regride_com_snapshot_igual_ou_indeterminado() => WpfTestThread.Run(async () =>
+    {
+        var wmi = new TestHardwareWmi();
+        wmi.Add("Win32_OperatingSystem", R(("Caption", "Fixture Windows"), ("BuildNumber", "26100")));
+        wmi.Add("SoftwareLicensingProduct", R(("LicenseFamily", "Enterprise"), ("LicenseStatus", 1)));
+        var facts = new TestWindowsFacts("Enterprise", "25H2", 100, "UEFI", true, "x64", new(10, 0, 26100));
+        var hardware = new HardwareViewModel(new OsInventory(new WindowsOsProvider(wmi, new WindowsLicensingProvider(wmi), facts)), new HardwareTestScheduler());
+        await hardware.RefreshCommand.ExecuteAsync(null);
+        var label = LocalizationService.Source("Message.Activation");
+        var sections = hardware.Sections;
+
+        hardware.PatchActivation(new WindowsActivationSnapshot(
+            new WindowsIdentity("Fixture Windows", "Enterprise", "25H2", "26100"), WindowsActivationState.Activated));
+        Assert.Same(sections, hardware.Sections);
+
+        hardware.PatchActivation(new WindowsActivationSnapshot(
+            new WindowsIdentity("Fixture Windows", "Enterprise", "25H2", "26100"), WindowsActivationState.Unknown));
+        Assert.Same(sections, hardware.Sections);
+        Assert.Equal(LocalizationService.Source("WindowsCard.Activated"),
+            Field(Assert.Single(Assert.Single(hardware.Sections).Devices), label).Display);
+    });
+
+    [Fact]
+    public Task Leitura_fria_do_inventario_converge_com_o_card_do_painel() => WpfTestThread.Run(async () =>
+    {
+        var wmi = new FlakyLicensingWmi(2);
+        var facts = new TestWindowsFacts("Enterprise", "25H2", 100, "UEFI", true, "x64", new(10, 0, 26100));
+        var licensing = new WindowsLicensingProvider(wmi);
+        var os = new WindowsOsProvider(wmi, licensing, facts);
+        var dashboard = new WindowsActivationViewModel(new WindowsActivationService(os, licensing), new EssentialNavigation(_ => true));
+        var hardware = new HardwareViewModel(new OsInventory(os), new HardwareTestScheduler());
+        await hardware.RefreshCommand.ExecuteAsync(null);
+        var label = LocalizationService.Source("Message.Activation");
+        Assert.Equal(LocalizationService.Source("WindowsCard.Unknown"),
+            Field(Assert.Single(Assert.Single(hardware.Sections).Devices), label).Display);
+
+        dashboard.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(WindowsActivationViewModel.Snapshot) &&
+                dashboard.Snapshot is { State: not WindowsActivationState.Unknown } snapshot)
+                hardware.PatchActivation(snapshot);
+        };
+        await dashboard.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal(WindowsActivationState.Activated, dashboard.Snapshot?.State);
+        var field = Field(Assert.Single(Assert.Single(hardware.Sections).Devices), label);
+        Assert.Equal(dashboard.StatusText, field.Display);
+        Assert.Contains(field.Display, hardware.WindowsSummary);
+    });
+
     private sealed class OsInventory(WindowsOsProvider os) : IHardwareInventory
     {
         public Task<IReadOnlyList<HardwareSection>> ReadAsync(CancellationToken token) =>
@@ -130,6 +226,23 @@ public sealed class HardwareInventoryTests
             answers[Math.Min(Calls++, answers.Length - 1)];
         public WmiResult Associated(string scope, string path, string association, string resultClass, string columns, CancellationToken token) =>
             new(ReadingState.NoReading, []);
+    }
+
+    private sealed class FlakyLicensingWmi(int failures) : IHardwareWmi
+    {
+        private int _calls;
+        public WmiResult Read(string scope, string className, string columns, CancellationToken token, string? filter = null)
+        {
+            if (className != "SoftwareLicensingProduct")
+                return className == "Win32_OperatingSystem"
+                    ? new(ReadingState.Available, [R(("Caption", "Fixture Windows"), ("BuildNumber", "26100"))])
+                    : new(ReadingState.NoReading, []);
+            return ++_calls <= failures
+                ? new(ReadingState.Error, [])
+                : new(ReadingState.Available, [R(("LicenseFamily", "Enterprise"), ("LicenseStatus", 1))]);
+        }
+        public WmiResult Associated(string scope, string path, string association, string resultClass, string columns, CancellationToken token)
+            => new(ReadingState.NoReading, []);
     }
 
     [Fact]

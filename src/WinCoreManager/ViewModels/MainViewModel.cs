@@ -2,6 +2,7 @@ using WinCoreManager.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Hardware;
 
 namespace WinCoreManager.ViewModels;
 
@@ -125,6 +126,12 @@ public partial class MainViewModel : ObservableObject
         Maintenance.ApplicationUpdateRunning = Updates.BlocksPackageChanges;
         Dashboard.NavigateRequested += OnNavigateRequested;
         Dashboard.Attach(Sensors, Hardware);
+        Dashboard.Activation.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(WindowsActivationViewModel.Snapshot) &&
+                Dashboard.Activation.Snapshot is { State: not WindowsActivationState.Unknown } snapshot)
+                Hardware.PatchActivation(snapshot);
+        };
         Dashboard.OpenPageRequested = page => OnNavigateRequested(page switch
         {
             "cleanup" => Cleanup,
@@ -282,9 +289,18 @@ public partial class MainViewModel : ObservableObject
         {
             tweaks.RefreshCommand.Execute(null);
         }
-        else if (item.ViewModel is HardwareViewModel hardware && hardware.Sections.Count == 0 && hardware.RefreshCommand.CanExecute(null))
+        else if (item.ViewModel is HardwareViewModel hardware)
         {
-            hardware.RefreshCommand.Execute(null);
+            if (hardware.Sections.Count == 0 && hardware.RefreshCommand.CanExecute(null))
+            {
+                hardware.RefreshCommand.Execute(null);
+            }
+            else
+            {
+                if (Dashboard.Activation.Snapshot is { State: not WindowsActivationState.Unknown } snapshot)
+                    hardware.PatchActivation(snapshot);
+                Dashboard.Activation.RefreshIfIdle();
+            }
         }
     }
 }
