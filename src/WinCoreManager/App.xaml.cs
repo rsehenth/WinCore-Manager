@@ -637,7 +637,8 @@ public partial class App : Application
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        ShowFatalError("dispatcher", e.Exception);
+        // A failure that keeps recurring would reopen the dialog forever; close after the user has seen it once.
+        if (ShowFatalError("dispatcher", e.Exception)) Shutdown(1);
         e.Handled = true;
     }
 
@@ -655,20 +656,33 @@ public partial class App : Application
         e.SetObserved();
     }
 
-    private static void ShowFatalError(string source, Exception ex)
+    internal static Action<string> FatalDialog = text =>
+        MessageBox.Show(text, "WinCore Manager", MessageBoxButton.OK, MessageBoxImage.Error);
+
+    [ThreadStatic] private static bool t_fatalDialogOpen;
+    [ThreadStatic] private static bool t_fatalErrorRepeated;
+
+    /// <summary>Shows the error once; returns true when the failure kept recurring while the dialog was open.</summary>
+    internal static bool ShowFatalError(string source, Exception ex)
     {
         DiagnosticTrace.Unhandled(source, ex);
+        // DFC-01: the dialog's modal loop re-runs a failed layout pass; nesting a dialog per failure overflowed the stack.
+        if (t_fatalDialogOpen)
+        {
+            t_fatalErrorRepeated = true;
+            return false;
+        }
         if (Current is App app && app.Dispatcher.CheckAccess())
         {
             // F2: a failed provisional start must never confirm the update, even if its window is revealed below.
             app.AbandonUpdateSession();
             app.EndSplash();
         }
-        MessageBox.Show(
-            UnexpectedErrorText(ex),
-            "WinCore Manager",
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
+        t_fatalDialogOpen = true;
+        t_fatalErrorRepeated = false;
+        try { FatalDialog(UnexpectedErrorText(ex)); }
+        finally { t_fatalDialogOpen = false; }
+        return t_fatalErrorRepeated;
     }
 
     internal static string UnexpectedErrorText(Exception ex) =>
