@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.15 - Unreleased
 
 - New visual identity (logo, icon, banner, installer images), refined Light and Dark themes, WinCore loader and slimmer scrollbars.
 - Splash screen: the three-second minimum added in rc.14 was removed.
-- Updater hardening: authenticated UI readiness with rollback, publisher-signed recoverer identity, stricter packaging and publication gates. Signed publication stays blocked and no signed release exists.
+- Updater hardening: authenticated UI readiness with rollback, publisher-signed recoverer identity, stricter packaging and publication gates. The signed release gate is now enabled and requires a tag-coherent version (`X.Y.Z` or `X.Y.Z-rc.N`); no signed release exists yet, and publishing awaits the production P-256 key.
 - Safer supervised removal of ProgramData leftovers and fixes to the elevated cancellation channel.
 - README screenshots and bilingual documentation refreshed.
 
