@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Keep the startup splash visible for at least 2.4 seconds while the interface and initial dashboard work run, and longer when that initialization takes more time.
 - App Center allows package review after availability is checked, without requiring a full installed-app scan first. Existing validation, confirmation and supervised execution remain in place.
 - App Center hides exit code zero for verified successful installations while keeping exit codes for failures in the queue and history.
 - Update failure rows open a diagnostic with the recorded result, exit code, time, observed phase and redacted excerpts. Retrying goes through the existing update review and safety checks.

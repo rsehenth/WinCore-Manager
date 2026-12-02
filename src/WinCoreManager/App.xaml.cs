@@ -328,10 +328,6 @@ public partial class App : Application
             if (WindowEffects.SetCloaked(mainWindow, true)) _cloaked = mainWindow;
         }
         mainWindow.Show();
-        if (_splash is not null)
-        {
-            _ = Dispatcher.InvokeAsync(EndSplash, DispatcherPriority.Background);
-        }
         if (handoff?.DriverSelection is { } driverSelection &&
             ((MainViewModel)mainWindow.DataContext).Drivers is { } driverPage)
             _ = Dispatcher.InvokeAsync(() => driverPage.ResumeInstallAsync(driverSelection), DispatcherPriority.ApplicationIdle);
@@ -358,7 +354,19 @@ public partial class App : Application
 
         var advanced = Services.GetRequiredService<AdvancedSensorsViewModel>();
         _ = Dispatcher.InvokeAsync(() => advanced.CheckCommand.ExecuteAsync(null), DispatcherPriority.ApplicationIdle);
-        _ = InitializeDashboardAsync();
+        var initialization = InitializeDashboardAsync();
+        if (_splash is { } splash)
+        {
+            _ = Dispatcher.InvokeAsync(async () =>
+            {
+                try { await splash.WaitUntilReadyAsync(initialization); }
+                catch (Exception error) when (error is not OutOfMemoryException)
+                {
+                    DiagnosticTrace.Operation("startup.dashboard", error, "opening without dashboard initialization");
+                }
+                if (ReferenceEquals(_splash, splash)) EndSplash();
+            }, DispatcherPriority.Background);
+        }
     }
 
     /// <summary>Revela a janela principal assim que a interface está pronta e encerra a splash.</summary>
