@@ -24,7 +24,8 @@ internal sealed record UpdateOffer(UpdateVersion Version, string Notes, Uri Rele
     DateTimeOffset? PublishedAt = null, bool HasSignature = false);
 internal sealed record UpdateCheck(UpdateState State, UpdateOffer? Offer = null, Uri? ReleasePage = null, UpdateRelease? Release = null);
 
-internal sealed partial class GitHubReleases(HttpClient http, string? repository, long? repositoryId, TimeSpan checkTimeout, TimeSpan downloadTimeout, bool officialBuild = true)
+internal sealed partial class GitHubReleases(HttpClient http, string? repository, long? repositoryId, TimeSpan checkTimeout,
+    TimeSpan downloadTimeout, bool officialBuild = true, string? publisherKey = null)
 {
     internal static readonly string? OfficialRepository = "rsehenth/WinCore-Manager";
     internal static readonly long? OfficialRepositoryId = 1472964599;
@@ -47,7 +48,8 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
         };
         client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
         return new GitHubReleases(client, OfficialRepository,
-            OfficialRepositoryId, TimeSpan.FromSeconds(15), TimeSpan.FromMinutes(10), IsPublishedBuild);
+            OfficialRepositoryId, TimeSpan.FromSeconds(15), TimeSpan.FromMinutes(10), IsPublishedBuild,
+            ReleaseTrust.PublisherPublicKey);
     }
 
     internal static UpdateVersion InstalledVersion { get; } = UpdateVersion.FromAssembly(typeof(GitHubReleases).Assembly);
@@ -104,6 +106,7 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
             var seenTags = new Dictionary<UpdateVersion, string>();
             UpdateCheck? bestCompatible = null;
             UpdateCheck? bestRejected = null;
+            UpdateCheck? bestSigned = null;
             var invalidTag = false;
             for (var page = 1; ; page++)
             {
@@ -145,6 +148,8 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
                     if (evaluated.State == UpdateState.Available)
                     {
                         if (version.CompareTo(bestCompatible?.Release?.Version) > 0) bestCompatible = evaluated;
+                        if (evaluated.Offer is { HasSignature: true } &&
+                            version.CompareTo(bestSigned?.Release?.Version) > 0) bestSigned = evaluated;
                     }
                     else if (version.CompareTo(bestRejected?.Release?.Version) > 0)
                     {
@@ -158,6 +163,14 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
                 if (page >= MaximumReleasePages) throw new JsonException();
             }
 
+            // F1: for a publisher-pinned installation, a newer release without a signature must
+            // not hide the highest signed offer that could still be installed automatically.
+            // The unsigned release keeps its manual download path when no signed offer exists.
+            if (bestSigned is { Release: { } signed } && publisherKey is not null &&
+                signed.Version.CompareTo(installed) > 0)
+            {
+                return bestSigned;
+            }
             if (bestCompatible is { Release: { } compatible })
             {
                 return compatible.Version.CompareTo(installed) <= 0

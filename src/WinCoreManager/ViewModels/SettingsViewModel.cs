@@ -62,7 +62,7 @@ public partial class SettingsViewModel : ViewModelBase
         SelfUpdate = selfUpdate;
 
         _suppressSave = true;
-        _selectedThemeOption = ThemeOptions.First(o => o.Theme == (theme?.Current ?? AppTheme.Dark));
+        _selectedThemeOption = ThemeOptions.First(o => o.Theme == (theme?.Current ?? AppTheme.Light));
         _selectedLanguageOption = Languages.First(o => o.Code == LocalizationService.Current.CultureName);
         _portableMode = settings.Settings.PortableMode;
         _retentionDaysText = settings.Settings.HistoryRetentionDays.ToString();

@@ -29,15 +29,9 @@
             <!-- Identidade -->
             <Border Style="{StaticResource HeroCard}" Padding="22,20">
                 <Grid>
-                <Image Source="pack://application:,,,/WinCoreManager;component/Assets/Nebula/banner-bode-e-montanhas.png" Height="104" Stretch="Uniform"
-                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-14,-14,0" IsHitTestVisible="False">
-                    <Image.OpacityMask>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                            <GradientStop Color="Transparent" Offset="0" />
-                            <GradientStop Color="Black" Offset="0.5" />
-                        </LinearGradientBrush>
-                    </Image.OpacityMask>
-                </Image>
+                <Image Source="pack://application:,,,/WinCoreManager;component/Assets/Nebula/banner.png" Height="104" Stretch="Uniform"
+                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-14,-14,0" IsHitTestVisible="False"
+                       RenderOptions.BitmapScalingMode="HighQuality" />
                 <StackPanel TextElement.Foreground="{DynamicResource OnHeroBrush}">
                     <Grid>
                         <Grid.ColumnDefinitions>

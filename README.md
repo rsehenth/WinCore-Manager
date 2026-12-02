@@ -1,7 +1,7 @@
 English | [Português (Brasil)](docs/README.pt-BR.md)
 
 <p align="center">
-  <img src="src/WinCoreManager/Assets/logo.png" alt="WinCore Manager logo" width="112">
+  <img src="src/WinCoreManager/Assets/logo.png" alt="WinCore Manager logo" width="140">
 </p>
 
 <h1 align="center">WinCore Manager</h1>
@@ -10,36 +10,40 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 
 WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings and hardware information into a single window. It reads first, shows what it found and asks for confirmation before it changes anything. It is written in C# with WPF on .NET 10.
 
-**Version in this repository: 1.0.0-rc.14, a release candidate, not a stable release.** The [releases page](https://github.com/rsehenth/WinCore-Manager/releases) lists the builds that are actually published. Read [Known limitations](#known-limitations) before using it.
+**Status: release candidate, not a stable release.** The latest published pre-release is [v1.0.0-rc.14](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.14). The source tree still carries that version number but has later changes that are **not in that download**: the new visual identity, updater hardening and safer removal of ProgramData leftovers. Read [Known limitations](#known-limitations) before using it.
 
 **Contents:** [Screenshots](#screenshots), [Features](#features), [Installation](#portable-installation), [Requirements](#system-requirements), [Security](#security-and-permissions), [App updates](#updating-wincore-manager), [Languages and themes](#languages-and-themes), [Limitations](#known-limitations), [Build](#build-from-source), [License](#license), [Author](#author)
 
 ## Screenshots
 
-Real captures of version 1.0.0-rc.4 running on Windows 11 without administrator rights. Hardware, device and installed-app names are covered with solid bars. Select an image to see it at full size.
+Real captures of the application built from this source tree (not of the published rc.14 download), running on Windows 11 without administrator rights. Hardware, drive and installed-app names are covered with solid bars. Select an image to see it at full size.
 
-![Dashboard with CPU, memory, GPU and disk gauges, Windows status and shortcuts](docs/assets/screenshots/dashboard.webp)
+![Dashboard with CPU, memory, GPU and disk gauges, Windows status and shortcuts (Dark theme)](docs/assets/screenshots/dashboard-dark.png)
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="docs/assets/screenshots/updates.webp" alt="Updates page with summary cards and the list of available WinGet updates"><br><b>Updates</b></td>
-    <td width="50%" valign="top"><img src="docs/assets/screenshots/drivers.webp" alt="Driver Updater with installed driver counts and one Windows Update offer"><br><b>Driver Updater</b></td>
+    <td width="50%" valign="top"><a href="docs/assets/screenshots/dashboard-light.png"><img src="docs/assets/screenshots/dashboard-light.png" alt="Dashboard in the Light theme"></a><br><b>Dashboard (Light)</b></td>
+    <td width="50%" valign="top"><a href="docs/assets/screenshots/cleanup-light.png"><img src="docs/assets/screenshots/cleanup-light.png" alt="Cleanup page with disk usage and the size of each cleanup category"></a><br><b>Cleanup</b></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="docs/assets/screenshots/maintenance.webp" alt="Maintenance page with Full Repair, SFC, DISM, CHKDSK, DNS and drive health"><br><b>Maintenance</b></td>
-    <td width="50%" valign="top"><img src="docs/assets/screenshots/uninstaller.webp" alt="Uninstaller with summary cards and the installed app table"><br><b>Uninstaller</b></td>
+    <td width="50%" valign="top"><a href="docs/assets/screenshots/maintenance-dark.png"><img src="docs/assets/screenshots/maintenance-dark.png" alt="Maintenance page with Full Repair, SFC, DISM, CHKDSK, DNS and drive health"></a><br><b>Maintenance</b></td>
+    <td width="50%" valign="top"><a href="docs/assets/screenshots/uninstaller-light.png"><img src="docs/assets/screenshots/uninstaller-light.png" alt="Uninstaller with summary cards and the installed app table"></a><br><b>Uninstaller</b></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="docs/assets/screenshots/startup.webp" alt="Startup page with entry counts, sources and on/off switches"><br><b>Startup</b></td>
-    <td width="50%" valign="top"><img src="docs/assets/screenshots/cleanup.webp" alt="Cleanup page with disk usage and sizes for each cleanup category"><br><b>Cleanup</b></td>
+    <td width="50%" valign="top"><a href="docs/assets/screenshots/startup-light.png"><img src="docs/assets/screenshots/startup-light.png" alt="Startup page with entry counts, sources and on/off switches"></a><br><b>Startup</b></td>
+    <td width="50%" valign="top"><a href="docs/assets/screenshots/updates-dark.png"><img src="docs/assets/screenshots/updates-dark.png" alt="Updates page with the list of available WinGet updates and the log"></a><br><b>Updates</b></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="docs/assets/screenshots/my-computer.webp" alt="My Computer page with summary cards and expandable hardware categories"><br><b>My Computer</b></td>
-    <td width="50%" valign="top"><img src="docs/assets/screenshots/sensors.webp" alt="Sensors page with processor, memory, graphics card and drive readings"><br><b>Sensors</b></td>
+    <td width="50%" valign="top"><a href="docs/assets/screenshots/app-center-dark.png"><img src="docs/assets/screenshots/app-center-dark.png" alt="App Center with recommended apps, categories and the selection panel"></a><br><b>App Center</b></td>
+    <td width="50%" valign="top"><a href="docs/assets/screenshots/tweaks-light.png"><img src="docs/assets/screenshots/tweaks-light.png" alt="Tweaks page with power and File Explorer settings"></a><br><b>Tweaks</b></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="docs/assets/screenshots/app-center.webp" alt="App Center with recommended apps, categories and the selection panel"><br><b>App Center</b></td>
-    <td width="50%" valign="top"><img src="docs/assets/screenshots/dashboard-light.webp" alt="Dashboard in the Light theme"><br><b>Light theme</b></td>
+    <td width="50%" valign="top"><a href="docs/assets/screenshots/computer-light.png"><img src="docs/assets/screenshots/computer-light.png" alt="My Computer with summary cards and expandable hardware categories"></a><br><b>My Computer</b></td>
+    <td width="50%" valign="top"><a href="docs/assets/screenshots/settings-dark.png"><img src="docs/assets/screenshots/settings-dark.png" alt="Settings with theme, language and WinCore updates"></a><br><b>Settings</b></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/assets/screenshots/about-light.png"><img src="docs/assets/screenshots/about-light.png" alt="About page with the application identity and feature list"></a><br><b>About</b></td>
+    <td width="50%" valign="top" align="center"><img src="docs/assets/screenshots/splash-light.png" alt="Splash screen in the Light theme" width="300"><br><img src="docs/assets/screenshots/splash-dark.png" alt="Splash screen in the Dark theme" width="300"><br><b>Splash screen</b></td>
   </tr>
 </table>
 
@@ -67,7 +71,7 @@ Live gauges for CPU, memory, GPU and system drive usage, Windows edition and act
 
 - SFC VerifyOnly and Scannow, DISM CheckHealth, ScanHealth and RestoreHealth, CHKDSK `/scan` and DNS cache flush, each after confirmation and with administrator rights.
 - **Full Repair** runs DISM RestoreHealth and then SFC Scannow if DISM succeeds.
-- Cancellation is reported at once, with a wait counter. In an administrator session the read-only checks (SFC VerifyOnly, DISM CheckHealth and ScanHealth) are stopped. Repairs are never killed; no further step starts.
+- Cancellation is reported at once, with a wait counter. Checks stop; a repair is interrupted only after you confirm an explicit warning, and only the process WinCore started is ended. A step that cannot be interrupted safely finishes, and no further step starts.
 - Drive health with SMART or NVMe data where Windows exposes it.
 
 ### Uninstaller
@@ -75,6 +79,7 @@ Live gauges for CPU, memory, GPU and system drive usage, Windows edition and act
 - Lists installed programs, with technical components kept apart, and runs their own uninstallers one at a time.
 - Verifies the Registry and Windows Installer context. For machine-wide executable uninstallers it checks Windows permissions on the file and its folder, and ties your confirmation to the file's digest. Entries that fail these checks stay blocked.
 - Looks for leftovers afterwards. Eligible files go to quarantine and eligible Registry keys are backed up before removal.
+- Eligible leftover folders in ProgramData can be sent to the Recycle Bin one at a time (supervised): WinCore checks path, ownership and contents again, never falls back to permanent deletion, and asks again after elevation. See the [restore limitation](#known-limitations).
 - Has a separate view for removing eligible optional Windows apps.
 
 ### Startup
@@ -114,9 +119,9 @@ Windows and hardware inventory: processor, graphics, memory, storage, motherboar
 - Multiple selection, saved kits, install queue and history. You review the list before anything starts.
 - Can enable .NET Framework 3.5 through Windows servicing on supported builds.
 
-### History and Settings
+### History, Settings and About
 
-A searchable local record of operations and results, with configurable retention. Settings cover theme, language, restarting as administrator, WinCore updates and where data is stored.
+A searchable local record of operations and results, with configurable retention. Settings cover theme, language, restarting as administrator, WinCore updates and where data is stored. About shows the version and a short description of each area.
 
 ## Portable installation
 
@@ -160,12 +165,14 @@ Builds up to `0.2.0-rc.5` need one manual migration.
 - Operations that change the system ask for confirmation. Windows policy can still block them.
 - In an administrator session, WinGet runs under your standard desktop account when Windows can provide it, and otherwise in the elevated context.
 - The optional **SensorHost** service, meant for CPU and motherboard temperatures without elevating the app, cannot be installed in this version: its setup requires a production Authenticode signature.
+- Two different signatures are involved. **P-256** is WinCore's own signature, used by the app to authenticate its update packages. **Authenticode** is the Windows publisher signature. Neither is present in the binaries published so far.
 - There is no account and no telemetry. The app uses the network for its own update check (which you can turn off), WinGet, Windows Update driver searches, app icons and the links you open.
 
 | Data | Location |
 | --- | --- |
 | Preferences (`settings.json`) | Beside `WinCoreManager.exe` in portable mode (the ZIP default), otherwise `%LOCALAPPDATA%\WinCoreManager` |
 | History, quarantine, kits and icon cache | `Data\` beside the executable, or `%LOCALAPPDATA%\WinCoreManager` outside portable mode |
+| Leftover folders on their way to the Recycle Bin | `%ProgramFiles%\WinCoreManager.RecycleStaging` (elevated) or `%LOCALAPPDATA%\WinCoreManager\RecycleStaging` |
 | Update staging and recovery | `.wincore-update\` and `Recovery\` in the application folder |
 | Interrupted WinGet operations, and startup, privacy, tweak and sensor backups | `%LOCALAPPDATA%\WinCoreManager`, `%APPDATA%\WinCoreManager\StartupBackups` and, for machine-wide changes, `%ProgramFiles%` |
 
@@ -175,15 +182,16 @@ Report vulnerabilities as described in the [security policy](SECURITY.md).
 
 - WinCore checks the official GitHub Releases at startup (optional) or when you ask, on the Stable or Prerelease channel, and offers the highest newer version that has a Windows x64 portable ZIP. Nothing is applied without your confirmation.
 - Applying an update inside the app requires all of the following: a build that carries the publisher's ECDSA P-256 public key, a signed package manifest in your copy, a `.zip.sig` signature on the release, and a session without administrator rights.
-- When they are met, the ZIP size, SHA-256, signature and manifest are verified, the current files are backed up and replaced, and the app restarts. A failed update is rolled back, and `Recovery\WinCoreManager.Recover.exe` handles interrupted ones ([recovery guide, in Portuguese](tasks/RECUPERACAO-RECOVERY.md)). Your settings and `Data\` are kept.
+- When they are met, the ZIP size, SHA-256, signature and manifest are verified, the current files are backed up and replaced, and the app restarts. A failed update is rolled back, including when the new version does not open its main window, and `Recovery\WinCoreManager.Recover.exe` handles interrupted ones ([recovery guide, in Portuguese](tasks/RECUPERACAO-RECOVERY.md)). Your settings and `Data\` are kept. The recovery helper is checked against a publisher-signed declaration before it is relied on.
 - **The production key has not been provisioned yet, so 1.0.0-rc.14 does not install updates by itself.** It detects newer versions, and **Download ZIP** in Settings saves the package to a folder you choose, with real download progress and a cancel button. You install it by extracting it yourself. In an administrator session the download button is not offered.
 - The size and SHA-256 of that download are checked against the metadata GitHub reports. This is an integrity check, not a publisher signature: it does not prove who built the file.
+- There is no public P-256-signed release yet, and the release gate currently refuses signed publication until it is explicitly cleared.
 - Future authenticated releases will carry the public P-256 key in the app and signed ZIPs and manifests. After one manual migration to such a build, later versions can be installed from inside the app, after you confirm.
 
 ## Languages and themes
 
 - English (United States) and Portuguese (Brazil), switched immediately in Settings.
-- Dark (default) and Light themes. The app also follows Windows high contrast mode.
+- Light (default) and Dark themes. The app also follows Windows high contrast mode.
 - A splash screen with the WinCore logo shows start-up progress in your theme and language while the main window loads.
 
 ## Known limitations
@@ -193,6 +201,7 @@ Report vulnerabilities as described in the [security policy](SECURITY.md).
 - Version `0.2.0-rc.5` checks only stable releases and has no signed manifest, so moving from it is manual.
 - SensorHost setup is blocked. Motherboard temperatures are not shown, and CPU temperature needs the conditions described in [Sensors](#sensors).
 - Validation relies on automated tests and checks on a real PC. Driver installation, app installation, real uninstalls, startup changes and repairs have not been signed off across physical hardware. Keep a backup or restore point.
+- Leftover folders go to the Recycle Bin from a protected staging folder. After that, Explorer's **Restore** puts the folder back in the staging folder, not in its original ProgramData location. Move it back by hand if you need it there.
 - A driver restore point depends on Windows accepting the request.
 - Readings and available actions vary with hardware, drivers, Windows edition and policy.
 
@@ -225,10 +234,10 @@ For an authenticated release with an external P-256 signer (the private key stay
 ```powershell
 .\tools\New-PortableRelease.ps1 -PublishedBuild `
   -PortablePublicKeyFile $PublicKeySpkiBase64Path `
-  -PortableSigner $ExternalP256SignerPath
+  -PortableSigner $ExternalP256SignerPath -ApprovedSpkiSha256 $ApprovedSpkiSha256
 ```
 
-`-PublishedBuild` runs `tools/Assert-ReleaseGate.ps1` before and after the build: the checkout must be clean (untracked files included), the commit must already be on `origin`, and the `build-test` CI run for that exact commit must be green. There is no bypass. The source ZIP contains only tracked files plus `SOURCE-COMMIT.txt`. After tagging that commit, publish with `.\tools\Publish-GitHubRelease.ps1 -ReleaseDirectory <folder>`, which re-runs the gate, verifies `SHA256SUMS.txt`, and checks that the tag, the packaged commit and the CI-green commit are the same.
+Signed publication is currently blocked by `tools/Assert-ReleaseGate.ps1` pending final approval. `-PublishedBuild` requires P-256 signing and the approved SPKI SHA-256 fingerprint (`-ApprovedSpkiSha256`). It checks the clean checkout, official `main` and the exact commit's `ci.yml` push run before and after the build. The publication script checks the sources against that commit, verifies the signed portable ZIP and its Published build metadata, and requires the local and remote tag to resolve to the same commit before publication. See the [P-256 release guide](docs/UPDATER-P256.md).
 
 | Path | Contents |
 | --- | --- |

@@ -198,7 +198,8 @@ internal static partial class PresentationText
             (index == 0 && template.Key == "Cleanup.CategoryResult") ||
             (index == 2 && template.Key == "Message.ResidueHistoryDetails" && text == LocalizationService.Source("Message.ResidueHistoryNoBackups")) ||
             (LocalizedMeasurement().IsMatch(text) && template.Key is "Message.Capacity0Used1Free2" or
-                "Message.PotentialSavings0SizesAvailableFor1Of" or "Message.0CategorySelectedEstimatedSize1" or "Cleanup.Result" or
+                "Message.PotentialSavings0SizesAvailableFor1Of" or "Message.0CategorySelectedEstimatedSize1" or
+                "Message.0CategoriesSelectedEstimatedSize1" or "Cleanup.Result" or
                 "Dashboard.Free" or "Dashboard.DiskSpace")
             ? Translate(text, culture, depth + 1)
             : text;

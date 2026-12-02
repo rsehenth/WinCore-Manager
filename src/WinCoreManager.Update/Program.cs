@@ -27,6 +27,7 @@ internal static partial class Program
             return 2;
         var root = installation.FullName;
         string? job = null;
+        var ownsInstallation = false;
         try
         {
             root = PortableFileSystem.ResolveRoot(root);
@@ -41,6 +42,8 @@ internal static partial class Program
             using (var lease = PortableUpdateLease.TryAcquire(root) ?? throw new UpdateException(UpdateState.Failed))
             {
                 EnsureNoApplicationProcess(root);
+                // From here the previous copy is closed and this helper is responsible for reopening it on failure.
+                ownsInstallation = true;
                 if (PortableUpdateTransaction.FindPending(root).Count != 0)
                     throw new UpdateException(UpdateState.Failed);
                 var restartablePrevious = PortablePackage.ReadSignedManifest(root, publisherKey);
@@ -52,7 +55,7 @@ internal static partial class Program
                     throw new UpdateException(UpdateState.VerificationFailed);
                 }
 
-                PortablePackage.VerifyExecutable(Path.Combine(root, PortablePackage.RecoveryDirectory, PortablePackage.RecoveryHelper));
+                RecoveryDeclaration.VerifyInstalled(root, publisherKey);
                 var zip = Path.Combine(job, "release.zip");
                 var signature = zip + ".sig";
                 PortablePackage.CheckPath(zip);
@@ -67,17 +70,39 @@ internal static partial class Program
 
                 PortablePackage.VerifyLayout(transaction.Staging, version);
                 transaction.Apply(publisherKey: publisherKey);
-                transaction.FinishVerifiedUpdate(() => VerifyStartup(root, version), publisherKey);
+                // F2: the lease and the pending journal stay in place until the new interface proves it opened.
+                transaction.FinishVerifiedUpdate(commit =>
+                {
+                    VerifyStartup(root, version);
+                    UpdateReadiness.LaunchAndConfirm(root, work.Name, version, previous, commit);
+                }, publisherKey);
             }
-
-            Restart(root, previous);
             return 0;
         }
         catch (Exception ex) when (RecoveryEntry.IsRecoveryFailure(ex))
         {
+            if (ownsInstallation && job is not null) ReopenPrevious(root, job);
             NotifyFailure(root);
             return 3;
         }
+    }
+
+    // Reopens only a copy back on (or never moved from) the verified previous package, after the lease was released.
+    private static void ReopenPrevious(string root, string job)
+    {
+        try
+        {
+            if (PortableUpdateTransaction.HasMarker(job, PortableUpdateTransaction.PendingFile) ||
+                PortableUpdateTransaction.HasMarker(job, PortableUpdateTransaction.CompleteFile))
+                return;
+            var start = new ProcessStartInfo(PortablePackage.PayloadPath(root, PortablePackage.Executable))
+            {
+                WorkingDirectory = root,
+                UseShellExecute = false,
+            };
+            using var reopened = Process.Start(start);
+        }
+        catch (Exception ex) when (RecoveryEntry.IsRecoveryFailure(ex)) { }
     }
 
     private static void WaitForParent(string root, int pid, long started)
@@ -129,6 +154,7 @@ internal static partial class Program
         };
         start.ArgumentList.Add("--verify-wincore-package");
         start.ArgumentList.Add(version.ToString());
+        start.ArgumentList.Add(PortableUpdateTransaction.DataContract.ToString(CultureInfo.InvariantCulture));
         using var probe = Process.Start(start) ?? throw new UpdateException(UpdateState.Failed);
         if (!probe.WaitForExit(20_000))
         {
@@ -142,26 +168,18 @@ internal static partial class Program
         }
     }
 
-    private static void Restart(string root, UpdateVersion previous)
-    {
-        var start = new ProcessStartInfo(PortablePackage.PayloadPath(root, PortablePackage.Executable))
-        {
-            WorkingDirectory = root,
-            UseShellExecute = false,
-        };
-        start.ArgumentList.Add("--updated-from");
-        start.ArgumentList.Add(previous.ToString());
-        using var restarted = Process.Start(start) ?? throw new UpdateException(UpdateState.Failed);
-    }
-
     private static void NotifyFailure(string root)
     {
         var english = false;
         var rolledBack = false;
+        var pending = true;
+        var recoveryTrusted = false;
         try
         {
             var currentJob = Path.Combine(root, PortablePackage.WorkDirectory, new DirectoryInfo(AppContext.BaseDirectory).Name);
             rolledBack = PortableUpdateTransaction.HasMarker(currentJob, PortableUpdateTransaction.RolledBackFile);
+            pending = PortableUpdateTransaction.HasMarker(currentJob, PortableUpdateTransaction.PendingFile);
+            recoveryTrusted = RecoveryDeclaration.IsTrusted(root, ReleaseTrust.PublisherPublicKey);
             english = IsEnglish(Path.Combine(root, "settings.json"), out var portable);
             if (!portable)
             {
@@ -181,8 +199,12 @@ internal static partial class Program
         else
         {
             message = resources.GetString("Updater.HelperFailure", culture)!;
-            message += "\n" + string.Format(culture, resources.GetString("Updater.HelperRecovery", culture)!,
-                Path.Combine(PortablePackage.RecoveryDirectory, PortablePackage.RecoveryHelper));
+            // S4: point to the local recoverer only when an authenticated verifier accepted it.
+            if (pending)
+                message += "\n" + (recoveryTrusted
+                    ? string.Format(culture, resources.GetString("Updater.HelperRecovery", culture)!,
+                        Path.Combine(PortablePackage.RecoveryDirectory, PortablePackage.RecoveryHelper))
+                    : resources.GetString("Updater.RecoveryUntrusted", culture));
         }
         Notify(message, warning: true);
     }

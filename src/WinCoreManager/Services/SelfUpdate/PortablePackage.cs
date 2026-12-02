@@ -178,7 +178,9 @@ internal static class PortablePackage
 
             if ((relative == "settings.json" && entry.Length <= 16 * 1024) ||
                 (relative == "RECUPERACAO-RECOVERY.md" && entry.Length <= 256 * 1024) ||
-                (relative == "Recovery/WinCoreManager.Recover.exe" && entry.Length is > 0 and <= 32 * 1024 * 1024))
+                (relative == "Recovery/WinCoreManager.Recover.exe" && entry.Length is > 0 and <= 32 * 1024 * 1024) ||
+                (relative == "Recovery/" + RecoveryDeclaration.FileName && entry.Length is > 0 and <= RecoveryDeclaration.MaximumBytes) ||
+                (relative == "Recovery/" + RecoveryDeclaration.SignatureName && entry.Length == ReleaseTrust.SignatureSize))
             {
                 continue;
             }

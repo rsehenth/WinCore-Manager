@@ -185,6 +185,157 @@ public sealed class PortableRecoveryTests
         Assert.Equal("fixture", command.ExecuteScalar());
     }
 
+    // F2: the transaction stays pending until the confirmation callback writes the final marker.
+    [Fact]
+    public void Unconfirmed_interface_rolls_back_and_preserves_user_data()
+    {
+        using var fixture = new Fixture();
+        var (files, before, sqlite) = fixture.CreateUserData();
+        using (sqlite)
+        {
+            fixture.Transaction.Apply(publisherKey: fixture.PublicKey);
+            Assert.Throws<UpdateException>(() => fixture.Transaction.FinishVerifiedUpdate(
+                _ => throw new UpdateException(UpdateState.Failed), fixture.PublicKey));
+
+            fixture.AssertRestored();
+            Assert.Equal(before, files.Select(ReadShared).ToArray());
+        }
+    }
+
+    [Fact]
+    public void Readiness_that_never_commits_is_a_failure_and_rolls_back()
+    {
+        using var fixture = new Fixture();
+        fixture.Transaction.Apply(publisherKey: fixture.PublicKey);
+
+        Assert.Throws<UpdateException>(() => fixture.Transaction.FinishVerifiedUpdate(_ => { }, fixture.PublicKey));
+        fixture.AssertRestored();
+    }
+
+    [Fact]
+    public void Transaction_stays_pending_until_the_commit_callback_writes_the_final_marker()
+    {
+        using var fixture = new Fixture();
+        fixture.Transaction.Apply(publisherKey: fixture.PublicKey);
+
+        fixture.Transaction.FinishVerifiedUpdate(commit =>
+        {
+            Assert.True(fixture.Transaction.Pending);
+            Assert.False(PortableUpdateTransaction.HasMarker(fixture.Work, PortableUpdateTransaction.CompleteFile));
+            commit();
+            Assert.False(fixture.Transaction.Pending);
+        }, fixture.PublicKey);
+
+        Assert.True(PortableUpdateTransaction.HasMarker(fixture.Work, PortableUpdateTransaction.CompleteFile));
+        Assert.True(fixture.Transaction.InstalledManifestMatchesIncoming());
+    }
+
+    [Fact]
+    public void Interruption_after_the_final_marker_keeps_the_confirmed_update()
+    {
+        using var fixture = new Fixture();
+        fixture.Transaction.Apply(publisherKey: fixture.PublicKey);
+
+        Assert.Throws<IOException>(() => fixture.Transaction.FinishVerifiedUpdate(commit =>
+        {
+            commit();
+            throw new IOException("synthetic lost acknowledgement");
+        }, fixture.PublicKey));
+
+        Assert.True(PortableUpdateTransaction.HasMarker(fixture.Work, PortableUpdateTransaction.CompleteFile));
+        Assert.False(PortableUpdateTransaction.HasMarker(fixture.Work, PortableUpdateTransaction.RolledBackFile));
+        Assert.True(fixture.Transaction.InstalledManifestMatchesIncoming());
+    }
+
+    [Fact]
+    public void Interruption_before_the_final_marker_leaves_a_recoverable_pending_transaction()
+    {
+        using var fixture = new Fixture();
+        fixture.Transaction.Apply(publisherKey: fixture.PublicKey);
+        using (File.Open(Path.Combine(fixture.Root, "fixture.dll"), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.ThrowsAny<IOException>(() => fixture.Transaction.FinishVerifiedUpdate(
+                _ => throw new UpdateException(UpdateState.Failed), fixture.PublicKey));
+        }
+        Assert.True(fixture.Transaction.Pending);
+        Assert.False(PortableUpdateTransaction.HasMarker(fixture.Work, PortableUpdateTransaction.CompleteFile));
+
+        fixture.Recover();
+        fixture.AssertRestored();
+    }
+
+    // S4: the fixed recoverer is trusted only through a publisher-signed declaration checked by an already trusted verifier.
+    [Fact]
+    public void Legitimate_recoverer_survives_update_and_rollback_and_stays_verifiable()
+    {
+        using var fixture = new Fixture();
+        fixture.WriteRecoverer();
+        RecoveryDeclaration.VerifyInstalled(fixture.Root, fixture.PublicKey);
+        var before = fixture.RecoveryFiles();
+
+        fixture.Interrupt("after");
+        RecoveryDeclaration.VerifyInstalled(fixture.Root, fixture.PublicKey);
+        fixture.Recover();
+
+        fixture.AssertRestored();
+        RecoveryDeclaration.VerifyInstalled(fixture.Root, fixture.PublicKey);
+        Assert.Equal(before, fixture.RecoveryFiles());
+    }
+
+    [Theory]
+    [InlineData("flipped-byte")]
+    [InlineData("replaced-signed-executable")]
+    [InlineData("bad-signature")]
+    [InlineData("missing-declaration")]
+    [InlineData("missing-signature")]
+    [InlineData("missing-executable")]
+    [InlineData("other-publisher")]
+    [InlineData("incompatible-contract")]
+    [InlineData("extra-field")]
+    public void Tampered_or_unproven_recoverer_is_refused(string tamper)
+    {
+        using var fixture = new Fixture();
+        fixture.WriteRecoverer();
+        var recovery = Path.Combine(fixture.Root, PortablePackage.RecoveryDirectory);
+        var executable = Path.Combine(recovery, PortablePackage.RecoveryHelper);
+        var declaration = Path.Combine(recovery, RecoveryDeclaration.FileName);
+        switch (tamper)
+        {
+            case "flipped-byte":
+                var bytes = File.ReadAllBytes(executable);
+                bytes[^16] ^= 0x01;
+                File.WriteAllBytes(executable, bytes);
+                PortablePackage.VerifyExecutable(executable); // the PE structure alone still passes
+                break;
+            case "replaced-signed-executable": File.Copy(Environment.ProcessPath!, executable, overwrite: true); break;
+            case "bad-signature": File.WriteAllBytes(declaration + ".sig", new byte[64]); break;
+            case "missing-declaration": File.Delete(declaration); break;
+            case "missing-signature": File.Delete(declaration + ".sig"); break;
+            case "missing-executable": File.Delete(executable); break;
+            case "other-publisher":
+                using (var other = ECDsa.Create(ECCurve.NamedCurves.nistP256))
+                    fixture.WriteRecoverer(other);
+                break;
+            case "incompatible-contract": fixture.WriteRecoverer(contract: RecoveryDeclaration.Contract + 1); break;
+            case "extra-field": fixture.WriteRecoverer(suffix: "note=unreviewed\n"); break;
+        }
+
+        Assert.Throws<UpdateException>(() => RecoveryDeclaration.VerifyInstalled(fixture.Root, fixture.PublicKey));
+        Assert.False(RecoveryDeclaration.IsTrusted(fixture.Root, fixture.PublicKey));
+    }
+
+    [Fact]
+    public void Recoverer_proof_and_rollback_do_not_depend_on_the_main_executable()
+    {
+        using var fixture = new Fixture();
+        fixture.WriteRecoverer();
+        fixture.Interrupt("missing-exe");
+
+        RecoveryDeclaration.VerifyInstalled(fixture.Root, fixture.PublicKey);
+        fixture.Recover();
+        fixture.AssertRestored();
+    }
+
     [Fact]
     public void Physical_root_from_ancestral_junction_shares_the_same_nonblocking_lease()
     {
@@ -420,6 +571,38 @@ public sealed class PortableRecoveryTests
             var manifest = Path.Combine(root, PortablePackage.Manifest);
             File.WriteAllLines(manifest, lines);
             Sign(manifest, manifest + ".sig");
+        }
+
+        public void WriteRecoverer(ECDsa? signer = null, int contract = RecoveryDeclaration.Contract, string suffix = "")
+        {
+            signer ??= _key;
+            var recovery = Directory.CreateDirectory(Path.Combine(Root, PortablePackage.RecoveryDirectory)).FullName;
+            var executable = Path.Combine(recovery, PortablePackage.RecoveryHelper);
+            File.Copy(Path.ChangeExtension(typeof(App).Assembly.Location, ".exe"), executable, overwrite: true);
+            var key = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
+            var text = RecoveryDeclaration.Expected(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(executable))), key, contract) + suffix;
+            var declaration = Path.Combine(recovery, RecoveryDeclaration.FileName);
+            File.WriteAllText(declaration, text);
+            File.WriteAllBytes(declaration + ".sig", signer.SignData(File.ReadAllBytes(declaration), HashAlgorithmName.SHA256));
+        }
+
+        public string[] RecoveryFiles() => Directory.GetFiles(Path.Combine(Root, PortablePackage.RecoveryDirectory))
+            .Order(StringComparer.Ordinal)
+            .Select(path => Path.GetFileName(path) + ":" + Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))))
+            .ToArray();
+
+        public (string[] Files, byte[][] Before, SqliteConnection Sqlite) CreateUserData()
+        {
+            var settings = Path.Combine(Root, "settings.json");
+            File.WriteAllText(settings, """{"Language":"en-US","Theme":"Light","PortableMode":true}""");
+            var database = Path.Combine(Directory.CreateDirectory(Path.Combine(Root, "Data")).FullName, "history.db");
+            var sqlite = new SqliteConnection($"Data Source={database};Pooling=False");
+            sqlite.Open();
+            using var command = sqlite.CreateCommand();
+            command.CommandText = "PRAGMA journal_mode=WAL; CREATE TABLE records(value TEXT); INSERT INTO records VALUES('fixture');";
+            command.ExecuteNonQuery();
+            var files = new[] { settings, database, database + "-wal", database + "-shm" };
+            return (files, files.Select(ReadShared).ToArray(), sqlite);
         }
 
         private void Sign(string file, string signature) =>

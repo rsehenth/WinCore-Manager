@@ -984,7 +984,7 @@ public sealed class SelfUpdateTests
         var (secondRoot, secondTransaction) = SetupTransaction(Path.Combine(temp.Path, "probe-failure"));
         secondTransaction.Apply();
         Assert.True(secondTransaction.InstalledManifestMatchesIncoming());
-        Assert.Throws<IOException>(() => secondTransaction.FinishVerifiedUpdate(() => throw new IOException("Synthetic probe failure.")));
+        Assert.Throws<IOException>(() => secondTransaction.FinishVerifiedUpdate(_ => throw new IOException("Synthetic probe failure.")));
         Assert.False(secondTransaction.Pending);
         Assert.Equal("old exe", File.ReadAllText(Path.Combine(secondRoot, PortablePackage.Executable)));
     }
@@ -1074,7 +1074,15 @@ public sealed class SelfUpdateTests
             File.WriteAllBytes(manifest + ".sig", signer.SignData(File.ReadAllBytes(manifest), HashAlgorithmName.SHA256));
         }
         var recoveryDir = Directory.CreateDirectory(Path.Combine(root, PortablePackage.RecoveryDirectory)).FullName;
-        File.Copy(appExe, Path.Combine(recoveryDir, PortablePackage.RecoveryHelper), overwrite: true);
+        var recoverer = Path.Combine(recoveryDir, PortablePackage.RecoveryHelper);
+        File.Copy(appExe, recoverer, overwrite: true);
+        if (signer is not null)
+        {
+            var declaration = Path.Combine(recoveryDir, RecoveryDeclaration.FileName);
+            File.WriteAllText(declaration, RecoveryDeclaration.Expected(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(recoverer))),
+                Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo())));
+            File.WriteAllBytes(declaration + ".sig", signer.SignData(File.ReadAllBytes(declaration), HashAlgorithmName.SHA256));
+        }
     }
 
     private static byte[] BuildSignedReleaseZip(string scratch, string version, ECDsa signer, out byte[] signature,

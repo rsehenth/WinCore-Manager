@@ -37,7 +37,7 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
         }
         var installed = PortablePackage.ReadSignedManifest(root, publisherKey).Files;
         PortablePackage.VerifyFiles(root, installed, token);
-        PortablePackage.VerifyExecutable(Path.Combine(root, PortablePackage.RecoveryDirectory, PortablePackage.RecoveryHelper));
+        RecoveryDeclaration.VerifyInstalled(root, publisherKey);
         var helperSource = PortablePackage.PayloadPath(root, PortablePackage.Helper);
         var helperDigest = Convert.FromHexString(installed[PortablePackage.Helper]);
         VerifyHelper(helperSource, helperDigest);
@@ -69,7 +69,9 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
             PortablePackage.ReadSignedManifest(preview, publisherKey);
             PortablePackage.VerifyLayout(preview, offer.Version);
             var previousBytes = installed.Keys.Sum(name => new FileInfo(PortablePackage.PayloadPath(root, name)).Length);
-            var swapBytes = PortablePackage.ReadManifest(preview).Keys.Max(name => new FileInfo(PortablePackage.PayloadPath(preview, name)).Length);
+            // F3: reserve room for every new or changed file the swap will install, not only the
+            // largest one, so the destructive phase starts only when the peak actually fits.
+            var swapBytes = PortableUpdateTransaction.EstimateSwapBytes(installed, PortablePackage.ReadManifest(preview), preview);
             PortablePackage.RequireSpace(root, checked(previousBytes + swapBytes + 2 * 1024 * 1024));
             Directory.Delete(preview, recursive: true);
             var runner = Path.Combine(work, PortablePackage.Helper);
@@ -168,8 +170,15 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
         if (PortableUpdateTransaction.HasMarker(work, PortableUpdateTransaction.PendingFile)) return;
         var complete = PortableUpdateTransaction.HasMarker(work, PortableUpdateTransaction.CompleteFile);
         var rolledBack = PortableUpdateTransaction.HasMarker(work, PortableUpdateTransaction.RolledBackFile);
-        if (complete == rolledBack) return;
-        var marker = complete ? PortableUpdateTransaction.CompleteFile : PortableUpdateTransaction.RolledBackFile;
+        if (complete && rolledBack) return;
+        var marker = complete ? PortableUpdateTransaction.CompleteFile
+            : rolledBack ? PortableUpdateTransaction.RolledBackFile : null;
+        // F4: a job without a final marker and without a backup directory never reached the
+        // destructive phase (the backup is written and verified before the pending marker), so its
+        // download and staging leftovers are reclaimable once the same validation passes. Jobs with
+        // backup evidence but no marker are kept for manual inspection.
+        var abandoned = marker is null && !Directory.Exists(Path.Combine(work, PortableUpdateTransaction.BackupDirectory));
+        if (marker is null && !abandoned) return;
 
         var files = new List<string>();
         var manifests = new List<string>();
@@ -182,7 +191,7 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
                 PortablePackage.CheckPath(entry.FullName);
                 if (entry is DirectoryInfo directory)
                 {
-                    if (directory.Name is not (PortableUpdateTransaction.IncomingDirectory or PortableUpdateTransaction.BackupDirectory)) return;
+                    if (directory.Name is not (PortableUpdateTransaction.IncomingDirectory or PortableUpdateTransaction.BackupDirectory) || (abandoned && directory.Name == PortableUpdateTransaction.BackupDirectory)) return;
                     pins.Pin(directory.FullName);
                     subdirectories.Add(directory.FullName);
                     var manifest = Path.Combine(directory.FullName, PortablePackage.Manifest);
@@ -230,7 +239,8 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
         using (var pins = new WindowsStartupFileMove.DirectoryPins())
         {
             pins.Pin(work);
-            if (Directory.EnumerateFileSystemEntries(work).SingleOrDefault() == Path.Combine(work, marker))
+            if (marker is not null &&
+                Directory.EnumerateFileSystemEntries(work).SingleOrDefault() == Path.Combine(work, marker))
             {
                 File.Delete(Path.Combine(work, marker));
             }

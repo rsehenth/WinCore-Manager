@@ -64,6 +64,15 @@
     <SolidColorBrush x:Key="OnHeroAccentBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="OnPrimaryBrush" Color="{DynamicResource {x:Static SystemColors.HighlightTextColorKey}}" />
 
+    <!-- placa do ícone selecionado na navegação e trilha de progresso -->
+    <SolidColorBrush x:Key="IconPlateBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+    <SolidColorBrush x:Key="ProgressTrackBrush" Color="{DynamicResource {x:Static SystemColors.GrayTextColorKey}}" />
+
+    <!-- cartão de estimativa da Limpeza: claro na Light, azul-marinho na Dark -->
+    <SolidColorBrush x:Key="OnCleanupMutedBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="OnCleanupAccentBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="CleanupBorderBrush" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}" />
+
     <!-- gradientes prontos: Controls.xaml e as páginas não declaram cor -->
     <SolidColorBrush x:Key="PageGradientBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
     <SolidColorBrush x:Key="SidebarGradientBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
@@ -76,18 +85,20 @@
     <SolidColorBrush x:Key="TilePurpleBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
     <SolidColorBrush x:Key="TileAmberBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
     <SolidColorBrush x:Key="TileCyanBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+    <SolidColorBrush x:Key="ProgressFillBrush" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}" />
+    <SolidColorBrush x:Key="CleanupHeroBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
 
     <!-- cores brutas, sombra de popup e opacidade da arte decorativa -->
     <Color x:Key="AccentColor">#FFFFFFFF</Color>
     <Color x:Key="AccentColorClear">#00000000</Color>
     <Color x:Key="ShadowColor">#00000000</Color>
     <sys:Double x:Key="PopupShadowOpacity">0</sys:Double>
-
-    <!-- Placa do ícone selecionado na navegação, progresso e arte da sidebar. -->
-    <SolidColorBrush x:Key="IconPlateBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
-    <SolidColorBrush x:Key="ProgressFillBrush" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}" />
-    <SolidColorBrush x:Key="ProgressTrackBrush" Color="{DynamicResource {x:Static SystemColors.GrayTextColorKey}}" />
+    <sys:Double x:Key="ArtOpacity">0</sys:Double>
     <Color x:Key="ProgressGlowColor">#FFFFFFFF</Color>
     <sys:Double x:Key="SidebarArtOpacity">0</sys:Double>
-    <sys:Double x:Key="ArtOpacity">0</sys:Double>
+    <sys:Double x:Key="BannerOpacity">0</sys:Double>
+
+    <!-- arte do cartão da Limpeza -->
+    <ImageBrush x:Key="CleanupArtBrush" />
+    <ImageBrush x:Key="CleanupWavesBrush" />
 </ResourceDictionary>

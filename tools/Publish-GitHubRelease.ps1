@@ -1,46 +1,69 @@
 <#
 .SYNOPSIS
-Publishes a GitHub release only when the packaged commit, the tag and green CI all agree.
-.DESCRIPTION
-1. Release gate (Assert-ReleaseGate.ps1): clean checkout, HEAD pushed, CI green for HEAD.
-2. SHA256SUMS.txt verified and the source ZIP's SOURCE-COMMIT.txt equal to that commit.
-3. The tag v<version> exists, points to the same commit and is on origin.
-Only then runs gh release create --verify-tag. No bypass switch; the P-256 signatures are uploaded untouched.
+Publishes verified artifacts after the owner approves the exact tag and CI-green commit.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $ReleaseDirectory,
+    [Parameter(Mandatory)] [ValidatePattern('^[0-9a-f]{40}$')] [string] $Commit,
+    [string] $PortablePublicKeyFile,
+    [ValidatePattern('^[0-9a-fA-F]{64}$')] [string] $ApprovedSpkiSha256,
+    [switch] $LegacyUnsigned,
     [string] $NotesFile
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+$slug = 'rsehenth/WinCore-Manager'
+$remote = "https://github.com/$slug.git"
 
 [xml] $props = Get-Content -LiteralPath (Join-Path $repo 'Directory.Build.props') -Raw
-$version = $props.Project.PropertyGroup.Version.'#text'
+$version = $props.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
 $tag = "v$version"
+$mode = if ($LegacyUnsigned) { 'LegacyUnsigned' } else { 'SignedPublished' }
+$gate = Join-Path $PSScriptRoot 'Assert-ReleaseGate.ps1'
+$tagGate = Join-Path $PSScriptRoot 'Assert-ReleaseTag.ps1'
 
-$commit = & (Join-Path $PSScriptRoot 'Assert-ReleaseGate.ps1') | Select-Object -Last 1
-$packaged = & (Join-Path $PSScriptRoot 'Test-ReleaseChecksums.ps1') -ReleaseDirectory $ReleaseDirectory | Select-Object -Last 1
-if ($packaged -cne $commit) { throw "Artifacts were built from '$packaged', not from the CI-green commit $commit. Repackage." }
-
-Push-Location -LiteralPath $repo
-try {
-    $tagged = (git.exe rev-parse --verify --quiet "refs/tags/$tag^{commit}")
-    if ($LASTEXITCODE -ne 0 -or "$tagged".Trim() -cne $commit) { throw "Tag $tag must exist and point to $commit." }
-    $remoteTag = @(git.exe ls-remote --tags origin "refs/tags/$tag")
-    if ($LASTEXITCODE -ne 0 -or !$remoteTag) { throw "Push tag $tag to origin first." }
-} finally { Pop-Location }
-
+$approved = & $gate -Commit $Commit -LegacyUnsigned:$LegacyUnsigned
 $release = (Resolve-Path -LiteralPath $ReleaseDirectory).Path
-$assets = @(Get-ChildItem -LiteralPath $release -File | Sort-Object Name | ForEach-Object FullName)
-$arguments = @('release', 'create', $tag, '--verify-tag', '--title', "WinCore Manager $version") + $assets
-if ($version -cmatch '-') { $arguments += '--prerelease' }
-if ($NotesFile) { $arguments += @('--notes-file', (Resolve-Path -LiteralPath $NotesFile).Path) } else { $arguments += '--generate-notes' }
-
-Push-Location -LiteralPath $repo
+$names = @("WinCoreManager-$version-win-x64-portable.zip", "WinCoreManager-$version-source.zip", 'SHA256SUMS.txt')
+if (!$LegacyUnsigned) { $names += "$($names[0]).sig" }
+$assets = @($names | ForEach-Object { Join-Path $release $_ })
+$locks = [Collections.Generic.List[IO.FileStream]]::new()
 try {
+    # Hold the verified upload files without write/delete sharing until publication finishes.
+    foreach ($asset in $assets) { $locks.Add([IO.File]::OpenRead($asset)) }
+    $verification = @{
+        ReleaseDirectory = $release; Mode = $mode; Version = $version; ExpectedCommit = $approved
+        PortablePublicKeyFile = $PortablePublicKeyFile
+    }
+    if ($ApprovedSpkiSha256) { $verification.ApprovedSpkiSha256 = $ApprovedSpkiSha256 }
+    $packaged = & (Join-Path $PSScriptRoot 'Test-ReleaseChecksums.ps1') @verification
+    & $tagGate -RepositoryDirectory $repo -Remote $remote -Tag $tag -Commit $packaged
+
+    $confirmation = "$tag $approved"
+    if ((Read-Host "Owner approval required. To publish $mode, enter $confirmation") -cne $confirmation) {
+        throw 'Publication was not authorized.'
+    }
+
+    $arguments = @('release', 'create', $tag, '--repo', "github.com/$slug", '--verify-tag',
+        '--title', "WinCore Manager $version", '--draft') + $assets
+    if ($version -cmatch '-') { $arguments += '--prerelease' }
+    if ($NotesFile) { $arguments += @('--notes-file', (Resolve-Path -LiteralPath $NotesFile).Path) }
+    else { $arguments += '--generate-notes' }
+
+    $null = & $gate -Commit $approved -LegacyUnsigned:$LegacyUnsigned
+    & $tagGate -RepositoryDirectory $repo -Remote $remote -Tag $tag -Commit $packaged
     & gh @arguments
-    if ($LASTEXITCODE -ne 0) { throw "gh release create failed ($LASTEXITCODE)." }
-} finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "Draft creation or asset upload failed ($LASTEXITCODE)." }
+
+    # Uploads can take time. Refuse to publish the draft if the remote tag or CI changed meanwhile.
+    $null = & $gate -Commit $approved -LegacyUnsigned:$LegacyUnsigned
+    & $tagGate -RepositoryDirectory $repo -Remote $remote -Tag $tag -Commit $packaged
+    & gh release edit $tag --repo "github.com/$slug" --draft=false --verify-tag
+    if ($LASTEXITCODE -ne 0) { throw "Draft publication failed ($LASTEXITCODE)." }
+}
+finally {
+    foreach ($lock in $locks) { $lock.Dispose() }
+}

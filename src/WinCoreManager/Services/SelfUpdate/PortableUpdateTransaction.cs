@@ -11,6 +11,9 @@ internal sealed class PortableUpdateTransaction(string root, string work)
     public const string PendingFile = "pending";
     internal const string CompleteFile = "complete";
     internal const string RolledBackFile = "rolled-back";
+    // F2: settings.json and the SQLite user_version. The update probe refuses a package with another contract, so the
+    // provisional instance never migrates data that a rollback would hand back to an older build. Bump with HistoryService.SchemaVersion.
+    internal const int DataContract = 1;
 
     public string Staging => Path.Combine(work, IncomingDirectory);
     public string Backup => Path.Combine(work, BackupDirectory);
@@ -94,7 +97,7 @@ internal sealed class PortableUpdateTransaction(string root, string work)
     internal bool InstalledManifestMatchesBackup() => FilesEqual(
         PortablePackage.PayloadPath(root, PortablePackage.Manifest), PortablePackage.PayloadPath(Backup, PortablePackage.Manifest));
 
-    public void Apply(Action? afterReplacement = null, string? publisherKey = null)
+    public void Apply(Action? afterReplacement = null, string? publisherKey = null, Action<long>? requireSpace = null)
     {
         PortablePackage.CheckPath(work);
         if (Pending || Directory.Exists(Backup))
@@ -115,8 +118,10 @@ internal sealed class PortableUpdateTransaction(string root, string work)
         PortablePackage.VerifyFiles(root, oldFiles);
         PortablePackage.VerifyFiles(Staging, newFiles);
         var oldBytes = oldFiles.Keys.Sum(path => new FileInfo(PortablePackage.PayloadPath(root, path)).Length);
-        var largestNewFile = newFiles.Keys.Max(path => new FileInfo(PortablePackage.PayloadPath(Staging, path)).Length);
-        PortablePackage.RequireSpace(root, checked(oldBytes + largestNewFile + 2 * 1024 * 1024));
+        // F3: the swap preserves old payloads into the job and installs every new or changed file,
+        // so the destructive phase needs room for the whole changed set, not only the largest file.
+        var swapBytes = EstimateSwapBytes(oldFiles, newFiles, Staging);
+        (requireSpace ?? (bytes => PortablePackage.RequireSpace(root, bytes)))(checked(oldBytes + swapBytes + 2 * 1024 * 1024));
         foreach (var name in newFiles.Keys.Except(oldFiles.Keys, StringComparer.OrdinalIgnoreCase))
         {
             var destination = PortablePackage.PayloadPath(root, name);
@@ -171,6 +176,21 @@ internal sealed class PortableUpdateTransaction(string root, string work)
         }
     }
 
+    internal static long EstimateSwapBytes(IReadOnlyDictionary<string, string> currentFiles,
+        IReadOnlyDictionary<string, string> incomingFiles, string incomingRoot)
+    {
+        long total = 0;
+        foreach (var (name, digest) in incomingFiles)
+        {
+            if (currentFiles.TryGetValue(name, out var existing) && existing.Equals(digest, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            total = checked(total + new FileInfo(PortablePackage.PayloadPath(incomingRoot, name)).Length);
+        }
+        return total;
+    }
+
     public void Complete()
     {
         using var paths = new PortableFileSystem();
@@ -178,19 +198,26 @@ internal sealed class PortableUpdateTransaction(string root, string work)
         FinalizeMarker(paths, CompleteFile);
     }
 
-    internal void FinishVerifiedUpdate(Action verifyStartup, string? publisherKey = null)
+    // F2: confirmStartup receives the only way to finalize. Until it calls commit, the journal stays pending and any
+    // failure, timeout or missing call rolls back. It must stop the new instance before returning or throwing uncommitted.
+    internal void FinishVerifiedUpdate(Action<Action> confirmStartup, string? publisherKey = null)
     {
+        var committed = false;
         try
         {
-            verifyStartup();
+            confirmStartup(() =>
+            {
+                Complete();
+                committed = true;
+            });
+            if (!committed) throw new UpdateException(UpdateState.Failed);
         }
-        catch
+        catch when (!committed)
         {
             if (publisherKey is null) Rollback();
             else RollbackAuthenticated(publisherKey);
             throw;
         }
-        Complete();
     }
 
     public void Rollback()

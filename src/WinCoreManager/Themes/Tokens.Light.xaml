@@ -64,6 +64,15 @@
     <SolidColorBrush x:Key="OnHeroAccentBrush" Color="#7CCFFF" />
     <SolidColorBrush x:Key="OnPrimaryBrush" Color="#FFFFFF" />
 
+    <!-- placa do ícone selecionado na navegação e trilha de progresso -->
+    <SolidColorBrush x:Key="IconPlateBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ProgressTrackBrush" Color="#E1E9F5" />
+
+    <!-- cartão de estimativa da Limpeza: claro na Light, azul-marinho na Dark -->
+    <SolidColorBrush x:Key="OnCleanupMutedBrush" Color="#44577A" />
+    <SolidColorBrush x:Key="OnCleanupAccentBrush" Color="#0857AE" />
+    <SolidColorBrush x:Key="CleanupBorderBrush" Color="#C6DAF4" />
+
     <!-- gradientes prontos: Controls.xaml e as páginas não declaram cor -->
     <LinearGradientBrush x:Key="PageGradientBrush" StartPoint="0.6,0" EndPoint="0.4,1">
         <GradientStop Color="#F8FBFF" Offset="0" />
@@ -112,22 +121,28 @@
         <GradientStop Color="#DFF3FE" Offset="0" />
         <GradientStop Color="#F4FBFF" Offset="1" />
     </LinearGradientBrush>
+    <LinearGradientBrush x:Key="ProgressFillBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#0A55C4" Offset="0" />
+        <GradientStop Color="#007BB5" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="CleanupHeroBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFFFFF" Offset="0" />
+        <GradientStop Color="#F2F8FF" Offset="0.55" />
+        <GradientStop Color="#E5F0FF" Offset="1" />
+    </LinearGradientBrush>
 
     <!-- cores brutas, sombra de popup e opacidade da arte decorativa -->
     <Color x:Key="AccentColor">#0A66CC</Color>
     <Color x:Key="AccentColorClear">#000A66CC</Color>
     <Color x:Key="ShadowColor">#0F1F36</Color>
     <sys:Double x:Key="PopupShadowOpacity">0.16</sys:Double>
-
-    <!-- Placa do ícone selecionado na navegação, progresso e arte da sidebar. -->
-    <SolidColorBrush x:Key="IconPlateBrush" Color="#FFFFFF" />
-    <LinearGradientBrush x:Key="ProgressFillBrush" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#0A55C4" Offset="0" />
-        <GradientStop Color="#007BB5" Offset="1" />
-    </LinearGradientBrush>
-    <SolidColorBrush x:Key="ProgressTrackBrush" Color="#E1E9F5" />
+    <sys:Double x:Key="ArtOpacity">0.3</sys:Double>
     <Color x:Key="ProgressGlowColor">#00A6E0</Color>
     <sys:Double x:Key="SidebarArtOpacity">0</sys:Double>
-    <sys:Double x:Key="ArtOpacity">0.3</sys:Double>
+    <sys:Double x:Key="BannerOpacity">0.95</sys:Double>
+
+    <!-- arte do cartão da Limpeza -->
+    <ImageBrush x:Key="CleanupArtBrush" ImageSource="pack://application:,,,/WinCoreManager;component/Assets/Nebula/limpeza-light.png" Viewbox="0.392,0.115,0.588,0.378" Stretch="UniformToFill" />
+    <ImageBrush x:Key="CleanupWavesBrush" ImageSource="pack://application:,,,/WinCoreManager;component/Assets/Nebula/limpeza-light.png" Viewbox="0,0.72,1,0.28" Stretch="UniformToFill" />
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />
 </ResourceDictionary>

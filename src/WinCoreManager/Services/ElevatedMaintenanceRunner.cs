@@ -49,8 +49,7 @@ internal static class ElevatedMaintenanceRunner
         // when UAC is approved with a different administrator account. Verify the client PID as well.
         await using var pipe = new NamedPipeServerStream(
             pipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
-        // One-way control channel: the only message ever written is "cancel", telling the elevated
-        // wrapper to stop the exact child process it started. The client PID is verified before use.
+        // One-way control channel: an authenticated readiness byte, then an optional "cancel".
         await using var controlPipe = new NamedPipeServerStream(
             pipeName + "-ctl", PipeDirection.Out, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
 
@@ -113,7 +112,7 @@ internal static class ElevatedMaintenanceRunner
         control?.CaptureRoot(process);
         // Observe the delegated tool without terminating the launcher or its children.
         using var captureDeadline = new CancellationTokenSource();
-        using var cancellationSignal = new CancellationSignal(controlPipe, process.Id, cancellationToken);
+        await using var cancellationSignal = new CancellationSignal(controlPipe, process.Id, cancellationToken);
         var output = new List<string>();
         var capture = ReadOutputAsync(pipe, process.Id, output, onOutputLine, completionMarker, captureDeadline.Token);
         var diagnostic = startInfo.RedirectStandardError ? process.StandardError.ReadToEndAsync(captureDeadline.Token) : null;
@@ -171,8 +170,9 @@ internal static class ElevatedMaintenanceRunner
     /// ever stops the exact child process it started (by PID captured at spawn, never by name).
     /// If the wrapper never connects, or already exited, nothing is written.
     /// </summary>
-    internal sealed class CancellationSignal : IDisposable
+    internal sealed class CancellationSignal : IAsyncDisposable
     {
+        private static readonly byte[] ReadyMessage = [1];
         private static readonly byte[] CancelMessage = "cancel\r\n"u8.ToArray();
         private readonly NamedPipeServerStream _pipe;
         private readonly CancellationTokenSource _lifetime = new();
@@ -199,6 +199,7 @@ internal static class ElevatedMaintenanceRunner
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
             deadline.CancelAfter(timeout);
+            var ready = false;
             try
             {
                 while (true)
@@ -206,7 +207,12 @@ internal static class ElevatedMaintenanceRunner
                     // Exactly one pending wait per pipe: timeout and disposal cancel the native wait itself
                     // instead of abandoning it and starting another on the same handle.
                     await pipe.WaitForConnectionAsync(deadline.Token).ConfigureAwait(false);
-                    if (GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var clientId) && clientId == processId) return true;
+                    if (GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var clientId) && clientId == processId)
+                    {
+                        await pipe.WriteAsync(ReadyMessage, deadline.Token).ConfigureAwait(false);
+                        ready = true;
+                        return true;
+                    }
                     pipe.Disconnect(); // Wrong client: dropped before anything is transmitted.
                 }
             }
@@ -214,6 +220,13 @@ internal static class ElevatedMaintenanceRunner
                                            or InvalidOperationException)
             {
                 return false;
+            }
+            finally
+            {
+                if (!ready)
+                {
+                    await pipe.DisposeAsync().ConfigureAwait(false);
+                }
             }
         }
 
@@ -237,11 +250,13 @@ internal static class ElevatedMaintenanceRunner
             }
         }
 
-        public void Dispose()
+        public async ValueTask DisposeAsync()
         {
-            _registration.Dispose();
+            await _registration.DisposeAsync().ConfigureAwait(false);
+            using var lifetime = _lifetime;
             _lifetime.Cancel();
-            _lifetime.Dispose();
+            await Connection.ConfigureAwait(false);
+            await Sent.ConfigureAwait(false);
         }
     }
 
@@ -292,6 +307,12 @@ internal static class ElevatedMaintenanceRunner
             try {
                 $pipe.Connect(10000)
                 $ctl.Connect(10000)
+                # Do not start the tool until the server has accepted this wrapper's PID.
+                $ready = [byte[]]::new(1)
+                $handshake = $ctl.ReadAsync($ready, 0, 1)
+                if ((-not $handshake.Wait(10000)) -or $handshake.GetAwaiter().GetResult() -ne 1 -or $ready[0] -ne 1) {
+                    exit 1
+                }
                 $writer = [IO.StreamWriter]::new($pipe, [Text.Encoding]::UTF8)
                 $writer.AutoFlush = $true
                 $ctlReader = [IO.StreamReader]::new($ctl, [Text.Encoding]::UTF8)

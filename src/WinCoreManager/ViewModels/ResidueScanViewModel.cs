@@ -833,7 +833,7 @@ public partial class ResidueScanViewModel : ViewModelBase
             default:
                 AppendLog(LocalizationService.Source("Message.Supervised.Failed0", result.Detail));
                 StatusText = LocalizationService.Source("Message.Supervised.Failed0", result.Detail);
-                await OfferManualRemovalAsync(path).ConfigureAwait(true);
+                await OfferManualRemovalAsync(result.PreservedPath ?? path).ConfigureAwait(true);
                 break;
         }
     }
