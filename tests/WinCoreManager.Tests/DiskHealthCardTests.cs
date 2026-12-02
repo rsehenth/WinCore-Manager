@@ -33,6 +33,7 @@ public sealed class DiskHealthCardTests
         Assert.False(restricted.HasRemaining);
         Assert.False(restricted.HasTemperature);
         Assert.Empty(restricted.Facts);
+        Assert.True(restricted.HasNoPowerHours);
         Assert.Equal("Unidades C:", restricted.Volumes);
         Assert.Null(restricted.Capacity);
 
@@ -45,6 +46,7 @@ public sealed class DiskHealthCardTests
         Assert.Equal("Faça backup dos arquivos importantes.", worn.Note);
         Assert.Equal(["10 h", "3"], worn.Facts.Select(fact => fact.Value));
         Assert.Equal([false, true], worn.Facts.Select(fact => fact.Flagged));
+        Assert.False(worn.HasNoPowerHours);
 
         var hdd = Row(new(ReadingState.Available, DiskHealthState.Healthy, "SMART", [], 30), "HDD", "USB");
         Assert.Null(hdd.Note);
@@ -104,6 +106,25 @@ public sealed class DiskHealthCardTests
             }
             finally { window.Close(); }
         });
+
+    [Fact]
+    public Task Request_from_another_page_scrolls_sensors_to_drive_health() => WpfTestThread.Run(async () =>
+    {
+        var model = new DiskHealthViewModel(new DiskHealthService(_ => Rc3FunctionalTests.TestDisks(), TimeProvider.System));
+        await model.LoadAsync(false);
+        var sensors = new SensorPanelViewModel(new HardwareTestScheduler()) { DiskHealthRequested = true };
+        var panel = new SensorPanel { DataContext = sensors };
+        ((DiskHealthCard)panel.FindName("DiskSection")).DataContext = model;
+        var window = new Window { Content = panel, Width = 900, Height = 600, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            await Task.Delay(300);
+            Assert.False(sensors.DiskHealthRequested);
+            Assert.True(Assert.IsType<ScrollViewer>(panel.FindName("SensorScroll")).VerticalOffset > 0);
+        }
+        finally { window.Close(); }
+    });
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {

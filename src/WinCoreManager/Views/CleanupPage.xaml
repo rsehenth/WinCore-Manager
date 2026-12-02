@@ -24,13 +24,26 @@
                         <TextBlock Text="{loc:Loc Message.CleanupIntro}" Style="{StaticResource PageSubtitleText}" Margin="0,2,0,0" />
                     </StackPanel>
                 </HeaderedContentControl.Header>
-                <Button x:Name="AnalyzeSpaceButton" Click="OnAnalyzeSpace" AutomationProperties.Name="{loc:Loc DiskSpace.Open}" MaxWidth="260">
-                    <DockPanel>
-                        <Path Data="{StaticResource Icon.Disk}" Style="{StaticResource LineIcon}" Margin="0,0,8,0" />
-                        <TextBlock Text="{loc:Loc DiskSpace.Open}" TextWrapping="Wrap" Margin="0,4" />
-                    </DockPanel>
-                </Button>
             </HeaderedContentControl>
+
+            <!-- Destaque da análise de espaço (somente leitura). -->
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14" Padding="20,18"
+                    Background="{DynamicResource TileBlueBrush}" BorderBrush="{DynamicResource AccentBorderBrush}">
+                <h:SplitPanel Breakpoint="720" Ratio="0.72">
+                    <DockPanel VerticalAlignment="Center">
+                        <Image Source="{StaticResource Art.storage}" Style="{StaticResource ArtIcon}" Width="56" Height="56" Margin="0,0,18,0" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{loc:Loc DiskSpace.Open}" Style="{StaticResource SectionText}" FontSize="18" TextWrapping="Wrap"
+                                       AutomationProperties.HeadingLevel="Level2" />
+                            <TextBlock Text="{loc:Loc DiskSpace.Hero.Description}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock Text="{loc:Loc DiskSpace.Hero.ReadOnly}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                    <Button x:Name="AnalyzeSpaceButton" Style="{StaticResource PrimaryButton}" Click="OnAnalyzeSpace"
+                            AutomationProperties.Name="{loc:Loc DiskSpace.Open}" Content="{loc:Loc DiskSpace.Hero.Action}"
+                            MinWidth="180" MinHeight="40" Margin="0,8,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                </h:SplitPanel>
+            </Border>
 
             <!-- Volume do Windows: capacidade e ocupação reais; potencial = soma das categorias medidas. -->
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">

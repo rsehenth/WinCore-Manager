@@ -9,7 +9,7 @@ public partial class DiskHealthCard : UserControl
 {
     private const double TwoColumnWidth = 700;
 
-    /// <summary>Versão de Manutenção: um disco por linha, com contadores e origem da leitura.</summary>
+    /// <summary>Versão de Sensores: um disco por linha, com contadores e origem da leitura.</summary>
     public static readonly DependencyProperty DetailedProperty =
         DependencyProperty.Register(nameof(Detailed), typeof(bool), typeof(DiskHealthCard));
 
@@ -66,6 +66,12 @@ public partial class DiskHealthCard : UserControl
             return;
         DataContext = model;
         await model.LoadAsync(false);
+    }
+
+    private void OnOpenInSensors(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this)?.DataContext is MainViewModel main)
+            main.OpenDiskHealth();
     }
 
     private void OnDetails(object sender, RoutedEventArgs e)

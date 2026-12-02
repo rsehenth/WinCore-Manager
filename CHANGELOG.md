@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Sensors is now the main place for drive health, with one card per physical drive; missing power-on hours are shown as unavailable. My Computer and the Dashboard show a compact summary with a link to it, and Maintenance replaces the full panel with a shortcut.
+- Cleanup highlights Advanced Space Analysis in a card at the top of the page. The analysis dialog is unchanged and remains read-only.
 - Keep the startup splash visible for at least 2.4 seconds while the interface and initial dashboard work run, and longer when that initialization takes more time.
 - App Center allows package review after availability is checked, without requiring a full installed-app scan first. Existing validation, confirmation and supervised execution remain in place.
 - App Center hides exit code zero for verified successful installations while keeping exit codes for failures in the queue and history.

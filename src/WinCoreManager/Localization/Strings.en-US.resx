@@ -5662,4 +5662,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdatesDiagnostics.Phase" xml:space="preserve"><value>Stage</value></data>
   <data name="UpdatesDiagnostics.Retry" xml:space="preserve"><value>Try again</value></data>
   <data name="Uninstaller.MsiServiceDate" xml:space="preserve"><value>{0} (install or servicing)</value></data>
+  <data name="DiskHealth.OpenInSensors" xml:space="preserve"><value>View in Sensors</value></data>
+  <data name="DiskSpace.Hero.Description" xml:space="preserve"><value>Analyze drives and folders, and find large files and possible duplicates.</value></data>
+  <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Read-only: no file is deleted automatically.</value></data>
+  <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analyze space</value></data>
 </root>

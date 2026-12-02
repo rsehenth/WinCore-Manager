@@ -69,7 +69,6 @@ public partial class MainViewModel : ObservableObject
         Tweaks = tweaks;
         Hardware = hardware;
         Sensors = hardware.CreateSensorPanel();
-        Sensors.OpenDriveHealth = () => OnNavigateRequested(Maintenance);
         Essentials = essentials;
         Privacy = privacy;
         Drivers = drivers;
@@ -199,6 +198,12 @@ public partial class MainViewModel : ObservableObject
     }
 
     internal void OpenSensors() => OnNavigateRequested(Sensors);
+
+    internal void OpenDiskHealth()
+    {
+        Sensors.DiskHealthRequested = true;
+        OpenSensors();
+    }
 
     internal AdministratorPage AdministratorReturnPage => CurrentViewModel switch
     {
