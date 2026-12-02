@@ -247,6 +247,29 @@ return $fixtureSha
     $null = Invoke-Scenario @('9', '2', '3') 'Valide os quatro artefatos'
     Write-Host 'PASS invalid option, disabled publication and exit'
 
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    try {
+        $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+        $runnerElevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    } finally { $identity.Dispose() }
+    $state.GateError = 'Fixture reached the CI gate using a standard token.'
+    $elevatedMessage = 'Abra o menu sem elevação para executar o smoke do recuperador.'
+    $expected = if ($runnerElevated) { $elevatedMessage } else { $state.GateError }
+    $null = Invoke-Scenario @('1', '3') $expected
+    $state.GateError = ''
+    Write-Host "PASS actual Windows token policy (runner elevated: $runnerElevated)"
+
+    # Model both Windows token types in the disposable copy used by the synthetic scenarios.
+    $fixtureMenu = Join-Path $checkout 'Release-WinCore.ps1'
+    $menuText = [IO.File]::ReadAllText($fixtureMenu)
+    $roleLookup = '$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)'
+    Assert-Condition (([regex]::Matches($menuText, [regex]::Escape($roleLookup))).Count -eq 1) 'Expected one Windows role lookup in the fixture menu.'
+    [IO.File]::WriteAllText($fixtureMenu, $menuText.Replace($roleLookup, '$state.ElevatedFixture'), [Text.UTF8Encoding]::new($true))
+    $state.ElevatedFixture = $true
+    $null = Invoke-Scenario @('1', '3') $elevatedMessage
+    $state.ElevatedFixture = $false
+    Write-Host 'PASS elevated fixture is refused before the release gate'
+
     foreach ($errorText in @('Fixture checkout is dirty.', 'Fixture official CI is pending.')) {
         $state.GateError = $errorText
         $null = Invoke-Scenario @('1', '3') $errorText
