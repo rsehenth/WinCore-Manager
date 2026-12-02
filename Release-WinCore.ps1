@@ -329,15 +329,52 @@ function Prepare-Release {
     return $release
 }
 
+function Get-OfficialReleaseNotes([string] $Version, [string] $Commit) {
+    $tag = "v$Version"
+    $relativePath = "docs/releases/$tag.md"
+    $entries = @(git.exe --no-replace-objects ls-tree --full-tree $Commit -- $relativePath)
+    if ($LASTEXITCODE -ne 0) { throw 'Não foi possível consultar as notas no commit aprovado.' }
+    if ($entries.Count -eq 0) {
+        throw "Notas oficiais ausentes em $relativePath no SHA $Commit. Os artefatos foram preservados."
+    }
+    $pattern = '^100(?:644|755) blob (?<object>[0-9a-f]{40})\t' + [regex]::Escape($relativePath) + '\z'
+    if ($entries.Count -ne 1 -or $entries[0] -cnotmatch $pattern) {
+        throw "As notas oficiais em $relativePath devem ser um arquivo comum versionado."
+    }
+
+    # Leia o blob aprovado diretamente, com UTF-8 explícito no Windows PowerShell 5.1.
+    $git = Get-Command git.exe -CommandType Application | Select-Object -First 1
+    $start = [Diagnostics.ProcessStartInfo]::new($git.Source, "--no-replace-objects cat-file blob $($Matches.object)")
+    $start.WorkingDirectory = $repository
+    $start.UseShellExecute = $false
+    $start.RedirectStandardOutput = $true
+    $start.StandardOutputEncoding = [Text.UTF8Encoding]::new($false, $true)
+    $process = [Diagnostics.Process]::Start($start)
+    try {
+        $notes = $process.StandardOutput.ReadToEnd()
+        $process.WaitForExit()
+        if ($process.ExitCode -ne 0) { throw "Não foi possível ler $relativePath do commit aprovado." }
+    } finally { $process.Dispose() }
+
+    $heading, $body = $notes.TrimStart([char]0xfeff).Trim() -split '\r?\n', 2
+    if ($heading -cne "# WinCore Manager $tag" -or [string]::IsNullOrWhiteSpace($body)) {
+        throw "Notas oficiais incompatíveis em $relativePath. Use o título '# WinCore Manager $tag' e inclua o conteúdo das notas."
+    }
+    return $notes
+}
+
 function Publish-VerifiedRelease($Release) {
     $tag = "v$($Release.Version)"
     $null = & (Join-Path $tools 'Assert-ReleaseGate.ps1') -Commit $Release.Commit
+    $notes = Get-OfficialReleaseNotes $Release.Version $Release.Commit
     Assert-NewReleaseVersion (Get-ReleaseVersion $Release.Version)
     & (Join-Path $tools 'Assert-ReleaseTag.ps1') -RepositoryDirectory $repository -Remote $remote -Tag $tag -Commit $Release.Commit
 
     $locks = [Collections.Generic.List[IO.FileStream]]::new()
     $pathBeforePublish = $env:PATH
     $keyLock = $null
+    $notesFile = $null
+    $notesLock = $null
     try {
         try {
             $null = Resolve-LocalPath $Release.Directory
@@ -351,10 +388,14 @@ function Publish-VerifiedRelease($Release) {
             throw 'Os artefatos validados já não estão disponíveis ou mudaram. Retome pela opção 1.'
         }
         $keyLock = [IO.File]::OpenRead((Resolve-LocalPath $Release.PublicKey))
+        $notesFile = [IO.Path]::GetTempFileName()
+        [IO.File]::WriteAllText($notesFile, $notes, [Text.UTF8Encoding]::new($false))
+        $notesLock = [IO.File]::OpenRead($notesFile)
         $env:PATH = (Split-Path -Parent $Release.Dotnet) + ';' + $pathBeforePublish
         $parameters = @{
             ReleaseDirectory = $Release.Directory; Commit = $Release.Commit
             PortablePublicKeyFile = $Release.PublicKey; ApprovedSpkiSha256 = $Release.Fingerprint
+            NotesFile = $notesFile
         }
         try { & (Join-Path $tools 'Publish-GitHubRelease.ps1') @parameters | Out-Host }
         catch {
@@ -363,6 +404,8 @@ function Publish-VerifiedRelease($Release) {
         }
     } finally {
         $env:PATH = $pathBeforePublish
+        if ($null -ne $notesLock) { $notesLock.Dispose() }
+        if ($notesFile) { Remove-Item -LiteralPath $notesFile -ErrorAction SilentlyContinue }
         if ($null -ne $keyLock) { $keyLock.Dispose() }
         foreach ($lock in $locks) { $lock.Dispose() }
     }

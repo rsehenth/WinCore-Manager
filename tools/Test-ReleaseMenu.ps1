@@ -38,6 +38,12 @@ function gh {
     Assert-Condition (!$env:WINCORE_P256_PRIVATE_KEY_FILE) 'Custody path leaked into publisher.'
     if ($args[1] -ceq 'create') {
         Assert-Condition ($args -ccontains '--draft') 'First GitHub operation must create a draft.'
+        $notesIndex = [Array]::IndexOf($args, '--notes-file')
+        Assert-Condition ($notesIndex -ge 0 -and $notesIndex -lt ($args.Count - 1) -and
+            $args -cnotcontains '--generate-notes') 'Draft must use official notes without automatic fallback.'
+        $uploadedNotes = $args[$notesIndex + 1]
+        Assert-Condition ([IO.File]::ReadAllText($uploadedNotes) -ceq $validNotes) 'Uploaded notes differ from the approved UTF-8 Git blob.'
+        $state.NoteFiles.Add($uploadedNotes)
         $state.Uploads.Add('create-draft')
         if ($state.ChangeTagAfterDraft) { $state.TagAvailable = $false }
     } elseif ($args[1] -ceq 'edit') {
@@ -79,6 +85,17 @@ function New-FixtureAssets([string] $Directory) {
     [IO.File]::WriteAllText((Join-Path $Directory 'SHA256SUMS.txt'), 'fixture')
 }
 
+function New-NotesFixtureCommit([string] $Path, [string] $Content) {
+    [IO.File]::WriteAllText((Join-Path $checkout $Path), $Content, [Text.UTF8Encoding]::new($false))
+    git.exe -C $checkout add -- $Path
+    Assert-Condition ($LASTEXITCODE -eq 0) 'Could not stage fixture release notes.'
+    git.exe -C $checkout -c user.name=Fixture -c user.email=fixture@example.invalid -c commit.gpgsign=false commit --quiet -m 'Fixture release notes'
+    Assert-Condition ($LASTEXITCODE -eq 0) 'Could not commit fixture release notes.'
+    $head = git.exe -C $checkout rev-parse HEAD
+    Assert-Condition ($LASTEXITCODE -eq 0) 'Could not resolve the fixture commit.'
+    return $head
+}
+
 function Invoke-Scenario([object[]] $Inputs, [string] $Expected) {
     $state.Inputs.Clear()
     $state.Prompts.Clear()
@@ -94,7 +111,6 @@ function Invoke-Scenario([object[]] $Inputs, [string] $Expected) {
 }
 
 try {
-    $fixtureSha = 'a' * 40
     $fixtureVersion = '9.0.0-rc.16'
     $fixtureSdk = '77.1.2'
     $state = @{
@@ -102,6 +118,7 @@ try {
         Prompts = [Collections.Generic.List[string]]::new()
         Uploads = [Collections.Generic.List[string]]::new()
         Smokes = [Collections.Generic.List[string]]::new()
+        NoteFiles = [Collections.Generic.List[string]]::new()
         PrivatePrompts = 0; Builds = 0; Checks = 0; GateError = ''; Published = 'v1.0.0-rc.14'
         FailBuild = $false; FailRecovery = $false; TagAvailable = $true; ChangeTagAfterDraft = $false
     }
@@ -125,6 +142,20 @@ try {
     $props = Join-Path $checkout 'Directory.Build.props'
     $propsTemplate = '<Project><PropertyGroup><Version>{0}</Version></PropertyGroup></Project>'
     Set-Content -LiteralPath $props -Value ($propsTemplate -f $fixtureVersion)
+    git.exe -C $checkout init --quiet
+    Assert-Condition ($LASTEXITCODE -eq 0) 'Could not initialize the fixture repository.'
+    git.exe -C $checkout config --local core.autocrlf false
+    Assert-Condition ($LASTEXITCODE -eq 0) 'Could not set fixture line-ending behavior.'
+    git.exe -C $checkout config --local core.hooksPath (Join-Path $root 'no-hooks')
+    Assert-Condition ($LASTEXITCODE -eq 0) 'Could not isolate fixture hooks.'
+    $null = New-Item -ItemType Directory -Path (Join-Path $checkout 'docs/releases')
+    $relativeNotes = "docs/releases/v$fixtureVersion.md"
+    $validNotes = "# WinCore Manager v$fixtureVersion" + [char]10 + [char]10 + '- Correção de recuperação: ação concluída.'
+    $shaWithoutNotes = New-NotesFixtureCommit 'docs/releases/v9.0.0-rc.15.md' ("# WinCore Manager v9.0.0-rc.15" + [char]10 + 'Fixture')
+    $shaWithWrongNotes = New-NotesFixtureCommit $relativeNotes ("# WinCore Manager v9.0.0-rc.15" + [char]10 + 'Fixture')
+    $shaWithEmptyNotes = New-NotesFixtureCommit $relativeNotes "# WinCore Manager v$fixtureVersion"
+    $fixtureSha = New-NotesFixtureCommit $relativeNotes $validNotes
+    [IO.File]::WriteAllText((Join-Path $checkout $relativeNotes), 'Working tree notes are not the approved notes.')
 
     $nativeFixture = @'
 using System;
@@ -276,6 +307,25 @@ return $fixtureSha
 
     $resume = @('1', $fresh, 'VALIDAR', $publicKey, $pin)
     $privatePromptsAfterBuild = $state.PrivatePrompts
+    $validNotesSha = $fixtureSha
+    $beforeNotesChecks = @(Get-ChildItem -LiteralPath $fresh -File | Get-FileHash | Select-Object -ExpandProperty Hash)
+    $notesFailures = @(
+        @{ Sha = $shaWithoutNotes; Expected = 'Notas oficiais ausentes' }
+        @{ Sha = $shaWithWrongNotes; Expected = 'Notas oficiais incompatíveis' }
+        @{ Sha = $shaWithEmptyNotes; Expected = 'Notas oficiais incompatíveis' }
+    )
+    foreach ($failure in $notesFailures) {
+        $fixtureSha = $failure.Sha
+        $null = Invoke-Scenario ($resume + @('2', '3')) $failure.Expected
+        Assert-Condition (($state.Prompts -notmatch 'Owner approval').Count -eq $state.Prompts.Count) 'Invalid notes reached the publisher.'
+    }
+    $fixtureSha = $validNotesSha
+    $afterNotesChecks = @(Get-ChildItem -LiteralPath $fresh -File | Get-FileHash | Select-Object -ExpandProperty Hash)
+    Assert-Condition (($state.Uploads.Count -eq 0) -and $beforeNotesChecks.Count -eq 4 -and
+        (($beforeNotesChecks -join ',') -ceq ($afterNotesChecks -join ','))) 'Invalid notes triggered an upload or changed the assets.'
+    Assert-Condition ($state.PrivatePrompts -eq $privatePromptsAfterBuild) 'Checking notes asked for custody.'
+    Write-Host 'PASS missing, mismatched and empty notes block only publication and preserve assets'
+
     $state.TagAvailable = $false
     $null = Invoke-Scenario ($resume + @('2', '3')) 'Fixture tag rejected.'
     Assert-Condition ($state.Uploads.Count -eq 0 -and $state.PrivatePrompts -eq $privatePromptsAfterBuild) 'Tag refusal or resume bypassed custody isolation.'
@@ -293,7 +343,11 @@ return $fixtureSha
     $state.Uploads.Clear()
     $null = Invoke-Scenario ($resume + @('2', $approval, '3')) 'publicada no GitHub'
     Assert-Condition (($state.Uploads -join ',') -ceq 'create-draft,promote-draft') 'Draft and promotion did not run in order.'
-    Write-Host 'PASS real publisher with simulated approval, draft, post-upload gate and promotion'
+    Assert-Condition ($state.NoteFiles.Count -eq 2) 'Both drafts must receive approved notes.'
+    foreach ($tempNotes in $state.NoteFiles) {
+        Assert-Condition (!(Test-Path -LiteralPath $tempNotes)) 'Temporary notes were left behind after publication.'
+    }
+    Write-Host 'PASS approved UTF-8 notes, draft-only failure and confirmed promotion'
 
     $state.Uploads.Clear()
     $sums = Join-Path $fresh 'SHA256SUMS.txt'
