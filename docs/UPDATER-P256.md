@@ -184,12 +184,17 @@ try { ([BitConverter]::ToString($sha.ComputeHash($der))).Replace('-', '').ToLowe
 finally { $sha.Dispose() }
 ```
 
-Assine um arquivo fictício com a chave principal e repita a prova com uma cópia recuperada de uma mídia offline. Aponte `$restoredKeyFile` para a cópia de trabalho restaurada no volume de custódia. Verifique as duas assinaturas com o mesmo SPKI público.
+Assine um arquivo fictício com a chave principal e repita a prova com uma cópia recuperada de uma mídia offline. Aponte `$restoredKeyFile` para a cópia de trabalho restaurada no volume de custódia. Verifique as duas assinaturas com o mesmo SPKI público. Use uma nova prova a cada execução; se algum arquivo já existir, pare e escolha novos caminhos, sem sobrescrever.
 
 ```powershell
 $restoredKeyFile = Join-Path $vault 'production-2026-restored.p8.pem'
 $prova = Join-Path $toolRoot ('proof-' + [guid]::NewGuid().ToString('N') + '.txt')
-[IO.File]::WriteAllText($prova, 'WinCore Manager P-256 custody proof')
+$proofStream = [IO.File]::Open($prova, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+try {
+    $bytes = [Text.Encoding]::UTF8.GetBytes('WinCore Manager P-256 custody proof')
+    $proofStream.Write($bytes, 0, $bytes.Length)
+}
+finally { $proofStream.Dispose() }
 try {
     $env:WINCORE_P256_PRIVATE_KEY_FILE = $keyFile
     & $signer $prova "$prova.primary.sig"
@@ -207,7 +212,7 @@ finally {
 }
 ```
 
-Confirme a impressão digital com o registro de custódia e descarte a cópia de trabalho restaurada conforme o procedimento da estação. Antes de autorizar o candidato, encaminhe somente o arquivo público `.spki.b64`, os 64 caracteres hexadecimais do SHA-256 do DER e a confirmação da restauração. A chave privada e a frase secreta ficam sob controle do proprietário, que digita a frase apenas no console da estação.
+Confirme a impressão digital com o registro de custódia e descarte os arquivos temporários de prova e a cópia de trabalho restaurada conforme o procedimento da estação. Antes de autorizar o candidato, encaminhe somente o arquivo público `.spki.b64`, os 64 caracteres hexadecimais do SHA-256 do DER e a confirmação da restauração. A chave privada e a frase secreta ficam sob controle do proprietário, que digita a frase apenas no console da estação.
 
 ## Geração e validação do candidato assinado
 
