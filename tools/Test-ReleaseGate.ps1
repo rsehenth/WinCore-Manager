@@ -7,7 +7,7 @@ $commit = 'a' * 40
 $slug = 'rsehenth/WinCore-Manager'
 $repoUrl = "https://github.com/$slug.git"
 $run = @{
-    id = 123; run_attempt = 2; run_number = 30; path = '.github/workflows/ci.yml'
+    id = 123; run_attempt = 2; run_number = 30; workflow_id = 789; path = '.github/workflows/ci.yml'
     repository = @{ full_name = $slug }; head_repository = @{ full_name = $slug }
     head_sha = $commit; head_branch = 'main'; event = 'push'; status = 'completed'; conclusion = 'success'
 }
@@ -17,6 +17,10 @@ $job = @{
 }
 $runReply = @{ total_count = 1; workflow_runs = @($run) }
 $jobReply = @{ total_count = 1; jobs = @($job) }
+$apiUnavailable = $false
+$pages = $null
+$changeOnSecondSnapshot = $false
+$snapshotState = @{ Calls = 0 }
 $dirty = $false
 $origin = $repoUrl
 
@@ -33,8 +37,24 @@ function git.exe {
 function gh {
     if ($args -cnotcontains 'github.com') { throw 'GitHub host must be explicit.' }
     $global:LASTEXITCODE = 0
-    if ($args -ccontains "repos/$slug/actions/workflows/ci.yml/runs" -and $args -ccontains "head_sha=$commit" -and
-        $args -ccontains 'event=push' -and $args -ccontains 'branch=main') { return ($runReply | ConvertTo-Json -Depth 8) }
+    if ($apiUnavailable) { $global:LASTEXITCODE = 1; return }
+    if ($args -ccontains "repos/$slug/actions/workflows/ci.yml") { return (@{ id = 789; path = '.github/workflows/ci.yml' } | ConvertTo-Json) }
+    if ($args -ccontains "repos/$slug/actions/workflows/ci.yml/runs" -and $args -ccontains 'per_page=100') {
+        if ($args -match 'head_sha=|branch=|event=') { throw 'Runs must be retrieved without search filters.' }
+        $pageArg = @($args | Where-Object { $_ -match '^page=\d+$' })
+        if ($pageArg.Count -ne 1) { throw 'Explicit pagination required.' }
+        $page = [int]($pageArg[0] -replace '^page=', '')
+        if ($null -ne $pages) { return ($pages[$page - 1] | ConvertTo-Json -Depth 8) }
+        if ($changeOnSecondSnapshot) {
+            $snapshotState.Calls++
+            if ($snapshotState.Calls -eq 2) {
+                $changed = $run.Clone()
+                $changed.run_attempt++
+                return (@{total_count = 1; workflow_runs = @($changed)} | ConvertTo-Json -Depth 8)
+            }
+        }
+        return ($runReply | ConvertTo-Json -Depth 8)
+    }
     if ($args -ccontains "repos/$slug/actions/runs/123/attempts/2/jobs?per_page=100") {
         return ($jobReply | ConvertTo-Json -Depth 8)
     }
@@ -77,14 +97,76 @@ try {
     $run.head_sha = 'b' * 40
     Assert-Gate 'wrong workflow commit' 'unexpected official CI'
     $run.head_sha = $commit
+    $run.head_branch = 'feature'
+    Assert-Gate 'wrong branch' 'Missing, ambiguous'
+    $run.head_branch = 'main'
+    $run.event = 'pull_request'
+    Assert-Gate 'pull request is not main push' 'Missing, ambiguous'
+    $run.event = 'push'
+    $run.workflow_id = 999
+    Assert-Gate 'wrong workflow id' 'unexpected official CI'
+    $run.workflow_id = 789
+    $run.repository = @{ full_name = 'other/repo' }
+    Assert-Gate 'wrong repository' 'unexpected official CI'
+    $run.repository = @{ full_name = $slug }
     $runReply.total_count = 2
     Assert-Gate 'incomplete response' 'Missing, ambiguous'
+    $runReply.total_count = 1
+    $snapshotState.Calls = 0
+    $changeOnSecondSnapshot = $true
+    Assert-Gate 'attempt changed between snapshots' 'Missing, ambiguous'
+    $changeOnSecondSnapshot = $false
+    $runReply.workflow_runs = @()
+    $runReply.total_count = 0
+    Assert-Gate 'empty response' 'Missing, ambiguous'
+    $runReply.workflow_runs = @($run)
+    $runReply.total_count = 1
+    $runReply.workflow_runs = @($run, $run)
+    $runReply.total_count = 2
+    Assert-Gate 'duplicate response' 'Missing, ambiguous'
+    $runReply.workflow_runs = @($run)
+    $runReply.total_count = 1
+    $apiUnavailable = $true
+    Assert-Gate 'API unavailable' 'Could not query'
+    $apiUnavailable = $false
+    $otherRuns = @(1..100 | ForEach-Object { @{ id = 1000 + $_; run_attempt = 1; run_number = 100 + $_; workflow_id = 789; path = '.github/workflows/ci.yml'; repository = @{full_name = $slug}; head_repository = @{full_name = $slug}; head_sha = ('b' * 40); head_branch = 'main'; event = 'push'; status = 'completed'; conclusion = 'success' } })
+    $pages = @(@{total_count=101; workflow_runs=$otherRuns}, @{total_count=101; workflow_runs=@($run)})
+    Assert-Gate 'matching run on second page'
+    $pages[1].total_count = 102
+    Assert-Gate 'changing page totals' 'Missing, ambiguous'
+    $pages[1].total_count = 101
+    $pages[1].workflow_runs = @()
+    Assert-Gate 'truncated second page' 'Missing, ambiguous'
+    $pages = $null
+    $runReply.total_count = 1000
+    Assert-Gate 'inventory limit fails closed' 'Missing, ambiguous'
+    $runReply.total_count = 1
+    $newer = $run.Clone()
+    $newer.id = 124
+    $newer.run_number = 31
+    $newer.run_attempt = 3
+    $newer.conclusion = 'failure'
+    $runReply.workflow_runs = @($run, $newer)
+    $runReply.total_count = 2
+    Assert-Gate 'newest run failed' 'did not succeed'
+    $runReply.workflow_runs = @($run)
     $runReply.total_count = 1
     $job.run_attempt = 1
     Assert-Gate 'job from a different attempt' 'jobs are missing or unsuccessful'
     $job.run_attempt = 2
+    $jobReply.jobs = @()
+    $jobReply.total_count = 0
+    Assert-Gate 'missing job' 'jobs are missing or unsuccessful'
+    $jobReply.jobs = @($job)
+    $jobReply.total_count = 1
+    $job.conclusion = 'failure'
+    Assert-Gate 'failed job' 'jobs are missing or unsuccessful'
+    $job.conclusion = 'success'
     $run.conclusion = 'failure'
     Assert-Gate 'unsuccessful workflow' 'did not succeed'
+    $run.run_attempt = 3
+    Assert-Gate 'latest attempt failed' 'did not succeed'
+    $run.run_attempt = 2
     $run.conclusion = 'success'
     $origin = 'https://github.com/other/WinCore-Manager.git'
     Assert-Gate 'wrong origin' 'official GitHub repository'
