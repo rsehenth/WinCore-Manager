@@ -2,7 +2,7 @@
 
 ## Estado em `1.0.0-rc.14`
 
-A chave P-256 de produção não foi provisionada. A rc.14 é publicada sem chave pública incorporada, sem assinatura de manifesto e sem `.zip.sig`: a instalação automática fica bloqueada e a troca de versão é manual, por ZIP.
+A rc.14 foi publicada sem chave pública incorporada, sem assinatura de manifesto e sem `.zip.sig`: a instalação automática fica bloqueada e a troca de versão é manual, por ZIP.
 
 Na rc.14:
 
@@ -14,7 +14,7 @@ Nas futuras versões autenticadas, a chave pública P-256 será incorporada ao a
 
 As seções de validação local abaixo registram ensaios de laboratório feitos com os pacotes `1.0.0-rc.7` e `1.0.0-rc.8`, que não foram publicados, e com chaves descartáveis.
 
-O empacotador gera o ZIP Windows x64 e aceita um assinador externo. Ele incorpora a mesma chave pública no aplicativo e no helper, assina o manifesto antes de compactar e assina o ZIP final. A verificação local pelo executável extraído precisa passar antes de o script entregar os artefatos. A versão configurada no checkout é `1.0.0-rc.15`. As versões usadas em laboratório não reservam a próxima versão de produção. [Empacotador](../tools/New-PortableRelease.ps1) · [Verificador](../src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs)
+O empacotador gera o ZIP Windows x64 e aceita um assinador externo. Ele incorpora a mesma chave pública no aplicativo e no helper, assina o manifesto antes de compactar e assina o ZIP final. A verificação local pelo executável extraído precisa passar antes de o script entregar os artefatos. A versão configurada no checkout é `1.0.0-rc.16`. As versões usadas em laboratório não reservam a próxima versão de produção. [Empacotador](../tools/New-PortableRelease.ps1) · [Verificador](../src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs)
 
 | Item | Contrato |
 | --- | --- |

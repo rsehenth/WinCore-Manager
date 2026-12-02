@@ -1,10 +1,37 @@
 # Changelog
 
-## 1.0.0-rc.15 - Unreleased
+## 1.0.0-rc.16 - Unreleased
+
+Changes accumulated since the public rc.14; rc.15 was prepared locally and was not published.
+
+### Added and changed
+
+- Refreshed visual identity, logo, icon, banner, Light and Dark themes, loader, splash, scrollbars and documentation screenshots. The splash no longer enforces a three-second minimum.
+- Synchronize Windows activation status between Dashboard and hardware inventory when a known result becomes available.
+- Authenticated portable updates verify the signed recovery helper declaration, reserve space for all changed files, and retain rollback until the new interface confirms readiness. Compatible pinned installations prefer a signed update offer; incomplete jobs with backup evidence remain available for inspection.
+- Supervised ProgramData cleanup binds the approved folder to its volume and file identity and checks it during the Recycle Bin operation. Permanent deletion is not used as a fallback.
+- Elevated maintenance cancellation uses an authenticated control connection, queues cancellation until the elevated process connects, and reports cancellation only after its exit is confirmed.
+- An internal release menu, exact-commit CI and clean-tree gates, package and source verification, checksums and official notes from the approved commit support preparation of the four release artifacts.
+
+### Fixed
+
+- DFC-01: prevent recursively nested global error dialogs when layout repeatedly fails inside the modal error dialog, which could exhaust the stack. Repeated errors are logged and the app exits after the single dialog is dismissed. The original exception behind the historical crash was not captured, so its elimination is not claimed.
+- Harden update recovery and rollback, including authenticated readiness and recovery identity, disk-space accounting and safe cleanup of abandoned staging. Correct release-gate CI evidence retrieval.
+
+### Known limitations
+
+- DFC-02, the missing-file dialog, remains unresolved; its cause has not been established.
+- The public rc.14 has no embedded P-256 trust anchor and cannot install the first authenticated version automatically. Migrate manually. P-256 package authentication is separate from Windows Authenticode signing.
+- This candidate is not yet published; signed production artifacts and their validation are still required. The first bootstrap requires independent verification; changing the trusted key requires a new manual bootstrap. Use short local paths if Windows path-length limits interfere.
+- SensorHost setup remains blocked without production Authenticode; hardware-dependent operations have not been validated across all physical systems.
+
+*Resumo em português:* identidade visual renovada, sincronização da ativação do Windows, atualizador e recuperação autenticados mais robustos, cancelamento elevado e remoção supervisionada mais seguros, proteção contra diálogos de erro aninhados e automação interna de releases. A migração da rc.14 é manual; DFC-02 continua sem causa comprovada.
+
+## 1.0.0-rc.15 (local candidate, not published)
 
 - New visual identity (logo, icon, banner, installer images), refined Light and Dark themes, WinCore loader and slimmer scrollbars.
 - Splash screen: the three-second minimum added in rc.14 was removed.
-- Updater hardening: authenticated UI readiness with rollback, publisher-signed recoverer identity, stricter packaging and publication gates. The signed release gate is now enabled and requires a tag-coherent version (`X.Y.Z` or `X.Y.Z-rc.N`); no signed release exists yet, and publishing awaits the production P-256 key.
+- Updater hardening: authenticated UI readiness with rollback, publisher-signed recoverer identity, stricter packaging and publication gates. The signed release gate is now enabled and requires a tag-coherent version (`X.Y.Z` or `X.Y.Z-rc.N`); at that preparation stage, no signed release existed and publishing awaited the production P-256 key.
 - Safer supervised removal of ProgramData leftovers and fixes to the elevated cancellation channel.
 - README screenshots and bilingual documentation refreshed.
 

@@ -10,7 +10,7 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 
 WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings and hardware information into a single window. It reads first, shows what it found and asks for confirmation before it changes anything. It is written in C# with WPF on .NET 10.
 
-**Status: release candidate, not a stable release.** The latest published pre-release is [v1.0.0-rc.14](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.14). The source tree now carries version 1.0.0-rc.15 — prepared, not yet published — and has later changes that are **not in that download**: the new visual identity, updater hardening and safer removal of ProgramData leftovers. Read [Known limitations](#known-limitations) before using it.
+**Status: release candidate, not a stable release.** The latest published pre-release is [v1.0.0-rc.14](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.14). The source tree now carries version 1.0.0-rc.16 — prepared, not yet published — with changes that are **not in that download**: the new visual identity, updater hardening and safer removal of ProgramData leftovers. Read [Known limitations](#known-limitations) before using it.
 
 **Contents:** [Screenshots](#screenshots), [Features](#features), [Installation](#portable-installation), [Requirements](#system-requirements), [Security](#security-and-permissions), [App updates](#updating-wincore-manager), [Languages and themes](#languages-and-themes), [Limitations](#known-limitations), [Build](#build-from-source), [License](#license), [Author](#author)
 
@@ -180,12 +180,12 @@ Report vulnerabilities as described in the [security policy](SECURITY.md).
 
 ## Updating WinCore Manager
 
-- WinCore checks the official GitHub Releases at startup (optional) or when you ask, on the Stable or Prerelease channel, and offers the highest newer version that has a Windows x64 portable ZIP. Nothing is applied without your confirmation.
+- WinCore checks the official GitHub Releases at startup (optional) or when you ask, on the Stable or Prerelease channel. A publisher-pinned copy prefers a compatible signed offer; otherwise it offers a compatible Windows x64 portable ZIP. Nothing is applied without your confirmation.
 - Applying an update inside the app requires all of the following: a build that carries the publisher's ECDSA P-256 public key, a signed package manifest in your copy, a `.zip.sig` signature on the release, and a session without administrator rights.
 - When they are met, the ZIP size, SHA-256, signature and manifest are verified, the current files are backed up and replaced, and the app restarts. A failed update is rolled back, including when the new version does not open its main window, and `Recovery\WinCoreManager.Recover.exe` handles interrupted ones ([recovery guide, in Portuguese](tasks/RECUPERACAO-RECOVERY.md)). Your settings and `Data\` are kept. The recovery helper is checked against a publisher-signed declaration before it is relied on.
-- **The production key has not been provisioned yet, so 1.0.0-rc.15 (like the published 1.0.0-rc.14) does not install updates by itself.** It detects newer versions, and **Download ZIP** in Settings saves the package to a folder you choose, with real download progress and a cancel button. You install it by extracting it yourself. In an administrator session the download button is not offered.
+- **The published 1.0.0-rc.14 cannot install updates by itself.** It detects newer versions, and **Download ZIP** in Settings saves the package to a folder you choose, with real download progress and a cancel button. You install it by extracting it yourself. In an administrator session the download button is not offered.
 - The size and SHA-256 of that download are checked against the metadata GitHub reports. This is an integrity check, not a publisher signature: it does not prove who built the file.
-- There is no public P-256-signed release yet. The release gate accepts signed publication only for a tag-coherent version (`X.Y.Z` or `X.Y.Z-rc.N`), and publishing awaits the production P-256 key and its approved fingerprint.
+- There is no public P-256-signed release yet. The release gate accepts signed publication only for a tag-coherent version (`X.Y.Z` or `X.Y.Z-rc.N`), and requires the production P-256 signing identity and its approved fingerprint.
 - Future authenticated releases will carry the public P-256 key in the app and signed ZIPs and manifests. After one manual migration to such a build, later versions can be installed from inside the app, after you confirm.
 
 ## Languages and themes
@@ -196,8 +196,8 @@ Report vulnerabilities as described in the [security policy](SECURITY.md).
 
 ## Known limitations
 
-- Release candidate with unsigned binaries.
-- In-app update installation waits for the production P-256 key and signed releases.
+- Release candidate; the publicly released Windows binaries do not have Authenticode signatures.
+- In-app update installation requires an authenticated build and signed releases.
 - Version `0.2.0-rc.5` checks only stable releases and has no signed manifest, so moving from it is manual.
 - SensorHost setup is blocked. Motherboard temperatures are not shown, and CPU temperature needs the conditions described in [Sensors](#sensors).
 - Validation relies on automated tests and checks on a real PC. Driver installation, app installation, real uninstalls, startup changes and repairs have not been signed off across physical hardware. Keep a backup or restore point.
@@ -237,7 +237,7 @@ For an authenticated release with an external P-256 signer (the private key stay
   -PortableSigner $ExternalP256SignerPath -ApprovedSpkiSha256 $ApprovedSpkiSha256
 ```
 
-Signed publication is currently blocked by `tools/Assert-ReleaseGate.ps1` pending final approval. `-PublishedBuild` requires P-256 signing and the approved SPKI SHA-256 fingerprint (`-ApprovedSpkiSha256`). It checks the clean checkout, official `main` and the exact commit's `ci.yml` push run before and after the build. The publication script checks the sources against that commit, verifies the signed portable ZIP and its Published build metadata, and requires the local and remote tag to resolve to the same commit before publication. See the [P-256 release guide](docs/UPDATER-P256.md).
+Signed publication is subject to `tools/Assert-ReleaseGate.ps1` and the release checks. `-PublishedBuild` requires P-256 signing and the approved SPKI SHA-256 fingerprint (`-ApprovedSpkiSha256`). It checks the clean checkout, official `main` and the exact commit's `ci.yml` push run before and after the build. The publication script checks the sources against that commit, verifies the signed portable ZIP and its Published build metadata, and requires the local and remote tag to resolve to the same commit before publication. See the [P-256 release guide](docs/UPDATER-P256.md).
 
 | Path | Contents |
 | --- | --- |

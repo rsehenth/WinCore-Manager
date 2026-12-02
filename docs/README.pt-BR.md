@@ -10,7 +10,7 @@
 
 O WinCore Manager reúne em uma só janela atualizações de aplicativos e drivers, reparo do sistema, desinstalação, inicialização, limpeza, configurações do Windows e informações de hardware. Ele primeiro lê, mostra o que encontrou e pede confirmação antes de mudar qualquer coisa. É escrito em C# com WPF sobre o .NET 10.
 
-**Situação: versão candidata, não uma versão estável.** O pré-lançamento publicado mais recente é a [v1.0.0-rc.14](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.14). O código-fonte agora leva a versão 1.0.0-rc.15 — preparada, ainda não publicada — e tem mudanças posteriores que **não estão naquele download**: a nova identidade visual, o reforço do atualizador e a remoção mais segura de resíduos em ProgramData. Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
+**Situação: versão candidata, não uma versão estável.** O pré-lançamento publicado mais recente é a [v1.0.0-rc.14](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.14). O código-fonte agora leva a versão 1.0.0-rc.16 — preparada, ainda não publicada — com mudanças que **não estão naquele download**: a nova identidade visual, o reforço do atualizador e a remoção mais segura de resíduos em ProgramData. Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
 
 **Conteúdo:** [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Instalação](#instalação-portátil), [Requisitos](#requisitos-de-sistema), [Segurança](#segurança-e-permissões), [Atualização do app](#atualização-do-wincore-manager), [Idiomas e temas](#idiomas-e-temas), [Limitações](#limitações-conhecidas), [Compilação](#compilação-a-partir-do-código-fonte), [Licença](#licença), [Autor](#autor)
 
@@ -180,12 +180,12 @@ Relate vulnerabilidades conforme a [política de segurança](../SECURITY.md).
 
 ## Atualização do WinCore Manager
 
-- O WinCore consulta as GitHub Releases oficiais ao abrir (opcional) ou quando você pede, no canal Estável ou Pré-release, e oferece a versão mais nova que tenha um ZIP portátil para Windows x64. Nada é aplicado sem a sua confirmação.
+- O WinCore consulta as GitHub Releases oficiais ao abrir (opcional) ou quando você pede, no canal Estável ou Pré-release. Uma cópia com a chave do editor incorporada prefere uma oferta assinada compatível; caso contrário, oferece um ZIP portátil compatível para Windows x64. Nada é aplicado sem a sua confirmação.
 - Para aplicar a atualização dentro do aplicativo, tudo isto é necessário: uma compilação que contenha a chave pública ECDSA P-256 do editor, um manifesto de pacote assinado na sua cópia, uma assinatura `.zip.sig` na release e uma sessão sem privilégios de administrador.
 - Com os requisitos atendidos, o tamanho, o SHA-256, a assinatura e o manifesto do ZIP são verificados, os arquivos atuais recebem backup e são substituídos, e o aplicativo reinicia. Uma atualização que falha é revertida, inclusive quando a versão nova não abre a janela principal, e `Recovery\WinCoreManager.Recover.exe` trata as interrompidas ([guia de recuperação](../tasks/RECUPERACAO-RECOVERY.md)). Suas configurações e a pasta `Data\` são preservadas. Antes de ser usado, o recuperador é conferido com uma declaração assinada pelo editor.
-- **A chave de produção ainda não foi provisionada; por isso, a 1.0.0-rc.15 (como a 1.0.0-rc.14 publicada) não instala atualizações sozinha.** Ela detecta versões novas, e **Baixar ZIP**, nas Configurações, salva o pacote na pasta que você escolheu, com o progresso real do download e botão de cancelar. A instalação é feita por você, extraindo o arquivo. Em uma sessão de administrador, o botão de download não é oferecido.
+- **A 1.0.0-rc.14 publicada não instala atualizações sozinha.** Ela detecta versões novas, e **Baixar ZIP**, nas Configurações, salva o pacote na pasta que você escolheu, com o progresso real do download e botão de cancelar. A instalação é feita por você, extraindo o arquivo. Em uma sessão de administrador, o botão de download não é oferecido.
 - O tamanho e o SHA-256 desse download são conferidos com os metadados informados pelo GitHub. É uma verificação de integridade, não uma assinatura do editor: ela não prova quem compilou o arquivo.
-- Ainda não existe release pública assinada com P-256. O gate de publicação aceita publicação assinada somente com versão coerente com a tag (`X.Y.Z` ou `X.Y.Z-rc.N`), e a publicação aguarda a chave P-256 de produção e a impressão digital aprovada.
+- Ainda não existe release pública assinada com P-256. O gate de publicação aceita publicação assinada somente com versão coerente com a tag (`X.Y.Z` ou `X.Y.Z-rc.N`) e exige a identidade P-256 de produção e a impressão digital aprovada.
 - As futuras versões autenticadas trarão a chave pública P-256 no aplicativo e ZIPs e manifestos assinados. Depois de uma primeira migração manual para uma dessas compilações, as versões seguintes poderão ser instaladas de dentro do aplicativo, mediante confirmação.
 
 ## Idiomas e temas
@@ -196,8 +196,8 @@ Relate vulnerabilidades conforme a [política de segurança](../SECURITY.md).
 
 ## Limitações conhecidas
 
-- Versão candidata com binários não assinados.
-- A instalação de atualizações pelo próprio aplicativo aguarda a chave P-256 de produção e releases assinadas.
+- Versão candidata; os binários Windows publicados não possuem assinatura Authenticode.
+- A instalação de atualizações pelo próprio aplicativo exige uma compilação autenticada e releases assinadas.
 - A `0.2.0-rc.5` verifica apenas releases estáveis e não tem manifesto assinado; por isso, a migração a partir dela é manual.
 - A configuração do SensorHost está bloqueada. Temperaturas da placa-mãe não são exibidas, e a temperatura da CPU depende das condições descritas em [Sensores](#sensores).
 - A validação se apoia em testes automatizados e verificações em um PC real. Instalação de drivers, instalação de aplicativos, desinstalações reais, mudanças na inicialização e reparos não foram homologados em um conjunto de máquinas físicas. Mantenha um backup ou ponto de restauração.
@@ -237,7 +237,7 @@ Para uma release autenticada com um assinador P-256 externo (a chave privada fic
   -PortableSigner $ExternalP256SignerPath -ApprovedSpkiSha256 $ApprovedSpkiSha256
 ```
 
-A publicação assinada está bloqueada por `tools/Assert-ReleaseGate.ps1` até a liberação final. `-PublishedBuild` exige assinatura P-256 e a impressão digital SHA-256 do SPKI aprovado (`-ApprovedSpkiSha256`). Antes e depois do build, verifica o checkout limpo, a branch `main` oficial e a execução por push de `ci.yml` para o SHA exato. O publicador confere as fontes contra o commit, verifica a assinatura e os metadados Published do ZIP portátil e exige que as tags local e remota apontem para esse mesmo commit. Veja o [guia de publicação P-256](UPDATER-P256.md).
+A publicação assinada está sujeita ao `tools/Assert-ReleaseGate.ps1` e às verificações de release. `-PublishedBuild` exige assinatura P-256 e a impressão digital SHA-256 do SPKI aprovado (`-ApprovedSpkiSha256`). Antes e depois do build, verifica o checkout limpo, a branch `main` oficial e a execução por push de `ci.yml` para o SHA exato. O publicador confere as fontes contra o commit, verifica a assinatura e os metadados Published do ZIP portátil e exige que as tags local e remota apontem para esse mesmo commit. Veja o [guia de publicação P-256](UPDATER-P256.md).
 
 | Caminho | Conteúdo |
 | --- | --- |
