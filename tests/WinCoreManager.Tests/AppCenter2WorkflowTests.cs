@@ -186,6 +186,12 @@ public sealed class AppCenter2WorkflowTests : IDisposable
         model.ConfirmInstallation = _ => true;
         model.SetAppSelected("git", true);
         Assert.True(model.AppHub!.InstallCommand.CanExecute(null));
+        var card = Assert.Single(model.AppHub.Selected);
+        Assert.DoesNotContain("0x00000000", new AppHubQueueRow(card, new("git", AppInstallState.Installed, ExitCode: 0), false).Detail);
+        Assert.Contains("0x00000000", new AppHubQueueRow(card, new("git", AppInstallState.Failed, ExitCode: 0), false).Detail);
+        Assert.Contains("0x00000005", new AppHubQueueRow(card, new("git", AppInstallState.Failed, ExitCode: 5), false).Detail);
+        Assert.DoesNotContain("0x00000000", new AppHubHistoryRow(new HistoryRecord { Status = HistoryStatus.Success, ExitCode = 0 }).Detail);
+        Assert.Contains("0x00000005", new AppHubHistoryRow(new HistoryRecord { Status = HistoryStatus.Failure, ExitCode = 5 }).Detail);
 
         await model.RefreshAppCenterCommand.ExecuteAsync(null);
         Assert.True(model.AppCenterChecked);

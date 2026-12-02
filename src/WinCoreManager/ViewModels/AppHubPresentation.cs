@@ -472,7 +472,8 @@ public sealed record AppHubQueueRow(AppHubCard Card, AppInstallProgress Progress
             { } stage => PresentationText.Translate(L(stage), LocalizationService.Current.Culture),
             _ => null,
         },
-        Progress.ExitCode is { } code ? F("Functional.ExitCode", code) : null,
+        Progress.ExitCode is { } code && !(Progress.State == AppInstallState.Installed && code == 0)
+            ? F("Functional.ExitCode", code) : null,
     }.Where(value => !string.IsNullOrWhiteSpace(value)));
 }
 
@@ -485,5 +486,6 @@ public sealed record AppHubHistoryRow(HistoryRecord Record)
     public string Version => TextOrDash(Record.VersionTo);
     public FeatureStatus Result => HistoryStatus(Record);
     public string Detail => string.Join(" · ", new[] { Record.Target, L($"Functional.InstallState.{Record.Message}"),
-        Record.ExitCode is { } code ? F("Functional.ExitCode", code) : "" }.Where(value => value.Length > 0));
+        Record.ExitCode is { } code && !(Record.Status == Models.HistoryStatus.Success && code == 0)
+            ? F("Functional.ExitCode", code) : "" }.Where(value => value.Length > 0));
 }
