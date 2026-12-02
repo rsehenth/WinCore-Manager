@@ -47,19 +47,54 @@ try {
     git.exe merge-base --is-ancestor $head $Matches.oid
     if ($LASTEXITCODE -ne 0) { throw "Cannot verify that $head is on official main. Fetch origin and verify the release revision." }
 
-    $runsEndpoint = "repos/$slug/actions/workflows/ci.yml/runs"
-    $response = @(gh api $runsEndpoint --hostname github.com --method GET -f "head_sha=$head" -f 'branch=main' -f 'event=push' -f 'per_page=100')
+    $workflowEndpoint = "repos/$slug/actions/workflows/ci.yml"
+    $response = @(gh api $workflowEndpoint --hostname github.com)
     if ($LASTEXITCODE -ne 0) { throw 'Could not query the official GitHub CI workflow.' }
-    $data = ($response -join [Environment]::NewLine) | ConvertFrom-Json
-    $runs = @($data.workflow_runs)
-    if ($data.total_count -lt 1 -or $data.total_count -ne $runs.Count -or
-        @($runs | Group-Object run_number | Where-Object Count -ne 1).Count -ne 0 -or
-        @($runs | Where-Object {
-            $_.path -cne '.github/workflows/ci.yml' -or $_.repository.full_name -ine $slug -or
-            $_.head_repository.full_name -ine $slug -or $_.head_sha -cne $head -or
-            $_.head_branch -cne 'main' -or $_.event -cne 'push' -or
-            $_.id -le 0 -or $_.run_number -le 0 -or $_.run_attempt -le 0
-        }).Count -ne 0) { throw 'Missing, ambiguous or unexpected official CI workflow evidence.' }
+    $workflow = ($response -join [Environment]::NewLine) | ConvertFrom-Json
+    if ($workflow.id -le 0 -or $workflow.path -cne '.github/workflows/ci.yml') {
+        throw 'Missing, ambiguous or unexpected official CI workflow evidence.'
+    }
+    $runsEndpoint = "$workflowEndpoint/runs"
+    function Get-WorkflowSnapshot {
+        $all = [Collections.Generic.List[object]]::new()
+        $total = $null
+        for ($page = 1; $page -le 10; $page++) {
+            # GitHub's filtered search can omit existing runs. Retrieve the complete workflow inventory.
+            $response = @(gh api $runsEndpoint --hostname github.com --method GET -f 'per_page=100' -f "page=$page")
+            if ($LASTEXITCODE -ne 0) { throw 'Could not query the official GitHub CI workflow.' }
+            $data = ($response -join [Environment]::NewLine) | ConvertFrom-Json
+            $items = @($data.workflow_runs)
+            if ($null -eq $total) { $total = $data.total_count }
+            if ($total -lt 1 -or $total -ge 1000 -or $data.total_count -ne $total -or
+                $items.Count -ne [Math]::Min(100, $total - $all.Count)) {
+                throw 'Missing, ambiguous or unexpected official CI workflow evidence.'
+            }
+            foreach ($item in $items) { $all.Add($item) }
+            if ($all.Count -eq $total) { break }
+        }
+        if ($all.Count -ne $total -or
+            @($all | Group-Object id | Where-Object Count -ne 1).Count -ne 0 -or
+            @($all | Group-Object run_number | Where-Object Count -ne 1).Count -ne 0 -or
+            @($all | Where-Object {
+                $_.id -le 0 -or $_.run_number -le 0 -or $_.run_attempt -le 0 -or
+                $_.workflow_id -ne $workflow.id -or $_.path -cne '.github/workflows/ci.yml' -or
+                $_.repository.full_name -ine $slug
+            }).Count -ne 0) { throw 'Missing, ambiguous or unexpected official CI workflow evidence.' }
+        return $all.ToArray()
+    }
+    $inventory = @(Get-WorkflowSnapshot)
+    $confirmation = @(Get-WorkflowSnapshot)
+    # Refuse moving or inconsistent pagination, including a changed latest attempt or conclusion.
+    $fields = @('id', 'run_number', 'run_attempt', 'workflow_id', 'path', 'head_sha', 'head_branch', 'event', 'status', 'conclusion',
+        @{ Name = 'repository_name'; Expression = { $_.repository.full_name } },
+        @{ Name = 'head_repository_name'; Expression = { $_.head_repository.full_name } })
+    $before = @($inventory | Select-Object $fields | ConvertTo-Json -Compress)
+    $after = @($confirmation | Select-Object $fields | ConvertTo-Json -Compress)
+    if (($before -join '') -cne ($after -join '')) { throw 'Missing, ambiguous or unexpected official CI workflow evidence.' }
+    $runs = @($inventory | Where-Object { $_.head_sha -ceq $head -and $_.head_branch -ceq 'main' -and $_.event -ceq 'push' })
+    if ($runs.Count -eq 0 -or @($runs | Where-Object { $_.head_repository.full_name -ine $slug }).Count -ne 0) {
+        throw 'Missing, ambiguous or unexpected official CI workflow evidence.'
+    }
     $run = $runs | Sort-Object run_number -Descending | Select-Object -First 1
     if ($run.status -cne 'completed' -or $run.conclusion -cne 'success') {
         throw "The latest official CI run for $head did not succeed."
