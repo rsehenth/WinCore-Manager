@@ -24,6 +24,8 @@ jobs:
         run: powershell -NoProfile -File tools/Test-ReleaseGate.ps1
       - name: Test release tag identity
         run: powershell -NoProfile -File tools/Test-ReleasePublicationTag.ps1
+      - name: Test official release menu (fixtures)
+        run: powershell -NoProfile -File tools/Test-ReleaseMenu.ps1
       - name: Report Windows runner privilege
         run: Write-Host "Windows runner IsPrivilegedProcess=$([Environment]::IsPrivilegedProcess)"
       # Cross-volume tests skip themselves; nothing is installed or maintained on the runner.
