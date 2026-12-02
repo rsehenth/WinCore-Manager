@@ -93,4 +93,44 @@ public sealed partial class HardwareViewModel : ViewModelBase
         catch (Exception e) when (e is not OutOfMemoryException) { Status = LocalizationService.Source("Message.TheInventoryScanWasInterrupted"); }
         finally { IsReading = false; }
     }
+
+    internal void PatchActivation(WindowsActivationSnapshot snapshot)
+    {
+        if (snapshot.State == WindowsActivationState.Unknown) return;
+        var label = LocalizationService.Source("Message.Activation");
+        var osTitle = LocalizationService.Source("Message.OperatingSystem");
+        var display = LocalizationService.Source(snapshot.State.StatusKey());
+        var changed = false;
+        var sections = Sections.ToArray();
+        for (var sectionIndex = 0; sectionIndex < sections.Length; sectionIndex++)
+        {
+            if (sections[sectionIndex].Title != osTitle) continue;
+            var devices = sections[sectionIndex].Devices.ToArray();
+            var deviceChanged = false;
+            for (var deviceIndex = 0; deviceIndex < devices.Length; deviceIndex++)
+            {
+                var fields = devices[deviceIndex].Fields.ToArray();
+                var index = Array.FindIndex(fields, field => field.Label == label);
+                if (index < 0 || fields[index].DisplayOverride == display) continue;
+                fields[index] = fields[index] with
+                {
+                    Value = display,
+                    State = ReadingState.Available,
+                    Timestamp = DateTimeOffset.Now,
+                    DisplayOverride = display,
+                };
+                devices[deviceIndex] = devices[deviceIndex] with { Fields = fields };
+                deviceChanged = true;
+            }
+            if (!deviceChanged) continue;
+            sections[sectionIndex] = sections[sectionIndex] with { Devices = devices };
+            changed = true;
+        }
+        if (!changed) return;
+        Sections = sections;
+        var windows = sections.FirstOrDefault(section => section.Title == osTitle);
+        if (windows is null) return;
+        var activation = windows.Devices.FirstOrDefault()?.Fields.FirstOrDefault(field => field.Label == label);
+        WindowsSummary = activation is null ? windows.Summary : $"{windows.Summary} · {activation.Display}";
+    }
 }

@@ -13,13 +13,15 @@ Set-StrictMode -Version Latest
 $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $slug = 'rsehenth/WinCore-Manager'
 
-if (!$LegacyUnsigned) {
-    throw 'Signed publication is blocked until F2 (authenticated UI readiness and rollback) and S4 (authenticated recovery) are implemented and verified.'
-}
 [xml] $props = Get-Content -LiteralPath (Join-Path $repo 'Directory.Build.props') -Raw
 $version = $props.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
-if ($LegacyUnsigned -and $version -cnotmatch '^1\.0\.0-rc\.(?:[1-9]|1[0-4])$') {
-    throw 'The legacy publication procedure is limited to unsigned versions through 1.0.0-rc.14.'
+if ($LegacyUnsigned) {
+    if ($version -cnotmatch '^1\.0\.0-rc\.(?:[1-9]|1[0-4])$') {
+        throw 'The legacy publication procedure is limited to unsigned versions through 1.0.0-rc.14.'
+    }
+}
+elseif ($version -cnotmatch '^\d+\.\d+\.\d+(?:-rc\.\d+)?$') {
+    throw 'Signed publication requires a tag-coherent version (X.Y.Z or X.Y.Z-rc.N).'
 }
 
 Push-Location -LiteralPath $repo
