@@ -16,11 +16,15 @@
     <Compile Include="../WinCoreManager/Services/SelfUpdate/PortablePackage.cs" Link="PortablePackage.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/PortableFileSystem.cs" Link="PortableFileSystem.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/RecoveryAuthorization.cs" Link="RecoveryAuthorization.cs" />
+    <Compile Include="../WinCoreManager/Services/SelfUpdate/RecoveryDeclaration.cs" Link="RecoveryDeclaration.cs" />
+    <Compile Include="../WinCoreManager/Services/SelfUpdate/UpdateReadiness.cs" Link="UpdateReadiness.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/PortableUpdateTransaction.cs" Link="PortableUpdateTransaction.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/Authenticode.cs" Link="Authenticode.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs" Link="ReleaseTrust.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/SetupInstallation.cs" Link="SetupInstallation.cs" />
     <Compile Include="../WinCoreManager/Services/Startup/StartupSignature.cs" Link="StartupSignature.cs" />
+    <AssemblyMetadata Include="WinCoreReleaseCommit" Value="$(WinCoreReleaseCommit)" Condition="'$(WinCoreReleaseCommit)' != ''" />
+    <AssemblyMetadata Include="WinCoreBuildChannel" Value="$(WinCoreBuildChannel)" Condition="'$(WinCoreBuildChannel)' != ''" />
     <AssemblyMetadata Include="WinCoreUpdatePublisherPublicKey" Value="$(WinCoreUpdatePublisherPublicKey)" Condition="'$(WinCoreUpdatePublisherPublicKey)' != ''" />
     <EmbeddedResource Include="../WinCoreManager/Localization/Strings.resx"
                       Link="Localization/Strings.resx" ManifestResourceName="WinCoreManager.Localization.Strings" />

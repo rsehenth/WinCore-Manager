@@ -57,6 +57,9 @@
   <data name="Message.0CategorySelectedEstimatedSize1" xml:space="preserve">
     <value>{0} category selected · estimated size {1}</value>
   </data>
+  <data name="Message.0CategoriesSelectedEstimatedSize1" xml:space="preserve">
+    <value>{0} categories selected · estimated size {1}</value>
+  </data>
   <data name="Message.0CouldNotVerifyThePath" xml:space="preserve">
     <value>{0}: could not verify the path.</value>
   </data>
@@ -3735,6 +3738,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.HistoryDatabaseUnsupported" xml:space="preserve"><value>The history database format is unsupported. The database path is {0}.</value></data>
   <data name="Message.SettingsReadProblem" xml:space="preserve"><value>Preferences could not be read. The original file was preserved at {0}.</value></data>
   <data name="Updater.RecoveryBlocked" xml:space="preserve"><value>An update was interrupted. Close the app and open Recovery\WinCoreManager.Recover.exe from the portable folder. Keep the transaction directory.</value></data>
+  <data name="Updater.RecoveryUntrusted" xml:space="preserve"><value>Automatic recovery is not available: this copy's recovery helper (Recovery\WinCoreManager.Recover.exe) failed its authenticity check. Do not run it. Keep the folder and follow RECUPERACAO-RECOVERY.md to extract a verified fresh copy into another folder and move Data\ and settings.json.</value></data>
   <data name="Message.WinGetExitSuccess" xml:space="preserve"><value>0 (success)</value></data>
   <data name="Message.PciDevice" xml:space="preserve"><value>PCI device</value></data>
   <data name="Message.CpuArchitecture" xml:space="preserve"><value>Architecture</value></data>
@@ -5648,5 +5652,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
 
 {0}</value></data>
   <data name="Message.Supervised.OpenedLocation0" xml:space="preserve"><value>Location opened for manual removal: {0}</value></data>
+  <data name="Message.Supervised.PreservedInStaging0" xml:space="preserve"><value>The approved folder remained preserved at '{0}' without overwriting the original location.</value></data>
   <data name="Message.AppStillInstalledNoResidues" xml:space="preserve"><value>The app is still installed — uninstall it before scanning for leftovers.</value></data>
 </root>

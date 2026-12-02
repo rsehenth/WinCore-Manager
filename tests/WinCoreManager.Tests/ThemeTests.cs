@@ -75,27 +75,27 @@ public class ThemeTests
     // ---------- escolha e persistência ----------
 
     [Theory]
-    [InlineData(null, AppTheme.Dark)]
-    [InlineData("", AppTheme.Dark)]
-    [InlineData("Banana", AppTheme.Dark)]
-    [InlineData("7", AppTheme.Dark)]
+    [InlineData(null, AppTheme.Light)]
+    [InlineData("", AppTheme.Light)]
+    [InlineData("Banana", AppTheme.Light)]
+    [InlineData("7", AppTheme.Light)]
     [InlineData("Dark", AppTheme.Dark)]
     [InlineData("Light", AppTheme.Light)]
     [InlineData("light", AppTheme.Light)]
     [InlineData(" LIGHT ", AppTheme.Light)]
-    public void Valor_salvo_vira_skin_e_qualquer_valor_invalido_cai_em_Dark(string? saved, AppTheme expected) =>
+    public void Valor_salvo_vira_skin_e_qualquer_valor_invalido_cai_em_Light(string? saved, AppTheme expected) =>
         Assert.Equal(expected, ThemeService.Parse(saved));
 
     [Fact]
-    public Task Primeira_execucao_usa_Dark_e_nao_grava_nada() => WpfTestThread.Run(() =>
+    public Task Primeira_execucao_usa_Light_e_nao_grava_nada() => WpfTestThread.Run(() =>
     {
         var settings = new RecordingSettings();
         var service = new ThemeService(settings, Application.Current);
         try
         {
             service.Initialize();
-            Assert.Equal(AppTheme.Dark, service.Current);
-            Assert.Equal(Color.FromRgb(0x07, 0x0F, 0x1E), BrushColor("WindowBgBrush"));
+            Assert.Equal(AppTheme.Light, service.Current);
+            Assert.Equal(Color.FromRgb(0xEE, 0xF3, 0xFA), BrushColor("WindowBgBrush"));
             Assert.Equal(0, settings.Saves);
             Assert.Null(settings.Settings.Theme);
         }
@@ -179,7 +179,7 @@ public class ThemeTests
     });
 
     [Fact]
-    public void Configuracao_legada_sem_tema_abre_em_Dark_e_preserva_o_restante()
+    public void Configuracao_legada_sem_tema_abre_em_Light_e_preserva_o_restante()
     {
         var root = new TestSettings().DataDirectory;
         var local = Path.Combine(root, "local");
@@ -189,12 +189,12 @@ public class ThemeTests
         var settings = new SettingsService(Path.Combine(root, "exe"), local);
 
         Assert.Null(settings.Settings.Theme);
-        Assert.Equal(AppTheme.Dark, ThemeService.Parse(settings.Settings.Theme));
+        Assert.Equal(AppTheme.Light, ThemeService.Parse(settings.Settings.Theme));
         Assert.Equal(45, settings.Settings.HistoryRetentionDays);
     }
 
     [Fact]
-    public void Tema_invalido_no_arquivo_cai_em_Dark_sem_descartar_as_outras_preferencias()
+    public void Tema_invalido_no_arquivo_cai_em_Light_sem_descartar_as_outras_preferencias()
     {
         var root = new TestSettings().DataDirectory;
         var local = Path.Combine(root, "local");
@@ -203,7 +203,7 @@ public class ThemeTests
 
         var settings = new SettingsService(Path.Combine(root, "exe"), local);
 
-        Assert.Equal(AppTheme.Dark, ThemeService.Parse(settings.Settings.Theme));
+        Assert.Equal(AppTheme.Light, ThemeService.Parse(settings.Settings.Theme));
         Assert.Equal(30, settings.Settings.HistoryRetentionDays);
     }
 
@@ -219,7 +219,7 @@ public class ThemeTests
         {
             File.WriteAllText(path, content);
             var settings = new SettingsService(Path.Combine(root, "exe"), local);
-            Assert.Equal(AppTheme.Dark, ThemeService.Parse(settings.Settings.Theme));
+            Assert.Equal(AppTheme.Light, ThemeService.Parse(settings.Settings.Theme));
         }
     }
 
@@ -519,25 +519,25 @@ public class ThemeTests
         try
         {
             Assert.Equal(["Dark — Escuro", "Light — Claro"], viewModel.ThemeOptions.Select(o => o.Label));
-            Assert.Equal(AppTheme.Dark, viewModel.SelectedThemeOption.Theme);
+            Assert.Equal(AppTheme.Light, viewModel.SelectedThemeOption.Theme);
             window.UpdateLayout();
 
             var texts = Descendants<TextBlock>(page).Select(t => t.Text).ToList();
             Assert.Contains("Aparência", texts);
             Assert.Contains("Personalize a aparência do WinCore Manager.", texts);
-            Assert.Contains("Dark — Escuro", texts);
+            Assert.Contains("Light — Claro", texts);
             Assert.DoesNotContain(texts, t => t.Contains("ThemeOption {", StringComparison.Ordinal));
 
             var selector = (ComboBox)page.FindName("ThemeSelector")!;
-            selector.SelectedItem = viewModel.ThemeOptions[1];
+            selector.SelectedItem = viewModel.ThemeOptions[0];
             await Task.Yield();
             window.UpdateLayout();
 
-            Assert.Equal(AppTheme.Light, theme.Current);
-            Assert.Equal("Light", settings.Settings.Theme);
-            Assert.Equal("Aparência alterada para Light — Claro.", viewModel.StatusNote);
-            Assert.Contains("Light — Claro", Descendants<TextBlock>(page).Select(t => t.Text));
-            Assert.Equal(Color.FromRgb(0xFF, 0xFF, 0xFF), BrushColor("CardBgBrush"));
+            Assert.Equal(AppTheme.Dark, theme.Current);
+            Assert.Equal("Dark", settings.Settings.Theme);
+            Assert.Equal("Aparência alterada para Dark — Escuro.", viewModel.StatusNote);
+            Assert.Contains("Dark — Escuro", Descendants<TextBlock>(page).Select(t => t.Text));
+            Assert.Equal(Color.FromRgb(0x0C, 0x1B, 0x30), BrushColor("CardBgBrush"));
         }
         finally
         {
@@ -571,8 +571,8 @@ public class ThemeTests
         var viewModel = new SettingsViewModel(settings, new HistoryService(new TestSettings()), new OfflineWinGet(), theme);
         try
         {
-            viewModel.SelectedThemeOption = viewModel.ThemeOptions[1];
-            Assert.Equal(AppTheme.Light, theme.Current);
+            viewModel.SelectedThemeOption = viewModel.ThemeOptions[0];
+            Assert.Equal(AppTheme.Dark, theme.Current);
             Assert.Contains("não foi possível salvar", viewModel.StatusNote);
         }
         finally { Restore(); }

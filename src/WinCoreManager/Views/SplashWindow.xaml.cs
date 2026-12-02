@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using WinCoreManager.Models;
@@ -36,15 +35,15 @@ public partial class SplashWindow : Window
             PeaksStart.Offset = 0.65;
             Halo.Opacity = 0.22;
         }
+        else
+        {
+            Mountains.Opacity = 0.65; // os pontos do carregador ficam sobre a arte
+        }
 
-        // "Mostrar animações" desligado no Windows: a barra fica parada.
+        // Aparição suave; o carregador cuida da própria animação. Sem animações no Windows, aparece na hora.
         if (SystemParameters.ClientAreaAnimation)
         {
-            SweepShift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-150, 444, TimeSpan.FromSeconds(1.25))
-            {
-                RepeatBehavior = RepeatBehavior.Forever,
-                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-            });
+            BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
         }
     }
 

@@ -22,10 +22,17 @@ public class ElevatedCancellationSignalTests
     {
         await using var client = new NamedPipeClientStream(".", name, PipeDirection.In, PipeOptions.Asynchronous);
         await client.ConnectAsync(5000);
-        using var reader = new StreamReader(client, Encoding.UTF8);
         using var timeout = new CancellationTokenSource(readTimeout);
         try
         {
+            var ready = new byte[1];
+            if (await client.ReadAsync(ready, timeout.Token) != 1)
+            {
+                return null;
+            }
+
+            Assert.Equal((byte)1, ready[0]);
+            using var reader = new StreamReader(client, Encoding.UTF8);
             return await reader.ReadLineAsync(timeout.Token);
         }
         catch (Exception ex) when (ex is IOException or OperationCanceledException)
@@ -39,7 +46,7 @@ public class ElevatedCancellationSignalTests
     {
         await using var server = Server(out var name);
         using var cts = new CancellationTokenSource();
-        using var signal = new ElevatedMaintenanceRunner.CancellationSignal(server, Environment.ProcessId, cts.Token);
+        await using var signal = new ElevatedMaintenanceRunner.CancellationSignal(server, Environment.ProcessId, cts.Token);
 
         await Task.Delay(2500); // UAC real leva segundos: a espera não pode ter sido abandonada.
         var read = ConnectAndReadAsync(name, TimeSpan.FromSeconds(10));
@@ -54,7 +61,7 @@ public class ElevatedCancellationSignalTests
     {
         await using var server = Server(out var name);
         using var cts = new CancellationTokenSource();
-        using var signal = new ElevatedMaintenanceRunner.CancellationSignal(server, Environment.ProcessId, cts.Token);
+        await using var signal = new ElevatedMaintenanceRunner.CancellationSignal(server, Environment.ProcessId, cts.Token);
 
         cts.Cancel();
         await Task.Delay(300);
@@ -76,7 +83,7 @@ public class ElevatedCancellationSignalTests
 
         Assert.Null(await read);
         Assert.False(signal.Connection.IsCompleted, "continua aguardando o wrapper correto");
-        signal.Dispose();
+        await signal.DisposeAsync();
         Assert.False(await signal.Connection.WaitAsync(TimeSpan.FromSeconds(5)));
     }
 
@@ -87,7 +94,7 @@ public class ElevatedCancellationSignalTests
         using var cts = new CancellationTokenSource();
         var signal = new ElevatedMaintenanceRunner.CancellationSignal(server, Environment.ProcessId, cts.Token);
 
-        signal.Dispose();
+        await signal.DisposeAsync();
         cts.Cancel(); // Após o descarte, nenhum envio é tentado.
 
         Assert.False(await signal.Connection.WaitAsync(TimeSpan.FromSeconds(5)));
@@ -95,21 +102,19 @@ public class ElevatedCancellationSignalTests
     }
 
     [Fact]
-    public async Task TimeoutDeConexaoEncerraAEsperaNativa()
+    public async Task TimeoutDeConexaoEncerraAEsperaNativaEFechaOPipe()
     {
         await using var server = Server(out var name);
-        using var signal = new ElevatedMaintenanceRunner.CancellationSignal(
+        var handle = server.SafePipeHandle;
+        await using var signal = new ElevatedMaintenanceRunner.CancellationSignal(
             server, Environment.ProcessId, CancellationToken.None, TimeSpan.FromMilliseconds(300));
 
         Assert.False(await signal.Connection.WaitAsync(TimeSpan.FromSeconds(5)));
 
-        // A espera nativa terminou de fato (não foi abandonada): o pipe aceita uma nova espera e conexão.
-        using var accept = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        var wait = server.WaitForConnectionAsync(accept.Token);
+        // A espera concluiu e a instância não pode aceitar silenciosamente um cliente atrasado.
+        Assert.True(handle.IsClosed);
         await using var client = new NamedPipeClientStream(".", name, PipeDirection.In);
-        await client.ConnectAsync(5000);
-        await wait;
-        Assert.True(server.IsConnected);
+        await Assert.ThrowsAsync<TimeoutException>(() => client.ConnectAsync(300));
     }
 
     [Fact]

@@ -128,6 +128,11 @@ internal static partial class Program
             await CaptureFunctional(window, vm, outDir, tag, scale);
             return;
         }
+        if (Args.ContainsKey("brand"))
+        {
+            await CaptureBrand(window, vm, outDir, tag, scale);
+            return;
+        }
         if (Args.ContainsKey("nebula"))
         {
             await CaptureNebula(window, vm, outDir, tag, scale);

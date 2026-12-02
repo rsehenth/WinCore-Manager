@@ -176,6 +176,27 @@ public class ResidueSupervisedViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task FalhaComPastaPreservadaNoStagingAbreCaminhoPreservadoEmVezDaOrigemOcupada()
+    {
+        var eligible = EligibleItem();
+        var preservedStage = Path.Combine(_env.Root, "Staging", "ItemPreservado");
+        var viewModel = await ScannedAsync(eligible);
+        _remover.RemovalResult = new(ProgramDataRemovalOutcome.Failed, "origem ocupada", PreservedPath: preservedStage);
+        viewModel.ConfirmHandler = _ => Task.FromResult(true);
+        string? opened = null;
+        viewModel.OpenLocationHandler = path =>
+        {
+            opened = path;
+            return Task.FromResult(true);
+        };
+
+        await viewModel.RemoveResidueCommand.ExecuteAsync(Assert.Single(viewModel.Rows));
+
+        Assert.Equal(1, _remover.RemoveCalls);
+        Assert.Equal(preservedStage, opened);
+    }
+
+    [Fact]
     public async Task LixeiraIndisponivelCancelaSemExcluirEOfereceManual()
     {
         var eligible = EligibleItem();

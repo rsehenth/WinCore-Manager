@@ -22,7 +22,9 @@ param(
     # Published builds: the exact commit to distribute (defaults to HEAD); it must be clean, pushed and CI-green.
     [ValidatePattern('^[0-9a-f]{40}$')] [string] $Commit,
     [string] $PortablePublicKeyFile,
-    [string] $PortableSigner
+    [string] $PortableSigner,
+    [ValidatePattern('^[0-9a-fA-F]{64}$')] [string] $ApprovedSpkiSha256,
+    [switch] $LegacyUnsigned
 )
 
 $ErrorActionPreference = 'Stop'
@@ -46,7 +48,9 @@ if ($Dotnet -eq 'dotnet') {
 # Provenance: a published build comes only from a fixed, clean, pushed and CI-green commit (no bypass).
 # Candidate builds record the commit and mark a dirty tree; they are never distributable.
 if ($PublishedBuild) {
-    $sourceCommit = & (Join-Path $PSScriptRoot 'Assert-ReleaseGate.ps1') -Commit $Commit | Select-Object -Last 1
+    $gateArguments = @{ LegacyUnsigned = $LegacyUnsigned }
+    if ($Commit) { $gateArguments.Commit = $Commit }
+    $sourceCommit = & (Join-Path $PSScriptRoot 'Assert-ReleaseGate.ps1') @gateArguments
     $commitLabel = $sourceCommit
 } else {
     $sourceCommit = (git.exe -C $repo rev-parse HEAD).Trim()
@@ -87,6 +91,12 @@ if ($EnableAdvancedSetup -and !$signed) {
 if (!$PortablePublicKeyFile -and $env:WINCORE_PORTABLE_PUBLIC_KEY_FILE) { $PortablePublicKeyFile = $env:WINCORE_PORTABLE_PUBLIC_KEY_FILE }
 if (!$PortableSigner -and $env:WINCORE_PORTABLE_SIGNER) { $PortableSigner = $env:WINCORE_PORTABLE_SIGNER }
 $signPortable = [bool]($PortablePublicKeyFile -or $PortableSigner)
+if ($LegacyUnsigned -and (!$PublishedBuild -or $signPortable -or $ApprovedSpkiSha256)) {
+    throw 'The legacy mode requires an explicitly unsigned published build.'
+}
+if ($PublishedBuild -and !$LegacyUnsigned -and (!$signPortable -or !$ApprovedSpkiSha256)) {
+    throw 'Published builds require P-256 signing and the approved SPKI fingerprint.'
+}
 if ($signPortable) {
     if (!$PortablePublicKeyFile -or !$PortableSigner) {
         throw 'Portable authentication requires both -PortablePublicKeyFile and -PortableSigner.'
@@ -100,7 +110,7 @@ if ($signPortable) {
 
 $advancedGate = $EnableAdvancedSetup.ToString().ToLowerInvariant()
 $buildChannel = if ($PublishedBuild) { 'Published' } else { 'Candidate' }
-$updatePins = @()
+$updatePins = @("-p:WinCoreBuildChannel=$buildChannel", "-p:WinCoreReleaseCommit=$commitLabel")
 if ($signPortable) { $updatePins += "-p:WinCoreUpdatePublisherPublicKey=$portableKey" }
 # The native AOT link step locates the C++ tools through vswhere.
 $env:PATH += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
@@ -124,6 +134,18 @@ function Get-Sha256([string] $Path) {
 }
 
 function New-CorrespondingSource([string] $Destination) {
+    if ($PublishedBuild -and $signPortable) {
+        & git.exe -C $repo archive --format=zip "--prefix=WinCoreManager-$version-source/" "--output=$Destination" $sourceCommit
+        if ($LASTEXITCODE -ne 0) { throw 'Could not archive the approved source commit.' }
+        $sourceArchive = [IO.Compression.ZipFile]::Open($Destination, [IO.Compression.ZipArchiveMode]::Update)
+        try {
+            $name = "WinCoreManager-$version-source/SOURCE-COMMIT.txt"
+            if ($sourceArchive.GetEntry($name)) { throw 'SOURCE-COMMIT.txt is reserved for package provenance.' }
+            $writer = [IO.StreamWriter]::new($sourceArchive.CreateEntry($name).Open(), $encoding)
+            try { $writer.Write($commitLabel + [char]10) } finally { $writer.Dispose() }
+        } finally { $sourceArchive.Dispose() }
+        return
+    }
     $directories = @('src', 'tools', 'tests', 'distribution', 'installer', '.github', 'docs/assets')
     $files = @('global.json', 'Directory.Build.props', 'WinCoreManager.sln', '.gitignore', '.editorconfig',
         'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'LICENSE', 'LICENSE-BCUninstaller.txt',
@@ -168,8 +190,12 @@ function Confirm-ProductionSignature([string] $Path) {
     & $SignTool verify /pa /all /tw $Path | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Authenticode validation failed: $Path" }
     $proof = Get-AuthenticodeSignature -LiteralPath $Path
+    if ($null -eq $proof.SignerCertificate) { throw "Missing Authenticode signer: $Path" }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $actualPin = ([BitConverter]::ToString($sha.ComputeHash($proof.SignerCertificate.RawData))).Replace('-', '') }
+    finally { $sha.Dispose() }
     if ($proof.Status -ne 'Valid' -or $null -eq $proof.TimeStamperCertificate -or
-        $proof.SignerCertificate.Thumbprint -ine $CodeSigningThumbprint) {
+        $proof.SignerCertificate.Thumbprint -ine $CodeSigningThumbprint -or $actualPin -ine $PublisherCertificateSha256) {
         throw "Unexpected signer or timestamp: $Path"
     }
 }
@@ -237,13 +263,13 @@ try {
     Copy-Item -LiteralPath $helperSetup -Destination $portable
     $pins += "-p:WinCoreSensorSetupSha256=$(Get-Sha256 $helperSetup)"
 
-    Publish-Project 'WinCoreManager' $portable ($pins + $updatePins + $selfContained + "-p:WinCoreBuildChannel=$buildChannel")
+    Publish-Project 'WinCoreManager' $portable ($pins + $updatePins + $selfContained)
     Protect-ProductionBinary (Join-Path $portable 'WinCoreManager.exe')
     Protect-ProductionBinary (Join-Path $portable 'WinCoreManager.dll')
 
     $updaterOutput = Join-Path $scratch 'updater'
     Publish-Project 'WinCoreManager.Update' $updaterOutput ($selfContained + @('-p:PublishSingleFile=true',
-        '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:PublishTrimmed=true') + $updatePins)
+        '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:PublishTrimmed=true', '-p:EnableCompressionInSingleFile=false') + $updatePins)
     $updater = Join-Path $updaterOutput 'WinCoreManager.Update.exe'
     Protect-ProductionBinary $updater
     $null = New-Item -ItemType Directory -Path (Join-Path $portable 'Recovery'), (Join-Path $portable 'Data')
@@ -251,8 +277,22 @@ try {
     Copy-Item -LiteralPath $updater -Destination (Join-Path $portable 'Recovery/WinCoreManager.Recover.exe')
     Copy-Item -LiteralPath 'tasks/RECUPERACAO-RECOVERY.md' -Destination $portable
     [IO.File]::WriteAllText((Join-Path $portable 'settings.json'), '{"PortableMode":true}' + [char]10, $encoding)
+    $declarationFiles = @('Recovery/WinCoreManager.Recover.declaration', 'Recovery/WinCoreManager.Recover.declaration.sig')
+    if ($signPortable) {
+        # S4: publisher-signed identity of the fixed recoverer. The text must equal RecoveryDeclaration.Expected
+        # (recovery-contract = RecoveryDeclaration.Contract); the smoke below verifies it with the app's own code.
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { $keyDigest = [BitConverter]::ToString($sha.ComputeHash([Convert]::FromBase64String($portableKey))).Replace('-', '') }
+        finally { $sha.Dispose() }
+        $recoverDigest = (Get-Sha256 (Join-Path $portable 'Recovery/WinCoreManager.Recover.exe')).ToUpperInvariant()
+        $declaration = Join-Path $portable $declarationFiles[0]
+        $text = "wincore-recovery-declaration/1`nexecutable=Recovery/WinCoreManager.Recover.exe`nsha256=$recoverDigest`n" +
+            "recovery-contract=1`npublisher-key-sha256=$keyDigest`n"
+        [IO.File]::WriteAllText($declaration, $text, $encoding)
+        Protect-PortableContent $declaration
+    }
 
-    $excluded = @('settings.json', 'RECUPERACAO-RECOVERY.md', 'Recovery/WinCoreManager.Recover.exe')
+    $excluded = @('settings.json', 'RECUPERACAO-RECOVERY.md', 'Recovery/WinCoreManager.Recover.exe') + $declarationFiles
     $paths = [string[]] @(Get-ChildItem -LiteralPath $portable -File -Recurse | ForEach-Object {
         $_.FullName.Substring($portable.Length + 1).Replace('\', '/')
     } | Where-Object { $_ -cnotin $excluded })
@@ -275,14 +315,52 @@ try {
     if ($signPortable) { Protect-PortableContent $draftZip }
     & (Join-Path $PSScriptRoot 'Test-PortableReleaseFootprint.ps1') -Package $draftZip | Out-Host
 
+    $draftSource = Join-Path $scratch $sourceName
+    New-CorrespondingSource $draftSource
+
+    # The binaries and source above must still correspond to the gated commit (no edits or checkout during the build).
+    if ($PublishedBuild) {
+        $null = & (Join-Path $PSScriptRoot 'Assert-ReleaseGate.ps1') -Commit $sourceCommit -LegacyUnsigned:$LegacyUnsigned
+    }
+
+    $final = (New-Item -ItemType Directory -Path (Join-Path $scratch 'final')).FullName
+    Move-Item -LiteralPath $draftZip, $draftSource -Destination $final
+    $checksums = @("$(Get-Sha256 (Join-Path $final $zipName))  $zipName",
+        "$(Get-Sha256 (Join-Path $final $sourceName))  $sourceName")
+    $mode = if ($PublishedBuild) { 'LegacyUnsigned' } else { 'UnsignedCandidate' }
+    if ($signPortable) {
+        Move-Item -LiteralPath "$draftZip.sig" -Destination $final
+        $checksums += "$(Get-Sha256 (Join-Path $final "$zipName.sig"))  $zipName.sig"
+        $mode = if ($PublishedBuild) { 'SignedPublished' } else { 'SignedCandidate' }
+    }
+    [IO.File]::WriteAllLines((Join-Path $final 'SHA256SUMS.txt'), [string[]] $checksums, $encoding)
+    $verification = @{
+        ReleaseDirectory = $final; Mode = $mode; Version = $version; ExpectedCommit = $commitLabel
+        PortablePublicKeyFile = $PortablePublicKeyFile; Dotnet = $Dotnet
+    }
+    if ($ApprovedSpkiSha256) { $verification.ApprovedSpkiSha256 = $ApprovedSpkiSha256 }
+    & (Join-Path $PSScriptRoot 'Test-ReleaseChecksums.ps1') @verification | Out-Host
+
     # Smoke the extracted ZIP: layout, manifest, recovery verification, SensorHost refusing a normal token, administrative gate closed.
     $smoke = Join-Path $scratch 'smoke'
-    [IO.Compression.ZipFile]::ExtractToDirectory($draftZip, $smoke)
+    [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $final $zipName), $smoke)
     $app = Join-Path $smoke 'WinCoreManager'
+    if ($signed) {
+        foreach ($image in @('WinCoreManager.exe', 'WinCoreManager.dll', 'WinCoreManager.Update.exe',
+            'Recovery/WinCoreManager.Recover.exe', 'WinCore.SensorSetup.exe', 'SensorHost/WinCore.SensorHost.exe')) {
+            Confirm-ProductionSignature (Join-Path $app $image)
+        }
+    }
     Assert-Exit (Join-Path $app 'WinCoreManager.exe') 0 @('--verify-wincore-package', $version)
     Assert-Exit (Join-Path $app 'Recovery/WinCoreManager.Recover.exe') 0 @('--quiet')
     if ($signPortable) {
-        Assert-Exit (Join-Path $app 'WinCoreManager.exe') 0 @('--verify-wincore-release', $draftZip, "$draftZip.sig")
+        if ($signed) {
+        foreach ($image in @('WinCoreManager.exe', 'WinCoreManager.dll', 'WinCoreManager.Update.exe',
+            'Recovery/WinCoreManager.Recover.exe', 'WinCore.SensorSetup.exe', 'SensorHost/WinCore.SensorHost.exe')) {
+            Confirm-ProductionSignature (Join-Path $app $image)
+        }
+    }
+    Assert-Exit (Join-Path $app 'WinCoreManager.exe') 0 @('--verify-wincore-release', (Join-Path $final $zipName), (Join-Path $final "$zipName.sig"))
     }
     if (!$EnableAdvancedSetup) {
         Assert-Exit (Join-Path $app 'SensorHost/WinCore.SensorHost.exe') 3
@@ -292,24 +370,7 @@ try {
         }
     }
 
-    $draftSource = Join-Path $scratch $sourceName
-    New-CorrespondingSource $draftSource
-
-    # The binaries and source above must still correspond to the gated commit (no edits or checkout during the build).
-    if ($PublishedBuild) {
-        $null = & (Join-Path $PSScriptRoot 'Assert-ReleaseGate.ps1') -Commit $sourceCommit
-    }
-
-    Move-Item -LiteralPath $draftZip -Destination $zip
-    Move-Item -LiteralPath $draftSource -Destination $sourceZip
-    # The commit travels inside the source ZIP (SOURCE-COMMIT.txt), so its hash below binds it too.
-    $checksums = @("$(Get-Sha256 $zip)  $zipName", "$(Get-Sha256 $sourceZip)  $sourceName")
-    if ($signPortable) {
-        Move-Item -LiteralPath "$draftZip.sig" -Destination "$zip.sig"
-        $checksums += "$(Get-Sha256 "$zip.sig")  $zipName.sig"
-    }
-    [IO.File]::WriteAllLines($sums, [string[]] $checksums, $encoding)
-    & (Join-Path $PSScriptRoot 'Test-ReleaseChecksums.ps1') -ReleaseDirectory $release | Out-Host
+    Get-ChildItem -LiteralPath $final -File | Move-Item -Destination $release
     Get-Content -LiteralPath $sums | Out-Host
 }
 finally {

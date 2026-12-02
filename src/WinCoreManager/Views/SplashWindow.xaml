@@ -1,6 +1,7 @@
 <Window x:Class="WinCoreManager.Views.SplashWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:WinCoreManager.Components"
         Title="WinCore Manager"
         Width="540" Height="360"
         WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
@@ -63,33 +64,8 @@
                     <TextBlock x:Name="Status" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"
                                TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
                 </DockPanel>
-                <!-- Barra indeterminada: não há progresso numérico confiável, só as etapas da mensagem acima. -->
-                <Grid x:Name="Track" Width="444" Height="9">
-                    <Border Height="3" CornerRadius="1.5" Background="{DynamicResource ProgressTrackBrush}" />
-                    <Canvas>
-                        <Canvas.Clip>
-                            <RectangleGeometry Rect="0,0,444,9" />
-                        </Canvas.Clip>
-                        <Border Canvas.Top="3" Width="150" Height="3" CornerRadius="1.5" Background="{DynamicResource ProgressFillBrush}">
-                            <!-- cauda que some e ponta brilhante, na cor do progresso da skin -->
-                            <Border.OpacityMask>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="Transparent" Offset="0" />
-                                    <GradientStop Color="Black" Offset="0.7" />
-                                    <GradientStop Color="Black" Offset="0.94" />
-                                    <GradientStop Color="Transparent" Offset="1" />
-                                </LinearGradientBrush>
-                            </Border.OpacityMask>
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="8" ShadowDepth="0" Opacity="0.8"
-                                                  Color="{DynamicResource ProgressGlowColor}" />
-                            </Border.Effect>
-                            <Border.RenderTransform>
-                                <TranslateTransform x:Name="SweepShift" X="147" />
-                            </Border.RenderTransform>
-                        </Border>
-                    </Canvas>
-                </Grid>
+                <!-- Sem progresso numérico confiável: só o carregador e a etapa na mensagem acima. -->
+                <c:WinCoreLoader x:Name="Loader" Variant="Splash" />
             </StackPanel>
         </Grid>
 

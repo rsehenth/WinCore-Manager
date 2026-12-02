@@ -133,7 +133,7 @@
                                 </DockPanel>
                             </Border>
                             <StackPanel Visibility="{Binding IsLoading, Converter={StaticResource Show}}" Margin="0,8">
-                                <ProgressBar IsIndeterminate="True" />
+                                <ProgressBar c:WinCoreLoader.Variant="Large" IsIndeterminate="True" />
                                 <TextBlock Text="{loc:Loc AppHub.Loading}" Style="{StaticResource CaptionText}" Margin="0,8,0,0"
                                            AutomationProperties.LiveSetting="Polite" />
                             </StackPanel>
@@ -237,7 +237,7 @@
                                        Visibility="{Binding Error, Converter={StaticResource HasText}}" />
                             <Button Content="{loc:Loc Common.Retry}" Command="{Binding RetrySearchCommand}" HorizontalAlignment="Left"
                                     Margin="0,6,0,0" Visibility="{Binding CanRetrySearch, Converter={StaticResource Show}}" />
-                            <ProgressBar IsIndeterminate="True" Margin="0,6,0,0"
+                            <ProgressBar c:WinCoreLoader.Variant="Small" IsIndeterminate="True" Margin="0,6,0,0"
                                          Visibility="{Binding IsSearching, Converter={StaticResource Show}}" />
                         </StackPanel>
                         <ListBox x:Name="WinGetResults" Grid.Row="1" ItemsSource="{Binding SearchRows}"
@@ -501,7 +501,7 @@
                                                         <TextBlock Text="{Binding PercentText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center"
                                                                    Margin="10,0,0,0" />
                                                     </WrapPanel>
-                                                    <ProgressBar Margin="0,6,0,0" Maximum="100" Value="{Binding PercentValue, Mode=OneWay}"
+                                                    <ProgressBar c:WinCoreLoader.Variant="Small" Margin="0,6,0,0" Maximum="100" Value="{Binding PercentValue, Mode=OneWay}"
                                                                  IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}"
                                                                  AutomationProperties.Name="{Binding Name}"
                                                                  Visibility="{Binding IsActive, Converter={StaticResource Show}}" />

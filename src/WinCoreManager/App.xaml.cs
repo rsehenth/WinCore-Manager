@@ -27,6 +27,9 @@ public partial class App : Application
     private readonly Action<IServiceCollection>? _configureServices;
     private SplashHost? _splash;
     private Window? _cloaked;
+    // F2: set only for the instance the update helper launched; cleared once it confirms or abandons the session.
+    private UpdateReadiness.Session? _updateSession;
+    private string? _updateJob;
     public App() { }
 
     internal App(Action<IServiceCollection> configureServices)
@@ -44,9 +47,9 @@ public partial class App : Application
         }
         DiagnosticTrace.EnableFromEnvironment();
 
-        if (e.Args is ["--verify-wincore-package", var expectedVersion])
+        if (e.Args is ["--verify-wincore-package", var expectedVersion, .. var contract] && contract.Length <= 1)
         {
-            VerifyUpdatedPackage(expectedVersion);
+            VerifyUpdatedPackage(expectedVersion, contract.FirstOrDefault());
             return;
         }
         if (e.Args is ["--verify-wincore-release", var archive, var proof])
@@ -94,7 +97,6 @@ public partial class App : Application
             var tagline = LocalizationService.Current["Shell.Tagline"];
             var status = LocalizationService.Current["Splash.Services"];
             var version = GitHubReleases.InstalledVersion.ToString();
-            _splashStartedUtcTicks = DateTime.UtcNow.Ticks;
             _splash = SplashHost.Start(() => new SplashWindow(theme, tagline, version, status));
         }
 
@@ -274,7 +276,8 @@ public partial class App : Application
         ProgramIconCache.Initialize(Path.Combine(
             Services.GetRequiredService<ISettingsService>().DataDirectory, "IconCache"));
         LocalizationService.Current.Apply(Services.GetRequiredService<ISettingsService>().Settings.Language);
-        if (handoff is null && !AcquirePortableLease())
+        if (handoff is null && !(e.Args is [UpdateReadiness.Option, var sessionPipe, var sessionJob, _]
+                ? JoinUpdateSession(sessionPipe, sessionJob) : AcquirePortableLease()))
         {
             Shutdown(1);
             return;
@@ -327,13 +330,19 @@ public partial class App : Application
         mainWindow.Show();
         if (_splash is not null)
         {
-            _ = Dispatcher.InvokeAsync(() => EndSplash(), DispatcherPriority.Background);
+            _ = Dispatcher.InvokeAsync(EndSplash, DispatcherPriority.Background);
         }
         if (handoff?.DriverSelection is { } driverSelection &&
             ((MainViewModel)mainWindow.DataContext).Drivers is { } driverPage)
             _ = Dispatcher.InvokeAsync(() => driverPage.ResumeInstallAsync(driverSelection), DispatcherPriority.ApplicationIdle);
         var selfUpdate = ((MainViewModel)mainWindow.DataContext).Settings.SelfUpdate;
-        if (e.Args is ["--updated-from", var previousVersion] &&
+        var previousVersion = e.Args switch
+        {
+            ["--updated-from", var version] => version,
+            [UpdateReadiness.Option, _, _, var version] => version,
+            _ => null,
+        };
+        if (previousVersion is not null &&
             UpdateVersion.TryParse(previousVersion, out var updatedFrom) &&
             updatedFrom.CompareTo(GitHubReleases.InstalledVersion) < 0)
         {
@@ -342,7 +351,7 @@ public partial class App : Application
         _ = Dispatcher.InvokeAsync(selfUpdate.CheckOnStartupIfEnabled, DispatcherPriority.ApplicationIdle);
         if (Services.GetRequiredService<ISettingsService>() is SettingsService { LoadProblem: { } problem })
         {
-            EndSplash(immediate: true);
+            EndSplash();
             MessageBox.Show(mainWindow, PresentationText.Translate(problem, LocalizationService.Current.Culture),
                 "WinCore Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
@@ -352,48 +361,11 @@ public partial class App : Application
         _ = InitializeDashboardAsync();
     }
 
-    /// <summary>
-    /// Duração mínima da splash de boot: a animação de abertura tem sempre pelo menos 3 segundos.
-    /// PCs mais lentos apenas estendem a duração naturalmente — a splash nunca fecha antes de a
-    /// interface real terminar de carregar.
-    /// </summary>
-    internal static readonly TimeSpan SplashMinimumDuration = TimeSpan.FromSeconds(3);
-
-    /// <summary>Quanto tempo a splash ainda precisa ficar aberta para respeitar a duração mínima.</summary>
-    internal static TimeSpan SplashRemaining(long startedUtcTicks, DateTime nowUtc, bool immediate)
-    {
-        if (immediate || startedUtcTicks <= 0) return TimeSpan.Zero;
-        var remaining = SplashMinimumDuration - (nowUtc - new DateTime(startedUtcTicks, DateTimeKind.Utc));
-        return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
-    }
-
-    private long _splashStartedUtcTicks;
-
-    /// <summary>Revela a janela principal, se já existir, e encerra a splash. Pode ser chamado mais de uma vez.
-    /// O caminho normal respeita a duração mínima; caminhos de erro e encerramento revelam na hora.</summary>
-    private void EndSplash(bool immediate = false)
+    /// <summary>Revela a janela principal assim que a interface está pronta e encerra a splash.</summary>
+    private void EndSplash()
     {
         if (_splash is not { } splash) return;
         _splash = null;
-        if (_cloaked is null)
-        {
-            splash.Close();
-            return;
-        }
-
-        var remaining = SplashRemaining(_splashStartedUtcTicks, DateTime.UtcNow, immediate);
-        if (remaining > TimeSpan.Zero)
-        {
-            // A espera roda no dispatcher — a UI segue fluida e a animação vive no thread da splash.
-            var reveal = new DispatcherTimer(remaining, DispatcherPriority.Background, (sender, _) =>
-            {
-                if (sender is DispatcherTimer timer) timer.Stop();
-                RevealMainWindow(splash);
-            }, Dispatcher.CurrentDispatcher);
-            reveal.Start();
-            return;
-        }
-
         RevealMainWindow(splash);
     }
 
@@ -402,6 +374,7 @@ public partial class App : Application
         if (_cloaked is not { } window)
         {
             splash.Close();
+            ConfirmUpdateSession();
             return;
         }
 
@@ -411,11 +384,80 @@ public partial class App : Application
         WindowEffects.SetCloaked(window, false);
         window.Activate();
         splash.Close();
+        ConfirmUpdateSession();
+    }
+
+    // F2: admits this provisional instance only for the single pending job whose helper serves the session pipe.
+    // The helper keeps the portable lease, so no other instance, update or recovery can start meanwhile.
+    private bool JoinUpdateSession(string pipeName, string job)
+    {
+        try
+        {
+            var root = PortableFileSystem.ResolveRoot(AppContext.BaseDirectory);
+            var expectedJob = Path.Combine(root, PortablePackage.WorkDirectory, job);
+            if (PortableUpdateCoordinator.FindPending(root, includeRootAncestors: false) is [var pending] &&
+                string.Equals(pending, expectedJob, StringComparison.OrdinalIgnoreCase))
+            {
+                _updateSession = UpdateReadiness.JoinAsync(pipeName, Path.Combine(expectedJob, PortablePackage.Helper), job,
+                    GitHubReleases.InstalledVersion, TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
+                _updateJob = expectedJob;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException or InvalidOperationException)
+        {
+            DiagnosticTrace.Operation("startup.update-session", e, "provisional start refused");
+        }
+        // Refused quietly: the helper sees the closed channel, rolls back and reports.
+        return _updateSession is not null;
+    }
+
+    // Confirms after the main window was revealed, once the dispatcher is idle again; never for a hidden window.
+    private void ConfirmUpdateSession()
+    {
+        if (_updateSession is null) return;
+        _ = Dispatcher.InvokeAsync(async () =>
+        {
+            if (_updateSession is not { } session) return;
+            _updateSession = null;
+            var committed = MainWindow is { IsVisible: true, IsLoaded: true } && await session.ConfirmAsync(TimeSpan.FromSeconds(30));
+            session.Dispose();
+            if (!committed && !UpdateCommittedOnDisk())
+            {
+                // Unconfirmed: the helper is stopping this instance and restoring the previous version.
+                Shutdown(1);
+                return;
+            }
+            await AdoptPortableLeaseAsync();
+        }, DispatcherPriority.ContextIdle);
+    }
+
+    private bool UpdateCommittedOnDisk()
+    {
+        try { return PortableUpdateTransaction.HasMarker(_updateJob!, PortableUpdateTransaction.CompleteFile); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException) { return false; }
+    }
+
+    // The helper releases the lease right after acknowledging; take it over before an update or recovery can.
+    private async Task AdoptPortableLeaseAsync()
+    {
+        for (var attempt = 0; attempt < 100 && _portableLease is null; attempt++)
+        {
+            try { _portableLease = PortableUpdateLease.TryAcquire(PortableFileSystem.ResolveRoot(AppContext.BaseDirectory)); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException) { break; }
+            if (_portableLease is null) await Task.Delay(100);
+        }
+        if (_portableLease is null && !AcquirePortableLease()) Shutdown(1);
+    }
+
+    private void AbandonUpdateSession()
+    {
+        _updateSession?.Dispose();
+        _updateSession = null;
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
-        EndSplash(immediate: true);
+        EndSplash();
         SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
         _portableLease?.Dispose();
         _instanceLease?.Dispose();
@@ -471,18 +513,24 @@ public partial class App : Application
 
         _portableLease?.Dispose();
         _portableLease = null;
-        EndSplash(immediate: true);
-        MessageBox.Show(LocalizationService.Current[needsRecovery ? "Updater.RecoveryBlocked" : "Updater.PackageBusy"],
+        EndSplash();
+        // S4: direct the user to the local recoverer only when its signed declaration verifies.
+        var message = !needsRecovery ? "Updater.PackageBusy"
+            : RecoveryDeclaration.IsTrusted(root, ReleaseTrust.PublisherPublicKey) || ReleaseTrust.PublisherPublicKey is null
+                ? "Updater.RecoveryBlocked" : "Updater.RecoveryUntrusted";
+        MessageBox.Show(LocalizationService.Current[message],
             "WinCore Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
         return false;
     }
 
-    private void VerifyUpdatedPackage(string expectedVersion)
+    private void VerifyUpdatedPackage(string expectedVersion, string? dataContract)
     {
         try
         {
+            // F2: the updating helper states its data contract; another one would migrate data a rollback cannot read.
             if (!UpdateVersion.TryParse(expectedVersion, out var expected) ||
-                GitHubReleases.InstalledVersion.CompareTo(expected) != 0)
+                GitHubReleases.InstalledVersion.CompareTo(expected) != 0 ||
+                (dataContract is not null && dataContract != PortableUpdateTransaction.DataContract.ToString(System.Globalization.CultureInfo.InvariantCulture)))
             {
                 Shutdown(2);
                 return;
@@ -531,14 +579,20 @@ public partial class App : Application
         var preview = Path.Combine(Path.GetTempPath(), "wincore-release-verify-" + Guid.NewGuid().ToString("N"));
         try
         {
+            // S3: keep the verified archive open (read sharing only) while Extract reopens it, so
+            // the bytes extracted are the bytes this signature check authenticated. This mirrors
+            // the protection the update helper already applies to the same archive.
             using (var input = File.OpenRead(archive))
             using (var signature = File.OpenRead(proof))
             {
                 ReleaseTrust.Verify(input, signature, ReleaseTrust.PublisherPublicKey);
+                PortablePackage.Extract(archive, preview, CancellationToken.None);
+                PortablePackage.ReadSignedManifest(preview, ReleaseTrust.PublisherPublicKey!);
+                PortablePackage.VerifyLayout(preview, GitHubReleases.InstalledVersion);
+                input.Position = 0;
+                using var release = new System.IO.Compression.ZipArchive(input, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true);
+                RecoveryDeclaration.VerifyArchive(release, ReleaseTrust.PublisherPublicKey!);
             }
-            PortablePackage.Extract(archive, preview, CancellationToken.None);
-            PortablePackage.ReadSignedManifest(preview, ReleaseTrust.PublisherPublicKey!);
-            PortablePackage.VerifyLayout(preview, GitHubReleases.InstalledVersion);
             Shutdown();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UpdateException or
@@ -604,7 +658,12 @@ public partial class App : Application
     private static void ShowFatalError(string source, Exception ex)
     {
         DiagnosticTrace.Unhandled(source, ex);
-        if (Current is App app && app.Dispatcher.CheckAccess()) app.EndSplash(immediate: true);
+        if (Current is App app && app.Dispatcher.CheckAccess())
+        {
+            // F2: a failed provisional start must never confirm the update, even if its window is revealed below.
+            app.AbandonUpdateSession();
+            app.EndSplash();
+        }
         MessageBox.Show(
             UnexpectedErrorText(ex),
             "WinCore Manager",

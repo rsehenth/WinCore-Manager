@@ -57,6 +57,9 @@
   <data name="Message.0CategorySelectedEstimatedSize1" xml:space="preserve">
     <value>{0} categoria selecionada · {1} estimados</value>
   </data>
+  <data name="Message.0CategoriesSelectedEstimatedSize1" xml:space="preserve">
+    <value>{0} categorias selecionadas · {1} estimados</value>
+  </data>
   <data name="Message.0CouldNotVerifyThePath" xml:space="preserve">
     <value>{0}: caminho não verificável.</value>
   </data>
@@ -3735,6 +3738,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.HistoryDatabaseUnsupported" xml:space="preserve"><value>O formato do banco do histórico é incompatível. A localização do banco é {0}.</value></data>
   <data name="Message.SettingsReadProblem" xml:space="preserve"><value>Não foi possível ler as preferências. O arquivo original foi preservado em {0}.</value></data>
   <data name="Updater.RecoveryBlocked" xml:space="preserve"><value>Há uma atualização interrompida. Feche o aplicativo e abra Recovery\WinCoreManager.Recover.exe na pasta portátil. Preserve a pasta da transação.</value></data>
+  <data name="Updater.RecoveryUntrusted" xml:space="preserve"><value>A recuperação automática não está liberada: o recuperador desta cópia (Recovery\WinCoreManager.Recover.exe) não passou na verificação de autenticidade. Não o execute. Preserve a pasta e siga RECUPERACAO-RECOVERY.md para extrair uma cópia nova verificada em outra pasta e transferir Data\ e settings.json.</value></data>
   <data name="Message.WinGetExitSuccess" xml:space="preserve"><value>0 (sucesso)</value></data>
   <data name="Message.PciDevice" xml:space="preserve"><value>Dispositivo PCI</value></data>
   <data name="Message.CpuArchitecture" xml:space="preserve"><value>Arquitetura</value></data>
@@ -5648,5 +5652,6 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
 
 {0}</value></data>
   <data name="Message.Supervised.OpenedLocation0" xml:space="preserve"><value>Local aberto para remoção manual: {0}</value></data>
+  <data name="Message.Supervised.PreservedInStaging0" xml:space="preserve"><value>A pasta aprovada permaneceu preservada em '{0}' sem sobrescrever a origem.</value></data>
   <data name="Message.AppStillInstalledNoResidues" xml:space="preserve"><value>O aplicativo ainda está instalado — desinstale-o para procurar resíduos.</value></data>
 </root>

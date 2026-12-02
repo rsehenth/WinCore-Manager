@@ -218,26 +218,37 @@
 
                 <!-- Estimativa da seleção: o único botão que limpa abre a revisão antes de excluir. -->
                 <StackPanel>
-                    <Border Style="{StaticResource HeroCard}" Padding="18">
-                        <StackPanel>
-                            <Image Source="pack://application:,,,/WinCoreManager;component/Assets/Nebula/reciclagem-3d.png" Height="170" Stretch="Uniform"
-                                   IsHitTestVisible="False">
-                                <Image.OpacityMask>
+                    <Border x:Name="CleanupHero" Style="{StaticResource HeroCard}" Background="{DynamicResource CleanupHeroBrush}"
+                            BorderBrush="{DynamicResource CleanupBorderBrush}" TextElement.Foreground="{DynamicResource TextPrimaryBrush}">
+                        <Grid>
+                        <Border Height="96" VerticalAlignment="Bottom" CornerRadius="0,0,11,11" Background="{DynamicResource CleanupWavesBrush}"
+                                IsHitTestVisible="False">
+                            <Border.OpacityMask>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="Transparent" Offset="0" />
+                                    <GradientStop Color="Black" Offset="0.8" />
+                                </LinearGradientBrush>
+                            </Border.OpacityMask>
+                        </Border>
+                        <StackPanel Margin="18">
+                            <Rectangle x:Name="CleanupArt" Width="215" Height="170" Fill="{DynamicResource CleanupArtBrush}" IsHitTestVisible="False">
+                                <Rectangle.OpacityMask>
                                     <RadialGradientBrush>
                                         <GradientStop Color="Black" Offset="0.62" />
                                         <GradientStop Color="Transparent" Offset="1" />
                                     </RadialGradientBrush>
-                                </Image.OpacityMask>
-                            </Image>
-                            <TextBlock Text="{loc:Loc Cleanup.EstimatedSelection}" Foreground="{DynamicResource OnHeroMutedBrush}"
+                                </Rectangle.OpacityMask>
+                            </Rectangle>
+                            <TextBlock Text="{loc:Loc Cleanup.EstimatedSelection}" Foreground="{DynamicResource OnCleanupMutedBrush}"
                                        TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" />
                             <TextBlock Text="{loc:Localized SelectedSizeText, BinarySizes=True}" FontFamily="{StaticResource FontDisplay}" FontSize="32"
-                                       FontWeight="Bold" Foreground="{DynamicResource OnHeroAccentBrush}" TextAlignment="Center" />
+                                       FontWeight="Bold" Foreground="{DynamicResource OnCleanupAccentBrush}" TextAlignment="Center" />
                             <TextBlock Text="{loc:Localized SelectionText, BinarySizes=True}" TextWrapping="Wrap" TextAlignment="Center"
-                                       Foreground="{DynamicResource OnHeroMutedBrush}" Margin="0,4,0,14" AutomationProperties.LiveSetting="Polite" />
+                                       Foreground="{DynamicResource OnCleanupMutedBrush}" Margin="0,4,0,14" AutomationProperties.LiveSetting="Polite" />
                             <Button x:Name="CleanFilesButton" Content="{loc:Loc Message.CleanupSelected}" Command="{Binding EmptyCommand}"
                                     Style="{StaticResource PrimaryButton}" MinHeight="48" FontSize="15" />
                         </StackPanel>
+                        </Grid>
                     </Border>
                     <Border Style="{StaticResource CardBorder}" Margin="0,14,0,0">
                         <StackPanel>

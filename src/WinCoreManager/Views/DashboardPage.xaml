@@ -39,20 +39,11 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1320">
 
-            <!-- Cabeçalho com a arte de montanhas e mascote -->
+            <!-- Cabeçalho com a arte da marca; as bordas suaves já vêm no alfa do PNG -->
             <Grid MinHeight="78" Margin="0,0,0,14">
-                <Image Source="pack://application:,,,/WinCoreManager;component/Assets/Nebula/banner-bode-e-montanhas.png"
-                       HorizontalAlignment="Right" VerticalAlignment="Center" Height="96" Stretch="Uniform" Margin="0,-14,0,-6"
-                       Opacity="{DynamicResource ArtOpacity}" IsHitTestVisible="False">
-                    <Image.OpacityMask>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                            <GradientStop Color="Transparent" Offset="0" />
-                            <GradientStop Color="Black" Offset="0.35" />
-                            <GradientStop Color="Black" Offset="0.92" />
-                            <GradientStop Color="Transparent" Offset="1" />
-                        </LinearGradientBrush>
-                    </Image.OpacityMask>
-                </Image>
+                <Image x:Name="HeaderBanner" Source="pack://application:,,,/WinCoreManager;component/Assets/Nebula/banner.png"
+                       HorizontalAlignment="Right" VerticalAlignment="Center" Height="104" Stretch="Uniform" Margin="0,-14,0,-12"
+                       RenderOptions.BitmapScalingMode="HighQuality" Opacity="{DynamicResource BannerOpacity}" IsHitTestVisible="False" />
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" MaxWidth="520">
                     <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" />
                     <TextBlock Text="{loc:Loc UI.SystemAndWinGetStatusAtAGlance}" Style="{StaticResource PageSubtitleText}" Margin="0,2,0,0" />

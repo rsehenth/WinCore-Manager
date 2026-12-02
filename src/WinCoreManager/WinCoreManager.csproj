@@ -21,6 +21,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <AssemblyMetadata Include="WinCoreReleaseCommit" Value="$(WinCoreReleaseCommit)" Condition="'$(WinCoreReleaseCommit)' != ''" />
     <AssemblyMetadata Include="WinCoreBuildChannel" Value="$(WinCoreBuildChannel)" />
     <AssemblyMetadata Include="WinCoreUpdatePublisherPublicKey" Value="$(WinCoreUpdatePublisherPublicKey)" Condition="'$(WinCoreUpdatePublisherPublicKey)' != ''" />
     <AssemblyMetadata Include="WinCoreSensorHostSha256" Value="$(WinCoreSensorHostSha256)"
