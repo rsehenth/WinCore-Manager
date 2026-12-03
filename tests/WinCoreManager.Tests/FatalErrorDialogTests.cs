@@ -39,4 +39,40 @@ public sealed class FatalErrorDialogTests
 
         Assert.Equal(2, shown);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_fatal_error_is_recorded_under_the_data_directory_of_the_running_mode(bool portable)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "wincore-fatal-" + Guid.NewGuid().ToString("N"));
+        var executable = Path.Combine(root, "app");
+        var local = Path.Combine(root, "local");
+        Directory.CreateDirectory(executable);
+        if (portable) File.WriteAllText(Path.Combine(executable, "settings.json"), """{"PortableMode":true}""");
+        var original = App.FatalDialog;
+        string? dialogText = null;
+        App.FatalDialog = text => dialogText = text;
+        try
+        {
+            var settings = new WinCoreManager.Services.SettingsService(executable, local);
+            // Same derivation as App.StartInterface.
+            WinCoreManager.Services.DiagnosticTrace.ConfigureCrashDirectory(Path.Combine(settings.DataDirectory, "Diagnostics"));
+
+            Assert.False(App.ShowFatalError("dispatcher", new FileNotFoundException()));
+
+            var expected = Path.Combine(portable ? Path.Combine(executable, "Data") : local, "Diagnostics", "unhandled-errors.log");
+            var log = File.ReadAllText(expected);
+            Assert.Contains("source=dispatcher", log, StringComparison.Ordinal);
+            Assert.Contains("origin=pathless-default", log, StringComparison.Ordinal);
+            Assert.Contains("file=<none>", log, StringComparison.Ordinal);
+            Assert.NotNull(dialogText);
+        }
+        finally
+        {
+            App.FatalDialog = original;
+            WinCoreManager.Services.DiagnosticTrace.ConfigureCrashDirectory(null);
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
 }

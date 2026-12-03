@@ -255,6 +255,7 @@ public partial class MainViewModel : ObservableObject
         Updates.RefreshInterruptionState();
         foreach (var other in NavItems.Append(AboutNavItem))
             if (other != item) other.IsSelected = false;
+        DiagnosticTrace.SetStage($"view.{item.ViewModel.GetType().Name}");
         CurrentViewModel = item.ViewModel;
 
         if (item.ViewModel is DashboardViewModel dashboard)
