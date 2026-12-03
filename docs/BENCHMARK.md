@@ -106,10 +106,10 @@ derivadas das medições (porcentagem da referência, escalonamento multithread,
 Modos: processador, gráficos, processador + gráficos. Intensidade moderada (metade dos processadores lógicos; uma cena por quadro)
 ou completa (todos os processadores; GPU saturada). Durações: 1, 5 e 15 minutos. Confirmação explícita antes de iniciar.
 
-**Regra de monitoramento térmico.** Intensidade completa (qualquer duração) e qualquer duração acima de 1 minuto exigem leitura
-térmica confiável dos componentes escolhidos, tanto para iniciar (`StressGuard.CanStart`) quanto para continuar
-(`StressGuard.Check`). A única combinação permitida sem leitura térmica é **1 minuto em intensidade moderada**. Mesmo nela, um
-sensor que estava respondendo e para interrompe o teste.
+**Regra de monitoramento térmico.** Todo teste de estresse (qualquer intensidade e qualquer duração) exige leitura
+térmica confiável e válida (`> 0 °C` e `≤ 125 °C`) dos componentes escolhidos, tanto para iniciar (`StressGuard.CanStart`)
+quanto para continuar (`StressGuard.Check`). Sem sensores térmicos confiáveis, o estresse é bloqueado (a intensidade moderada
+não garante redução verificável de carga/temperatura em GPUs integradas, telas de alta taxa ou CPUs com SMT).
 
 - **Carga de CPU:** SHA-256 de 1 MiB conferido contra o valor conhecido e, a cada 8 voltas, compressão/descompressão conferida byte
   a byte. Qualquer divergência é erro de cálculo e interrompe o teste.
@@ -121,15 +121,13 @@ sensor que estava respondendo e para interrompe o teste.
 | --- | --- |
 | CPU ≥ 95 °C / GPU ≥ 85 °C | interrompe (temperatura) |
 | leitura de um sensor que respondia some ou fica mais velha que 8 s | interrompe (perda de sensores) |
-| intensidade completa ou duração > 1 min sem leitura térmica dos componentes escolhidos em 12 s | interrompe (sem leitura térmica) |
+| sem leitura térmica válida dos componentes escolhidos em 12 s | interrompe (sem leitura térmica) |
 | erro de cálculo | interrompe |
 | falha gráfica | interrompe |
 | cancelamento | interrompe |
 | duração planejada + 5 s, ou 20 min absolutos | interrompe (tempo máximo) |
 
-- **Antes de iniciar:** intensidade completa ou durações acima de 1 minuto exigem leitura térmica válida dos componentes
-  escolhidos. Com a temperatura a 10 °C ou menos do limite, o teste não começa. Só 1 minuto em intensidade moderada roda sem
-  leitura térmica; havendo sensores, os limites também valem nessa combinação.
+- **Antes de iniciar:** todo modo exige leitura térmica válida dos componentes escolhidos. Com a temperatura a 10 °C ou menos do limite, o teste não começa.
 - **Limites:** não copiam os 100 °C fixos do StellarHub. 95 °C fica abaixo do TjMax de 100–105 °C das CPUs de desktop atuais; 85 °C
   fica abaixo do ponto de throttling térmico das GPUs atuais. Limitação conhecida: Ryzen 7000 opera até 95 °C por projeto e pode
   parar no limite em carga completa.
@@ -174,13 +172,13 @@ As leituras de GPU vêm dos sensores já existentes no WinCore:
 | Fabricante | Uso | Temperatura | Clock | Consumo | VRAM | Teste gráfico (pontuação) | Estresse gráfico |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | NVIDIA (driver com NVML) | sim | sim | sim | sim | sim | sim | todas as combinações, com proteção térmica |
-| AMD | sim (contadores do Windows) | **não** | **não** | **não** | **não** | sim | **só 1 min em intensidade moderada** |
-| Intel (integrada ou Arc) | sim (contadores do Windows) | **não** | **não** | **não** | **não** | sim | **só 1 min em intensidade moderada** |
+| AMD | sim (contadores do Windows) | **não** | **não** | **não** | **não** | sim | **bloqueado (sem sensor térmico)** |
+| Intel (integrada ou Arc) | sim (contadores do Windows) | **não** | **não** | **não** | **não** | sim | **bloqueado (sem sensor térmico)** |
 
 - O teste gráfico (WebGL2 via WebView2/ANGLE/Direct3D 11) funciona em qualquer adaptador com Direct3D 11 e WebGL2, e a
   pontuação vale para AMD e Intel. Só a telemetria durante o teste fica limitada ao uso da GPU.
 - O WinCore ainda não lê temperatura, clock, consumo nem VRAM de GPUs AMD e Intel (ADLX/IGCL não estão integrados). Por isso, o
-  estresse gráfico nessas placas fica restrito a 1 minuto em intensidade moderada, sem limite térmico da GPU. O resumo mostra
+  estresse gráfico nessas placas fica bloqueado até existir leitura térmica confiável. O resumo mostra
   "não informado" nesses campos. A detecção de throttling da GPU depende do clock e também não funciona nelas.
 - Notebooks híbridos (Intel + NVIDIA/AMD): o WebView2 pede `high-performance`, mas quem escolhe o adaptador é o Windows. Quando o
   renderizador não é o adaptador com mais memória dedicada, a interface avisa.
@@ -208,8 +206,8 @@ As leituras de GPU vêm dos sensores já existentes no WinCore:
 - Referências de processador provisórias (seção 3): nenhuma calibração em hardware de referência foi feita.
 - Nenhuma homologação de desempenho real foi feita no computador principal; os testes automatizados usam durações reduzidas,
   arquivos de 1 MB e telemetria simulada. A homologação fica para uma etapa consolidada.
-- Temperatura de CPU só existe com sessão elevada (PawnIO) ou SensorHost. Numa sessão padrão sem SensorHost, só o estresse de
-  1 minuto em intensidade moderada roda. Para GPUs AMD e Intel, veja a seção 7.
+- Temperatura de CPU só existe com sessão elevada (PawnIO) ou SensorHost. Numa sessão padrão sem SensorHost, o estresse de CPU
+  é bloqueado por ausência de proteção térmica. Para GPUs AMD e Intel, veja a seção 7.
 - O teste gráfico precisa da página visível (sem quadros, ele para). Mede vazão WebGL2 sob ANGLE/Direct3D 11, não desempenho em jogos.
 - O adaptador usado pelo WebView2 é o escolhido pelo Windows/Chromium (`powerPreference: high-performance`); o WinCore não força
   um adaptador, apenas sinaliza quando não é o principal.

@@ -2,6 +2,8 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using WinCoreManager.Localization;
 using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Hardware;
@@ -42,6 +44,13 @@ public sealed class BenchmarkScoringTests
         Assert.Equal(Math.Sqrt(8), BenchmarkScoring.Geo([(2, 1), (4, 1)])!.Value, 6);
         Assert.Equal(1000, BenchmarkScoring.Cpu(1000, 1000));
         Assert.Equal(800, BenchmarkScoring.Cpu(800, null));
+        Assert.Null(BenchmarkScoring.Geo([(2, -1), (4, 0)]));
+        Assert.Null(BenchmarkScoring.Points(double.PositiveInfinity));
+        Assert.Null(BenchmarkScoring.Points(double.NaN));
+        Assert.Equal(int.MaxValue, BenchmarkScoring.Points(1e30));
+        Assert.Equal(1000, BenchmarkScoring.Cpu(0, 1000));
+        Assert.Equal(1000, BenchmarkScoring.Cpu(-5, 1000));
+        Assert.Null(BenchmarkScoring.Cpu(0, -1));
     }
 
     [Fact]
@@ -225,8 +234,8 @@ public sealed class BenchmarkDiskTests : IDisposable
         Assert.All(result.Tests, t => Assert.True(t.Value.Read > 0 && t.Value.Write > 0, $"{t.Key}: {t.Value}"));
         Assert.NotNull(result.Tests["rnd_q32"].ReadIops);
         Assert.NotNull(result.Tests["rnd_q1"].ReadLatencyUs);
-        // escrita limitada: preparação (1 MB) + no máximo uma passada de 1 MB por teste de escrita (pedidos em voo inclusos)
-        Assert.InRange(result.BytesWritten, 1 << 20, 5 * (1 << 20) + 8 * (1 << 20));
+        // escrita limitada: preparação (1 MB) + no máximo exatamente 1 MB por teste de escrita (5 MB total)
+        Assert.InRange(result.BytesWritten, 1 << 20, 5 * (1 << 20));
         Assert.False(Directory.Exists(Folder)); // a pasta criada pelo teste foi removida
     }
 
@@ -245,16 +254,19 @@ public sealed class BenchmarkDiskTests : IDisposable
         Directory.CreateDirectory(Folder);
         var user = Path.Combine(Folder, "notes.txt");
         File.WriteAllText(user, "keep");
-        var mine = Path.Combine(Folder, $"{DiskBenchmark.FilePrefix}{Environment.ProcessId}-alive.tmp");
+        var mine = Path.Combine(Folder, $"{DiskBenchmark.FilePrefix}{Environment.ProcessId}-{Guid.NewGuid():N}.tmp");
         File.WriteAllText(mine, "in use");
-        var stale = Path.Combine(Folder, $"{DiskBenchmark.FilePrefix}999999-dead.tmp");
+        var stale = Path.Combine(Folder, $"{DiskBenchmark.FilePrefix}999999-{Guid.NewGuid():N}.tmp");
         File.WriteAllText(stale, "left by a crash");
+        var nonGuid = Path.Combine(Folder, $"{DiskBenchmark.FilePrefix}999999-not-a-guid.tmp");
+        File.WriteAllText(nonGuid, "keep non-guid");
 
         DiskBenchmark.RunIn(Root, Folder, 1 << 20, null, CancellationToken.None, scale: 0.01);
 
         Assert.Equal("keep", File.ReadAllText(user));
         Assert.True(File.Exists(mine));      // processo vivo: preservado
-        Assert.False(File.Exists(stale));    // processo inexistente: varrido
+        Assert.False(File.Exists(stale));    // processo inexistente + GUID válido: varrido
+        Assert.True(File.Exists(nonGuid));   // formato não-GUID: preservado
         Assert.True(Directory.Exists(Folder)); // pasta que já existia não é removida
     }
 
@@ -364,6 +376,10 @@ public sealed class BenchmarkHistoryTests : IDisposable
         Assert.False(BenchmarkScoring.IsProvisional(runs[0] with { Cpu = null }));
         Assert.Equal("-12.5", BenchmarkHistory.Cell(-12.5));
         Assert.Equal("1234.5", BenchmarkHistory.Cell(1234.5));
+        // injeção de fórmulas com espaços, tab ou CR à esquerda
+        Assert.StartsWith("'", BenchmarkHistory.Cell(" =1+1"));
+        Assert.StartsWith("'", BenchmarkHistory.Cell("\t=cmd|' /C calc'!A0"));
+        Assert.StartsWith("\"'", BenchmarkHistory.Cell("\r+1+1"));
     }
 }
 
@@ -396,6 +412,92 @@ public sealed class BenchmarkNetworkTests
         Assert.Equal("GRU", NetworkBenchmark.RayColo("8f1c2a3b4c5d6e7f-GRU"));
         Assert.Null(NetworkBenchmark.RayColo("abc"));
         Assert.Equal(200_000_000, NetworkBenchmark.DefaultCapBytes);
+    }
+
+    [Fact]
+    public async Task Redirects_are_rejected_and_transfer_cap_is_strictly_enforced()
+    {
+        static int FreePort()
+        {
+            using var l = new TcpListener(IPAddress.Loopback, 0);
+            l.Start();
+            return ((IPEndPoint)l.LocalEndpoint).Port;
+        }
+
+        // 1) Redirecionamento HTTP (302) deve ser rejeitado (AllowAutoRedirect = false)
+        var redirectPort = FreePort();
+        using (var server = new HttpListener())
+        {
+            server.Prefixes.Add($"http://127.0.0.1:{redirectPort}/");
+            server.Start();
+            var loop = Task.Run(async () =>
+            {
+                try
+                {
+                    var ctx = await server.GetContextAsync();
+                    ctx.Response.StatusCode = 302;
+                    ctx.Response.RedirectLocation = "http://127.0.0.1:9/evil";
+                    ctx.Response.Close();
+                }
+                catch (HttpListenerException) { }
+            });
+            var net = new NetworkBenchmark(new Uri($"http://127.0.0.1:{redirectPort}/"), capBytes: 128 * 1024, connectTimeout: TimeSpan.FromSeconds(2));
+            var err = await Assert.ThrowsAsync<BenchmarkUnavailableException>(() => net.RunAsync(null, CancellationToken.None, 0.05));
+            Assert.Equal("Benchmark.Error.NetworkUnreachable", err.Key);
+            server.Stop();
+            await loop;
+        }
+
+        // 2) Teto de bytes por direção é respeitado mesmo com 4 conexões concorrentes
+        var capPort = FreePort();
+        const long cap = 256 * 1024;
+        var payload = new byte[64 * 1024];
+        using (var server = new HttpListener())
+        {
+            server.Prefixes.Add($"http://127.0.0.1:{capPort}/");
+            server.Start();
+            using var stop = new CancellationTokenSource();
+            var serve = Task.Run(async () =>
+            {
+                while (!stop.IsCancellationRequested)
+                {
+                    HttpListenerContext ctx;
+                    try { ctx = await server.GetContextAsync(); }
+                    catch { break; }
+                    _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            if (ctx.Request.Url!.AbsolutePath == "/__up")
+                            {
+                                await ctx.Request.InputStream.CopyToAsync(Stream.Null);
+                                ctx.Response.StatusCode = 200;
+                            }
+                            else if (ctx.Request.Url.Query.Contains("bytes=0", StringComparison.Ordinal))
+                            {
+                                ctx.Response.Headers["cf-meta-colo"] = "TST";
+                                ctx.Response.StatusCode = 200;
+                            }
+                            else
+                            {
+                                ctx.Response.StatusCode = 200;
+                                await ctx.Response.OutputStream.WriteAsync(payload);
+                            }
+                            ctx.Response.Close();
+                        }
+                        catch { try { ctx.Response.Abort(); } catch { } }
+                    });
+                }
+            });
+            var net = new NetworkBenchmark(new Uri($"http://127.0.0.1:{capPort}/"), capBytes: cap, connectTimeout: TimeSpan.FromSeconds(3));
+            var result = await net.RunAsync(null, CancellationToken.None, 0.1);
+            stop.Cancel();
+            server.Stop();
+            await serve;
+            Assert.Equal("TST", result.Colo);
+            Assert.InRange(result.DownBytes, 1, cap);
+            Assert.InRange(result.UpBytes, 1, cap);
+        }
     }
 }
 
@@ -431,13 +533,22 @@ public sealed class BenchmarkStressTests
         Assert.Equal("Benchmark.Stress.Block.NoGpuTemp", StressGuard.CanStart(new(StressTarget.Both, StressIntensity.Full, 5), limits, Sample(gpu: null), now));
         Assert.Equal("Benchmark.Stress.Block.CpuHot", StressGuard.CanStart(longCpu, limits, Sample(cpu: 90), now));
         Assert.Equal("Benchmark.Stress.Block.TooLong", StressGuard.CanStart(new(StressTarget.Cpu, StressIntensity.Full, 60), limits, Sample(), now));
+        Assert.Equal("Benchmark.Stress.Block.TooLong", StressGuard.CanStart(new(StressTarget.Cpu, StressIntensity.Moderate, 0), limits, Sample(), now));
         Assert.Null(StressGuard.CanStart(longCpu, limits, Sample(), now));
-        Assert.Null(StressGuard.CanStart(new(StressTarget.Cpu, StressIntensity.Moderate, 1), limits, null, now)); // curto e moderado sem sensores
-        // intensidade completa nunca começa sem leitura térmica, nem na duração curta
+        // nenhum modo de estresse começa sem leitura térmica confiável (inclusive 1 min moderado)
+        Assert.Equal("Benchmark.Stress.Block.NoCpuTemp", StressGuard.CanStart(new(StressTarget.Cpu, StressIntensity.Moderate, 1), limits, null, now));
         Assert.Equal("Benchmark.Stress.Block.NoCpuTemp", StressGuard.CanStart(new(StressTarget.Cpu, StressIntensity.Full, 1), limits, null, now));
         Assert.Equal("Benchmark.Stress.Block.NoGpuTemp",
             StressGuard.CanStart(new(StressTarget.Gpu, StressIntensity.Full, 1), limits, Sample(gpu: null), now));
-        Assert.Null(StressGuard.CanStart(new(StressTarget.Gpu, StressIntensity.Moderate, 1), limits, Sample(gpu: null), now));
+        Assert.Equal("Benchmark.Stress.Block.NoGpuTemp",
+            StressGuard.CanStart(new(StressTarget.Gpu, StressIntensity.Moderate, 1), limits, Sample(gpu: null), now));
+        // temperaturas impossíveis ou NaN nunca passam como leitura térmica válida
+        Assert.Equal("Benchmark.Stress.Block.NoGpuTemp",
+            StressGuard.CanStart(new(StressTarget.Gpu, StressIntensity.Moderate, 1), limits, Sample(gpu: double.NaN), now));
+        Assert.Equal("Benchmark.Stress.Block.NoGpuTemp",
+            StressGuard.CanStart(new(StressTarget.Gpu, StressIntensity.Moderate, 1), limits, Sample(gpu: 0), now));
+        Assert.Equal("Benchmark.Stress.Block.NoCpuTemp",
+            StressGuard.CanStart(new(StressTarget.Cpu, StressIntensity.Moderate, 1), limits, Sample(cpu: -5), now));
     }
 
     [Fact]
@@ -465,11 +576,14 @@ public sealed class BenchmarkStressTests
         Assert.Equal(StressStopReason.SensorLost, vanished.Check(t, now, Sample(gpu: null), 0, null, false).Reason);
         Assert.Equal(StressStopReason.None, Guard().Check(TimeSpan.FromSeconds(5), now, null, 0, null, false).Reason); // período de graça
         Assert.Equal(StressStopReason.NoThermalReading, Guard().Check(TimeSpan.FromSeconds(13), now, null, 0, null, false).Reason);
-        // intensidade completa curta também é mantida só com leitura térmica
+        // todos os modos exigem leitura térmica confiável e rejeitam NaN/<=0 em tempo de execução
         var fullShort = new StressGuard(new(StressTarget.Cpu, StressIntensity.Full, 1), limits);
         Assert.True(fullShort.RequiresThermal);
         Assert.Equal(StressStopReason.NoThermalReading, fullShort.Check(TimeSpan.FromSeconds(13), now, null, 0, null, false).Reason);
-        Assert.False(new StressGuard(new(StressTarget.Cpu, StressIntensity.Moderate, 1), limits).RequiresThermal);
+        var modShort = new StressGuard(new(StressTarget.Cpu, StressIntensity.Moderate, 1), limits);
+        Assert.True(modShort.RequiresThermal);
+        Assert.Equal(StressStopReason.NoThermalReading, modShort.Check(TimeSpan.FromSeconds(13), now, Sample(cpu: double.NaN), 0, null, false).Reason);
+        Assert.Equal(StressStopReason.NoThermalReading, modShort.Check(TimeSpan.FromSeconds(13), now, Sample(cpu: 0), 0, null, false).Reason);
     }
 
     [Fact]
@@ -604,6 +718,19 @@ public sealed class BenchmarkGpuAndTelemetryTests
 
         var untrusted = BenchmarkTelemetry.FromGroups(at, [new("cpu/temperature", "CPU", [R("cpu/temperature", "ACPI", 40d, "°C", "acpi")])]);
         Assert.Null(untrusted.CpuTemp);
+
+        // temperaturas impossíveis (0 °C, negativas, >125 °C, NaN) são descartadas e a maior válida prevalece
+        var invalidGpu = BenchmarkTelemetry.FromGroups(at, [new("gpu/nvml/0", "GPU", [
+            R("gpu/0", "TempZero", 0d, "°C"),
+            R("gpu/0", "TempNaN", double.NaN, "°C"),
+            R("gpu/0", "TempHigh", 250d, "°C"),
+        ])]);
+        Assert.Null(invalidGpu.GpuTemp);
+        var multiTemp = BenchmarkTelemetry.FromGroups(at, [new("gpu/nvml/0", "GPU", [
+            R("gpu/0", "GPU Core", 62d, "°C"),
+            R("gpu/0", "GPU Hot Spot", 78d, "°C"),
+        ])]);
+        Assert.Equal(78d, multiTemp.GpuTemp);
     }
 }
 
@@ -659,6 +786,19 @@ public sealed class BenchmarkViewModelTests : IDisposable
         Assert.Empty(vm.Runs);
         Assert.False(vm.HasScore);
         Assert.Equal("—", vm.ScoreText);
+    }
+
+    [Fact]
+    public async Task Unexpected_exception_still_releases_gate_and_clears_busy_state()
+    {
+        var vm = Create();
+        vm.NetworkFactory = () => throw new ApplicationException("boom");
+        await Assert.ThrowsAsync<ApplicationException>(() => vm.Run(BenchmarkKind.Network));
+        Assert.False(vm.IsBusy);
+        // o semáforo foi liberado: uma nova execução funciona normalmente
+        await vm.Run(BenchmarkKind.Gpu);
+        Assert.Equal(BenchmarkViewModel.L("Benchmark.Gpu.HostUnavailable"), vm.Error);
+        Assert.False(vm.IsBusy);
     }
 
     [Fact]

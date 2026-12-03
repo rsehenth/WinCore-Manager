@@ -95,14 +95,14 @@ public sealed partial class BenchmarkViewModel
             var blocked = StressGuard.CanStart(plan, Limits, Telemetry.Latest, _time.GetLocalNow());
             if (blocked is not null) throw new BenchmarkUnavailableException(blocked);
             var confirmed = Confirm?.Invoke(L("Benchmark.Stress.ConfirmTitle"), L("Benchmark.Stress.Confirm",
-                TargetOptions[StressTargetIndex].Name, IntensityOptions[StressIntensityIndex].Name, plan.Minutes, StressLimitsText),
+                TargetOptions[Math.Clamp(StressTargetIndex, 0, 2)].Name, IntensityOptions[Math.Clamp(StressIntensityIndex, 0, 1)].Name, plan.Minutes, StressLimitsText),
                 "Benchmark.Stress.Start") ?? false;
             if (!confirmed) return;
             if (plan.UsesGpu) GpuStageVisible = true;
             PhaseText = L("Benchmark.Stress.Running");
             save = true;
             var runner = new StressRunner(Telemetry, Limits, _time);
-            var progress = new Progress<StressTick>(OnStressTick);
+            var progress = new Progress<StressTick>(tick => OnStressTick(plan, tick));
             var result = await runner.RunAsync(plan, plan.UsesGpu ? GpuHost : null, progress, cancel.Token, Topology());
             run = run with
             {
@@ -152,10 +152,9 @@ public sealed partial class BenchmarkViewModel
 
     private bool Fresh(TelemetrySample? sample) => sample is not null && _time.GetLocalNow() - sample.At <= Limits.Stale;
 
-    private void OnStressTick(StressTick tick)
+    private void OnStressTick(StressPlan plan, StressTick tick)
     {
         if (!StressRunning) return;
-        var plan = Plan();
         var total = plan.Duration.TotalSeconds;
         StressProgress = Progress = Math.Clamp(tick.Elapsed / total, 0, 1);
         StressElapsed = Duration(tick.Elapsed);

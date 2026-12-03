@@ -70,11 +70,20 @@ public sealed class GpuBenchHost : ContentControl, IGpuBenchmarkHost
         Content = view;
         _view = view;
         await view.EnsureCoreWebView2Async(environment);
+        if (!IsLoaded || !ReferenceEquals(_view, view))
+        {
+            view.Dispose();
+            throw new BenchmarkUnavailableException("Benchmark.Gpu.HostUnavailable");
+        }
         var core = view.CoreWebView2;
         var settings = core.Settings;
         settings.AreDevToolsEnabled = false;
         settings.AreDefaultContextMenusEnabled = false;
         settings.AreDefaultScriptDialogsEnabled = false;
+        settings.AreHostObjectsAllowed = false;
+        settings.IsBuiltInErrorPageEnabled = false;
+        settings.IsPinchZoomEnabled = false;
+        settings.IsSwipeNavigationEnabled = false;
         settings.IsStatusBarEnabled = false;
         settings.IsZoomControlEnabled = false;
         settings.AreBrowserAcceleratorKeysEnabled = false;
@@ -82,8 +91,20 @@ public sealed class GpuBenchHost : ContentControl, IGpuBenchmarkHost
         settings.IsGeneralAutofillEnabled = false;
         settings.IsWebMessageEnabled = true;
         var navigated = false;
-        core.NavigationStarting += (_, e) => { if (navigated) e.Cancel = true; navigated = true; };
+        core.NavigationStarting += (_, e) =>
+        {
+            if (navigated || !string.Equals(e.Uri, "about:blank", StringComparison.OrdinalIgnoreCase))
+                e.Cancel = true;
+            else
+                navigated = true;
+        };
+        core.FrameNavigationStarting += (_, e) => e.Cancel = true;
         core.NewWindowRequested += (_, e) => e.Handled = true;
+        core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
+        core.DownloadStarting += (_, e) => e.Cancel = true;
+        core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
+        core.WebResourceRequested += (_, e) =>
+            e.Response = core.Environment.CreateWebResourceResponse(Stream.Null, 403, "Forbidden", "");
         core.WebMessageReceived += OnMessage;
         core.ProcessFailed += (_, e) => Fail(e.ProcessFailedKind == CoreWebView2ProcessFailedKind.GpuProcessExited ? "gpuprocess" : "process");
         _ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -97,26 +118,49 @@ public sealed class GpuBenchHost : ContentControl, IGpuBenchmarkHost
 
     private void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        using var document = JsonDocument.Parse(e.WebMessageAsJson);
-        var m = document.RootElement.Clone();
-        var type = m.TryGetProperty("type", out var t) ? t.GetString() : null;
-        var id = m.TryGetProperty("id", out var i) && i.ValueKind == JsonValueKind.Number ? i.GetInt32() : 0;
-        switch (type)
+        try
         {
-            case "ready": _ready?.TrySetResult(); break;
-            case "probe": _renderer = m.GetProperty("renderer").GetString() ?? ""; Complete(id, m, keep: true); break;
-            case "tick":
-                _progress?.Report(new(m.GetProperty("frac").GetDouble(), "gpu." + m.GetProperty("scene").GetString(),
-                    m.GetProperty("fps").GetDouble(), "fps"));
-                break;
-            case "fps": Volatile.Write(ref _fps, m.GetProperty("fps").GetDouble()); _hasFps = true; break;
-            case "done" or "stopped" or "released": Complete(id, m, keep: false); break;
-            case "error":
-                var code = m.GetProperty("code").GetString() ?? "unknown";
-                _failure = code;
-                if (_pending.Remove(id, out var pending)) pending.TrySetException(Error(code));
-                break;
+            using var document = JsonDocument.Parse(e.WebMessageAsJson);
+            if (document.RootElement.ValueKind != JsonValueKind.Object) return;
+            var m = document.RootElement.Clone();
+            var type = m.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
+            var id = m.TryGetProperty("id", out var i) && i.ValueKind == JsonValueKind.Number && i.TryGetInt32(out var parsedId) ? parsedId : 0;
+            switch (type)
+            {
+                case "ready": _ready?.TrySetResult(); break;
+                case "probe":
+                    _renderer = m.TryGetProperty("renderer", out var r) && r.ValueKind == JsonValueKind.String ? r.GetString() ?? "" : "";
+                    Complete(id, m, keep: true);
+                    break;
+                case "tick":
+                    if (TryFiniteDouble(m, "frac", out var frac) && TryFiniteDouble(m, "fps", out var tickFps) &&
+                        m.TryGetProperty("scene", out var sc) && sc.ValueKind == JsonValueKind.String)
+                        _progress?.Report(new(Math.Clamp(frac, 0, 1), "gpu." + sc.GetString(), tickFps, "fps"));
+                    break;
+                case "fps":
+                    if (TryFiniteDouble(m, "fps", out var liveFps) && liveFps >= 0)
+                    {
+                        Volatile.Write(ref _fps, liveFps);
+                        _hasFps = true;
+                    }
+                    break;
+                case "done" or "stopped" or "released": Complete(id, m, keep: false); break;
+                case "error":
+                    var code = m.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() ?? "unknown" : "unknown";
+                    _failure = code;
+                    if (_pending.Remove(id, out var pending)) pending.TrySetException(Error(code));
+                    break;
+            }
         }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException) { }
+    }
+
+    private static bool TryFiniteDouble(JsonElement element, string name, out double value)
+    {
+        if (element.TryGetProperty(name, out var prop) && prop.ValueKind == JsonValueKind.Number && prop.TryGetDouble(out value) && double.IsFinite(value))
+            return true;
+        value = 0;
+        return false;
     }
 
     private void Complete(int id, JsonElement message, bool keep)
@@ -175,8 +219,10 @@ public sealed class GpuBenchHost : ContentControl, IGpuBenchmarkHost
                 return new GpuMeasurement(null, null, _renderer, 0);
             }
             var result = await done;
-            return new GpuMeasurement(result.GetProperty("fill").GetDouble(), result.GetProperty("geo").GetDouble(), _renderer,
-                result.GetProperty("secs").GetDouble());
+            if (!TryFiniteDouble(result, "fill", out var fill) || !TryFiniteDouble(result, "geo", out var geo) ||
+                !TryFiniteDouble(result, "secs", out var secs))
+                throw new BenchmarkUnavailableException("Benchmark.Gpu.Failed");
+            return new GpuMeasurement(fill, geo, _renderer, Math.Max(0, secs));
         }
         finally
         {

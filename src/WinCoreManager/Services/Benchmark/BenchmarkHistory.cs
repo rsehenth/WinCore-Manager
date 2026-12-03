@@ -15,6 +15,7 @@ namespace WinCoreManager.Services.Benchmark;
 public sealed class BenchmarkHistory(string path)
 {
     public const int MaxRuns = 300;
+    public const long MaxFileBytes = 16L * 1024 * 1024;
     private readonly Lock _lock = new();
 
     internal static readonly JsonSerializerOptions Json = new()
@@ -74,6 +75,7 @@ public sealed class BenchmarkHistory(string path)
         if (!File.Exists(Path)) return [];
         try
         {
+            if (new FileInfo(Path).Length > MaxFileBytes) throw new JsonException("History file exceeds size limit.");
             var file = JsonSerializer.Deserialize<HistoryFile>(File.ReadAllText(Path, Encoding.UTF8), Json);
             return (file?.Runs ?? []).Where(r => r is not null && !string.IsNullOrEmpty(r.Id))
                 .OrderByDescending(r => r.At).ToArray();
@@ -89,10 +91,18 @@ public sealed class BenchmarkHistory(string path)
     private void Write(IEnumerable<BenchmarkRun> runs)
     {
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-        var temp = Path + ".tmp";
+        var temp = $"{Path}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp";
         var file = new HistoryFile(1, runs.OrderByDescending(r => r.At).Take(MaxRuns).ToArray());
-        File.WriteAllText(temp, JsonSerializer.Serialize(file, Json), new UTF8Encoding(false));
-        File.Move(temp, Path, overwrite: true);
+        try
+        {
+            File.WriteAllText(temp, JsonSerializer.Serialize(file, Json), new UTF8Encoding(false));
+            File.Move(temp, Path, overwrite: true);
+        }
+        catch
+        {
+            try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            throw;
+        }
     }
 
     private sealed record HistoryFile(int V, BenchmarkRun[] Runs);
@@ -147,8 +157,10 @@ public sealed class BenchmarkHistory(string path)
             IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
             _ => value.ToString() ?? "",
         };
-        // aspas e fórmulas: o CSV pode ser aberto em planilhas
-        if (text.Length > 0 && "=+-@".Contains(text[0]) && !double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
+        // aspas e fórmulas: o CSV pode ser aberto em planilhas (inclui prefixos com espaços, tab ou CR)
+        var trimmed = text.TrimStart();
+        if (text.Length > 0 && ("=+-@\t\r".Contains(text[0]) || (trimmed.Length > 0 && "=+-@".Contains(trimmed[0]))) &&
+            !double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
             text = "'" + text;
         return text.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + text.Replace("\"", "\"\"") + "\"" : text;
     }

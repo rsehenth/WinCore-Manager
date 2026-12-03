@@ -45,14 +45,21 @@ public static class BenchmarkScoring
         double num = 0, den = 0;
         foreach (var (ratio, weight) in pairs)
         {
-            if (ratio is not { } r || !(r > 0) || !double.IsFinite(r) || weight == 0) continue;
+            if (ratio is not { } r || !(r > 0) || !double.IsFinite(r) || !(weight > 0) || !double.IsFinite(weight)) continue;
             num += weight * Math.Log(r);
             den += weight;
         }
-        return den > 0 ? Math.Exp(num / den) : null;
+        if (den <= 0) return null;
+        var result = Math.Exp(num / den);
+        return double.IsFinite(result) && result > 0 ? result : null;
     }
 
-    public static int? Points(double? ratio) => ratio is { } x && x > 0 ? (int)Math.Round(x * 1000, MidpointRounding.AwayFromZero) : null;
+    public static int? Points(double? ratio)
+    {
+        if (ratio is not { } x || !(x > 0) || !double.IsFinite(x)) return null;
+        var scaled = Math.Round(x * 1000, MidpointRounding.AwayFromZero);
+        return double.IsFinite(scaled) ? (int)Math.Min(scaled, int.MaxValue) : int.MaxValue;
+    }
 
     public static int? CpuPart(IReadOnlyDictionary<string, double> rates, bool multi)
     {
@@ -60,9 +67,13 @@ public static class BenchmarkScoring
         return Points(Geo(reference.Select(r => ((double?)(rates.TryGetValue(r.Key, out var v) ? v / r.Value : 0), 1d))));
     }
 
-    public static int? Cpu(int? single, int? multi) =>
-        single is null || multi is null ? single ?? multi
-            : (int)Math.Round(Math.Pow(single.Value, CpuWeights.Single) * Math.Pow(multi.Value, CpuWeights.Multi), MidpointRounding.AwayFromZero);
+    public static int? Cpu(int? single, int? multi)
+    {
+        var s = single is > 0 ? single : null;
+        var m = multi is > 0 ? multi : null;
+        if (s is null || m is null) return s ?? m;
+        return Points(Math.Pow(s.Value / 1000d, CpuWeights.Single) * Math.Pow(m.Value / 1000d, CpuWeights.Multi));
+    }
 
     public static int? Memory(double? copy, double? read, double? write, double? latency)
     {

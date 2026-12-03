@@ -32,7 +32,7 @@ public sealed class NetworkBenchmark(Uri? endpoint = null, long capBytes = Netwo
         using var handler = new SocketsHttpHandler
         {
             MaxConnectionsPerServer = Connections, ConnectTimeout = _connectTimeout, UseProxy = true,
-            AutomaticDecompression = DecompressionMethods.None, UseCookies = false,
+            AutomaticDecompression = DecompressionMethods.None, UseCookies = false, AllowAutoRedirect = false,
         };
         using var client = new HttpClient(handler) { BaseAddress = Endpoint, Timeout = Timeout.InfiniteTimeSpan };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("WinCoreManager-Benchmark");
@@ -78,7 +78,17 @@ public sealed class NetworkBenchmark(Uri? endpoint = null, long capBytes = Netwo
 
     private async Task<List<double>> LatencyAsync(IProgress<BenchmarkProgress>? progress, CancellationToken token)
     {
-        var addresses = await Dns.GetHostAddressesAsync(Endpoint.Host, token).ConfigureAwait(false);
+        IPAddress[] addresses;
+        try
+        {
+            using var dnsTimeout = new CancellationTokenSource(_connectTimeout);
+            using var dnsLinked = CancellationTokenSource.CreateLinkedTokenSource(token, dnsTimeout.Token);
+            addresses = await Dns.GetHostAddressesAsync(Endpoint.Host, dnsLinked.Token).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is SocketException or OperationCanceledException && !token.IsCancellationRequested)
+        {
+            return [];
+        }
         var address = addresses.FirstOrDefault();
         var samples = new List<double>();
         if (address is null) return samples;
@@ -107,7 +117,21 @@ public sealed class NetworkBenchmark(Uri? endpoint = null, long capBytes = Netwo
         Action<double, double> report, CancellationToken token)
     {
         long moved = 0;
+        long reserved = 0;
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
+
+        long Reserve(long wanted)
+        {
+            while (true)
+            {
+                var current = Volatile.Read(ref reserved);
+                var remaining = CapBytes - current;
+                if (remaining <= 0) return 0;
+                var take = Math.Min(wanted, remaining);
+                if (Interlocked.CompareExchange(ref reserved, current + take, current) == current) return take;
+            }
+        }
+
         var workers = Enumerable.Range(0, Connections).Select(_ => Task.Run(async () =>
         {
             var buffer = new byte[64 * 1024];
@@ -117,18 +141,30 @@ public sealed class NetworkBenchmark(Uri? endpoint = null, long capBytes = Netwo
                 {
                     if (upload)
                     {
-                        using var content = new CountingContent(8_000_000, n => Interlocked.Add(ref moved, n));
+                        var budget = Reserve(8_000_000);
+                        if (budget <= 0) break;
+                        using var content = new CountingContent(budget, n =>
+                        {
+                            if (Interlocked.Add(ref moved, n) >= CapBytes) stop.Cancel();
+                        });
                         using var response = await client.PostAsync("__up", content, stop.Token).ConfigureAwait(false);
+                        response.EnsureSuccessStatusCode();
                     }
                     else
                     {
-                        using var response = await client.GetAsync("__down?bytes=25000000", HttpCompletionOption.ResponseHeadersRead,
+                        var budget = Reserve(25_000_000);
+                        if (budget <= 0) break;
+                        using var response = await client.GetAsync($"__down?bytes={budget}", HttpCompletionOption.ResponseHeadersRead,
                             stop.Token).ConfigureAwait(false);
                         response.EnsureSuccessStatusCode();
                         await using var stream = await response.Content.ReadAsStreamAsync(stop.Token).ConfigureAwait(false);
+                        long chunkRemaining = budget;
                         int read;
-                        while ((read = await stream.ReadAsync(buffer, stop.Token).ConfigureAwait(false)) > 0)
-                            Interlocked.Add(ref moved, read);
+                        while (chunkRemaining > 0 && (read = await stream.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, chunkRemaining)), stop.Token).ConfigureAwait(false)) > 0)
+                        {
+                            chunkRemaining -= read;
+                            if (Interlocked.Add(ref moved, read) >= CapBytes) { stop.Cancel(); break; }
+                        }
                     }
                 }
             }

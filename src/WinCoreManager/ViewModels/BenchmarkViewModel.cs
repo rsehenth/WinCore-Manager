@@ -277,31 +277,51 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         var run = new BenchmarkRun { Kind = kind, At = _time.GetLocalNow(), Hardware = _hardware };
         var save = true;
         _partial = null;
+        var completed = false;
         try
         {
-            run = await Execute(kind, run, progress, linked.Token);
-        }
-        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-        {
-            run = (_partial ?? run) with { Outcome = BenchmarkOutcome.Cancelled, Score = null };
-            Message = L("Benchmark.Cancelled");
-        }
-        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
-        {
-            run = (_partial ?? run) with { Outcome = BenchmarkOutcome.TimedOut, Score = null, Error = "timeout" };
-            Error = L("Benchmark.Error.Timeout");
-        }
-        catch (BenchmarkUnavailableException e)
-        {
-            Error = L(e.Key, e.Arguments);
-            run = (_partial ?? run) with { Outcome = BenchmarkOutcome.Failed, Error = e.Key };
-            save = HasResult(run); // nada foi medido (pré-condição recusada): não vai para o histórico
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or OutOfMemoryException or InvalidOperationException
-                                       or System.Net.Http.HttpRequestException)
-        {
-            Error = L("Benchmark.Error.Failed", e.Message);
-            run = (_partial ?? run) with { Outcome = BenchmarkOutcome.Failed, Error = e.GetType().Name };
+            try
+            {
+                run = await Execute(kind, run, progress, linked.Token);
+            }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+            {
+                run = (_partial ?? run) with { Outcome = BenchmarkOutcome.Cancelled, Score = null };
+                Message = L("Benchmark.Cancelled");
+            }
+            catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+            {
+                run = (_partial ?? run) with { Outcome = BenchmarkOutcome.TimedOut, Score = null, Error = "timeout" };
+                Error = L("Benchmark.Error.Timeout");
+            }
+            catch (BenchmarkUnavailableException e)
+            {
+                Error = L(e.Key, e.Arguments);
+                run = (_partial ?? run) with { Outcome = BenchmarkOutcome.Failed, Error = e.Key };
+                save = HasResult(run); // nada foi medido (pré-condição recusada): não vai para o histórico
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or OutOfMemoryException or InvalidOperationException
+                                           or System.Net.Http.HttpRequestException or System.Net.Sockets.SocketException or COMException)
+            {
+                Error = L("Benchmark.Error.Failed", e.Message);
+                run = (_partial ?? run) with { Outcome = BenchmarkOutcome.Failed, Error = e.GetType().Name };
+            }
+            run = run with { Seconds = Math.Round(_time.GetElapsedTime(started).TotalSeconds, 1) };
+            run = run with { Provisional = BenchmarkScoring.IsProvisional(run) };
+            try
+            {
+                if (save)
+                {
+                    _history.Save(run);
+                    _runs = _history.Load();
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Error = L("Benchmark.Error.History", e.Message);
+            }
+            completed = run.Outcome == BenchmarkOutcome.Completed;
+            if (run.Outcome is BenchmarkOutcome.Completed or BenchmarkOutcome.Partial) Message = L("Benchmark.Done", KindName(kind));
         }
         finally
         {
@@ -309,28 +329,13 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             _runningKind = null;
             _partial = null;
             GpuStageVisible = false;
+            IsBusy = false;
+            Progress = completed ? 1 : 0;
+            PhaseText = "";
+            LiveText = "";
+            _gate.Release();
+            SensorsNeededChanged?.Invoke(this, EventArgs.Empty);
         }
-        run = run with { Seconds = Math.Round(_time.GetElapsedTime(started).TotalSeconds, 1) };
-        run = run with { Provisional = BenchmarkScoring.IsProvisional(run) };
-        try
-        {
-            if (save)
-            {
-                _history.Save(run);
-                _runs = _history.Load();
-            }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            Error = L("Benchmark.Error.History", e.Message);
-        }
-        IsBusy = false;
-        Progress = run.Outcome == BenchmarkOutcome.Completed ? 1 : 0;
-        PhaseText = "";
-        LiveText = "";
-        if (run.Outcome is BenchmarkOutcome.Completed or BenchmarkOutcome.Partial) Message = L("Benchmark.Done", KindName(kind));
-        _gate.Release();
-        SensorsNeededChanged?.Invoke(this, EventArgs.Empty);
         Render();
     }
 

@@ -20,6 +20,8 @@ internal sealed class SensorPanelTelemetry : IBenchmarkTelemetry
         _panel = panel;
         _dispatcher = dispatcher;
         panel.PropertyChanged += OnChanged;
+        if (panel.SnapshotAt is { } at)
+            Volatile.Write(ref _latest, BenchmarkTelemetry.FromGroups(at, panel.Groups));
     }
 
     public TelemetrySample? Latest => Volatile.Read(ref _latest);

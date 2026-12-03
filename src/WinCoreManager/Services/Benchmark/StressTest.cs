@@ -45,20 +45,25 @@ public sealed class StressGuard(StressPlan plan, StressLimits limits)
 
     public bool RequiresThermal => Requires(plan, limits);
 
-    /// <summary>Intensidade completa ou duração acima do limite sem monitoramento exigem leitura térmica confiável.</summary>
-    public static bool Requires(StressPlan plan, StressLimits limits) =>
-        plan.Intensity == StressIntensity.Full || plan.Duration > limits.UnmonitoredMax;
+    /// <summary>
+    /// Todo modo de estresse exige leitura térmica confiável dos componentes selecionados.
+    /// Mesmo a intensidade moderada não garante limite térmico/energético sem sensores (GPU moderada ainda satura iGPUs
+    /// e telas de alta taxa; CPU moderada em SMT ocupa 100% dos núcleos físicos).
+    /// </summary>
+    public static bool Requires(StressPlan plan, StressLimits limits) => true;
+
+    private static bool ValidTemp(double? value) => value is { } t && double.IsFinite(t) && t is > 0 and <= 125;
 
     /// <summary>Verificação antes de iniciar. Retorna a chave de recurso do motivo, ou null quando pode começar.</summary>
     public static string? CanStart(StressPlan plan, StressLimits limits, TelemetrySample? sample, DateTimeOffset now)
     {
-        if (plan.Duration > limits.MaxDuration) return "Benchmark.Stress.Block.TooLong";
+        if (plan.Duration <= TimeSpan.Zero || plan.Duration > limits.MaxDuration) return "Benchmark.Stress.Block.TooLong";
         var fresh = sample is not null && now - sample.At <= limits.Stale;
         var thermalRequired = Requires(plan, limits);
-        if (plan.UsesCpu && thermalRequired && (!fresh || sample!.CpuTemp is null)) return "Benchmark.Stress.Block.NoCpuTemp";
-        if (plan.UsesGpu && thermalRequired && (!fresh || sample!.GpuTemp is null)) return "Benchmark.Stress.Block.NoGpuTemp";
-        if (fresh && plan.UsesCpu && sample!.CpuTemp >= limits.CpuTemperature - limits.StartMargin) return "Benchmark.Stress.Block.CpuHot";
-        if (fresh && plan.UsesGpu && sample!.GpuTemp >= limits.GpuTemperature - limits.StartMargin) return "Benchmark.Stress.Block.GpuHot";
+        if (plan.UsesCpu && thermalRequired && (!fresh || !ValidTemp(sample!.CpuTemp))) return "Benchmark.Stress.Block.NoCpuTemp";
+        if (plan.UsesGpu && thermalRequired && (!fresh || !ValidTemp(sample!.GpuTemp))) return "Benchmark.Stress.Block.NoGpuTemp";
+        if (fresh && plan.UsesCpu && ValidTemp(sample!.CpuTemp) && sample.CpuTemp >= limits.CpuTemperature - limits.StartMargin) return "Benchmark.Stress.Block.CpuHot";
+        if (fresh && plan.UsesGpu && ValidTemp(sample!.GpuTemp) && sample.GpuTemp >= limits.GpuTemperature - limits.StartMargin) return "Benchmark.Stress.Block.GpuHot";
         return null;
     }
 
@@ -74,20 +79,20 @@ public sealed class StressGuard(StressPlan plan, StressLimits limits)
         var fresh = sample is not null && now - sample.At <= limits.Stale;
         if (fresh)
         {
-            if (plan.UsesCpu && sample!.CpuTemp is { } c)
+            if (plan.UsesCpu && ValidTemp(sample!.CpuTemp) && sample.CpuTemp is { } c)
             {
                 _hadCpu = true;
                 if (c >= limits.CpuTemperature) return (StressStopReason.CpuTemperature, c);
             }
-            if (plan.UsesGpu && sample!.GpuTemp is { } g)
+            if (plan.UsesGpu && ValidTemp(sample!.GpuTemp) && sample.GpuTemp is { } g)
             {
                 _hadGpu = true;
                 if (g >= limits.GpuTemperature) return (StressStopReason.GpuTemperature, g);
             }
         }
-        // perda de comunicação: um sensor que respondia deixou de responder (ou a leitura envelheceu)
-        var cpuMissing = plan.UsesCpu && (!fresh || sample!.CpuTemp is null);
-        var gpuMissing = plan.UsesGpu && (!fresh || sample!.GpuTemp is null);
+        // perda de comunicação: um sensor que respondia deixou de responder (ou a leitura envelheceu ou ficou inválida)
+        var cpuMissing = plan.UsesCpu && (!fresh || !ValidTemp(sample!.CpuTemp));
+        var gpuMissing = plan.UsesGpu && (!fresh || !ValidTemp(sample!.GpuTemp));
         if ((cpuMissing && _hadCpu) || (gpuMissing && _hadGpu)) return (StressStopReason.SensorLost, null);
         if (RequiresThermal && (cpuMissing || gpuMissing) && elapsed >= limits.FirstReadingGrace)
             return (StressStopReason.NoThermalReading, null);
@@ -181,20 +186,28 @@ public sealed class StressRunner(IBenchmarkTelemetry telemetry, StressLimits? li
             var index = i;
             workers[i] = new Thread(() =>
             {
-                CpuTopology.PinCurrentThread(processors[index]);
-                Span<byte> digest = stackalloc byte[32];
-                var target = new byte[text.Length];
-                long n = 0;
-                while (Volatile.Read(ref stop) == 0)
+                try
                 {
-                    SHA256.HashData(data, digest);
-                    if (!digest.SequenceEqual(expected) || CorruptForTest?.Invoke() == true) Interlocked.Increment(ref errors);
-                    if (n % 8 == 0)
+                    CpuTopology.PinCurrentThread(processors[index]);
+                    Span<byte> digest = stackalloc byte[32];
+                    var target = new byte[text.Length];
+                    long n = 0;
+                    while (Volatile.Read(ref stop) == 0)
                     {
-                        var length = CpuBenchmark.Decompress(CpuBenchmark.Compress(text, CompressionLevel.Fastest), target);
-                        if (length != text.Length || !target.AsSpan().SequenceEqual(text)) Interlocked.Increment(ref errors);
+                        SHA256.HashData(data, digest);
+                        if (!digest.SequenceEqual(expected) || CorruptForTest?.Invoke() == true) Interlocked.Increment(ref errors);
+                        if (n % 8 == 0)
+                        {
+                            var length = CpuBenchmark.Decompress(CpuBenchmark.Compress(text, CompressionLevel.Fastest), target);
+                            if (length != text.Length || !target.AsSpan().SequenceEqual(text)) Interlocked.Increment(ref errors);
+                        }
+                        Volatile.Write(ref counts[index], ++n);
                     }
-                    Volatile.Write(ref counts[index], ++n);
+                }
+                catch
+                {
+                    Interlocked.Increment(ref errors);
+                    Volatile.Write(ref stop, 1);
                 }
             }) { IsBackground = true, Name = "WinCore stress CPU" };
         }
@@ -209,8 +222,9 @@ public sealed class StressRunner(IBenchmarkTelemetry telemetry, StressLimits? li
         var clock = Stopwatch.StartNew();
         try
         {
-            foreach (var worker in workers) worker.Start();
+            // Inicia GPU antes dos workers de CPU para evitar carga de CPU sem guarda durante inicialização do WebView2.
             if (gpu is not null && plan.UsesGpu) await gpu.StartAsync(plan.Intensity == StressIntensity.Full, token).ConfigureAwait(false);
+            foreach (var worker in workers) worker.Start();
             long lastCount = 0;
             var lastTime = 0d;
             // laço de proteção numa thread do pool: não depende do despachante da interface
@@ -258,7 +272,11 @@ public sealed class StressRunner(IBenchmarkTelemetry telemetry, StressLimits? li
         {
             Volatile.Write(ref stop, 1);
             foreach (var worker in workers.Where(w => w.IsAlive)) worker.Join();
-            if (gpu is not null) await gpu.StopAsync().ConfigureAwait(false);
+            if (gpu is not null)
+            {
+                try { await gpu.StopAsync().ConfigureAwait(false); }
+                catch (Exception e) when (e is OperationCanceledException or InvalidOperationException) { }
+            }
         }
 
         double? Avg(IEnumerable<double?> values) => values.Where(v => v is not null).Select(v => v!.Value).DefaultIfEmpty(double.NaN).Average() is var a && double.IsFinite(a) ? Math.Round(a, 1) : null;

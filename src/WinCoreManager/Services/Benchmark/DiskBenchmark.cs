@@ -92,6 +92,7 @@ public static unsafe partial class DiskBenchmark
         EnsureFolder(root, folder);
         var path = Path.Combine(folder, $"{FilePrefix}{Environment.ProcessId}-{Guid.NewGuid():N}.tmp");
         var keeper = IntPtr.Zero;
+        var verified = false;
         var source = (byte*)null;
         var clock = Stopwatch.StartNew();
         var duration = 3.0 * scale;
@@ -111,6 +112,7 @@ public static unsafe partial class DiskBenchmark
             if (keeper == InvalidHandle)
                 throw new BenchmarkUnavailableException("Benchmark.Error.DiskCreate", root[..2]);
             VerifyFinalPath(keeper, path);
+            verified = true;
 
             var chunks = size / Mb;
             var fill = new NativeOverlapped();
@@ -120,9 +122,9 @@ public static unsafe partial class DiskBenchmark
                 var offset = i * Mb;
                 fill.OffsetLow = (int)(offset & 0xFFFFFFFF);
                 fill.OffsetHigh = (int)(offset >> 32);
-                if (!WriteFile(keeper, source, Mb, out _, &fill))
+                if (!WriteFile(keeper, source, Mb, out var bytesWritten, &fill) || bytesWritten != Mb)
                     throw new IOException(Marshal.GetPInvokeErrorMessage(Marshal.GetLastPInvokeError()));
-                written += Mb;
+                written += bytesWritten;
                 if (i % 16 == 0) progress?.Report(new((double)i / chunks / steps, "disk.prepare"));
             }
 
@@ -135,7 +137,7 @@ public static unsafe partial class DiskBenchmark
                 {
                     var current = step;
                     var phase = $"disk.{key}.{(isWrite ? "write" : "read")}";
-                    var run = QueueRun(path, size, block, depth, random, isWrite, duration, isWrite ? size : long.MaxValue, source,
+                    var run = QueueRun(keeper, path, size, block, depth, random, isWrite, duration, isWrite ? size : long.MaxValue, source,
                         (rate, fraction) => progress?.Report(new((current + fraction) / steps, phase, rate, "MB/s")), token);
                     written += run.Written;
                     var mbs = Math.Round(run.MbPerSecond, run.MbPerSecond < 10 ? 2 : 1); // discos lentos em 4K Q1 não viram 0,0
@@ -152,7 +154,7 @@ public static unsafe partial class DiskBenchmark
         {
             if (keeper != IntPtr.Zero && keeper != InvalidHandle) CloseHandle(keeper);
             if (source is not null) VirtualFree((IntPtr)source, 0, MemRelease);
-            RemoveOwnFile(path);
+            if (verified) RemoveOwnFile(folder, path);
             TryRemoveEmptyFolder(folder); // só a pasta própria, e só vazia (inclui sobra de uma execução interrompida)
         }
         return new(root[..2].ToUpperInvariant(), (int)(size / Mb), results, BenchmarkScoring.Disk(results),
@@ -162,11 +164,11 @@ public static unsafe partial class DiskBenchmark
     internal readonly record struct QueueResult(double MbPerSecond, double Iops, double? LatencyUs, long Written);
 
     /// <summary>Mantém <paramref name="depth"/> pedidos sem buffer em andamento até o tempo ou o orçamento de escrita acabar.</summary>
-    private static QueueResult QueueRun(string path, long size, int block, int depth, bool random, bool write, double seconds,
+    private static QueueResult QueueRun(IntPtr keeper, string path, long size, int block, int depth, bool random, bool write, double seconds,
         long writeBudget, byte* source, Action<double, double> report, CancellationToken token)
     {
-        var handle = CreateFileW(path, GenericReadWrite, ShareAll, IntPtr.Zero, OpenExisting,
-            NoBuffering | WriteThrough | Overlapped, IntPtr.Zero);
+        // ReOpenFile reabre o mesmo objeto de arquivo do handle keeper (sem TOCTOU por caminho) com FILE_FLAG_OVERLAPPED.
+        var handle = ReOpenFile(keeper, GenericReadWrite, ShareAll, NoBuffering | WriteThrough | Overlapped);
         if (handle == InvalidHandle) throw new IOException(Marshal.GetPInvokeErrorMessage(Marshal.GetLastPInvokeError()));
         var port = IntPtr.Zero;
         byte* buffers = null;
@@ -210,21 +212,47 @@ public static unsafe partial class DiskBenchmark
             }
 
             for (var i = 0; i < depth && (!write || submitted < writeBudget); i++) Submit(i);
+            var stallSince = Stopwatch.GetTimestamp();
             while (inflight > 0)
             {
-                if (!GetQueuedCompletionStatusEx(port, entries, (uint)depth, out var removed, 5000, false))
-                    throw new BenchmarkUnavailableException("Benchmark.Error.DiskTimeout");
+                if (!GetQueuedCompletionStatusEx(port, entries, (uint)depth, out var removed, 500, false))
+                {
+                    var waitError = Marshal.GetLastPInvokeError();
+                    if (waitError != ErrorWaitTimeout)
+                        throw new IOException(Marshal.GetPInvokeErrorMessage(waitError));
+                    token.ThrowIfCancellationRequested();
+                    if (Stopwatch.GetElapsedTime(stallSince).TotalMilliseconds >= 5000)
+                        throw new BenchmarkUnavailableException("Benchmark.Error.DiskTimeout");
+                    continue;
+                }
+                stallSince = Stopwatch.GetTimestamp();
+                // Contabiliza todas as conclusões já retiradas da IOCP antes de qualquer erro ou novo envio,
+                // evitando dessincronização de inflight que travaria Drain() e vazaria buffers nativos.
+                inflight -= (int)removed;
                 var now = clock.Elapsed.TotalSeconds;
-                var stopping = now >= seconds || token.IsCancellationRequested || (write && submitted >= writeBudget);
+                var stopping = now >= seconds || token.IsCancellationRequested;
+                var failedStatus = 0;
+                var shortIo = false;
                 for (var j = 0; j < removed; j++)
                 {
+                    if (entries[j].Internal != 0) { failedStatus = (int)entries[j].Internal; continue; }
+                    if (entries[j].Bytes != (uint)block) { shortIo = true; continue; }
                     var i = (int)(entries[j].Overlapped - overlapped);
-                    inflight--;
-                    if (entries[j].Internal != 0)
-                        throw new IOException(Marshal.GetPInvokeErrorMessage(RtlNtStatusToDosError((int)entries[j].Internal)));
                     latencySum += Stopwatch.GetElapsedTime(started[i]).TotalSeconds;
                     done++;
-                    if (!stopping) Submit(i);
+                }
+                if (failedStatus != 0)
+                    throw new IOException(Marshal.GetPInvokeErrorMessage(RtlNtStatusToDosError(failedStatus)));
+                if (shortIo)
+                    throw new IOException("Short disk I/O transfer.");
+                if (!stopping)
+                {
+                    for (var j = 0; j < removed; j++)
+                    {
+                        if (write && submitted >= writeBudget) break;
+                        var i = (int)(entries[j].Overlapped - overlapped);
+                        Submit(i);
+                    }
                 }
                 if (now - lastTime >= .2)
                 {
@@ -233,7 +261,7 @@ public static unsafe partial class DiskBenchmark
                     lastDone = done;
                 }
             }
-            var elapsed = clock.Elapsed.TotalSeconds;
+            var elapsed = Math.Max(clock.Elapsed.TotalSeconds, 1e-6);
             token.ThrowIfCancellationRequested();
             return new(done * (double)block / 1e6 / elapsed, done / elapsed, done > 0 ? latencySum / done * 1e6 : null,
                 write ? done * block : 0);
@@ -316,7 +344,9 @@ public static unsafe partial class DiskBenchmark
         {
             if (file.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
             var parts = file.Name[FilePrefix.Length..].Split('-');
-            if (parts.Length != 2 || !int.TryParse(parts[0], out var pid) || ProcessAlive(pid)) continue;
+            if (parts.Length != 2 || !parts[1].EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) ||
+                !Guid.TryParseExact(parts[1][..^4], "N", out _) ||
+                !int.TryParse(parts[0], out var pid) || ProcessAlive(pid)) continue;
             try { file.Delete(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
     }
@@ -328,15 +358,17 @@ public static unsafe partial class DiskBenchmark
         catch (System.ComponentModel.Win32Exception) { return true; }
     }
 
-    private static void RemoveOwnFile(string path)
+    private static void RemoveOwnFile(string folder, string path)
     {
         for (var i = 0; i < 10 && File.Exists(path); i++)
         {
             try
             {
+                RejectReparsePoints(Path.GetFullPath(folder));
                 if (!File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) File.Delete(path);
                 return;
             }
+            catch (BenchmarkUnavailableException) { return; }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Thread.Sleep(200); }
         }
     }
@@ -364,15 +396,18 @@ public static unsafe partial class DiskBenchmark
 
     private const uint GenericReadWrite = 0x80000000 | 0x40000000;
     private const uint ShareAll = 7;
-    private const uint CreateNew = 1, OpenExisting = 3;
+    private const uint CreateNew = 1;
     private const uint NoBuffering = 0x20000000, WriteThrough = 0x80000000, Overlapped = 0x40000000, DeleteOnClose = 0x04000000;
     private const uint AttributeTemporary = 0x100;
     private const uint MemCommitReserve = 0x3000, PageReadWrite = 0x04, MemRelease = 0x8000;
-    private const int ErrorIoPending = 997;
+    private const int ErrorIoPending = 997, ErrorWaitTimeout = 258;
     private static readonly IntPtr InvalidHandle = new(-1);
 
     [LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     private static partial IntPtr CreateFileW(string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial IntPtr ReOpenFile(IntPtr originalFile, uint desiredAccess, uint shareMode, uint flagsAndAttributes);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

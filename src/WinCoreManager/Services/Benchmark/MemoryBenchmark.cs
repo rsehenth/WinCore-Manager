@@ -47,7 +47,7 @@ public static unsafe partial class MemoryBenchmark
             (string Name, Action<long, int> Work, int Mult)[] tests =
             [
                 ("copy", (o, n) => Buffer.MemoryCopy((byte*)pa + o, (byte*)pb + o, n, n), 1),
-                ("read", (o, n) => new ReadOnlySpan<byte>((byte*)pa + o, n).SequenceEqual(new ReadOnlySpan<byte>((byte*)pb + o, n)), 2),
+                ("read", (o, n) => Volatile.Write(ref _sink, new ReadOnlySpan<byte>((byte*)pa + o, n).SequenceEqual(new ReadOnlySpan<byte>((byte*)pb + o, n)) ? 1 : 0), 2),
                 ("write", (o, n) => new Span<byte>((byte*)pb + o, n).Fill(0x5A), 1),
             ];
             for (var i = 0; i < tests.Length; i++)
@@ -94,23 +94,54 @@ public static unsafe partial class MemoryBenchmark
             BenchmarkScoring.Memory(Get("copy"), Get("read"), Get("write"), latency), Math.Round(clock.Elapsed.TotalSeconds, 1));
     }
 
-    /// <summary>Melhor GB/s em <paramref name="reps"/> passagens, cada uma dividida entre as threads.</summary>
+    /// <summary>Melhor GB/s em <paramref name="reps"/> passagens, reutilizando threads para não medir criação/join.</summary>
     private static double Parallel(Action<long, int> work, long size, int threads, int reps, CancellationToken token)
     {
         var best = 0d;
         var slice = (size / threads) & ~4095L;
-        for (var r = 0; r < reps; r++)
+        var stop = 0;
+        var failure = (Exception?)null;
+        using var startGate = new Barrier(threads + 1);
+        using var doneGate = new Barrier(threads + 1);
+        var workers = Enumerable.Range(0, threads).Select(i => new Thread(() =>
         {
-            token.ThrowIfCancellationRequested();
-            var workers = Enumerable.Range(0, threads).Select(i => new Thread(() =>
+            try
             {
                 CpuTopology.FullSpeed();
-                work(i * slice, (int)slice);
-            }) { IsBackground = true, Name = "WinCore benchmark RAM" }).ToArray();
-            var clock = Stopwatch.StartNew();
-            foreach (var worker in workers) worker.Start();
+                while (true)
+                {
+                    startGate.SignalAndWait();
+                    if (Volatile.Read(ref stop) != 0) break;
+                    work(i * slice, (int)slice);
+                    doneGate.SignalAndWait();
+                }
+            }
+            catch (Exception e)
+            {
+                Interlocked.CompareExchange(ref failure, e, null);
+                Volatile.Write(ref stop, 1);
+                try { startGate.RemoveParticipant(); } catch (InvalidOperationException) { }
+                try { doneGate.RemoveParticipant(); } catch (InvalidOperationException) { }
+            }
+        }) { IsBackground = true, Name = "WinCore benchmark RAM" }).ToArray();
+        foreach (var worker in workers) worker.Start();
+        try
+        {
+            for (var r = 0; r < reps; r++)
+            {
+                token.ThrowIfCancellationRequested();
+                var clock = Stopwatch.StartNew();
+                startGate.SignalAndWait();
+                doneGate.SignalAndWait();
+                if (failure is not null) throw new InvalidOperationException(failure.Message, failure);
+                best = Math.Max(best, slice * threads / Math.Max(clock.Elapsed.TotalSeconds, 1e-6) / 1e9);
+            }
+        }
+        finally
+        {
+            Volatile.Write(ref stop, 1);
+            try { startGate.SignalAndWait(); } catch (Exception e) when (e is InvalidOperationException or BarrierPostPhaseException) { }
             foreach (var worker in workers) worker.Join();
-            best = Math.Max(best, slice * threads / clock.Elapsed.TotalSeconds / 1e9);
         }
         return best;
     }
