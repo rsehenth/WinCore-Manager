@@ -5,19 +5,24 @@ using WinCoreManager.Services.Startup;
 
 namespace WinCoreManager.Services.Uninstaller;
 
-internal sealed record OptionalAppDefinition(string Family, string Name, bool Suggested, string? StoreId = null, bool Review = false)
+internal sealed record OptionalAppDefinition(string Family, string Name, bool Suggested, string? StoreId = null,
+    bool Review = false, bool RequiresInboxEvidence = false)
 {
     internal bool CanSuggest => Suggested && !Review;
     internal string Key => Family.Split('_')[0];
-    internal string DisplayName => LocalizationService.Resources.GetString($"Optional.Name.{Key}", LocalizationService.Current.Culture) ?? Name;
+    internal string DisplayName => LocalizedName ?? Name;
+    internal string? LocalizedName => LocalizationService.Resources.GetString($"Optional.Name.{Key}", LocalizationService.Current.Culture);
     internal string Impact => LocalizationService.Source($"Optional.Impact.{Key}");
     internal Uri? StorePage => StoreId is null ? null : new($"https://apps.microsoft.com/detail/{StoreId}");
 }
 
 internal enum OptionalAppState { Available, NotInstalled, Unverified, Protected, Ambiguous }
+public enum WindowsAppScope { CurrentUser, AllUsers, Provisioning }
 internal sealed record OptionalApp(OptionalAppDefinition Definition, OptionalAppState State, InstalledProgram? Program);
 internal sealed record OptionalPackage(string Family, string FullName, string Publisher, string Version, bool Eligible,
-    bool IsMain = true, string? Protection = null, string? InstallLocation = null)
+    bool IsMain = true, string? Protection = null, string? InstallLocation = null, bool Current = true,
+    bool Registered = true, string[]? Provisioned = null, bool Inbox = false, bool AllUsersKnown = false,
+    string? AllUsersProtection = null, string? IconIdentity = null)
 {
     // Filled from the manifest on the display path only; never read from the inventory script output.
     [System.Text.Json.Serialization.JsonIgnore]
@@ -25,8 +30,28 @@ internal sealed record OptionalPackage(string Family, string FullName, string Pu
 }
 
 public sealed record WindowsAppRow(string Family, string FullName, string Name, string Publisher, string Version,
-    bool CanRemove, string? ProtectionReason, string? InstallLocation = null, bool IsMain = true)
+    bool CanRemove, string? ProtectionReason, string? InstallLocation = null, bool IsMain = true,
+    bool Current = true, bool Registered = true, bool Provisioned = false,
+    bool CanRemoveAllUsers = false, bool CanRemoveProvisioning = false)
 {
+    internal string[] RegisteredNames { get; init; } = [];
+    internal string[] ProvisionedNames { get; init; } = [];
+    internal string? IconIdentity { get; init; }
+
+    internal bool IsInScope(WindowsAppScope scope) => scope switch
+    {
+        WindowsAppScope.AllUsers => Registered,
+        WindowsAppScope.Provisioning => Provisioned,
+        _ => Current,
+    };
+
+    internal bool CanRemoveIn(WindowsAppScope scope) => scope switch
+    {
+        WindowsAppScope.AllUsers => CanRemoveAllUsers,
+        WindowsAppScope.Provisioning => CanRemoveProvisioning,
+        _ => CanRemove,
+    };
+
     public override string ToString() => Name;
 }
 
@@ -60,44 +85,70 @@ internal static class OptionalWindowsApps
         new("Microsoft.Windows.Photos" + Microsoft, "Microsoft Photos", false),
         new("Microsoft.Paint" + Microsoft, "Paint", false, "9PCFS5B6T72H"),
         new("Microsoft.WindowsAlarms" + Microsoft, "Windows Clock", false, "9WZDNCRFJ3PR"),
-        new("Microsoft.OutlookForWindows" + Microsoft, "Outlook for Windows", false),
+        new("Microsoft.OutlookForWindows" + Microsoft, "Outlook for Windows", false, RequiresInboxEvidence: true),
         new("MicrosoftTeams" + Microsoft, "Microsoft Teams (personal)", false),
         new("Microsoft.MicrosoftStickyNotes" + Microsoft, "Microsoft Sticky Notes", false, "9NBLGGH4QGHW"),
         new("Microsoft.GamingApp" + Microsoft, "Xbox", false, "9MV0B5HZVK9Z"),
+        new("Microsoft.WindowsCalculator" + Microsoft, "Calculator", false, "9WZDNCRFHVN5"),
+        new("Microsoft.WindowsNotepad" + Microsoft, "Notepad", false, "9MSMLRH6LZF3"),
+        new("MicrosoftCorporationII.QuickAssist" + Microsoft, "Quick Assist", false, "9P7BP5VNWKX5"),
+        new("Microsoft.ZuneVideo" + Microsoft, "Movies & TV", false),
+        new("Microsoft.WindowsCommunicationsApps" + Microsoft, "Mail and Calendar", false),
+        new("Microsoft.XboxApp" + Microsoft, "Xbox Console Companion", false),
+        new("Microsoft.People" + Microsoft, "People", false),
     ];
+
+    internal static OptionalAppDefinition? Find(string family) =>
+        Catalog.FirstOrDefault(item => item.Family.Equals(family, StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsListed(OptionalPackage package) => package.IsMain &&
+        (package.Current || package.Registered || package.Provisioned is { Length: > 0 }) &&
+        MatchesFullName(package.Family, package.FullName) &&
+        Find(package.Family) is { } definition && (!definition.RequiresInboxEvidence || package.Inbox);
 
     internal static string? ProtectionReason(OptionalPackage package)
     {
         if (!string.IsNullOrEmpty(package.Protection)) return package.Protection;
         if (!package.IsMain) return "NonMain";
         if (!package.Eligible) return "NonRemovable";
-        if (!Catalog.Any(item => item.Family.Equals(package.Family, StringComparison.OrdinalIgnoreCase)))
+        if (Find(package.Family) is not { } definition || (definition.RequiresInboxEvidence && !package.Inbox))
             return "OutsideCatalog";
         return MatchesFullName(package.Family, package.FullName) ? null : "Identity";
     }
 
     internal static IReadOnlyList<WindowsAppRow> Describe(IReadOnlyList<OptionalPackage> packages)
     {
-        var mainCounts = packages.Where(package => package.IsMain).GroupBy(package => package.Family, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
-        return packages.GroupBy(package => package.FullName, StringComparer.OrdinalIgnoreCase)
+        return packages.Where(IsListed).GroupBy(package => package.Family, StringComparer.OrdinalIgnoreCase)
             .Select(group =>
             {
-                var package = group.First();
-                var definition = Catalog.FirstOrDefault(app => app.Family.Equals(package.Family, StringComparison.OrdinalIgnoreCase));
-                var reason = ProtectionReason(package);
-                if (reason is null && (group.Count() != 1 ||
-                    mainCounts.GetValueOrDefault(package.Family) != 1))
-                    reason = "Ambiguous";
-                return new WindowsAppRow(package.Family, package.FullName, definition?.DisplayName ?? package.DisplayName ?? package.Family,
-                    package.Publisher, package.Version, reason is null, reason, package.IsMain ? package.InstallLocation : null, package.IsMain);
+                var package = group.OrderByDescending(item => item.Current).ThenByDescending(item => item.Registered)
+                    .ThenByDescending(item => Version.Parse(item.FullName.Split('_')[1])).First();
+                var current = group.Where(item => item.Current).ToArray();
+                var registered = group.Where(item => item.Registered).ToArray();
+                var reason = current.Select(ProtectionReason).FirstOrDefault(value => value is not null)
+                    ?? ProtectionReason(package);
+                if (current.Select(item => item.FullName).Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any())
+                    reason ??= "Ambiguous";
+                var provisioned = group.SelectMany(item => item.Provisioned ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                var definition = Find(package.Family)!;
+                return new WindowsAppRow(package.Family, package.FullName, definition.LocalizedName ?? package.DisplayName ?? definition.Name,
+                    package.Publisher, package.Version, current.Length > 0 && reason is null, reason, package.InstallLocation,
+                    Current: current.Length > 0, Registered: registered.Length > 0, Provisioned: provisioned.Length > 0,
+                    CanRemoveAllUsers: registered.Length > 0 && registered.All(item => item.AllUsersKnown &&
+                        item.AllUsersProtection is null && ProtectionReason(item) is null),
+                    CanRemoveProvisioning: provisioned.Length > 0 && group.All(item => item.AllUsersKnown &&
+                        item.AllUsersProtection is null && ProtectionReason(item) is null))
+                {
+                    RegisteredNames = registered.Select(item => item.FullName).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+                    ProvisionedNames = provisioned,
+                    IconIdentity = package.IconIdentity,
+                };
             }).OrderBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
     }
 
-    // Resource and framework packages have no name of their own, so they keep the technical identity.
     internal static IReadOnlyList<OptionalPackage> WithManifestNames(IReadOnlyList<OptionalPackage> packages,
         Func<string?, string, string?>? read = null) =>
-        packages.Select(package => package.IsMain
+        packages.Select(package => IsListed(package) && Find(package.Family)?.LocalizedName is null
             ? package with { DisplayName = (read ?? PackagedProgramName.Read)(package.InstallLocation, package.FullName) }
             : package).ToArray();
 
@@ -107,10 +158,14 @@ internal static class OptionalWindowsApps
         Catalog.Any(item => item.Family.Equals(family, StringComparison.OrdinalIgnoreCase)) && MatchesFullName(family, full);
 
     internal static bool MatchesFullName(string family, string full)
+        => MatchesPackageIdentity(family, full, allowBundle: false);
+
+    internal static bool MatchesPackageIdentity(string family, string full, bool allowBundle)
     {
         var parts = full.Split('_');
-        return full.Length <= 255 && parts.Length == 5 && parts[3].Length == 0 &&
+        return full.Length <= 255 && parts.Length == 5 && (parts[3].Length == 0 || allowBundle && parts[2] == "neutral" && parts[3] == "~") &&
             parts[2] is "x64" or "x86" or "arm64" or "arm" or "neutral" &&
+            parts[1].All(ch => char.IsAsciiDigit(ch) || ch == '.') &&
             Version.TryParse(parts[1], out var version) && version.Revision >= 0 &&
             parts[0].All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '.' or '-') &&
             parts[4].All(char.IsAsciiLetterOrDigit) &&

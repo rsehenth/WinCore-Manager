@@ -28,6 +28,7 @@ Este projeto incorpora trechos portados ou adaptados de
 | `src/WinCoreManager/Services/Functional/DriverSetupApi.cs` | `stellarhub/engine/drivers.py` (`present_devices`, `_devices_for`) | Enumera instâncias PnP conhecidas e presentes pela SetupAPI. Lê a lista completa de Hardware IDs e Compatible IDs. |
 | `src/WinCoreManager/Services/Functional/AppCenter.cs` e `ViewModels/AppHubPresentation.cs` | `stellarhub/engine/hangar.py` (`install`, `install_command`), `stellarhub/ui/js/modules/hangar.js` (`toggleSel`, `toInstall`, `renderCatalog`) | Adapta fila serial, seleção e marcação de instalados ao catálogo existente. Usa as verificações WinGet do WinCore e o mesmo histórico para MSI oficial e recurso do Windows. |
 | `tests/WinCoreManager.Tests/FunctionalPortTests.cs` | Comportamentos de `drivers.py`/`icons.py`/`programs.py` | Testes dos comportamentos portados |
+| `src/WinCoreManager/Services/Uninstaller/OfficialAppx.cs` e `OptionalWindowsApps.cs` | `stellarhub/engine/debloat.py` (`_installed`, `_provisioned`, `apps_scan`, `remove_script`) | Adaptação do fluxo de catálogo sobre o inventário real, uma linha por aplicativo instalado, remoção pelo nome completo e provisionamento como opção separada. A validação de identidade, a política de proteção e a verificação pós-operação são do WinCore Manager. |
 
 ## Obrigações de distribuição
 
