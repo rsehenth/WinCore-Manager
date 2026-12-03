@@ -27,11 +27,6 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
 
     private static readonly IReadOnlyDictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["obs"] = "https://raw.githubusercontent.com/obsproject/obs-studio/b14c153c57f0eb40619ab6a71306bfa3307e5564/frontend/cmake/linux/icons/obs-logo-128.png",
-        ["signal"] = "https://raw.githubusercontent.com/signalapp/Signal-Desktop/c1bd1e308ca5339577d55b7380f183ab3040bdcc/build/icons/png/128x128.png",
-        ["telegram"] = "https://raw.githubusercontent.com/telegramdesktop/tdesktop/41e6b6d632b206daf50cb6708b45b8728df8dc49/Telegram/Resources/art/icon128.png",
-        ["peazip"] = "https://raw.githubusercontent.com/peazip/PeaZip/1643d16e8f3c9cefd4c6f1ddf5efc4ecc37ac625/peazip-sources/res/share/icons/peazip.ico",
-        ["vscodium"] = "https://raw.githubusercontent.com/VSCodium/vscodium/822731d026fbdad499a488542b56c96c08e9e68d/src/stable/resources/win32/code.ico",
         // Ícones apenas de domínios oficiais de cada editor, com cache persistente de 7 dias e
         // cache negativo: nenhuma imagem é baixada arbitrariamente a cada abertura.
         ["desktop8"] = "https://dotnet.microsoft.com/favicon.ico",
@@ -115,6 +110,32 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
             return source;
         }
         finally { LocalLoads.Release(); }
+    }
+
+    // A Central de Apps usa apenas recursos incorporados ou cache já existente: abrir a página não baixa ícones.
+    internal async Task<BitmapSource?> ReadOfflineAsync(string id, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (id == "vscodium")
+        {
+            if (_cache.TryGetValue(id, out var local) && local.Source is not null) return local.Source;
+            var icon = await Task.Run(() =>
+            {
+                using var stream = typeof(AppCenterIcons).Assembly.GetManifestResourceStream(
+                    "WinCoreManager.Assets.AppCenter.vscodium.ico");
+                if (stream is null || stream.Length > MaximumBytes) return null;
+                using var data = new MemoryStream();
+                stream.CopyTo(data);
+                return Decode(data.ToArray(), ico: true);
+            }, token).ConfigureAwait(false);
+            if (icon is not null) _cache[id] = new(DateTimeOffset.MaxValue, icon);
+            return icon;
+        }
+        if (!Sources.ContainsKey(id)) return null;
+        if (_cache.TryGetValue(id, out var existing) && existing.Expires > DateTimeOffset.UtcNow) return existing.Source;
+        var saved = await Task.Run(() => ReadSaved(id, DateTimeOffset.UtcNow), token).ConfigureAwait(false);
+        _cache[id] = new(DateTimeOffset.UtcNow.Add(saved is null ? TimeSpan.FromMinutes(15) : TimeSpan.FromDays(7)), saved);
+        return saved;
     }
 
     internal async Task<BitmapSource?> ReadAsync(string id, CancellationToken token)
