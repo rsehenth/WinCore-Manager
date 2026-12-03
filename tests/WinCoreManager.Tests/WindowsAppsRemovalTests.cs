@@ -132,6 +132,41 @@ public sealed class WindowsAppsRemovalTests
         """;
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task Inventory_mode_includes_apps_outside_uninstaller_catalog_only_when_requested(bool allApps, bool expected)
+    {
+        var productionStart = OfficialAppx.CreateStartInfo(OfficialAppx.LoadAppx + OfficialAppx.BuildInventoryScript(allApps));
+        Assert.True(productionStart.FileName.Length + productionStart.ArgumentList.Sum(arg => arg.Length + 3) < 32767);
+        var production = OfficialAppx.BuildInventoryScript(allApps).ReplaceLineEndings("\n");
+        const string entryPoint = "try {\n    $current = @(Get-MainPackages $false)";
+        var index = production.IndexOf(entryPoint, StringComparison.Ordinal);
+        Assert.True(index > 0);
+        var setup = """
+            $main.PackageFamilyName = 'Contoso.Demo_8wekyb3d8bbwe'
+            $main.PackageFullName = 'Contoso.Demo_1.0.0.0_x64__8wekyb3d8bbwe'
+            function Test-Admin { $false }
+            function Get-InboxFamilies { return ,[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase) }
+            function Get-IconIdentity($p) { $null }
+            """;
+        var script = "$scenario = 'inventory'\n" + FakePlatform + "\n" + production.Insert(index, setup + "\n");
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(18));
+        var file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"WinCore-AppxFixture-{Guid.NewGuid():N}.ps1");
+        try
+        {
+            await System.IO.File.WriteAllTextAsync(file, script, System.Text.Encoding.UTF8);
+            var start = OfficialAppx.CreateStartInfo("");
+            start.ArgumentList.Clear();
+            foreach (var arg in new[] { "-NoLogo", "-NoProfile", "-NonInteractive", "-File", file }) start.ArgumentList.Add(arg);
+            var result = await ProcessRunner.RunAsync(start, cancellationToken: deadline.Token);
+            Assert.True(!result.StartFailed && result.HasExitCode && result.ExitCode == 0, result.StartError + result.FullOutput);
+            using var json = System.Text.Json.JsonDocument.Parse(string.Join("", result.Output));
+            Assert.Equal(expected, json.RootElement.EnumerateArray().Any(row => row.GetProperty("Family").GetString() == "Contoso.Demo_8wekyb3d8bbwe"));
+        }
+        finally { System.IO.File.Delete(file); }
+    }
+
+    [Theory]
     [InlineData("removed", false, WindowsAppScope.CurrentUser, 0, true)]
     [InlineData("unchanged", false, WindowsAppScope.CurrentUser, 20, true)]
     [InlineData("protected", false, WindowsAppScope.CurrentUser, 22, false)]
