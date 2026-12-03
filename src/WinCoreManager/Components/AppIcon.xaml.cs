@@ -20,6 +20,7 @@ public partial class AppIcon : UserControl
     public static readonly DependencyProperty LauncherPathProperty = Register(nameof(LauncherPath), typeof(string));
     public static readonly DependencyProperty LauncherArgumentsProperty = Register(nameof(LauncherArguments), typeof(string));
     public static readonly DependencyProperty LoaderProperty = Register(nameof(Loader), typeof(Func<CancellationToken, Task<BitmapSource?>>));
+    public static readonly DependencyProperty FallbackGeometryProperty = Register(nameof(FallbackGeometry), typeof(Geometry));
     private CancellationTokenSource? _loading;
 
     public AppIcon()
@@ -45,6 +46,7 @@ public partial class AppIcon : UserControl
         get => (Func<CancellationToken, Task<BitmapSource?>>?)GetValue(LoaderProperty);
         set => SetValue(LoaderProperty, value);
     }
+    public Geometry? FallbackGeometry { get => (Geometry?)GetValue(FallbackGeometryProperty); set => SetValue(FallbackGeometryProperty, value); }
 
     private static DependencyProperty Register(string name, Type type) => DependencyProperty.Register(name, type, typeof(AppIcon),
         new PropertyMetadata(null, (d, _) => ((AppIcon)d).UpdateIcon()));
@@ -79,7 +81,9 @@ public partial class AppIcon : UserControl
         Frame.BorderThickness = new Thickness(bundled ? 0 : 1);
         if (bundled) Frame.Background = Brushes.Transparent;
         else Frame.SetResourceReference(Border.BackgroundProperty, "SubtleBgBrush");
-        Monogram.Text = source is null ? Initials(Title) : "";
+        CategoryIcon.Data = FallbackGeometry;
+        CategoryIcon.Visibility = source is null && FallbackGeometry is not null ? Visibility.Visible : Visibility.Collapsed;
+        Monogram.Text = source is null && FallbackGeometry is null ? Initials(Title) : "";
     }
 
     private static string Initials(string? title)

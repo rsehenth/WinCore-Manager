@@ -136,6 +136,32 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
         finally { LocalLoads.Release(); }
     }
 
+    // A Central de Apps usa apenas recursos incorporados ou cache já existente: abrir a página não baixa ícones.
+    internal async Task<BitmapSource?> ReadOfflineAsync(string id, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (id == "vscodium")
+        {
+            if (_cache.TryGetValue(id, out var local) && local.Source is not null) return local.Source;
+            var icon = await Task.Run(() =>
+            {
+                using var stream = typeof(AppCenterIcons).Assembly.GetManifestResourceStream(
+                    "WinCoreManager.Assets.AppCenter.vscodium.ico");
+                if (stream is null || stream.Length > MaximumBytes) return null;
+                using var data = new MemoryStream();
+                stream.CopyTo(data);
+                return Decode(data.ToArray(), ico: true);
+            }, token).ConfigureAwait(false);
+            if (icon is not null) _cache[id] = new(DateTimeOffset.MaxValue, icon);
+            return icon;
+        }
+        if (!Sources.ContainsKey(id)) return null;
+        if (_cache.TryGetValue(id, out var existing) && existing.Expires > DateTimeOffset.UtcNow) return existing.Source;
+        var saved = await Task.Run(() => ReadSaved(id, DateTimeOffset.UtcNow), token).ConfigureAwait(false);
+        _cache[id] = new(DateTimeOffset.UtcNow.Add(saved is null ? TimeSpan.FromMinutes(15) : TimeSpan.FromDays(7)), saved);
+        return saved;
+    }
+
     internal async Task<BitmapSource?> ReadAsync(string id, CancellationToken token)
     {
         if (!Sources.TryGetValue(id, out var url)) return null;

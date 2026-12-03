@@ -53,6 +53,8 @@
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\Nebula\*.png" />
     <Resource Include="Assets\Icons\*.png" />
+    <EmbeddedResource Include="Assets\AppCenter\vscodium.ico" />
+    <None Update="ThirdParty\VSCodium.LICENSE.txt" TargetPath="Licencas\VSCodium.LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
     <None Update="ThirdParty\YamlDotNet.LICENSE.txt" TargetPath="Licencas\YamlDotNet.LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
     <!-- Licenças no pacote publicado. Na raiz o verificador de pacote só aceita os arquivos do BCUninstaller; o restante vai em Licencas\. -->
     <None Include="..\..\LICENSE" TargetPath="Licencas\WinCoreManager-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
