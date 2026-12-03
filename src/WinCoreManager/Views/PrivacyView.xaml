@@ -29,6 +29,12 @@
                                                            Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" />
                                             </StackPanel>
                                             <StackPanel>
+                                                <TextBlock Text="{Binding Observed}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                <TextBlock Text="{Binding Origin}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                <TextBlock Text="{Binding Preference}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                <TextBlock Text="{Binding Authority}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                <TextBlock Text="{Binding Evidence}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                <TextBlock Text="{Binding PolicyLabel}" />
                                                 <WrapPanel>
                                                     <ContentControl Content="{Binding State}" Focusable="False" Margin="0,0,6,6"
                                                                     ContentTemplate="{StaticResource StatusBadge}" />
@@ -123,6 +129,7 @@
                 <TabItem.Header><TextBlock Text="{loc:Loc Privacy.TabOverview}" TextWrapping="Wrap" TextAlignment="Center" /></TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
+                        <TextBlock Text="{loc:Loc Privacy.OverviewUnknown}" TextWrapping="Wrap" Margin="0,0,0,10" />
                         <h:TileGrid MinItemWidth="170" Margin="0,0,-12,0">
                             <Border Style="{StaticResource StatCard}">
                                 <StackPanel>
@@ -218,6 +225,91 @@
                         </HeaderedContentControl>
                         <ItemsControl ItemsSource="{Binding Permissions}" ItemTemplate="{StaticResource SettingGroup}"
                                       KeyboardNavigation.TabNavigation="Continue" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem>
+                <TabItem.Header><TextBlock Text="{loc:Loc Privacy.TabServices}" TextWrapping="Wrap" TextAlignment="Center" /></TabItem.Header>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel MaxWidth="1100">
+                        <TextBlock Text="{loc:Loc Privacy.Services.ReadOnly}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                        <h:TileGrid MinItemWidth="150" Margin="0,0,-12,0">
+                            <Border Style="{StaticResource StatCard}">
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc Privacy.Services.CardFound}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding ServicesFoundText}" Style="{StaticResource ValueText}" FontSize="20" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource StatCard}">
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc Privacy.Services.CardRunning}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding ServicesRunningText}" Style="{StaticResource ValueText}" FontSize="20" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource StatCard}">
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc Privacy.Services.CardStopped}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding ServicesStoppedText}" Style="{StaticResource ValueText}" FontSize="20" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource StatCard}">
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc Privacy.Services.CardManageable}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding ServicesManageableText}" Style="{StaticResource ValueText}" FontSize="20" />
+                                </StackPanel>
+                            </Border>
+                        </h:TileGrid>
+                        <WrapPanel Margin="0,0,0,10">
+                            <c:SearchField Width="240" Margin="0,0,8,6" Placeholder="{loc:Loc Privacy.Services.Search}"
+                                           Query="{Binding ServiceSearch, Mode=TwoWay}" />
+                            <ComboBox ItemsSource="{Binding ServiceStateFilters}" SelectedIndex="{Binding ServiceStateFilter}" MinWidth="150" Margin="0,0,8,6"
+                                      AutomationProperties.Name="{loc:Loc Privacy.Services.FilterState}" />
+                            <ComboBox ItemsSource="{Binding ServiceStartFilters}" SelectedIndex="{Binding ServiceStartFilter}" MinWidth="190" Margin="0,0,8,6"
+                                      AutomationProperties.Name="{loc:Loc Privacy.Services.FilterStart}" />
+                            <ComboBox ItemsSource="{Binding ServiceManagementFilters}" SelectedIndex="{Binding ServiceManagementFilter}" MinWidth="190" Margin="0,0,8,6"
+                                      AutomationProperties.Name="{loc:Loc Privacy.Services.FilterManagement}" />
+                        </WrapPanel>
+                        <TextBlock Text="{loc:Loc Privacy.Services.Empty}" Visibility="{Binding NoServices, Converter={StaticResource Show}}" Margin="0,8" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Services}" KeyboardNavigation.TabNavigation="Continue">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CardBorder}" Padding="16" Margin="0,0,0,8">
+                                        <h:SplitPanel Breakpoint="600" Ratio="0.56">
+                                            <StackPanel>
+                                                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"><Run Text="{Binding Name, Mode=OneWay}"/><Run Text=" — "/><Run Text="{Binding TechnicalName, Mode=OneWay}"/></TextBlock>
+                                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                <TextBlock Text="{Binding Effect}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                <TextBlock Text="{Binding ReadOnlyReason}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" />
+                                                <TextBlock Text="{Binding ChangedNote}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding State}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Start}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                                <ContentControl Content="{Binding Management}" Focusable="False" HorizontalAlignment="Left" Margin="0,0,0,6"
+                                                                ContentTemplate="{StaticResource StatusBadge}" />
+                                                <WrapPanel Visibility="{Binding ShowApply, Converter={StaticResource Show}}">
+                                                    <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget, Mode=TwoWay}"
+                                                              DisplayMemberPath="Label" MinWidth="170" Margin="0,0,8,6"
+                                                              AutomationProperties.Name="{loc:Loc Privacy.Services.TargetLabel}"
+                                                              AutomationProperties.HelpText="{Binding Name}" />
+                                                    <Button Content="{loc:Loc Privacy.Services.Apply}" Margin="0,0,0,6"
+                                                            AutomationProperties.HelpText="{Binding Name}"
+                                                            Command="{Binding DataContext.ApplyServiceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" />
+                                                </WrapPanel>
+                                                <Button Content="{loc:Loc Privacy.Services.RestoreOriginal}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
+                                                        AutomationProperties.HelpText="{Binding Name}"
+                                                        Command="{Binding DataContext.RestoreServiceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Visibility="{Binding ShowRestore, Converter={StaticResource Show}}" />
+                                            </StackPanel>
+                                        </h:SplitPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

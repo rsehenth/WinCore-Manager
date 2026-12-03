@@ -9,9 +9,15 @@ namespace WinCoreManager.Services.Functional;
 
 public sealed record PrivacyOption(string Id, bool DeviceScope, int MinimumBuild, bool EnterpriseOnly = false);
 public enum PrivacyPolicyState { Unconfigured, Restricted, ConfiguredExternally, PendingRecovery, Unavailable }
+public enum PrivacyOrigin { None, WinCore, Policy, Mdm }
+public enum PrivacyPreference { Unknown, FeedbackNever, FeedbackAutomatic, FeedbackOther, FeedbackAlways, FeedbackDaily, FeedbackWeekly }
 public sealed record PrivacyReading(PrivacyOption Option, PrivacyPolicyState State, bool CanApply, bool CanUndo)
 {
+    public PrivacyPreference Preference { get; init; } = PrivacyPreference.Unknown;
+    public int? PolicyValue { get; init; }
+    public PrivacyOrigin Origin { get; init; }
     internal OperationAccess Access { get; init; } = OperationAccess.Unsupported;
+    internal ManagementAuthority Authority { get; init; } = ManagementAuthority.Unknown;
 }
 public enum PrivacyChangeStatus { Applied, Undone, Cancelled, Conflict, Unavailable, Failed, Unconfirmed }
 public enum ProtectionState { Enabled, Disabled, Unknown }
@@ -22,6 +28,9 @@ internal interface IPrivacyPlatform
     bool CanWrite(PrivacyOption option);
     OperationAccess Access(PrivacyOption option) => CanWrite(option) ? OperationAccess.Available : OperationAccess.Unsupported;
     int? Read(PrivacyOption option);
+    PrivacyPreference ReadPreference(PrivacyOption option) => PrivacyPreference.Unknown;
+    ManagementAuthority ReadAuthority() => ManagementAuthority.Unknown;
+    bool MdmConfigured(PrivacyOption option) => false;
     bool CompareExchange(PrivacyOption option, int? expected, int? desired);
 }
 
@@ -48,14 +57,19 @@ internal sealed class PrivacyService(IPrivacyPlatform platform, FunctionalStateS
                 var current = platform.Read(option);
                 var access = platform.Access(option);
                 var writable = access == OperationAccess.Available;
-                var backup = writable ? ReadBackup(Store(option), option) : null;
+                var backup = ReadBackup(Store(option), option);
                 var restricted = current == WindowsPrivacyPlatform.RestrictedValue(option);
+                var mdm = platform.MdmConfigured(option);
+                var origin = backup is not null && current == backup.After ? PrivacyOrigin.WinCore
+                    : mdm ? PrivacyOrigin.Mdm : current is not null ? PrivacyOrigin.Policy : PrivacyOrigin.None;
                 var state = backup is not null && current != backup.After ? PrivacyPolicyState.PendingRecovery
-                    : restricted ? PrivacyPolicyState.Restricted
+                    : restricted && backup is not null ? PrivacyPolicyState.Restricted
                     : current is null ? PrivacyPolicyState.Unconfigured : PrivacyPolicyState.ConfiguredExternally;
                 return new PrivacyReading(option, state, writable && backup is null && current is null,
                     writable && backup is not null && (current == backup.After || current == backup.Before))
-                { Access = current is not null && backup is null ? OperationAccess.PolicyManaged : access };
+                { Access = (current is not null || mdm) && backup is null ? OperationAccess.PolicyManaged : access,
+                    Preference = platform.ReadPreference(option), Authority = platform.ReadAuthority(),
+                    PolicyValue = current, Origin = origin };
             }
             catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidDataException)
             { return new PrivacyReading(option, PrivacyPolicyState.Unavailable, false, false); }
@@ -146,8 +160,21 @@ internal sealed class WindowsPrivacyPlatform : IPrivacyPlatform
     };
 
     internal static int RestrictedValue(PrivacyOption option) => Address(option.Id).Restricted;
+    // Policy CSP equivalente de cada opção (learn.microsoft.com/windows/client-management/mdm/policy-csp-*).
+    private static (string Area, string Name) Csp(string id) => id switch
+    {
+        "advertising-id" => ("Privacy", "DisableAdvertisingId"),
+        "optional-diagnostics" => ("System", "AllowTelemetry"),
+        "tailored-experiences" => ("Experience", "AllowTailoredExperiencesWithDiagnosticData"),
+        "windows-tips" => ("Experience", "AllowWindowsTips"),
+        "feedback-requests" => ("Experience", "DoNotShowFeedbackNotifications"),
+        "writing-personalization" => ("TextInput", "AllowLinguisticDataCollection"),
+        "clipboard-sync" => ("Privacy", "AllowCrossDeviceClipboard"),
+        _ => throw new ArgumentException(nameof(id)),
+    };
 
     public bool CanWrite(PrivacyOption option) => Access(option) == OperationAccess.Available;
+    public ManagementAuthority ReadAuthority() => WindowsManagementAuthority.Read();
 
     public OperationAccess Access(PrivacyOption option)
     {
@@ -161,10 +188,35 @@ internal sealed class WindowsPrivacyPlatform : IPrivacyPlatform
             edition.StartsWith("IoTEnterprise", StringComparison.OrdinalIgnoreCase);
         if (!enterprise && (option.EnterpriseOnly || !edition.StartsWith("Professional", StringComparison.OrdinalIgnoreCase)))
             return OperationAccess.Unsupported;
-        var access = WindowsSessionCapabilities.AdministratorAccess;
-        if (access != OperationAccess.Available) return access;
-        return option.DeviceScope || WindowsSessionCapabilities.CanUseDesktopUser()
-            ? OperationAccess.Available : OperationAccess.WrongUser;
+        bool? mdm;
+        try { mdm = MdmConfigured(option); }
+        catch (Exception ex) when (StartupErrors.Expected(ex)) { mdm = null; }
+        var session = WindowsSessionCapabilities.AdministratorAccess;
+        if (session == OperationAccess.Available && !option.DeviceScope && !WindowsSessionCapabilities.CanUseDesktopUser())
+            session = OperationAccess.WrongUser;
+        return Authorize(WindowsManagementAuthority.Read(), mdm, session);
+    }
+
+    // Decisão por opção: não há precedência universal entre GPO e MDM, então qualquer fonte
+    // administrativa da própria opção bloqueia; um valor já presente é tratado no serviço.
+    // mdm null = sonda falhou. Domínio, Entra (dispositivo) ou MDM bloqueiam o dispositivo todo.
+    internal static OperationAccess Authorize(ManagementAuthority authority, bool? mdm, OperationAccess session) =>
+        authority == ManagementAuthority.Unknown || mdm is null ? OperationAccess.NotHomologated
+        : authority == ManagementAuthority.Organization || mdm == true ? OperationAccess.PolicyManaged
+        : session;
+
+    public bool MdmConfigured(PrivacyOption option)
+    {
+        var (area, name) = Csp(option.Id);
+        using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
+        var user = identity.User?.Value ?? throw new UnauthorizedAccessException();
+        using var root = Open(RegistryHive.LocalMachine);
+        foreach (var scope in new[] { "device", user })
+        {
+            using var key = root.OpenSubKey($@"SOFTWARE\Microsoft\PolicyManager\current\{scope}\{area}");
+            if (key?.GetValue(name) is not null || key?.GetValue(name + "_ProviderSet") is not null) return true;
+        }
+        return false;
     }
 
     public int? Read(PrivacyOption option)
@@ -173,6 +225,30 @@ internal sealed class WindowsPrivacyPlatform : IPrivacyPlatform
         using var root = Open(option.DeviceScope ? RegistryHive.LocalMachine : RegistryHive.CurrentUser);
         using var key = root.OpenSubKey(path);
         return ReadValue(key, name);
+    }
+
+    public PrivacyPreference ReadPreference(PrivacyOption option)
+    {
+        if (option.Id != "feedback-requests") return PrivacyPreference.Unknown;
+        using var root = Open(RegistryHive.CurrentUser);
+        using var key = root.OpenSubKey(@"Software\Microsoft\Siuf\Rules");
+        var period = key?.GetValue("PeriodInNanoSeconds");
+        var count = key?.GetValue("NumberOfSIUFInPeriod");
+        return InterpretFeedbackPreference(period, count);
+    }
+
+    internal static PrivacyPreference InterpretFeedbackPreference(object? period, object? count)
+    {
+        if (period is null && count is null) return PrivacyPreference.FeedbackAutomatic;
+        long? ticks = period switch { int p when p >= 0 => p, long p when p >= 0 => p, _ => null };
+        return (ticks, count) switch
+        {
+            (0, 0) => PrivacyPreference.FeedbackNever,
+            (100000000, null) => PrivacyPreference.FeedbackAlways,
+            (864000000000, 1) => PrivacyPreference.FeedbackDaily,
+            (6048000000000, 1) => PrivacyPreference.FeedbackWeekly,
+            _ => PrivacyPreference.FeedbackOther,
+        };
     }
 
     public bool CompareExchange(PrivacyOption option, int? expected, int? desired)
