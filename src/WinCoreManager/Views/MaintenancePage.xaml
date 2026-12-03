@@ -125,6 +125,8 @@
                                  Value="{Binding ProgressValue}"
                                  Maximum="100"
                                  AutomationProperties.Name="{loc:Loc UI.MaintenanceProgress}" />
+                    <TextBlock Text="{loc:Localized LastActivityText}" Style="{StaticResource CaptionText}"
+                               TextWrapping="Wrap" Margin="0,6,0,0" />
                 </StackPanel>
             </Border>
 
@@ -164,7 +166,19 @@
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
-            <views:DiskHealthCard Detailed="True" Margin="0,24,0,0" />
+            <!-- Saúde dos discos mora em Sensores; aqui fica só o atalho. -->
+            <Border Style="{StaticResource CardBorder}" Margin="0,12,0,0">
+                <DockPanel>
+                    <Button x:Name="DiskHealthShortcut" DockPanel.Dock="Right" Click="OnOpenDiskHealth" VerticalAlignment="Center"
+                            Margin="16,0,0,0" Content="{loc:Loc DiskHealth.OpenInSensors}" />
+                    <Image Source="{StaticResource Art.storage}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,16,0" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{loc:Loc DiskHealth.Title}" Style="{StaticResource SectionText}" TextWrapping="Wrap"
+                                   AutomationProperties.HeadingLevel="Level2" />
+                        <TextBlock Text="{loc:Loc DiskHealth.Subtitle}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

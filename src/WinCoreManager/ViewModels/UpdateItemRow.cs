@@ -31,6 +31,9 @@ public partial class UpdateItemRow : ObservableObject
 
     public WinGetPackage Package { get; }
 
+    [ObservableProperty]
+    private UpdatePackageResult? _lastAttempt;
+
     public string Name => Package.Name;
 
     public string Id => Package.Id;

@@ -16,10 +16,10 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
         Title = LocalizationService.Source("UI.Sensors");
     }
 
-    internal Action? OpenDriveHealth { get; set; }
+    // Pedido de outra página: a visão rola até a seção de discos quando for criada.
+    internal bool DiskHealthRequested { get; set; }
     internal Func<Task>? RequestAdministratorRestart { get; set; }
     public AdvancedSensorsViewModel? Advanced { get; internal set; }
-    public bool CanOpenDriveHealth => OpenDriveHealth is not null;
     public bool CanRestartForSensors => !Environment.IsPrivilegedProcess && Host?.CpuAccessRequiresElevation == true && CpuTemperature is null;
     private HardwareReading? CpuTemperature => Groups.Where(group => group.Id.StartsWith("cpu/temperature", StringComparison.Ordinal))
         .SelectMany(group => group.Readings).FirstOrDefault(reading => reading.State == ReadingState.Available && reading.Unit == "°C" &&
@@ -42,8 +42,6 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
     [RelayCommand]
     private void ToggleCpuCores() => ShowCpuCores = !ShowCpuCores;
 
-    [RelayCommand]
-    private void ShowDriveHealth() => OpenDriveHealth?.Invoke();
     [RelayCommand]
     private Task RestartAsAdministratorAsync() => CanRestartForSensors
         ? RequestAdministratorRestart?.Invoke() ?? Task.CompletedTask : Task.CompletedTask;

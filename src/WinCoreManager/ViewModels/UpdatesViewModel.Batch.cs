@@ -206,4 +206,7 @@ public partial class UpdatesViewModel
 
 public sealed record UpdatePackageResult(string Name, string Id, string Status, string Message, string Log,
     string? Installed = null, string? TargetVersion = null, int? ExitCode = null, DateTimeOffset? Timestamp = null,
-    bool HistoryExcerpt = false, bool LogTruncated = false);
+    bool HistoryExcerpt = false, bool LogTruncated = false, string? Phase = null)
+{
+    public string Diagnosis => UpdatesViewModel.FormatDiagnosis(this);
+}

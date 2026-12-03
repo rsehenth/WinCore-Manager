@@ -8,6 +8,40 @@ namespace WinCoreManager.Tests;
 
 public class SplashTests
 {
+    [Fact]
+    public Task Splash_stays_visible_for_at_least_2400_ms_when_loading_is_fast() => WpfTestThread.Run(async () =>
+    {
+        var host = SplashHost.Start(() => Create(highContrast: true));
+        try
+        {
+            var ready = host.WaitUntilReadyAsync(Task.CompletedTask);
+            Assert.False(ready.IsCompleted);
+            await ready;
+            Assert.True(host.VisibleElapsed >= TimeSpan.FromMilliseconds(2400));
+        }
+        finally { host.Close(); }
+        Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
+    });
+
+    [Fact]
+    public Task Splash_waits_for_minimum_time_and_background_initialization() => WpfTestThread.Run(async () =>
+    {
+        var host = SplashHost.Start(() => Create(highContrast: true));
+        var initialization = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            var ready = host.WaitUntilReadyAsync(initialization.Task);
+            await Task.Delay(2500);
+            Assert.False(ready.IsCompleted);
+            initialization.SetResult();
+            await ready;
+            Assert.True(started.Elapsed >= TimeSpan.FromMilliseconds(2400));
+        }
+        finally { host.Close(); }
+        Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
+    });
+
     private static SplashWindow Create(AppTheme theme = AppTheme.Dark, bool highContrast = false) =>
         new(theme, "tagline", "1.2.3", "first", highContrast) { ShowActivated = false, Opacity = 0 };
 

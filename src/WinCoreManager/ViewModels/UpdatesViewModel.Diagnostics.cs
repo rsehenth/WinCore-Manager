@@ -17,6 +17,7 @@ public partial class UpdatesViewModel
     [ObservableProperty] private IReadOnlyList<UpdatePackageResult> _attemptHistory = [];
     [ObservableProperty] private string _attemptHistoryStatus = "";
     [ObservableProperty] private string _copyFeedback = "";
+    [ObservableProperty] private UpdatePackageResult? _selectedFailure;
 
     [RelayCommand]
     private async Task LoadAttemptHistoryAsync()
@@ -105,6 +106,7 @@ public partial class UpdatesViewModel
             Field("UpdatesDiagnostics.Result", attempt.Status),
             Field("UpdatesDiagnostics.Code", attempt.ExitCode?.ToString(culture)),
             Field("UpdatesDiagnostics.Time", attempt.Timestamp?.ToLocalTime().ToString("G", culture)),
+            Field("UpdatesDiagnostics.Phase", attempt.Phase is null ? null : L(attempt.Phase)),
             Field("UpdatesDiagnostics.Message", attempt.Message),
             Field("UpdatesDiagnostics.Excerpts", string.Join(Environment.NewLine, excerpt)));
     }
@@ -114,6 +116,7 @@ public partial class UpdatesViewModel
         var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (profile.Length > 0) text = text.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
         text = Regex.Replace(text, @"(?i)\bhttps?://[^\s<>""]+", "[URL]");
+        text = Regex.Replace(text, @"(?i)\b(password|passwd|senha|token|api[_-]?key|secret)\s*[:=]\s*[^\s,;]+", "$1=[redacted]");
         return Regex.Replace(text, @"(?i)(?:[A-Z]:\\|\\\\)[^\r\n""<>|]+", "[path]");
     }
 }

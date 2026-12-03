@@ -525,6 +525,7 @@ public partial class UpdatesViewModel
         private string? _latest;
         private string _phase = "UpdateOperation.Waiting";
         private readonly WinGetDownloadProgress _download = new();
+        internal string Phase { get { lock (_lock) return _phase; } }
 
         internal void Write(string line)
         {

@@ -379,6 +379,7 @@
                             <DataGridTemplateColumn x:Name="PackageStatusColumn" Header="{loc:Loc UI.Status}" Width="124" SortMemberPath="StatusText" IsReadOnly="True">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
+                                        <Grid>
                                         <Border x:Name="statusPill" CornerRadius="6" BorderThickness="1" BorderBrush="Transparent"
                                                 Padding="6,3" HorizontalAlignment="Left">
                                         <DockPanel ToolTip="{loc:Localized StatusText}">
@@ -400,6 +401,10 @@
                                                        Foreground="{Binding StatusBrush}" />
                                         </DockPanel>
                                         </Border>
+                                        <Button x:Name="failureButton" Content="{loc:Localized StatusText}" Click="ShowFailure"
+                                                Visibility="Collapsed" HorizontalAlignment="Left"
+                                                AutomationProperties.HelpText="{loc:Loc UpdatesDiagnostics.FailureHelp}" />
+                                        </Grid>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{loc:Localized Status}" Value="Queued">
                                                 <Setter TargetName="statusIcon" Property="Text" Value="&#xE121;" />
@@ -433,6 +438,8 @@
                                                 <Setter TargetName="statusIcon" Property="Text" Value="&#xE73E;" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{loc:Localized Status}" Value="Failed">
+                                                <Setter TargetName="statusPill" Property="Visibility" Value="Collapsed" />
+                                                <Setter TargetName="failureButton" Property="Visibility" Value="Visible" />
                                                 <Setter TargetName="statusPill" Property="Background" Value="{DynamicResource DangerSubtleBrush}" />
                                                 <Setter TargetName="statusIcon" Property="Text" Value="&#xE711;" />
                                             </DataTrigger>
@@ -671,7 +678,27 @@
                                AutomationProperties.LiveSetting="Polite" Margin="10,1,10,3" />
                     <TabControl x:Name="UpdateDetailsTabs" Padding="0" BorderThickness="0"
                             Background="{DynamicResource CardBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
-                    <TabItem x:Name="SessionLogTab" Header="{loc:Loc UI.Log}" Style="{StaticResource UpdateDetailsTab}">
+                    <TabItem x:Name="FailureDetailsTab" Header="{loc:Loc UpdatesDiagnostics.FailureTitle}"
+                             DataContext="{Binding SelectedFailure}">
+                        <TabItem.Style>
+                            <Style TargetType="TabItem" BasedOn="{StaticResource UpdateDetailsTab}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TabItem.Style>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10,4">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Diagnosis}" TextWrapping="Wrap" />
+                                <TextBlock Text="{loc:Loc UpdatesDiagnostics.FailureGuidance}" TextWrapping="Wrap" Margin="0,8,0,4" />
+                                <Button Content="{loc:Loc UpdatesDiagnostics.Retry}" Click="RetryFailure" HorizontalAlignment="Left" />
+                                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource UpdateAttemptActions}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem x:Name="SessionLogTab" Header="{loc:Loc UI.Log}" Style="{StaticResource UpdateDetailsTab}" IsSelected="True">
                         <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" Padding="12,6"
                                       AutomationProperties.Name="{loc:Loc UI.Log}" IsTabStop="True"
                                       FocusVisualStyle="{StaticResource FocusRing}">

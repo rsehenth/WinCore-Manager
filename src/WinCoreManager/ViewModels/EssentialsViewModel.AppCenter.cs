@@ -37,6 +37,7 @@ public partial class EssentialsViewModel
     [ObservableProperty] private AppInstallReport? _lastInstallReport;
     [ObservableProperty] private string? _appCenterError;
     [ObservableProperty] private string? _installationAvailabilityReason;
+    [ObservableProperty] private bool _appCenterAvailabilityChecked;
     [ObservableProperty] private bool _appCenterChecked;
 
     internal EssentialsViewModel(IEssentialNavigation navigation, IEssentialInstallationService installation,
@@ -98,9 +99,11 @@ public partial class EssentialsViewModel
     {
         if (_appCenter is null || _kits is null) return;
         AppCenterError = null;
+        AppCenterAvailabilityChecked = false;
         try
         {
             InstallationAvailabilityReason = await _appCenter.CheckInstallationAsync(token);
+            AppCenterAvailabilityChecked = true;
             AppInstallationHistory = await _appCenter.HistoryAsync();
             AppKits = await Task.Run(_kits.Read, token);
             if (!detectInstalled) return;

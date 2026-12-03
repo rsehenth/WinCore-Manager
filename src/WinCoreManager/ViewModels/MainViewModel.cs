@@ -69,7 +69,6 @@ public partial class MainViewModel : ObservableObject
         Tweaks = tweaks;
         Hardware = hardware;
         Sensors = hardware.CreateSensorPanel();
-        Sensors.OpenDriveHealth = () => OnNavigateRequested(Maintenance);
         Essentials = essentials;
         Privacy = privacy;
         Drivers = drivers;
@@ -200,6 +199,12 @@ public partial class MainViewModel : ObservableObject
 
     internal void OpenSensors() => OnNavigateRequested(Sensors);
 
+    internal void OpenDiskHealth()
+    {
+        Sensors.DiskHealthRequested = true;
+        OpenSensors();
+    }
+
     internal AdministratorPage AdministratorReturnPage => CurrentViewModel switch
     {
         DashboardViewModel => AdministratorPage.Dashboard,
@@ -250,6 +255,7 @@ public partial class MainViewModel : ObservableObject
         Updates.RefreshInterruptionState();
         foreach (var other in NavItems.Append(AboutNavItem))
             if (other != item) other.IsSelected = false;
+        DiagnosticTrace.SetStage($"view.{item.ViewModel.GetType().Name}");
         CurrentViewModel = item.ViewModel;
 
         if (item.ViewModel is DashboardViewModel dashboard)

@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.0-rc.17 - Work in progress
+
+### Changed
+
+- Sensors is now the main place for drive health, with one card per physical drive; missing power-on hours are shown as unavailable. My Computer and the Dashboard show a compact summary with a link to it, and Maintenance replaces the full panel with a shortcut.
+- Cleanup highlights Advanced Space Analysis in a card at the top of the page. The analysis dialog is unchanged and remains read-only.
+- Keep the startup splash visible for at least 2.4 seconds while the interface and initial dashboard work run, and longer when that initialization takes more time.
+- Recheck elapsed time after each splash delay to ensure the 2.4-second minimum is met even when a delay completes early.
+- Add opt-in, filtered and bounded first-chance diagnostics for missing-file and loader errors; unhandled errors also produce a bounded, sanitized local crash log independently of opt-in tracing.
+- App Center allows package review after availability is checked, without requiring a full installed-app scan first. Existing validation, confirmation and supervised execution remain in place.
+- App Center hides exit code zero for verified successful installations while keeping exit codes for failures in the queue and history.
+- Update failure rows open a diagnostic with the recorded result, exit code, time, observed phase and redacted excerpts. Retrying goes through the existing update review and safety checks.
+- Maintenance displays a waiting message immediately and records when tool output was last received; progress remains indeterminate until a percentage is reported.
+- Uninstaller inventory retains an unambiguous date from duplicate registry views and consults Windows Installer for a uniquely identified MSI product. MSI dates are labeled as installation or servicing dates.
+
+### Known limitations
+
+- On Windows 11 Enterprise, a supervised standard-user installation of 7-Zip 26.06 succeeded through App Center and was confirmed in Windows inventory. Administrator mode and the remaining rc.17 changes still require real validation. The exact cause and remedy for an update failure may remain unknown; available diagnostic excerpts do not prove a cause.
+- Install dates are unavailable when trustworthy metadata is absent. MSIX and package-manager date coverage still requires investigation.
+- Three cross-volume quarantine integration tests were skipped locally because they require TEMP and WINCORE_QUARANTINE_SECOND_VOLUME on distinct local NTFS volumes; that topology remains unverified in this run.
+- DFC-02: ARQUIVADO — NÃO REPRODUZIDO RECENTEMENTE. The historical missing-file error on first run was not reproduced in recent checks. Its original cause remains unknown. Diagnostic instrumentation was improved to support analysis if it recurs; reopen only on new evidence. Unhandled errors are written to a bounded, sanitized `Diagnostics\unhandled-errors.log` under the data folder, with stage, site and origin, independently of opt-in tracing.
+
 ## 1.0.0-rc.16 - Unreleased
 
 Changes accumulated since the public rc.14; rc.15 was prepared locally and was not published.

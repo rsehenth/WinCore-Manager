@@ -259,12 +259,19 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
 
     private static IReadOnlyList<InstalledProgram> Deduplicate(List<InstalledProgram> programs)
     {
-        return programs.DistinctBy(program => (
+        return programs.GroupBy(program => (
             Hive: program.RegistryPath.Split('\\', 2)[0].ToUpperInvariant(),
             Key: program.RegistryKeyName.ToUpperInvariant(),
             program.Name, program.DisplayVersion, program.Publisher, program.InstallLocation,
             program.UninstallString, program.QuietUninstallString, program.Kind, program.MsiProductCode,
-            program.BundleProviderKey, program.IsProtected, program.IsSystemComponent, program.IsUpdate)).ToArray();
+            program.BundleProviderKey, program.IsProtected, program.IsSystemComponent, program.IsUpdate))
+            .Select(group =>
+            {
+                var first = group.First();
+                var dates = group.Where(item => item.InstallDate.HasValue).Select(item => item.InstallDate!.Value).Distinct().Take(2).ToArray();
+                if (dates.Length == 1) first.SupplementInstallDate(dates[0]);
+                return first;
+            }).ToArray();
     }
 
     internal static InstalledProgram? TryCreateFromRegistry(IUninstallRegistryKey key)

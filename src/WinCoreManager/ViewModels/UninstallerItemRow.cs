@@ -62,7 +62,9 @@ public partial class UninstallerItemRow : ObservableObject
 
     public DateTime? InstallDate => Program.InstallDate;
     public bool HasInstallDate => InstallDate.HasValue;
-    public string InstallDateText => InstallDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
+    public string InstallDateText => InstallDate is not { } date ? "—" : Program.IsMsi
+        ? LocalizationService.Source("Uninstaller.MsiServiceDate", date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
+        : date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
     public string EstimatedSizeText => Program.EstimatedSizeKb is long kb && kb > 0
         ? kb >= 1024 ? string.Create(LocalizationService.Current.Culture, $"{kb / 1024.0:F1} MiB") : $"{kb} KiB"

@@ -297,6 +297,7 @@ public partial class UpdatesViewModel : ViewModelBase
                 var row = selected[index];
                 PendingBatch = selected.Skip(index + 1).Select(item => item.Package).ToArray();
                 var previousStatus = row.Status;
+                row.LastAttempt = null;
                 row.Status = UpdateRowStatus.Running;
                 using var itemCancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 var operation = StartOperation(row, index + 1, selected.Count);
@@ -333,11 +334,14 @@ public partial class UpdatesViewModel : ViewModelBase
                 }
 
                 var outcome = MapOutcome(row, result, installedVersion, decision);
-                Results.Add(new(row.Name, row.Id, decision.RestartRequired ? L("UpdateOperation.RestartPending") : row.StatusText,
+                var attempt = new UpdatePackageResult(row.Name, row.Id, decision.RestartRequired ? L("UpdateOperation.RestartPending") : row.StatusText,
                     outcome.message, PackageLog(result), row.InstalledVersion, row.AvailableVersion,
                     result.StartFailed || !result.HasExitCode ? null : result.ExitCode, DateTimeOffset.Now,
                     LogTruncated: result.Output.Count + result.Errors.Count > 120 ||
-                        result.Output.Concat(result.Errors).Append(result.StartError ?? "").Any(line => line.Length > 1024)));
+                        result.Output.Concat(result.Errors).Append(result.StartError ?? "").Any(line => line.Length > 1024),
+                    Phase: operation.Output.Phase);
+                row.LastAttempt = attempt;
+                Results.Add(attempt);
                 processed++;
                 RemainingUpdates = selected.Count - processed;
                 FinishOperation(outcome.status, outcome.message);
@@ -516,7 +520,7 @@ public partial class UpdatesViewModel : ViewModelBase
                     _ => HistoryStatus.Failure,
                 },
                 ExitCode = result.StartFailed || !result.HasExitCode ? null : result.ExitCode,
-                Message = message + DiagnosticExcerpt(result, status),
+                Message = Redact(message + DiagnosticExcerpt(result, status)),
                 DurationMs = result.DurationMs,
                 VersionFrom = row.InstalledVersion,
                 VersionTo = installedVersion ?? (_winGet is IControlledWinGetService ? string.Empty : row.AvailableVersion),

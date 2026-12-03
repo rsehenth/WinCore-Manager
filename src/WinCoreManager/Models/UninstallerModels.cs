@@ -62,7 +62,9 @@ public sealed class InstalledProgram
     /// <summary>Descrição da origem do registro (ex.: "Registro (64 bits)").</summary>
     public string Origin { get; init; } = string.Empty;
     /// <summary>Data de instalação informada pelo instalador; null quando não confiável/ausente.</summary>
-    public DateTime? InstallDate { get; init; }
+    private DateTime? _installDate;
+    public DateTime? InstallDate { get => _installDate; init => _installDate = value; }
+    internal void SupplementInstallDate(DateTime date) => _installDate ??= date;
     public long? EstimatedSizeKb { get; init; }
     public string InstallLocation { get; init; } = string.Empty;
     public string InstallSource { get; init; } = string.Empty;

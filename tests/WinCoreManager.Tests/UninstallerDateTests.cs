@@ -9,6 +9,13 @@ namespace WinCoreManager.Tests;
 
 public class UninstallerDateTests
 {
+    [Fact]
+    public void Msi_date_is_labeled_as_a_possible_service_date()
+    {
+        var row = new UninstallerItemRow(new InstalledProgram { Name = "MSI", Kind = ProgramKind.Msi, InstallDate = new DateTime(2026, 11, 23) });
+        Assert.Contains("23/11/2026", row.InstallDateText);
+        Assert.NotEqual("23/11/2026", row.InstallDateText);
+    }
     [Theory]
     [InlineData("de-DE")]
     [InlineData("th-TH")]

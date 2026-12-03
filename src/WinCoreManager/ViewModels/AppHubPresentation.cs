@@ -25,6 +25,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
                 case nameof(model.Results): UpdateCatalog(); break;
                 case nameof(model.SelectedAppIds): UpdateSelection(); break;
                 case nameof(model.AppCenterChecked):
+                case nameof(model.AppCenterAvailabilityChecked):
                 case nameof(model.InstallationAvailabilityReason):
                     UpdateAvailability();
                     break;
@@ -123,7 +124,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
 
     private bool Blocked => _model.AppChangesBlocked?.Invoke() == true;
     private bool IsInstalling => _model.InstallSelectedAppsCommand.IsRunning;
-    private bool CanInstall() => HasInstallableSelection && !IsInstalling && !IsLoading && !Blocked && _model.AppCenterChecked
+    private bool CanInstall() => HasInstallableSelection && !IsInstalling && !IsLoading && !Blocked && _model.AppCenterAvailabilityChecked
         && Selected.All(card => _model.IsInstallationAvailable(card.Package)) && _model.ConfirmInstallation is not null;
     private bool CanRefresh() => !IsInstalling && !IsLoading;
     private bool CanEdit() => !IsInstalling;
@@ -471,7 +472,8 @@ public sealed record AppHubQueueRow(AppHubCard Card, AppInstallProgress Progress
             { } stage => PresentationText.Translate(L(stage), LocalizationService.Current.Culture),
             _ => null,
         },
-        Progress.ExitCode is { } code ? F("Functional.ExitCode", code) : null,
+        Progress.ExitCode is { } code && !(Progress.State == AppInstallState.Installed && code == 0)
+            ? F("Functional.ExitCode", code) : null,
     }.Where(value => !string.IsNullOrWhiteSpace(value)));
 }
 
@@ -484,5 +486,6 @@ public sealed record AppHubHistoryRow(HistoryRecord Record)
     public string Version => TextOrDash(Record.VersionTo);
     public FeatureStatus Result => HistoryStatus(Record);
     public string Detail => string.Join(" · ", new[] { Record.Target, L($"Functional.InstallState.{Record.Message}"),
-        Record.ExitCode is { } code ? F("Functional.ExitCode", code) : "" }.Where(value => value.Length > 0));
+        Record.ExitCode is { } code && !(Record.Status == Models.HistoryStatus.Success && code == 0)
+            ? F("Functional.ExitCode", code) : "" }.Where(value => value.Length > 0));
 }
