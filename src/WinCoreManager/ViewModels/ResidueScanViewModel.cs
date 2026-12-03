@@ -172,8 +172,6 @@ public partial class ResidueScanViewModel : ViewModelBase
     internal Func<ResidueRemovalPayload, Task<AdministratorRestartResult>> RequestElevation { get; set; } =
         payload => AdministratorRestart.RequestAsync(AdministratorPage.ResidueCleanup, () => true, residue: payload);
 
-    internal Func<bool> IsPrivilegedProcess { get; set; } = () => Environment.IsPrivilegedProcess;
-
     /// <summary>Oferta de remoção manual (abre o local no Explorador); null desativa a oferta.</summary>
     internal Func<string, Task<bool>>? OpenLocationHandler { get; set; }
 
@@ -750,7 +748,7 @@ public partial class ResidueScanViewModel : ViewModelBase
             IsBusy = true;
 
             // 3. Sessão já pode excluir → envio direto à Lixeira. Senão → elevação por UAC.
-            if (IsPrivilegedProcess() || _remover.CanDeleteInCurrentSession(path))
+            if (Environment.IsPrivilegedProcess || _remover.CanDeleteInCurrentSession(path))
             {
                 await RemoveDirectlyAsync(item, path, cancellation.Token).ConfigureAwait(true);
             }
