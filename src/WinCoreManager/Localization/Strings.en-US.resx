@@ -5977,4 +5977,349 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Privacy.ServiceResult.Unconfirmed" xml:space="preserve"><value>Write not confirmed. The backup was kept; refresh the reading.</value></data>
   <data name="Privacy.Service.RetailDemo.Effect" xml:space="preserve"><value>Consequence: retail demo mode no longer starts. Regular computers do not use this mode.</value></data>
   <data name="Privacy.Service.MapsBroker.Effect" xml:space="preserve"><value>Consequence: Windows stops downloading and automatically updating offline maps.</value></data>
+  <data name="Benchmark.Title" xml:space="preserve"><value>Benchmark</value></data>
+  <data name="Benchmark.Subtitle" xml:space="preserve"><value>Measures this PC's real performance and tests stability under load. Results stay on this computer.</value></data>
+  <data name="Benchmark.ScoreName" xml:space="preserve"><value>WinCore Score</value></data>
+  <data name="Benchmark.Methodology" xml:space="preserve"><value>WCS-1 methodology</value></data>
+  <data name="Benchmark.Tab.Overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="Benchmark.Tab.Cpu" xml:space="preserve"><value>Processor</value></data>
+  <data name="Benchmark.Tab.Gpu" xml:space="preserve"><value>Graphics</value></data>
+  <data name="Benchmark.Tab.Memory" xml:space="preserve"><value>Memory</value></data>
+  <data name="Benchmark.Tab.Disk" xml:space="preserve"><value>Disks</value></data>
+  <data name="Benchmark.Tab.Network" xml:space="preserve"><value>Network</value></data>
+  <data name="Benchmark.Tab.Stress" xml:space="preserve"><value>Stress test</value></data>
+  <data name="Benchmark.Tab.History" xml:space="preserve"><value>History</value></data>
+  <data name="Benchmark.Kind.Full" xml:space="preserve"><value>Full benchmark</value></data>
+  <data name="Benchmark.Kind.Cpu" xml:space="preserve"><value>Processor</value></data>
+  <data name="Benchmark.Kind.Gpu" xml:space="preserve"><value>Graphics</value></data>
+  <data name="Benchmark.Kind.Memory" xml:space="preserve"><value>Memory</value></data>
+  <data name="Benchmark.Kind.Disk" xml:space="preserve"><value>Disk</value></data>
+  <data name="Benchmark.Kind.Network" xml:space="preserve"><value>Internet</value></data>
+  <data name="Benchmark.Kind.Stress" xml:space="preserve"><value>Stress test</value></data>
+  <data name="Benchmark.Component.Cpu" xml:space="preserve"><value>Processor</value></data>
+  <data name="Benchmark.Component.Gpu" xml:space="preserve"><value>Graphics</value></data>
+  <data name="Benchmark.Component.Memory" xml:space="preserve"><value>Memory</value></data>
+  <data name="Benchmark.Component.Disk" xml:space="preserve"><value>Disk</value></data>
+  <data name="Benchmark.Component.NotTested" xml:space="preserve"><value>Not tested yet</value></data>
+  <data name="Benchmark.Component.Measured" xml:space="preserve"><value>Measured on {0}</value></data>
+  <data name="Benchmark.RunFull" xml:space="preserve"><value>Run full benchmark</value></data>
+  <data name="Benchmark.RunFullNote" xml:space="preserve"><value>Processor, memory, disk and graphics, in sequence. Takes about 1 to 2 minutes; keep WinCore visible during the graphics part. The internet is not part of the score.</value></data>
+  <data name="Benchmark.RunThis" xml:space="preserve"><value>Test only this</value></data>
+  <data name="Benchmark.RunCpu" xml:space="preserve"><value>Test processor</value></data>
+  <data name="Benchmark.RunGpu" xml:space="preserve"><value>Test graphics</value></data>
+  <data name="Benchmark.RunMemory" xml:space="preserve"><value>Test memory</value></data>
+  <data name="Benchmark.RunDisk" xml:space="preserve"><value>Test disk</value></data>
+  <data name="Benchmark.Busy" xml:space="preserve"><value>Another test is running. Wait for it or cancel it.</value></data>
+  <data name="Benchmark.Starting" xml:space="preserve"><value>Preparing…</value></data>
+  <data name="Benchmark.Cancelling" xml:space="preserve"><value>Cancelling and releasing resources…</value></data>
+  <data name="Benchmark.Cancelled" xml:space="preserve"><value>Test cancelled. No temporary file was kept.</value></data>
+  <data name="Benchmark.Done" xml:space="preserve"><value>{0}: finished.</value></data>
+  <data name="Benchmark.TrendTitle" xml:space="preserve"><value>Score over time</value></data>
+  <data name="Benchmark.Overview.NoScore" xml:space="preserve"><value>No result yet. Run the full benchmark to get the WinCore Score.</value></data>
+  <data name="Benchmark.Overview.Complete" xml:space="preserve"><value>Every component was measured.</value></data>
+  <data name="Benchmark.Overview.Partial" xml:space="preserve"><value>Partial score: {0} was not measured.</value></data>
+  <data name="Benchmark.Overview.LastRun" xml:space="preserve"><value>Last full benchmark: {0} ({1} s)</value></data>
+  <data name="Benchmark.Overview.FirstRun" xml:space="preserve"><value>This is the first full result with this methodology.</value></data>
+  <data name="Benchmark.Overview.Compared" xml:space="preserve"><value>Compared with {0} ({1} points): {2}</value></data>
+  <data name="Benchmark.Hw.Title" xml:space="preserve"><value>Detected hardware</value></data>
+  <data name="Benchmark.Hw.Cpu" xml:space="preserve"><value>Processor</value></data>
+  <data name="Benchmark.Hw.Topology" xml:space="preserve"><value>Topology</value></data>
+  <data name="Benchmark.Hw.TopologyHybrid" xml:space="preserve"><value>{0} cores, {1} threads, hybrid (P-cores and E-cores), {2} group(s)</value></data>
+  <data name="Benchmark.Hw.TopologyPlain" xml:space="preserve"><value>{0} cores, {1} threads, {2} group(s)</value></data>
+  <data name="Benchmark.Hw.Ram" xml:space="preserve"><value>Memory</value></data>
+  <data name="Benchmark.Hw.Gpu" xml:space="preserve"><value>Adapters</value></data>
+  <data name="Benchmark.Hw.Disks" xml:space="preserve"><value>Volumes</value></data>
+  <data name="Benchmark.Hw.Os" xml:space="preserve"><value>System</value></data>
+  <data name="Benchmark.Explain.Title" xml:space="preserve"><value>How to read this result</value></data>
+  <data name="Benchmark.Explain.Empty" xml:space="preserve"><value>After the first full benchmark, this area explains each measurement against the methodology reference.</value></data>
+  <data name="Benchmark.Explain.Relative" xml:space="preserve"><value>{0}: {1}% of the reference (1000 points = the methodology's reference machine).</value></data>
+  <data name="Benchmark.Explain.Scaling" xml:space="preserve"><value>With every thread, the processor did {0}× the work of a single thread ({1} threads).</value></data>
+  <data name="Benchmark.Explain.Hybrid" xml:space="preserve"><value>Hybrid processor: cores of different classes show different speeds in the Processor tab.</value></data>
+  <data name="Benchmark.Explain.DiskQ1" xml:space="preserve"><value>4K random read, one request at a time, on {1}: {0} MB/s. It is the heaviest measurement in the disk score.</value></data>
+  <data name="Benchmark.Explain.Latency" xml:space="preserve"><value>Memory latency with dependent accesses: {0} ns.</value></data>
+  <data name="Benchmark.Explain.Partial" xml:space="preserve"><value>Components that were not measured are left out of the average and the other weights are redistributed. No value is estimated.</value></data>
+  <data name="Benchmark.Explain.Method" xml:space="preserve"><value>Methodology {0}: weighted geometric mean (processor 30%, graphics 30%, disk 25%, memory 15%). Results are only compared with others from the same methodology.</value></data>
+  <data name="Benchmark.Phase.CpuSingle" xml:space="preserve"><value>Processor, 1 thread: {0}</value></data>
+  <data name="Benchmark.Phase.CpuMulti" xml:space="preserve"><value>Processor, every thread: {0}</value></data>
+  <data name="Benchmark.Phase.Memory.prepare" xml:space="preserve"><value>Reserving the test memory…</value></data>
+  <data name="Benchmark.Phase.Memory.copy" xml:space="preserve"><value>Memory: copy</value></data>
+  <data name="Benchmark.Phase.Memory.read" xml:space="preserve"><value>Memory: read</value></data>
+  <data name="Benchmark.Phase.Memory.write" xml:space="preserve"><value>Memory: write</value></data>
+  <data name="Benchmark.Phase.Memory.latency" xml:space="preserve"><value>Memory: latency</value></data>
+  <data name="Benchmark.Phase.DiskPrepare" xml:space="preserve"><value>Preparing the test file…</value></data>
+  <data name="Benchmark.Phase.Disk" xml:space="preserve"><value>Disk: {0}, {1}</value></data>
+  <data name="Benchmark.Phase.Gpu.nebula" xml:space="preserve"><value>Nebula: shaders and fill rate</value></data>
+  <data name="Benchmark.Phase.Gpu.asteroids" xml:space="preserve"><value>Asteroid field: geometry</value></data>
+  <data name="Benchmark.Phase.Network.connect" xml:space="preserve"><value>Connecting to the test server…</value></data>
+  <data name="Benchmark.Phase.Network.latency" xml:space="preserve"><value>Measuring latency…</value></data>
+  <data name="Benchmark.Phase.Network.down" xml:space="preserve"><value>Measuring download…</value></data>
+  <data name="Benchmark.Phase.Network.up" xml:space="preserve"><value>Measuring upload…</value></data>
+  <data name="Benchmark.Telemetry.None" xml:space="preserve"><value>No sensor reading right now.</value></data>
+  <data name="Benchmark.Telemetry.CpuTemp" xml:space="preserve"><value>CPU {0} °C</value></data>
+  <data name="Benchmark.Telemetry.CpuClock" xml:space="preserve"><value>CPU {0} GHz</value></data>
+  <data name="Benchmark.Telemetry.CpuLoad" xml:space="preserve"><value>CPU {0}%</value></data>
+  <data name="Benchmark.Telemetry.GpuTemp" xml:space="preserve"><value>GPU {0} °C</value></data>
+  <data name="Benchmark.Telemetry.GpuClock" xml:space="preserve"><value>GPU {0} MHz</value></data>
+  <data name="Benchmark.Telemetry.GpuLoad" xml:space="preserve"><value>GPU {0}%</value></data>
+  <data name="Benchmark.Telemetry.GpuPower" xml:space="preserve"><value>GPU {0} W</value></data>
+  <data name="Benchmark.Telemetry.Vram" xml:space="preserve"><value>VRAM {0} GB in use</value></data>
+  <data name="Benchmark.Cpu.Intro" xml:space="preserve"><value>Computes SHA-256 and BLAKE2b over 1 MiB and compresses and decompresses text with zlib, first on one thread and then on one thread per logical processor, each pinned to its processor. Takes about 15 seconds. The Windows power plan is not changed.</value></data>
+  <data name="Benchmark.Cpu.Empty" xml:space="preserve"><value>The processor has not been measured yet.</value></data>
+  <data name="Benchmark.Cpu.Kernels" xml:space="preserve"><value>Throughput per algorithm</value></data>
+  <data name="Benchmark.Cpu.ZlibCompress" xml:space="preserve"><value>zlib compression</value></data>
+  <data name="Benchmark.Cpu.ZlibDecompress" xml:space="preserve"><value>zlib decompression</value></data>
+  <data name="Benchmark.Cpu.Rates" xml:space="preserve"><value>{0} MB/s on 1 thread · {1} MB/s on all</value></data>
+  <data name="Benchmark.Cpu.KernelScaling" xml:space="preserve"><value>Scaling: {0}×</value></data>
+  <data name="Benchmark.Cpu.ScoreSingle" xml:space="preserve"><value>Single-thread score</value></data>
+  <data name="Benchmark.Cpu.ScoreMulti" xml:space="preserve"><value>All-thread score</value></data>
+  <data name="Benchmark.Cpu.Score" xml:space="preserve"><value>Processor score</value></data>
+  <data name="Benchmark.Cpu.Threads" xml:space="preserve"><value>Threads used</value></data>
+  <data name="Benchmark.Cpu.ThreadsValue" xml:space="preserve"><value>{0} threads on {1} cores, {2} group(s)</value></data>
+  <data name="Benchmark.Cpu.HybridNote" xml:space="preserve"><value>Hybrid processor: P-cores and E-cores are listed separately below.</value></data>
+  <data name="Benchmark.Cpu.SmtNote" xml:space="preserve"><value>With SMT: two threads per core share the same physical core.</value></data>
+  <data name="Benchmark.Cpu.PerCore" xml:space="preserve"><value>Speed per core</value></data>
+  <data name="Benchmark.Cpu.PerCoreNote" xml:space="preserve"><value>Work done by each core with all of them loaded, relative to one thread alone (average of the four algorithms). The values on the right are each thread of the core.</value></data>
+  <data name="Benchmark.Cpu.Core" xml:space="preserve"><value>Core {0} {1}</value></data>
+  <data name="Benchmark.Cpu.PCore" xml:space="preserve"><value>(P-core)</value></data>
+  <data name="Benchmark.Cpu.ECore" xml:space="preserve"><value>(E-core)</value></data>
+  <data name="Benchmark.Gpu.Intro" xml:space="preserve"><value>Renders two WebGL2 scenes at 1920 × 1080 into an internal frame: a raymarched nebula (shaders and fill rate) and a field with thousands of asteroids (geometry). The score comes from the sustained rate of completed scenes, measured with GPU fences after a warm-up. Takes about 20 seconds.</value></data>
+  <data name="Benchmark.Gpu.Disclaimer" xml:space="preserve"><value>Measures the graphics throughput of these two scenes. It does not directly represent performance in commercial games.</value></data>
+  <data name="Benchmark.Gpu.Empty" xml:space="preserve"><value>Graphics have not been measured yet.</value></data>
+  <data name="Benchmark.Gpu.StageNote" xml:space="preserve"><value>Internal rendering at 1920 × 1080, shown scaled. Keep this area visible.</value></data>
+  <data name="Benchmark.Gpu.Score" xml:space="preserve"><value>Graphics score</value></data>
+  <data name="Benchmark.Gpu.NoScore" xml:space="preserve"><value>No score</value></data>
+  <data name="Benchmark.Gpu.Fill" xml:space="preserve"><value>Nebula</value></data>
+  <data name="Benchmark.Gpu.FillNote" xml:space="preserve"><value>Shaders and fill rate</value></data>
+  <data name="Benchmark.Gpu.Geometry" xml:space="preserve"><value>Asteroid field</value></data>
+  <data name="Benchmark.Gpu.GeometryNote" xml:space="preserve"><value>Instanced geometry</value></data>
+  <data name="Benchmark.Gpu.Resolution" xml:space="preserve"><value>Internal resolution</value></data>
+  <data name="Benchmark.Gpu.ResolutionNote" xml:space="preserve"><value>Fixed, independent of the window size</value></data>
+  <data name="Benchmark.Gpu.Renderer" xml:space="preserve"><value>Adapter used</value></data>
+  <data name="Benchmark.Gpu.Software" xml:space="preserve"><value>Rendering was done in software, not by the graphics card. There is no GPU score. Update the graphics driver and try again.</value></data>
+  <data name="Benchmark.Gpu.AdapterNotMain" xml:space="preserve"><value>The test ran on a different adapter from the one with the most dedicated memory (for example, the integrated GPU of a hybrid laptop). The result applies to the adapter used.</value></data>
+  <data name="Benchmark.Gpu.AdapterUnknown" xml:space="preserve"><value>The adapter reported by the graphics engine does not match any adapter listed by Windows.</value></data>
+  <data name="Benchmark.Gpu.NoRuntime" xml:space="preserve"><value>The WebView2 Runtime is not installed, so graphics cannot be measured.</value></data>
+  <data name="Benchmark.Gpu.NoWebGl" xml:space="preserve"><value>WebGL2 is not available on this adapter, so graphics cannot be measured.</value></data>
+  <data name="Benchmark.Gpu.ContextLost" xml:space="preserve"><value>The graphics driver reset during the test. The test was stopped.</value></data>
+  <data name="Benchmark.Gpu.Hidden" xml:space="preserve"><value>The graphics test stopped because the window was no longer shown. Keep WinCore visible while it runs.</value></data>
+  <data name="Benchmark.Gpu.HostUnavailable" xml:space="preserve"><value>The graphics test needs the Benchmark page open and visible.</value></data>
+  <data name="Benchmark.Gpu.Failed" xml:space="preserve"><value>The graphics test failed.</value></data>
+  <data name="Benchmark.Memory.Intro" xml:space="preserve"><value>Measures copy, read and write over 256 MB buffers (128 MB with little free memory) split across up to 8 threads, and the latency of dependent accesses over 64 MB. The test memory is released on completion, failure or cancellation.</value></data>
+  <data name="Benchmark.Memory.Empty" xml:space="preserve"><value>Memory has not been measured yet.</value></data>
+  <data name="Benchmark.Memory.Score" xml:space="preserve"><value>Memory score</value></data>
+  <data name="Benchmark.Memory.Read" xml:space="preserve"><value>Read</value></data>
+  <data name="Benchmark.Memory.ReadNote" xml:space="preserve"><value>Comparing two buffers: two bytes read per byte compared</value></data>
+  <data name="Benchmark.Memory.Write" xml:space="preserve"><value>Write</value></data>
+  <data name="Benchmark.Memory.Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Benchmark.Memory.Latency" xml:space="preserve"><value>Latency</value></data>
+  <data name="Benchmark.Memory.LatencyNote" xml:space="preserve"><value>Random walk over 64 MB, minus the same walk inside the L1 cache</value></data>
+  <data name="Benchmark.Memory.Setup" xml:space="preserve"><value>Setup</value></data>
+  <data name="Benchmark.Memory.SetupValue" xml:space="preserve"><value>{0} MB per buffer, {1} threads</value></data>
+  <data name="Benchmark.Disk.Intro" xml:space="preserve"><value>SEQ1M Q8, SEQ1M Q1, RND4K Q32 and RND4K Q1 tests with uncached I/O and a real queue (I/O completion port), on an exclusive temporary file on the chosen volume.</value></data>
+  <data name="Benchmark.Disk.Safety" xml:space="preserve"><value>Never writes to the physical disk or to existing files. The file is created with a unique name, deleted by Windows when closed (even if WinCore is terminated) and also removed on completion, failure or cancellation.</value></data>
+  <data name="Benchmark.Disk.DriveLabel" xml:space="preserve"><value>Volume</value></data>
+  <data name="Benchmark.Disk.SizeLabel" xml:space="preserve"><value>File size</value></data>
+  <data name="Benchmark.Disk.Refresh" xml:space="preserve"><value>Refresh volumes</value></data>
+  <data name="Benchmark.Disk.NotEnough" xml:space="preserve"><value>{0} does not have enough free space for this size ({1} GB free are needed).</value></data>
+  <data name="Benchmark.Disk.WriteBudget" xml:space="preserve"><value>Writes at most about {0} GB to {1} (preparation plus one pass per write test).</value></data>
+  <data name="Benchmark.Disk.Empty" xml:space="preserve"><value>No disk has been measured yet.</value></data>
+  <data name="Benchmark.Disk.read" xml:space="preserve"><value>Read</value></data>
+  <data name="Benchmark.Disk.write" xml:space="preserve"><value>Write</value></data>
+  <data name="Benchmark.Disk.Test.seq_q8" xml:space="preserve"><value>Sequential, 8 requests in flight</value></data>
+  <data name="Benchmark.Disk.Test.seq_q1" xml:space="preserve"><value>Sequential, one request at a time</value></data>
+  <data name="Benchmark.Disk.Test.rnd_q32" xml:space="preserve"><value>4K random, 32 requests in flight</value></data>
+  <data name="Benchmark.Disk.Test.rnd_q1" xml:space="preserve"><value>4K random, one request at a time</value></data>
+  <data name="Benchmark.Disk.Iops" xml:space="preserve"><value>IOPS: {0} read · {1} write</value></data>
+  <data name="Benchmark.Disk.Latency" xml:space="preserve"><value>Average latency: {0} µs read · {1} µs write</value></data>
+  <data name="Benchmark.Disk.Score" xml:space="preserve"><value>Disk score</value></data>
+  <data name="Benchmark.Disk.Drive" xml:space="preserve"><value>Volume tested</value></data>
+  <data name="Benchmark.Disk.FileSize" xml:space="preserve"><value>{0} MB file</value></data>
+  <data name="Benchmark.Disk.Written" xml:space="preserve"><value>Written by the test</value></data>
+  <data name="Benchmark.Disk.WrittenNote" xml:space="preserve"><value>Total written to the temporary file, already removed</value></data>
+  <data name="Benchmark.Network.Title" xml:space="preserve"><value>Internet test</value></data>
+  <data name="Benchmark.Network.Warning" xml:space="preserve"><value>This test downloads and uploads real data: up to 200 MB in each direction, about 400 MB in total. On metered or mobile connections, this uses your data allowance.</value></data>
+  <data name="Benchmark.Network.Privacy" xml:space="preserve"><value>It only connects to Cloudflare's test server (speed.cloudflare.com). The upload contains only zeros; no hardware, inventory or history data leaves the computer.</value></data>
+  <data name="Benchmark.Network.Intro" xml:space="preserve"><value>Measures latency and variation by opening TCP connections, then download and upload with 4 parallel connections, discarding the first second.</value></data>
+  <data name="Benchmark.Network.NotScored" xml:space="preserve"><value>The internet depends on the provider, not on the PC, so it is not part of the WinCore Score.</value></data>
+  <data name="Benchmark.Network.Run" xml:space="preserve"><value>Test internet</value></data>
+  <data name="Benchmark.Network.Confirm" xml:space="preserve"><value>The test will connect to {0} and may transfer up to {1} MB in total. Continue?</value></data>
+  <data name="Benchmark.Network.Empty" xml:space="preserve"><value>The internet has not been tested yet. It is only tested when you ask.</value></data>
+  <data name="Benchmark.Network.Down" xml:space="preserve"><value>Download</value></data>
+  <data name="Benchmark.Network.Up" xml:space="preserve"><value>Upload</value></data>
+  <data name="Benchmark.Network.Latency" xml:space="preserve"><value>Latency</value></data>
+  <data name="Benchmark.Network.Jitter" xml:space="preserve"><value>Variation between samples: {0} ms</value></data>
+  <data name="Benchmark.Network.Endpoint" xml:space="preserve"><value>Server</value></data>
+  <data name="Benchmark.Network.Data" xml:space="preserve"><value>Data transferred</value></data>
+  <data name="Benchmark.Stress.Intro" xml:space="preserve"><value>Loads the chosen parts and follows temperature, clock, load and power live. The engine stops by itself on excessive temperature, sensor loss, calculation error, graphics failure or maximum time.</value></data>
+  <data name="Benchmark.Stress.TargetLabel" xml:space="preserve"><value>Parts</value></data>
+  <data name="Benchmark.Stress.TargetCpu" xml:space="preserve"><value>Processor</value></data>
+  <data name="Benchmark.Stress.TargetGpu" xml:space="preserve"><value>Graphics</value></data>
+  <data name="Benchmark.Stress.TargetBoth" xml:space="preserve"><value>Processor and graphics</value></data>
+  <data name="Benchmark.Stress.IntensityLabel" xml:space="preserve"><value>Intensity</value></data>
+  <data name="Benchmark.Stress.Moderate" xml:space="preserve"><value>Moderate</value></data>
+  <data name="Benchmark.Stress.Full" xml:space="preserve"><value>Full</value></data>
+  <data name="Benchmark.Stress.ProfileLabel" xml:space="preserve"><value>Duration</value></data>
+  <data name="Benchmark.Stress.Short" xml:space="preserve"><value>Short (1 min)</value></data>
+  <data name="Benchmark.Stress.Standard" xml:space="preserve"><value>Standard (5 min)</value></data>
+  <data name="Benchmark.Stress.Extended" xml:space="preserve"><value>Long (15 min)</value></data>
+  <data name="Benchmark.Stress.Start" xml:space="preserve"><value>Start test</value></data>
+  <data name="Benchmark.Stress.Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Benchmark.Stress.LimitCpu" xml:space="preserve"><value>processor {0} °C</value></data>
+  <data name="Benchmark.Stress.LimitGpu" xml:space="preserve"><value>graphics {0} °C</value></data>
+  <data name="Benchmark.Stress.Limits" xml:space="preserve"><value>Stops by itself at: {0}; absolute limit of {1} min.</value></data>
+  <data name="Benchmark.Stress.NeedsSensors" xml:space="preserve"><value>This intensity and duration require a reliable temperature reading of the chosen parts.</value></data>
+  <data name="Benchmark.Stress.ShortNote" xml:space="preserve"><value>Only the short duration at moderate intensity runs without a temperature reading; when sensors are available, the limits still apply.</value></data>
+  <data name="Benchmark.Stress.ReadingSensors" xml:space="preserve"><value>Reading sensors…</value></data>
+  <data name="Benchmark.Stress.Running" xml:space="preserve"><value>Stress test running</value></data>
+  <data name="Benchmark.Stress.Clock" xml:space="preserve"><value>{0} elapsed · {1} left</value></data>
+  <data name="Benchmark.Stress.ConfirmTitle" xml:space="preserve"><value>Start stress test</value></data>
+  <data name="Benchmark.Stress.Confirm" xml:space="preserve"><value>The test will keep {0} under {1} load for {2} minute(s). The PC may heat up and the fans may speed up. {3} You can stop at any time. Start?</value></data>
+  <data name="Benchmark.Stress.Block.NoCpuTemp" xml:space="preserve"><value>Windows is not reporting the processor temperature. Without it, the processor stress test cannot start. Turn on advanced sensors to get the reading.</value></data>
+  <data name="Benchmark.Stress.Block.NoGpuTemp" xml:space="preserve"><value>The graphics card temperature is not available (it is currently read only on NVIDIA cards). Without it, the graphics stress test cannot start.</value></data>
+  <data name="Benchmark.Stress.Block.CpuHot" xml:space="preserve"><value>The processor is already hot. Wait for it to cool down before starting.</value></data>
+  <data name="Benchmark.Stress.Block.GpuHot" xml:space="preserve"><value>The graphics card is already hot. Wait for it to cool down before starting.</value></data>
+  <data name="Benchmark.Stress.Block.TooLong" xml:space="preserve"><value>The chosen duration exceeds the test's absolute limit.</value></data>
+  <data name="Benchmark.Stress.Block.NoGpuHost" xml:space="preserve"><value>The graphics part needs the Benchmark page open and visible.</value></data>
+  <data name="Benchmark.Stress.ChartTemp" xml:space="preserve"><value>Temperature (°C)</value></data>
+  <data name="Benchmark.Stress.ChartLoad" xml:space="preserve"><value>Load (%)</value></data>
+  <data name="Benchmark.Stress.ChartClock" xml:space="preserve"><value>Clock</value></data>
+  <data name="Benchmark.Stress.Legend" xml:space="preserve"><value>Main line: processor. Secondary line: graphics. Gaps in a line mean no reading.</value></data>
+  <data name="Benchmark.Stress.Left" xml:space="preserve"><value>left</value></data>
+  <data name="Benchmark.Stress.CpuTemp" xml:space="preserve"><value>Processor temperature</value></data>
+  <data name="Benchmark.Stress.CpuLoad" xml:space="preserve"><value>Processor load</value></data>
+  <data name="Benchmark.Stress.CpuClock" xml:space="preserve"><value>Processor clock</value></data>
+  <data name="Benchmark.Stress.Rate" xml:space="preserve"><value>Verified throughput</value></data>
+  <data name="Benchmark.Stress.Errors" xml:space="preserve"><value>Calculation errors</value></data>
+  <data name="Benchmark.Stress.ErrorsNote" xml:space="preserve"><value>A wrong result indicates instability (overclock, undervolt or cooling).</value></data>
+  <data name="Benchmark.Stress.GpuTemp" xml:space="preserve"><value>GPU temperature</value></data>
+  <data name="Benchmark.Stress.GpuLoad" xml:space="preserve"><value>GPU load</value></data>
+  <data name="Benchmark.Stress.GpuClock" xml:space="preserve"><value>GPU clock</value></data>
+  <data name="Benchmark.Stress.GpuPower" xml:space="preserve"><value>GPU power</value></data>
+  <data name="Benchmark.Stress.Fps" xml:space="preserve"><value>Scenes per second</value></data>
+  <data name="Benchmark.Stress.NotReported" xml:space="preserve"><value>not reported</value></data>
+  <data name="Benchmark.Stress.ThrottleLabel" xml:space="preserve"><value>Throttling signs</value></data>
+  <data name="Benchmark.Stress.NoThrottle" xml:space="preserve"><value>None so far.</value></data>
+  <data name="Benchmark.Stress.Throttle.thermal" xml:space="preserve"><value>{0}: the clock dropped {1}% at high temperature (likely thermal limit).</value></data>
+  <data name="Benchmark.Stress.Throttle.power" xml:space="preserve"><value>{0}: the clock dropped {1}% at its power limit (likely power limit).</value></data>
+  <data name="Benchmark.Stress.Throttle.clock" xml:space="preserve"><value>{0}: the clock dropped {1}% under load.</value></data>
+  <data name="Benchmark.Stress.LastSummary" xml:space="preserve"><value>Last stress test</value></data>
+  <data name="Benchmark.Stress.When" xml:space="preserve"><value>When</value></data>
+  <data name="Benchmark.Stress.Duration" xml:space="preserve"><value>Duration</value></data>
+  <data name="Benchmark.Stress.CpuTempMax" xml:space="preserve"><value>Highest processor temperature</value></data>
+  <data name="Benchmark.Stress.CpuClockRange" xml:space="preserve"><value>Processor clock, start → end</value></data>
+  <data name="Benchmark.Stress.CpuPerf" xml:space="preserve"><value>Processor throughput change</value></data>
+  <data name="Benchmark.Stress.ThreadsUsed" xml:space="preserve"><value>{0} threads</value></data>
+  <data name="Benchmark.Stress.GpuTempMax" xml:space="preserve"><value>Highest GPU temperature</value></data>
+  <data name="Benchmark.Stress.GpuClockRange" xml:space="preserve"><value>GPU clock, start → end</value></data>
+  <data name="Benchmark.Stress.GpuPowerAvg" xml:space="preserve"><value>Average GPU power</value></data>
+  <data name="Benchmark.Stress.GpuPerf" xml:space="preserve"><value>Scenes-per-second change</value></data>
+  <data name="Benchmark.Stress.Finished" xml:space="preserve"><value>Stress test finished.</value></data>
+  <data name="Benchmark.Stress.StoppedSafety" xml:space="preserve"><value>The stress test was stopped by the engine's protection.</value></data>
+  <data name="Benchmark.Stress.Verdict.Stable" xml:space="preserve"><value>Stable: no calculation errors and no signs of throttling.</value></data>
+  <data name="Benchmark.Stress.Verdict.Throttled" xml:space="preserve"><value>Finished without errors, but with a clock drop under load.</value></data>
+  <data name="Benchmark.Stress.Verdict.CpuHot" xml:space="preserve"><value>Stopped for safety: the processor reached {0} °C.</value></data>
+  <data name="Benchmark.Stress.Verdict.GpuHot" xml:space="preserve"><value>Stopped for safety: the graphics card reached {0} °C.</value></data>
+  <data name="Benchmark.Stress.Verdict.Errors" xml:space="preserve"><value>Stopped: {0} calculation error(s). Check overclocking, undervolting or cooling.</value></data>
+  <data name="Benchmark.Stress.Verdict.SensorLost" xml:space="preserve"><value>Stopped: sensor readings stopped arriving.</value></data>
+  <data name="Benchmark.Stress.Verdict.NoThermal" xml:space="preserve"><value>Stopped: there was no reliable temperature reading to keep the test going.</value></data>
+  <data name="Benchmark.Stress.Verdict.GpuFailure" xml:space="preserve"><value>Stopped: the graphics load failed (driver reset, hidden window or graphics process ended).</value></data>
+  <data name="Benchmark.Stress.Verdict.MaxTime" xml:space="preserve"><value>Stopped by the engine's maximum time.</value></data>
+  <data name="Benchmark.Stress.Verdict.Cancelled" xml:space="preserve"><value>Stopped by you before the end.</value></data>
+  <data name="Benchmark.Outcome.Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Benchmark.Outcome.Partial" xml:space="preserve"><value>Partial</value></data>
+  <data name="Benchmark.Outcome.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Benchmark.Outcome.TimedOut" xml:space="preserve"><value>Timed out</value></data>
+  <data name="Benchmark.Outcome.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Benchmark.History.MetricScore" xml:space="preserve"><value>WinCore Score</value></data>
+  <data name="Benchmark.History.Over" xml:space="preserve"><value>Over time</value></data>
+  <data name="Benchmark.History.NoTrend" xml:space="preserve"><value>No results for this metric yet.</value></data>
+  <data name="Benchmark.History.OneResult" xml:space="preserve"><value>There is only one result. Run again to see how it changes.</value></data>
+  <data name="Benchmark.History.Trend" xml:space="preserve"><value>{0} results, from {1} to {2} points.</value></data>
+  <data name="Benchmark.History.Empty" xml:space="preserve"><value>No saved results. Every test you run is kept here, on this computer.</value></data>
+  <data name="Benchmark.History.Count" xml:space="preserve"><value>{0} record(s) saved on this computer</value></data>
+  <data name="Benchmark.History.CpuSummary" xml:space="preserve"><value>1 thread {0} · all {1} · {2} threads</value></data>
+  <data name="Benchmark.History.PartialNote" xml:space="preserve"><value>partial, without {0}</value></data>
+  <data name="Benchmark.History.Delete" xml:space="preserve"><value>Delete this record</value></data>
+  <data name="Benchmark.History.Deleted" xml:space="preserve"><value>Record deleted.</value></data>
+  <data name="Benchmark.History.DeleteFailed" xml:space="preserve"><value>The record was not found.</value></data>
+  <data name="Benchmark.History.Clear" xml:space="preserve"><value>Clear history</value></data>
+  <data name="Benchmark.History.ClearTitle" xml:space="preserve"><value>Clear benchmark history</value></data>
+  <data name="Benchmark.History.ClearConfirm" xml:space="preserve"><value>Delete the {0} records of the benchmark history? This cannot be undone. Export first if you want to keep a copy.</value></data>
+  <data name="Benchmark.History.Cleared" xml:space="preserve"><value>{0} record(s) deleted.</value></data>
+  <data name="Benchmark.History.ExportJson" xml:space="preserve"><value>Export JSON</value></data>
+  <data name="Benchmark.History.ExportCsv" xml:space="preserve"><value>Export CSV</value></data>
+  <data name="Benchmark.History.FilterJson" xml:space="preserve"><value>JSON file (*.json)|*.json</value></data>
+  <data name="Benchmark.History.FilterCsv" xml:space="preserve"><value>CSV file (*.csv)|*.csv</value></data>
+  <data name="Benchmark.History.Exported" xml:space="preserve"><value>History exported to {0}.</value></data>
+  <data name="Benchmark.Error.Timeout" xml:space="preserve"><value>The test went past its maximum time and was stopped.</value></data>
+  <data name="Benchmark.Error.Failed" xml:space="preserve"><value>The test failed: {0}</value></data>
+  <data name="Benchmark.Error.History" xml:space="preserve"><value>The history could not be read or saved: {0}</value></data>
+  <data name="Benchmark.Error.Export" xml:space="preserve"><value>Could not export: {0}</value></data>
+  <data name="Benchmark.Error.MemoryLow" xml:space="preserve"><value>There is too little free memory to measure RAM safely. Close some programs and try again.</value></data>
+  <data name="Benchmark.Error.NoDrive" xml:space="preserve"><value>Choose a volume in the Disks tab.</value></data>
+  <data name="Benchmark.Error.DriveUnavailable" xml:space="preserve"><value>Volume {0} is not available.</value></data>
+  <data name="Benchmark.Error.DriveSpace" xml:space="preserve"><value>Volume {0} needs at least {1} GB free for this test.</value></data>
+  <data name="Benchmark.Error.DiskAlignment" xml:space="preserve"><value>Volume {0} uses {1}-byte sectors, which are incompatible with the test's uncached I/O.</value></data>
+  <data name="Benchmark.Error.DiskCreate" xml:space="preserve"><value>Windows did not allow creating the test file on {0}.</value></data>
+  <data name="Benchmark.Error.DiskPath" xml:space="preserve"><value>The test folder points somewhere else (junction or symbolic link). For safety, the test did not run.</value></data>
+  <data name="Benchmark.Error.DiskTimeout" xml:space="preserve"><value>The disk stopped responding during the test.</value></data>
+  <data name="Benchmark.Error.NetworkUnreachable" xml:space="preserve"><value>Could not reach {0}. Check the connection.</value></data>
+  <data name="Benchmark.Provisional.Short" xml:space="preserve"><value>provisional score</value></data>
+  <data name="Benchmark.Provisional.Note" xml:space="preserve"><value>Provisional score: the processor references have not been calibrated for WinCore yet. Compare only with other WCS-1 results.</value></data>
+  <data name="Benchmark.Rating.Label" xml:space="preserve"><value>Rating: {0}</value></data>
+  <data name="Benchmark.Rating.Basic" xml:space="preserve"><value>Basic</value></data>
+  <data name="Benchmark.Rating.Intermediate" xml:space="preserve"><value>Intermediate</value></data>
+  <data name="Benchmark.Rating.High" xml:space="preserve"><value>High performance</value></data>
+  <data name="Benchmark.Rating.Enthusiast" xml:space="preserve"><value>Enthusiast</value></data>
+  <data name="Benchmark.Explain.Rating" xml:space="preserve"><value>Rating “{0}”: the score band relative to the reference (1000 points = intermediate). It does not indicate performance in specific games nor identify bottlenecks, and is separate from the partial and provisional markings.</value></data>
+  <data name="Benchmark.Coverage.Missing" xml:space="preserve"><value>Not measured</value></data>
+  <data name="Benchmark.Loading" xml:space="preserve"><value>Reading history and hardware…</value></data>
+  <data name="Benchmark.Compare.None" xml:space="preserve"><value>There is no earlier comparable measurement yet.</value></data>
+  <data name="Benchmark.Cpu.PGroup" xml:space="preserve"><value>P-cores, built for performance</value></data>
+  <data name="Benchmark.Cpu.EGroup" xml:space="preserve"><value>E-cores, built for efficiency</value></data>
+  <data name="Benchmark.Cpu.Algorithm" xml:space="preserve"><value>Algorithm</value></data>
+  <data name="Benchmark.Cpu.SingleHeader" xml:space="preserve"><value>1 thread (MB/s)</value></data>
+  <data name="Benchmark.Cpu.MultiHeader" xml:space="preserve"><value>All threads (MB/s)</value></data>
+  <data name="Benchmark.Cpu.ScalingHeader" xml:space="preserve"><value>Scaling</value></data>
+  <data name="Benchmark.Cpu.Session" xml:space="preserve"><value>Usage and clock in this session’s last test</value></data>
+  <data name="Benchmark.Gpu.Session" xml:space="preserve"><value>Temperature and usage in this session’s last test</value></data>
+  <data name="Benchmark.Session.Empty" xml:space="preserve"><value>Shows after a test run while WinCore stays open, when the sensors report readings. This data is not saved to history.</value></data>
+  <data name="Benchmark.Session.Load" xml:space="preserve"><value>Usage (%)</value></data>
+  <data name="Benchmark.Session.Clock" xml:space="preserve"><value>Clock (MHz)</value></data>
+  <data name="Benchmark.Session.Temp" xml:space="preserve"><value>Temperature (°C)</value></data>
+  <data name="Benchmark.Gpu.Adapter" xml:space="preserve"><value>Adapter used by the test</value></data>
+  <data name="Benchmark.Memory.Bandwidth" xml:space="preserve"><value>Bandwidth</value></data>
+  <data name="Benchmark.Disk.TestHeader" xml:space="preserve"><value>Test</value></data>
+  <data name="Benchmark.Disk.ReadHeader" xml:space="preserve"><value>Read (MB/s)</value></data>
+  <data name="Benchmark.Disk.WriteHeader" xml:space="preserve"><value>Write (MB/s)</value></data>
+  <data name="Benchmark.Disk.IopsHeader" xml:space="preserve"><value>IOPS R / W</value></data>
+  <data name="Benchmark.Disk.LatencyHeader" xml:space="preserve"><value>Latency R / W (µs)</value></data>
+  <data name="Benchmark.Disk.Free" xml:space="preserve"><value>free</value></data>
+  <data name="Benchmark.Network.Cap" xml:space="preserve"><value>Up to {0} MB in total, only after you confirm.</value></data>
+  <data name="Benchmark.Network.EndpointTitle" xml:space="preserve"><value>Test server</value></data>
+  <data name="Benchmark.Network.Consumption" xml:space="preserve"><value>Last measurement</value></data>
+  <data name="Benchmark.Network.Downloaded" xml:space="preserve"><value>Data received</value></data>
+  <data name="Benchmark.Network.Uploaded" xml:space="preserve"><value>Data sent</value></data>
+  <data name="Benchmark.Stress.Conditions" xml:space="preserve"><value>Safety conditions</value></data>
+  <data name="Benchmark.Stress.SensorOk" xml:space="preserve"><value>Trusted reading. Stops automatically at {0} °C.</value></data>
+  <data name="Benchmark.Stress.SensorMissing" xml:space="preserve"><value>No trusted reading right now.</value></data>
+  <data name="Benchmark.Stress.SensorMissingRequired" xml:space="preserve"><value>No trusted reading. This test requires the sensor.</value></data>
+  <data name="Benchmark.Stress.Blocked" xml:space="preserve"><value>Start blocked</value></data>
+  <data name="Benchmark.Stress.Ready" xml:space="preserve"><value>Conditions met. You are asked to confirm before it starts.</value></data>
+  <data name="Benchmark.Stress.BlockHelp" xml:space="preserve"><value>The safety limits cannot be turned off. Check the readings on the Sensors page or pick a test that does not need the missing sensor.</value></data>
+  <data name="Benchmark.Stress.CpuSide" xml:space="preserve"><value>Processor</value></data>
+  <data name="Benchmark.Stress.GpuSide" xml:space="preserve"><value>Graphics</value></data>
+  <data name="Benchmark.Stress.LimitLine" xml:space="preserve"><value>The dashed line is the shutdown temperature.</value></data>
+  <data name="Benchmark.History.Comparison" xml:space="preserve"><value>Comparison</value></data>
+  <data name="Benchmark.History.SelectHint" xml:space="preserve"><value>Select a record to compare.</value></data>
+  <data name="Benchmark.History.ComparedWith" xml:space="preserve"><value>Compared with the comparable test from {0}.</value></data>
+  <data name="Benchmark.History.Metric" xml:space="preserve"><value>Measure</value></data>
+  <data name="Benchmark.History.Current" xml:space="preserve"><value>This one</value></data>
+  <data name="Benchmark.History.Previous" xml:space="preserve"><value>Earlier</value></data>
+  <data name="Benchmark.History.Change" xml:space="preserve"><value>Change</value></data>
+  <data name="Benchmark.History.MetricComponent" xml:space="preserve"><value>Score</value></data>
+  <data name="Benchmark.History.DeleteTitle" xml:space="preserve"><value>Delete record</value></data>
+  <data name="Benchmark.History.DeleteConfirm" xml:space="preserve"><value>Delete the “{0}” record from {1}? This cannot be undone.</value></data>
+  <data name="Benchmark.Reference.Share" xml:space="preserve"><value>{0}% of the reference</value></data>
+  <data name="Benchmark.Reference.Legend" xml:space="preserve"><value>The mark on the ring and bars is the reference: 1,000 points.</value></data>
 </root>

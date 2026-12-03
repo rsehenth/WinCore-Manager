@@ -1,0 +1,194 @@
+[
+  {
+    "id": "r1796307725363",
+    "at": "2026-12-03T11:22:05.3637646-03:00",
+    "kind": "full",
+    "outcome": "completed",
+    "engineVersion": "1.0.0",
+    "methodology": "WCS-1",
+    "seconds": 50.1,
+    "hardware": {
+      "cpu": "12th Gen Intel(R) Core(TM) i7-12700KF",
+      "cores": 12,
+      "threads": 20,
+      "hybrid": true,
+      "ramBytes": 34183188480,
+      "gpu": "NVIDIA GeForce RTX 3080 Ti",
+      "os": "Windows 10 Enterprise 26H2 (26300)"
+    },
+    "score": 1990,
+    "partial": false,
+    "provisional": true,
+    "missing": [],
+    "cpu": {
+      "single": {
+        "sha256": 2184.7,
+        "blake2b": 245.9,
+        "zlib_c": 35.6,
+        "zlib_d": 747.4
+      },
+      "multi": {
+        "sha256": 29516.4,
+        "blake2b": 2954.4,
+        "zlib_c": 487.5,
+        "zlib_d": 10707.9
+      },
+      "scoreSingle": 1675,
+      "scoreMulti": 4877,
+      "score": 3355,
+      "threads": 20,
+      "cores": 12,
+      "hybrid": true,
+      "groups": 1,
+      "smt": true,
+      "scaling": 13.59,
+      "perCore": [
+        {
+          "efficiencyClass": 1,
+          "relative": 1.195,
+          "threads": [
+            0.602,
+            0.593
+          ]
+        },
+        {
+          "efficiencyClass": 1,
+          "relative": 1.304,
+          "threads": [
+            0.64,
+            0.664
+          ]
+        },
+        {
+          "efficiencyClass": 1,
+          "relative": 1.337,
+          "threads": [
+            0.666,
+            0.671
+          ]
+        },
+        {
+          "efficiencyClass": 1,
+          "relative": 1.343,
+          "threads": [
+            0.673,
+            0.67
+          ]
+        },
+        {
+          "efficiencyClass": 1,
+          "relative": 1.28,
+          "threads": [
+            0.644,
+            0.636
+          ]
+        },
+        {
+          "efficiencyClass": 1,
+          "relative": 1.349,
+          "threads": [
+            0.67,
+            0.679
+          ]
+        },
+        {
+          "efficiencyClass": 1,
+          "relative": 1.344,
+          "threads": [
+            0.67,
+            0.674
+          ]
+        },
+        {
+          "efficiencyClass": 1,
+          "relative": 1.347,
+          "threads": [
+            0.674,
+            0.672
+          ]
+        },
+        {
+          "efficiencyClass": 0,
+          "relative": 0.692,
+          "threads": [
+            0.692
+          ]
+        },
+        {
+          "efficiencyClass": 0,
+          "relative": 0.725,
+          "threads": [
+            0.725
+          ]
+        },
+        {
+          "efficiencyClass": 0,
+          "relative": 0.733,
+          "threads": [
+            0.733
+          ]
+        },
+        {
+          "efficiencyClass": 0,
+          "relative": 0.737,
+          "threads": [
+            0.737
+          ]
+        }
+      ],
+      "seconds": 14.5
+    },
+    "gpu": {
+      "fill": 364.2,
+      "geometry": 870.3,
+      "score": 2406,
+      "renderer": "NVIDIA GeForce RTX 3080 Ti",
+      "resolution": "1920 \u00D7 1080",
+      "software": false,
+      "seconds": 16.6
+    },
+    "memory": {
+      "copy": 18.86,
+      "read": 39.23,
+      "write": 25.57,
+      "latency": 90.1,
+      "sizeMb": 256,
+      "threads": 8,
+      "score": 803,
+      "seconds": 1.6
+    },
+    "disk": {
+      "drive": "C:",
+      "sizeMb": 1024,
+      "tests": {
+        "seq_q8": {
+          "read": 6981.8,
+          "write": 5771.9
+        },
+        "seq_q1": {
+          "read": 3443.7,
+          "write": 3632.3,
+          "readLatencyUs": 304.5,
+          "writeLatencyUs": 288.6
+        },
+        "rnd_q32": {
+          "read": 686.2,
+          "write": 693,
+          "readIops": 167524,
+          "writeIops": 169180
+        },
+        "rnd_q1": {
+          "read": 46.7,
+          "write": 175.4,
+          "readIops": 11399,
+          "writeIops": 42820,
+          "readLatencyUs": 87.5,
+          "writeLatencyUs": 23.2
+        }
+      },
+      "score": 1459,
+      "seconds": 17.3,
+      "bytesWritten": 4821143552
+    }
+  }
+]

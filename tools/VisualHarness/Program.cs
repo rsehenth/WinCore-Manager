@@ -134,6 +134,21 @@ internal static partial class Program
         }
 
         var items = vm.NavItems.Append(vm.AboutNavItem).ToList();
+        if (Args.ContainsKey("gpu-probe"))
+        {
+            await GpuProbe(outDir);
+            return;
+        }
+        if (Args.ContainsKey("bench-real"))
+        {
+            await RunRealBenchmark(window, vm, outDir);
+            return;
+        }
+        if (Args.ContainsKey("benchmark"))
+        {
+            await CaptureBenchmark(window, vm, outDir, tag, scale);
+            return;
+        }
         if (Args.ContainsKey("readme"))
         {
             await CaptureReadme(window, vm, outDir, scale);

@@ -215,14 +215,7 @@ public sealed partial class StartupPresentationTests
                 Assert.Same(window.FindName("VersionLabel"), footer.Children[^2]);
                 Assert.Same(window.FindName("AdministratorModeLabel"), footer.Children[^1]);
                 Assert.Null(window.FindName("GitHubLink"));
-                var fix = Assert.IsType<Button>(window.FindName("FixMyPcLink"));
-                Assert.Equal("Experimente o FixMyPC", fix.Content);
-                Assert.Same(fix, footer.Children[^4]);
-                Assert.True(fix.IsEnabled);
-                var invoke = Assert.IsAssignableFrom<IInvokeProvider>(new ButtonAutomationPeer(fix).GetPattern(PatternInterface.Invoke));
-                invoke.Invoke();
-                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                Assert.Equal("https://github.com/rsehenth/FixMyPC", Assert.Single(state.External.Urls));
+                Assert.Null(window.FindName("FixMyPcLink")); // o link do FixMyPC ficou só na página Sobre
 
                 about.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
                 window.UpdateLayout();
@@ -231,6 +224,12 @@ public sealed partial class StartupPresentationTests
                 var version = Assert.IsType<TextBlock>(aboutPage.FindName("AboutVersion"));
                 Assert.Contains(vm.AppVersion, version.Text);
                 Assert.Contains("GPLv3 para o produto distribuído", Assert.IsType<TextBlock>(aboutPage.FindName("AboutLicense")).Text);
+                var fix = Assert.IsType<Button>(Descendants<Button>(aboutPage)
+                    .Single(button => Equals(button.Content, "Experimente o FixMyPC")));
+                var invoke = Assert.IsAssignableFrom<IInvokeProvider>(new ButtonAutomationPeer(fix).GetPattern(PatternInterface.Invoke));
+                invoke.Invoke();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal("https://github.com/rsehenth/FixMyPC", Assert.Single(state.External.Urls));
 
                 var startupNav = Descendants<RadioButton>(window).Single(button => Equals(button.Content, "Inicializar"));
                 startupNav.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
@@ -309,13 +308,15 @@ public sealed partial class StartupPresentationTests
             var previous = locale.CultureName;
             locale.Apply(language);
             ThemeResources.Install(Application.Current.Resources, theme);
-            var vm = new ScreenFixture().CreateMain();
+            var screens = new ScreenFixture();
+            var vm = screens.CreateMain(benchmark: new BenchmarkViewModel(new Services.Benchmark.BenchmarkHistory(
+                Path.Combine(screens.Settings.DataDirectory, "benchmarks.json"))));
             var window = new MainWindow(vm) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0, Width = 840, Height = 420 };
             try
             {
                 window.Show();
                 var layout = new[] { typeof(DashboardPage), typeof(UpdatesPage), typeof(MaintenancePage), typeof(UninstallersPage),
-                    typeof(StartupPage), typeof(CleanupPage), typeof(TweaksPage), typeof(HardwarePage), typeof(SensorPanel), typeof(EssentialsPage),
+                    typeof(StartupPage), typeof(CleanupPage), typeof(TweaksPage), typeof(HardwarePage), typeof(SensorPanel), typeof(BenchmarkPage), typeof(EssentialsPage),
                     typeof(HistoryPage), typeof(SettingsPage), typeof(AboutPage) };
                 var items = vm.NavItems.Append(vm.AboutNavItem).ToArray();
                 Assert.Equal(layout.Length, items.Length);
@@ -653,7 +654,7 @@ public sealed partial class StartupPresentationTests
             IProgramInventoryService? inventory = null, EssentialsViewModel? essentials = null,
             PrivacyViewModel? privacy = null, DriversViewModel? drivers = null,
             Func<UninstallersViewModel, WindowsAppsViewModel>? windowsApps = null, IUninstallExecutor? executor = null,
-            SettingsViewModel? viewSettings = null)
+            SettingsViewModel? viewSettings = null, BenchmarkViewModel? benchmark = null)
         {
             history ??= new FakeHistoryService();
             var winGet = service ?? new OfflineWinGet();
@@ -676,7 +677,7 @@ public sealed partial class StartupPresentationTests
             viewSettings ??= new SettingsViewModel(Settings, history, winGet, null, null,
                 new SelfUpdateViewModel(Settings, NoReleaseChecks, GitHubReleases.InstalledVersion, Settings.DataDirectory));
             return new(dashboard, updates, maintenance, uninstallers, Startup, features.CleanupPage, features.TweaksPage, hardware, essentials ?? new(essentialNavigation), historyPage,
-                viewSettings, About, privacy, drivers, windowsApps?.Invoke(uninstallers));
+                viewSettings, About, privacy, drivers, windowsApps?.Invoke(uninstallers), benchmark);
         }
     }
 

@@ -86,8 +86,10 @@ public partial class MainWindow : Window
         Height = Math.Min(Height, workArea.Height);
 
         // Painel e Sensores compartilham a mesma sessão de monitoramento; nas demais telas ela é liberada.
+        // O Benchmark mantém a sessão ligada por conta própria (HoldMonitoring) enquanto um teste roda.
         void UpdateSensors() => viewModel.Sensors.SetActive(IsActive && WindowState != WindowState.Minimized
-            && (viewModel.CurrentViewModel == viewModel.Sensors || viewModel.CurrentViewModel == viewModel.Dashboard));
+            && (viewModel.CurrentViewModel == viewModel.Sensors || viewModel.CurrentViewModel == viewModel.Dashboard
+                || (viewModel.Benchmark is not null && viewModel.CurrentViewModel == viewModel.Benchmark)));
         void OnNavigationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(MainViewModel.CurrentViewModel))
@@ -100,6 +102,8 @@ public partial class MainWindow : Window
         Closed += async (_, _) =>
         {
             viewModel.PropertyChanged -= OnNavigationChanged;
+            // nenhum teste continua depois da janela: cancela e espera o motor encerrar threads e arquivos temporários
+            if (viewModel.Benchmark is { } benchmark) await benchmark.ShutdownAsync();
             await viewModel.Sensors.CloseAsync();
         };
 

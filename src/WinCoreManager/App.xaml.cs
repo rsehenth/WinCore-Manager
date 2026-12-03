@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.Services.Startup;
@@ -279,6 +280,10 @@ public partial class App : Application
         services.AddSingleton<MaintenanceViewModel>();
         services.AddSingleton<HistoryViewModel>();
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton(sp => new BenchmarkViewModel(
+            new BenchmarkHistory(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "benchmarks.json")),
+            () => sp.GetRequiredService<IGraphicsAdapters>().Read(CancellationToken.None)
+                .Select(adapter => (adapter.Name ?? "", adapter.DedicatedBytes)).ToArray()));
         services.AddSingleton<MainViewModel>();
 
         services.AddSingleton<MainWindow>();

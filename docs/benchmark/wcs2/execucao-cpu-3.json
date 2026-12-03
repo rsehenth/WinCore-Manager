@@ -1,0 +1,142 @@
+[
+  {
+    "id": "r1796309626050",
+    "at": "2026-12-03T11:53:46.0504153-03:00",
+    "kind": "cpu",
+    "outcome": "completed",
+    "engineVersion": "1.0.0",
+    "methodology": "WCS-1",
+    "seconds": 22.8,
+    "hardware": {
+      "cpu": "12th Gen Intel(R) Core(TM) i7-12700KF",
+      "cores": 12,
+      "threads": 20,
+      "hybrid": true,
+      "ramBytes": 34183188480,
+      "gpu": "NVIDIA GeForce RTX 3080 Ti",
+      "os": "Windows 10 Enterprise 26H2 (26300)"
+    },
+    "score": 3263,
+    "partial": false,
+    "provisional": true,
+    "missing": [],
+    "cpu": {
+      "single": {
+        "sha256": 2163.9,
+        "blake2b": 247.8,
+        "zlib_c": 34.4,
+        "zlib_d": 737
+      },
+      "multi": {
+        "sha256": 28933.8,
+        "blake2b": 2889.4,
+        "zlib_c": 462.6,
+        "zlib_d": 10184.8
+      },
+      "scoreSingle": 1655,
+      "scoreMulti": 4704,
+      "score": 3263,
+      "threads": 20,
+      "cores": 12,
+      "hybrid": true,
+      "groups": 1,
+      "smt": true,
+      "scaling": 13.34,
+      "perCore": [
+        {
+          "efficiencyClass": 1,
+          "relative": 1.097,
+          "threads": [
+            0.536,
+            0.561
+          ]
+        },
+        {
+          "efficiencyClass": 1,
+          "relative": 1.239,
+          "threads": [
+            0.596,
+            0.644
+          ]
+        },
+        {
+          "efficiencyClass": 1,
+          "relative": 1.326,
+          "threads": [
+            0.654,
+            0.672
+          ]
+        },
+        {
+          "efficiencyClass": 1,
+          "relative": 1.308,
+          "threads": [
+            0.655,
+            0.653
+          ]
+        },
+        {
+          "efficiencyClass": 1,
+          "relative": 1.271,
+          "threads": [
+            0.623,
+            0.649
+          ]
+        },
+        {
+          "efficiencyClass": 1,
+          "relative": 1.328,
+          "threads": [
+            0.66,
+            0.668
+          ]
+        },
+        {
+          "efficiencyClass": 1,
+          "relative": 1.357,
+          "threads": [
+            0.678,
+            0.679
+          ]
+        },
+        {
+          "efficiencyClass": 1,
+          "relative": 1.374,
+          "threads": [
+            0.686,
+            0.687
+          ]
+        },
+        {
+          "efficiencyClass": 0,
+          "relative": 0.637,
+          "threads": [
+            0.637
+          ]
+        },
+        {
+          "efficiencyClass": 0,
+          "relative": 0.69,
+          "threads": [
+            0.69
+          ]
+        },
+        {
+          "efficiencyClass": 0,
+          "relative": 0.719,
+          "threads": [
+            0.719
+          ]
+        },
+        {
+          "efficiencyClass": 0,
+          "relative": 0.729,
+          "threads": [
+            0.729
+          ]
+        }
+      ],
+      "seconds": 22.8
+    }
+  }
+]

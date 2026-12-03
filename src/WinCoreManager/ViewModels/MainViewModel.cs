@@ -30,6 +30,7 @@ public partial class MainViewModel : ObservableObject
     public DriversViewModel? Drivers { get; }
     public WindowsAppsViewModel? WindowsApps { get; }
     public HistoryViewModel History { get; }
+    public BenchmarkViewModel? Benchmark { get; }
     public SettingsViewModel Settings { get; }
 
     public AboutViewModel About { get; }
@@ -58,7 +59,8 @@ public partial class MainViewModel : ObservableObject
         AboutViewModel about,
         PrivacyViewModel? privacy = null,
         DriversViewModel? drivers = null,
-        WindowsAppsViewModel? windowsApps = null)
+        WindowsAppsViewModel? windowsApps = null,
+        BenchmarkViewModel? benchmark = null)
     {
         Dashboard = dashboard;
         Updates = updates;
@@ -96,6 +98,13 @@ public partial class MainViewModel : ObservableObject
         };
         if (drivers is not null)
             navigation.Insert(2, new(LocalizationService.Source("Functional.Drivers"), "Art.driver_updater", drivers, false, OnNavSelected));
+        if (benchmark is not null)
+        {
+            Benchmark = benchmark;
+            benchmark.Telemetry = new SensorPanelTelemetry(Sensors, System.Windows.Threading.Dispatcher.CurrentDispatcher);
+            navigation.Insert(navigation.FindIndex(item => item.ViewModel == Sensors) + 1,
+                new(LocalizationService.Source("Benchmark.Title"), "Art.performance_settings", benchmark, false, OnNavSelected));
+        }
         if (privacy is not null)
             navigation.Insert(navigation.FindIndex(item => item.ViewModel == Tweaks) + 1,
                 new(LocalizationService.Source("Functional.Privacy"), "Art.privacy_security", privacy, false, OnNavSelected));

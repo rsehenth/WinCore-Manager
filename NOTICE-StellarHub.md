@@ -30,6 +30,25 @@ Este projeto incorpora trechos portados ou adaptados de
 | `tests/WinCoreManager.Tests/FunctionalPortTests.cs` | Comportamentos de `drivers.py`/`icons.py`/`programs.py` | Testes dos comportamentos portados |
 | `src/WinCoreManager/Services/Uninstaller/OfficialAppx.cs` e `OptionalWindowsApps.cs` | `stellarhub/engine/debloat.py` (`_installed`, `_provisioned`, `apps_scan`, `remove_script`) | Adaptação do fluxo de catálogo sobre o inventário real, uma linha por aplicativo instalado, remoção pelo nome completo e provisionamento como opção separada. A validação de identidade, a política de proteção e a verificação pós-operação são do WinCore Manager. |
 
+## Módulo Benchmark (StellarHub 3.0.0 "Orion", tag `v3.0.0`)
+
+O módulo Benchmark porta o *Benchmark Testing* do StellarHub 3.0.0 (tag `v3.0.0`, mesmo commit
+`b06b84b5a55f82d1e78fdf18640dd835d957fe30`). Metodologia e inventário completo em [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
+
+| Arquivo WinCore | Origem StellarHub | Natureza |
+| --- | --- | --- |
+| `src/WinCoreManager/Services/Benchmark/BenchmarkScoring.cs` | `stellarhub/engine/benchmark.py` (`REF`, `_geo`, `score_*`, `overall`) | Port da normalização e dos pesos |
+| `src/WinCoreManager/Services/Benchmark/CpuTopology.cs` | `stellarhub/engine/benchmark.py` (`topology`, `_pin`, `_full_speed`) | Port, com afinidade por grupo de processadores |
+| `src/WinCoreManager/Services/Benchmark/CpuBenchmark.cs` | `stellarhub/engine/benchmark.py` (`_cpu_data`, `_run_kernel`, `cpu`) | Port dos kernels e da medição single/multi-thread |
+| `src/WinCoreManager/Services/Benchmark/MemoryBenchmark.cs` | `stellarhub/engine/benchmark.py` (`_par`, `_chase_build`, `_chase`, `memory`) | Port com memória nativa |
+| `src/WinCoreManager/Services/Benchmark/DiskBenchmark.cs` | `stellarhub/engine/benchmark.py` (`DISK_TESTS`, `_qd_run`, `_drain`, `_sweep`, `disk`) | Port da E/S sem buffer com IOCP e do arquivo `FILE_FLAG_DELETE_ON_CLOSE`, com salvaguardas adicionais |
+| `src/WinCoreManager/Services/Benchmark/NetworkBenchmark.cs` | `stellarhub/engine/benchmark.py` (`_transfer`, `network`) | Port |
+| `src/WinCoreManager/Services/Benchmark/StressTest.cs` | `stellarhub/engine/benchmark.py` (`stress_cpu`) e `stellarhub/ui/js/modules/benchmark.js` (`throttleCheck`, `runStress`) | Port da carga verificada e da detecção de throttling; proteção térmica própria |
+| `src/WinCoreManager/Services/Benchmark/BenchmarkHistory.cs` | `stellarhub/engine/benchmark.py` (`save_run`, `delete_run`, `clear_history`) | Port do histórico local |
+| `src/WinCoreManager/Services/Benchmark/GpuBenchmark.cs` | `stellarhub/ui/js/modules/benchmark.js` (nome ANGLE, detecção de software, `scoreGpu`) | Port |
+| `src/WinCoreManager/Assets/Benchmark/gpu-bench.html` | `stellarhub/ui/js/modules/benchmark.js` (`SCENES`, `GLSL_NOISE`, `icosphere`, `persp`, `lookAt`, `mul4`, `glBench`, `gpuTest`) | Port quase literal das cenas WebGL2 e do laço de medição |
+| `tests/WinCoreManager.Tests/BenchmarkTests.cs` | `tests/test_benchmark.py` | Testes equivalentes e novos |
+
 ## Obrigações de distribuição
 
 As partes derivadas acima são obra derivada de software GPL-3.0:

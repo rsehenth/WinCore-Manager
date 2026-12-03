@@ -48,6 +48,29 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
     private bool _active;
     private bool _closed;
     private bool _pausedByUser;
+    private int _holds;
+
+    /// <summary>Momento da última leitura publicada em <see cref="Groups"/>.</summary>
+    internal DateTimeOffset? SnapshotAt { get; private set; }
+
+    /// <summary>
+    /// Mantém o monitoramento ligado com a janela inativa, minimizada ou pausada pelo usuário enquanto o benchmark precisa
+    /// dele (proteção térmica do teste de estresse). Liberar devolve o comportamento normal.
+    /// </summary>
+    internal IDisposable HoldMonitoring()
+    {
+        _holds++;
+        if (!_closed) ApplyState();
+        var released = 0;
+        return new Releaser(() =>
+        {
+            if (Interlocked.Exchange(ref released, 1) != 0) return;
+            _holds--;
+            if (!_closed) ApplyState();
+        });
+    }
+
+    private sealed class Releaser(Action release) : IDisposable { public void Dispose() => release(); }
     private CancellationTokenSource? _monitor;
     private Task _running = Task.CompletedTask;
 
@@ -89,7 +112,7 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
 
     private void ApplyState()
     {
-        if (_pausedByUser || !_active)
+        if ((_pausedByUser || !_active) && _holds == 0)
         {
             _monitor?.Cancel();
             Host = null;
@@ -116,6 +139,7 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
             await foreach (var snapshot in scheduler.ObserveAsync(token))
             {
                 if (token.IsCancellationRequested) break;
+                SnapshotAt = snapshot.UpdatedAt;
                 Groups = snapshot.Groups;
                 Notices = snapshot.Notices;
                 Host = snapshot.Host;

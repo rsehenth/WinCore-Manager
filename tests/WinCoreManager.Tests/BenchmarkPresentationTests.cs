@@ -1,0 +1,123 @@
+using System.IO;
+using WinCoreManager.Components;
+using WinCoreManager.Services.Benchmark;
+using WinCoreManager.ViewModels;
+
+namespace WinCoreManager.Tests;
+
+/// <summary>Apresentação do Benchmark. Nenhum teste de desempenho ou de estresse é executado aqui.</summary>
+public sealed class BenchmarkPresentationTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "wincore-bench-ui", Guid.NewGuid().ToString("N"));
+    public void Dispose() { if (Directory.Exists(_dir)) Directory.Delete(_dir, true); }
+
+    private BenchmarkHistory History() => new(Path.Combine(_dir, "benchmarks.json"));
+
+    private static BenchmarkRun Disk(int day, string drive, int score) => new()
+    {
+        Kind = BenchmarkKind.Disk, Outcome = BenchmarkOutcome.Completed, At = new DateTimeOffset(2026, 1, day, 0, 0, 0, TimeSpan.Zero),
+        Score = score, Disk = new DiskResult(drive, 1024, new Dictionary<string, DiskTestResult>(), score, 1, 0),
+    };
+
+    [Fact]
+    public async Task Comparison_ignores_runs_that_are_not_comparable()
+    {
+        var history = History();
+        history.Save(Disk(1, "C:", 1000));
+        history.Save(Disk(2, "D:", 4000));
+        history.Save(Disk(3, "C:", 1100));
+        var vm = new BenchmarkViewModel(history);
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        var latest = vm.HistoryRows[0];
+        Assert.StartsWith("+", latest.Delta);
+        Assert.Contains("10", latest.Delta); // contra o C: anterior (1000), não contra o D:
+        Assert.Equal("", vm.HistoryRows[1].Delta);
+        vm.SelectedHistory = latest;
+        Assert.Equal(1000.ToString("N0", Localization.LocalizationService.Current.Culture), Assert.Single(vm.HistoryDetail).Previous);
+    }
+
+    [Fact]
+    public async Task Deleting_a_record_requires_confirmation()
+    {
+        var history = History();
+        history.Save(Disk(1, "C:", 1000));
+        var vm = new BenchmarkViewModel(history);
+        await vm.LoadCommand.ExecuteAsync(null);
+        var id = Assert.Single(vm.HistoryRows).Id;
+
+        vm.DeleteRunCommand.Execute(id); // sem página para confirmar
+        vm.Confirm = (_, _, _) => false;
+        vm.DeleteRunCommand.Execute(id);
+        Assert.Single(history.Load());
+
+        vm.Confirm = (_, _, _) => true;
+        vm.DeleteRunCommand.Execute(id);
+        Assert.Empty(history.Load());
+    }
+
+    [Fact]
+    public void Stress_conditions_shown_match_the_engine_guard()
+    {
+        TelemetrySample? sample = null;
+        var vm = new BenchmarkViewModel(History()) { Telemetry = new FakeTelemetry(() => sample) };
+        vm.RefreshReadiness();
+        Assert.Equal(BenchmarkViewModel.L("Benchmark.Stress.Block.NoCpuTemp"), vm.StressBlock);
+        Assert.Equal("—", Assert.Single(vm.StressReadiness).Value);
+
+        sample = new TelemetrySample(DateTimeOffset.Now, 10, 3000, 50, null, null, null, null, null);
+        vm.RefreshReadiness();
+        Assert.Equal("", vm.StressBlock);
+        Assert.Equal("Success", Assert.Single(vm.StressReadiness).Tone);
+    }
+
+    [Fact]
+    public async Task Declining_the_stress_confirmation_keeps_the_last_summary()
+    {
+        var history = History();
+        history.Save(new BenchmarkRun
+        {
+            Kind = BenchmarkKind.Stress, Outcome = BenchmarkOutcome.Completed, At = DateTimeOffset.Now,
+            Stress = new StressResult(StressTarget.Cpu, StressIntensity.Moderate, 1, 60, StressStopReason.Completed, null, 0, 2,
+                70, null, null, null, null, null, null, null, null, null, null, [], []),
+        });
+        var vm = new BenchmarkViewModel(history)
+        {
+            Telemetry = new FakeTelemetry(() => new TelemetrySample(DateTimeOffset.Now, 5, 3000, 45, null, null, null, null, null)),
+            Confirm = (_, _, _) => false, // recusa: nenhuma carga é iniciada
+        };
+        await vm.LoadCommand.ExecuteAsync(null);
+        var summary = vm.StressSummary.Count;
+        await vm.StartStressCommand.ExecuteAsync(null);
+        Assert.False(vm.StressRunning);
+        Assert.Equal(summary, vm.StressSummary.Count);
+        Assert.NotEmpty(vm.StressVerdict);
+    }
+
+    [Fact]
+    public void Session_curves_keep_only_fresh_readings_of_the_running_part()
+    {
+        var vm = new BenchmarkViewModel(History());
+        var now = DateTimeOffset.Now;
+        vm.RecordSession("memory.copy", new TelemetrySample(now, 50, 4000, null, null, null, null, null, null));
+        vm.RecordSession("cpu.multi.sha256", new TelemetrySample(now.AddMinutes(-5), 50, 4000, null, null, null, null, null, null));
+        Assert.False(vm.HasCpuSession);
+        vm.RecordSession("cpu.multi.sha256", new TelemetrySample(now, 90, 4100, null, null, null, null, null, null));
+        Assert.True(vm.HasCpuSession);
+        Assert.Equal(90, Assert.Single(vm.CpuSessionLoad));
+        Assert.False(vm.HasGpuSession);
+    }
+
+    [Theory]
+    [InlineData(500, 1)]
+    [InlineData(600, 2)]
+    [InlineData(2000, 4)]
+    public void Tiles_reflow_with_the_available_width(double width, int columns) =>
+        Assert.Equal(columns, TileGrid.Columns(width, 250, 4, 4));
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1645, 2000)]
+    [InlineData(78, 80)]
+    public void Chart_scale_ends_on_a_round_number(double peak, double top) => Assert.Equal(top, LineChart.Ceiling(peak));
+}
