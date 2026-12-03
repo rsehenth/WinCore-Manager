@@ -89,8 +89,14 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
             installFolderIcon ??
             await ReadLocalAsync(uninstallerPath, false, null, token).ConfigureAwait(false) ??
             await ReadLocalAsync(packageRoot, true, packageApplicationId, token).ConfigureAwait(false) ??
-            await ProgramIconService.ForStartupAsync(launcherPath, launcherArguments, title, token)
-                .ConfigureAwait(false) ??
+            // Correlação de launcher apenas quando há launcher: cadeias de programa (desinstalador
+            // e inventário) passam launcherPath nulo e não reentram em ForStartupAsync — o
+            // fallback pelo inventário dentro de ForStartupAsync devolve à cadeia de programa, e
+            // reentrar aqui seria recursão infinita (stack overflow no Desinstalador).
+            (launcherPath is { Length: > 0 }
+                ? await ProgramIconService.ForStartupAsync(launcherPath, launcherArguments, title, token)
+                    .ConfigureAwait(false)
+                : null) ??
             // Ícone genérico de aplicativo (o mesmo que o Explorador mostra para o tipo) quando havia
             // um candidato oficial de ícone — DisplayIcon, produto, desinstalador ou executável do
             // próprio programa — e ele não trouxe recurso de ícone (port de icons.py type_icon).

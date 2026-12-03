@@ -54,7 +54,15 @@ internal static partial class PackagedProgramIcon
             pin.Pin(path);
             return pin;
         }
-        catch (Exception ex) when (StartupErrors.Expected(ex)) { return null; }
+        // Somente a negação de acesso da raiz WindowsApps (ACL do TrustedInstaller) abre mão do
+        // pin: a leitura é somente leitura e o OpenVerifiedFileForRead revalida o arquivo na
+        // abertura. Qualquer outra falha do pin — reparse point detectado em um pai, caminho
+        // inválido — continua reproando a leitura, preservando a proteção original.
+        catch (Exception ex) when (ex is UnauthorizedAccessException ||
+            ex is System.ComponentModel.Win32Exception { NativeErrorCode: 5 })
+        {
+            return null;
+        }
     }
 
     /// <summary>Logos declarados em ordem de preferência: Square44x44 e Square150x150 da aplicação

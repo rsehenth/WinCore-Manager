@@ -335,6 +335,45 @@ public sealed class IconResolutionTests : IDisposable
     }
 
     [Fact]
+    public async Task Program_chain_with_self_referencing_inventory_terminates_without_recursion()
+    {
+        // Desinstalador + inventário padrão: o fallback de correlação não pode reentrar na cadeia
+        // de programa (recursão infinita / stack overflow na página real).
+        var program = new InstalledProgram { Name = "MysteryApp" };
+        ProgramIconService.DefaultInventory = new FixedInventory(program);
+        try
+        {
+            var icon = await ProgramIconService.ForProgramAsync(program, CancellationToken.None);
+            Assert.Null(icon);
+        }
+        finally { ProgramIconService.DefaultInventory = null; }
+    }
+
+    [Fact]
+    public async Task Startup_correlation_falls_back_to_unique_inventory_match()
+    {
+        var iconFile = WriteIco(Path.Combine(_root, "inv"), "discord");
+        var folder = Path.Combine(_root, "launcher-only");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "Update.exe"), "launcher sem ícone");
+        var program = new InstalledProgram { Name = "Discord", DisplayIconRegistration = iconFile };
+        ProgramIconService.DefaultInventory = new FixedInventory(program);
+        try
+        {
+            var icon = await ProgramIconService.ForStartupAsync(
+                Path.Combine(folder, "Update.exe"), "--start-inactive", "Discord", CancellationToken.None);
+            Assert.NotNull(icon);
+        }
+        finally { ProgramIconService.DefaultInventory = null; }
+    }
+
+    private sealed class FixedInventory(params InstalledProgram[] programs) : IProgramInventoryService
+    {
+        public Task<IReadOnlyList<InstalledProgram>> GetInstalledProgramsAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<InstalledProgram>>(programs);
+    }
+
+    [Fact]
     public void Store_task_row_exposes_the_application_id_from_the_entry()
     {
         var entry = new StartupEntry("store:33C30B79.HyperXNGenuity!App:AppStartupTask", "HyperX NGENUITY", null,

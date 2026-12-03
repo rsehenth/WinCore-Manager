@@ -29,7 +29,6 @@ internal static partial class Program
             return MeasureCandidateHost(drive, Args["out"]);
         if (Args.ContainsKey("telemetry-readonly") || Args.ContainsKey("cpu-temperature-readonly"))
             return ProbeTelemetry(Args["out"], Args.ContainsKey("cpu-temperature-readonly"));
-        if (Args.ContainsKey("icon-audit")) return AuditIcons(Path.GetFullPath(Args["out"]));
         if (Args.ContainsKey("appcenter-readonly")) return ProbeAppCatalog(Args["out"]).GetAwaiter().GetResult();
         if (Args.ContainsKey("uninstall-readonly")) return ProbeUninstallValidation(Args["out"]);
         if (Args.ContainsKey("drivers-readonly")) return ProbeDriversValidation(Args["out"]);
@@ -88,6 +87,12 @@ internal static partial class Program
         var wait = int.Parse(Args.GetValueOrDefault("wait", "2500"));
         var window = (MainWindow)app.MainWindow;
         var vm = (MainViewModel)window.DataContext;
+
+        if (Args.ContainsKey("icon-audit"))
+        {
+            await RunIconAuditAsync(window, vm, outDir);
+            return;
+        }
 
         if (Args.TryGetValue("theme", out var theme))
         {

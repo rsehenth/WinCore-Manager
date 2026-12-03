@@ -1,173 +1,230 @@
 ﻿using System.IO;
 using System.Text;
+using System.Text.Json;
 using System.Windows.Media.Imaging;
-using Microsoft.Win32;
+using WinCoreManager;
 using WinCoreManager.Models;
+using WinCoreManager.Services;
+using WinCoreManager.Services.Functional;
 using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Uninstaller;
+using WinCoreManager.ViewModels;
 
 namespace VisualHarness;
 
 /*
- * Auditoria somente leitura dos ícones reais desta máquina (--icon-audit --out <pasta>):
- * inventário de desinstalação, entradas de inicialização Run/pastas e pacotes Appx, com a fonte
- * de cada ícone e o motivo dos monogramas restantes. Não executa, instala ou altera nada.
+ * Auditoria somente leitura dos ícones (--icon-audit 1 --out <pasta>), executada sobre as linhas
+ * reais das ViewModels — exatamente a mesma cadeia e o mesmo inventário que a interface apresenta:
+ * Desinstalador (inventário técnico completo, com marcação de componente técnico), Inicializar
+ * (Run 32/64, pastas, tarefas agendadas e Store tasks) e pacotes AppX registrados do usuário
+ * (todas as classes, base idêntica em qualquer máquina e em execuções anteriores/depois).
+ * Registra a fonte de cada ícone e o motivo dos monogramas. Não executa, instala ou altera nada.
  */
 internal static partial class Program
 {
-    internal static int AuditIcons(string output)
+    private sealed record Tally(int Found, int WithIcon, int Monogram, int Visible = -1, int VisibleWithIcon = -1);
+
+    internal static async Task RunIconAuditAsync(MainWindow window, MainViewModel vm, string output)
     {
-        ProgramIconCache.Initialize(Path.Combine(output, "icon-cache"));
-        var programs = AuditPrograms(Path.Combine(output, "audit-programs.tsv"));
-        var startup = AuditStartup(Path.Combine(output, "audit-startup.tsv"));
-        var packages = AuditPackages(Path.Combine(output, "audit-packages.tsv"), programs);
+        Directory.CreateDirectory(output);
+        var token = CancellationToken.None;
+
+        var startupItem = vm.NavItems.Single(item => item.ViewModel is StartupViewModel);
+        startupItem.IsSelected = true;
+        if (vm.Startup.RefreshCommand.ExecutionTask is not { } startupScan)
+        {
+            vm.Startup.RefreshCommand.Execute(null);
+            startupScan = vm.Startup.RefreshCommand.ExecutionTask;
+        }
+        if (startupScan is not null) await startupScan;
+        await Settle(400);
+        var startup = AuditStartupRows(Path.Combine(output, "audit-startup.tsv"), vm.Startup.Rows, token);
+
+        var uninstallerItem = vm.NavItems.Single(item => item.ViewModel is UninstallersViewModel);
+        uninstallerItem.IsSelected = true;
+        var load = vm.Uninstallers.LoadCommand;
+        if (load.ExecutionTask is not { } uninstallScan)
+        {
+            load.Execute(null);
+            uninstallScan = load.ExecutionTask;
+        }
+        if (uninstallScan is not null) await uninstallScan;
+        await Settle(400);
+        var programs = AuditProgramRows(Path.Combine(output, "audit-programs.tsv"), vm.Uninstallers.Rows, token);
+
+        var packages = AuditPackages(Path.Combine(output, "audit-packages.tsv"), token);
+
         var summary = new StringBuilder();
-        summary.AppendLine($"programas\t{programs.Found}\t{programs.WithIcon}\t{programs.Fallback}\t{programs.None}");
-        summary.AppendLine($"inicializacao\t{startup.Found}\t{startup.WithIcon}\t{startup.Fallback}\t{startup.None}");
-        summary.AppendLine($"appx\t{packages.Found}\t{packages.WithIcon}\t{packages.Fallback}\t{packages.None}");
+        summary.AppendLine($"desinstalador\t{programs.Found}\t{programs.WithIcon}\t{programs.Monogram}\t" +
+            $"visiveis={programs.Visible}\tvisiveis-com-icone={programs.VisibleWithIcon}");
+        summary.AppendLine($"inicializar\t{startup.Found}\t{startup.WithIcon}\t{startup.Monogram}");
+        summary.AppendLine($"appx\t{packages.Found}\t{packages.WithIcon}\t{packages.Monogram}");
         File.WriteAllText(Path.Combine(output, "audit-summary.tsv"), summary.ToString());
         Console.WriteLine(summary.ToString());
-        return 0;
+        await Settle(200);
     }
 
-    private sealed record Tally(int Found, int WithIcon, int Fallback, int None);
-
-    private static Tally AuditPrograms(string file)
+    private static Tally AuditStartupRows(string file, IReadOnlyList<StartupRow> rows, CancellationToken token)
     {
-        var scanner = new RegistryProgramScanner(new WindowsUninstallRegistryView());
-        var programs = Task.Run(() => scanner.GetInstalledProgramsAsync(CancellationToken.None))
-            .GetAwaiter().GetResult()
-            .Where(program => program.Name.Length > 0 && !program.IsUpdate).ToArray();
-        var lines = new List<string> { "estado\tnome\ttipo\tlargura\tfonte\tmotivo\tdisplayicon\tinstalllocation" };
+        var lines = new List<string> { "estado\tnome\torigem\tfonte\tmotivo\tcomando" };
         var withIcon = 0;
-        var fallback = 0;
-        foreach (var program in programs)
+        foreach (var row in rows)
         {
-            var icon = Safe(() => ProgramIconService.ForProgramAsync(program, CancellationToken.None).GetAwaiter().GetResult());
-            var source = icon is null ? null : FonteIcone(program);
-            var (reason, _) = ProgramFallbackReason(program);
-            if (icon is not null) withIcon++;
-            else fallback++;
-            lines.Add($"{(icon is null ? "monograma" : "icone")}\t{program.Name}\t{program.Kind}\t{icon?.PixelWidth ?? 0}" +
-                $"\t{source ?? ""}\t{reason}\t{program.DisplayIconRegistration}\t{program.InstallLocation}");
+            token.ThrowIfCancellationRequested();
+            var icon = AsyncSafe(() => AppCenterIcons.ReadForDisplayAsync(null, row.IconRegistration, null, null,
+                row.IconLauncher, row.IconArguments, row.PackageIconRoot, row.PackageApplicationId,
+                null, row.Name, token));
+            var fonte = "";
+            var motivo = "";
+            if (icon is not null)
+            {
+                fonte = row.IconRegistration is { Length: > 0 } &&
+                        SyncSafe(() => RegisteredProgramIcon.ReadAsync(row.IconRegistration, token).GetAwaiter().GetResult()) is not null
+                    ? "AlvoDireto"
+                    : row.PackageIconRoot is { Length: > 0 } &&
+                      SyncSafe(() => PackagedProgramIcon.ReadAsync(row.PackageIconRoot, row.PackageApplicationId, token).GetAwaiter().GetResult()) is not null
+                        ? "Pacote"
+                        : "Correlacao";
+                withIcon++;
+            }
+            else
+            {
+                motivo = row.IconRegistration is { Length: > 0 } || row.PackageIconRoot is { Length: > 0 }
+                    ? "candidato-sem-recurso-de-icone"
+                    : row.IconLauncher is { Length: > 0 }
+                        ? "aplicativo-nao-identificado-proximo-ao-launcher"
+                        : "sem-fonte-de-icone";
+            }
+            lines.Add($"{(icon is null ? "monograma" : "icone")}\t{row.Name}\t{row.Source}\t{fonte}\t{motivo}\t{row.Entry.OriginalCommand ?? row.Location}");
         }
         File.WriteAllLines(file, lines);
-        return new Tally(programs.Length, withIcon, fallback, 0);
+        return new Tally(rows.Count, withIcon, rows.Count - withIcon);
     }
 
-    /// <summary>Primeira fonte que produz ícone para o programa, na ordem da cadeia de exibição.</summary>
-    private static string FonteIcone(InstalledProgram program)
+    private static Tally AuditProgramRows(string file, IReadOnlyList<UninstallerItemRow> rows, CancellationToken token)
     {
-        if (program.DisplayIconRegistration is { Length: > 0 } registration &&
-            Safe(() => RegisteredProgramIcon.ReadAsync(registration, CancellationToken.None).GetAwaiter().GetResult()) is not null)
-            return "DisplayIcon";
-        if (program.IsMsi && program.MsiProductCode != Guid.Empty)
+        var lines = new List<string> { "estado\tnome\ttipo\ttecnico\tfonte\tmotivo\tdisplayicon\tproducticon\tinstalllocation" };
+        var withIcon = 0;
+        var visible = 0;
+        var visibleWithIcon = 0;
+        foreach (var row in rows)
         {
-            var product = WindowsMsiInventory.ReadProductProperty(program.MsiProductCode, "ProductIcon");
-            if (product is { Length: > 0 } && Safe(() => RegisteredProgramIcon.ReadAsync(product, CancellationToken.None).GetAwaiter().GetResult()) is not null)
-                return "ProductIcon";
+            token.ThrowIfCancellationRequested();
+            var icon = AsyncSafe(() => AppCenterIcons.ReadForDisplayAsync(null, row.RegisteredIcon, row.ProductIcon,
+                row.UninstallerIcon, null, null, row.PackageIconRoot, null, row.ProgramInstallLocation,
+                row.Name, token));
+            var fonte = "";
+            var motivo = "";
+            var rawProductIcon = "";
+            if (icon is not null)
+            {
+                fonte = FonteIcone(row);
+                withIcon++;
+            }
+            else
+            {
+                motivo = ProgramFallbackReason(row);
+                if (row.Program.IsMsi && row.Program.MsiProductCode != Guid.Empty)
+                    rawProductIcon = WindowsMsiInventory.ReadProductProperty(row.Program.MsiProductCode, "ProductIcon") ?? "";
+            }
+            var tecnico = row.IsTechnical;
+            if (!tecnico)
+            {
+                visible++;
+                if (icon is not null) visibleWithIcon++;
+            }
+            lines.Add($"{(icon is null ? "monograma" : "icone")}\t{row.Name}\t{row.Program.Kind}\t{(tecnico ? "sim" : "nao")}" +
+                $"\t{fonte}\t{motivo}\t{row.RegisteredIcon}\t{rawProductIcon}\t{row.ProgramInstallLocation}");
         }
-        var location = program.InstallLocation;
-        if (Safe(() => ProgramIconSource.BestExecutable(location, program.Name)) is { } best &&
-            Safe(() => RegisteredProgramIcon.ReadAsync(best, CancellationToken.None).GetAwaiter().GetResult()) is not null)
-            return "ExeProprio";
-        if (Safe(() => ProgramIconSource.FindExecutableNear(location, program.Name, CancellationToken.None)) is { } near &&
-            Safe(() => RegisteredProgramIcon.ReadAsync(near, CancellationToken.None).GetAwaiter().GetResult()) is not null)
-            return "ExeSubpasta";
-        if (!program.IsMsi && UninstallCommandSplitter.TrySeparate(program.UninstallString, out var command) &&
-            Safe(() => RegisteredProgramIcon.ReadAsync(command.FileName, CancellationToken.None).GetAwaiter().GetResult()) is not null)
+        File.WriteAllLines(file, lines);
+        return new Tally(rows.Count, withIcon, rows.Count - withIcon) { Visible = visible, VisibleWithIcon = visibleWithIcon };
+    }
+
+    private static string FonteIcone(UninstallerItemRow row)
+    {
+        if (row.RegisteredIcon is { Length: > 0 } &&
+            SyncSafe(() => RegisteredProgramIcon.ReadAsync(row.RegisteredIcon, CancellationToken.None).GetAwaiter().GetResult()) is not null)
+            return "DisplayIcon";
+        if (row.ProductIcon is { Length: > 0 } &&
+            SyncSafe(() => RegisteredProgramIcon.ReadAsync(row.ProductIcon, CancellationToken.None).GetAwaiter().GetResult()) is not null)
+            return "ProductIcon";
+        if (row.ProgramInstallLocation is { Length: > 0 } location)
+        {
+            if (SyncSafe(() => ProgramIconSource.BestExecutable(location, row.Name)) is { } best &&
+                SyncSafe(() => RegisteredProgramIcon.ReadAsync(best, CancellationToken.None).GetAwaiter().GetResult()) is not null)
+                return "ExeProprio";
+            if (SyncSafe(() => ProgramIconSource.FindExecutableNear(location, row.Name, CancellationToken.None)) is { } near &&
+                SyncSafe(() => RegisteredProgramIcon.ReadAsync(near, CancellationToken.None).GetAwaiter().GetResult()) is not null)
+                return "ExeSubpasta";
+        }
+        if (row.UninstallerIcon is { Length: > 0 } &&
+            SyncSafe(() => RegisteredProgramIcon.ReadAsync(row.UninstallerIcon, CancellationToken.None).GetAwaiter().GetResult()) is not null)
             return "Desinstalador";
-        if (program.Kind == ProgramKind.StoreApp && location.Length > 0 &&
-            Safe(() => PackagedProgramIcon.ReadAsync(location, CancellationToken.None).GetAwaiter().GetResult()) is not null)
+        if (row.PackageIconRoot is { Length: > 0 } &&
+            SyncSafe(() => PackagedProgramIcon.ReadAsync(row.PackageIconRoot, CancellationToken.None).GetAwaiter().GetResult()) is not null)
             return "AppxManifest";
         return "Generico";
     }
 
-    /// <summary>Motivo do monograma: nenhuma fonte candidata ou candidatos sem recurso de ícone.</summary>
-    private static (string Reason, bool HadCandidate) ProgramFallbackReason(InstalledProgram program)
+    private static string ProgramFallbackReason(UninstallerItemRow row)
     {
-        var hasRegistration = program.DisplayIconRegistration is { Length: > 0 };
-        var hasLocation = program.InstallLocation is { Length: > 0 };
-        var hasUninstaller = !program.IsMsi && UninstallCommandSplitter.TrySeparate(program.UninstallString, out _);
-        var hasPackage = program.Kind == ProgramKind.StoreApp && program.InstallLocation.Length > 0;
-        if (!hasRegistration && !hasLocation && !hasUninstaller && !hasPackage)
-            return ("sem-candidato-no-registro", false);
-        if (program.IsMsi && program.MsiProductCode == Guid.Empty && !hasLocation && !hasRegistration)
-            return ("msi-sem-producticon", true);
-        return ("candidato-sem-recurso-de-icone", true);
+        if (row.RegisteredIcon is { Length: > 0 } || row.ProgramInstallLocation is { Length: > 0 } ||
+            row.UninstallerIcon is { Length: > 0 } || row.PackageIconRoot is { Length: > 0 })
+            return "candidato-sem-recurso-de-icone";
+        if (row.Program.IsMsi && row.Program.MsiProductCode != Guid.Empty)
+            return "msi-sem-producticon-no-banco";
+        return "sem-candidato-no-registro";
     }
 
-    private static Tally AuditStartup(string file)
+    // Inventário AppX completo do usuário (todas as classes de pacote), base fixa de comparação —
+    // independente do catálogo opcional que a interface de "Aplicativos do Windows" apresenta.
+    private static Tally AuditPackages(string file, CancellationToken token)
     {
-        var lines = new List<string> { "estado\tnome\torigem\tlargura\tfonte\tcomando" };
-        var entries = new List<(string Name, string Origin, string? FilePath, string Command, bool Expand)>();
-        CollectRun(Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", "HKCU Run", false, entries);
-        CollectRun(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", "HKLM Run", true, entries);
-        foreach (var folder in new[] {
-            Environment.GetFolderPath(Environment.SpecialFolder.Startup),
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup) })
-            foreach (var shortcut in Safe(() => Directory.EnumerateFiles(folder).ToArray()) ?? [])
+        var script = OfficialAppx.LoadAppx + """
+
+            try {
+                $rows = @(Get-AppxPackage -PackageTypeFilter Main,Framework,Resource,Bundle,Optional -ErrorAction Stop |
+                    ForEach-Object { [pscustomobject]@{
+                        Family = [string]$_.PackageFamilyName
+                        FullName = [string]$_.PackageFullName
+                        InstallLocation = [string]$_.InstallLocation
+                    } })
+                ConvertTo-Json -InputObject @{ Rows = $rows } -Depth 3 -Compress
+            } catch { exit 21 }
+            """;
+        var lines = new List<string> { "estado\tfamilia\tmotivo\tlocal" };
+        var result = ProcessRunner.RunAsync(OfficialAppx.CreateStartInfo(script), cancellationToken: token)
+            .GetAwaiter().GetResult();
+        var parsed = result is { StartFailed: false, Cancelled: false, Interrupted: false, HasExitCode: true, ExitCode: 0 }
+            ? JsonDocument.Parse(string.Join("", result.Output)).RootElement.GetProperty("Rows")
+            : (JsonElement?)null;
+        if (parsed is null)
+        {
+            File.WriteAllLines(file, [.. lines, "monograma\t<falha-no-inventario-appx>\tscript\t"]);
+            return new Tally(0, 0, 0);
+        }
+        var withIcon = 0;
+        var total = 0;
+        foreach (var element in parsed.Value.EnumerateArray())
+        {
+            token.ThrowIfCancellationRequested();
+            var family = element.GetProperty("Family").GetString() ?? "";
+            var location = element.GetProperty("InstallLocation").GetString();
+            if (string.IsNullOrEmpty(location))
             {
-                if (Path.GetExtension(shortcut).Equals(".ini", StringComparison.OrdinalIgnoreCase)) continue;
-                var target = Path.GetExtension(shortcut).Equals(".lnk", StringComparison.OrdinalIgnoreCase)
-                    ? Safe(() => new WindowsStartupShortcutReader().Read(shortcut))
-                    : null;
-                entries.Add((Path.GetFileNameWithoutExtension(shortcut), "Pasta",
-                    target?.Path ?? (File.GetAttributes(shortcut).HasFlag(FileAttributes.Directory) ? null : shortcut),
-                    target?.Path ?? shortcut, false));
+                lines.Add($"sem-local\t{family}\tpacote-sem-pasta-de-instalacao\t");
+                continue;
             }
-
-        var withIcon = 0;
-        var monogram = 0;
-        foreach (var (name, origin, filePath, command, expand) in entries)
-        {
-            var target = Safe(() => StartupPaths.Command(command, expand));
-            var direct = target?.Path ?? filePath;
-            var directIcon = direct is { Length: > 0 }
-                ? Safe(() => RegisteredProgramIcon.ReadAsync(direct, CancellationToken.None).GetAwaiter().GetResult())
-                : null;
-            var icon = directIcon ?? Safe(() => ProgramIconService.ForStartupAsync(
-                ProgramIconSource.LauncherPath(command, expand), target?.Arguments, name, CancellationToken.None)
-                .GetAwaiter().GetResult());
-            var source = directIcon is not null ? "AlvoDireto" : icon is not null ? "Correlacao" : "";
+            total++;
+            var (icon, reason) = PackageWithReason(location, token);
             if (icon is not null) withIcon++;
-            else monogram++;
-            lines.Add($"{(icon is null ? "monograma" : "icone")}\t{name}\t{origin}\t{icon?.PixelWidth ?? 0}\t{source}\t{command}");
+            lines.Add($"{(icon is null ? "monograma" : "icone")}\t{family}\t{reason}\t{location}");
         }
         File.WriteAllLines(file, lines);
-        return new Tally(entries.Count, withIcon, monogram, 0);
+        return new Tally(total, withIcon, total - withIcon);
     }
 
-    private static void CollectRun(RegistryKey hive, string path, string origin, bool expand,
-        List<(string, string, string?, string, bool)> entries)
-    {
-        using var key = Safe(() => hive.OpenSubKey(path));
-        if (key is null) return;
-        foreach (var name in key.GetValueNames())
-        {
-            var value = key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
-            if (value is string command && command.Length > 0) entries.Add((name, origin, null, command, expand));
-        }
-    }
-
-    private static Tally AuditPackages(string file, Tally _)
-    {
-        var lines = new List<string> { "estado\tfamilia\tlargura\tmotivo\tlocal" };
-        var packages = Safe(() => OfficialAppx.ReadAsync(CancellationToken.None).GetAwaiter().GetResult()) ?? [];
-        var withIcon = 0;
-        var monogram = 0;
-        foreach (var package in packages.Where(item => item.InstallLocation is { Length: > 0 }))
-        {
-            var (icon, reason) = PackageWithReason(package.InstallLocation!);
-            if (icon is not null) withIcon++;
-            else monogram++;
-            lines.Add($"{(icon is null ? "monograma" : "icone")}\t{package.Family}\t{icon?.PixelWidth ?? 0}\t{reason}\t{package.InstallLocation}");
-        }
-        File.WriteAllLines(file, lines);
-        return new Tally(packages.Count, withIcon, monogram, 0);
-    }
-
-    private static (BitmapSource?, string) PackageWithReason(string location)
+    private static (BitmapSource?, string) PackageWithReason(string location, CancellationToken token)
     {
         try
         {
@@ -176,49 +233,12 @@ internal static partial class Program
             var manifest = Path.Combine(root, "AppxManifest.xml");
             if (!StartupPaths.IsSafeFile(manifest)) return (null, "manifesto-inseguro");
             var document = PackagedProgramIcon.LoadManifest(manifest);
-            var candidates = PackagedProgramIcon.LogoCandidates(document, null).Take(3).ToArray();
+            var candidates = PackagedProgramIcon.LogoCandidates(document, null).Take(2).ToArray();
             if (candidates.Length == 0) return (null, "sem-logo-no-manifesto");
             var icon = PackagedProgramIcon.ReadAsync(location, CancellationToken.None).GetAwaiter().GetResult();
-            if (icon is not null) return (icon, "ok");
-            // Diagnóstico: pin da pasta do pacote (TOCTOU) é a diferença restante para a réplica.
-            try
-            {
-                using var pin = new WindowsStartupFileMove.DirectoryPins();
-                pin.Pin(root);
-            }
-            catch (Exception ex)
-            {
-                return (null, "pin-falhou: " + ex.GetType().Name + " " + ex.Message[..Math.Min(120, ex.Message.Length)]);
-            }
-            // Diagnóstico: replica ReadLogo estágio por estágio no primeiro logo.
-            var declared = candidates[0];
-            var basePath = Path.GetFullPath(Path.Combine(
-                Path.TrimEndingDirectorySeparator(root) + Path.DirectorySeparatorChar, declared.Replace('/', '\\')));
-            var folder = Path.GetDirectoryName(basePath)!;
-            var stem = PackagedProgramIcon.ResourceBaseName(Path.GetFileNameWithoutExtension(basePath));
-            var variants = PackagedProgramIcon.Variants(folder, stem);
-            var safe = variants.Where(StartupPaths.IsSafeFile).ToArray();
-            var opened = 0;
-            var decoded = 0;
-            foreach (var variant in safe)
-            {
-                try
-                {
-                    using var stream = WindowsStartupFileMove.OpenVerifiedFileForRead(variant);
-                    var image = new BitmapImage();
-                    image.BeginInit();
-                    image.CacheOption = BitmapCacheOption.OnLoad;
-                    image.DecodePixelWidth = 96;
-                    image.StreamSource = stream;
-                    image.EndInit();
-                    image.Freeze();
-                    decoded++;
-                }
-                catch { }
-                opened++;
-            }
-            return (null, $"vari={variants.Count} safe={safe.Length} opened={opened} decoded={decoded} " +
-                $"stem={stem} folder={folder[(folder.LastIndexOf('\\') + 1)..]}");
+            return icon is null
+                ? (null, "logo-nao-resolveu: " + string.Join(" | ", candidates))
+                : (icon, "ok");
         }
         catch (Exception ex)
         {
@@ -226,10 +246,15 @@ internal static partial class Program
         }
     }
 
-    private static T? Safe<T>(Func<T?> action)
+    private static BitmapSource? AsyncSafe(Func<Task<BitmapSource?>> action)
+    {
+        try { return action().GetAwaiter().GetResult(); }
+        catch { return null; }
+    }
+
+    private static T? SyncSafe<T>(Func<T?> action)
     {
         try { return action(); }
         catch { return default; }
     }
 }
-
