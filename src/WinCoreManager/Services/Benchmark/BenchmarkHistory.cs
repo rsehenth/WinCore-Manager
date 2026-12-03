@@ -105,7 +105,7 @@ public sealed class BenchmarkHistory(string path)
     {
         string[] header =
         [
-            "id", "at", "kind", "outcome", "methodology", "engine", "seconds", "score", "partial", "missing", "cpu", "gpu", "memory", "disk",
+            "id", "at", "kind", "outcome", "methodology", "engine", "seconds", "score", "provisional", "partial", "missing", "cpu", "gpu", "memory", "disk",
             "cpu_threads", "cpu_sha256_st", "cpu_sha256_mt", "gpu_fill_fps", "gpu_geo_fps", "gpu_renderer", "gpu_software",
             "mem_copy_gbs", "mem_read_gbs", "mem_write_gbs", "mem_latency_ns", "disk_drive", "disk_size_mb",
             "disk_seq_q8_read", "disk_seq_q8_write", "disk_seq_q1_read", "disk_seq_q1_write", "disk_rnd_q32_read", "disk_rnd_q32_write",
@@ -121,7 +121,7 @@ public sealed class BenchmarkHistory(string path)
             object?[] row =
             [
                 r.Id, r.At.ToString("O", CultureInfo.InvariantCulture), r.Kind, r.Outcome, r.Methodology, r.EngineVersion, r.Seconds,
-                r.Score, r.Partial, string.Join(' ', r.Missing), r.Cpu?.Score, r.Gpu?.Score, r.Memory?.Score, r.Disk?.Score,
+                r.Score, r.Provisional || BenchmarkScoring.IsProvisional(r), r.Partial, string.Join(' ', r.Missing), r.Cpu?.Score, r.Gpu?.Score, r.Memory?.Score, r.Disk?.Score,
                 r.Cpu?.Threads, Get(r.Cpu?.Single, "sha256"), Get(r.Cpu?.Multi, "sha256"), r.Gpu?.Fill, r.Gpu?.Geometry, r.Gpu?.Renderer,
                 r.Gpu?.Software, r.Memory?.Copy, r.Memory?.Read, r.Memory?.Write, r.Memory?.Latency, r.Disk?.Drive, r.Disk?.SizeMb,
                 Disk("seq_q8", false), Disk("seq_q8", true), Disk("seq_q1", false), Disk("seq_q1", true),

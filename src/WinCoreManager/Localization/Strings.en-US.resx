@@ -5856,15 +5856,15 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Stress.LimitCpu" xml:space="preserve"><value>processor {0} °C</value></data>
   <data name="Benchmark.Stress.LimitGpu" xml:space="preserve"><value>graphics {0} °C</value></data>
   <data name="Benchmark.Stress.Limits" xml:space="preserve"><value>Stops by itself at: {0}; absolute limit of {1} min.</value></data>
-  <data name="Benchmark.Stress.NeedsSensors" xml:space="preserve"><value>This duration requires a reliable temperature reading of the chosen parts.</value></data>
-  <data name="Benchmark.Stress.ShortNote" xml:space="preserve"><value>The short duration is allowed without a temperature reading; when sensors are available, the limits still apply.</value></data>
+  <data name="Benchmark.Stress.NeedsSensors" xml:space="preserve"><value>This intensity and duration require a reliable temperature reading of the chosen parts.</value></data>
+  <data name="Benchmark.Stress.ShortNote" xml:space="preserve"><value>Only the short duration at moderate intensity runs without a temperature reading; when sensors are available, the limits still apply.</value></data>
   <data name="Benchmark.Stress.ReadingSensors" xml:space="preserve"><value>Reading sensors…</value></data>
   <data name="Benchmark.Stress.Running" xml:space="preserve"><value>Stress test running</value></data>
   <data name="Benchmark.Stress.Clock" xml:space="preserve"><value>{0} elapsed · {1} left</value></data>
   <data name="Benchmark.Stress.ConfirmTitle" xml:space="preserve"><value>Start stress test</value></data>
   <data name="Benchmark.Stress.Confirm" xml:space="preserve"><value>The test will keep {0} under {1} load for {2} minute(s). The PC may heat up and the fans may speed up. {3} You can stop at any time. Start?</value></data>
-  <data name="Benchmark.Stress.Block.NoCpuTemp" xml:space="preserve"><value>Windows is not reporting the processor temperature, so sustained stress tests cannot start. Use the short duration or enable advanced sensors.</value></data>
-  <data name="Benchmark.Stress.Block.NoGpuTemp" xml:space="preserve"><value>The graphics card temperature is not available, so sustained graphics stress tests cannot start. Use the short duration.</value></data>
+  <data name="Benchmark.Stress.Block.NoCpuTemp" xml:space="preserve"><value>Windows is not reporting the processor temperature. Without it, full-intensity tests or tests longer than 1 minute cannot start. Use the short duration at moderate intensity or enable advanced sensors.</value></data>
+  <data name="Benchmark.Stress.Block.NoGpuTemp" xml:space="preserve"><value>The graphics card temperature is not available (it is currently read only on NVIDIA cards). Without it, full-intensity graphics tests or tests longer than 1 minute cannot start. Use the short duration at moderate intensity.</value></data>
   <data name="Benchmark.Stress.Block.CpuHot" xml:space="preserve"><value>The processor is already hot. Wait for it to cool down before starting.</value></data>
   <data name="Benchmark.Stress.Block.GpuHot" xml:space="preserve"><value>The graphics card is already hot. Wait for it to cool down before starting.</value></data>
   <data name="Benchmark.Stress.Block.TooLong" xml:space="preserve"><value>The chosen duration exceeds the test's absolute limit.</value></data>
@@ -5953,4 +5953,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Error.DiskPath" xml:space="preserve"><value>The test folder points somewhere else (junction or symbolic link). For safety, the test did not run.</value></data>
   <data name="Benchmark.Error.DiskTimeout" xml:space="preserve"><value>The disk stopped responding during the test.</value></data>
   <data name="Benchmark.Error.NetworkUnreachable" xml:space="preserve"><value>Could not reach {0}. Check the connection.</value></data>
+  <data name="Benchmark.Provisional.Short" xml:space="preserve"><value>provisional score</value></data>
+  <data name="Benchmark.Provisional.Note" xml:space="preserve"><value>Provisional score: the processor references have not been calibrated for WinCore yet. Compare only with other WCS-1 results.</value></data>
 </root>

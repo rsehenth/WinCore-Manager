@@ -32,6 +32,13 @@ public static class BenchmarkScoring
 
     public static readonly string[] Components = ["cpu", "gpu", "memory", "disk"];
 
+    /// <summary>Referências de processador ainda não calibradas para os kernels .NET (ver docs/BENCHMARK.md).</summary>
+    public static bool CpuReferencesProvisional => true;
+
+    /// <summary>Uma pontuação WCS-1 que inclui o processador é provisória e assim é exibida e exportada.</summary>
+    public static bool IsProvisional(BenchmarkRun run) =>
+        CpuReferencesProvisional && run.Methodology == Methodology && run.Cpu?.Score is not null;
+
     /// <summary>Média geométrica ponderada de (razão, peso); razões ausentes ou &lt;= 0 são ignoradas.</summary>
     public static double? Geo(IEnumerable<(double? Ratio, double Weight)> pairs)
     {

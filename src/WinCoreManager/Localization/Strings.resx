@@ -5856,15 +5856,15 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Stress.LimitCpu" xml:space="preserve"><value>processador {0} °C</value></data>
   <data name="Benchmark.Stress.LimitGpu" xml:space="preserve"><value>gráficos {0} °C</value></data>
   <data name="Benchmark.Stress.Limits" xml:space="preserve"><value>Para sozinho em: {0}; limite absoluto de {1} min.</value></data>
-  <data name="Benchmark.Stress.NeedsSensors" xml:space="preserve"><value>Esta duração exige leitura térmica confiável dos componentes escolhidos.</value></data>
-  <data name="Benchmark.Stress.ShortNote" xml:space="preserve"><value>A duração curta é permitida sem leitura térmica; com sensores disponíveis, os limites valem do mesmo jeito.</value></data>
+  <data name="Benchmark.Stress.NeedsSensors" xml:space="preserve"><value>Esta combinação de intensidade e duração exige leitura térmica confiável dos componentes escolhidos.</value></data>
+  <data name="Benchmark.Stress.ShortNote" xml:space="preserve"><value>Só a duração curta com intensidade moderada roda sem leitura térmica; com sensores disponíveis, os limites valem do mesmo jeito.</value></data>
   <data name="Benchmark.Stress.ReadingSensors" xml:space="preserve"><value>Lendo os sensores…</value></data>
   <data name="Benchmark.Stress.Running" xml:space="preserve"><value>Teste de estresse em andamento</value></data>
   <data name="Benchmark.Stress.Clock" xml:space="preserve"><value>{0} decorridos · {1} restantes</value></data>
   <data name="Benchmark.Stress.ConfirmTitle" xml:space="preserve"><value>Iniciar teste de estresse</value></data>
   <data name="Benchmark.Stress.Confirm" xml:space="preserve"><value>O teste vai manter {0} em carga {1} por {2} minuto(s). O PC pode esquentar e os ventiladores podem acelerar. {3} Você pode parar a qualquer momento. Iniciar?</value></data>
-  <data name="Benchmark.Stress.Block.NoCpuTemp" xml:space="preserve"><value>O Windows não está informando a temperatura do processador, então testes de estresse sustentados não podem ser iniciados. Use a duração curta ou ative os sensores avançados.</value></data>
-  <data name="Benchmark.Stress.Block.NoGpuTemp" xml:space="preserve"><value>A temperatura da placa de vídeo não está disponível, então testes gráficos sustentados não podem ser iniciados. Use a duração curta.</value></data>
+  <data name="Benchmark.Stress.Block.NoCpuTemp" xml:space="preserve"><value>O Windows não está informando a temperatura do processador. Sem ela, testes de intensidade completa ou mais longos que 1 minuto não podem ser iniciados. Use a duração curta com intensidade moderada ou ative os sensores avançados.</value></data>
+  <data name="Benchmark.Stress.Block.NoGpuTemp" xml:space="preserve"><value>A temperatura da placa de vídeo não está disponível (hoje só é lida em placas NVIDIA). Sem ela, testes gráficos de intensidade completa ou mais longos que 1 minuto não podem ser iniciados. Use a duração curta com intensidade moderada.</value></data>
   <data name="Benchmark.Stress.Block.CpuHot" xml:space="preserve"><value>O processador já está quente. Espere esfriar antes de iniciar.</value></data>
   <data name="Benchmark.Stress.Block.GpuHot" xml:space="preserve"><value>A placa de vídeo já está quente. Espere esfriar antes de iniciar.</value></data>
   <data name="Benchmark.Stress.Block.TooLong" xml:space="preserve"><value>A duração escolhida passa do limite absoluto do teste.</value></data>
@@ -5953,4 +5953,6 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Error.DiskPath" xml:space="preserve"><value>A pasta do teste aponta para outro lugar (junction ou link simbólico). Por segurança, o teste não foi executado.</value></data>
   <data name="Benchmark.Error.DiskTimeout" xml:space="preserve"><value>O disco parou de responder durante o teste.</value></data>
   <data name="Benchmark.Error.NetworkUnreachable" xml:space="preserve"><value>Não foi possível alcançar {0}. Verifique a conexão.</value></data>
+  <data name="Benchmark.Provisional.Short" xml:space="preserve"><value>pontuação provisória</value></data>
+  <data name="Benchmark.Provisional.Note" xml:space="preserve"><value>Pontuação provisória: as referências do processador ainda não foram calibradas para o WinCore. Compare apenas com outros resultados WCS-1.</value></data>
 </root>

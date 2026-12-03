@@ -82,6 +82,15 @@ disco 25%, memória 15%**. A internet não entra na pontuação.
   de CPU precisam ser recalibradas numa homologação em hardware de referência. Uma recalibração gera a metodologia `WCS-2`;
   registros `WCS-1` continuam no histórico, mas não são comparados com os novos.
 
+**Identificação da pontuação provisória.** Toda pontuação `WCS-1` que inclui o processador é marcada como provisória
+(`BenchmarkScoring.IsProvisional`):
+
+- na Visão geral, um selo de aviso abaixo do WinCore Score ("Pontuação provisória: as referências do processador ainda não
+  foram calibradas…") e o prefixo "pontuação provisória" no cartão do processador;
+- na aba Processador, na linha da pontuação do processador;
+- no histórico, o campo `provisional: true` em cada registro gravado e o texto "WCS-1 · pontuação provisória" na lista;
+- nas exportações, o campo `provisional` no JSON e a coluna `provisional` no CSV.
+
 **Pontuação parcial.** Um componente não medido (indisponível, falha, renderização por software) fica fora da média e os pesos dos
 demais são renormalizados. O registro guarda `partial: true` e a lista `missing`; a interface mostra "Pontuação parcial: … não foi
 medido". Nenhuma medição ausente é substituída por estimativa.
@@ -97,6 +106,11 @@ derivadas das medições (porcentagem da referência, escalonamento multithread,
 Modos: processador, gráficos, processador + gráficos. Intensidade moderada (metade dos processadores lógicos; uma cena por quadro)
 ou completa (todos os processadores; GPU saturada). Durações: 1, 5 e 15 minutos. Confirmação explícita antes de iniciar.
 
+**Regra de monitoramento térmico.** Intensidade completa (qualquer duração) e qualquer duração acima de 1 minuto exigem leitura
+térmica confiável dos componentes escolhidos, tanto para iniciar (`StressGuard.CanStart`) quanto para continuar
+(`StressGuard.Check`). A única combinação permitida sem leitura térmica é **1 minuto em intensidade moderada**. Mesmo nela, um
+sensor que estava respondendo e para interrompe o teste.
+
 - **Carga de CPU:** SHA-256 de 1 MiB conferido contra o valor conhecido e, a cada 8 voltas, compressão/descompressão conferida byte
   a byte. Qualquer divergência é erro de cálculo e interrompe o teste.
 - **Carga de GPU:** a cena da nebulosa em laço contínuo no WebView2; perda de contexto, processo gráfico encerrado ou janela sem
@@ -107,14 +121,15 @@ ou completa (todos os processadores; GPU saturada). Durações: 1, 5 e 15 minuto
 | --- | --- |
 | CPU ≥ 95 °C / GPU ≥ 85 °C | interrompe (temperatura) |
 | leitura de um sensor que respondia some ou fica mais velha que 8 s | interrompe (perda de sensores) |
-| duração > 1 min sem leitura térmica dos componentes escolhidos em 12 s | interrompe (sem leitura térmica) |
+| intensidade completa ou duração > 1 min sem leitura térmica dos componentes escolhidos em 12 s | interrompe (sem leitura térmica) |
 | erro de cálculo | interrompe |
 | falha gráfica | interrompe |
 | cancelamento | interrompe |
 | duração planejada + 5 s, ou 20 min absolutos | interrompe (tempo máximo) |
 
-- **Antes de iniciar:** durações acima de 1 minuto exigem leitura térmica válida dos componentes escolhidos; com a temperatura já
-  a 10 °C do limite, o teste não começa. Só a duração curta (1 min) roda sem leitura térmica — e, havendo sensores, os limites valem.
+- **Antes de iniciar:** intensidade completa ou durações acima de 1 minuto exigem leitura térmica válida dos componentes
+  escolhidos. Com a temperatura a 10 °C ou menos do limite, o teste não começa. Só 1 minuto em intensidade moderada roda sem
+  leitura térmica; havendo sensores, os limites também valem nessa combinação.
 - **Limites:** não copiam os 100 °C fixos do StellarHub. 95 °C fica abaixo do TjMax de 100–105 °C das CPUs de desktop atuais; 85 °C
   fica abaixo do ponto de throttling térmico das GPUs atuais. Limitação conhecida: Ryzen 7000 opera até 95 °C por projeto e pode
   parar no limite em carga completa.
@@ -152,14 +167,49 @@ Exclusão individual, limpeza com confirmação e exportação JSON e CSV (CSV c
 
 Interface, ViewModel, telemetria, `Blake2b.cs`, componentes visuais e o host WebView2 são código do WinCore.
 
-## 7. Limitações reais
+## 7. Compatibilidade de GPU (AMD e Intel)
+
+As leituras de GPU vêm dos sensores já existentes no WinCore:
+
+| Fabricante | Uso | Temperatura | Clock | Consumo | VRAM | Teste gráfico (pontuação) | Estresse gráfico |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| NVIDIA (driver com NVML) | sim | sim | sim | sim | sim | sim | todas as combinações, com proteção térmica |
+| AMD | sim (contadores do Windows) | **não** | **não** | **não** | **não** | sim | **só 1 min em intensidade moderada** |
+| Intel (integrada ou Arc) | sim (contadores do Windows) | **não** | **não** | **não** | **não** | sim | **só 1 min em intensidade moderada** |
+
+- O teste gráfico (WebGL2 via WebView2/ANGLE/Direct3D 11) funciona em qualquer adaptador com Direct3D 11 e WebGL2, e a
+  pontuação vale para AMD e Intel. Só a telemetria durante o teste fica limitada ao uso da GPU.
+- O WinCore ainda não lê temperatura, clock, consumo nem VRAM de GPUs AMD e Intel (ADLX/IGCL não estão integrados). Por isso, o
+  estresse gráfico nessas placas fica restrito a 1 minuto em intensidade moderada, sem limite térmico da GPU. O resumo mostra
+  "não informado" nesses campos. A detecção de throttling da GPU depende do clock e também não funciona nelas.
+- Notebooks híbridos (Intel + NVIDIA/AMD): o WebView2 pede `high-performance`, mas quem escolhe o adaptador é o Windows. Quando o
+  renderizador não é o adaptador com mais memória dedicada, a interface avisa.
+- Nenhuma GPU AMD ou Intel foi testada em hardware real neste PR.
+
+## 8. Validação desta entrega
+
+- `tests/WinCoreManager.Tests/BenchmarkTests.cs` usa durações reduzidas, arquivos de 1 MB e telemetria simulada. Nenhum
+  benchmark intensivo nem estresse real foi executado.
+- O teste de navegação (`Navigation_reaches_all_pages_in_each_language_and_theme`) inclui a página Benchmark nos quatro idiomas e
+  temas.
+- Suíte completa em série (2026-12-03): 1714 aprovados, 3 ignorados e 2 falhas. As duas falhas não envolvem o Benchmark e vêm do
+  ambiente da execução, que redirecionou `TEMP`/`TMP` para uma pasta de testes em outro volume:
+  - `ResidueHardeningTests.RaizPortatilCanonicaAceitaJuncaoLegitimaSemLiberarTrocaPelaJuncao`: o caminho esperado difere
+    do canônico só na caixa de uma pasta (`Temp` × `temp`), porque a pasta já existe no disco com outra grafia.
+  - `ResidueSupervisedRemovalTests.PastaDescartavelCriadaPeloTesteVaiParaALixeira`: a quarentena fica em outro volume que o
+    `TEMP` redirecionado, e o serviço bloqueia a movimentação.
+
+  As duas passaram ao rodar de novo com o `TEMP` padrão. Ficam registradas como dependência de ambiente dos testes de resíduos,
+  e não como regressão.
+- A homologação de desempenho real fica para a integração consolidada do WinCore Manager.
+
+## 9. Limitações reais
 
 - Referências de processador provisórias (seção 3): nenhuma calibração em hardware de referência foi feita.
 - Nenhuma homologação de desempenho real foi feita no computador principal; os testes automatizados usam durações reduzidas,
   arquivos de 1 MB e telemetria simulada. A homologação fica para uma etapa consolidada.
-- Temperatura de CPU só existe com sessão elevada (PawnIO) ou SensorHost; numa sessão padrão sem SensorHost, só o estresse curto
-  (1 min) roda. Temperatura, clock, consumo e VRAM de GPU vêm do NVML (NVIDIA); GPUs AMD/Intel têm só o uso, então o estresse gráfico
-  sustentado fica bloqueado nelas.
+- Temperatura de CPU só existe com sessão elevada (PawnIO) ou SensorHost. Numa sessão padrão sem SensorHost, só o estresse de
+  1 minuto em intensidade moderada roda. Para GPUs AMD e Intel, veja a seção 7.
 - O teste gráfico precisa da página visível (sem quadros, ele para). Mede vazão WebGL2 sob ANGLE/Direct3D 11, não desempenho em jogos.
 - O adaptador usado pelo WebView2 é o escolhido pelo Windows/Chromium (`powerPreference: high-performance`); o WinCore não força
   um adaptador, apenas sinaliza quando não é o principal.

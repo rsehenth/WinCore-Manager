@@ -99,6 +99,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     [ObservableProperty] private string _scoreText = "—";
     [ObservableProperty] private double _scoreFraction;
     [ObservableProperty] private string _scoreCaption = "";
+    [ObservableProperty] private string _provisionalNote = "";
+    public string ProvisionalTone => "Warning";
     [ObservableProperty] private string _lastRunText = "";
     [ObservableProperty] private string _comparisonText = "";
     [ObservableProperty] private IReadOnlyList<BenchmarkComponentRow> _components = [];
@@ -309,6 +311,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             GpuStageVisible = false;
         }
         run = run with { Seconds = Math.Round(_time.GetElapsedTime(started).TotalSeconds, 1) };
+        run = run with { Provisional = BenchmarkScoring.IsProvisional(run) };
         try
         {
             if (save)
@@ -517,6 +520,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         ScoreCaption = full is null ? L("Benchmark.Overview.NoScore")
             : full.Partial ? L("Benchmark.Overview.Partial", string.Join(", ", full.Missing.Select(ComponentName)))
             : L("Benchmark.Overview.Complete");
+        ProvisionalNote = full is not null && BenchmarkScoring.IsProvisional(full) ? L("Benchmark.Provisional.Note") : "";
         LastRunText = full is null ? "" : L("Benchmark.Overview.LastRun", Date(full.At), N(full.Seconds));
         var previous = full is null ? null : _runs.FirstOrDefault(r => r != full && r.Kind == BenchmarkKind.Full && r.Score is not null
             && r.Methodology == full.Methodology && r.At < full.At);
@@ -531,6 +535,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             var before = latest is null ? null : Latest(c.Id, latest)?.ComponentScore(c.Id);
             var detail = latest is null ? L("Benchmark.Component.NotTested") : L("Benchmark.Component.Measured", Date(latest.At));
             if (c.Id == "gpu" && latest?.Gpu is { } g) detail = g.Renderer;
+            if (c.Id == "cpu" && latest is not null && BenchmarkScoring.IsProvisional(latest))
+                detail = L("Benchmark.Provisional.Short") + " · " + detail;
             if (c.Id == "gpu" && latest is null && _runs.FirstOrDefault(r => r.Gpu?.Software == true) is not null)
                 detail = L("Benchmark.Gpu.Software");
             return new BenchmarkComponentRow(c.Id, L(c.Key), N(value), value is { } v ? Math.Min(1, v / Scale) : 0,
@@ -597,7 +603,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         [
             new(L("Benchmark.Cpu.ScoreSingle"), N(c.ScoreSingle), "", (c.ScoreSingle ?? 0) / Scale),
             new(L("Benchmark.Cpu.ScoreMulti"), N(c.ScoreMulti), "", (c.ScoreMulti ?? 0) / Scale),
-            new(L("Benchmark.Cpu.Score"), N(c.Score), L("Benchmark.Component.Measured", Date(run.At)), (c.Score ?? 0) / Scale),
+            new(L("Benchmark.Cpu.Score"), N(c.Score), L("Benchmark.Component.Measured", Date(run.At)) +
+                (BenchmarkScoring.IsProvisional(run) ? " · " + L("Benchmark.Provisional.Short") : ""), (c.Score ?? 0) / Scale),
             new(L("Benchmark.Cpu.Threads"), L("Benchmark.Cpu.ThreadsValue", c.Threads, c.Cores, c.Groups),
                 c.Hybrid ? L("Benchmark.Cpu.HybridNote") : c.Smt ? L("Benchmark.Cpu.SmtNote") : ""),
         ];

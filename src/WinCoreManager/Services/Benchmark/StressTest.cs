@@ -36,21 +36,25 @@ public sealed record StressPlan(StressTarget Target, StressIntensity Intensity, 
 
 /// <summary>
 /// Decisão de parada. Mantida aqui, no motor, e avaliada por uma thread própria a cada 500 ms: vale com a janela oculta,
-/// minimizada ou travada. Sem leitura térmica confiável, testes sustentados (mais longos que <see cref="StressLimits.UnmonitoredMax"/>)
-/// não começam e são interrompidos.
+/// minimizada ou travada. Sem leitura térmica confiável, testes de intensidade completa ou mais longos que
+/// <see cref="StressLimits.UnmonitoredMax"/> não começam e são interrompidos.
 /// </summary>
 public sealed class StressGuard(StressPlan plan, StressLimits limits)
 {
     private bool _hadCpu, _hadGpu;
 
-    public bool RequiresThermal => plan.Duration > limits.UnmonitoredMax;
+    public bool RequiresThermal => Requires(plan, limits);
+
+    /// <summary>Intensidade completa ou duração acima do limite sem monitoramento exigem leitura térmica confiável.</summary>
+    public static bool Requires(StressPlan plan, StressLimits limits) =>
+        plan.Intensity == StressIntensity.Full || plan.Duration > limits.UnmonitoredMax;
 
     /// <summary>Verificação antes de iniciar. Retorna a chave de recurso do motivo, ou null quando pode começar.</summary>
     public static string? CanStart(StressPlan plan, StressLimits limits, TelemetrySample? sample, DateTimeOffset now)
     {
         if (plan.Duration > limits.MaxDuration) return "Benchmark.Stress.Block.TooLong";
         var fresh = sample is not null && now - sample.At <= limits.Stale;
-        var thermalRequired = plan.Duration > limits.UnmonitoredMax;
+        var thermalRequired = Requires(plan, limits);
         if (plan.UsesCpu && thermalRequired && (!fresh || sample!.CpuTemp is null)) return "Benchmark.Stress.Block.NoCpuTemp";
         if (plan.UsesGpu && thermalRequired && (!fresh || sample!.GpuTemp is null)) return "Benchmark.Stress.Block.NoGpuTemp";
         if (fresh && plan.UsesCpu && sample!.CpuTemp >= limits.CpuTemperature - limits.StartMargin) return "Benchmark.Stress.Block.CpuHot";

@@ -119,6 +119,16 @@
                                         </StackPanel>
                                     </Grid>
                                     <TextBlock Text="{Binding ScoreCaption}" TextWrapping="Wrap" TextAlignment="Center" />
+                                    <ContentControl Focusable="False" Margin="0,6,0,0" ContentTemplate="{StaticResource StatusBadge}"
+                                                    HorizontalAlignment="Center"
+                                                    Visibility="{Binding ProvisionalNote, Converter={StaticResource HasText}}">
+                                        <ContentControl.Content>
+                                            <MultiBinding Converter="{x:Static v:BenchmarkPage.Badge}">
+                                                <Binding Path="ProvisionalNote" />
+                                                <Binding Path="ProvisionalTone" />
+                                            </MultiBinding>
+                                        </ContentControl.Content>
+                                    </ContentControl>
                                     <TextBlock Text="{Binding LastRunText}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap"
                                                TextAlignment="Center" Margin="0,4,0,0" />
                                     <TextBlock Text="{Binding ComparisonText}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap"

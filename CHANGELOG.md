@@ -11,6 +11,8 @@
 
 ### Known limitations
 
+- Scores that include the processor are labeled provisional in the interface, history and exports.
+- Full-intensity stress tests, and any stress test longer than one minute, require reliable temperature readings. GPU temperature, clock, power and VRAM are read only on NVIDIA (NVML). On AMD and Intel GPUs, graphics stress is limited to one minute at moderate intensity, but the graphics score works.
 - Processor reference values are provisional. The .NET kernels differ from StellarHub's CPython kernels, so processor points are not comparable to the StellarHub Score. No performance validation on real hardware has been done yet.
 
 ## 1.0.0-rc.17 - Unreleased

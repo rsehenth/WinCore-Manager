@@ -359,6 +359,9 @@ public sealed class BenchmarkHistoryTests : IDisposable
         Assert.Equal(2, csv.Length);
         Assert.StartsWith("id,at,kind", csv[0]);
         Assert.Contains("\"'=cmd|' /C calc'!A0, \"\"x\"\"\"", csv[1]);
+        Assert.Contains(",provisional,", csv[0]);
+        Assert.True(BenchmarkScoring.IsProvisional(runs[0]));
+        Assert.False(BenchmarkScoring.IsProvisional(runs[0] with { Cpu = null }));
         Assert.Equal("-12.5", BenchmarkHistory.Cell(-12.5));
         Assert.Equal("1234.5", BenchmarkHistory.Cell(1234.5));
     }
@@ -429,7 +432,12 @@ public sealed class BenchmarkStressTests
         Assert.Equal("Benchmark.Stress.Block.CpuHot", StressGuard.CanStart(longCpu, limits, Sample(cpu: 90), now));
         Assert.Equal("Benchmark.Stress.Block.TooLong", StressGuard.CanStart(new(StressTarget.Cpu, StressIntensity.Full, 60), limits, Sample(), now));
         Assert.Null(StressGuard.CanStart(longCpu, limits, Sample(), now));
-        Assert.Null(StressGuard.CanStart(new(StressTarget.Cpu, StressIntensity.Moderate, 1), limits, null, now)); // curto sem sensores
+        Assert.Null(StressGuard.CanStart(new(StressTarget.Cpu, StressIntensity.Moderate, 1), limits, null, now)); // curto e moderado sem sensores
+        // intensidade completa nunca começa sem leitura térmica, nem na duração curta
+        Assert.Equal("Benchmark.Stress.Block.NoCpuTemp", StressGuard.CanStart(new(StressTarget.Cpu, StressIntensity.Full, 1), limits, null, now));
+        Assert.Equal("Benchmark.Stress.Block.NoGpuTemp",
+            StressGuard.CanStart(new(StressTarget.Gpu, StressIntensity.Full, 1), limits, Sample(gpu: null), now));
+        Assert.Null(StressGuard.CanStart(new(StressTarget.Gpu, StressIntensity.Moderate, 1), limits, Sample(gpu: null), now));
     }
 
     [Fact]
@@ -457,6 +465,11 @@ public sealed class BenchmarkStressTests
         Assert.Equal(StressStopReason.SensorLost, vanished.Check(t, now, Sample(gpu: null), 0, null, false).Reason);
         Assert.Equal(StressStopReason.None, Guard().Check(TimeSpan.FromSeconds(5), now, null, 0, null, false).Reason); // período de graça
         Assert.Equal(StressStopReason.NoThermalReading, Guard().Check(TimeSpan.FromSeconds(13), now, null, 0, null, false).Reason);
+        // intensidade completa curta também é mantida só com leitura térmica
+        var fullShort = new StressGuard(new(StressTarget.Cpu, StressIntensity.Full, 1), limits);
+        Assert.True(fullShort.RequiresThermal);
+        Assert.Equal(StressStopReason.NoThermalReading, fullShort.Check(TimeSpan.FromSeconds(13), now, null, 0, null, false).Reason);
+        Assert.False(new StressGuard(new(StressTarget.Cpu, StressIntensity.Moderate, 1), limits).RequiresThermal);
     }
 
     [Fact]
@@ -663,6 +676,10 @@ public sealed class BenchmarkViewModelTests : IDisposable
         Assert.NotNull(run.Memory);
         Assert.Null(run.Gpu);
         Assert.True(vm.HasScore);
+        Assert.True(run.Provisional); // gravado como provisório no histórico
+        Assert.Equal(BenchmarkViewModel.L("Benchmark.Provisional.Note"), vm.ProvisionalNote);
+        Assert.Contains(BenchmarkViewModel.L("Benchmark.Provisional.Short"), Assert.Single(vm.HistoryRows).Summary);
+        Assert.Contains(vm.Components, c => c.Id == "cpu" && c.Detail.StartsWith(BenchmarkViewModel.L("Benchmark.Provisional.Short")));
         Assert.Contains(BenchmarkViewModel.L("Benchmark.Component.Gpu"), vm.ScoreCaption);
         Assert.Contains(vm.Components, c => c.Id == "gpu" && c.Score == "—");
         Assert.Single(vm.HistoryRows);
@@ -678,6 +695,7 @@ public sealed class BenchmarkViewModelTests : IDisposable
         Assert.NotEmpty(vm.CpuEmpty);
         Assert.NotEmpty(vm.HistoryEmpty);
         Assert.Empty(vm.HistoryRows);
+        Assert.Equal("", vm.ProvisionalNote);
     }
 
     [Theory]

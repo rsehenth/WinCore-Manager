@@ -54,6 +54,7 @@ public sealed partial class BenchmarkViewModel
 
     partial void OnStressTargetIndexChanged(int value) => RenderStressLimits();
     partial void OnStressProfileIndexChanged(int value) => RenderStressLimits();
+    partial void OnStressIntensityIndexChanged(int value) => RenderStressLimits();
 
     private void RenderStressLimits()
     {
@@ -62,7 +63,7 @@ public sealed partial class BenchmarkViewModel
         if (plan.UsesCpu) parts.Add(L("Benchmark.Stress.LimitCpu", N(Limits.CpuTemperature)));
         if (plan.UsesGpu) parts.Add(L("Benchmark.Stress.LimitGpu", N(Limits.GpuTemperature)));
         StressLimitsText = L("Benchmark.Stress.Limits", string.Join(", ", parts), (int)Limits.MaxDuration.TotalMinutes) + " " +
-            (plan.Duration > Limits.UnmonitoredMax ? L("Benchmark.Stress.NeedsSensors") : L("Benchmark.Stress.ShortNote"));
+            (StressGuard.Requires(plan, Limits) ? L("Benchmark.Stress.NeedsSensors") : L("Benchmark.Stress.ShortNote"));
     }
 
     [RelayCommand]
@@ -321,7 +322,8 @@ public sealed partial class BenchmarkViewModel
         if (r.Network is { } n) parts.Add($"{N(n.Latency, 1)} ms · ↑ {N(n.Up, 1)} Mbps");
         if (r.Stress is { } s) parts.Add($"{TargetOptions[(int)s.Target].Name} · {Duration(s.Elapsed)}");
         if (r.Partial) parts.Add(L("Benchmark.History.PartialNote", string.Join(", ", r.Missing.Select(ComponentName))));
-        parts.Add(r.Methodology);
+        parts.Add(r.Provisional || BenchmarkScoring.IsProvisional(r)
+            ? $"{r.Methodology} · {L("Benchmark.Provisional.Short")}" : r.Methodology);
         return string.Join(" · ", parts);
     }
 

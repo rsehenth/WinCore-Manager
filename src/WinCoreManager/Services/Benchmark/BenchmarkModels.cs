@@ -77,6 +77,8 @@ public sealed record BenchmarkRun
     public HardwareFingerprint? Hardware { get; init; }
     public int? Score { get; init; }
     public bool Partial { get; init; }
+    /// <summary>Pontuação calculada com referências ainda não calibradas (processador na WCS-1).</summary>
+    public bool Provisional { get; init; }
     public IReadOnlyList<string> Missing { get; init; } = [];
     public string? Error { get; init; }
     public CpuResult? Cpu { get; init; }
