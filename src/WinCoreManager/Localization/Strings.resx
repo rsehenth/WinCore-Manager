@@ -5317,13 +5317,52 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Functional.DriverHistoryResult.4" xml:space="preserve"><value>Falhou</value></data>
   <data name="Functional.DriverHistoryResult.5" xml:space="preserve"><value>Interrompida</value></data>
   <data name="Functional.DriverHistoryResult.Unknown" xml:space="preserve"><value>Resultado desconhecido</value></data>
-  <data name="Functional.AppxDescription" xml:space="preserve"><value>Pacotes do perfil atual. A remoção supervisionada está disponível para aplicativos elegíveis.</value></data>
+  <data name="Functional.AppxDescription" xml:space="preserve"><value>Aplicativos nativos do Windows. O escopo padrão é o usuário atual.</value></data>
   <data name="Functional.BatchDetails" xml:space="preserve"><value>Resultados por aplicativo</value></data>
   <data name="Functional.AppxProgress" xml:space="preserve"><value>Aplicativos processados · {0} de {1}</value></data>
   <data name="Functional.AppxLimit" xml:space="preserve"><value>Selecione até 32 aplicativos por lote.</value></data>
   <data name="Functional.AppxBlocked" xml:space="preserve"><value>A seleção exige um inventário disponível e uma sessão livre para operações de pacotes.</value></data>
   <data name="Functional.AppxComponent" xml:space="preserve"><value>Pacote Windows</value></data>
-  <data name="Functional.AppxError.InventoryUnavailable" xml:space="preserve"><value>Não foi possível ler o inventário Appx do perfil atual.</value></data>
+  <data name="Functional.AppxError.InventoryUnavailable" xml:space="preserve"><value>Não foi possível consultar os pacotes do Windows. Atualize a lista para tentar novamente.</value></data>
+  <data name="Functional.AppxAdvanced" xml:space="preserve"><value>Escopo avançado</value></data>
+  <data name="Functional.AppxScopeLabel" xml:space="preserve"><value>Escopo da remoção</value></data>
+  <data name="Functional.AppxScope.CurrentUser" xml:space="preserve"><value>Usuário atual</value></data>
+  <data name="Functional.AppxScope.AllUsers" xml:space="preserve"><value>Todos os usuários</value></data>
+  <data name="Functional.AppxScope.Provisioning" xml:space="preserve"><value>Provisionamento para novos usuários</value></data>
+  <data name="Functional.AppxConfirm.CurrentUser" xml:space="preserve"><value>A remoção afeta somente a conta que está executando o WinCore Manager.</value></data>
+  <data name="Functional.AppxConfirm.AllUsers" xml:space="preserve"><value>A remoção afeta todas as contas com o aplicativo instalado. O provisionamento será preservado.</value></data>
+  <data name="Functional.AppxConfirm.Provisioning" xml:space="preserve"><value>O Windows deixará de instalar estes aplicativos em novas contas. As instalações das contas existentes serão preservadas.</value></data>
+  <data name="Functional.AppxError.Permission" xml:space="preserve"><value>Abra o WinCore Manager como administrador para usar os escopos avançados.</value></data>
+  <data name="Functional.AppxResult.Removed" xml:space="preserve"><value>O Windows confirmou a remoção no escopo escolhido.</value></data>
+  <data name="Functional.AppxResult.Changed" xml:space="preserve"><value>O pacote mudou após a seleção. Atualize a lista e revise a seleção.</value></data>
+  <data name="Functional.AppxResult.Protected" xml:space="preserve"><value>O Windows ou a política de proteção bloqueou a remoção.</value></data>
+  <data name="Functional.AppxResult.Permission" xml:space="preserve"><value>O Windows negou acesso. Verifique a conta e as permissões do escopo escolhido.</value></data>
+  <data name="Functional.AppxResult.Missing" xml:space="preserve"><value>O pacote não foi encontrado no escopo escolhido. Ele pode já ter sido removido.</value></data>
+  <data name="Functional.AppxResult.Dependency" xml:space="preserve"><value>O Windows informou uma dependência que impede a remoção.</value></data>
+  <data name="Functional.AppxResult.Partial" xml:space="preserve"><value>A remoção foi parcial. Revise os registros restantes no inventário e os detalhes no histórico.</value></data>
+  <data name="Functional.AppxResult.Inventory" xml:space="preserve"><value>Falha ao consultar o estado do pacote antes da remoção.</value></data>
+  <data name="Functional.AppxResult.Failed" xml:space="preserve"><value>A remoção falhou. Consulte os detalhes técnicos no histórico.</value></data>
+  <data name="Functional.AppxResult.Unverified" xml:space="preserve"><value>O estado final não pôde ser confirmado. Consulte o histórico e atualize o inventário.</value></data>
+  <data name="Functional.AppxResult.Cancelled" xml:space="preserve"><value>A operação foi cancelada.</value></data>
+  <data name="Functional.AppxResult.Skipped" xml:space="preserve"><value>Operação ignorada após um resultado sem confirmação no lote.</value></data>
+  <data name="Functional.AppxReason.Scope" xml:space="preserve"><value>A remoção não foi aprovada para este escopo.</value></data>
+  <data name="Functional.AppxSelected" xml:space="preserve"><value>Selecionados: {0}</value></data>
+  <data name="Functional.AppxCurrentProgress" xml:space="preserve"><value>{0} de {1} processados · Removendo {2}</value></data>
+  <data name="Functional.AppxInstallNote" xml:space="preserve"><value>Aplicativos legados instalados como recursos do Windows são gerenciados em Recursos Opcionais. O OneDrive tem uma opção própria no Desinstalador.</value></data>
+  <data name="Optional.Name.Microsoft.WindowsCalculator" xml:space="preserve"><value>Calculadora</value></data>
+  <data name="Optional.Name.Microsoft.WindowsNotepad" xml:space="preserve"><value>Bloco de Notas</value></data>
+  <data name="Optional.Name.MicrosoftCorporationII.QuickAssist" xml:space="preserve"><value>Assistência Rápida</value></data>
+  <data name="Optional.Name.Microsoft.ZuneVideo" xml:space="preserve"><value>Filmes e TV</value></data>
+  <data name="Optional.Name.Microsoft.WindowsCommunicationsApps" xml:space="preserve"><value>Email e Calendário</value></data>
+  <data name="Optional.Name.Microsoft.XboxApp" xml:space="preserve"><value>Companheiro do Console Xbox</value></data>
+  <data name="Optional.Name.Microsoft.People" xml:space="preserve"><value>Pessoas</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsCalculator" xml:space="preserve"><value>Remove o aplicativo Calculadora.</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsNotepad" xml:space="preserve"><value>Remove a versão empacotada do Bloco de Notas.</value></data>
+  <data name="Optional.Impact.MicrosoftCorporationII.QuickAssist" xml:space="preserve"><value>Remove o aplicativo usado para prestar ou receber assistência remota.</value></data>
+  <data name="Optional.Impact.Microsoft.ZuneVideo" xml:space="preserve"><value>Remove o aplicativo Filmes e TV.</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsCommunicationsApps" xml:space="preserve"><value>Remove os aplicativos Email e Calendário legados.</value></data>
+  <data name="Optional.Impact.Microsoft.XboxApp" xml:space="preserve"><value>Remove o aplicativo Companheiro do Console Xbox.</value></data>
+  <data name="Optional.Impact.Microsoft.People" xml:space="preserve"><value>Remove o aplicativo Pessoas.</value></data>
   <data name="Functional.AppxError.SelectionUnavailable" xml:space="preserve"><value>A seleção ou o executor está indisponível. Atualize a lista e verifique as operações de pacotes.</value></data>
   <data name="Functional.AppxError.SelectionChanged" xml:space="preserve"><value>O inventário mudou. Atualize e revise a seleção.</value></data>
   <data name="Functional.AppxError.RemovalFailed" xml:space="preserve"><value>Falha ao concluir a remoção supervisionada.</value></data>
@@ -5714,4 +5753,36 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Essentials.App.xna" xml:space="preserve"><value>Componente legado para compatibilidade com jogos antigos que usam XNA 4.0.</value></data>
   <data name="Essentials.App.webview2" xml:space="preserve"><value>Runtime usado por aplicativos que incorporam conteúdo da Web.</value></data>
   <data name="Essentials.App.aspnet10" xml:space="preserve"><value>Runtime ASP.NET Core 10 para a arquitetura selecionada pelo WinGet.</value></data>
+  <data name="WindowsEvents.Title" xml:space="preserve"><value>Eventos do Windows</value></data>
+  <data name="WindowsEvents.Dashboard" xml:space="preserve"><value>Avisos do Windows</value></data>
+  <data name="WindowsEvents.All" xml:space="preserve"><value>Ver todos</value></data>
+  <data name="WindowsEvents.Severity" xml:space="preserve"><value>Gravidade</value></data>
+  <data name="WindowsEvents.AllLevels" xml:space="preserve"><value>Todas</value></data>
+  <data name="WindowsEvents.Error" xml:space="preserve"><value>Erro</value></data>
+  <data name="WindowsEvents.Warning" xml:space="preserve"><value>Aviso</value></data>
+  <data name="WindowsEvents.Critical" xml:space="preserve"><value>Crítico</value></data>
+  <data name="WindowsEvents.Period" xml:space="preserve"><value>Período</value></data>
+  <data name="WindowsEvents.24h" xml:space="preserve"><value>24 horas</value></data>
+  <data name="WindowsEvents.7d" xml:space="preserve"><value>7 dias</value></data>
+  <data name="WindowsEvents.30d" xml:space="preserve"><value>30 dias</value></data>
+  <data name="WindowsEvents.Search" xml:space="preserve"><value>Pesquisar descrição, origem ou ID</value></data>
+  <data name="WindowsEvents.Open" xml:space="preserve"><value>Abrir Visualizador de Eventos</value></data>
+  <data name="WindowsEvents.Loading" xml:space="preserve"><value>Carregando eventos…</value></data>
+  <data name="WindowsEvents.Unavailable" xml:space="preserve"><value>Não foi possível acessar os canais:</value></data>
+  <data name="WindowsEvents.Limited" xml:space="preserve"><value>Exibindo até 500 eventos por canal; resultados e frequências podem estar incompletos.</value></data>
+  <data name="WindowsEvents.Empty" xml:space="preserve"><value>Nenhum aviso encontrado para os filtros atuais.</value></data>
+  <data name="WindowsEvents.SummaryEmpty" xml:space="preserve"><value>Nenhum aviso relevante encontrado nos últimos sete dias.</value></data>
+  <data name="WindowsEvents.RecordedEvent" xml:space="preserve"><value>Evento registrado pelo Windows</value></data>
+  <data name="WindowsEvents.UnexpectedShutdown" xml:space="preserve"><value>Desligamento inesperado</value></data>
+  <data name="WindowsEvents.KernelPowerExplanation" xml:space="preserve"><value>O Windows registrou um desligamento inesperado. Este evento não identifica a causa e, sozinho, não comprova defeito de hardware ou da fonte.</value></data>
+  <data name="WindowsEvents.GeneralExplanation" xml:space="preserve"><value>O Windows registrou este evento. Consulte a mensagem original para obter contexto; o ID isolado não determina a causa.</value></data>
+  <data name="WindowsEvents.Details" xml:space="preserve"><value>Detalhes técnicos</value></data>
+  <data name="WindowsEvents.Frequency" xml:space="preserve"><value>Ocorrências</value></data>
+  <data name="WindowsEvents.Original" xml:space="preserve"><value>Mensagem original</value></data>
+  <data name="WindowsEvents.OpenFailed" xml:space="preserve"><value>Não foi possível abrir o Visualizador de Eventos.</value></data>
+  <data name="WindowsEvents.ServiceTitle" xml:space="preserve"><value>Encerramento de serviço registrado</value></data>
+  <data name="WindowsEvents.ServiceExplanation" xml:space="preserve"><value>O Windows registrou o encerramento inesperado de um serviço. A mensagem original identifica o serviço e os detalhes registrados; a causa exige investigação.</value></data>
+  <data name="WindowsEvents.FirewallTitle" xml:space="preserve"><value>Evento do Firewall do Windows</value></data>
+  <data name="WindowsEvents.FirewallExplanation" xml:space="preserve"><value>O Windows registrou uma alteração de regra do Firewall. Consulte a mensagem original para identificar a regra e o contexto; o evento isolado não indica ataque.</value></data>
+  <data name="WindowsEvents.DisplayLimited" xml:space="preserve"><value>Exibindo os 100 resultados mais recentes. Use os filtros para refinar.</value></data>
 </root>

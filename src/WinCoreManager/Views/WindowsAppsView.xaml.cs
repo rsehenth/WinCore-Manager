@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WinCoreManager.Components;
 using WinCoreManager.Localization;
@@ -38,6 +39,8 @@ public partial class WindowsAppsView : UserControl
     {
         if (_model is not null || DataContext is not WindowsAppsViewModel model) return;
         _model = model;
+        model.Scope = WindowsAppScope.CurrentUser;
+        Scope.SelectedIndex = 0;
         _inventory = null;
         model.PropertyChanged += OnModelChanged;
         model.RefreshCommand.PropertyChanged += OnModelChanged;
@@ -66,7 +69,8 @@ public partial class WindowsAppsView : UserControl
     }
 
     private bool Busy => _model is { } model && (model.IsRemoving || model.RefreshCommand.IsRunning);
-    private bool SelectionAllowed => !Busy && _model is { InventoryAvailable: true, CanRemoveNow: true, ConfirmRemoval: not null };
+    private bool SelectionAllowed => !Busy && _model is { InventoryAvailable: true, CanRemoveNow: true, ConfirmRemoval: not null } model
+        && (model.Scope == WindowsAppScope.CurrentUser || model.IsAdministrator);
 
     private void Synchronize()
     {
@@ -76,11 +80,8 @@ public partial class WindowsAppsView : UserControl
             _inventory = model.Apps;
             _inventoryAvailable = model.InventoryAvailable;
             foreach (var row in _rows) row.PropertyChanged -= OnSelectionChanged;
-            var present = model.Apps.Select(row => row.Family).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            _rows = model.Apps.Select(row => new WindowsAppPresentation(row,
-                OptionalWindowsApps.Catalog.FirstOrDefault(def => def.Family.Equals(row.Family, StringComparison.OrdinalIgnoreCase))))
-                .Concat(model.InventoryAvailable ? OptionalWindowsApps.Catalog.Where(def => !present.Contains(def.Family))
-                    .Select(def => new WindowsAppPresentation(null, def)) : [])
+            _rows = model.Apps.Where(row => row.IsInScope(model.Scope)).Select(row => new WindowsAppPresentation(row,
+                OptionalWindowsApps.Find(row.Family)!, model.Scope))
                 .OrderBy(row => row.CategoryIndex).ThenByDescending(row => row.Eligible)
                 .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
             foreach (var row in _rows) row.PropertyChanged += OnSelectionChanged;
@@ -92,9 +93,12 @@ public partial class WindowsAppsView : UserControl
 
         var result = model.LatestResult;
         var report = model.LastReport;
-        Status.Text = _localError is not null ? L(_localError)
+        var interrupted = report?.Results.FirstOrDefault(row => row.Outcome == UninstallOutcome.Interrupted);
+        Status.Text = model.IsRemoving && model.CurrentApp is { } current && report is null
+            ? F("Functional.AppxCurrentProgress", model.Completed, _attempted, current)
+            : _localError is not null ? L(_localError)
             : model.Error is { } error ? L($"Functional.AppxError.{error}")
-            : report?.Results.Any(row => row.Outcome == UninstallOutcome.Interrupted) == true && result is not null ? Describe(result)
+            : interrupted is not null ? Describe(interrupted)
             : report is not null ? F("Optional.Summary", report.SuccessCount, report.FailureCount, report.CancelledCount, report.NotExecutableCount)
             : result is not null ? Describe(result)
             : model.IsRemoving ? F("Functional.AppxProgress", model.Completed, _attempted)
@@ -102,14 +106,16 @@ public partial class WindowsAppsView : UserControl
             : model.RemovalCancelled ? L("Message.Canceled") : "";
         var results = report?.Results;
         Report.Visibility = results is { Count: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+        if (results is { Count: > 0 } && model.IsRemoving) Report.IsExpanded = true;
         Results.ItemsSource = results?.Select(Describe).ToArray();
         Controls.IsEnabled = AppList.IsEnabled = !Busy;
         CloseButton.IsEnabled = HistoryButton.IsEnabled = !model.IsRemoving;
         CancelBatch.Visibility = Progress.Visibility = Busy ? Visibility.Visible : Visibility.Collapsed;
         CancelBatch.IsEnabled = model.IsRemoving ? model.RemoveSelectedCancelCommand.CanExecute(null) : model.RefreshCancelCommand.CanExecute(null);
-        Progress.IsIndeterminate = model.Completed == 0 || !model.IsRemoving;
+        Progress.IsIndeterminate = !model.IsRemoving || model.CurrentApp is null;
         Progress.Maximum = Math.Max(1, _attempted);
         Progress.Value = model.Completed;
+        ScopeHint.Text = model.IsAdministrator ? L($"Functional.AppxConfirm.{model.Scope}") : L("Functional.AppxError.Permission");
         UpdateSelection();
         Empty.Visibility = model.InventoryAvailable && !Busy && _view?.IsEmpty == true ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -123,6 +129,15 @@ public partial class WindowsAppsView : UserControl
 
     private void OnFilter(object sender, RoutedEventArgs e) => ApplyFilter();
 
+    private void OnScopeChanged(object sender, RoutedEventArgs e)
+    {
+        if (_model is not { } model || Busy || Scope.SelectedIndex < 0) return;
+        model.Scope = (WindowsAppScope)Scope.SelectedIndex;
+        model.Error = null;
+        _inventory = null;
+        Synchronize();
+    }
+
     private void ApplyFilter()
     {
         if (_view is null) return;
@@ -133,10 +148,9 @@ public partial class WindowsAppsView : UserControl
 
     private bool Match(object item)
     {
-        if (item is not WindowsAppPresentation row || Category is null || ShowAbsent is null) return false;
+        if (item is not WindowsAppPresentation row || Category is null) return false;
         var search = Search.Query?.Trim() ?? "";
-        return (row.Installed || ShowAbsent.IsChecked == true)
-            && (Category.SelectedIndex == 0 || Category.SelectedIndex == row.CategoryIndex)
+        return (Category.SelectedIndex == 0 || Category.SelectedIndex == row.CategoryIndex)
             && (row.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase) ||
                 row.Family.Contains(search, StringComparison.OrdinalIgnoreCase));
     }
@@ -149,6 +163,7 @@ public partial class WindowsAppsView : UserControl
     private void UpdateSelection()
     {
         var count = _rows.Count(row => row.IsSelected && row.Eligible);
+        SelectedCount.Text = F("Functional.AppxSelected", count);
         Remove.IsEnabled = SelectionAllowed && count is > 0 and <= 32;
         Remove.Content = count == 0 ? L("Optional.Remove") : F("Optional.RemoveCount", count);
         Remove.ToolTip = count > 32 ? L("Functional.AppxLimit") : !Busy && !SelectionAllowed ? L("Functional.AppxBlocked") : null;
@@ -205,34 +220,30 @@ public partial class WindowsAppsView : UserControl
     }
 }
 
-internal sealed partial class WindowsAppPresentation(WindowsAppRow? row, OptionalAppDefinition? definition) : ObservableObject
+internal sealed partial class WindowsAppPresentation(WindowsAppRow row, OptionalAppDefinition definition, WindowsAppScope scope) : ObservableObject
 {
-    internal OptionalAppDefinition? Definition => definition;
-    public bool Installed => row is not null;
-    public bool Eligible => row?.CanRemove == true;
-    internal bool CanSuggest => Eligible && definition?.CanSuggest == true;
-    public int CategoryIndex => row is { IsMain: false } ? 3 : CanSuggest ? 1 : 2;
-    public string Name => definition?.DisplayName ?? row!.Name;
-    public string Family => row?.Family ?? definition!.Family;
-    public string Identity => row?.FullName ?? Family;
-    public string? PackageRoot => row?.InstallLocation;
-    public string Publisher => row?.Publisher ?? "";
-    public string Category => LocalizationService.Source(CategoryIndex switch
-    {
-        1 => "Optional.Suggested",
-        2 => "Functional.AppxOtherApps",
-        _ => "Functional.AppxComponents",
-    });
-    public string Summary => row is not null ? $"{TextOrDash(row.Version)} · {L("Optional.Appx")}" : L("Optional.State.NotInstalled");
-    public FeatureStatus Classification => row is { IsMain: false } ? new(L("Functional.AppxComponent"), "Neutral")
-        : new(L(definition?.CanSuggest == true ? "Optional.LowImpact" : definition is null
-            ? "Functional.AppxApplication" : "Optional.ReviewImpact"), "Info");
-    public FeatureStatus Protection => row is null ? new(L("Optional.State.NotInstalled"), "Neutral")
-        : new(L(Eligible ? "Optional.State.Available" : "Optional.State.Protected"), Eligible ? "Success" : "Locked");
-    public string? ProtectionReason => row?.ProtectionReason is { } reason ? LocalizationService.Source($"Functional.AppxReason.{reason}") : null;
-    public string? Impact => definition?.Impact;
-    public string Method => Eligible ? L("Optional.AppxMethod") : "";
-    public Visibility StoreLinkVisibility => definition?.StorePage is null ? Visibility.Collapsed : Visibility.Visible;
+    internal OptionalAppDefinition Definition => definition;
+    public bool Eligible => row.CanRemoveIn(scope);
+    internal bool CanSuggest => Eligible && definition.CanSuggest;
+    public int CategoryIndex => definition.CanSuggest ? 1 : 2;
+    public string Name => definition.LocalizedName ?? row.Name;
+    public string Family => row.Family;
+    public string Identity => row.FullName;
+    public string? PackageRoot => row.InstallLocation;
+    public Func<CancellationToken, Task<BitmapSource?>> IconLoader => LoadIcon;
+    public string Publisher => row.Publisher.StartsWith("CN=", StringComparison.OrdinalIgnoreCase)
+        ? row.Publisher[3..].Split(',')[0] : row.Publisher;
+    public string Category => LocalizationService.Source(CategoryIndex == 1 ? "Optional.Suggested" : "Functional.AppxOtherApps");
+    public string Summary => $"{TextOrDash(row.Version)} · {L("Optional.Appx")}";
+    public FeatureStatus Classification => new(L(definition.CanSuggest ? "Optional.LowImpact" : "Optional.ReviewImpact"), "Info");
+    public FeatureStatus Protection => new(L(Eligible ? "Optional.State.Available" : "Optional.State.Protected"), Eligible ? "Success" : "Locked");
+    public string? ProtectionReason => Eligible ? null : LocalizationService.Source(row.ProtectionReason is { } reason
+        ? $"Functional.AppxReason.{reason}" : "Functional.AppxReason.Scope");
+    public string Impact => definition.Impact;
+    public string Method => Eligible ? L($"Functional.AppxScope.{scope}") : "";
+    public Visibility StoreLinkVisibility => definition.StorePage is null ? Visibility.Collapsed : Visibility.Visible;
     [ObservableProperty] private bool _isSelected;
     internal void NotifyLanguage() => OnPropertyChanged(string.Empty);
+
+    private Task<BitmapSource?> LoadIcon(CancellationToken token) => WindowsAppIcon.ReadAsync(row, token);
 }

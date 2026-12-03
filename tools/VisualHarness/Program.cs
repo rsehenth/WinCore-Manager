@@ -52,7 +52,7 @@ internal static partial class Program
             services.AddSingleton(_ => new WinGetInterruptionStore(Path.Combine(Args["out"], "isolated-receipts"), () => null));
             services.AddSingleton<ISettingsService>(_ => new SettingsService(Path.Combine(Args["out"], "isolated-settings"),
                 Path.Combine(Args["out"], "isolated-local")));
-            services.AddSingleton<IProgramInventoryService, FixturePrograms>();
+            if (!Args.ContainsKey("programs-readonly")) services.AddSingleton<IProgramInventoryService, FixturePrograms>();
             if (Args.ContainsKey("appcenter-2")) ConfigureAppCenter2Capture(services);
             if (Args.ContainsKey("nebula")) ConfigureNebula(services);
             if (Args.ContainsKey("advanced-nebula")) ConfigureAdvancedCapture(services);
@@ -87,6 +87,12 @@ internal static partial class Program
         var wait = int.Parse(Args.GetValueOrDefault("wait", "2500"));
         var window = (MainWindow)app.MainWindow;
         var vm = (MainViewModel)window.DataContext;
+
+        if (Args.ContainsKey("icon-audit"))
+        {
+            await RunIconAuditAsync(window, vm, outDir);
+            return;
+        }
 
         if (Args.TryGetValue("theme", out var theme))
         {

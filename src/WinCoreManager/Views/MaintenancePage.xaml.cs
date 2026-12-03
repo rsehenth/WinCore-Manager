@@ -20,12 +20,6 @@ public partial class MaintenancePage : UserControl
         Unloaded += (_, _) => Detach();
     }
 
-    private void OnOpenDiskHealth(object sender, RoutedEventArgs e)
-    {
-        if (Window.GetWindow(this)?.DataContext is MainViewModel main)
-            main.OpenDiskHealth();
-    }
-
     private void UpdateSubscription()
     {
         if (!IsLoaded || ReferenceEquals(_viewModel, DataContext))
@@ -37,6 +31,7 @@ public partial class MaintenancePage : UserControl
         _viewModel = DataContext as MaintenanceViewModel;
         if (_viewModel is not null)
         {
+            _ = _viewModel.WindowsEvents.LoadAsync();
             _viewModel.ConfirmHandler = ConfirmAsync;
             _viewModel.CancelConfirmHandler = CancelTerminateAsync;
             _viewModel.LogLines.CollectionChanged += OnLogChanged;

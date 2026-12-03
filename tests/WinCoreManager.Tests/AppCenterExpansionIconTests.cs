@@ -58,7 +58,8 @@ public sealed class AppCenterExpansionIconTests
             var icons = new AppCenterIcons(new FunctionalStateStore(root), http);
             Assert.Null(await icons.ReadOfflineAsync("signal", default));
             Assert.Null(await AppCenterIcons.ReadForDisplayAsync(
-                token => icons.ReadOfflineAsync("signal", token), null, null, null, default));
+                token => icons.ReadOfflineAsync("signal", token), null, null, null,
+                null, null, null, null, null, null, default));
             Assert.Equal(0, handler.Requests);
         }
         finally

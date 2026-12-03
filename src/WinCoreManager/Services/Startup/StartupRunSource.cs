@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Win32;
+using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.Services.Startup;
 
@@ -252,7 +253,11 @@ internal sealed class StartupRunSource(IStartupRunRegistry values, IStartupRegis
         return new(Id(value.Name), value.Name, product?.Publisher, source,
             stored ? StartupStatus.Disabled : approval.Status, $"{Label} · {value.Name}",
             target.Path, target.Arguments, target.Problem, policy.Recognized(value.Name, product), protection,
-            command is null ? null : new StartupRunSnapshot(value, approval.Token).Fingerprint(), stored, command);
+            command is null ? null : new StartupRunSnapshot(value, approval.Token).Fingerprint(), stored, command)
+        {
+            // Launcher completo mesmo quando indireto: permite localizar o aplicativo real e o ícone dele.
+            IconLauncher = command is null ? null : ProgramIconSource.LauncherPath(command, expand: value.Type == 2),
+        };
     }
 
     internal static bool ValidName(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 512

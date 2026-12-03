@@ -5317,13 +5317,52 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.DriverHistoryResult.4" xml:space="preserve"><value>Failed</value></data>
   <data name="Functional.DriverHistoryResult.5" xml:space="preserve"><value>Aborted</value></data>
   <data name="Functional.DriverHistoryResult.Unknown" xml:space="preserve"><value>Unknown result</value></data>
-  <data name="Functional.AppxDescription" xml:space="preserve"><value>Packages in the current profile. Supervised removal is available for eligible apps.</value></data>
+  <data name="Functional.AppxDescription" xml:space="preserve"><value>Built-in Windows apps. Removal defaults to the current user.</value></data>
   <data name="Functional.BatchDetails" xml:space="preserve"><value>Results by app</value></data>
   <data name="Functional.AppxProgress" xml:space="preserve"><value>Apps processed · {0} of {1}</value></data>
   <data name="Functional.AppxLimit" xml:space="preserve"><value>Select up to 32 apps per batch.</value></data>
   <data name="Functional.AppxBlocked" xml:space="preserve"><value>Selection requires a readable inventory and an idle package session.</value></data>
   <data name="Functional.AppxComponent" xml:space="preserve"><value>Windows package</value></data>
-  <data name="Functional.AppxError.InventoryUnavailable" xml:space="preserve"><value>Could not read this profile’s Appx inventory.</value></data>
+  <data name="Functional.AppxError.InventoryUnavailable" xml:space="preserve"><value>Windows packages could not be read. Refresh the list to try again.</value></data>
+  <data name="Functional.AppxAdvanced" xml:space="preserve"><value>Advanced scope</value></data>
+  <data name="Functional.AppxScopeLabel" xml:space="preserve"><value>Removal scope</value></data>
+  <data name="Functional.AppxScope.CurrentUser" xml:space="preserve"><value>Current user</value></data>
+  <data name="Functional.AppxScope.AllUsers" xml:space="preserve"><value>All users</value></data>
+  <data name="Functional.AppxScope.Provisioning" xml:space="preserve"><value>Provisioning for new users</value></data>
+  <data name="Functional.AppxConfirm.CurrentUser" xml:space="preserve"><value>Removal affects only the account running WinCore Manager.</value></data>
+  <data name="Functional.AppxConfirm.AllUsers" xml:space="preserve"><value>Removal affects every account with the app installed. Provisioning is preserved.</value></data>
+  <data name="Functional.AppxConfirm.Provisioning" xml:space="preserve"><value>Windows will stop installing these apps for new accounts. Existing accounts keep their installations.</value></data>
+  <data name="Functional.AppxError.Permission" xml:space="preserve"><value>Run WinCore Manager as administrator to use advanced scopes.</value></data>
+  <data name="Functional.AppxResult.Removed" xml:space="preserve"><value>Windows verified removal in the selected scope.</value></data>
+  <data name="Functional.AppxResult.Changed" xml:space="preserve"><value>The package changed after selection. Refresh the list and review your selection.</value></data>
+  <data name="Functional.AppxResult.Protected" xml:space="preserve"><value>Windows or the protection policy blocked removal.</value></data>
+  <data name="Functional.AppxResult.Permission" xml:space="preserve"><value>Windows denied access. Check the account and permissions for the selected scope.</value></data>
+  <data name="Functional.AppxResult.Missing" xml:space="preserve"><value>The package was not found in this scope. It may already have been removed.</value></data>
+  <data name="Functional.AppxResult.Dependency" xml:space="preserve"><value>Windows reported a dependency that prevents removal.</value></data>
+  <data name="Functional.AppxResult.Partial" xml:space="preserve"><value>Removal was partial. Review the remaining registrations in inventory and the details in history.</value></data>
+  <data name="Functional.AppxResult.Inventory" xml:space="preserve"><value>The package state could not be read before removal.</value></data>
+  <data name="Functional.AppxResult.Failed" xml:space="preserve"><value>Removal failed. See history for technical details.</value></data>
+  <data name="Functional.AppxResult.Unverified" xml:space="preserve"><value>The final state could not be verified. Check history and refresh the inventory.</value></data>
+  <data name="Functional.AppxResult.Cancelled" xml:space="preserve"><value>The operation was canceled.</value></data>
+  <data name="Functional.AppxResult.Skipped" xml:space="preserve"><value>Operation skipped after an unverified result in the batch.</value></data>
+  <data name="Functional.AppxReason.Scope" xml:space="preserve"><value>Removal has not been approved for this scope.</value></data>
+  <data name="Functional.AppxSelected" xml:space="preserve"><value>Selected: {0}</value></data>
+  <data name="Functional.AppxCurrentProgress" xml:space="preserve"><value>{0} of {1} processed · Removing {2}</value></data>
+  <data name="Functional.AppxInstallNote" xml:space="preserve"><value>Legacy apps installed as Windows features are managed in Optional Features. OneDrive has a separate option in Uninstaller.</value></data>
+  <data name="Optional.Name.Microsoft.WindowsCalculator" xml:space="preserve"><value>Calculator</value></data>
+  <data name="Optional.Name.Microsoft.WindowsNotepad" xml:space="preserve"><value>Notepad</value></data>
+  <data name="Optional.Name.MicrosoftCorporationII.QuickAssist" xml:space="preserve"><value>Quick Assist</value></data>
+  <data name="Optional.Name.Microsoft.ZuneVideo" xml:space="preserve"><value>Movies &amp; TV</value></data>
+  <data name="Optional.Name.Microsoft.WindowsCommunicationsApps" xml:space="preserve"><value>Mail and Calendar</value></data>
+  <data name="Optional.Name.Microsoft.XboxApp" xml:space="preserve"><value>Xbox Console Companion</value></data>
+  <data name="Optional.Name.Microsoft.People" xml:space="preserve"><value>People</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsCalculator" xml:space="preserve"><value>Removes the Calculator app.</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsNotepad" xml:space="preserve"><value>Removes the packaged version of Notepad.</value></data>
+  <data name="Optional.Impact.MicrosoftCorporationII.QuickAssist" xml:space="preserve"><value>Removes the app used to give or receive remote assistance.</value></data>
+  <data name="Optional.Impact.Microsoft.ZuneVideo" xml:space="preserve"><value>Removes the Movies &amp; TV app.</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsCommunicationsApps" xml:space="preserve"><value>Removes the legacy Mail and Calendar apps.</value></data>
+  <data name="Optional.Impact.Microsoft.XboxApp" xml:space="preserve"><value>Removes the Xbox Console Companion app.</value></data>
+  <data name="Optional.Impact.Microsoft.People" xml:space="preserve"><value>Removes the People app.</value></data>
   <data name="Functional.AppxError.SelectionUnavailable" xml:space="preserve"><value>The selection or executor is unavailable. Refresh the list and check package operations.</value></data>
   <data name="Functional.AppxError.SelectionChanged" xml:space="preserve"><value>Inventory changed. Refresh and review the selection.</value></data>
   <data name="Functional.AppxError.RemovalFailed" xml:space="preserve"><value>Could not complete supervised removal.</value></data>
@@ -5714,4 +5753,36 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Essentials.App.xna" xml:space="preserve"><value>Legacy component for compatibility with older games using XNA 4.0.</value></data>
   <data name="Essentials.App.webview2" xml:space="preserve"><value>Runtime used by applications embedding web content.</value></data>
   <data name="Essentials.App.aspnet10" xml:space="preserve"><value>ASP.NET Core 10 runtime for the architecture selected by WinGet.</value></data>
+  <data name="WindowsEvents.Title" xml:space="preserve"><value>Windows events</value></data>
+  <data name="WindowsEvents.Dashboard" xml:space="preserve"><value>Windows alerts</value></data>
+  <data name="WindowsEvents.All" xml:space="preserve"><value>View all</value></data>
+  <data name="WindowsEvents.Severity" xml:space="preserve"><value>Severity</value></data>
+  <data name="WindowsEvents.AllLevels" xml:space="preserve"><value>All</value></data>
+  <data name="WindowsEvents.Error" xml:space="preserve"><value>Error</value></data>
+  <data name="WindowsEvents.Warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="WindowsEvents.Critical" xml:space="preserve"><value>Critical</value></data>
+  <data name="WindowsEvents.Period" xml:space="preserve"><value>Period</value></data>
+  <data name="WindowsEvents.24h" xml:space="preserve"><value>24 hours</value></data>
+  <data name="WindowsEvents.7d" xml:space="preserve"><value>7 days</value></data>
+  <data name="WindowsEvents.30d" xml:space="preserve"><value>30 days</value></data>
+  <data name="WindowsEvents.Search" xml:space="preserve"><value>Search description, source or ID</value></data>
+  <data name="WindowsEvents.Open" xml:space="preserve"><value>Open Event Viewer</value></data>
+  <data name="WindowsEvents.Loading" xml:space="preserve"><value>Loading events…</value></data>
+  <data name="WindowsEvents.Unavailable" xml:space="preserve"><value>Could not access channels:</value></data>
+  <data name="WindowsEvents.Limited" xml:space="preserve"><value>Showing up to 500 events per channel; results and counts may be incomplete.</value></data>
+  <data name="WindowsEvents.Empty" xml:space="preserve"><value>No alerts match the current filters.</value></data>
+  <data name="WindowsEvents.SummaryEmpty" xml:space="preserve"><value>No relevant alerts found in the last seven days.</value></data>
+  <data name="WindowsEvents.RecordedEvent" xml:space="preserve"><value>Event recorded by Windows</value></data>
+  <data name="WindowsEvents.UnexpectedShutdown" xml:space="preserve"><value>Unexpected shutdown</value></data>
+  <data name="WindowsEvents.KernelPowerExplanation" xml:space="preserve"><value>Windows recorded an unexpected shutdown. This event does not identify the cause and does not by itself prove a hardware or power supply fault.</value></data>
+  <data name="WindowsEvents.GeneralExplanation" xml:space="preserve"><value>Windows recorded this event. Read the original message for context; the ID alone does not establish a cause.</value></data>
+  <data name="WindowsEvents.Details" xml:space="preserve"><value>Technical details</value></data>
+  <data name="WindowsEvents.Frequency" xml:space="preserve"><value>Occurrences</value></data>
+  <data name="WindowsEvents.Original" xml:space="preserve"><value>Original message</value></data>
+  <data name="WindowsEvents.OpenFailed" xml:space="preserve"><value>Could not open Event Viewer.</value></data>
+  <data name="WindowsEvents.ServiceTitle" xml:space="preserve"><value>Service termination recorded</value></data>
+  <data name="WindowsEvents.ServiceExplanation" xml:space="preserve"><value>Windows recorded an unexpected service termination. The original message identifies the service and recorded details; the cause requires investigation.</value></data>
+  <data name="WindowsEvents.FirewallTitle" xml:space="preserve"><value>Windows Firewall event</value></data>
+  <data name="WindowsEvents.FirewallExplanation" xml:space="preserve"><value>Windows recorded a Firewall rule change. Read the original message to identify the rule and context; this event alone does not indicate an attack.</value></data>
+  <data name="WindowsEvents.DisplayLimited" xml:space="preserve"><value>Showing the 100 most recent results. Use filters to narrow the list.</value></data>
 </root>
