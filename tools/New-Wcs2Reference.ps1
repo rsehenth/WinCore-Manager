@@ -12,7 +12,9 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string[]] $Path,
-    [string] $Report
+    [string] $Report,
+    # tipos de execução aceitos: execuções completas ('full') ou de um componente (ex.: 'cpu' para recolhas só do processador)
+    [string[]] $Tipos = @('full')
 )
 
 Set-StrictMode -Version 3.0
@@ -113,7 +115,7 @@ foreach ($file in $Path) {
     if ($loaded -isnot [array]) { $loaded = @($loaded) }
     $runs += @($loaded)
 }
-$usable = @($runs | Where-Object { $_.kind -eq 'full' -and $_.outcome -in @('completed', 'partial') -and (Get-Prop $_ 'hardware') })
+$usable = @($runs | Where-Object { $_.kind -in $Tipos -and $_.outcome -in @('completed', 'partial') -and (Get-Prop $_ 'hardware') })
 if ($usable.Count -eq 0) { throw 'Nenhuma execução completa utilizável nos arquivos informados.' }
 $engines = @($usable | ForEach-Object { $_.engineVersion } | Sort-Object -Unique)
 if ($engines.Count -gt 1) { Write-Warning "Versões de motor misturadas: $($engines -join ', ')." }

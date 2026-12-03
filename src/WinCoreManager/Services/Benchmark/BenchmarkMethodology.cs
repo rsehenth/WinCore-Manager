@@ -11,6 +11,9 @@ public enum ReferenceState
     /// <summary>Provisória: os kernels desta implementação não são idênticos aos do motor de origem
     /// (processador na WCS-1: BLAKE2b gerenciado e zlib-ng contra os C do CPython).</summary>
     Provisional,
+    /// <summary>Medida com o próprio WinCore em uma única máquina real e documentada; amostra insuficiente para a
+    /// calibração completa (o protocolo exige matriz de máquinas de referência) — a metodologia permanece experimental.</summary>
+    Preliminary,
     /// <summary>Medida com o próprio WinCore em hardware de referência documentado, com dados brutos verificáveis.</summary>
     Calibrated,
 }
@@ -43,9 +46,10 @@ public sealed record BenchmarkReferenceSet(
 }
 
 /// <summary>
-/// Catálogo das metodologias do WinCore Score. A WCS-1 permanece ativa com o processador provisório até existir
-/// calibração em hardware de referência; a WCS-2 está estruturada (slots abaixo) e só é ativada com dados medidos
-/// pelo próprio motor — nunca com valores convertidos de outros benchmarks (docs/BENCHMARK-CALIBRACAO.md).
+/// Catálogo das metodologias do WinCore Score. A WCS-1 permanece ativa (processador provisório) até a calibração em
+/// hardware de referência; a WCS-2 tem um candidato experimental medido pelo próprio motor em uma única máquina
+/// (<see cref="Experimental"/>, slots <see cref="ReferenceState.Preliminary"/>) e só é ativada quando os critérios do
+/// protocolo forem satisfeitos — nunca com valores convertidos de outros benchmarks (docs/BENCHMARK-CALIBRACAO.md).
 /// </summary>
 public static class BenchmarkMethodology
 {
@@ -68,7 +72,8 @@ public static class BenchmarkMethodology
         [Active.Methodology] = Active,
     };
 
-    /// <summary>Conjunto de referências da metodologia pedida; null enquanto ela não existir (WCS-2 não calibrada, nome desconhecido).</summary>
+    /// <summary>Conjunto de referências da metodologia pedida; null enquanto ela não estiver em vigor (a WCS-2 tem
+    /// candidato experimental em <see cref="Experimental"/> e só passa a resolver quando adotada; nomes desconhecidos).</summary>
     public static BenchmarkReferenceSet? Resolve(string? methodology) =>
         methodology is not null && Sets.TryGetValue(methodology, out var set) ? set : null;
 
@@ -117,12 +122,55 @@ public static class BenchmarkMethodology
         Inherited("gpu.geometry", "cenas/s", 383),
     ];
 
-    /// <summary>Slots da WCS-2: definidos, sem valor medido, prontos para receber a calibração (docs/BENCHMARK-CALIBRACAO.md).</summary>
+    /// <summary>
+    /// Candidata WCS-2: medianas medidas pelo próprio motor na primeira referência empírica (uma única máquina —
+    /// docs/BENCHMARK-CALIBRACAO.md, seção 7). Experimental: os valores não são usados pela pontuação (a ativa segue
+    /// sendo a WCS-1) e <see cref="Resolve"/> só passa a devolvê-los quando a calibração completa for adotada.
+    /// </summary>
+    public static readonly BenchmarkReferenceSet Experimental = new(
+        Wcs2, CpuProvisional: false,
+        CpuSingle: new Dictionary<string, double> { ["sha256"] = 2160, ["blake2b"] = 245, ["zlib_c"] = 34.4, ["zlib_d"] = 737 },
+        CpuMulti: new Dictionary<string, double> { ["sha256"] = 28800, ["blake2b"] = 2890, ["zlib_c"] = 473, ["zlib_d"] = 10200 },
+        MemoryCopy: 18.6, MemoryRead: 38.8, MemoryWrite: 22.1, MemoryLatency: 90.4,
+        Disk: new Dictionary<string, double>
+        {
+            ["seq_q8_read"] = 6950, ["seq_q8_write"] = 5760, ["rnd_q32_read"] = 784, ["rnd_q1_read"] = 46.3, ["rnd_q1_write"] = 213,
+        },
+        GpuFill: 358, GpuGeometry: 869);
+
+    /// <summary>Slots da WCS-2 com as medianas da primeira referência empírica (<see cref="ReferenceState.Preliminary"/>:
+    /// máquina única, amostra insuficiente para a calibração completa — docs/BENCHMARK-CALIBRACAO.md, seção 7).</summary>
     public static IReadOnlyList<BenchmarkReferenceSlot> Wcs2Slots { get; } =
-        Wcs1Slots.Select(s => new BenchmarkReferenceSlot(s.Id, Wcs2, s.Unit,
-            "a registrar: máquina(s) de referência com especificação completa (protocolo, seção 3)",
-            "a registrar: WinCore completo, escala 1, conforme o protocolo; mediana de no mínimo 5 execuções por máquina",
-            null, "a anexar: exportações JSON das execuções e o relatório de agregação", ReferenceState.AwaitingCalibration)).ToArray();
+    [
+        Empirical("cpu.single.sha256", "MB/s", 2160),
+        Empirical("cpu.single.blake2b", "MB/s", 245),
+        Empirical("cpu.single.zlib_c", "MB/s", 34.4),
+        Empirical("cpu.single.zlib_d", "MB/s", 737),
+        Empirical("cpu.multi.sha256", "MB/s", 28800),
+        Empirical("cpu.multi.blake2b", "MB/s", 2890),
+        Empirical("cpu.multi.zlib_c", "MB/s", 473),
+        Empirical("cpu.multi.zlib_d", "MB/s", 10200),
+        Empirical("memory.copy", "GB/s", 18.6),
+        Empirical("memory.read", "GB/s", 38.8),
+        Empirical("memory.write", "GB/s", 22.1),
+        Empirical("memory.latency", "ns", 90.4),
+        Empirical("disk.seq_q8_read", "MB/s", 6950),
+        Empirical("disk.seq_q8_write", "MB/s", 5760),
+        Empirical("disk.rnd_q32_read", "MB/s", 784),
+        Empirical("disk.rnd_q1_read", "MB/s", 46.3),
+        Empirical("disk.rnd_q1_write", "MB/s", 213),
+        Empirical("gpu.fill", "cenas/s", 358),
+        Empirical("gpu.geometry", "cenas/s", 869),
+    ];
+
+    private static BenchmarkReferenceSlot Empirical(string id, string unit, double value) => new(id, Wcs2, unit,
+        "Primeira referência empírica: Intel Core i7-12700KF (12 núcleos/20 threads híbrido), NVIDIA GeForce RTX 3080 Ti 12 GB, " +
+        "32 GB DDR4, Corsair MP600 PRO XT 1 TB (NVMe), Windows 11 Enterprise 26H2 — máquina do proprietário, não homologada " +
+        "como intermediária pelo protocolo (seção 3)",
+        "WinCore 1.0.0, escala 1, sessão elevada com porte térmico (CPU ≤ 95 °C, GPU ≤ 85 °C, NVMe ≤ 75 °C); mediana de 3 " +
+        "execuções do componente (processador, pós-correção do aquecimento JIT) ou de 6 execuções completas+parciais " +
+        "(memória e disco) ou de 3 execuções completas (gráficos); dispersão por métrica na seção 7",
+        value, "docs/BENCHMARK-CALIBRACAO.md, seção 7 (dados brutos em docs/benchmark/wcs2/)", ReferenceState.Preliminary);
 
     private static BenchmarkReferenceSlot Cpu(string id, string unit, double value) => new(id, "WCS-1", unit,
         "Estimativa do StellarHub 3.0.0: desktop intermediário de 2023 (CPU de 6 núcleos, GPU classe RTX 4060, DDR5 em dois " +

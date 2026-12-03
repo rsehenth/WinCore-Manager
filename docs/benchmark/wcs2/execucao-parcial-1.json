@@ -1,0 +1,185 @@
+﻿{
+    "id":  "r1796304474166",
+    "at":  "2026-12-03T10:27:54.1667912-03:00",
+    "kind":  "full",
+    "outcome":  "partial",
+    "engineVersion":  "1.0.0",
+    "methodology":  "WCS-1",
+    "seconds":  45.8,
+    "hardware":  {
+                     "cpu":  "12th Gen Intel(R) Core(TM) i7-12700KF",
+                     "cores":  12,
+                     "threads":  20,
+                     "hybrid":  true,
+                     "ramBytes":  34183188480,
+                     "gpu":  "NVIDIA GeForce RTX 3080 Ti",
+                     "os":  "Windows 10 Enterprise 26H2 (26300)"
+                 },
+    "score":  1631,
+    "partial":  true,
+    "provisional":  true,
+    "missing":  [
+                    "gpu"
+                ],
+    "cpu":  {
+                "single":  {
+                               "sha256":  2213.4,
+                               "blake2b":  96.5,
+                               "zlib_c":  35.5,
+                               "zlib_d":  763.9
+                           },
+                "multi":  {
+                              "sha256":  29925.4,
+                              "blake2b":  3015.7,
+                              "zlib_c":  500.1,
+                              "zlib_d":  10529.2
+                          },
+                "scoreSingle":  1337,
+                "scoreMulti":  4930,
+                "score":  3122,
+                "threads":  20,
+                "cores":  12,
+                "hybrid":  true,
+                "groups":  1,
+                "smt":  true,
+                "scaling":  14.14,
+                "perCore":  [
+                                {
+                                    "efficiencyClass":  1,
+                                    "relative":  1.66,
+                                    "threads":  [
+                                                    0.845,
+                                                    0.815
+                                                ]
+                                },
+                                {
+                                    "efficiencyClass":  1,
+                                    "relative":  1.69,
+                                    "threads":  [
+                                                    0.826,
+                                                    0.865
+                                                ]
+                                },
+                                {
+                                    "efficiencyClass":  1,
+                                    "relative":  1.793,
+                                    "threads":  [
+                                                    0.895,
+                                                    0.898
+                                                ]
+                                },
+                                {
+                                    "efficiencyClass":  1,
+                                    "relative":  1.73,
+                                    "threads":  [
+                                                    0.825,
+                                                    0.906
+                                                ]
+                                },
+                                {
+                                    "efficiencyClass":  1,
+                                    "relative":  1.779,
+                                    "threads":  [
+                                                    0.884,
+                                                    0.896
+                                                ]
+                                },
+                                {
+                                    "efficiencyClass":  1,
+                                    "relative":  1.796,
+                                    "threads":  [
+                                                    0.896,
+                                                    0.901
+                                                ]
+                                },
+                                {
+                                    "efficiencyClass":  1,
+                                    "relative":  1.748,
+                                    "threads":  [
+                                                    0.874,
+                                                    0.874
+                                                ]
+                                },
+                                {
+                                    "efficiencyClass":  1,
+                                    "relative":  1.807,
+                                    "threads":  [
+                                                    0.903,
+                                                    0.904
+                                                ]
+                                },
+                                {
+                                    "efficiencyClass":  0,
+                                    "relative":  1.021,
+                                    "threads":  [
+                                                    1.021
+                                                ]
+                                },
+                                {
+                                    "efficiencyClass":  0,
+                                    "relative":  1.042,
+                                    "threads":  [
+                                                    1.042
+                                                ]
+                                },
+                                {
+                                    "efficiencyClass":  0,
+                                    "relative":  1.042,
+                                    "threads":  [
+                                                    1.042
+                                                ]
+                                },
+                                {
+                                    "efficiencyClass":  0,
+                                    "relative":  1.05,
+                                    "threads":  [
+                                                    1.05
+                                                ]
+                                }
+                            ],
+                "seconds":  14.3
+            },
+    "memory":  {
+                   "copy":  19.99,
+                   "read":  41.55,
+                   "write":  23.06,
+                   "latency":  80.4,
+                   "sizeMb":  256,
+                   "threads":  8,
+                   "score":  824,
+                   "seconds":  1.4
+               },
+    "disk":  {
+                 "drive":  "C:",
+                 "sizeMb":  1024,
+                 "tests":  {
+                               "seq_q8":  {
+                                              "read":  5104.3,
+                                              "write":  896.1
+                                          },
+                               "seq_q1":  {
+                                              "read":  3477.3,
+                                              "write":  870.2,
+                                              "readLatencyUs":  301.5,
+                                              "writeLatencyUs":  1204.9
+                                          },
+                               "rnd_q32":  {
+                                               "read":  854.3,
+                                               "write":  715,
+                                               "readIops":  208561,
+                                               "writeIops":  174567
+                                           },
+                               "rnd_q1":  {
+                                              "read":  43.8,
+                                              "write":  250.1,
+                                              "readIops":  10698,
+                                              "writeIops":  61069,
+                                              "readLatencyUs":  93.3,
+                                              "writeLatencyUs":  16.3
+                                          }
+                           },
+                 "score":  1128,
+                 "seconds":  19.7,
+                 "bytesWritten":  5045383168
+             }
+}

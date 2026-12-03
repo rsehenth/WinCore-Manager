@@ -24,25 +24,51 @@ public sealed class BenchmarkMethodologyTests
     }
 
     [Fact]
-    public void Wcs2_is_structured_but_not_resolved_until_calibrated()
+    public void Wcs2_is_experimental_until_adopted_and_its_slots_are_measured_on_one_machine()
     {
         Assert.Null(BenchmarkMethodology.Resolve(BenchmarkMethodology.Wcs2));
         Assert.Null(BenchmarkMethodology.Resolve(null));
         Assert.Null(BenchmarkMethodology.Resolve("WCS-9"));
         Assert.Same(BenchmarkMethodology.Active, BenchmarkMethodology.Resolve("WCS-1"));
 
-        // os slots cobrem exatamente as métricas que a pontuação usa e nada é inventado
+        // os slots cobrem exatamente as métricas que a pontuação usa e carregam as medianas da primeira máquina real
         Assert.Equal(BenchmarkMethodology.Wcs1Slots.Select(s => s.Id).Order(), BenchmarkMethodology.Wcs2Slots.Select(s => s.Id).Order());
         Assert.All(BenchmarkMethodology.Wcs2Slots, s =>
         {
             Assert.Equal("WCS-2", s.Methodology);
-            Assert.Equal(ReferenceState.AwaitingCalibration, s.State);
-            Assert.Null(s.Value);
+            Assert.Equal(ReferenceState.Preliminary, s.State);
+            Assert.True(s.Value > 0); // medido, nunca inventado
             Assert.NotEmpty(s.Unit);
             Assert.NotEmpty(s.Hardware);
             Assert.NotEmpty(s.Conditions);
             Assert.NotEmpty(s.Origin);
         });
+    }
+
+    [Fact]
+    public void Experimental_wcs2_is_complete_valid_and_never_active()
+    {
+        Assert.Equal("WCS-2", BenchmarkMethodology.Experimental.Methodology);
+        Assert.False(BenchmarkMethodology.Experimental.CpuProvisional);
+        Assert.Empty(BenchmarkMethodology.Validate(BenchmarkMethodology.Experimental));
+        Assert.Equal(BenchmarkMethodology.Wcs2Slots.Select(s => s.Id).Order(),
+            new[]
+            {
+                BenchmarkMethodology.Experimental.CpuSingle.Keys.Select(k => "cpu.single." + k),
+                BenchmarkMethodology.Experimental.CpuMulti.Keys.Select(k => "cpu.multi." + k),
+                (string[])["memory.copy", "memory.read", "memory.write", "memory.latency"],
+                BenchmarkMethodology.Experimental.Disk.Keys.Select(k => "disk." + k),
+                (string[])["gpu.fill", "gpu.geometry"],
+            }.SelectMany(ids => ids).Order());
+        // o conjunto experimental não entra em vigor: a ativa segue sendo a WCS-1 provisória
+        Assert.Equal("WCS-1", BenchmarkScoring.Methodology);
+        Assert.True(BenchmarkScoring.CpuReferencesProvisional);
+        Assert.NotSame(BenchmarkMethodology.Experimental, BenchmarkMethodology.Active);
+        // a normalização com o conjunto experimental é coerente: a máquina de referência faz 1000 pontos
+        Assert.Equal(1000, BenchmarkScoring.Gpu(BenchmarkMethodology.Experimental.Gpu.Fill, BenchmarkMethodology.Experimental.Gpu.Geometry,
+            BenchmarkMethodology.Experimental));
+        Assert.Equal(1000, BenchmarkScoring.CpuPart(BenchmarkMethodology.Experimental.CpuSingle, multi: false,
+            BenchmarkMethodology.Experimental));
     }
 
     [Fact]

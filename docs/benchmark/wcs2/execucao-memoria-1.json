@@ -1,0 +1,34 @@
+[
+  {
+    "id": "r1796309713175",
+    "at": "2026-12-03T11:55:13.1751005-03:00",
+    "kind": "memory",
+    "outcome": "completed",
+    "engineVersion": "1.0.0",
+    "methodology": "WCS-1",
+    "seconds": 1.8,
+    "hardware": {
+      "cpu": "12th Gen Intel(R) Core(TM) i7-12700KF",
+      "cores": 12,
+      "threads": 20,
+      "hybrid": true,
+      "ramBytes": 34183188480,
+      "gpu": "NVIDIA GeForce RTX 3080 Ti",
+      "os": "Windows 10 Enterprise 26H2 (26300)"
+    },
+    "score": 703,
+    "partial": false,
+    "provisional": false,
+    "missing": [],
+    "memory": {
+      "copy": 16.94,
+      "read": 35.18,
+      "write": 20.54,
+      "latency": 97.6,
+      "sizeMb": 256,
+      "threads": 8,
+      "score": 703,
+      "seconds": 1.8
+    }
+  }
+]

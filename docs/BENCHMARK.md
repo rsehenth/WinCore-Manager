@@ -44,7 +44,7 @@ O contexto WebGL é destruído (`WEBGL_lose_context`) ao fim de cada teste e o W
 
 | Teste | Mecanismo | Duração (escala 1) |
 | --- | --- | --- |
-| **Processador** | SHA-256 (CNG) e BLAKE2b-512 (RFC 7693, gerenciado) sobre 1 MiB; compressão e descompressão zlib (nível ótimo) de 256 KiB de texto determinístico. Primeiro 1 thread (1,25 s por algoritmo), depois uma thread por processador lógico (2 s), cada uma fixada com `SetThreadGroupAffinity` no seu processador e grupo. Aquecimento de uma chamada por thread antes da medição. EcoQoS desligado **só na thread** (`SetThreadInformation(ThreadPowerThrottling)`); nada global muda. | ~13 s |
+| **Processador** | SHA-256 (CNG) e BLAKE2b-512 (RFC 7693, gerenciado) sobre 1 MiB; compressão e descompressão zlib (nível ótimo) de 256 KiB de texto determinístico. Primeiro 1 thread (1,25 s por algoritmo), depois uma thread por processador lógico (2 s), cada uma fixada com `SetThreadGroupAffinity` no seu processador e grupo. Aquecimento adaptativo por thread: o kernel roda até a vazão estabilizar (teto de 3 s) — os kernels gerenciados só chegam ao tier otimizado do JIT depois de milhares de chamadas, e um aquecimento fixo pequeno torna a nota dependente do histórico do processo. EcoQoS desligado **só na thread** (`SetThreadInformation(ThreadPowerThrottling)`); nada global muda. | ~15–20 s |
 | **Topologia** | `GetLogicalProcessorInformationEx(RelationProcessorCore)`: classe de eficiência (P-cores/E-cores), SMT e todos os grupos de processadores (mais de 64 processadores lógicos). | — |
 | **Memória** | Dois buffers nativos alinhados de 256 MB (128 MB com 1–3 GB livres; recusa abaixo de 1 GB). Cópia (`Buffer.MemoryCopy`), leitura (comparação de buffers iguais, 2 bytes lidos por byte) e escrita (`Span.Fill`) divididas entre até 8 threads; melhor de 8 passadas. Latência: percurso aleatório dependente sobre 64 MB menos o mesmo percurso em 16 KB (L1), mediana de 12 rodadas. Memória liberada em `finally`. | ~3 s |
 | **Disco** | Arquivo temporário exclusivo; E/S `FILE_FLAG_NO_BUFFERING` + `FILE_FLAG_WRITE_THROUGH`, buffers `VirtualAlloc`, fila real por I/O completion port (`GetQueuedCompletionStatusEx`). SEQ1M Q8, SEQ1M Q1, RND4K Q32, RND4K Q1, leitura e escrita, 3 s cada. MB/s, IOPS (aleatórios) e latência média (Q1). | ~25 s + preparação |
@@ -88,12 +88,16 @@ identificador, unidade, hardware, condições, resultado, origem e estado de val
   de CPU precisam ser recalibradas numa homologação em hardware de referência. Uma recalibração gera a metodologia `WCS-2`;
   registros `WCS-1` continuam no histórico, mas não são comparados com os novos.
 
-**Estrutura para a WCS-2.** A próxima metodologia já está estruturada, sem valores: 19 slots em
-`BenchmarkMethodology.Wcs2Slots` (`ReferenceState.AwaitingCalibration`), cobrindo exatamente as métricas que a pontuação usa.
-O conjunto de referências é imutável (`BenchmarkReferenceSet`) e a pontuação aceita qualquer conjunto — calibrar a WCS-2 é
-acrescentar uma instância medida e trocar a ativa, sem mudar o motor. O protocolo de medição (máquinas de referência,
-condições, agregação mediana/geométrica, controle de dispersão e a ferramenta `tools/New-Wcs2Reference.ps1`) está em
-[BENCHMARK-CALIBRACAO.md](BENCHMARK-CALIBRACAO.md). Sem dados empíricos reais, a WCS-1 permanece ativa e provisória.
+**Estrutura para a WCS-2.** A próxima metodologia tem um **candidato experimental** medido pelo próprio motor em uma única
+máquina real (primeira referência empírica, 2026-12-03): 19 slots em `BenchmarkMethodology.Wcs2Slots`
+(`ReferenceState.Preliminary`) e o conjunto `BenchmarkMethodology.Experimental`. Ele **não entra em vigor**: a pontuação
+segue na WCS-1 provisória e `Resolve("WCS-2")` só passa a devolver o conjunto quando a calibração completa for adotada —
+o protocolo exige matriz de ao menos três máquinas de classes distintas, e esta máquina (classe alta em gráficos, DDR4
+abaixo da referência) sozinha não define a âncora "intermediário". O conjunto de referências é imutável
+(`BenchmarkReferenceSet`) e a pontuação aceita qualquer conjunto — adotar a WCS-2 é trocar a ativa, sem mudar o motor. O
+protocolo e o relatório completo da rodada (medianas, dispersão por métrica, porte térmico, correções de motor exigidas
+pela coleta e limitações) estão em [BENCHMARK-CALIBRACAO.md](BENCHMARK-CALIBRACAO.md), com os dados brutos em
+`docs/benchmark/wcs2/`.
 
 **Identificação da pontuação provisória.** Toda pontuação `WCS-1` que inclui o processador é marcada como provisória
 (`BenchmarkScoring.IsProvisional`):
@@ -233,7 +237,11 @@ As leituras de GPU vêm dos sensores já existentes no WinCore:
 
 ## 9. Limitações reais
 
-- Referências de processador provisórias (seção 3): nenhuma calibração em hardware de referência foi feita.
+- Referências de processador provisórias (seção 3): a WCS-2 tem candidato experimental medido em **uma única máquina**
+  (seção 7 de [BENCHMARK-CALIBRACAO.md](BENCHMARK-CALIBRACAO.md)); a calibração completa em matriz de máquinas de
+  referência ainda não foi feita.
+- A primeira rodada de coleta empírica validou o host gráfico e o motor em hardware real apenas nesta máquina: GPUs
+  AMD/Intel, notebooks híbridos e sistemas com mais de 64 processadores lógicos seguem sem validação real.
 - Nenhuma homologação de desempenho real foi feita no computador principal; os testes automatizados usam durações reduzidas,
   arquivos de 1 MB e telemetria simulada. A homologação fica para uma etapa consolidada.
 - Temperatura de CPU só existe com sessão elevada (PawnIO) ou SensorHost. Numa sessão padrão sem SensorHost, o estresse de CPU

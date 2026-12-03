@@ -105,7 +105,25 @@ public static class CpuBenchmark
                 {
                     CpuTopology.PinCurrentThread(processors[index]);
                     var work = Kernel(kernel);
-                    work(); // aquecimento: alocações e caminhos de código
+                    // aquecimento adaptativo: os kernels gerenciados (BLAKE2b) só chegam ao tier otimizado do JIT em
+                    // camadas (com PGO e inlining) depois de milhares de chamadas — um número fixo pequeno mede o tier
+                    // inicial e torna a nota dependente do histórico do processo. O kernel roda até a vazão estabilizar
+                    // (dois trechos seguidos dentro de 5 % do melhor) com teto de 3 s; para os kernels nativos isso
+                    // termina no primeiro par de trechos.
+                    var warm = Stopwatch.StartNew();
+                    var warmed = 0L;
+                    do warmed += work(); while (warm.Elapsed.TotalMilliseconds < 300);
+                    var best = 0d;
+                    var stable = 0;
+                    while (warm.Elapsed.TotalMilliseconds < 3000 && stable < 2)
+                    {
+                        var chunk = Stopwatch.StartNew();
+                        var before = warmed;
+                        do warmed += work(); while (chunk.Elapsed.TotalMilliseconds < 250);
+                        var rate = (warmed - before) / (chunk.Elapsed.TotalSeconds * Mb);
+                        stable = rate >= best * .95 ? stable + 1 : 0;
+                        best = Math.Max(best, rate);
+                    }
                     gate.SignalAndWait();
                     long total = 0;
                     while (Volatile.Read(ref stop) == 0)

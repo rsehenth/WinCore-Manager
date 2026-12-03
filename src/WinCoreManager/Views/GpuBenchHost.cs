@@ -93,10 +93,11 @@ public sealed class GpuBenchHost : ContentControl, IGpuBenchmarkHost
         var navigated = false;
         core.NavigationStarting += (_, e) =>
         {
-            if (navigated || !string.Equals(e.Uri, "about:blank", StringComparison.OrdinalIgnoreCase))
-                e.Cancel = true;
-            else
-                navigated = true;
+            // a primeira navegação é o próprio NavigateToString; a URI interna dele não é estável entre versões do
+            // WebView2 (about:blank em algumas, esquema virtual <<ccr:...>> em outras) — o que se protege é a página
+            // já carregada: qualquer navegação posterior é cancelada
+            if (navigated) e.Cancel = true;
+            else navigated = true;
         };
         core.FrameNavigationStarting += (_, e) => e.Cancel = true;
         core.NewWindowRequested += (_, e) => e.Handled = true;

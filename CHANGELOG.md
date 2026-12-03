@@ -6,10 +6,15 @@
 
 - Benchmark module (Overview, Processor, Graphics, Memory, Disks, Network, Stress test, History) ported from StellarHub 3.0.0 under GPL-3.0. It computes a WinCore Score with the WCS-1 methodology: a weighted geometric mean of processor 30%, graphics 30%, disk 25% and memory 15%. A score is marked partial when any component was not measured. See `docs/BENCHMARK.md`.
 - The overview shows a performance rating derived from the score against the reference (Basic, Intermediate, High performance, Enthusiast). It is a score band only: it does not indicate game performance or identify bottlenecks, and stays separate from the partial and provisional markings.
-- Reference methodology structure: every reference is registered with identifier, unit, hardware, conditions, measured value, verifiable origin and validation state (`BenchmarkMethodology`). The WCS-2 slot set is defined and awaits real calibration with the WinCore engine itself (`docs/BENCHMARK-CALIBRACAO.md`, `tools/New-Wcs2Reference.ps1`); WCS-1 stays active and provisional until then.
+- Reference methodology structure: every reference is registered with identifier, unit, hardware, conditions, measured value, verifiable origin and validation state (`BenchmarkMethodology`). The first empirical WCS-2 candidate was measured with the WinCore engine itself on a single real machine (19 slots, `Preliminary`) and stays experimental: WCS-1 remains active until the full multi-machine calibration (`docs/BENCHMARK-CALIBRACAO.md`, raw data in `docs/benchmark/wcs2/`).
 - The disk test uses an exclusive temporary file (`CREATE_NEW` + `FILE_FLAG_DELETE_ON_CLOSE`). It checks the final handle path, refuses junction folders and limits the total written. The test never opens a physical disk.
 - The stress test (processor, graphics or both) enforces thermal protection inside the engine. It stops on temperature, sensor loss, calculation errors, graphics failure or maximum time. Tests longer than one minute require reliable temperature readings.
 - The internet test runs only on request. It caps transfers at 200 MB in each direction, shows a data-use warning, and is excluded from the score.
+
+### Fixed
+
+- The graphics test could never produce a score: the navigation guard of the isolated WebView2 host cancelled its own `NavigateToString` load (its internal URI is not stable across WebView2 versions), so every complete run came out partial without graphics. The first navigation is now accepted and later ones stay blocked. Found during the first real-hardware collection.
+- Processor measurements of the managed BLAKE2b kernel depended on process history: freshly started processes measured the initial JIT tier (93 MB/s) while warm processes measured the optimized tier (246 MB/s). The kernel now warms up adaptively until its throughput stabilizes. Found during the first empirical calibration.
 
 ### Known limitations
 

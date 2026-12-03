@@ -1,0 +1,65 @@
+[
+  {
+    "run": 1,
+    "outcome": "Completed",
+    "seconds": 1.8,
+    "score": 703,
+    "provisional": false,
+    "antes": {
+      "stage": "in\u00EDcio da execu\u00E7\u00E3o 1",
+      "at": "2026-12-03T11:55:13.1710207-03:00",
+      "cpu": 54,
+      "gpu": 61,
+      "nvme": 0
+    },
+    "depois": {
+      "stage": "fim da execu\u00E7\u00E3o 1",
+      "at": "2026-12-03T11:55:15.0624422-03:00",
+      "cpu": 54,
+      "gpu": 58,
+      "nvme": 0
+    }
+  },
+  {
+    "run": 2,
+    "outcome": "Completed",
+    "seconds": 1.7,
+    "score": 757,
+    "provisional": false,
+    "antes": {
+      "stage": "in\u00EDcio da execu\u00E7\u00E3o 2",
+      "at": "2026-12-03T11:56:15.2613147-03:00",
+      "cpu": 49,
+      "gpu": 54,
+      "nvme": 48
+    },
+    "depois": {
+      "stage": "fim da execu\u00E7\u00E3o 2",
+      "at": "2026-12-03T11:56:16.9491294-03:00",
+      "cpu": 58,
+      "gpu": 54,
+      "nvme": 48
+    }
+  },
+  {
+    "run": 3,
+    "outcome": "Completed",
+    "seconds": 1.7,
+    "score": 760,
+    "provisional": false,
+    "antes": {
+      "stage": "in\u00EDcio da execu\u00E7\u00E3o 3",
+      "at": "2026-12-03T11:57:17.0693488-03:00",
+      "cpu": 52,
+      "gpu": 51,
+      "nvme": 48
+    },
+    "depois": {
+      "stage": "fim da execu\u00E7\u00E3o 3",
+      "at": "2026-12-03T11:57:18.800825-03:00",
+      "cpu": 48,
+      "gpu": 51,
+      "nvme": 48
+    }
+  }
+]
