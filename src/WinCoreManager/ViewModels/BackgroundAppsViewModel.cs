@@ -44,11 +44,15 @@ public partial class BackgroundAppRow : ObservableObject
         if (info.Publisher is { Length: > 0 } publisher) parts.Add(publisher);
         if (info.IsRunning) parts.Add(LocalizationService.Source("Message.BackgroundRunningNow"));
         Details = string.Join(" · ", parts);
-        Explanation = info.State switch
-        {
-            BackgroundAppState.Allowed or BackgroundAppState.Blocked => "",
-            _ => ExplanationFor(info.State),
-        };
+        // Restrição de ambiente gerenciado substitui a explicação contextual: o controle está
+        // bloqueado porque não é possível comprovar que a alteração local persistiria.
+        Explanation = info.Restriction is { Length: > 0 } restriction
+            ? LocalizationService.Source(restriction)
+            : info.State switch
+            {
+                BackgroundAppState.Allowed or BackgroundAppState.Blocked => "",
+                _ => ExplanationFor(info.State),
+            };
         _choice = choices.FirstOrDefault(choice => choice.Value == info.Permission);
     }
 

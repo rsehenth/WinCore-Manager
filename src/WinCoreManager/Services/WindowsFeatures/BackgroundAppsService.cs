@@ -59,8 +59,13 @@ public sealed record BackgroundAppInfo
     /// <summary>Programa de origem do inventário, apenas para carregamento de ícone.</summary>
     public InstalledProgram? Program { get; init; }
 
+    /// <summary>Chave de explicação quando o controle é bloqueado por ambiente gerenciado
+    /// (domínio/MDM): a alteração local não pode ser comprovada como segura.</summary>
+    public string? Restriction { get; init; }
+
     /// <summary>True quando a permissão pode ser alterada por esta versão.</summary>
-    public bool CanChoose => State is BackgroundAppState.ManagedByWindows or BackgroundAppState.Allowed or BackgroundAppState.Blocked;
+    public bool CanChoose => Restriction is null &&
+        State is BackgroundAppState.ManagedByWindows or BackgroundAppState.Allowed or BackgroundAppState.Blocked;
 
     public BackgroundAppPermission? Permission => State switch
     {
@@ -90,25 +95,31 @@ public interface IBackgroundAppsJournal
     void Save(BackgroundAppsJournalState state);
 }
 
-/// <summary>Políticas externas lidas do computador (GPO/MDM e interruptor global do usuário).</summary>
+/// <summary>Políticas externas lidas do computador: GPO (AppPrivacy), MDM (PolicyManager) e
+/// evidência de ambiente gerenciado (domínio, Entra/Intune).</summary>
 public sealed record BackgroundAppsPolicy(
     bool GlobalDisabled,
     int? LetAppsRunInBackground,
     IReadOnlySet<string> ForceAllow,
-    IReadOnlySet<string> ForceDeny)
+    IReadOnlySet<string> ForceDeny,
+    int? MdmLetAppsRunInBackground,
+    bool ManagedEnvironment)
 {
     public static BackgroundAppsPolicy Default { get; } = new(false, null,
-        new HashSet<string>(StringComparer.OrdinalIgnoreCase), new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase), new HashSet<string>(StringComparer.OrdinalIgnoreCase), null, false);
 }
 
 /// <summary>Pacote principal Appx/MSIX com a classificação de proteção do próprio Windows.</summary>
 public sealed record PackagedBackgroundApp(string Family, string FullName, string Publisher, string? Protection, string InstallLocation);
 
-/// <summary>Estado de execução observado: pacotes com processo ativo e diretórios de processos ativos.</summary>
-public sealed record BackgroundRunningState(IReadOnlySet<string> PackageFullNames, IReadOnlySet<string> Directories)
+/// <summary>Processo de usuário observado: diretório e nome do executável em execução.</summary>
+public sealed record BackgroundRunningProcess(string Directory, string FileName);
+
+/// <summary>Estado de execução observado: pacotes com processo ativo e processos de usuário ativos.</summary>
+public sealed record BackgroundRunningState(IReadOnlySet<string> PackageFullNames, IReadOnlyList<BackgroundRunningProcess> Processes)
 {
     public static BackgroundRunningState Empty { get; } =
-        new(new HashSet<string>(StringComparer.OrdinalIgnoreCase), new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        new(new HashSet<string>(StringComparer.OrdinalIgnoreCase), []);
 }
 
 public interface IBackgroundAppsPlatform
@@ -177,6 +188,7 @@ public sealed class BackgroundAppsService(
                 {
                     if (row.Family.Length == 0 || row.FullName.Length == 0 || !IsAppPackage(row)) continue;
                     var match = byFamily?.GetValueOrDefault(row.Family);
+                    var state = StateFor(row, policy, policyFailed);
                     apps.Add(new()
                     {
                         Name = match?.Name ?? PackagedProgramName.Read(row.InstallLocation, row.FullName) ?? TechnicalName(row.Family),
@@ -185,17 +197,36 @@ public sealed class BackgroundAppsService(
                         FullName = row.FullName,
                         InstallLocation = row.InstallLocation,
                         IsPackaged = true,
-                        State = StateFor(row, policy, policyFailed),
+                        State = state,
                         IsRunning = running.PackageFullNames.Contains(row.FullName),
                         Program = match ?? SyntheticPackaged(row),
+                        // Ambiente gerenciado (domínio/MDM): não é possível comprovar que a
+                        // alteração local persistiria com segurança; controle bloqueado. Exceto
+                        // quando a política explicitamente devolve o controle ao usuário (0).
+                        Restriction = state is BackgroundAppState.ManagedByWindows or BackgroundAppState.Allowed or BackgroundAppState.Blocked
+                            && policy.ManagedEnvironment
+                            && policy.LetAppsRunInBackground is not 0
+                            && policy.MdmLetAppsRunInBackground is not 0
+                            ? "Message.BackgroundRestrictedByManagedEnvironment" : null,
                     });
                 }
             }
 
             if (programs is not null)
             {
-                foreach (var program in programs.Where(IsDesktopCandidate))
+                foreach (var program in programs.Where(IsDesktopProgram))
                 {
+                    var category = ProgramClassifier.Evaluate(program).Category;
+                    if (category is ProgramCategory.SystemComponent or ProgramCategory.SharedDependency) continue;
+                    var runningNow = RunningEvidence(program, running.Processes);
+                    var startupEntry = MatchedStartup(program, startup);
+                    // Relevância dinâmica: categoria de segundo plano, processo do próprio
+                    // programa em execução agora ou entrada de inicialização habilitada.
+                    if (category is not ProgramCategory.BackgroundApplication &&
+                        !runningNow && startupEntry is not { Status: StartupStatus.Enabled })
+                    {
+                        continue;
+                    }
                     apps.Add(new()
                     {
                         Name = program.Name,
@@ -203,8 +234,8 @@ public sealed class BackgroundAppsService(
                         InstallLocation = program.InstallLocation,
                         IsPackaged = false,
                         State = BackgroundAppState.NotManageable,
-                        IsRunning = UnderAnyDirectory(program.InstallLocation, running.Directories),
-                        HasStartupEntry = MatchesStartup(program, startup),
+                        IsRunning = runningNow,
+                        HasStartupEntry = startupEntry is not null,
                         Program = program,
                     });
                 }
@@ -270,6 +301,15 @@ public sealed class BackgroundAppsService(
             {
                 if (CurrentPermission(change.Family) != change.Before)
                     return Uncertain(StaleMessage(), changes.Count);
+            }
+            // Ambiente gerenciado (domínio/MDM): novas gravações locais não são comprováveis como
+            // seguras — exceto quando a política explicitamente devolve o controle ao usuário (0).
+            // A restauração do lote anterior permanece disponível (mecanismo de recuperação).
+            if (!undo)
+            {
+                var policy = TryReadPolicy(out _);
+                if (policy.ManagedEnvironment && policy.LetAppsRunInBackground is not 0 && policy.MdmLetAppsRunInBackground is not 0)
+                    return Uncertain(LocalizationService.Source("Message.BackgroundRestrictedByManagedEnvironment"), changes.Count);
             }
             journal.Save(new(last, changes));
             List<BackgroundAppsChange> verified = [], failed = [];
@@ -366,8 +406,13 @@ public sealed class BackgroundAppsService(
         if (policyFailed) return BackgroundAppState.Unknown;
         if (policy.ForceDeny.Contains(row.Family)) return BackgroundAppState.BlockedByPolicy;
         if (policy.ForceAllow.Contains(row.Family)) return BackgroundAppState.AllowedByPolicy;
+        // Valores de política não reconhecidos (GPO ou MDM) não comprovam o efeito: controle bloqueado.
+        if (NotUserControl(policy.LetAppsRunInBackground)) return BackgroundAppState.Unknown;
+        if (NotUserControl(policy.MdmLetAppsRunInBackground)) return BackgroundAppState.Unknown;
         if (policy.LetAppsRunInBackground is 2) return BackgroundAppState.BlockedByPolicy;
         if (policy.LetAppsRunInBackground is 1) return BackgroundAppState.AllowedByPolicy;
+        if (policy.MdmLetAppsRunInBackground is 2) return BackgroundAppState.BlockedByPolicy;
+        if (policy.MdmLetAppsRunInBackground is 1) return BackgroundAppState.AllowedByPolicy;
         if (policy.GlobalDisabled) return BackgroundAppState.BlockedGlobally;
         try
         {
@@ -384,28 +429,72 @@ public sealed class BackgroundAppsService(
         }
     }
 
-    /// <summary>Programas desktop tradicionais relevantes para segundo plano, pela classificação
-    /// já usada na aba Desinstalador. Sem mecanismo comprovado, o estado é sempre "não gerenciável".</summary>
-    private static bool IsDesktopCandidate(InstalledProgram program) =>
-        program.Kind is not (ProgramKind.StoreApp or ProgramKind.WindowsUpdate) && !program.IsUpdate &&
-        ProgramClassifier.Evaluate(program).Category is ProgramCategory.BackgroundApplication;
+    /// <summary>Valor de política presente e diferente de "usuário no controle" (0): ou força um
+    /// efeito conhecido (1/2, tratado adiante) ou é desconhecido; null e 0 devolvem controle.</summary>
+    private static bool NotUserControl(int? policyValue) => policyValue is not (null or 0 or 1 or 2);
+
+    /// <summary>Programas desktop tradicionais: a relevância é avaliada por evidência
+    /// (categoria, processo ou inicialização), não apenas pela categoria.</summary>
+    private static bool IsDesktopProgram(InstalledProgram program) =>
+        program.Kind is not (ProgramKind.StoreApp or ProgramKind.WindowsUpdate) && !program.IsUpdate;
 
     /// <summary>Frameworks, recursos e bundles não são aplicativos: ficam fora da lista. Pacotes
     /// principais entram, protegidos ou não (o estado diferencia).</summary>
     private static bool IsAppPackage(PackagedBackgroundApp row) =>
         row.Protection is not ("Framework" or "Resource" or "Bundle" or "NonMain");
 
-    private static bool MatchesStartup(InstalledProgram program, IReadOnlyList<StartupEntry>? entries)
+    /// <summary>Evidência de execução do próprio programa agora: processo não intermediário, em
+    /// pasta de usuário, a partir da pasta de instalação ou com o executável citado no registro.</summary>
+    private bool RunningEvidence(InstalledProgram program, IReadOnlyList<BackgroundRunningProcess> processes)
     {
-        if (entries is not { Count: > 0 }) return false;
+        var location = program.InstallLocation;
+        if (location.Length > 3 &&
+            processes.Any(process => UnderDirectory(process.Directory, location) && IsRelevantProcess(process)))
+        {
+            return true;
+        }
+        if (DesktopExecutableName(program) is not { Length: > 0 } registered) return false;
+        return processes.Any(process => !IsCriticalDirectory(process.Directory) &&
+            string.Equals(process.FileName, registered, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Entrada de inicialização correspondente ao programa (qualquer status).</summary>
+    private static StartupEntry? MatchedStartup(InstalledProgram program, IReadOnlyList<StartupEntry>? entries)
+    {
+        if (entries is not { Count: > 0 }) return null;
         var normalized = ProgramIconSource.Normalize(program.Name);
         foreach (var entry in entries)
         {
-            if (program.InstallLocation.Length > 3 && UnderDirectory(entry.FilePath, program.InstallLocation)) return true;
-            if (normalized.Length > 0 && ProgramIconSource.Normalize(entry.Name) == normalized) return true;
+            if (program.InstallLocation.Length > 3 && UnderDirectory(entry.FilePath, program.InstallLocation)) return entry;
+            if (normalized.Length > 0 && ProgramIconSource.Normalize(entry.Name) == normalized) return entry;
         }
-        return false;
+        return null;
     }
+
+    /// <summary>Executável citado pelo próprio registro do programa (DisplayIcon ou desinstalador).</summary>
+    private static string? DesktopExecutableName(InstalledProgram program)
+    {
+        if (program.DisplayIconRegistration is { Length: > 0 } display) return ExecutableName(display);
+        return UninstallCommandSplitter.TrySeparate(program.UninstallString, out var command) &&
+            !command.FileName.EndsWith("msiexec.exe", StringComparison.OrdinalIgnoreCase)
+            ? ExecutableName(command.FileName) : null;
+    }
+
+    private static string? ExecutableName(string reference)
+    {
+        var path = reference.Split(',')[0];
+        return Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase) &&
+            Path.GetFileName(path) is { Length: > 0 } name && name.IndexOfAny(['\\', '/']) < 0 ? name : null;
+    }
+
+    /// <summary>Processos de pastas do Windows (System32, WinSxS…) nunca evidenciam um programa de usuário.</summary>
+    private static bool IsCriticalDirectory(string directory) =>
+        UnderDirectory(directory, Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+
+    /// <summary>Somente processos que representam o aplicativo: desinstaladores, atualizadores e
+    /// hosts de script (subprocessos redundantes) não contam.</summary>
+    private static bool IsRelevantProcess(BackgroundRunningProcess process) =>
+        !IsCriticalDirectory(process.Directory) && !ProgramIconService.IsIntermediary(process.FileName);
 
     /// <summary>Prefixo de diretório com fronteira de separador; vazio nunca corresponde.</summary>
     internal static bool UnderDirectory(string? candidate, string directory)
@@ -414,17 +503,6 @@ public sealed class BackgroundAppsService(
         var trimmed = directory.TrimEnd('\\', '/');
         if (trimmed.Length < 3 || !candidate.StartsWith(trimmed, StringComparison.OrdinalIgnoreCase)) return false;
         return candidate.Length == trimmed.Length || candidate[trimmed.Length] is '\\' or '/';
-    }
-
-    /// <summary>Algum processo em execução a partir da pasta de instalação do programa.</summary>
-    private static bool UnderAnyDirectory(string location, IReadOnlySet<string> directories)
-    {
-        if (location.Length <= 3) return false;
-        foreach (var directory in directories)
-        {
-            if (UnderDirectory(directory, location)) return true;
-        }
-        return false;
     }
 
     /// <summary>Pacote sem entrada no inventário de desinstalação: identidade mínima apenas para

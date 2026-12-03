@@ -5653,6 +5653,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.BackgroundExplainProtected" xml:space="preserve"><value>Componente essencial do Windows ou do qual outro aplicativo depende. O WinCore não altera componentes protegidos.</value></data>
   <data name="Message.BackgroundExplainNotManageable" xml:space="preserve"><value>Programa tradicional (Win32): o Windows não oferece uma permissão de segundo plano para ele. Controle a execução automática na aba Inicializar.</value></data>
   <data name="Message.BackgroundExplainUnknown" xml:space="preserve"><value>Não foi possível ler a permissão atual deste aplicativo. Atualize a lista para tentar novamente.</value></data>
+  <data name="Message.BackgroundRestrictedByManagedEnvironment" xml:space="preserve"><value>Este computador é gerenciado por política externa (domínio ou MDM). O WinCore mantém o controle bloqueado porque não é possível comprovar que a alteração local persistiria com segurança.</value></data>
   <data name="Message.ReadingBackgroundApps" xml:space="preserve"><value>Lendo os aplicativos em segundo plano...</value></data>
   <data name="Message.BackgroundInventoryUnavailable" xml:space="preserve"><value>O inventário de aplicativos empacotados não ficou disponível nesta leitura; os aplicativos Store podem estar ausentes.</value></data>
   <data name="Message.BackgroundScanFailed" xml:space="preserve"><value>Não foi possível ler os aplicativos em segundo plano.</value></data>

@@ -21,6 +21,7 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
 {
     private const string AccessRoot = @"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications";
     private const string PolicyRoot = @"SOFTWARE\Policies\Microsoft\Windows\AppPrivacy";
+    private const string MdmPolicyRoot = @"SOFTWARE\Microsoft\PolicyManager\current\device\Privacy";
 
     public async Task<IReadOnlyList<PackagedBackgroundApp>?> ReadPackagedAppsAsync(CancellationToken token)
     {
@@ -36,7 +37,7 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
         var root = WindowsAppsRoot();
         var rootWithSeparator = root + Path.DirectorySeparatorChar;
         var fullNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var directories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        List<BackgroundRunningProcess> processes = [];
         foreach (var process in Process.GetProcesses())
         {
             string? path = null;
@@ -49,11 +50,15 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
                 var rest = path[rootWithSeparator.Length..];
                 var separator = rest.IndexOf(Path.DirectorySeparatorChar);
                 if (separator > 0) fullNames.Add(rest[..separator]);
+                continue;
             }
-            if (Path.GetDirectoryName(path) is { Length: > 3 } directory)
-                directories.Add(directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            if (Path.GetDirectoryName(path) is { Length: > 3 } directory &&
+                Path.GetFileName(path) is { Length: > 0 } fileName)
+            {
+                processes.Add(new(directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), fileName));
+            }
         }
-        return new(fullNames, directories);
+        return new(fullNames, processes);
     }
 
     public BackgroundAppsPolicy ReadPolicy()
@@ -61,15 +66,68 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
         int? letApps = null;
         using (var key = Registry.LocalMachine.OpenSubKey(PolicyRoot))
         {
-            if (key?.GetValue("LetAppsRunInBackground") is int value && value is 0 or 1 or 2) letApps = value;
+            // Valor presente mas fora de 0/1/2: política não reconhecida — o efeito não é
+            // comprovável e o controle fica bloqueado (-1 marca "presente e desconhecido").
+            if (key?.GetValue("LetAppsRunInBackground") is int value)
+                letApps = value is 0 or 1 or 2 ? value : -1;
         }
+        var (mdmLetApps, mdmManaged) = ReadMdmPrivacy();
         var global = false;
         using (var key = Registry.CurrentUser.OpenSubKey(AccessRoot))
         {
             global = key?.GetValue("GlobalUserDisabled") is int disabled && disabled != 0;
         }
-        return new(global, letApps, ReadPolicyPackages("LetAppsRunInBackground_ForceAllowThesePackages"),
-            ReadPolicyPackages("LetAppsRunInBackground_ForceDenyThesePackages"));
+        var forceAllow = ReadPolicyPackages("LetAppsRunInBackground_ForceAllowThesePackages");
+        var forceDeny = ReadPolicyPackages("LetAppsRunInBackground_ForceDenyThesePackages");
+        foreach (var family in ReadMdmPackages("LetAppsRunInBackground_ForceAllowThesePackages")) forceAllow.Add(family);
+        foreach (var family in ReadMdmPackages("LetAppsRunInBackground_ForceDenyThesePackages")) forceDeny.Add(family);
+        return new(global, letApps, forceAllow, forceDeny, mdmLetApps, mdmManaged || ManagedEnvironmentEvidence());
+    }
+
+    /// <summary>Política MDM de privacidade (Intune/PolicyManager). ProviderSet=1 comprova que o
+    /// CSP foi aplicado por um provedor externo; valor fora de 0/1/2 vira "presente e desconhecido".</summary>
+    private static (int? MdmLetApps, bool Managed) ReadMdmPrivacy()
+    {
+        using var key = Registry.LocalMachine.OpenSubKey(MdmPolicyRoot);
+        if (key is null) return (null, false);
+        var providerSet = key.GetValue("LetAppsRunInBackground_ProviderSet") is int set && set != 0;
+        var managed = providerSet;
+        if (!managed)
+        {
+            foreach (var name in key.GetValueNames())
+            {
+                if (name.EndsWith("_ProviderSet", StringComparison.OrdinalIgnoreCase) &&
+                    key.GetValue(name) is int flag && flag != 0)
+                {
+                    managed = true;
+                    break;
+                }
+            }
+        }
+        if (!providerSet) return (null, managed);
+        return key.GetValue("LetAppsRunInBackground") is int value
+            ? (value is 0 or 1 or 2 ? value : -1, true)
+            : (-1, true);
+    }
+
+    /// <summary>Domínio clássico, Entra/Intune (CloudDomainJoin) — evidência de ambiente gerenciado
+    /// em que alterações locais podem ser sobrescritas por política a qualquer momento.</summary>
+    private static bool ManagedEnvironmentEvidence()
+    {
+        try
+        {
+            if (System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().DomainName is
+                { Length: > 0 } domain && !domain.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+            using var cloud = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\CloudDomainJoin");
+            return cloud is not null;
+        }
+        catch (Exception ex) when (StartupErrors.Expected(ex))
+        {
+            return false;
+        }
     }
 
     public BackgroundAppPermission? ReadPermission(string family)
@@ -121,9 +179,21 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
         return number;
     }
 
-    private static IReadOnlySet<string> ReadPolicyPackages(string name)
+    private static HashSet<string> ReadPolicyPackages(string name)
     {
         using var key = Registry.LocalMachine.OpenSubKey(PolicyRoot);
+        return ReadPackageList(key, name);
+    }
+
+    /// <summary>Listas por pacote aplicadas por MDM (PolicyManager), mescladas às do GPO.</summary>
+    private static IReadOnlySet<string> ReadMdmPackages(string name)
+    {
+        using var key = Registry.LocalMachine.OpenSubKey(MdmPolicyRoot);
+        return ReadPackageList(key, name);
+    }
+
+    private static HashSet<string> ReadPackageList(RegistryKey? key, string name)
+    {
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         switch (key?.GetValue(name))
         {

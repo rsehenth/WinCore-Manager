@@ -45,7 +45,7 @@ public sealed class BackgroundAppsTests
         public List<PackagedBackgroundApp> Packages { get; set; } = [];
         public bool PackagedUnavailable { get; set; }
         public HashSet<string> Running { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-        public HashSet<string> RunningDirectories { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public List<BackgroundRunningProcess> Processes { get; set; } = [];
         public BackgroundAppsPolicy Policy { get; set; } = BackgroundAppsPolicy.Default;
         public Dictionary<string, BackgroundAppPermission?> Permissions { get; } = new(StringComparer.OrdinalIgnoreCase);
         public List<(string Family, BackgroundAppPermission Permission)> Writes { get; } = [];
@@ -57,7 +57,7 @@ public sealed class BackgroundAppsTests
         public Task<IReadOnlyList<PackagedBackgroundApp>?> ReadPackagedAppsAsync(CancellationToken token) =>
             Task.FromResult<IReadOnlyList<PackagedBackgroundApp>?>(PackagedUnavailable ? null : Packages);
 
-        public BackgroundRunningState ReadRunningState() => new(Running, RunningDirectories);
+        public BackgroundRunningState ReadRunningState() => new(Running, Processes);
 
         public BackgroundAppsPolicy ReadPolicy() => Policy;
 
@@ -177,7 +177,7 @@ public sealed class BackgroundAppsTests
         var harness = new Harness();
         harness.Platform.Packages = [Packaged(FamilyA)];
         harness.Platform.Permissions[FamilyA] = BackgroundAppPermission.Allowed;
-        harness.Platform.Policy = new(false, letApps, BackgroundAppsPolicy.Default.ForceAllow, BackgroundAppsPolicy.Default.ForceDeny);
+        harness.Platform.Policy = new(false, letApps, BackgroundAppsPolicy.Default.ForceAllow, BackgroundAppsPolicy.Default.ForceDeny, null, false);
 
         var snapshot = await harness.CreateService().ReadAsync();
 
@@ -191,7 +191,7 @@ public sealed class BackgroundAppsTests
         harness.Platform.Packages = [Packaged(FamilyA)];
         var forceDeny = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { FamilyB };
         var forceAllow = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { FamilyA };
-        harness.Platform.Policy = new(false, 2, forceAllow, forceDeny);
+        harness.Platform.Policy = new(false, 2, forceAllow, forceDeny, null, false);
 
         var snapshot = await harness.CreateService().ReadAsync();
 
@@ -203,12 +203,127 @@ public sealed class BackgroundAppsTests
     {
         var harness = new Harness();
         harness.Platform.Packages = [Packaged(FamilyA)];
-        harness.Platform.Policy = new(true, null, BackgroundAppsPolicy.Default.ForceAllow, BackgroundAppsPolicy.Default.ForceDeny);
+        harness.Platform.Policy = new(true, null, BackgroundAppsPolicy.Default.ForceAllow, BackgroundAppsPolicy.Default.ForceDeny, null, false);
 
         var snapshot = await harness.CreateService().ReadAsync();
 
         Assert.Equal(BackgroundAppState.BlockedGlobally, Assert.Single(snapshot.Apps).State);
         Assert.Contains("Message.BackgroundGloballyDisabled", snapshot.StatusKeys);
+    }
+
+    // MDM (PolicyManager): valor reconhecido aplica política externa; "usuário no controle" devolve o controle.
+    [Theory]
+    [InlineData(2, BackgroundAppState.BlockedByPolicy)]
+    [InlineData(1, BackgroundAppState.AllowedByPolicy)]
+    public async Task ReadAsync_mdm_policy_overrides_user_value(int mdmValue, BackgroundAppState expected)
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = [Packaged(FamilyA)];
+        harness.Platform.Permissions[FamilyA] = BackgroundAppPermission.Allowed;
+        harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
+            BackgroundAppsPolicy.Default.ForceDeny, mdmValue, true);
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        Assert.Equal(expected, Assert.Single(snapshot.Apps).State);
+    }
+
+    [Fact]
+    public async Task ReadAsync_mdm_user_in_control_keeps_user_values_editable()
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = [Packaged(FamilyA)];
+        harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
+            BackgroundAppsPolicy.Default.ForceDeny, 0, true);
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        var app = Assert.Single(snapshot.Apps);
+        Assert.Equal(BackgroundAppState.ManagedByWindows, app.State);
+        // MDM presente sem política efetiva: o estado é do usuário e permanece editável
+        // (as chaves efetivas comprovam o controle do usuário).
+        Assert.True(app.CanChoose);
+        Assert.Null(app.Restriction);
+    }
+
+    // Política presente com valor não reconhecido: o efeito não é comprovável — controle bloqueado.
+    [Theory]
+    [InlineData(-1, null)]   // GPO com valor desconhecido (marca do platform)
+    [InlineData(null, -1)]   // MDM com valor desconhecido
+    public async Task ReadAsync_unrecognized_policy_value_locks_the_control(int? gpo, int? mdm)
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = [Packaged(FamilyA)];
+        harness.Platform.Permissions[FamilyA] = BackgroundAppPermission.Allowed;
+        harness.Platform.Policy = new(false, gpo, BackgroundAppsPolicy.Default.ForceAllow,
+            BackgroundAppsPolicy.Default.ForceDeny, mdm, false);
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        var app = Assert.Single(snapshot.Apps);
+        Assert.Equal(BackgroundAppState.Unknown, app.State);
+        Assert.False(app.CanChoose);
+        Assert.Null(app.Restriction);
+    }
+
+    // Ambiente gerenciado (domínio/Entra/MDM): estados seguem as chaves efetivas, mas o controle
+    // das permissões alteráveis localmente fica bloqueado — não é possível comprovar que a
+    // alteração local persistiria com segurança.
+    [Fact]
+    public async Task ReadAsync_managed_environment_locks_the_control_without_hiding_states()
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = [Packaged(FamilyA), Packaged(FamilyProtected, "NonRemovable")];
+        harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
+            BackgroundAppsPolicy.Default.ForceDeny, null, true);
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        var app = Assert.Single(snapshot.Apps, candidate => candidate.Family == FamilyA);
+        Assert.Equal(BackgroundAppState.ManagedByWindows, app.State);
+        Assert.False(app.CanChoose);
+        Assert.Equal("Message.BackgroundRestrictedByManagedEnvironment", app.Restriction);
+        // Estados de política e protegidos não ganham restrição: já são de controle bloqueado.
+        var protectedApp = Assert.Single(snapshot.Apps, candidate => candidate.Family == FamilyProtected);
+        Assert.Equal(BackgroundAppState.Protected, protectedApp.State);
+        Assert.Null(protectedApp.Restriction);
+    }
+
+    [Fact]
+    public async Task ApplyAsync_refuses_changes_blocked_by_managed_environment()
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = [Packaged(FamilyA)];
+        harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
+            BackgroundAppsPolicy.Default.ForceDeny, null, true);
+        var service = harness.CreateService();
+        var change = new BackgroundAppsChange(FamilyA, "Alpha", BackgroundAppPermission.ManagedByWindows, BackgroundAppPermission.Blocked);
+
+        var result = await service.ApplyAsync([change], confirmed: true);
+
+        Assert.False(result.Success);
+        Assert.Equal(LocalizationService.Source("Message.BackgroundRestrictedByManagedEnvironment"), result.Message);
+        Assert.Empty(harness.Platform.Writes);
+        Assert.DoesNotContain(harness.History.Records, record => record.Status == HistoryStatus.Success);
+    }
+
+    // A restauração do lote anterior continua disponível em ambiente gerenciado (recuperação).
+    [Fact]
+    public async Task UndoAsync_remains_available_in_managed_environment()
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = [Packaged(FamilyA)];
+        var change = new BackgroundAppsChange(FamilyA, "Alpha", BackgroundAppPermission.ManagedByWindows, BackgroundAppPermission.Blocked);
+        harness.Platform.Permissions[FamilyA] = BackgroundAppPermission.Blocked;
+        harness.Journal.State = new([change], null);
+        harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
+            BackgroundAppsPolicy.Default.ForceDeny, null, true);
+
+        var result = await harness.CreateService().UndoAsync(
+            [change with { Before = change.After, After = change.Before }], confirmed: true);
+
+        Assert.True(result.Success);
+        Assert.Equal(BackgroundAppPermission.ManagedByWindows, harness.Platform.Permissions[FamilyA]);
     }
 
     // Componentes protegidos: sem escolhas e sem gravação.
@@ -249,10 +364,7 @@ public sealed class BackgroundAppsTests
         harness.Inventory.Programs = [DesktopProgram("Microsoft OneDrive", location)];
         harness.Startup.Entries = [new StartupEntry("id", "OneDrive", null, StartupSource.UserRun, StartupStatus.Enabled,
             @"HKCU\...\Run", Path.Combine(location, "OneDrive.exe"), null, null)];
-        harness.Platform.RunningDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            Path.Combine(location, "setup"),
-        };
+        harness.Platform.Processes = [new(Path.Combine(location, "setup"), "OneDrive.exe")];
 
         var snapshot = await harness.CreateService().ReadAsync();
 
@@ -261,6 +373,132 @@ public sealed class BackgroundAppsTests
         Assert.False(app.CanChoose);
         Assert.True(app.IsRunning);
         Assert.True(app.HasStartupEntry);
+    }
+
+    // Identificação dinâmica Win32: usuário comum, sem categoria de segundo plano, entra por
+    // evidência — processo do próprio programa em execução agora.
+    [Fact]
+    public async Task ReadAsync_win32_user_program_with_running_process_is_presented()
+    {
+        var location = @"C:\Program Files\FooPlayer";
+        var harness = new Harness();
+        harness.Inventory.Programs = [DesktopProgram("Foo Player", location)];
+        harness.Platform.Processes = [new(location, "FooPlayer.exe")];
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        var app = Assert.Single(snapshot.Apps);
+        Assert.Equal(BackgroundAppState.NotManageable, app.State);
+        Assert.True(app.IsRunning);
+        Assert.False(app.HasStartupEntry);
+    }
+
+    // Executável citado no registro (sem pasta de instalação) em execução também evidencia.
+    [Fact]
+    public async Task ReadAsync_win32_running_cited_executable_is_presented()
+    {
+        var harness = new Harness();
+        harness.Inventory.Programs =
+        [
+            new InstalledProgram
+            {
+                Name = "Bar Tools", Kind = ProgramKind.Executable,
+                DisplayIconRegistration = @"C:\Program Files\BarTools\bartools.exe",
+                UninstallString = @"C:\Program Files\BarTools\unins000.exe",
+            },
+        ];
+        harness.Platform.Processes = [new(@"C:\Program Files\BarTools", "bartools.exe")];
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        var app = Assert.Single(snapshot.Apps);
+        Assert.True(app.IsRunning);
+    }
+
+    // Entrada de inicialização habilitada evidencia relevância mesmo sem processo agora.
+    [Fact]
+    public async Task ReadAsync_win32_enabled_startup_entry_is_presented()
+    {
+        var harness = new Harness();
+        harness.Inventory.Programs = [DesktopProgram("Qux Assistant")];
+        harness.Startup.Entries = [new StartupEntry("id", "Qux Assistant", null, StartupSource.UserRun,
+            StartupStatus.Enabled, @"HKCU\...\Run", @"C:\Program Files\Qux\qux.exe", null, null)];
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        var app = Assert.Single(snapshot.Apps);
+        Assert.Equal(BackgroundAppState.NotManageable, app.State);
+        Assert.False(app.IsRunning);
+        Assert.True(app.HasStartupEntry);
+    }
+
+    // Entrada desativada, sem processo e sem categoria: não é relevante.
+    [Fact]
+    public async Task ReadAsync_win32_disabled_startup_without_evidence_is_skipped()
+    {
+        var harness = new Harness();
+        harness.Inventory.Programs = [DesktopProgram("Qux Assistant")];
+        harness.Startup.Entries = [new StartupEntry("id", "Qux Assistant", null, StartupSource.UserRun,
+            StartupStatus.Disabled, @"HKCU\...\Run", @"C:\Program Files\Qux\qux.exe", null, null)];
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        Assert.Empty(snapshot.Apps);
+    }
+
+    // Subprocessos redundantes (atualizadores/desinstaladores) não evidenciam o programa.
+    [Fact]
+    public async Task ReadAsync_win32_intermediary_process_is_not_evidence()
+    {
+        var location = @"C:\Users\alguém\AppData\Local\ZetaChat";
+        var harness = new Harness();
+        harness.Inventory.Programs = [DesktopProgram("Zeta Chat", location)];
+        harness.Platform.Processes =
+        [
+            new(location, "Update.exe"),
+            new(location, "unins000.exe"),
+            new(location, "wscript.exe"),
+        ];
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        Assert.Empty(snapshot.Apps);
+    }
+
+    // Processos de pastas do Windows (críticos) nunca evidenciam programas de usuário.
+    [Fact]
+    public async Task ReadAsync_win32_critical_directory_process_is_not_evidence()
+    {
+        var harness = new Harness();
+        var program = new InstalledProgram
+        {
+            Name = "Host Thing", Kind = ProgramKind.Executable,
+            DisplayIconRegistration = @"C:\Windows\System32\hostthing.exe",
+        };
+        harness.Inventory.Programs = [program];
+        harness.Platform.Processes = [new(Environment.SystemDirectory, "hostthing.exe")];
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        Assert.Empty(snapshot.Apps);
+    }
+
+    // Componentes do Windows e dependências compartilhadas nunca entram, mesmo com processo.
+    [Fact]
+    public async Task ReadAsync_win32_system_components_and_dependencies_are_excluded()
+    {
+        var location = @"C:\Program Files\Runtime";
+        var harness = new Harness();
+        harness.Inventory.Programs =
+        [
+            new() { Name = "Some Runtime", Kind = ProgramKind.Executable, IsSystemComponent = true, InstallLocation = location },
+            new() { Name = "Visual C++ Runtime Fixture", Kind = ProgramKind.Executable, InstallLocation = location },
+        ];
+        harness.Platform.Processes = [new(location, "runtime.exe")];
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        Assert.Empty(snapshot.Apps);
     }
 
     // Alteração: grava, revalida, registra no journal e no Histórico e atualiza o estado.
@@ -568,6 +806,7 @@ public sealed class BackgroundAppsTests
     [InlineData("Message.BackgroundExplainProtected")]
     [InlineData("Message.BackgroundExplainNotManageable")]
     [InlineData("Message.BackgroundExplainUnknown")]
+    [InlineData("Message.BackgroundRestrictedByManagedEnvironment")]
     [InlineData("Message.ReadingBackgroundApps")]
     [InlineData("Message.BackgroundInventoryUnavailable")]
     [InlineData("Message.BackgroundScanFailed")]

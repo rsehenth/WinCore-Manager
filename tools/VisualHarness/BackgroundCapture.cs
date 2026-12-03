@@ -120,7 +120,7 @@ internal static partial class Program
         {
             var alpha = Package("Contoso.AlphaStudio");
             return new(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { alpha.FullName },
-                new HashSet<string>(StringComparer.OrdinalIgnoreCase) { @"C:\AuditFixtures\DropboxFixture" });
+                [new(@"C:\AuditFixtures\DropboxFixture", "Dropbox.exe")]);
         }
 
         public BackgroundAppsPolicy ReadPolicy() => BackgroundAppsPolicy.Default;

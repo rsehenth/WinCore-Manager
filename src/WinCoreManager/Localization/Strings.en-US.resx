@@ -5653,6 +5653,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.BackgroundExplainProtected" xml:space="preserve"><value>Essential Windows component, or one another app depends on. WinCore does not change protected components.</value></data>
   <data name="Message.BackgroundExplainNotManageable" xml:space="preserve"><value>Classic desktop program (Win32): Windows offers no background permission for it. Control automatic execution on the Startup tab.</value></data>
   <data name="Message.BackgroundExplainUnknown" xml:space="preserve"><value>The current permission could not be read. Refresh the list to try again.</value></data>
+  <data name="Message.BackgroundRestrictedByManagedEnvironment" xml:space="preserve"><value>This computer is managed by external policy (domain or MDM). WinCore keeps the control locked because it cannot verify that a local change would safely persist.</value></data>
   <data name="Message.ReadingBackgroundApps" xml:space="preserve"><value>Reading background apps...</value></data>
   <data name="Message.BackgroundInventoryUnavailable" xml:space="preserve"><value>The packaged apps inventory was unavailable in this read; Store apps may be missing.</value></data>
   <data name="Message.BackgroundScanFailed" xml:space="preserve"><value>Background apps could not be read.</value></data>
