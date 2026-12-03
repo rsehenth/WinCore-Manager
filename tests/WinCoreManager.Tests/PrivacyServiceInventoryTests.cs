@@ -68,6 +68,27 @@ public class PrivacyServiceInventoryTests
             Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.ServiceStart.{mode}")));
     }
 
+    [Theory]
+    [InlineData(0, 2, 0, false, 0, false, 0)]
+    [InlineData(0, 3, 0, false, 0, false, 1)]
+    [InlineData(0, 2, 0, true, 0, false, 1)]
+    [InlineData(0, 2, 0, false, 0, true, 1)]
+    [InlineData(5, 0, 0, false, 0, false, 2)]
+    [InlineData(0, 2, -1, false, 0, false, 2)]
+    [InlineData(0, 2, 1, false, 0, false, 2)]
+    [InlineData(0, 2, 0, false, -1, false, 2)]
+    public void Management_authority_requires_all_probes(int domainResult, int join, int aadResult, bool aad, int mdmResult, bool mdm, int expected)
+        => Assert.Equal((ManagementAuthority)expected, new ManagementEvidence(domainResult, join, aadResult, aad, mdmResult, mdm).Authority);
+
+    [Fact]
+    public void Feedback_preference_does_not_turn_absent_or_partial_configuration_into_never()
+    {
+        Assert.Equal(PrivacyPreference.FeedbackAutomatic, WindowsPrivacyPlatform.InterpretFeedbackPreference(null, null));
+        Assert.Equal(PrivacyPreference.FeedbackNever, WindowsPrivacyPlatform.InterpretFeedbackPreference(0, 0));
+        Assert.Equal(PrivacyPreference.FeedbackOther, WindowsPrivacyPlatform.InterpretFeedbackPreference(null, 0));
+        Assert.Equal(PrivacyPreference.FeedbackOther, WindowsPrivacyPlatform.InterpretFeedbackPreference(1, 0));
+    }
+
     private sealed class FakeInventory : IServiceInventoryPlatform
     {
         public List<string> Names { get; } = [];

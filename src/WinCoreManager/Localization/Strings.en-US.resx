@@ -5722,4 +5722,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Privacy.Evidence.Unavailable" xml:space="preserve"><value>Evidence source unavailable</value></data>
   <data name="Privacy.Services.Empty" xml:space="preserve"><value>No services match this filter.</value></data>
   <data name="Privacy.OverviewUnknown" xml:space="preserve"><value>The effective states of the privacy options could not yet be determined.</value></data>
+  <data name="Privacy.Preference.Unknown" xml:space="preserve"><value>Local preference: unknown</value></data>
+  <data name="Privacy.Preference.FeedbackNever" xml:space="preserve"><value>Feedback preference: never</value></data>
+  <data name="Privacy.Preference.FeedbackAutomatic" xml:space="preserve"><value>Feedback preference: automatic (unconfigured default)</value></data>
+  <data name="Privacy.Preference.FeedbackOther" xml:space="preserve"><value>Feedback preference: custom frequency</value></data>
+  <data name="Privacy.AuthorityUnknown" xml:space="preserve"><value>Change blocked: organizational management detected or authority unverified.</value></data>
 </root>

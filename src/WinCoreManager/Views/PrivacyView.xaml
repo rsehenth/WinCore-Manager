@@ -30,6 +30,7 @@
                                             </StackPanel>
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Observed}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                <TextBlock Text="{Binding Preference}" TextWrapping="Wrap" Margin="0,0,0,4" />
                                                 <TextBlock Text="{Binding Evidence}" TextWrapping="Wrap" Margin="0,0,0,4" />
                                                 <TextBlock Text="{Binding PolicyLabel}" />
                                                 <WrapPanel>

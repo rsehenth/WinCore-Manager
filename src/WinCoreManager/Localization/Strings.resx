@@ -5722,4 +5722,9 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Privacy.Evidence.Unavailable" xml:space="preserve"><value>Origem da evid?ncia indispon?vel</value></data>
   <data name="Privacy.Services.Empty" xml:space="preserve"><value>Nenhum servi?o corresponde ao filtro.</value></data>
   <data name="Privacy.OverviewUnknown" xml:space="preserve"><value>Os estados efetivos das op??es de privacidade ainda n?o puderam ser determinados.</value></data>
+  <data name="Privacy.Preference.Unknown" xml:space="preserve"><value>Prefer?ncia local: desconhecida</value></data>
+  <data name="Privacy.Preference.FeedbackNever" xml:space="preserve"><value>Prefer?ncia de feedback: nunca</value></data>
+  <data name="Privacy.Preference.FeedbackAutomatic" xml:space="preserve"><value>Prefer?ncia de feedback: autom?tica (padr?o n?o configurado)</value></data>
+  <data name="Privacy.Preference.FeedbackOther" xml:space="preserve"><value>Prefer?ncia de feedback: frequ?ncia personalizada</value></data>
+  <data name="Privacy.AuthorityUnknown" xml:space="preserve"><value>Altera??o bloqueada: gest?o organizacional detectada ou autoridade n?o confirmada.</value></data>
 </root>

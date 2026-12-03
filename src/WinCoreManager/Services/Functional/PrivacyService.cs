@@ -9,8 +9,10 @@ namespace WinCoreManager.Services.Functional;
 
 public sealed record PrivacyOption(string Id, bool DeviceScope, int MinimumBuild, bool EnterpriseOnly = false);
 public enum PrivacyPolicyState { Unconfigured, Restricted, ConfiguredExternally, PendingRecovery, Unavailable }
+public enum PrivacyPreference { Unknown, FeedbackNever, FeedbackAutomatic, FeedbackOther }
 public sealed record PrivacyReading(PrivacyOption Option, PrivacyPolicyState State, bool CanApply, bool CanUndo)
 {
+    public PrivacyPreference Preference { get; init; } = PrivacyPreference.Unknown;
     internal OperationAccess Access { get; init; } = OperationAccess.Unsupported;
 }
 public enum PrivacyChangeStatus { Applied, Undone, Cancelled, Conflict, Unavailable, Failed, Unconfirmed }
@@ -22,6 +24,7 @@ internal interface IPrivacyPlatform
     bool CanWrite(PrivacyOption option);
     OperationAccess Access(PrivacyOption option) => CanWrite(option) ? OperationAccess.Available : OperationAccess.Unsupported;
     int? Read(PrivacyOption option);
+    PrivacyPreference ReadPreference(PrivacyOption option) => PrivacyPreference.Unknown;
     bool CompareExchange(PrivacyOption option, int? expected, int? desired);
 }
 
@@ -55,7 +58,7 @@ internal sealed class PrivacyService(IPrivacyPlatform platform, FunctionalStateS
                     : current is null ? PrivacyPolicyState.Unconfigured : PrivacyPolicyState.ConfiguredExternally;
                 return new PrivacyReading(option, state, writable && backup is null && current is null,
                     writable && backup is not null && (current == backup.After || current == backup.Before))
-                { Access = current is not null && backup is null ? OperationAccess.PolicyManaged : access };
+                { Access = current is not null && backup is null ? OperationAccess.PolicyManaged : access, Preference = platform.ReadPreference(option) };
             }
             catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidDataException)
             { return new PrivacyReading(option, PrivacyPolicyState.Unavailable, false, false); }
@@ -161,6 +164,7 @@ internal sealed class WindowsPrivacyPlatform : IPrivacyPlatform
             edition.StartsWith("IoTEnterprise", StringComparison.OrdinalIgnoreCase);
         if (!enterprise && (option.EnterpriseOnly || !edition.StartsWith("Professional", StringComparison.OrdinalIgnoreCase)))
             return OperationAccess.Unsupported;
+        if (WindowsManagementAuthority.Read() != ManagementAuthority.Local) return OperationAccess.PolicyManaged;
         var access = WindowsSessionCapabilities.AdministratorAccess;
         if (access != OperationAccess.Available) return access;
         return option.DeviceScope || WindowsSessionCapabilities.CanUseDesktopUser()
@@ -173,6 +177,24 @@ internal sealed class WindowsPrivacyPlatform : IPrivacyPlatform
         using var root = Open(option.DeviceScope ? RegistryHive.LocalMachine : RegistryHive.CurrentUser);
         using var key = root.OpenSubKey(path);
         return ReadValue(key, name);
+    }
+
+    public PrivacyPreference ReadPreference(PrivacyOption option)
+    {
+        if (option.Id != "feedback-requests") return PrivacyPreference.Unknown;
+        using var root = Open(RegistryHive.CurrentUser);
+        using var key = root.OpenSubKey(@"Software\Microsoft\Siuf\Rules");
+        var period = key?.GetValue("PeriodInNanoSeconds");
+        var count = key?.GetValue("NumberOfSIUFInPeriod");
+        return InterpretFeedbackPreference(period, count);
+    }
+
+    internal static PrivacyPreference InterpretFeedbackPreference(object? period, object? count)
+    {
+        if (period is null && count is null) return PrivacyPreference.FeedbackAutomatic;
+        if ((period is int p && p == 0 || period is long q && q == 0) && count is int n && n == 0)
+            return PrivacyPreference.FeedbackNever;
+        return PrivacyPreference.FeedbackOther;
     }
 
     public bool CompareExchange(PrivacyOption option, int? expected, int? desired)
