@@ -17,7 +17,7 @@
 
 - On Windows 11 Enterprise, a supervised standard-user installation of 7-Zip 26.06 succeeded through App Center and was confirmed in Windows inventory. Administrator mode and the remaining rc.17 changes still require real validation. The exact cause and remedy for an update failure may remain unknown; available diagnostic excerpts do not prove a cause.
 - Install dates are unavailable when trustworthy metadata is absent. MSIX and package-manager date coverage still requires investigation.
-- DFC-02 remains unresolved; its root cause has not been established.
+- DFC-02 remains unresolved; its root cause has not been established. Unhandled errors are now written to a bounded, sanitized `Diagnostics\unhandled-errors.log` under the data folder, with stage, site and origin, so a recurrence leaves evidence without opt-in diagnostics.
 
 ## 1.0.0-rc.16 - Unreleased
 
