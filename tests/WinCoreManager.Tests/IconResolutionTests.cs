@@ -197,9 +197,22 @@ public sealed class IconResolutionTests : IDisposable
     [Fact]
     public void Launcher_path_expands_environment_variables_when_requested()
     {
-        var local = Environment.ExpandEnvironmentVariables("%LocalAppData%");
-        Assert.StartsWith(local, ProgramIconSource.LauncherPath(
-            "%LocalAppData%\\Discord\\Update.exe --processStart Discord.exe", expand: true)!);
+        var variable = "WINCORE_ICON_TEST_" + Guid.NewGuid().ToString("N");
+        var folder = Path.Combine(_root, "Local App Data", "Discord");
+        Directory.CreateDirectory(folder);
+        var executable = Path.Combine(folder, "Update.exe");
+        File.WriteAllText(executable, "fixture");
+        Environment.SetEnvironmentVariable(variable, Path.GetDirectoryName(folder));
+        try
+        {
+            var command = $"%{variable}%\\Discord\\Update.exe --processStart Discord.exe";
+            Assert.Null(ProgramIconSource.LauncherPath(command, expand: false));
+            Assert.Equal(executable, ProgramIconSource.LauncherPath(command, expand: true));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, null);
+        }
     }
 
     [Theory]

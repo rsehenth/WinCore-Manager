@@ -80,11 +80,11 @@ public sealed class Rc3PresentationTests
                 residue.Show();
                 await Until(() => residueModel.Rows.Count == 3);
                 var resultTabs = Get<TabControl>(residue, "ResultTabs");
-                var fileGrid = Assert.IsType<DataGrid>(((TabItem)resultTabs.Items[0]).Content);
+                var fileGrid = Get<DataGrid>(residue, "FileResults");
                 Assert.Single(fileGrid.Items);
                 residueModel.SelectEligible(true);
                 resultTabs.SelectedIndex = 1;
-                var registryGrid = Assert.IsType<DataGrid>(((TabItem)resultTabs.Items[1]).Content);
+                var registryGrid = Get<DataGrid>(residue, "RegistryResults");
                 Assert.Equal(2, registryGrid.Items.Count);
                 var evidence = Assert.Single(registryGrid.Items.Cast<ResidueItemRow>(), row => row.Item.ValueName == "AutoRun");
                 Assert.False(evidence.CanSelect);

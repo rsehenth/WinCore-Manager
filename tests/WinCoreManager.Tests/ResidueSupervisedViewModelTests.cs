@@ -64,7 +64,10 @@ public class ResidueSupervisedViewModelTests : IDisposable
         // encontra exatamente o item apresentado (a detecção real não conhece itens sintéticos).
         return new ResidueScanViewModel(
             _program, [_program], analysis, new ResidueCleanupPlanner(analysis), _executor, _quarantine,
-            new ImmediateSynchronizationContext(), pathRules: _env.Rules, recycleRemover: _remover);
+            new ImmediateSynchronizationContext(), pathRules: _env.Rules, recycleRemover: _remover)
+        {
+            IsPrivilegedProcess = () => false,
+        };
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition, int timeoutMs = 5000)
@@ -197,6 +200,21 @@ public class ResidueSupervisedViewModelTests : IDisposable
     }
 
     // ---------------------------------------------------------------- Elevação
+
+    [Fact]
+    public async Task SessaoElevadaRemoveDiretamenteMesmoQuandoVerificacaoDeAcessoFalha()
+    {
+        var viewModel = await ScannedAsync(EligibleItem());
+        _remover.CanDelete = false;
+        viewModel.IsPrivilegedProcess = () => true;
+        viewModel.ConfirmHandler = _ => Task.FromResult(true);
+        viewModel.RequestElevation = _ => throw new InvalidOperationException("Elevação não esperada.");
+
+        await viewModel.RemoveResidueCommand.ExecuteAsync(Assert.Single(viewModel.Rows));
+
+        Assert.Equal(1, _remover.RemoveCalls);
+        Assert.Empty(viewModel.Rows);
+    }
 
     [Fact]
     public async Task PastaProtegidaSolicitaElevacaoECancelamentoDoUacPreservaTudo()
