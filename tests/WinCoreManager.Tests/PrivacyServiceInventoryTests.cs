@@ -20,6 +20,17 @@ public class PrivacyServiceInventoryTests
     }
 
     [Fact]
+    public void Unvalidated_privacy_setting_does_not_offer_apply_or_undo()
+    {
+        var reading = new PrivacyReading(PrivacyService.Options[0], PrivacyPolicyState.Unconfigured, false, false)
+        { Access = OperationAccess.NotHomologated };
+        var setting = new PrivacySetting(reading, false);
+        Assert.False(setting.ShowSwitch);
+        Assert.False(setting.ShowUndo);
+        Assert.False(string.IsNullOrWhiteSpace(setting.UnavailableReason));
+    }
+
+    [Fact]
     public async Task Inventory_preserves_distinct_running_and_startup_states_and_unavailable_services()
     {
         var fake = new FakeInventory();
