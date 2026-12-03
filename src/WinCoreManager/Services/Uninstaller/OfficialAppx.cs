@@ -138,7 +138,7 @@ internal static class OfficialAppx
                 $provision = @(Select-Provisioned $provisioned $family)
                 $inboxEvidence = $p.IsPartOfSystem -eq $true -or $inbox.Contains($family) -or $provision.Count -gt 0
                 if (-not $registered -and $provision.Count -eq 0) { continue }
-                if (-not $inboxEvidence -and ($p.IsDevelopmentMode -or $p.SignatureKind -notin @('Store', 'System'))) { continue }
+                if (-not $includeAll -and -not $inboxEvidence -and ($p.IsDevelopmentMode -or $p.SignatureKind -notin @('Store', 'System'))) { continue }
                 $seen[$p.PackageFullName] = $true
                 $protection = Get-Protection $p $dependencies
                 $allProtection = @(foreach ($member in $machinePackages) {

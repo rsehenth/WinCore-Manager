@@ -28,7 +28,7 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
     {
         var rows = await OfficialAppx.ReadAllAsync(token).ConfigureAwait(false);
         if (rows is null) return null;
-        return rows.Where(row => row.IsMain && row.Family.Length > 0 && row.FullName.Length > 0)
+        return rows.Where(row => row.IsMain && row.Current && row.Family.Length > 0 && row.FullName.Length > 0)
             .Select(row => new PackagedBackgroundApp(row.Family, row.FullName, row.Publisher, row.Protection, row.InstallLocation ?? ""))
             .ToArray();
     }

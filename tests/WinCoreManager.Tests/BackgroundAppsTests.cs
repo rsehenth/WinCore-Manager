@@ -459,23 +459,25 @@ public sealed class BackgroundAppsTests
         Assert.DoesNotContain(harness.History.Records, record => record.Status == HistoryStatus.Success);
     }
 
-    // A restauração do lote anterior continua disponível em ambiente gerenciado (recuperação).
-    [Fact]
-    public async Task UndoAsync_remains_available_in_managed_environment()
+    // Em ambiente gerenciado, a restauração exige política explícita de controle pelo usuário.
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(0, true)]
+    public async Task UndoAsync_requires_user_control_in_managed_environment(int? policyValue, bool allowed)
     {
         var harness = new Harness();
         harness.Platform.Packages = [Packaged(FamilyA)];
         var change = new BackgroundAppsChange(FamilyA, "Alpha", BackgroundAppPermission.ManagedByWindows, BackgroundAppPermission.Blocked);
         harness.Platform.Permissions[FamilyA] = BackgroundAppPermission.Blocked;
         harness.Journal.State = new([change], null);
-        harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
+        harness.Platform.Policy = new(false, policyValue, BackgroundAppsPolicy.Default.ForceAllow,
             BackgroundAppsPolicy.Default.ForceDeny, null, BackgroundManagedEnvironment.DomainJoined);
 
         var result = await harness.CreateService().UndoAsync(
             [change with { Before = change.After, After = change.Before }], confirmed: true);
 
-        Assert.True(result.Success);
-        Assert.Equal(BackgroundAppPermission.ManagedByWindows, harness.Platform.Permissions[FamilyA]);
+        Assert.Equal(allowed, result.Success);
+        Assert.Equal(allowed ? BackgroundAppPermission.ManagedByWindows : BackgroundAppPermission.Blocked, harness.Platform.Permissions[FamilyA]);
     }
 
     // Restauração revalidada: quando a política ATUAL impõe estado para um pacote (ex.: ForceDeny
@@ -491,7 +493,7 @@ public sealed class BackgroundAppsTests
         harness.Platform.Permissions[FamilyB] = BackgroundAppPermission.Blocked;
         harness.Journal.State = new([first, second], null);
         var forceDeny = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { FamilyA };
-        harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
+        harness.Platform.Policy = new(false, 0, BackgroundAppsPolicy.Default.ForceAllow,
             forceDeny, null, BackgroundManagedEnvironment.DomainJoined);
 
         var result = await harness.CreateService().UndoAsync(

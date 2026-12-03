@@ -326,8 +326,7 @@ public sealed class BackgroundAppsService(
             // Ambiente com gestão administrativa real (domínio/Entra/MDM): novas gravações locais
             // não são comprováveis como seguras — exceto quando a política explicitamente devolve
             // o controle ao usuário (0). Conta corporativa cadastrada e computador pessoal seguem
-            // editáveis. A restauração do lote anterior permanece disponível, revalidada contra a
-            // política atual.
+            // editáveis. A restauração também exige essa verificação e revalida a política atual.
             var currentPolicy = TryReadPolicy(out var policyFailed);
             if (policyFailed || currentPolicy.ManagedEnvironment == BackgroundManagedEnvironment.Unknown)
                 return Uncertain(LocalizationService.Source("Message.BackgroundRestrictedByManagedEnvironment"), changes.Count);
@@ -337,15 +336,12 @@ public sealed class BackgroundAppsService(
                 !packages.Any(row => string.Equals(row.Family, change.Family, StringComparison.OrdinalIgnoreCase) &&
                     IsAppPackage(row) && string.IsNullOrEmpty(row.Protection))))
                 return Uncertain(LocalizationService.Source("Message.TheSettingOrOptionChangedSinceTheLast"), changes.Count);
+            if (ManagedControl(currentPolicy.ManagedEnvironment) &&
+                currentPolicy.LetAppsRunInBackground is not 0 && currentPolicy.MdmLetAppsRunInBackground is not 0)
+                return Uncertain(LocalizationService.Source("Message.BackgroundRestrictedByManagedEnvironment"), changes.Count);
             if (!undo)
             {
                 var policy = currentPolicy;
-                if (ManagedControl(policy.ManagedEnvironment) &&
-                    (policy.ManagedEnvironment == BackgroundManagedEnvironment.Unknown ||
-                     policy.LetAppsRunInBackground is not 0 && policy.MdmLetAppsRunInBackground is not 0))
-                {
-                    return Uncertain(LocalizationService.Source("Message.BackgroundRestrictedByManagedEnvironment"), changes.Count);
-                }
                 if (policy.GlobalDisabled || changes.Any(change => PolicyStateFor(change.Family, policy) is not null))
                     return Uncertain(LocalizationService.Source("Message.WindowsPolicyManagesThisSetting"), changes.Count);
             }
