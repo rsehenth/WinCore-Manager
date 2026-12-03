@@ -282,6 +282,9 @@ public partial class App : Application
         DiagnosticTrace.SetStage("startup.icon-cache");
         ProgramIconCache.Initialize(Path.Combine(
             Services.GetRequiredService<ISettingsService>().DataDirectory, "IconCache"));
+        // Correlação de ícones de inicialização com o inventário de programas instalados.
+        WinCoreManager.Services.Uninstaller.ProgramIconService.DefaultInventory =
+            Services.GetRequiredService<IProgramInventoryService>();
         LocalizationService.Current.Apply(Services.GetRequiredService<ISettingsService>().Settings.Language);
         DiagnosticTrace.SetStage("startup.portable-lease");
         if (handoff is null && !(e.Args is [UpdateReadiness.Option, var sessionPipe, var sessionJob, _]
