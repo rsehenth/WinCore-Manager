@@ -26,6 +26,9 @@ jobs:
         run: powershell -NoProfile -File tools/Test-ReleasePublicationTag.ps1
       - name: Test official release menu (fixtures)
         run: powershell -NoProfile -File tools/Test-ReleaseMenu.ps1
+      - name: Build and verify the unsigned portable candidate
+        shell: powershell
+        run: ./tools/New-PortableRelease.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'wincore-portable-candidate')
       - name: Report Windows runner privilege
         run: Write-Host "Windows runner IsPrivilegedProcess=$([Environment]::IsPrivilegedProcess)"
       # Cross-volume tests skip themselves; nothing is installed or maintained on the runner.

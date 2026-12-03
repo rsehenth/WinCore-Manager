@@ -133,8 +133,30 @@ function Get-Sha256([string] $Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
+function Set-PortableWebView2Layout([string] $Directory) {
+    # The win-x64 SDK output includes a root loader and a copy under runtimes.
+    # Keep the root loader used by WebView2 and the portable manifest.
+    $loader = Get-Item -LiteralPath (Join-Path $Directory 'WebView2Loader.dll') -Force
+    if ($loader -isnot [IO.FileInfo] -or ($loader.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Expected a regular x64 WebView2Loader.dll at the portable root.'
+    }
+    $duplicate = Join-Path $Directory 'runtimes/win-x64/native/WebView2Loader.dll'
+    if (Test-Path -LiteralPath $duplicate) {
+        $copy = Get-Item -LiteralPath $duplicate -Force
+        if ($copy -isnot [IO.FileInfo] -or ($copy.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            (Get-Sha256 $loader.FullName) -cne (Get-Sha256 $copy.FullName)) {
+            throw 'The portable and SDK copies of the x64 WebView2 loader differ.'
+        }
+        Remove-Item -LiteralPath $duplicate
+    }
+    foreach ($name in 'Microsoft.Web.WebView2.Core.xml', 'Microsoft.Web.WebView2.WinForms.xml', 'Microsoft.Web.WebView2.Wpf.xml') {
+        $documentation = Join-Path $Directory $name
+        if (Test-Path -LiteralPath $documentation -PathType Leaf) { Remove-Item -LiteralPath $documentation }
+    }
+}
+
 function New-CorrespondingSource([string] $Destination) {
-    if ($PublishedBuild -and $signPortable) {
+    if (($PublishedBuild -and $signPortable) -or (!$PublishedBuild -and $commitLabel -ceq $sourceCommit)) {
         & git.exe -C $repo archive --format=zip "--prefix=WinCoreManager-$version-source/" "--output=$Destination" $sourceCommit
         if ($LASTEXITCODE -ne 0) { throw 'Could not archive the approved source commit.' }
         $sourceArchive = [IO.Compression.ZipFile]::Open($Destination, [IO.Compression.ZipArchiveMode]::Update)
@@ -264,6 +286,7 @@ try {
     $pins += "-p:WinCoreSensorSetupSha256=$(Get-Sha256 $helperSetup)"
 
     Publish-Project 'WinCoreManager' $portable ($pins + $updatePins + $selfContained)
+    Set-PortableWebView2Layout $portable
     Protect-ProductionBinary (Join-Path $portable 'WinCoreManager.exe')
     Protect-ProductionBinary (Join-Path $portable 'WinCoreManager.dll')
 
@@ -313,8 +336,18 @@ try {
         }
     } finally { $archive.Dispose() }
     if ($signPortable) { Protect-PortableContent $draftZip }
-    & (Join-Path $PSScriptRoot 'Test-PortableReleaseFootprint.ps1') -Package $draftZip | Out-Host
+    & (Join-Path $PSScriptRoot 'Test-PortableReleaseFootprint.ps1') -Package $draftZip -RequireWebView2 | Out-Host
 
+    if (!$PublishedBuild -and $commitLabel -ceq $sourceCommit) {
+        $currentCommit = git.exe -C $repo rev-parse HEAD
+        if ($LASTEXITCODE -ne 0 -or $currentCommit -cne $sourceCommit) {
+            throw 'The candidate source commit changed during the build.'
+        }
+        $currentChanges = @(git.exe -C $repo status --porcelain --untracked-files=all)
+        if ($LASTEXITCODE -ne 0 -or $currentChanges.Count -ne 0) {
+            throw 'The candidate working tree changed during the build.'
+        }
+    }
     $draftSource = Join-Path $scratch $sourceName
     New-CorrespondingSource $draftSource
 
