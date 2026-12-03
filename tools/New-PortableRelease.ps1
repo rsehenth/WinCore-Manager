@@ -385,7 +385,19 @@ try {
         }
     }
     Assert-Exit (Join-Path $app 'WinCoreManager.exe') 0 @('--verify-wincore-package', $version)
-    Assert-Exit (Join-Path $app 'Recovery/WinCoreManager.Recover.exe') 0 @('--quiet')
+    $expectedRecoveryExit = 0
+    if (!$PublishedBuild) {
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        try {
+            $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+            if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+                # The recoverer refuses elevated tokens. CI can exercise that refusal for a candidate.
+                $expectedRecoveryExit = 5
+                Write-Host 'Checking that the portable recoverer refuses the elevated candidate-build token.'
+            }
+        } finally { $identity.Dispose() }
+    }
+    Assert-Exit (Join-Path $app 'Recovery/WinCoreManager.Recover.exe') $expectedRecoveryExit @('--quiet')
     if ($signPortable) {
         if ($signed) {
         foreach ($image in @('WinCoreManager.exe', 'WinCoreManager.dll', 'WinCoreManager.Update.exe',
