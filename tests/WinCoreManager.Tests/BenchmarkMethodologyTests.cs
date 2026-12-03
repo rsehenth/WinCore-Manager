@@ -5,7 +5,7 @@ using WinCoreManager.ViewModels;
 namespace WinCoreManager.Tests;
 
 // Testes da estrutura de metodologias (WCS-1/WCS-2), da classificação de desempenho e da compatibilidade do histórico.
-// Nenhum teste executa benchmark intensivo: o teste de interface usa durações reduzidas e dispensa disco e GPU.
+// Os cenários da visão geral usam medições simuladas em BenchmarkOverviewTests.
 
 public sealed class BenchmarkMethodologyTests
 {
@@ -220,29 +220,4 @@ public sealed class BenchmarkMethodologyTests
         Assert.Contains(",false,true,gpu,", csv[1]); // identificação no CSV: não provisória, parcial, gpu ausente
     }
 
-    [Fact]
-    public async Task Overview_shows_the_classification_distinct_from_partial_and_provisional_marks()
-    {
-        var dir = Path.Combine(Path.GetTempPath(), "wincore-bench-methodology", Guid.NewGuid().ToString("N"));
-        try
-        {
-            var vm = new BenchmarkViewModel(new BenchmarkHistory(Path.Combine(dir, "benchmarks.json")))
-            {
-                DurationScale = 0.02,
-                Telemetry = new FakeTelemetry(() => null),
-                SelectedDrive = null, // sem disco e sem GPU: execução rápida e parcial
-            };
-            await vm.Run(BenchmarkKind.Full);
-            var run = Assert.Single(vm.Runs);
-            Assert.NotNull(run.Score);
-            var tier = BenchmarkScoring.Tier(run.Score)!.Value;
-            Assert.Equal(BenchmarkViewModel.L("Benchmark.Rating.Label", BenchmarkViewModel.TierName(tier)), vm.RatingText);
-            Assert.NotEqual(vm.RatingText, vm.ProvisionalNote);
-            Assert.Equal(1, vm.Explanation.Count(line => line.Contains(BenchmarkViewModel.TierName(tier))));
-        }
-        finally
-        {
-            if (Directory.Exists(dir)) Directory.Delete(dir, true);
-        }
-    }
 }

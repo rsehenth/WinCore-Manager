@@ -6031,6 +6031,21 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.TrendTitle" xml:space="preserve"><value>Evolução da pontuação</value></data>
   <data name="Benchmark.Overview.NoScore" xml:space="preserve"><value>Ainda não há resultado. Execute o benchmark completo para obter o WinCore Score.</value></data>
   <data name="Benchmark.Overview.Complete" xml:space="preserve"><value>Todos os componentes foram medidos.</value></data>
+  <data name="Benchmark.Overview.MeasuredOn" xml:space="preserve"><value>Benchmark completo (unidade {0}).</value></data>
+  <data name="Benchmark.Overview.ComposedTitle" xml:space="preserve"><value>Composição de medições individuais</value></data>
+  <data name="Benchmark.Overview.Composed" xml:space="preserve"><value>Resultado de quatro testes individuais compatíveis (armazenamento na unidade {0}).</value></data>
+  <data name="Benchmark.Overview.EstimatedTitle" xml:space="preserve"><value>Pontuação estimada</value></data>
+  <data name="Benchmark.Overview.EstimatedMethod" xml:space="preserve"><value>Índice de hardware v1</value></data>
+  <data name="Benchmark.Overview.Estimated" xml:space="preserve"><value>Estimativa baseada no hardware identificado. Execute o benchmark completo para obter uma medição real.</value></data>
+  <data name="Benchmark.Overview.EstimatedSources" xml:space="preserve"><value>A estimativa usa o Blender Open Data para processador e gráficos ({0}) e especificações de memória e armazenamento quando disponíveis.</value></data>
+  <data name="Benchmark.Overview.EstimatedRequired" xml:space="preserve"><value>A estimativa geral requer referências de desempenho para o processador e o adaptador gráfico principal.</value></data>
+  <data name="Benchmark.Overview.ConfidenceModerate" xml:space="preserve"><value>Confiança moderada · referências para 4 de 4 componentes</value></data>
+  <data name="Benchmark.Overview.ConfidenceLimited" xml:space="preserve"><value>Confiança limitada · cobertura parcial do hardware</value></data>
+  <data name="Benchmark.Overview.UnavailableTitle" xml:space="preserve"><value>Pontuação indisponível</value></data>
+  <data name="Benchmark.Overview.Unavailable" xml:space="preserve"><value>Dados insuficientes para exibir uma pontuação geral. Execute o benchmark completo para medir o desempenho.</value></data>
+  <data name="Benchmark.Overview.LegacyDisk" xml:space="preserve"><value>Medições antigas sem identificação da unidade continuam disponíveis no histórico.</value></data>
+  <data name="Benchmark.Coverage.Reference" xml:space="preserve"><value>· Com referência</value></data>
+  <data name="Benchmark.Coverage.Unavailable" xml:space="preserve"><value>· Sem referência</value></data>
   <data name="Benchmark.Overview.Partial" xml:space="preserve"><value>Pontuação parcial: {0} não foi medido.</value></data>
   <data name="Benchmark.Overview.LastRun" xml:space="preserve"><value>Último benchmark completo: {0} ({1} s)</value></data>
   <data name="Benchmark.Overview.FirstRun" xml:space="preserve"><value>Este é o primeiro resultado completo nesta metodologia.</value></data>

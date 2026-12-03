@@ -108,7 +108,11 @@ public sealed class BenchmarkHistory(string path)
     private sealed record HistoryFile(int V, BenchmarkRun[] Runs);
 
     public static string ExportJson(IEnumerable<BenchmarkRun> runs) =>
-        JsonSerializer.Serialize(runs, new JsonSerializerOptions(Json) { WriteIndented = true });
+        JsonSerializer.Serialize(runs.Select(run => run with
+        {
+            Hardware = run.Hardware is { } hardware ? hardware with { RamConfiguration = null } : null,
+            Disk = run.Disk is { } disk ? disk with { TargetFingerprint = null } : null,
+        }), new JsonSerializerOptions(Json) { WriteIndented = true });
 
     /// <summary>CSV com uma linha por execução e as métricas principais (separador vírgula, cultura invariável).</summary>
     public static string ExportCsv(IEnumerable<BenchmarkRun> runs)

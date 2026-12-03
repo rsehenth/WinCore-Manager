@@ -7,6 +7,7 @@ namespace WinCoreManager.Services.Benchmark;
 public sealed record DiskTarget(string Letter, string Label, string FileSystem, long Total, long Free, bool System)
 {
     public string Root => Letter + "\\";
+    internal BenchmarkStorageProfile? Inventory { get; init; }
 }
 
 /// <summary>

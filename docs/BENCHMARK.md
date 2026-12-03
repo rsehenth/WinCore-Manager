@@ -112,7 +112,10 @@ pela coleta e limitações) estão em [BENCHMARK-CALIBRACAO.md](BENCHMARK-CALIBR
 demais são renormalizados. O registro guarda `partial: true` e a lista `missing`; a interface mostra "Pontuação parcial: … não foi
 medido". Nenhuma medição ausente é substituída por estimativa.
 
-**Classificação de desempenho.** A Visão geral mostra uma classificação derivada apenas da pontuação frente à referência
+**Visão geral.** A página prioriza sessões completas compatíveis, compõe quatro medições individuais quando possível e
+usa o [Índice de hardware v1](BENCHMARK-ESTIMATIVA.md) quando há referências suficientes. O histórico conserva as sessões parciais.
+
+**Classificação de desempenho medida.** A Visão geral mostra uma classificação derivada apenas da pontuação frente à referência
 (1000 pontos = desktop intermediário, a mesma âncora da normalização), em quatro faixas provisionadas como a WCS-1:
 
 | WinCore Score (WCS-1) | Classificação |

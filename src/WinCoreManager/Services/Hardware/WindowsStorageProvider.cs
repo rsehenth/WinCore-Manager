@@ -61,7 +61,7 @@ internal sealed class WindowsStorageProvider(IHardwareWmi wmi) : IStorageProvide
                 .Add("Interface", Bus(bus) ?? (current is null || agree ? old?.Text("InterfaceType") : null), Bus(bus) is null ? LegacyDisk : StorageDisk)
                 .Add("Firmware", firmware ?? (agree ? old?.Text("FirmwareRevision") : null), firmware is null && agree ? LegacyDisk : firstSource)
                 .Add(LocalizationService.Source("Message.ReportedHealth"), Health(current?.UInt("HealthStatus")), StorageDisk, absent: modern.State == ReadingState.Available ? ReadingState.NoReading : modern.State, localizeValue: true)
-                .Build(partitions.GetValueOrDefault(number)));
+                .Build(partitions.GetValueOrDefault(number)) with { StorageIdentity = DiskIdentity(current, modern.Rows) });
         }
         return devices;
     }
@@ -88,6 +88,15 @@ internal sealed class WindowsStorageProvider(IHardwareWmi wmi) : IStorageProvide
         var serial = disk?.Text("SerialNumber");
         return serial is not null && disks.Count(row => string.Equals(row.Text("SerialNumber"), serial, StringComparison.OrdinalIgnoreCase)) == 1
             ? serial : null;
+    }
+
+    private static string? DiskIdentity(WmiRow? disk, IReadOnlyList<WmiRow> disks)
+    {
+        if (disk?.Text("UniqueId") is { } id && disk.UInt("UniqueIdFormat") is { } format &&
+            disks.Count(row => row.UInt("UniqueIdFormat") == format &&
+                string.Equals(row.Text("UniqueId"), id, StringComparison.OrdinalIgnoreCase)) == 1)
+            return $"{format}:{id}";
+        return UniqueSerial(disk, disks) is { } serial ? "serial:" + serial : null;
     }
 
     private Dictionary<uint, List<HardwareDevice>> ReadPartitions(CancellationToken token)
@@ -147,7 +156,8 @@ internal sealed class WindowsStorageProvider(IHardwareWmi wmi) : IStorageProvide
         return new InventoryDevice(partitionId + "/volume/" + letter, HardwareKind.Disk, letter is null ? LocalizationService.Source("Message.VolumeWithoutADriveLetter") : $"Volume {letter}", time, letter is null)
             .Add(LocalizationService.Source("Message.FileSystem"), volume.Text("FileSystem"), source)
             .Add(LocalizationService.Source("Message.VolumeCapacity"), size, source, "B")
-            .Add(LocalizationService.Source("Message.FreeSpace"), free <= size ? free : null, source, "B").Build();
+            .Add(LocalizationService.Source("Message.FreeSpace"), free <= size ? free : null, source, "B")
+            .Build() with { StorageIdentity = volume.Text("Path") };
     }
 
     private static void AddPartition(Dictionary<uint, List<HardwareDevice>> result, uint number, HardwareDevice partition)

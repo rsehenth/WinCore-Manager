@@ -6031,6 +6031,21 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.TrendTitle" xml:space="preserve"><value>Score over time</value></data>
   <data name="Benchmark.Overview.NoScore" xml:space="preserve"><value>No result yet. Run the full benchmark to get the WinCore Score.</value></data>
   <data name="Benchmark.Overview.Complete" xml:space="preserve"><value>Every component was measured.</value></data>
+  <data name="Benchmark.Overview.MeasuredOn" xml:space="preserve"><value>Full benchmark (drive {0}).</value></data>
+  <data name="Benchmark.Overview.ComposedTitle" xml:space="preserve"><value>Combined individual measurements</value></data>
+  <data name="Benchmark.Overview.Composed" xml:space="preserve"><value>Result from four compatible individual tests (storage on drive {0}).</value></data>
+  <data name="Benchmark.Overview.EstimatedTitle" xml:space="preserve"><value>Estimated score</value></data>
+  <data name="Benchmark.Overview.EstimatedMethod" xml:space="preserve"><value>Hardware index v1</value></data>
+  <data name="Benchmark.Overview.Estimated" xml:space="preserve"><value>Estimate based on the detected hardware. Run the full benchmark to obtain a real measurement.</value></data>
+  <data name="Benchmark.Overview.EstimatedSources" xml:space="preserve"><value>The estimate uses Blender Open Data for the processor and graphics ({0}), plus memory and storage specifications when available.</value></data>
+  <data name="Benchmark.Overview.EstimatedRequired" xml:space="preserve"><value>The overall estimate requires performance references for the processor and primary graphics adapter.</value></data>
+  <data name="Benchmark.Overview.ConfidenceModerate" xml:space="preserve"><value>Moderate confidence · references for 4 of 4 components</value></data>
+  <data name="Benchmark.Overview.ConfidenceLimited" xml:space="preserve"><value>Limited confidence · partial hardware coverage</value></data>
+  <data name="Benchmark.Overview.UnavailableTitle" xml:space="preserve"><value>Score unavailable</value></data>
+  <data name="Benchmark.Overview.Unavailable" xml:space="preserve"><value>There is insufficient data for an overall score. Run the full benchmark to measure performance.</value></data>
+  <data name="Benchmark.Overview.LegacyDisk" xml:space="preserve"><value>Older measurements without a drive identity remain available in history.</value></data>
+  <data name="Benchmark.Coverage.Reference" xml:space="preserve"><value>· Reference available</value></data>
+  <data name="Benchmark.Coverage.Unavailable" xml:space="preserve"><value>· No reference</value></data>
   <data name="Benchmark.Overview.Partial" xml:space="preserve"><value>Partial score: {0} was not measured.</value></data>
   <data name="Benchmark.Overview.LastRun" xml:space="preserve"><value>Last full benchmark: {0} ({1} s)</value></data>
   <data name="Benchmark.Overview.FirstRun" xml:space="preserve"><value>This is the first full result with this methodology.</value></data>

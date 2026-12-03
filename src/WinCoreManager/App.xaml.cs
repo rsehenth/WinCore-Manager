@@ -283,7 +283,11 @@ public partial class App : Application
         services.AddSingleton(sp => new BenchmarkViewModel(
             new BenchmarkHistory(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "benchmarks.json")),
             () => sp.GetRequiredService<IGraphicsAdapters>().Read(CancellationToken.None)
-                .Select(adapter => (adapter.Name ?? "", adapter.DedicatedBytes)).ToArray()));
+                .Select(adapter => (adapter.Name ?? "", adapter.DedicatedBytes)).ToArray())
+        {
+            ReadMemoryInventory = () => sp.GetRequiredService<IRamProvider>().Read(CancellationToken.None),
+            ReadStorageInventory = () => sp.GetRequiredService<IStorageProvider>().Read(CancellationToken.None),
+        });
         services.AddSingleton<MainViewModel>();
 
         services.AddSingleton<MainWindow>();

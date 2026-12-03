@@ -815,12 +815,12 @@ public sealed class BenchmarkViewModelTests : IDisposable
         Assert.NotNull(run.Cpu);
         Assert.NotNull(run.Memory);
         Assert.Null(run.Gpu);
-        Assert.True(vm.HasScore);
+        Assert.False(vm.HasScore);
         Assert.True(run.Provisional); // gravado como provisório no histórico
-        Assert.Equal(BenchmarkViewModel.L("Benchmark.Provisional.Note"), vm.ProvisionalNote);
+        Assert.Empty(vm.ProvisionalNote);
         Assert.Contains(BenchmarkViewModel.L("Benchmark.Provisional.Short"), Assert.Single(vm.HistoryRows).Summary);
         Assert.Contains(vm.Components, c => c.Id == "cpu" && c.Detail.StartsWith(BenchmarkViewModel.L("Benchmark.Provisional.Short")));
-        Assert.Contains(BenchmarkViewModel.L("Benchmark.Component.Gpu"), vm.ScoreCaption);
+        Assert.Equal(BenchmarkViewModel.L("Benchmark.Overview.UnavailableTitle"), vm.ScoreTitle);
         Assert.Contains(vm.Components, c => c.Id == "gpu" && c.Score == "—");
         Assert.Single(vm.HistoryRows);
     }

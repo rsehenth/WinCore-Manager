@@ -16,7 +16,7 @@ public sealed partial class BenchmarkViewModel
     /// <summary>Posição da referência (1000 pontos) no anel e nas barras de pontuação.</summary>
     public double ReferenceMark => 1000 / Scale;
 
-    [ObservableProperty] private bool _isLoading;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanStartMeasurement))] private bool _isLoading;
 
     /// <summary>Quanto a pontuação representa da referência (1000 pontos = 100%). A classificação por faixa é só a do total.</summary>
     internal static string OfReference(int? score) => score is > 0 ? L("Benchmark.Reference.Share", N(score.Value / 10d)) : "";
