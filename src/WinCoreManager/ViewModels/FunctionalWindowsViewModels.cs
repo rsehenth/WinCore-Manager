@@ -16,14 +16,18 @@ public sealed partial class PrivacyViewModel : ViewModelBase
 {
     private readonly PrivacyService _service;
     private readonly IHistoryService? _history;
+    private readonly PrivacyServiceInventory? _services;
     private readonly Func<CancellationToken, Task<IReadOnlyList<ProtectionReading>>> _readProtection;
     public Func<PrivacyOption, bool, bool>? ConfirmChange { get; set; }
+    /// <summary>Confirmação humana; modo null = restaurar a inicialização original.</summary>
+    public Func<ServiceReading, ServiceStartMode?, bool>? ConfirmServiceChange { get; set; }
     public PrivacyPresentation Presentation { get; }
 
     internal PrivacyViewModel(PrivacyService service, Func<CancellationToken, Task<IReadOnlyList<ProtectionReading>>>? readProtection = null,
-        IHistoryService? history = null)
+        IHistoryService? history = null, PrivacyServiceInventory? services = null)
     {
         _service = service;
+        _services = services;
         _history = history;
         _readProtection = readProtection ?? WindowsProtectionInventory.ReadAsync;
         Title = LocalizationService.Source("Functional.Privacy");
@@ -31,9 +35,11 @@ public sealed partial class PrivacyViewModel : ViewModelBase
     }
 
     [ObservableProperty] private IReadOnlyList<PrivacyReading> _options = [];
+    [ObservableProperty] private IReadOnlyList<ServiceReading> _servicesRead = [];
     [ObservableProperty] private IReadOnlyList<ProtectionReading> _protections = [];
     [ObservableProperty] private IReadOnlyList<HistoryRecord> _historyRows = [];
     [ObservableProperty] private PrivacyChangeStatus? _lastChange;
+    [ObservableProperty] private ServiceChangeStatus? _lastServiceChange;
     [ObservableProperty] private bool _isChanging;
     [ObservableProperty] private string? _error;
     [ObservableProperty] private bool _historyRead;
@@ -49,6 +55,7 @@ public sealed partial class PrivacyViewModel : ViewModelBase
             Protections = [];
             Options = await _service.ReadAsync(token);
             Protections = await _readProtection(token);
+            ServicesRead = _services is null ? [] : await _services.ReadAsync(token);
             await ReadHistoryAsync();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -91,6 +98,68 @@ public sealed partial class PrivacyViewModel : ViewModelBase
         finally { IsChanging = false; }
     }
 
+    internal bool CanChangeServices => _services is not null && ConfirmServiceChange is not null;
+
+    [RelayCommand]
+    private Task ChangeServiceAsync(ServiceChangeRequest request) => ChangeServiceCoreAsync(request.Name, request.Target);
+
+    [RelayCommand]
+    private Task RestoreServiceAsync(string name) => ChangeServiceCoreAsync(name, null);
+
+    private async Task ChangeServiceCoreAsync(string name, ServiceStartMode? target)
+    {
+        if (IsChanging || RefreshCommand.IsRunning || _services is null || ConfirmServiceChange is not { } confirm) return;
+        var previous = ServicesRead.FirstOrDefault(row => row.Name == name);
+        if (previous is null) return;
+        IsChanging = true;
+        Error = null;
+        LastChange = null;
+        LastServiceChange = null;
+        try
+        {
+            LastServiceChange = await _services.ChangeAsync(name, target, confirm, CancellationToken.None);
+            try { ServicesRead = await _services.ReadAsync(CancellationToken.None); }
+            catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidOperationException)
+            {
+                ServicesRead = [];
+                Error = "PrivacyReadFailed";
+            }
+            if (LastServiceChange != ServiceChangeStatus.Cancelled && _history is not null)
+                await RecordServiceChangeAsync(previous, ServicesRead.FirstOrDefault(row => row.Name == name), LastServiceChange.Value);
+            await ReadHistoryAsync();
+        }
+        catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidOperationException)
+        { Error = "PrivacyResult.Failed"; }
+        finally { IsChanging = false; }
+    }
+
+    private async Task RecordServiceChangeAsync(ServiceReading before, ServiceReading? after, ServiceChangeStatus status)
+    {
+        try
+        {
+            await _history!.AddAsync(new()
+            {
+                Type = HistoryType.Privacy,
+                Target = ServiceHistoryPrefix + before.Name,
+                Details = LocalizationService.Source($"Privacy.Service.{before.Name}.Name"),
+                VersionFrom = LocalizationService.Source($"Privacy.ServiceStart.{before.StartMode}"),
+                VersionTo = after is null ? "" : LocalizationService.Source($"Privacy.ServiceStart.{after.StartMode}"),
+                Message = LocalizationService.Source($"Privacy.ServiceResult.{status}"),
+                Status = status switch
+                {
+                    ServiceChangeStatus.Applied or ServiceChangeStatus.Restored => HistoryStatus.Success,
+                    ServiceChangeStatus.Unconfirmed => HistoryStatus.Interrupted,
+                    ServiceChangeStatus.Unavailable => HistoryStatus.NotExecutable,
+                    _ => HistoryStatus.Failure,
+                },
+            });
+        }
+        catch (Exception ex) when (StartupErrors.Expected(ex) || ex is SqliteException)
+        { Error ??= "PrivacyHistoryWriteFailed"; }
+    }
+
+    internal const string ServiceHistoryPrefix = "service-";
+
     private async Task RecordChangeAsync(string id, PrivacyPolicyState before, PrivacyPolicyState? after, PrivacyChangeStatus status)
     {
         try
@@ -128,6 +197,8 @@ public sealed partial class PrivacyViewModel : ViewModelBase
         { Error ??= "PrivacyHistoryReadFailed"; }
     }
 }
+
+public sealed record ServiceChangeRequest(string Name, ServiceStartMode Target);
 
 public sealed partial class DriversViewModel : ViewModelBase
 {
@@ -350,6 +421,8 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
     private readonly Func<CancellationToken, Task<IReadOnlyList<OptionalPackage>?>> _read;
     public Func<UninstallConfirmationRequest, bool>? ConfirmRemoval { get; set; }
     internal bool CanRemoveNow => _uninstallers.CanStartWindowsAppRemoval;
+    internal WindowsAppScope Scope { get; set; }
+    internal bool IsAdministrator => WindowsSessionCapabilities.IsAdministrator;
     internal Action? OpenHistory { get; set; }
 
     internal WindowsAppsViewModel(UninstallersViewModel uninstallers,
@@ -370,6 +443,7 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
     [ObservableProperty] private bool _inventoryAvailable;
     [ObservableProperty] private UninstallExecutionResult? _latestResult;
     [ObservableProperty] private int _completed;
+    [ObservableProperty] private string? _currentApp;
     [ObservableProperty] private bool _removalCancelled;
     [ObservableProperty] private UninstallBatchReport? _lastReport;
     [ObservableProperty] private bool _isRemoving;
@@ -392,15 +466,18 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
             IsRemoving || RefreshCommand.IsRunning) return;
         Error = null;
         if (!CanRemoveNow) { Error = "SelectionUnavailable"; return; }
+        var scope = Scope;
+        if (scope != WindowsAppScope.CurrentUser && !IsAdministrator) { Error = "Permission"; return; }
         LatestResult = null;
         Completed = 0;
+        CurrentApp = null;
         RemovalCancelled = false;
         LastReport = null;
         IsRemoving = true;
         try
         {
             var requested = packageFullNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var shown = Apps.Where(row => row.CanRemove && requested.Contains(row.FullName)).ToArray();
+            var shown = Apps.Where(row => row.CanRemoveIn(scope) && requested.Contains(row.FullName)).ToArray();
             if (!InventoryAvailable || shown.Length != requested.Count) { Error = "SelectionUnavailable"; return; }
             IReadOnlyList<OptionalPackage>? latest;
             try { latest = await _read(token); }
@@ -408,15 +485,18 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
             { InventoryUnavailable(); return; }
             if (latest is null) { InventoryUnavailable(); return; }
             var choices = OptionalWindowsApps.Describe(latest)
-                .Where(row => row.CanRemove && requested.Contains(row.FullName)).ToArray();
-            if (choices.Length != requested.Count)
+                .Where(row => row.CanRemoveIn(scope) && requested.Contains(row.FullName)).ToArray();
+            string[] Targets(WindowsAppRow row) => scope == WindowsAppScope.Provisioning ? row.ProvisionedNames : row.RegisteredNames;
+            var approved = choices.ToDictionary(row => row.FullName, Targets, StringComparer.OrdinalIgnoreCase);
+            if (choices.Length != requested.Count || scope != WindowsAppScope.CurrentUser && shown.Any(row =>
+                    !Targets(row).ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(approved[row.FullName])))
             {
                 SetInventory(await Task.Run(() => OptionalWindowsApps.WithManifestNames(latest), CancellationToken.None));
                 Error = "SelectionChanged";
                 return;
             }
-            var apps = choices.Select(row => new OptionalApp(
-                OptionalWindowsApps.Catalog.Single(def => def.Family.Equals(row.Family, StringComparison.OrdinalIgnoreCase)),
+            var apps = shown.Select(row => new OptionalApp(
+                OptionalWindowsApps.Find(row.Family)!,
                 OptionalAppState.Available, new InstalledProgram
                 {
                     Name = row.Name, Publisher = row.Publisher, DisplayVersion = row.Version,
@@ -432,7 +512,7 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
             {
                 LatestResult = result;
                 Completed++;
-            }, token);
+            }, token, scope: scope, appxTargets: approved, onItemStarted: program => CurrentApp = program.Name);
             if (LastReport is null && LatestResult is null && !RemovalCancelled) Error = "SelectionUnavailable";
             try { await ReadAsync(CancellationToken.None); }
             catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidOperationException) { InventoryUnavailable(); }
@@ -440,7 +520,7 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
         catch (OperationCanceledException) when (token.IsCancellationRequested) { RemovalCancelled = true; }
         catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidOperationException)
         { Error = "RemovalFailed"; }
-        finally { IsRemoving = false; }
+        finally { CurrentApp = null; IsRemoving = false; }
     }
 
     private async Task ReadAsync(CancellationToken token)

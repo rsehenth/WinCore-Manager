@@ -5201,9 +5201,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.ScopeDevice" xml:space="preserve"><value>Device scope. Requires administrator.</value></data>
   <data name="Functional.ScopeUser" xml:space="preserve"><value>Current user scope.</value></data>
   <data name="Functional.PrivacyVerifyNote" xml:space="preserve"><value>WinCore rereads the policy after writing. The effective behavior depends on the Windows edition and policies.</value></data>
-  <data name="Functional.PrivacyState.Unconfigured" xml:space="preserve"><value>Policy not configured</value></data>
-  <data name="Functional.PrivacyState.Restricted" xml:space="preserve"><value>Restrictive policy</value></data>
-  <data name="Functional.PrivacyState.ConfiguredExternally" xml:space="preserve"><value>Configured externally</value></data>
+  <data name="Functional.PrivacyState.Unconfigured" xml:space="preserve"><value>Local policy value absent</value></data>
+  <data name="Functional.PrivacyState.Restricted" xml:space="preserve"><value>Configured by WinCore</value></data>
+  <data name="Functional.PrivacyState.ConfiguredExternally" xml:space="preserve"><value>Existing value without backup</value></data>
   <data name="Functional.PrivacyState.PendingRecovery" xml:space="preserve"><value>Backup review pending</value></data>
   <data name="Functional.PrivacyState.Unavailable" xml:space="preserve"><value>Reading unavailable</value></data>
   <data name="Functional.PrivacyResult.Applied" xml:space="preserve"><value>Restriction written and verified</value></data>
@@ -5317,13 +5317,52 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.DriverHistoryResult.4" xml:space="preserve"><value>Failed</value></data>
   <data name="Functional.DriverHistoryResult.5" xml:space="preserve"><value>Aborted</value></data>
   <data name="Functional.DriverHistoryResult.Unknown" xml:space="preserve"><value>Unknown result</value></data>
-  <data name="Functional.AppxDescription" xml:space="preserve"><value>Packages in the current profile. Supervised removal is available for eligible apps.</value></data>
+  <data name="Functional.AppxDescription" xml:space="preserve"><value>Built-in Windows apps. Removal defaults to the current user.</value></data>
   <data name="Functional.BatchDetails" xml:space="preserve"><value>Results by app</value></data>
   <data name="Functional.AppxProgress" xml:space="preserve"><value>Apps processed · {0} of {1}</value></data>
   <data name="Functional.AppxLimit" xml:space="preserve"><value>Select up to 32 apps per batch.</value></data>
   <data name="Functional.AppxBlocked" xml:space="preserve"><value>Selection requires a readable inventory and an idle package session.</value></data>
   <data name="Functional.AppxComponent" xml:space="preserve"><value>Windows package</value></data>
-  <data name="Functional.AppxError.InventoryUnavailable" xml:space="preserve"><value>Could not read this profile’s Appx inventory.</value></data>
+  <data name="Functional.AppxError.InventoryUnavailable" xml:space="preserve"><value>Windows packages could not be read. Refresh the list to try again.</value></data>
+  <data name="Functional.AppxAdvanced" xml:space="preserve"><value>Advanced scope</value></data>
+  <data name="Functional.AppxScopeLabel" xml:space="preserve"><value>Removal scope</value></data>
+  <data name="Functional.AppxScope.CurrentUser" xml:space="preserve"><value>Current user</value></data>
+  <data name="Functional.AppxScope.AllUsers" xml:space="preserve"><value>All users</value></data>
+  <data name="Functional.AppxScope.Provisioning" xml:space="preserve"><value>Provisioning for new users</value></data>
+  <data name="Functional.AppxConfirm.CurrentUser" xml:space="preserve"><value>Removal affects only the account running WinCore Manager.</value></data>
+  <data name="Functional.AppxConfirm.AllUsers" xml:space="preserve"><value>Removal affects every account with the app installed. Provisioning is preserved.</value></data>
+  <data name="Functional.AppxConfirm.Provisioning" xml:space="preserve"><value>Windows will stop installing these apps for new accounts. Existing accounts keep their installations.</value></data>
+  <data name="Functional.AppxError.Permission" xml:space="preserve"><value>Run WinCore Manager as administrator to use advanced scopes.</value></data>
+  <data name="Functional.AppxResult.Removed" xml:space="preserve"><value>Windows verified removal in the selected scope.</value></data>
+  <data name="Functional.AppxResult.Changed" xml:space="preserve"><value>The package changed after selection. Refresh the list and review your selection.</value></data>
+  <data name="Functional.AppxResult.Protected" xml:space="preserve"><value>Windows or the protection policy blocked removal.</value></data>
+  <data name="Functional.AppxResult.Permission" xml:space="preserve"><value>Windows denied access. Check the account and permissions for the selected scope.</value></data>
+  <data name="Functional.AppxResult.Missing" xml:space="preserve"><value>The package was not found in this scope. It may already have been removed.</value></data>
+  <data name="Functional.AppxResult.Dependency" xml:space="preserve"><value>Windows reported a dependency that prevents removal.</value></data>
+  <data name="Functional.AppxResult.Partial" xml:space="preserve"><value>Removal was partial. Review the remaining registrations in inventory and the details in history.</value></data>
+  <data name="Functional.AppxResult.Inventory" xml:space="preserve"><value>The package state could not be read before removal.</value></data>
+  <data name="Functional.AppxResult.Failed" xml:space="preserve"><value>Removal failed. See history for technical details.</value></data>
+  <data name="Functional.AppxResult.Unverified" xml:space="preserve"><value>The final state could not be verified. Check history and refresh the inventory.</value></data>
+  <data name="Functional.AppxResult.Cancelled" xml:space="preserve"><value>The operation was canceled.</value></data>
+  <data name="Functional.AppxResult.Skipped" xml:space="preserve"><value>Operation skipped after an unverified result in the batch.</value></data>
+  <data name="Functional.AppxReason.Scope" xml:space="preserve"><value>Removal has not been approved for this scope.</value></data>
+  <data name="Functional.AppxSelected" xml:space="preserve"><value>Selected: {0}</value></data>
+  <data name="Functional.AppxCurrentProgress" xml:space="preserve"><value>{0} of {1} processed · Removing {2}</value></data>
+  <data name="Functional.AppxInstallNote" xml:space="preserve"><value>Legacy apps installed as Windows features are managed in Optional Features. OneDrive has a separate option in Uninstaller.</value></data>
+  <data name="Optional.Name.Microsoft.WindowsCalculator" xml:space="preserve"><value>Calculator</value></data>
+  <data name="Optional.Name.Microsoft.WindowsNotepad" xml:space="preserve"><value>Notepad</value></data>
+  <data name="Optional.Name.MicrosoftCorporationII.QuickAssist" xml:space="preserve"><value>Quick Assist</value></data>
+  <data name="Optional.Name.Microsoft.ZuneVideo" xml:space="preserve"><value>Movies &amp; TV</value></data>
+  <data name="Optional.Name.Microsoft.WindowsCommunicationsApps" xml:space="preserve"><value>Mail and Calendar</value></data>
+  <data name="Optional.Name.Microsoft.XboxApp" xml:space="preserve"><value>Xbox Console Companion</value></data>
+  <data name="Optional.Name.Microsoft.People" xml:space="preserve"><value>People</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsCalculator" xml:space="preserve"><value>Removes the Calculator app.</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsNotepad" xml:space="preserve"><value>Removes the packaged version of Notepad.</value></data>
+  <data name="Optional.Impact.MicrosoftCorporationII.QuickAssist" xml:space="preserve"><value>Removes the app used to give or receive remote assistance.</value></data>
+  <data name="Optional.Impact.Microsoft.ZuneVideo" xml:space="preserve"><value>Removes the Movies &amp; TV app.</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsCommunicationsApps" xml:space="preserve"><value>Removes the legacy Mail and Calendar apps.</value></data>
+  <data name="Optional.Impact.Microsoft.XboxApp" xml:space="preserve"><value>Removes the Xbox Console Companion app.</value></data>
+  <data name="Optional.Impact.Microsoft.People" xml:space="preserve"><value>Removes the People app.</value></data>
   <data name="Functional.AppxError.SelectionUnavailable" xml:space="preserve"><value>The selection or executor is unavailable. Refresh the list and check package operations.</value></data>
   <data name="Functional.AppxError.SelectionChanged" xml:space="preserve"><value>Inventory changed. Refresh and review the selection.</value></data>
   <data name="Functional.AppxError.RemovalFailed" xml:space="preserve"><value>Could not complete supervised removal.</value></data>
@@ -5583,13 +5622,13 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Drivers.DownloadAccessDenied" xml:space="preserve"><value>Windows Update requires an account with permission to download drivers. Run WinCore as administrator.</value></data>
   <data name="Drivers.DownloadEulaRequired" xml:space="preserve"><value>Windows Update requires you to review and accept the license terms for this offer.</value></data>
   <data name="Functional.DriverError.DownloadFailed" xml:space="preserve"><value>The selected driver could not be downloaded.</value></data>
-  <data name="Privacy.Switch.advertising-id" xml:space="preserve"><value>Block personalized ads</value></data>
-  <data name="Privacy.Switch.optional-diagnostics" xml:space="preserve"><value>Reduce optional diagnostics</value></data>
-  <data name="Privacy.Switch.tailored-experiences" xml:space="preserve"><value>Turn off tailored experiences</value></data>
-  <data name="Privacy.Switch.windows-tips" xml:space="preserve"><value>Turn off Windows tips</value></data>
-  <data name="Privacy.Switch.feedback-requests" xml:space="preserve"><value>Reduce feedback requests</value></data>
-  <data name="Privacy.Switch.writing-personalization" xml:space="preserve"><value>Limit sharing of writing data</value></data>
-  <data name="Privacy.Switch.clipboard-sync" xml:space="preserve"><value>Block clipboard sync</value></data>
+  <data name="Privacy.Switch.advertising-id" xml:space="preserve"><value>Apply restriction: Block personalized ads</value></data>
+  <data name="Privacy.Switch.optional-diagnostics" xml:space="preserve"><value>Apply restriction: Reduce optional diagnostics</value></data>
+  <data name="Privacy.Switch.tailored-experiences" xml:space="preserve"><value>Apply restriction: Turn off tailored experiences</value></data>
+  <data name="Privacy.Switch.windows-tips" xml:space="preserve"><value>Apply restriction: Turn off Windows tips</value></data>
+  <data name="Privacy.Switch.feedback-requests" xml:space="preserve"><value>Apply restriction: Reduce feedback requests</value></data>
+  <data name="Privacy.Switch.writing-personalization" xml:space="preserve"><value>Apply restriction: Limit sharing of writing data</value></data>
+  <data name="Privacy.Switch.clipboard-sync" xml:space="preserve"><value>Apply restriction: Block clipboard sync</value></data>
   <data name="Hardware.ByCategory" xml:space="preserve"><value>By category</value></data>
   <data name="Hardware.FullList" xml:space="preserve"><value>Full list</value></data>
   <data name="Hardware.Motherboard" xml:space="preserve"><value>Motherboard</value></data>
@@ -5654,6 +5693,58 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.Supervised.OpenedLocation0" xml:space="preserve"><value>Location opened for manual removal: {0}</value></data>
   <data name="Message.Supervised.PreservedInStaging0" xml:space="preserve"><value>The approved folder remained preserved at '{0}' without overwriting the original location.</value></data>
   <data name="Message.AppStillInstalledNoResidues" xml:space="preserve"><value>The app is still installed — uninstall it before scanning for leftovers.</value></data>
+  <data name="Message.BackgroundApps" xml:space="preserve"><value>Background apps</value></data>
+  <data name="Message.BackgroundRunningNow" xml:space="preserve"><value>Running now</value></data>
+  <data name="Message.BackgroundStateManaged" xml:space="preserve"><value>Managed by Windows</value></data>
+  <data name="Message.BackgroundStateAllowed" xml:space="preserve"><value>Allowed</value></data>
+  <data name="Message.BackgroundStateBlocked" xml:space="preserve"><value>Blocked</value></data>
+  <data name="Message.BackgroundStateAllowedByPolicy" xml:space="preserve"><value>Allowed by policy</value></data>
+  <data name="Message.BackgroundStateBlockedByPolicy" xml:space="preserve"><value>Blocked by policy</value></data>
+  <data name="Message.BackgroundStateBlockedGlobally" xml:space="preserve"><value>Blocked globally</value></data>
+  <data name="Message.BackgroundStateProtected" xml:space="preserve"><value>Protected by Windows</value></data>
+  <data name="Message.BackgroundStateNotManageable" xml:space="preserve"><value>Not manageable</value></data>
+  <data name="Message.BackgroundStateUnknown" xml:space="preserve"><value>Unknown state</value></data>
+  <data name="Message.BackgroundExplainManaged" xml:space="preserve"><value>No permission pinned: Windows decides when this app runs background activity. You can pin Allowed or Blocked.</value></data>
+  <data name="Message.BackgroundExplainAllowedByPolicy" xml:space="preserve"><value>An administrative policy (GPO or MDM) allows background activity for this app. WinCore does not change policy-managed values.</value></data>
+  <data name="Message.BackgroundExplainBlockedByPolicy" xml:space="preserve"><value>An administrative policy (GPO or MDM) controls background activity for this app. WinCore does not change policy-managed values.</value></data>
+  <data name="Message.BackgroundExplainBlockedGlobally" xml:space="preserve"><value>Background activity is turned off for all apps of this user. Re-enable the global setting in Windows to manage apps individually.</value></data>
+  <data name="Message.BackgroundExplainProtected" xml:space="preserve"><value>Essential Windows component, or one another app depends on. WinCore does not change protected components.</value></data>
+  <data name="Message.BackgroundExplainNotManageable" xml:space="preserve"><value>Classic desktop program (Win32): Windows offers no background permission for it. Control automatic execution on the Startup tab.</value></data>
+  <data name="Message.BackgroundExplainUnknown" xml:space="preserve"><value>The current permission could not be read. Refresh the list to try again.</value></data>
+  <data name="Message.BackgroundRestrictedByManagedEnvironment" xml:space="preserve"><value>This computer is managed by external policy (domain or MDM). WinCore keeps the control locked because it cannot verify that a local change would safely persist.</value></data>
+  <data name="Message.ReadingBackgroundApps" xml:space="preserve"><value>Reading background apps...</value></data>
+  <data name="Message.BackgroundInventoryUnavailable" xml:space="preserve"><value>The packaged apps inventory was unavailable in this read; Store apps may be missing.</value></data>
+  <data name="Message.BackgroundScanFailed" xml:space="preserve"><value>Background apps could not be read.</value></data>
+  <data name="Message.BackgroundGloballyDisabled" xml:space="preserve"><value>Background activity is globally disabled for this user; apps stay blocked until the global setting is re-enabled.</value></data>
+  <data name="Message.BackgroundUndoAvailable0" xml:space="preserve"><value>The last change affected {0} app(s). Use Restore previous to go back.</value></data>
+  <data name="Message.BackgroundApplyTitle" xml:space="preserve"><value>Apply background app changes</value></data>
+  <data name="Message.BackgroundChangeLine012" xml:space="preserve"><value>{0}: from {1} to {2}</value></data>
+  <data name="Message.BackgroundImpactNote" xml:space="preserve"><value>Blocking background activity can affect notifications, real-time sync and the app's automatic updates.</value></data>
+  <data name="Message.BackgroundRestoreTitle" xml:space="preserve"><value>Restore previous configuration</value></data>
+  <data name="Message.BackgroundRestoreLine01" xml:space="preserve"><value>{0}: restore to {1}</value></data>
+  <data name="Message.BackgroundMore0" xml:space="preserve"><value>…and {0} more</value></data>
+  <data name="Message.BackgroundAppliedAndVerified" xml:space="preserve"><value>Changes applied and verified; states were refreshed.</value></data>
+  <data name="Message.BackgroundRestoredAndVerified" xml:space="preserve"><value>Previous configuration restored and verified.</value></data>
+  <data name="Message.BackgroundPartiallyConfirmed" xml:space="preserve"><value>Some changes could not be confirmed. Refresh and check the states before trying again.</value></data>
+  <data name="Message.BackgroundChangesNotConfirmed" xml:space="preserve"><value>Windows did not confirm the requested changes. Nothing was reported as applied.</value></data>
+  <data name="Tweaks.BackgroundTitle" xml:space="preserve"><value>Background apps</value></data>
+  <data name="Tweaks.BackgroundDescription" xml:space="preserve"><value>See which apps can run background activity, their real running state, and manage per-app permissions with confirmation and restore.</value></data>
+  <data name="Tweaks.BackgroundSearch" xml:space="preserve"><value>Search app</value></data>
+  <data name="Tweaks.BackgroundFilter" xml:space="preserve"><value>Filter by state</value></data>
+  <data name="Tweaks.BackgroundFilterAll" xml:space="preserve"><value>All states</value></data>
+  <data name="Tweaks.BackgroundFilterAllowed" xml:space="preserve"><value>Allowed</value></data>
+  <data name="Tweaks.BackgroundFilterBlocked" xml:space="preserve"><value>Blocked</value></data>
+  <data name="Tweaks.BackgroundFilterManaged" xml:space="preserve"><value>Managed by Windows</value></data>
+  <data name="Tweaks.BackgroundFilterRestricted" xml:space="preserve"><value>Protected or unknown</value></data>
+  <data name="Tweaks.BackgroundFilterUnmanageable" xml:space="preserve"><value>Not manageable (Win32)</value></data>
+  <data name="Tweaks.BackgroundApply" xml:space="preserve"><value>Apply changes</value></data>
+  <data name="Tweaks.BackgroundRestore" xml:space="preserve"><value>Restore previous</value></data>
+  <data name="Tweaks.BackgroundOpenStartup" xml:space="preserve"><value>Open Startup</value></data>
+  <data name="Tweaks.BackgroundEmpty" xml:space="preserve"><value>No app matches the current filters.</value></data>
+  <data name="Tweaks.BackgroundAllowedCount" xml:space="preserve"><value>Allowed: {0}</value></data>
+  <data name="Tweaks.BackgroundBlockedCount" xml:space="preserve"><value>Blocked: {0}</value></data>
+  <data name="Tweaks.BackgroundManageableCount" xml:space="preserve"><value>Manageable: {0}</value></data>
+  <data name="Tweaks.BackgroundPermissionFor0" xml:space="preserve"><value>Background permission for {0}</value></data>
   <data name="Maintenance.WaitingForOutput" xml:space="preserve"><value>Waiting for tool output. This step may take several minutes.</value></data>
   <data name="Maintenance.LastActivity" xml:space="preserve"><value>Last message received: {0:HH:mm:ss}</value></data>
   <data name="UpdatesDiagnostics.FailureHelp" xml:space="preserve"><value>Open failure details</value></data>
@@ -5666,6 +5757,226 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="DiskSpace.Hero.Description" xml:space="preserve"><value>Analyze drives and folders, and find large files and possible duplicates.</value></data>
   <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Read-only: no file is deleted automatically.</value></data>
   <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analyze space</value></data>
+  <data name="Privacy.TabServices" xml:space="preserve"><value>Services</value></data>
+  <data name="Privacy.Services.ReadOnly" xml:space="preserve"><value>Only Retail demo and Downloaded maps can have their startup type changed, with confirmation, backup and restore. The change does not stop or start the service now. All others are read only. Manual services may normally be stopped.</value></data>
+  <data name="Privacy.Services.FilterLabel" xml:space="preserve"><value>Filter services</value></data>
+  <data name="Privacy.Services.Filter.All" xml:space="preserve"><value>All</value></data>
+  <data name="Privacy.Services.Filter.Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Privacy.Services.Filter.Stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Privacy.Services.Filter.Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Privacy.Services.Filter.Changed" xml:space="preserve"><value>Changed by WinCore</value></data>
+  <data name="Privacy.Observed.Unknown" xml:space="preserve"><value>Observed state: unknown — the policy alone does not establish effective behavior.</value></data>
+  <data name="Privacy.PolicyLabel" xml:space="preserve"><value>Administrative policy</value></data>
+  <data name="Privacy.Evidence.Device" xml:space="preserve"><value>Evidence: device policy</value></data>
+  <data name="Privacy.Evidence.User" xml:space="preserve"><value>Evidence: user policy</value></data>
+  <data name="Privacy.ServiceState.Running" xml:space="preserve"><value>Status: running</value></data>
+  <data name="Privacy.ServiceState.Stopped" xml:space="preserve"><value>Status: stopped</value></data>
+  <data name="Privacy.ServiceState.Pending" xml:space="preserve"><value>Status: pending</value></data>
+  <data name="Privacy.ServiceState.Unavailable" xml:space="preserve"><value>Status: unavailable</value></data>
+  <data name="Privacy.ServiceStart.Automatic" xml:space="preserve"><value>Startup: automatic</value></data>
+  <data name="Privacy.ServiceStart.AutomaticDelayed" xml:space="preserve"><value>Startup: automatic (delayed)</value></data>
+  <data name="Privacy.ServiceStart.Manual" xml:space="preserve"><value>Startup: manual</value></data>
+  <data name="Privacy.ServiceStart.Disabled" xml:space="preserve"><value>Startup: disabled</value></data>
+  <data name="Privacy.ServiceStart.Unknown" xml:space="preserve"><value>Startup: unknown</value></data>
+  <data name="Privacy.Service.DiagTrack.Name" xml:space="preserve"><value>Windows telemetry</value></data>
+  <data name="Privacy.Service.DiagTrack.Description" xml:space="preserve"><value>Diagnostics and connected experiences; disabling may affect diagnostics and related features.</value></data>
+  <data name="Privacy.Service.dmwappushservice.Name" xml:space="preserve"><value>Telemetry messages</value></data>
+  <data name="Privacy.Service.dmwappushservice.Description" xml:space="preserve"><value>Routes WAP Push messages and diagnostic data.</value></data>
+  <data name="Privacy.Service.RetailDemo.Name" xml:space="preserve"><value>Retail demonstration</value></data>
+  <data name="Privacy.Service.RetailDemo.Description" xml:space="preserve"><value>Used on computers configured for retail demonstration.</value></data>
+  <data name="Privacy.Service.MapsBroker.Name" xml:space="preserve"><value>Downloaded maps</value></data>
+  <data name="Privacy.Service.MapsBroker.Description" xml:space="preserve"><value>Manages offline maps and their updates.</value></data>
+  <data name="Privacy.Service.RemoteRegistry.Name" xml:space="preserve"><value>Remote Registry</value></data>
+  <data name="Privacy.Service.RemoteRegistry.Description" xml:space="preserve"><value>Allows authorized remote registry operations.</value></data>
+  <data name="Privacy.Service.WerSvc.Name" xml:space="preserve"><value>Error reporting</value></data>
+  <data name="Privacy.Service.WerSvc.Description" xml:space="preserve"><value>Helps record and report crash information.</value></data>
+  <data name="Privacy.Service.Spooler.Name" xml:space="preserve"><value>Print spooler</value></data>
+  <data name="Privacy.Service.Spooler.Description" xml:space="preserve"><value>Needed for many printing operations; disabling may prevent printing.</value></data>
+  <data name="Privacy.Service.SysMain.Name" xml:space="preserve"><value>SysMain</value></data>
+  <data name="Privacy.Service.SysMain.Description" xml:space="preserve"><value>Helps optimize application loading.</value></data>
+  <data name="Privacy.Service.WSearch.Name" xml:space="preserve"><value>Search indexing</value></data>
+  <data name="Privacy.Service.WSearch.Description" xml:space="preserve"><value>Indexes files; disabling may slow searches.</value></data>
+  <data name="Privacy.Service.XboxGipSvc.Name" xml:space="preserve"><value>Xbox accessories</value></data>
+  <data name="Privacy.Service.XboxGipSvc.Description" xml:space="preserve"><value>Supports compatible Xbox accessories.</value></data>
+  <data name="Privacy.Service.XblAuthManager.Name" xml:space="preserve"><value>Xbox authentication</value></data>
+  <data name="Privacy.Service.XblAuthManager.Description" xml:space="preserve"><value>Provides authentication for Xbox features.</value></data>
+  <data name="Privacy.Service.XblGameSave.Name" xml:space="preserve"><value>Xbox game saves</value></data>
+  <data name="Privacy.Service.XblGameSave.Description" xml:space="preserve"><value>Provides Xbox save synchronization.</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.Name" xml:space="preserve"><value>Xbox networking</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.Description" xml:space="preserve"><value>Provides networking for Xbox features.</value></data>
+  <data name="Privacy.Service.lfsvc.Name" xml:space="preserve"><value>Geolocation</value></data>
+  <data name="Privacy.Service.lfsvc.Description" xml:space="preserve"><value>Provides location to authorized apps; disabling may prevent access.</value></data>
+  <data name="Privacy.Service.PhoneSvc.Name" xml:space="preserve"><value>Phone service</value></data>
+  <data name="Privacy.Service.PhoneSvc.Description" xml:space="preserve"><value>Provides features related to phone integration.</value></data>
+  <data name="Privacy.Service.WbioSrvc.Name" xml:space="preserve"><value>Biometrics</value></data>
+  <data name="Privacy.Service.WbioSrvc.Description" xml:space="preserve"><value>Supports biometrics and Windows Hello; disabling may affect sign-in.</value></data>
+  <data name="Privacy.Evidence.Unavailable" xml:space="preserve"><value>Evidence source unavailable</value></data>
+  <data name="Privacy.Services.Empty" xml:space="preserve"><value>No services match this filter.</value></data>
+  <data name="Privacy.OverviewUnknown" xml:space="preserve"><value>Each option shows the observed policy, its source and whether WinCore can change it. The user preference is read only where Windows exposes it in a documented way.</value></data>
+  <data name="Privacy.Preference.Unknown" xml:space="preserve"><value>Local preference: unknown</value></data>
+  <data name="Privacy.Preference.FeedbackNever" xml:space="preserve"><value>Feedback preference: never</value></data>
+  <data name="Privacy.Preference.FeedbackAutomatic" xml:space="preserve"><value>Feedback preference: automatic (unconfigured default)</value></data>
+  <data name="Privacy.Preference.FeedbackOther" xml:space="preserve"><value>Feedback preference: custom frequency</value></data>
+  <data name="Privacy.AuthorityUnknown" xml:space="preserve"><value>Change blocked: organizational management detected or authority unverified.</value></data>
+  <data name="Privacy.WritesNotValidated" xml:space="preserve"><value>Blocked by insufficient evidence: domain, Entra ID, MDM or this option's MDM policy could not be confirmed.</value></data>
+  <data name="Essentials.Category.Browser" xml:space="preserve"><value>Browsers</value></data>
+  <data name="Essentials.Category.Communication" xml:space="preserve"><value>Communication</value></data>
+  <data name="Essentials.Category.Design" xml:space="preserve"><value>Creation and Design</value></data>
+  <data name="Essentials.Category.Games" xml:space="preserve"><value>Games and Launchers</value></data>
+  <data name="Essentials.Category.Utilities" xml:space="preserve"><value>Utilities</value></data>
+  <data name="Essentials.Category.Security" xml:space="preserve"><value>Security</value></data>
+  <data name="Essentials.App.chrome" xml:space="preserve"><value>Google browser with bookmark synchronization and extensions.</value></data>
+  <data name="Essentials.App.firefox" xml:space="preserve"><value>Open-source browser with extensions and privacy protection.</value></data>
+  <data name="Essentials.App.brave" xml:space="preserve"><value>Chromium-based browser with tracker blocking.</value></data>
+  <data name="Essentials.App.edge" xml:space="preserve"><value>Microsoft browser integrated with versions of Windows.</value></data>
+  <data name="Essentials.App.vivaldi" xml:space="preserve"><value>Customizable browser with tabs and built-in tools.</value></data>
+  <data name="Essentials.App.opera" xml:space="preserve"><value>Browser with tab management and built-in features.</value></data>
+  <data name="Essentials.App.opera-gx" xml:space="preserve"><value>Opera browser oriented toward gaming and resource controls.</value></data>
+  <data name="Essentials.App.librewolf" xml:space="preserve"><value>Firefox-based browser focused on privacy.</value></data>
+  <data name="Essentials.App.zen" xml:space="preserve"><value>Firefox-based browser with a customizable interface.</value></data>
+  <data name="Essentials.App.tor-browser" xml:space="preserve"><value>Browser that routes connections through the Tor network.</value></data>
+  <data name="Essentials.App.discord" xml:space="preserve"><value>Messaging, voice and video communication for communities.</value></data>
+  <data name="Essentials.App.telegram" xml:space="preserve"><value>Telegram messaging client for desktop computers.</value></data>
+  <data name="Essentials.App.whatsapp" xml:space="preserve"><value>WhatsApp messaging and calls on your computer.</value></data>
+  <data name="Essentials.App.signal" xml:space="preserve"><value>Messaging and calls with end-to-end encryption.</value></data>
+  <data name="Essentials.App.slack" xml:space="preserve"><value>Messages and channels for team communication.</value></data>
+  <data name="Essentials.App.teams" xml:space="preserve"><value>App for meetings, calls and team collaboration.</value></data>
+  <data name="Essentials.App.zoom" xml:space="preserve"><value>Video meetings, calls and screen sharing.</value></data>
+  <data name="Essentials.App.thunderbird" xml:space="preserve"><value>Email client with a calendar and account management.</value></data>
+  <data name="Essentials.App.viber" xml:space="preserve"><value>Viber messages and calls on your computer.</value></data>
+  <data name="Essentials.App.teamspeak" xml:space="preserve"><value>TeamSpeak 3 client for voice communication on servers.</value></data>
+  <data name="Essentials.App.obs" xml:space="preserve"><value>Free software for screen recording, video capture, and live streaming.</value></data>
+  <data name="Essentials.App.mediahuman" xml:space="preserve"><value>Tool for converting and downloading audio from supported online sources.</value></data>
+  <data name="Essentials.App.inkscape" xml:space="preserve"><value>Open-source editor for vector graphics and illustrations.</value></data>
+  <data name="Essentials.App.steam" xml:space="preserve"><value>Client for purchasing, installing and launching Steam games.</value></data>
+  <data name="Essentials.App.battlenet" xml:space="preserve"><value>Launcher for Blizzard games and services.</value></data>
+  <data name="Essentials.App.epic" xml:space="preserve"><value>Launcher for the Epic Games library.</value></data>
+  <data name="Essentials.App.gog" xml:space="preserve"><value>Client for installing and organizing GOG games.</value></data>
+  <data name="Essentials.App.ubisoft" xml:space="preserve"><value>Launcher for Ubisoft games and services.</value></data>
+  <data name="Essentials.App.ea" xml:space="preserve"><value>Client for installing and launching Electronic Arts games.</value></data>
+  <data name="Essentials.App.xbox" xml:space="preserve"><value>Xbox app for accessing and managing PC games.</value></data>
+  <data name="Essentials.App.uv" xml:space="preserve"><value>Astral package and project manager for Python.</value></data>
+  <data name="Essentials.App.github-cli" xml:space="preserve"><value>Command-line tool for working with GitHub.</value></data>
+  <data name="Essentials.App.notepad-plus-plus" xml:space="preserve"><value>Text and code editor with syntax highlighting.</value></data>
+  <data name="Essentials.App.vscodium" xml:space="preserve"><value>Open-source code editor built from the VS Code project, distributed independently.</value></data>
+  <data name="Essentials.App.postman" xml:space="preserve"><value>Tool for creating, sending and organizing API requests.</value></data>
+  <data name="Essentials.App.virtualbox" xml:space="preserve"><value>Operating system virtualization; elevation and restart may be required.</value></data>
+  <data name="Essentials.App.7zip" xml:space="preserve"><value>File archiver supporting 7z, ZIP and other formats.</value></data>
+  <data name="Essentials.App.peazip" xml:space="preserve"><value>Archive manager supporting a wide range of compressed file formats.</value></data>
+  <data name="Essentials.App.adwcleaner" xml:space="preserve"><value>Tool for detecting and removing adware and potentially unwanted programs.</value></data>
+  <data name="Essentials.App.xna" xml:space="preserve"><value>Legacy component for compatibility with older games using XNA 4.0.</value></data>
+  <data name="Essentials.App.webview2" xml:space="preserve"><value>Runtime used by applications embedding web content.</value></data>
+  <data name="Essentials.App.aspnet10" xml:space="preserve"><value>ASP.NET Core 10 runtime for the architecture selected by WinGet.</value></data>
+  <data name="WindowsEvents.Title" xml:space="preserve"><value>Windows events</value></data>
+  <data name="WindowsEvents.Dashboard" xml:space="preserve"><value>Windows alerts</value></data>
+  <data name="WindowsEvents.All" xml:space="preserve"><value>View all</value></data>
+  <data name="WindowsEvents.Severity" xml:space="preserve"><value>Severity</value></data>
+  <data name="WindowsEvents.AllLevels" xml:space="preserve"><value>All</value></data>
+  <data name="WindowsEvents.Error" xml:space="preserve"><value>Error</value></data>
+  <data name="WindowsEvents.Warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="WindowsEvents.Critical" xml:space="preserve"><value>Critical</value></data>
+  <data name="WindowsEvents.Period" xml:space="preserve"><value>Period</value></data>
+  <data name="WindowsEvents.24h" xml:space="preserve"><value>24 hours</value></data>
+  <data name="WindowsEvents.7d" xml:space="preserve"><value>7 days</value></data>
+  <data name="WindowsEvents.30d" xml:space="preserve"><value>30 days</value></data>
+  <data name="WindowsEvents.Search" xml:space="preserve"><value>Search description, source or ID</value></data>
+  <data name="WindowsEvents.Open" xml:space="preserve"><value>Open Event Viewer</value></data>
+  <data name="WindowsEvents.Loading" xml:space="preserve"><value>Loading events…</value></data>
+  <data name="WindowsEvents.Unavailable" xml:space="preserve"><value>Could not access channels:</value></data>
+  <data name="WindowsEvents.Limited" xml:space="preserve"><value>Showing up to 500 events per channel; results and counts may be incomplete.</value></data>
+  <data name="WindowsEvents.Empty" xml:space="preserve"><value>No alerts match the current filters.</value></data>
+  <data name="WindowsEvents.SummaryEmpty" xml:space="preserve"><value>No relevant alerts found in the last seven days.</value></data>
+  <data name="WindowsEvents.RecordedEvent" xml:space="preserve"><value>Event recorded by Windows</value></data>
+  <data name="WindowsEvents.UnexpectedShutdown" xml:space="preserve"><value>Unexpected shutdown</value></data>
+  <data name="WindowsEvents.KernelPowerExplanation" xml:space="preserve"><value>Windows recorded an unexpected shutdown. This event does not identify the cause and does not by itself prove a hardware or power supply fault.</value></data>
+  <data name="WindowsEvents.GeneralExplanation" xml:space="preserve"><value>Windows recorded this event. Read the original message for context; the ID alone does not establish a cause.</value></data>
+  <data name="WindowsEvents.Details" xml:space="preserve"><value>Technical details</value></data>
+  <data name="WindowsEvents.Frequency" xml:space="preserve"><value>Occurrences</value></data>
+  <data name="WindowsEvents.Original" xml:space="preserve"><value>Original message</value></data>
+  <data name="WindowsEvents.OpenFailed" xml:space="preserve"><value>Could not open Event Viewer.</value></data>
+  <data name="WindowsEvents.ServiceTitle" xml:space="preserve"><value>Service termination recorded</value></data>
+  <data name="WindowsEvents.ServiceExplanation" xml:space="preserve"><value>Windows recorded an unexpected service termination. The original message identifies the service and recorded details; the cause requires investigation.</value></data>
+  <data name="WindowsEvents.FirewallTitle" xml:space="preserve"><value>Windows Firewall event</value></data>
+  <data name="WindowsEvents.FirewallExplanation" xml:space="preserve"><value>Windows recorded a Firewall rule change. Read the original message to identify the rule and context; this event alone does not indicate an attack.</value></data>
+  <data name="WindowsEvents.DisplayLimited" xml:space="preserve"><value>Showing the 100 most recent results. Use filters to narrow the list.</value></data>
+  <data name="Privacy.Service.DiagTrack.ReadOnlyReason" xml:space="preserve"><value>Read only: diagnostics and connected experiences may be affected; dependencies and recovery are not validated.</value></data>
+  <data name="Privacy.Service.dmwappushservice.ReadOnlyReason" xml:space="preserve"><value>Read only: messaging and management may depend on this service; recovery is not validated.</value></data>
+  <data name="Privacy.Service.RetailDemo.ReadOnlyReason" xml:space="preserve"><value>Changes are enabled only once identity, dependents, authority and permissions are confirmed.</value></data>
+  <data name="Privacy.Service.MapsBroker.ReadOnlyReason" xml:space="preserve"><value>Changes are enabled only once identity, dependents, authority and permissions are confirmed.</value></data>
+  <data name="Privacy.Service.RemoteRegistry.ReadOnlyReason" xml:space="preserve"><value>Read only: policies and remote administration may depend on this service; recovery is not validated.</value></data>
+  <data name="Privacy.Service.WerSvc.ReadOnlyReason" xml:space="preserve"><value>Read only: error reporting may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.Spooler.ReadOnlyReason" xml:space="preserve"><value>Read only: printing and dependent services may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.SysMain.ReadOnlyReason" xml:space="preserve"><value>Read only: application loading and dependencies may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.WSearch.ReadOnlyReason" xml:space="preserve"><value>Read only: indexing and dependent apps may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.XboxGipSvc.ReadOnlyReason" xml:space="preserve"><value>Read only: Xbox accessories may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.XblAuthManager.ReadOnlyReason" xml:space="preserve"><value>Read only: Xbox authentication may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.XblGameSave.ReadOnlyReason" xml:space="preserve"><value>Read only: saved game synchronization may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.ReadOnlyReason" xml:space="preserve"><value>Read only: Xbox connectivity may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.lfsvc.ReadOnlyReason" xml:space="preserve"><value>Read only: location access may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.PhoneSvc.ReadOnlyReason" xml:space="preserve"><value>Read only: phone integration may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.WbioSrvc.ReadOnlyReason" xml:space="preserve"><value>Read only: biometrics and Windows sign-in may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Preference.FeedbackAlways" xml:space="preserve"><value>Feedback preference: always</value></data>
+  <data name="Privacy.Preference.FeedbackDaily" xml:space="preserve"><value>Feedback preference: once a day</value></data>
+  <data name="Privacy.Preference.FeedbackWeekly" xml:space="preserve"><value>Feedback preference: once a week</value></data>
+  <data name="Privacy.Management.Local" xml:space="preserve"><value>No domain, Entra or MDM detected; local policies may still apply.</value></data>
+  <data name="Privacy.Management.Organization" xml:space="preserve"><value>Organizational management detected; effective policy may have other sources.</value></data>
+  <data name="Privacy.Management.Unknown" xml:space="preserve"><value>Administrative management could not be confirmed; authority is unknown.</value></data>
+  <data name="Privacy.Observed.PolicyRestricted" xml:space="preserve"><value>Observed state: restricted by administrative policy. The effect on apps is not measured.</value></data>
+  <data name="Privacy.Observed.PolicyOther" xml:space="preserve"><value>Observed state: an administrative policy is present with another value; it is not the WinCore restriction.</value></data>
+  <data name="Privacy.Observed.Mdm" xml:space="preserve"><value>Observed state: set by an MDM policy. Management applies the effective value.</value></data>
+  <data name="Privacy.Observed.NotConfigured" xml:space="preserve"><value>Observed state: no administrative policy. The user's Windows preference applies and is not read here.</value></data>
+  <data name="Privacy.Origin.None" xml:space="preserve"><value>Source: no administrative policy</value></data>
+  <data name="Privacy.Origin.WinCore" xml:space="preserve"><value>Source: restriction written by WinCore, with backup</value></data>
+  <data name="Privacy.Origin.Policy" xml:space="preserve"><value>Source: local or domain administrative policy</value></data>
+  <data name="Privacy.Origin.Mdm" xml:space="preserve"><value>Source: MDM policy</value></data>
+  <data name="Privacy.Origin.Unknown" xml:space="preserve"><value>Source: unknown</value></data>
+  <data name="Privacy.Blocked.Mdm" xml:space="preserve"><value>Managed externally: an MDM policy sets this option.</value></data>
+  <data name="Privacy.Blocked.Organization" xml:space="preserve"><value>Managed externally: the device is joined to a domain, Entra ID or MDM. WinCore does not write policies the organization may control.</value></data>
+  <data name="Privacy.Services.CardFound" xml:space="preserve"><value>Found</value></data>
+  <data name="Privacy.Services.CardRunning" xml:space="preserve"><value>Running</value></data>
+  <data name="Privacy.Services.CardStopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Privacy.Services.CardManageable" xml:space="preserve"><value>Manageable</value></data>
+  <data name="Privacy.Services.Search" xml:space="preserve"><value>Search services</value></data>
+  <data name="Privacy.Services.FilterState" xml:space="preserve"><value>Filter by state</value></data>
+  <data name="Privacy.Services.FilterStart" xml:space="preserve"><value>Filter by startup type</value></data>
+  <data name="Privacy.Services.FilterManagement" xml:space="preserve"><value>Filter by management</value></data>
+  <data name="Privacy.Services.Filter.AllStart" xml:space="preserve"><value>Any startup type</value></data>
+  <data name="Privacy.Services.Filter.AllManagement" xml:space="preserve"><value>Any management</value></data>
+  <data name="Privacy.Services.Filter.Manageable" xml:space="preserve"><value>Manageable</value></data>
+  <data name="Privacy.Services.Filter.ReadOnly" xml:space="preserve"><value>Read only</value></data>
+  <data name="Privacy.Services.TargetLabel" xml:space="preserve"><value>New startup type</value></data>
+  <data name="Privacy.Services.Apply" xml:space="preserve"><value>Apply startup type</value></data>
+  <data name="Privacy.Services.RestoreOriginal" xml:space="preserve"><value>Restore original startup type</value></data>
+  <data name="Privacy.Services.ConfirmNote" xml:space="preserve"><value>WinCore saves the current configuration, checks the service again before writing and reads the result back. The service is not stopped or started now.</value></data>
+  <data name="Privacy.Services.ChangedByWinCore" xml:space="preserve"><value>Startup type changed by WinCore. The backup allows restoring it.</value></data>
+  <data name="Privacy.Services.ChangedBlocked" xml:space="preserve"><value>A WinCore backup exists, but restoring is blocked: the service changed afterwards, authority is unconfirmed or permissions are missing. The backup is kept.</value></data>
+  <data name="Privacy.ServiceTarget.Automatic" xml:space="preserve"><value>Automatic</value></data>
+  <data name="Privacy.ServiceTarget.AutomaticDelayed" xml:space="preserve"><value>Automatic (delayed)</value></data>
+  <data name="Privacy.ServiceTarget.Manual" xml:space="preserve"><value>Manual</value></data>
+  <data name="Privacy.ServiceTarget.Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Privacy.ServiceManagement.Manageable" xml:space="preserve"><value>Manageable</value></data>
+  <data name="Privacy.ServiceManagement.RequiresAdministrator" xml:space="preserve"><value>Requires administrator</value></data>
+  <data name="Privacy.ServiceManagement.Protected" xml:space="preserve"><value>Protected</value></data>
+  <data name="Privacy.ServiceManagement.CriticalDependency" xml:space="preserve"><value>Critical dependency</value></data>
+  <data name="Privacy.ServiceManagement.ExternallyManaged" xml:space="preserve"><value>Managed externally</value></data>
+  <data name="Privacy.ServiceManagement.Unproven" xml:space="preserve"><value>Safety not proven</value></data>
+  <data name="Privacy.ServiceManagement.Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Privacy.ServiceReason.Manageable" xml:space="preserve"><value>Change available with confirmation.</value></data>
+  <data name="Privacy.ServiceReason.RequiresAdministrator" xml:space="preserve"><value>Open WinCore as administrator to change this service's startup type.</value></data>
+  <data name="Privacy.ServiceReason.Protected" xml:space="preserve"><value>Read only: the current startup type is not one WinCore changes.</value></data>
+  <data name="Privacy.ServiceReason.CriticalDependency" xml:space="preserve"><value>Read only: other services depend on this one or dependents could not be checked.</value></data>
+  <data name="Privacy.ServiceReason.ExternallyManaged" xml:space="preserve"><value>Read only: the device is joined to a domain, Entra ID or MDM, which can configure services.</value></data>
+  <data name="Privacy.ServiceReason.Unproven" xml:space="preserve"><value>Read only: the service identity, management authority or backup could not be confirmed.</value></data>
+  <data name="Privacy.ServiceReason.Unavailable" xml:space="preserve"><value>Service missing from this Windows version or not accessible for query.</value></data>
+  <data name="Privacy.ServiceResult.Applied" xml:space="preserve"><value>Service startup type changed and verified.</value></data>
+  <data name="Privacy.ServiceResult.Restored" xml:space="preserve"><value>Original startup type restored and verified.</value></data>
+  <data name="Privacy.ServiceResult.Cancelled" xml:space="preserve"><value>Service change cancelled.</value></data>
+  <data name="Privacy.ServiceResult.Conflict" xml:space="preserve"><value>The service was changed by another source. Nothing was overwritten; refresh the reading.</value></data>
+  <data name="Privacy.ServiceResult.Unavailable" xml:space="preserve"><value>Change unavailable for this service in this session.</value></data>
+  <data name="Privacy.ServiceResult.Failed" xml:space="preserve"><value>Failed to query or change the service. Nothing was written.</value></data>
+  <data name="Privacy.ServiceResult.Unconfirmed" xml:space="preserve"><value>Write not confirmed. The backup was kept; refresh the reading.</value></data>
+  <data name="Privacy.Service.RetailDemo.Effect" xml:space="preserve"><value>Consequence: retail demo mode no longer starts. Regular computers do not use this mode.</value></data>
+  <data name="Privacy.Service.MapsBroker.Effect" xml:space="preserve"><value>Consequence: Windows stops downloading and automatically updating offline maps.</value></data>
   <data name="Benchmark.Title" xml:space="preserve"><value>Benchmark</value></data>
   <data name="Benchmark.Subtitle" xml:space="preserve"><value>Measures this PC's real performance and tests stability under load. Results stay on this computer.</value></data>
   <data name="Benchmark.ScoreName" xml:space="preserve"><value>WinCore Score</value></data>

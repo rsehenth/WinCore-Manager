@@ -63,53 +63,103 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
 
     private sealed record IconCache(DateTimeOffset ReadAt, int Width, int Height, byte[] Pixels);
     private sealed record Entry(DateTimeOffset Expires, BitmapSource? Source);
-    private static readonly ConcurrentDictionary<(bool Package, string Path), Entry> LocalCache = new();
+    private static readonly ConcurrentDictionary<(bool Package, string Path, string ApplicationId), Entry> LocalCache = new();
     private static readonly SemaphoreSlim LocalLoads = new(4);
     private readonly HttpClient _client = client ?? DefaultClient;
     private readonly ConcurrentDictionary<string, Entry> _cache = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _downloads = new(4);
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _iconGates = new(StringComparer.Ordinal);
 
-    // Cadeia de exibição — port de icons.py get_icon/_candidates: catálogo → DisplayIcon/registro →
-    // executável do comando → executável da pasta de instalação → manifesto Appx → ícone genérico.
+    // Cadeia de exibição única — port de icons.py get_icon/_candidates ampliada: catálogo →
+    // DisplayIcon/registro → ícone do produto MSI → executável do próprio programa (raiz e
+    // subpastas da instalação) → executável do comando de desinstalação → manifesto Appx →
+    // correlação com o launcher da entrada de inicialização → ícone genérico apenas quando havia
+    // um candidato oficial de ícone e ele falhou.
     internal static async Task<BitmapSource?> ReadForDisplayAsync(Func<CancellationToken, Task<BitmapSource?>>? catalog,
-        string? registration, string? executable, string? packageRoot, CancellationToken token,
-        string? installLocation = null, string? title = null)
+        string? registration, string? productIcon, string? uninstallerPath,
+        string? launcherPath, string? launcherArguments,
+        string? packageRoot, string? packageApplicationId,
+        string? installLocation, string? title, CancellationToken token)
     {
         if (catalog is not null && await catalog(token).ConfigureAwait(false) is { } known) return known;
-        return await ReadLocalAsync(registration, false, token).ConfigureAwait(false) ??
-            await ReadLocalAsync(executable, false, token).ConfigureAwait(false) ??
-            await ReadInstalledFolderIconAsync(installLocation, title, token).ConfigureAwait(false) ??
-            await ReadLocalAsync(packageRoot, true, token).ConfigureAwait(false) ??
+        var (installFolderIcon, hadInstallCandidate) =
+            await ReadInstalledFolderIconAsync(installLocation, title, token).ConfigureAwait(false);
+        return await ReadLocalAsync(registration, false, null, token).ConfigureAwait(false) ??
+            await ReadLocalAsync(productIcon, false, null, token).ConfigureAwait(false) ??
+            installFolderIcon ??
+            await ReadLocalAsync(uninstallerPath, false, null, token).ConfigureAwait(false) ??
+            await ReadLocalAsync(packageRoot, true, packageApplicationId, token).ConfigureAwait(false) ??
+            // Correlação de launcher apenas quando há launcher: cadeias de programa (desinstalador
+            // e inventário) passam launcherPath nulo e não reentram em ForStartupAsync — o
+            // fallback pelo inventário dentro de ForStartupAsync devolve à cadeia de programa, e
+            // reentrar aqui seria recursão infinita (stack overflow no Desinstalador).
+            (launcherPath is { Length: > 0 }
+                ? await ProgramIconService.ForStartupAsync(launcherPath, launcherArguments, title, token)
+                    .ConfigureAwait(false)
+                : null) ??
+            // Ícone genérico de aplicativo (o mesmo que o Explorador mostra para o tipo) quando havia
+            // um candidato oficial de ícone — DisplayIcon, produto, desinstalador ou executável do
+            // próprio programa — e ele não trouxe recurso de ícone (port de icons.py type_icon).
             (RegisteredProgramIcon.TryParse(registration ?? "", out _, out _) ||
-                RegisteredProgramIcon.TryParse(executable ?? "", out _, out _)
+                RegisteredProgramIcon.TryParse(productIcon ?? "", out _, out _) ||
+                RegisteredProgramIcon.TryParse(uninstallerPath ?? "", out _, out _) ||
+                hadInstallCandidate
                 ? await Task.Run(ProgramIconFallback.ApplicationIcon, token).ConfigureAwait(false) : null);
     }
 
-    private static async Task<BitmapSource?> ReadInstalledFolderIconAsync(string? location, string? title,
-        CancellationToken token)
+    private static async Task<(BitmapSource? Icon, bool HadCandidate)> ReadInstalledFolderIconAsync(
+        string? location, string? title, CancellationToken token)
     {
-        if (location is not { Length: > 0 }) return null;
-        var executable = await Task.Run(() => ProgramIconSource.BestExecutable(location, title), token).ConfigureAwait(false);
-        return executable is null ? null : await ReadLocalAsync(executable, false, token).ConfigureAwait(false);
+        if (location is not { Length: > 0 }) return (null, false);
+        var executable = await Task.Run(() => ProgramIconSource.BestExecutable(location, title), token).ConfigureAwait(false) ??
+            await Task.Run(() => ProgramIconSource.FindExecutableNear(location, title, token), token).ConfigureAwait(false);
+        if (executable is null) return (null, false);
+        return (await ReadLocalAsync(executable, false, null, token).ConfigureAwait(false), true);
     }
 
-    private static async Task<BitmapSource?> ReadLocalAsync(string? path, bool package, CancellationToken token)
+    private static async Task<BitmapSource?> ReadLocalAsync(string? path, bool package, string? applicationId,
+        CancellationToken token)
     {
         if (path is not { Length: > 0 and <= 1024 }) return null;
-        var key = (package, path);
+        var key = (package, path, applicationId ?? "");
         if (LocalCache.TryGetValue(key, out var saved) && saved.Expires > DateTimeOffset.UtcNow) return saved.Source;
         await LocalLoads.WaitAsync(token).ConfigureAwait(false);
         try
         {
             if (LocalCache.TryGetValue(key, out saved) && saved.Expires > DateTimeOffset.UtcNow) return saved.Source;
-            var source = await (package ? PackagedProgramIcon.ReadAsync(path, token)
+            var source = await (package ? PackagedProgramIcon.ReadAsync(path, applicationId, token)
                 : RegisteredProgramIcon.ReadAsync(path, token)).ConfigureAwait(false);
             if (LocalCache.Count >= 512) LocalCache.Clear();
             LocalCache[key] = new(DateTimeOffset.UtcNow.AddMinutes(source is null ? 1 : 15), source);
             return source;
         }
         finally { LocalLoads.Release(); }
+    }
+
+    // A Central de Apps usa apenas recursos incorporados ou cache já existente: abrir a página não baixa ícones.
+    internal async Task<BitmapSource?> ReadOfflineAsync(string id, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (id == "vscodium")
+        {
+            if (_cache.TryGetValue(id, out var local) && local.Source is not null) return local.Source;
+            var icon = await Task.Run(() =>
+            {
+                using var stream = typeof(AppCenterIcons).Assembly.GetManifestResourceStream(
+                    "WinCoreManager.Assets.AppCenter.vscodium.ico");
+                if (stream is null || stream.Length > MaximumBytes) return null;
+                using var data = new MemoryStream();
+                stream.CopyTo(data);
+                return Decode(data.ToArray(), ico: true);
+            }, token).ConfigureAwait(false);
+            if (icon is not null) _cache[id] = new(DateTimeOffset.MaxValue, icon);
+            return icon;
+        }
+        if (!Sources.ContainsKey(id)) return null;
+        if (_cache.TryGetValue(id, out var existing) && existing.Expires > DateTimeOffset.UtcNow) return existing.Source;
+        var saved = await Task.Run(() => ReadSaved(id, DateTimeOffset.UtcNow), token).ConfigureAwait(false);
+        _cache[id] = new(DateTimeOffset.UtcNow.Add(saved is null ? TimeSpan.FromMinutes(15) : TimeSpan.FromDays(7)), saved);
+        return saved;
     }
 
     internal async Task<BitmapSource?> ReadAsync(string id, CancellationToken token)

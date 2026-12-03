@@ -4,11 +4,12 @@
 
 ### Added
 
+- Tweaks: new **Background apps** section. It inventories packaged (AppX/MSIX) apps with the same protection classification as the uninstaller, reads the real per-app background permission (Windows-managed, allowed, blocked, forced by GPO/MDM policy, globally disabled, protected, unknown) and the real running state, and lets the user pin allow/block/default per app with confirmation, revalidation, previous-batch restore and history records. Classic Win32 programs are listed as not manageable by the Windows mechanism, with a shortcut to the Startup tab when they have a startup entry.
 - Benchmark module (Overview, Processor, Graphics, Memory, Disks, Network, Stress test, History) ported from StellarHub 3.0.0 under GPL-3.0. It computes a WinCore Score with the WCS-1 methodology: a weighted geometric mean of processor 30%, graphics 30%, disk 25% and memory 15%. A score is marked partial when any component was not measured. See `docs/BENCHMARK.md`.
 - The overview shows a performance rating derived from the score against the reference (Basic, Intermediate, High performance, Enthusiast). It is a score band only: it does not indicate game performance or identify bottlenecks, and stays separate from the partial and provisional markings.
 - Reference methodology structure: every reference is registered with identifier, unit, hardware, conditions, measured value, verifiable origin and validation state (`BenchmarkMethodology`). The first empirical WCS-2 candidate was measured with the WinCore engine itself on a single real machine (19 slots, `Preliminary`) and stays experimental: WCS-1 remains active until the full multi-machine calibration (`docs/BENCHMARK-CALIBRACAO.md`, raw data in `docs/benchmark/wcs2/`).
 - The disk test uses an exclusive temporary file (`CREATE_NEW` + `FILE_FLAG_DELETE_ON_CLOSE`). It checks the final handle path, refuses junction folders and limits the total written. The test never opens a physical disk.
-- The stress test (processor, graphics or both) enforces thermal protection inside the engine. It stops on temperature, sensor loss, calculation errors, graphics failure or maximum time. Tests longer than one minute require reliable temperature readings.
+- The stress test (processor, graphics or both) enforces thermal protection inside the engine. It stops on temperature, sensor loss, calculation errors, graphics failure or maximum time. All stress modes require reliable temperature readings for the selected components.
 - The internet test runs only on request. It caps transfers at 200 MB in each direction, shows a data-use warning, and is excluded from the score.
 
 ### Fixed
@@ -19,8 +20,8 @@
 ### Known limitations
 
 - Scores that include the processor are labeled provisional in the interface, history and exports.
-- Full-intensity stress tests, and any stress test longer than one minute, require reliable temperature readings. GPU temperature, clock, power and VRAM are read only on NVIDIA (NVML). On AMD and Intel GPUs, graphics stress is limited to one minute at moderate intensity, but the graphics score works.
-- Processor reference values are provisional. The .NET kernels differ from StellarHub's CPython kernels, so processor points are not comparable to the StellarHub Score. No performance validation on real hardware has been done yet.
+- GPU temperature, clock, power and VRAM are read only on NVIDIA (NVML). Without a reliable temperature reading, graphics stress is blocked. WebGL2 scoring remains available on compatible AMD and Intel adapters, pending real-hardware validation.
+- Processor reference values are provisional. The .NET kernels differ from StellarHub's CPython kernels, so processor points are not comparable to the StellarHub Score. The first empirical collection covered one machine. Full validation on the required hardware matrix remains pending.
 
 ## 1.0.0-rc.17 - Unreleased
 

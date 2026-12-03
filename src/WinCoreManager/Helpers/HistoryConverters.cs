@@ -61,6 +61,7 @@ public sealed class HistoryTypeToLabelConverter : IValueConverter
                 HistoryType.AppInstall => LocalizationService.Source("Functional.AppInstall"),
                 HistoryType.Tweak => LocalizationService.Source("Message.Tweaks"),
                 HistoryType.ResidueCleanup => LocalizationService.Source("Message.LeftoverCleanup"),
+                HistoryType.BackgroundApps => LocalizationService.Source("Message.BackgroundApps"),
                 _ => string.Empty,
             }
             : string.Empty;

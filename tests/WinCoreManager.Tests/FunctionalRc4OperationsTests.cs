@@ -108,6 +108,33 @@ public sealed partial class FunctionalRc4OperationsTests : IDisposable
     }
 
     [Fact]
+    public async Task Privacy_keeps_ownership_visible_when_write_access_is_unavailable()
+    {
+        const string key = "tailored-experiences";
+        var platform = new PrivacyPlatform();
+        var service = Privacy(platform);
+        Assert.Equal(PrivacyChangeStatus.Applied, await service.ChangeAsync(key, false, (_, _) => true, CancellationToken.None));
+        platform.Writable = false;
+        var reading = Assert.Single(await service.ReadAsync(CancellationToken.None), row => row.Option.Id == key);
+        Assert.Equal(PrivacyPolicyState.Restricted, reading.State);
+        Assert.False(reading.CanUndo);
+    }
+
+    [Fact]
+    public async Task Privacy_distinguishes_an_external_restriction_from_one_recorded_by_WinCore()
+    {
+        const string key = "advertising-id";
+        var platform = new PrivacyPlatform { Values = { [key] = 1 } };
+        var service = Privacy(platform);
+        var reading = Assert.Single(await service.ReadAsync(CancellationToken.None), row => row.Option.Id == key);
+        Assert.Equal(PrivacyPolicyState.ConfiguredExternally, reading.State);
+        Assert.False(reading.CanApply);
+        Assert.False(reading.CanUndo);
+        Assert.Equal(PrivacyChangeStatus.Conflict, await service.ChangeAsync(key, true, (_, _) => true, CancellationToken.None));
+        Assert.Equal(1, platform.Values[key]);
+    }
+
+    [Fact]
     public async Task Privacy_rejects_external_policy_and_keeps_backup_after_uncertain_write()
     {
         const string key = "advertising-id";
@@ -124,6 +151,34 @@ public sealed partial class FunctionalRc4OperationsTests : IDisposable
         platform.Values[key] = 9;
         Assert.Equal(PrivacyChangeStatus.Conflict, await Privacy(platform).ChangeAsync(key, true, (_, _) => true, CancellationToken.None));
         Assert.Equal(9, platform.Values[key]);
+    }
+
+    [Fact]
+    public async Task Privacy_rejects_a_concurrent_policy_before_applying()
+    {
+        const string key = "advertising-id";
+        var platform = new PrivacyPlatform();
+        platform.BeforeWrite = () => platform.Values[key] = 9;
+        var service = Privacy(platform);
+
+        Assert.Equal(PrivacyChangeStatus.Conflict, await service.ChangeAsync(key, false, (_, _) => true, CancellationToken.None));
+        Assert.Equal(9, platform.Values[key]);
+        Assert.False(File.Exists(Path.Combine(_root, "machine", key + ".json")));
+    }
+
+    [Fact]
+    public async Task Privacy_preserves_backup_when_policy_changes_during_restore()
+    {
+        const string key = "advertising-id";
+        var platform = new PrivacyPlatform();
+        var service = Privacy(platform);
+        Assert.Equal(PrivacyChangeStatus.Applied, await service.ChangeAsync(key, false, (_, _) => true, CancellationToken.None));
+        platform.BeforeWrite = () => platform.Values[key] = 9;
+
+        Assert.Equal(PrivacyChangeStatus.Unconfirmed, await service.ChangeAsync(key, true, (_, _) => true, CancellationToken.None));
+        Assert.Equal(9, platform.Values[key]);
+        Assert.True(File.Exists(Path.Combine(_root, "machine", key + ".json")));
+        Assert.Equal(PrivacyPolicyState.PendingRecovery, Assert.Single(await service.ReadAsync(CancellationToken.None), row => row.Option.Id == key).State);
     }
 
     [Fact]
@@ -187,16 +242,16 @@ public sealed partial class FunctionalRc4OperationsTests : IDisposable
     }
 
     [Fact]
-    public void Inventory_keeps_Appx_frameworks_and_refuses_ambiguous_or_non_catalog_removal()
+    public void Inventory_excludes_frameworks_and_refuses_ambiguous_or_non_catalog_removal()
     {
         var def = OptionalWindowsApps.Catalog[0];
         var identity = def.Family.Split('_');
         var main = new OptionalPackage(def.Family, $"{identity[0]}_1.0.0.0_x64__{identity[1]}", "Microsoft", "1.0.0.0", true);
         var framework = new OptionalPackage("Microsoft.Framework_abc", "Microsoft.Framework_1.0.0.0_x64__abc",
             "Microsoft", "1.0.0.0", false, false, "Framework");
-        Assert.Contains(OptionalWindowsApps.Describe([main, framework]), x => x.Family == def.Family && x.CanRemove);
-        Assert.Contains(OptionalWindowsApps.Describe([main, framework]), x => x is { CanRemove: false, ProtectionReason: "Framework" });
-        Assert.All(OptionalWindowsApps.Describe([main, main]), x => Assert.Equal("Ambiguous", x.ProtectionReason));
+        Assert.True(Assert.Single(OptionalWindowsApps.Describe([main, framework, main])).CanRemove);
+        var secondVersion = main with { FullName = main.FullName.Replace("1.0.0.0", "2.0.0.0", StringComparison.Ordinal) };
+        Assert.Equal("Ambiguous", Assert.Single(OptionalWindowsApps.Describe([main, secondVersion])).ProtectionReason);
         Assert.Throws<ArgumentException>(() => OfficialAppx.Removal(new()
         {
             Name = "Test", Kind = ProgramKind.StoreApp, OptionalPackageFamily = framework.Family, OptionalPackageFullName = framework.FullName,
@@ -377,7 +432,9 @@ public sealed partial class FunctionalRc4OperationsTests : IDisposable
         public Dictionary<string, int> Values { get; } = [];
         public Action? BeforeWrite;
         public bool ThrowAfterWrite;
-        public bool CanWrite(PrivacyOption option) => true;
+        public bool Writable = true;
+        public bool CanWrite(PrivacyOption option) => Writable;
+        public ManagementAuthority ReadAuthority() => ManagementAuthority.Local;
         public int? Read(PrivacyOption option) => Values.TryGetValue(option.Id, out var value) ? value : null;
         public bool CompareExchange(PrivacyOption option, int? expected, int? desired)
         {

@@ -218,32 +218,25 @@ As leituras de GPU vêm dos sensores já existentes no WinCore:
   renderizador não é o adaptador com mais memória dedicada, a interface avisa.
 - Nenhuma GPU AMD ou Intel foi testada em hardware real neste PR.
 
-## 8. Validação desta entrega
+## 8. Validação da integração na RC.18
 
-- `tests/WinCoreManager.Tests/BenchmarkTests.cs` usa durações reduzidas, arquivos de 1 MB e telemetria simulada. Nenhum
-  benchmark intensivo nem estresse real foi executado.
-- O teste de navegação (`Navigation_reaches_all_pages_in_each_language_and_theme`) inclui a página Benchmark nos quatro idiomas e
-  temas.
-- Suíte completa em série (2026-12-03): 1714 aprovados, 3 ignorados e 2 falhas. As duas falhas não envolvem o Benchmark e vêm do
-  ambiente da execução, que redirecionou `TEMP`/`TMP` para uma pasta de testes em outro volume:
-  - `ResidueHardeningTests.RaizPortatilCanonicaAceitaJuncaoLegitimaSemLiberarTrocaPelaJuncao`: o caminho esperado difere
-    do canônico só na caixa de uma pasta (`Temp` × `temp`), porque a pasta já existe no disco com outra grafia.
-  - `ResidueSupervisedRemovalTests.PastaDescartavelCriadaPeloTesteVaiParaALixeira`: a quarentena fica em outro volume que o
-    `TEMP` redirecionado, e o serviço bloqueia a movimentação.
+A integração usa build Release e a suíte serial com `xUnit.ParallelizeTestCollections=false` e
+`WINCORE_TEST_COLLECTION_ORDER=forward`. Os testes de navegação, localização e apresentação cobrem PT-BR e EN-US nos
+temas Dark e Light. Filtros direcionados exercitam o Benchmark e sua integração com Sensores. A revisão visual das oito
+abas usa o modo de fixtures do `VisualHarness`.
 
-  As duas passaram ao rodar de novo com o `TEMP` padrão. Ficam registradas como dependência de ambiente dos testes de resíduos,
-  e não como regressão.
-- A homologação de desempenho real fica para a integração consolidada do WinCore Manager.
+Os testes do motor usam cargas reduzidas, arquivos descartáveis de 1 MB, conexões locais de fixture e telemetria
+simulada. A evidência em hardware real vem da coleta já registrada no [protocolo da WCS-2](BENCHMARK-CALIBRACAO.md).
+O [PR #16](https://github.com/rsehenth/WinCore-Manager/pull/16) registra os resultados da integração e os checks do CI.
 
 ## 9. Limitações reais
 
 - Referências de processador provisórias (seção 3): a WCS-2 tem candidato experimental medido em **uma única máquina**
   (seção 7 de [BENCHMARK-CALIBRACAO.md](BENCHMARK-CALIBRACAO.md)); a calibração completa em matriz de máquinas de
   referência ainda não foi feita.
-- A primeira rodada de coleta empírica validou o host gráfico e o motor em hardware real apenas nesta máquina: GPUs
-  AMD/Intel, notebooks híbridos e sistemas com mais de 64 processadores lógicos seguem sem validação real.
-- Nenhuma homologação de desempenho real foi feita no computador principal; os testes automatizados usam durações reduzidas,
-  arquivos de 1 MB e telemetria simulada. A homologação fica para uma etapa consolidada.
+- A primeira coleta empírica validou o host gráfico e o motor na máquina registrada no protocolo. A homologação em
+  GPUs AMD e Intel, notebooks híbridos e sistemas com mais de 64 processadores lógicos continua pendente.
+- A publicação continua condicionada à [homologação real de Privacidade e Serviços](rc18-privacy-services.md#homologação-obrigatória-antes-da-publicação).
 - Temperatura de CPU só existe com sessão elevada (PawnIO) ou SensorHost. Numa sessão padrão sem SensorHost, o estresse de CPU
   é bloqueado por ausência de proteção térmica. Para GPUs AMD e Intel, veja a seção 7.
 - O teste gráfico precisa da página visível (sem quadros, ele para). Mede vazão WebGL2 sob ANGLE/Direct3D 11, não desempenho em jogos.

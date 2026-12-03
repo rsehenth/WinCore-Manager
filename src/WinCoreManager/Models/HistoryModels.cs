@@ -11,6 +11,7 @@ public enum HistoryType
     Tweak = 6,
     AppInstall = 7,
     Privacy = 8,
+    BackgroundApps = 9,
 }
 
 public enum HistoryStatus

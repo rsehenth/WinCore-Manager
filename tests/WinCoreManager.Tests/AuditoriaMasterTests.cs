@@ -35,7 +35,7 @@ public sealed class AuditoriaMasterTests
     }
 
     [Fact]
-    public void Windows_app_rows_use_the_official_manifest_name_and_keep_the_identity_as_fallback()
+    public void Windows_app_rows_exclude_non_catalog_system_components_and_use_localized_catalog_names()
     {
         const string guid = "1527c705-839a-4832-9118-54d4bd6a0c89_cw5n1h2txyewy";
         const string broker = "Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy";
@@ -52,15 +52,10 @@ public sealed class AuditoriaMasterTests
             reads.Add(location);
             return location == @"C:\B" ? "Conta corporativa ou de estudante" : location == @"C:\D" ? "Weather from manifest" : null;
         });
-        Assert.Equal([@"C:\A", @"C:\B", @"C:\D"], reads); // Resource packages are never resolved.
-
-        var rows = OptionalWindowsApps.Describe(named).ToDictionary(row => row.FullName);
-        Assert.Equal(guid, rows[packages[0].FullName].Name);
-        Assert.Equal("Conta corporativa ou de estudante", rows[packages[1].FullName].Name);
-        Assert.Equal(broker, rows[packages[2].FullName].Name);
-        Assert.Equal(packages[1].FullName, rows[packages[1].FullName].FullName);
-        // The curated catalog name still wins over the manifest name.
-        Assert.NotEqual("Weather from manifest", rows[packages[3].FullName].Name);
+        Assert.Empty(reads);
+        var row = Assert.Single(OptionalWindowsApps.Describe(named));
+        Assert.Equal(packages[3].FullName, row.FullName);
+        Assert.Equal(OptionalWindowsApps.Find(row.Family)!.DisplayName, row.Name);
     }
 
     [Theory]

@@ -188,7 +188,9 @@ public partial class App : Application
                 "WinCoreManager.PrivacyBackups");
             return new PrivacyViewModel(new PrivacyService(new WindowsPrivacyPlatform(),
                 new FunctionalStateStore(Path.Combine(backupRoot, WindowsSessionCapabilities.CurrentUserSid()), machineScoped: true),
-                new FunctionalStateStore(backupRoot, machineScoped: true)), history: sp.GetRequiredService<IHistoryService>());
+                new FunctionalStateStore(backupRoot, machineScoped: true)), history: sp.GetRequiredService<IHistoryService>(),
+                services: new PrivacyServiceInventory(new WindowsServiceInventory(),
+                    new FunctionalStateStore(Path.Combine(backupRoot, "Services"), machineScoped: true)));
         });
         services.AddSingleton(_ => new DriversViewModel(new DriverUpdateService(new WindowsDriverPlatform(),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinCoreManager.DriverBackups"),
@@ -211,6 +213,11 @@ public partial class App : Application
         services.AddSingleton<ITweakJournal>(_ => new WindowsTweakJournal(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Tweaks")));
         services.AddSingleton<TweakService>();
+        services.AddSingleton<IBackgroundAppsPlatform, WindowsBackgroundAppsPlatform>();
+        services.AddSingleton<IBackgroundAppsJournal>(_ => new WindowsBackgroundAppsJournal(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "BackgroundApps")));
+        services.AddSingleton<BackgroundAppsService>();
+        services.AddSingleton<BackgroundAppsViewModel>();
         services.AddSingleton<IRestorePointReader, WindowsRestorePointReader>();
         services.AddSingleton<RestorePointService>();
         services.AddSingleton<TweaksViewModel>();
@@ -287,6 +294,9 @@ public partial class App : Application
         DiagnosticTrace.SetStage("startup.icon-cache");
         ProgramIconCache.Initialize(Path.Combine(
             Services.GetRequiredService<ISettingsService>().DataDirectory, "IconCache"));
+        // Correlação de ícones de inicialização com o inventário de programas instalados.
+        WinCoreManager.Services.Uninstaller.ProgramIconService.DefaultInventory =
+            Services.GetRequiredService<IProgramInventoryService>();
         LocalizationService.Current.Apply(Services.GetRequiredService<ISettingsService>().Settings.Language);
         DiagnosticTrace.SetStage("startup.portable-lease");
         if (handoff is null && !(e.Args is [UpdateReadiness.Option, var sessionPipe, var sessionJob, _]

@@ -14,7 +14,9 @@ public partial class UninstallersViewModel
 
     internal async Task<UninstallBatchReport?> RemoveOptionalAppsAsync(IReadOnlyList<OptionalApp> apps,
         Func<UninstallConfirmationRequest, bool> confirm, Action<UninstallExecutionResult> progress,
-        CancellationToken token, Func<string, bool>? offerResidue = null)
+        CancellationToken token, Func<string, bool>? offerResidue = null,
+        WindowsAppScope scope = WindowsAppScope.CurrentUser,
+        IReadOnlyDictionary<string, string[]>? appxTargets = null, Action<InstalledProgram>? onItemStarted = null)
     {
         if (!CanStartWindowsAppRemoval || TryReservePackageChange is not { } reserve || apps.Count == 0 ||
             apps.Any(app => app.State != OptionalAppState.Available || app.Program is null))
@@ -23,7 +25,13 @@ public partial class UninstallersViewModel
         var programs = apps.Select(app => app.Program!).ToArray();
         var plans = programs.Select(program => _planner.CreatePlan(program, silentPreferred: false)).ToArray();
         foreach (var plan in plans)
+        {
             plan.OptionalWin32 = plan.Program.Kind != ProgramKind.StoreApp;
+            if (plan.Method != UninstallMethod.CurrentUserAppx) continue;
+            plan.AppxScope = scope;
+            if (scope != WindowsAppScope.CurrentUser)
+                plan.ApprovedAppxTargets = appxTargets?[plan.Program.Origin];
+        }
         token.ThrowIfCancellationRequested();
         var blocked = await _batch.CheckConsentPlansAsync(plans);
         if (blocked.Count != 0)
@@ -40,7 +48,8 @@ public partial class UninstallersViewModel
         var request = new UninstallConfirmationRequest
         {
             Title = LocalizationService.Source("Message.Uninstall0Apps", programs.Length),
-            Description = LocalizationService.Source("Optional.Review"),
+            Description = appxTargets is null ? LocalizationService.Source("Optional.Review")
+                : LocalizationService.Source($"Functional.AppxConfirm.{scope}"),
             Effects = LocalizationService.Source("Optional.DataLoss"),
             Warnings = warnings,
             ItemCount = programs.Length,
@@ -64,7 +73,7 @@ public partial class UninstallersViewModel
         UninstallBatchReport report;
         using (lease)
         {
-            report = await _batch.RunAsync(programs, null, progress, token, programs.Length == 1, lease, plans);
+            report = await _batch.RunAsync(programs, null, progress, token, programs.Length == 1, lease, plans, onItemStarted);
             if (report.Results.All(result => result.Outcome != UninstallOutcome.Interrupted))
                 await lease.CompleteAsync();
         }

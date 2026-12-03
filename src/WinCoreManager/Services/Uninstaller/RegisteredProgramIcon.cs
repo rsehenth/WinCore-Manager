@@ -1,7 +1,7 @@
 /*
  * Extração de ícones de programas — port de stellarhub/engine/removal/icons.py (StellarHub,
  * GPL-3.0, commit b06b84b5a55f82d1e78fdf18640dd835d957fe30) para a infraestrutura do WinCore.
- * Alterações: SHDefExtractIconW a 48 px em vez de ExtractIconExW a 32 px; cache persistente em
+ * Alterações: SHDefExtractIconW a 96 px (nítido em DPI alto) em vez de ExtractIconExW a 32 px; cache persistente em
  * disco com invalidação por mtime/tamanho e entrada negativa (como em icons.py get_icon);
  * nunca executa o arquivo — apenas lê recursos de ícone.
  */
@@ -60,10 +60,12 @@ internal static class RegisteredProgramIcon
 
     internal static BitmapSource? Extract(string path, int index)
     {
-        if (SHDefExtractIconW(path, index, 0, out var icon, 0, (48 & 0xFFFF) | (48 << 16)) != 0 || icon == 0) return null;
+        // 96 px: nítido em escalas de DPI altas; SHDefExtractIcon escolhe o recurso mais próximo
+        // e escala — igual ao que o Explorador faz para exibições grandes.
+        if (SHDefExtractIconW(path, index, 0, out var icon, 0, (96 & 0xFFFF) | (96 << 16)) != 0 || icon == 0) return null;
         try
         {
-            var image = Imaging.CreateBitmapSourceFromHIcon(icon, Int32Rect.Empty, BitmapSizeOptions.FromWidthAndHeight(48, 48));
+            var image = Imaging.CreateBitmapSourceFromHIcon(icon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
             image.Freeze();
             return image;
         }
@@ -146,7 +148,8 @@ internal static class ProgramIconCache
             var info = new FileInfo(path);
             if (!info.Exists) return null;
             var key = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
-                $"{path.ToUpperInvariant()}|{index}|{info.LastWriteTimeUtc.Ticks}|{info.Length}")));
+                // "96" na chave invalida entradas antigas extraídas a 48 px.
+                $"96|{path.ToUpperInvariant()}|{index}|{info.LastWriteTimeUtc.Ticks}|{info.Length}")));
             return Path.Combine(_directory, key + ".png");
         }
         catch (Exception ex) when (StartupErrors.Expected(ex)) { return null; }

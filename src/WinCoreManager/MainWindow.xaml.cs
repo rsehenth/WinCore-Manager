@@ -53,11 +53,19 @@ public partial class MainWindow : Window
             })), "AppHub.Install");
         viewModel.Essentials.AppHub?.UpdateAvailability();
         if (viewModel.Privacy is { } privacy)
+        {
             privacy.ConfirmChange = (option, undo) => LocalizedDialog.Confirm(this,
                 loc[$"Functional.PrivacyName.{option.Id}"], string.Join(Environment.NewLine + Environment.NewLine,
                     undo ? loc["Functional.PrivacyUndoConfirm"] : loc[$"Functional.PrivacyEffect.{option.Id}"],
                     loc[option.DeviceScope ? "Functional.ScopeDevice" : "Functional.ScopeUser"],
                     loc["Functional.PrivacyVerifyNote"]), undo ? "Common.Undo" : "Functional.ApplyPrivacy");
+            privacy.ConfirmServiceChange = (service, target) => LocalizedDialog.Confirm(this,
+                $"{loc[$"Privacy.Service.{service.Name}.Name"]} ({service.Name})", string.Join(Environment.NewLine + Environment.NewLine,
+                    loc[$"Privacy.ServiceStart.{service.StartMode}"] + " → " +
+                        (target is { } mode ? loc[$"Privacy.ServiceStart.{mode}"] : loc["Privacy.Services.RestoreOriginal"]),
+                    loc[$"Privacy.Service.{service.Name}.Effect"], loc["Privacy.Services.ConfirmNote"]),
+                target is null ? "Common.Undo" : "Privacy.Services.Apply");
+        }
         if (viewModel.Drivers is { } drivers)
         {
             drivers.Presentation.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;

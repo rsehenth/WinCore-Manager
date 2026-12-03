@@ -15,13 +15,12 @@
                         <Grid DockPanel.Dock="Left" Width="28" VerticalAlignment="Top" Margin="0,9,6,0">
                             <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}"
                                       Visibility="{Binding Eligible, Converter={StaticResource Show}}" />
-                            <!-- Protegido/ausente: cadeado no lugar da caixa; o motivo fica visível na linha. -->
                             <TextBlock Text="&#xE72E;" Style="{StaticResource IconText}" HorizontalAlignment="Left"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        Visibility="{Binding Eligible, Converter={StaticResource Hide}}" />
                         </Grid>
                         <c:AppIcon DockPanel.Dock="Left" Margin="0,0,12,0" VerticalAlignment="Top" Title="{Binding Name}"
-                                   PackageRoot="{Binding PackageRoot}" />
+                                   Loader="{Binding IconLoader}" PackageRoot="{Binding PackageRoot}" />
                         <StackPanel>
                             <WrapPanel>
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,10,4" VerticalAlignment="Center"
@@ -32,6 +31,7 @@
                                                 ContentTemplate="{StaticResource StatusBadge}" />
                             </WrapPanel>
                             <TextBlock Text="{Binding Summary}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Publisher}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" />
                             <TextBlock Text="{loc:Localized ProtectionReason}" Style="{StaticResource OptionalText}" FontSize="12"
                                        Margin="0,4,0,0" Foreground="{DynamicResource WarningBrush}" />
                             <Expander Margin="0,2,0,0">
@@ -41,7 +41,6 @@
                                 </Expander.Header>
                                 <StackPanel Margin="0,2,0,0">
                                     <TextBlock Text="{loc:Localized Impact}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{loc:Localized Publisher}" Style="{StaticResource OptionalCaptionText}" Margin="0,6,0,0" />
                                     <TextBlock Text="{Binding Identity}" Style="{StaticResource MonoText}" TextWrapping="Wrap" Margin="0,6,0,0" />
                                     <TextBlock Text="{Binding Method}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                                     <Button Content="{loc:Loc Optional.Reinstall}" Click="OnStoreLink" HorizontalAlignment="Left"
@@ -86,7 +85,7 @@
                         <Button x:Name="HistoryButton" Content="{loc:Loc Message.History}" Click="OnHistory" Margin="0,0,8,0" />
                         <Button x:Name="CloseButton" Content="{loc:Loc Common.Close}" IsCancel="True" />
                     </WrapPanel>
-                    <TextBlock Text="{loc:Loc Optional.ConfirmNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                    <TextBlock x:Name="SelectedCount" Style="{StaticResource CaptionText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                                VerticalAlignment="Center" Margin="0,0,12,0" />
                 </DockPanel>
             </StackPanel>
@@ -100,11 +99,20 @@
                     <ComboBoxItem Content="{loc:Loc Optional.AllCategories}" />
                     <ComboBoxItem Content="{loc:Loc Optional.Suggested}" />
                     <ComboBoxItem Content="{loc:Loc Functional.AppxOtherApps}" />
-                    <ComboBoxItem Content="{loc:Loc Functional.AppxComponents}" />
                 </ComboBox>
-                <CheckBox x:Name="ShowAbsent" Content="{loc:Loc Optional.ShowAbsent}" Margin="0,0,0,6" VerticalAlignment="Center"
-                          Checked="OnFilter" Unchecked="OnFilter" />
             </WrapPanel>
+            <Expander Header="{loc:Loc Functional.AppxAdvanced}" Margin="0,0,0,8">
+                <StackPanel>
+                    <ComboBox x:Name="Scope" SelectedIndex="0" Width="265" HorizontalAlignment="Left" Margin="0,4,0,0"
+                              SelectionChanged="OnScopeChanged" AutomationProperties.Name="{loc:Loc Functional.AppxScopeLabel}">
+                        <ComboBoxItem Content="{loc:Loc Functional.AppxScope.CurrentUser}" />
+                        <ComboBoxItem Content="{loc:Loc Functional.AppxScope.AllUsers}" />
+                        <ComboBoxItem Content="{loc:Loc Functional.AppxScope.Provisioning}" />
+                    </ComboBox>
+                    <TextBlock x:Name="ScopeHint" Style="{StaticResource OptionalCaptionText}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Loc Functional.AppxInstallNote}" Style="{StaticResource OptionalCaptionText}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Expander>
             <WrapPanel Margin="0,0,0,4">
                 <Button Content="{loc:Loc Optional.SelectSuggested}" Click="OnSelectSuggested" Margin="0,0,8,6" />
                 <Button Content="{loc:Loc Optional.SelectEligible}" Click="OnSelectEligible" Margin="0,0,8,6" />

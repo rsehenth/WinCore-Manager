@@ -18,6 +18,9 @@ public partial class EssentialsViewModel
     private AppKitStore? _kits;
     private AppCenterIcons? _icons;
     private readonly IProgramInventoryService? _inventory;
+    private readonly SemaphoreSlim _iconInventoryGate = new(1, 1);
+    private IReadOnlyList<InstalledProgram>? _iconInventory;
+    private DateTimeOffset _iconInventoryReadAt;
     internal TryReserveOperation? TryReservePackageChange { get; set; }
     private IReadOnlyDictionary<string, EssentialDetection> _catalogStates = new Dictionary<string, EssentialDetection>();
     internal Func<bool>? AppChangesBlocked { get; set; }
@@ -78,11 +81,37 @@ public partial class EssentialsViewModel
     public async Task<BitmapSource?> LoadAppIconAsync(string id, CancellationToken token)
     {
         if (EssentialApp.BundledArt(id) is { } art) return art;
-        if (_icons is not null && await _icons.ReadAsync(id, token).ConfigureAwait(false) is { } known) return known;
-        // Sem ícone curado: o ícone real do programa instalado (DisplayIcon/MSI/pasta), port de icons.py.
+        if (_icons is not null && await _icons.ReadOfflineAsync(id, token).ConfigureAwait(false) is { } known) return known;
+        // Só usa o ícone instalado quando o nome é exato e não ambíguo.
         return EssentialAppCatalog.Apps.FirstOrDefault(app => app.Id == id) is { } app
-            ? await LoadInstalledAppIconAsync(app.ProductName, token).ConfigureAwait(false)
+            ? await LoadRecommendedInstalledIconAsync(app.ProductName, token).ConfigureAwait(false)
             : null;
+    }
+
+    private async Task<BitmapSource?> LoadRecommendedInstalledIconAsync(string name, CancellationToken token)
+    {
+        if (_inventory is null) return null;
+        IReadOnlyList<InstalledProgram> programs;
+        await _iconInventoryGate.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            if (_iconInventory is null || DateTimeOffset.UtcNow - _iconInventoryReadAt >= TimeSpan.FromMinutes(5))
+            {
+                _iconInventory = await _inventory.GetInstalledProgramsAsync(token).ConfigureAwait(false);
+                _iconInventoryReadAt = DateTimeOffset.UtcNow;
+            }
+            programs = _iconInventory;
+        }
+        finally { _iconInventoryGate.Release(); }
+        var match = ExactIconMatch(name, programs);
+        return match is null ? null : await ProgramIconService.ForProgramAsync(match, token).ConfigureAwait(false);
+    }
+
+    internal static InstalledProgram? ExactIconMatch(string name, IReadOnlyList<InstalledProgram> programs)
+    {
+        var matches = programs.Where(program => string.Equals(program.Name, name, StringComparison.OrdinalIgnoreCase))
+            .Take(2).ToArray();
+        return matches.Length == 1 ? matches[0] : null;
     }
 
     internal Task<BitmapSource?> LoadInstalledAppIconAsync(string name, CancellationToken token) =>

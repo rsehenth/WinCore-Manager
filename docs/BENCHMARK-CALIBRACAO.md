@@ -2,7 +2,8 @@
 
 Este documento define **como** as referências do WinCore Score são calibradas com o próprio motor do WinCore e **quando** a
 metodologia WCS-2 pode entrar em vigor. O estado atual está registrado em [BENCHMARK.md](BENCHMARK.md) (seção 3) e no catálogo
-de referências (`BenchmarkMethodology`: slots `WCS-1` medidos com origem e estado, slots `WCS-2` aguardando calibração).
+de referências (`BenchmarkMethodology`). A WCS-1 segue ativa. Os 19 slots experimentais da WCS-2 têm estado
+`Preliminary` após a primeira coleta e aguardam a calibração em toda a matriz da seção 3.
 
 ## 1. Princípios
 
