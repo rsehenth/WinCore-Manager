@@ -28,4 +28,10 @@ public partial class DashboardPage : UserControl
             LocalizedDialog.Confirm(Window.GetWindow(this), language["WindowsCard.Title"],
                 language["WindowsCard.Confirm"], "WindowsCard.OpenRepository"));
     }
+
+    private void OpenWindowsEvents(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is ViewModels.DashboardViewModel model && Window.GetWindow(this) is { } owner)
+            WindowsEventsWindow.Open(owner, model.WindowsEvents, 1);
+    }
 }

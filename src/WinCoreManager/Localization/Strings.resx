@@ -5879,26 +5879,15 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="WindowsEvents.24h" xml:space="preserve"><value>24 horas</value></data>
   <data name="WindowsEvents.7d" xml:space="preserve"><value>7 dias</value></data>
   <data name="WindowsEvents.30d" xml:space="preserve"><value>30 dias</value></data>
-  <data name="WindowsEvents.Search" xml:space="preserve"><value>Pesquisar descrição, origem ou ID</value></data>
+  <data name="WindowsEvents.Search" xml:space="preserve"><value>Pesquisar</value></data>
   <data name="WindowsEvents.Open" xml:space="preserve"><value>Abrir Visualizador de Eventos</value></data>
   <data name="WindowsEvents.Loading" xml:space="preserve"><value>Carregando eventos…</value></data>
   <data name="WindowsEvents.Unavailable" xml:space="preserve"><value>Não foi possível acessar os canais:</value></data>
   <data name="WindowsEvents.Limited" xml:space="preserve"><value>Exibindo até 500 eventos por canal; resultados e frequências podem estar incompletos.</value></data>
   <data name="WindowsEvents.Empty" xml:space="preserve"><value>Nenhum aviso encontrado para os filtros atuais.</value></data>
   <data name="WindowsEvents.SummaryEmpty" xml:space="preserve"><value>Nenhum aviso relevante encontrado nos últimos sete dias.</value></data>
-  <data name="WindowsEvents.RecordedEvent" xml:space="preserve"><value>Evento registrado pelo Windows</value></data>
-  <data name="WindowsEvents.UnexpectedShutdown" xml:space="preserve"><value>Desligamento inesperado</value></data>
-  <data name="WindowsEvents.KernelPowerExplanation" xml:space="preserve"><value>O Windows registrou um desligamento inesperado. Este evento não identifica a causa e, sozinho, não comprova defeito de hardware ou da fonte.</value></data>
-  <data name="WindowsEvents.GeneralExplanation" xml:space="preserve"><value>O Windows registrou este evento. Consulte a mensagem original para obter contexto; o ID isolado não determina a causa.</value></data>
-  <data name="WindowsEvents.Details" xml:space="preserve"><value>Detalhes técnicos</value></data>
-  <data name="WindowsEvents.Frequency" xml:space="preserve"><value>Ocorrências</value></data>
   <data name="WindowsEvents.Original" xml:space="preserve"><value>Mensagem original</value></data>
   <data name="WindowsEvents.OpenFailed" xml:space="preserve"><value>Não foi possível abrir o Visualizador de Eventos.</value></data>
-  <data name="WindowsEvents.ServiceTitle" xml:space="preserve"><value>Encerramento de serviço registrado</value></data>
-  <data name="WindowsEvents.ServiceExplanation" xml:space="preserve"><value>O Windows registrou o encerramento inesperado de um serviço. A mensagem original identifica o serviço e os detalhes registrados; a causa exige investigação.</value></data>
-  <data name="WindowsEvents.FirewallTitle" xml:space="preserve"><value>Evento do Firewall do Windows</value></data>
-  <data name="WindowsEvents.FirewallExplanation" xml:space="preserve"><value>O Windows registrou uma alteração de regra do Firewall. Consulte a mensagem original para identificar a regra e o contexto; o evento isolado não indica ataque.</value></data>
-  <data name="WindowsEvents.DisplayLimited" xml:space="preserve"><value>Exibindo os 100 resultados mais recentes. Use os filtros para refinar.</value></data>
   <data name="Privacy.Service.DiagTrack.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: pode afetar diagnósticos e experiências conectadas; dependências e recuperação não foram validadas.</value></data>
   <data name="Privacy.Service.dmwappushservice.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: mensagens e gerenciamento podem depender deste serviço; recuperação não validada.</value></data>
   <data name="Privacy.Service.RetailDemo.ReadOnlyReason" xml:space="preserve"><value>A alteração só é liberada quando identidade, dependências, autoridade e permissões forem confirmadas.</value></data>
@@ -6322,4 +6311,137 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.History.DeleteConfirm" xml:space="preserve"><value>Excluir o registro “{0}” de {1}? Não é possível desfazer.</value></data>
   <data name="Benchmark.Reference.Share" xml:space="preserve"><value>{0}% da referência</value></data>
   <data name="Benchmark.Reference.Legend" xml:space="preserve"><value>A marca no anel e nas barras é a referência: 1.000 pontos.</value></data>
+  <data name="WindowsEvents.Information" xml:space="preserve"><value>Informação</value></data>
+  <data name="WindowsEvents.Impact.Serious" xml:space="preserve"><value>Atenção elevada</value></data>
+  <data name="WindowsEvents.Impact.Attention" xml:space="preserve"><value>Atenção</value></data>
+  <data name="WindowsEvents.Impact.Informational" xml:space="preserve"><value>Informativo</value></data>
+  <data name="WindowsEvents.Classification" xml:space="preserve"><value>WinCore: {0} · Windows: {1}</value></data>
+  <data name="WindowsEvents.CountOne" xml:space="preserve"><value>{0} ocorrência</value></data>
+  <data name="WindowsEvents.CountMany" xml:space="preserve"><value>{0} ocorrências</value></data>
+  <data name="WindowsEvents.PeriodSummary" xml:space="preserve"><value>{0} ocorrências em {1} grupos nos últimos {2}, dentro da amostra coletada.</value></data>
+  <data name="WindowsEvents.CriticalCount" xml:space="preserve"><value>Críticos</value></data>
+  <data name="WindowsEvents.ErrorCount" xml:space="preserve"><value>Erros</value></data>
+  <data name="WindowsEvents.WarningCount" xml:space="preserve"><value>Avisos</value></data>
+  <data name="WindowsEvents.Channel" xml:space="preserve"><value>Canal</value></data>
+  <data name="WindowsEvents.AllChannels" xml:space="preserve"><value>Todos</value></data>
+  <data name="WindowsEvents.Sort" xml:space="preserve"><value>Ordenar por</value></data>
+  <data name="WindowsEvents.SortDate" xml:space="preserve"><value>Data</value></data>
+  <data name="WindowsEvents.SortSeverity" xml:space="preserve"><value>Gravidade</value></data>
+  <data name="WindowsEvents.SortCount" xml:space="preserve"><value>Ocorrências</value></data>
+  <data name="WindowsEvents.SearchHint" xml:space="preserve"><value>Descrição, aplicativo, origem ou ID</value></data>
+  <data name="WindowsEvents.List" xml:space="preserve"><value>Lista de eventos</value></data>
+  <data name="WindowsEvents.Details" xml:space="preserve"><value>Detalhes do evento</value></data>
+  <data name="WindowsEvents.NoSelection" xml:space="preserve"><value>Selecione um evento para ver os detalhes.</value></data>
+  <data name="WindowsEvents.WinCoreRating" xml:space="preserve"><value>Classificação do WinCore</value></data>
+  <data name="WindowsEvents.OriginalSeverity" xml:space="preserve"><value>Gravidade original</value></data>
+  <data name="WindowsEvents.WhatHappened" xml:space="preserve"><value>O que aconteceu</value></data>
+  <data name="WindowsEvents.Consequences" xml:space="preserve"><value>Possíveis consequências</value></data>
+  <data name="WindowsEvents.Guidance" xml:space="preserve"><value>Orientação sugerida</value></data>
+  <data name="WindowsEvents.Component" xml:space="preserve"><value>Componente afetado</value></data>
+  <data name="WindowsEvents.RecordedData" xml:space="preserve"><value>Dados registrados</value></data>
+  <data name="WindowsEvents.First" xml:space="preserve"><value>Primeira ocorrência na amostra</value></data>
+  <data name="WindowsEvents.Last" xml:space="preserve"><value>Última ocorrência na amostra</value></data>
+  <data name="WindowsEvents.Occurrences" xml:space="preserve"><value>Ocorrências na amostra</value></data>
+  <data name="WindowsEvents.Provider" xml:space="preserve"><value>Provedor</value></data>
+  <data name="WindowsEvents.EventId" xml:space="preserve"><value>ID do evento</value></data>
+  <data name="WindowsEvents.Copy" xml:space="preserve"><value>Copiar detalhes</value></data>
+  <data name="WindowsEvents.Copied" xml:space="preserve"><value>Detalhes copiados.</value></data>
+  <data name="WindowsEvents.CopyFailed" xml:space="preserve"><value>A área de transferência está ocupada. Tente novamente.</value></data>
+  <data name="WindowsEvents.Fact.Module" xml:space="preserve"><value>Módulo com falha</value></data>
+  <data name="WindowsEvents.Fact.ExceptionCode" xml:space="preserve"><value>Código de exceção</value></data>
+  <data name="WindowsEvents.Fact.Dependency" xml:space="preserve"><value>Dependência</value></data>
+  <data name="WindowsEvents.Fact.ErrorCode" xml:space="preserve"><value>Código de erro</value></data>
+  <data name="WindowsEvents.Generic.Title" xml:space="preserve"><value>{0} registrado por {1} (ID {2})</value></data>
+  <data name="WindowsEvents.Generic.What" xml:space="preserve"><value>O Windows registrou este evento. O WinCore não tem uma interpretação confiável para ele; a mensagem original traz o que foi informado.</value></data>
+  <data name="WindowsEvents.Generic.Impact" xml:space="preserve"><value>Não é possível indicar consequências apenas com este registro.</value></data>
+  <data name="WindowsEvents.Cat.KernelPower.Title" xml:space="preserve"><value>Reinício sem desligamento correto</value></data>
+  <data name="WindowsEvents.Cat.KernelPower.What" xml:space="preserve"><value>O Windows reiniciou sem ter sido desligado corretamente antes. O evento registra o fato, não a causa; falha de energia, travamento, tela azul ou defeito de hardware são possibilidades.</value></data>
+  <data name="WindowsEvents.Cat.KernelPower.Impact" xml:space="preserve"><value>Trabalho não salvo pode ter sido perdido.</value></data>
+  <data name="WindowsEvents.Cat.KernelPower.Guidance" xml:space="preserve"><value>Veja se há tela azul, queda de energia ou botão de energia pressionado no mesmo horário. Se repetir, verifique fonte, memória, temperatura e overclock.</value></data>
+  <data name="WindowsEvents.Cat.AppCrash.Title" xml:space="preserve"><value>Aplicativo encerrado por falha</value></data>
+  <data name="WindowsEvents.Cat.AppCrash.What" xml:space="preserve"><value>Um aplicativo parou de funcionar e foi encerrado.</value></data>
+  <data name="WindowsEvents.Cat.AppCrash.Impact" xml:space="preserve"><value>O problema é do aplicativo indicado; isoladamente não significa falha grave do computador.</value></data>
+  <data name="WindowsEvents.Cat.AppCrash.Guidance" xml:space="preserve"><value>Se repetir, atualize ou repare o aplicativo e confira o módulo registrado.</value></data>
+  <data name="WindowsEvents.Cat.AppHang.Title" xml:space="preserve"><value>Aplicativo parou de responder</value></data>
+  <data name="WindowsEvents.Cat.AppHang.What" xml:space="preserve"><value>Um aplicativo deixou de responder ao Windows e foi encerrado ou ficou travado.</value></data>
+  <data name="WindowsEvents.Cat.AppHang.Impact" xml:space="preserve"><value>Trabalho não salvo nesse aplicativo pode ter sido perdido.</value></data>
+  <data name="WindowsEvents.Cat.AppHang.Guidance" xml:space="preserve"><value>Se repetir, atualize ou repare o aplicativo.</value></data>
+  <data name="WindowsEvents.Cat.DotNetCrash.Title" xml:space="preserve"><value>Aplicativo .NET encerrado por exceção</value></data>
+  <data name="WindowsEvents.Cat.DotNetCrash.What" xml:space="preserve"><value>Um aplicativo que usa .NET foi encerrado por um erro não tratado.</value></data>
+  <data name="WindowsEvents.Cat.DotNetCrash.Impact" xml:space="preserve"><value>Afeta o aplicativo indicado; não indica, sozinho, problema no computador.</value></data>
+  <data name="WindowsEvents.Cat.DotNetCrash.Guidance" xml:space="preserve"><value>Se repetir, atualize ou reinstale o aplicativo e envie a mensagem original ao fabricante.</value></data>
+  <data name="WindowsEvents.Cat.ServiceStartFailed.Title" xml:space="preserve"><value>Serviço não iniciou</value></data>
+  <data name="WindowsEvents.Cat.ServiceStartFailed.What" xml:space="preserve"><value>O Windows tentou iniciar um serviço e não conseguiu.</value></data>
+  <data name="WindowsEvents.Cat.ServiceStartFailed.Impact" xml:space="preserve"><value>Funções que dependem desse serviço podem ficar indisponíveis.</value></data>
+  <data name="WindowsEvents.Cat.ServiceStartFailed.Guidance" xml:space="preserve"><value>Verifique se o problema se repete e consulte a mensagem original e os eventos próximos no mesmo horário.</value></data>
+  <data name="WindowsEvents.Cat.ServiceDependency.Title" xml:space="preserve"><value>Serviço bloqueado por dependência</value></data>
+  <data name="WindowsEvents.Cat.ServiceDependency.What" xml:space="preserve"><value>Um serviço não iniciou porque outro serviço do qual depende falhou.</value></data>
+  <data name="WindowsEvents.Cat.ServiceDependency.Impact" xml:space="preserve"><value>Funções ligadas a esses serviços podem ficar indisponíveis.</value></data>
+  <data name="WindowsEvents.Cat.ServiceDependency.Guidance" xml:space="preserve"><value>Comece pela dependência registrada e pelo evento dela.</value></data>
+  <data name="WindowsEvents.Cat.ServiceTimeout.Title" xml:space="preserve"><value>Serviço demorou demais para responder</value></data>
+  <data name="WindowsEvents.Cat.ServiceTimeout.What" xml:space="preserve"><value>O Windows esgotou o tempo de espera enquanto um serviço se conectava.</value></data>
+  <data name="WindowsEvents.Cat.ServiceTimeout.Impact" xml:space="preserve"><value>O serviço pode não ter iniciado.</value></data>
+  <data name="WindowsEvents.Cat.ServiceTimeout.Guidance" xml:space="preserve"><value>Verifique se o problema se repete e consulte a mensagem original e os eventos próximos no mesmo horário.</value></data>
+  <data name="WindowsEvents.Cat.ServiceError.Title" xml:space="preserve"><value>Serviço encerrado com erro</value></data>
+  <data name="WindowsEvents.Cat.ServiceError.What" xml:space="preserve"><value>Um serviço do Windows foi encerrado informando um erro.</value></data>
+  <data name="WindowsEvents.Cat.ServiceError.Impact" xml:space="preserve"><value>Funções que dependem desse serviço podem ficar indisponíveis.</value></data>
+  <data name="WindowsEvents.Cat.ServiceError.Guidance" xml:space="preserve"><value>Verifique se o problema se repete e consulte a mensagem original e os eventos próximos no mesmo horário.</value></data>
+  <data name="WindowsEvents.Cat.ServiceStopped.Title" xml:space="preserve"><value>Serviço encerrado inesperadamente</value></data>
+  <data name="WindowsEvents.Cat.ServiceStopped.What" xml:space="preserve"><value>Um serviço do Windows parou sem ter sido solicitado. A causa não é informada por este evento.</value></data>
+  <data name="WindowsEvents.Cat.ServiceStopped.Impact" xml:space="preserve"><value>O Windows pode reiniciá-lo; até lá, funções dependentes podem falhar.</value></data>
+  <data name="WindowsEvents.Cat.ServiceStopped.Guidance" xml:space="preserve"><value>Verifique se o problema se repete e consulte a mensagem original e os eventos próximos no mesmo horário.</value></data>
+  <data name="WindowsEvents.Cat.FirewallRule.Title" xml:space="preserve"><value>Regra adicionada ao Firewall</value></data>
+  <data name="WindowsEvents.Cat.FirewallRule.What" xml:space="preserve"><value>Uma regra foi adicionada ao Firewall do Windows.</value></data>
+  <data name="WindowsEvents.Cat.FirewallRule.Impact" xml:space="preserve"><value>É comum em instalações de programas; o evento isolado não indica ataque.</value></data>
+  <data name="WindowsEvents.Cat.FirewallRule.Guidance" xml:space="preserve"><value>Se não reconhecer a regra, confira nas configurações do Firewall qual programa a criou.</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyDeleted.Title" xml:space="preserve"><value>Cópias de sombra excluídas</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyDeleted.What" xml:space="preserve"><value>O Windows excluiu cópias de sombra de um volume.</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyDeleted.Impact" xml:space="preserve"><value>Pontos de restauração ou versões anteriores desse volume podem não estar mais disponíveis.</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyDeleted.Guidance" xml:space="preserve"><value>Confira o espaço livre e o limite reservado às cópias de sombra.</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyAborted.Title" xml:space="preserve"><value>Cópia de sombra interrompida</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyAborted.What" xml:space="preserve"><value>O Windows interrompeu as cópias de sombra de um volume por falta de espaço de armazenamento para elas.</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyAborted.Impact" xml:space="preserve"><value>Backups e pontos de restauração desse volume podem ficar incompletos.</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyAborted.Guidance" xml:space="preserve"><value>Confira o espaço livre e o limite reservado às cópias de sombra.</value></data>
+  <data name="WindowsEvents.Cat.HardwareCorrected.Title" xml:space="preserve"><value>Erro de hardware corrigido</value></data>
+  <data name="WindowsEvents.Cat.HardwareCorrected.What" xml:space="preserve"><value>O Windows detectou um erro de hardware e conseguiu corrigi-lo.</value></data>
+  <data name="WindowsEvents.Cat.HardwareCorrected.Impact" xml:space="preserve"><value>Ocorrências isoladas podem não ter efeito; repetições frequentes merecem investigação.</value></data>
+  <data name="WindowsEvents.Cat.HardwareCorrected.Guidance" xml:space="preserve"><value>Se repetir, verifique atualizações de BIOS e drivers e observe o componente citado na mensagem original.</value></data>
+  <data name="WindowsEvents.Cat.HardwareFatal.Title" xml:space="preserve"><value>Erro de hardware não corrigido</value></data>
+  <data name="WindowsEvents.Cat.HardwareFatal.What" xml:space="preserve"><value>O Windows registrou um erro fatal de hardware.</value></data>
+  <data name="WindowsEvents.Cat.HardwareFatal.Impact" xml:space="preserve"><value>Pode causar travamentos, reinícios ou perda de dados.</value></data>
+  <data name="WindowsEvents.Cat.HardwareFatal.Guidance" xml:space="preserve"><value>Faça backup do que for importante e verifique o componente citado; considere suporte técnico.</value></data>
+  <data name="WindowsEvents.Cat.UpdateFailed.Title" xml:space="preserve"><value>Falha ao instalar atualização</value></data>
+  <data name="WindowsEvents.Cat.UpdateFailed.What" xml:space="preserve"><value>O Windows Update não conseguiu instalar uma atualização.</value></data>
+  <data name="WindowsEvents.Cat.UpdateFailed.Impact" xml:space="preserve"><value>A atualização indicada permanece pendente.</value></data>
+  <data name="WindowsEvents.Cat.UpdateFailed.Guidance" xml:space="preserve"><value>Tente novamente em Windows Update; se persistir, pesquise o código de erro registrado.</value></data>
+  <data name="WindowsEvents.Cat.DiskBadBlock.Title" xml:space="preserve"><value>Bloco defeituoso no disco</value></data>
+  <data name="WindowsEvents.Cat.DiskBadBlock.What" xml:space="preserve"><value>O Windows registrou um bloco defeituoso em um dispositivo de armazenamento.</value></data>
+  <data name="WindowsEvents.Cat.DiskBadBlock.Impact" xml:space="preserve"><value>Arquivos podem ficar ilegíveis; há risco de perda de dados.</value></data>
+  <data name="WindowsEvents.Cat.DiskBadBlock.Guidance" xml:space="preserve"><value>Faça backup agora e verifique a saúde do disco.</value></data>
+  <data name="WindowsEvents.Cat.DiskController.Title" xml:space="preserve"><value>Erro do controlador de disco</value></data>
+  <data name="WindowsEvents.Cat.DiskController.What" xml:space="preserve"><value>O driver de disco registrou um erro do controlador.</value></data>
+  <data name="WindowsEvents.Cat.DiskController.Impact" xml:space="preserve"><value>Leituras e gravações podem falhar ou ficar lentas.</value></data>
+  <data name="WindowsEvents.Cat.DiskController.Guidance" xml:space="preserve"><value>Faça backup e confira cabos, conexões, drivers e a saúde do disco.</value></data>
+  <data name="WindowsEvents.Cat.DiskPaging.Title" xml:space="preserve"><value>Erro de disco durante paginação</value></data>
+  <data name="WindowsEvents.Cat.DiskPaging.What" xml:space="preserve"><value>O Windows registrou um erro no disco durante uma operação de paginação.</value></data>
+  <data name="WindowsEvents.Cat.DiskPaging.Impact" xml:space="preserve"><value>Pode indicar problema no disco, cabo, conexão ou driver.</value></data>
+  <data name="WindowsEvents.Cat.DiskPaging.Guidance" xml:space="preserve"><value>Faça backup e verifique a saúde do disco.</value></data>
+  <data name="WindowsEvents.Cat.DiskRetry.Title" xml:space="preserve"><value>Operação de disco repetida</value></data>
+  <data name="WindowsEvents.Cat.DiskRetry.What" xml:space="preserve"><value>Uma operação de armazenamento demorou demais e precisou ser repetida.</value></data>
+  <data name="WindowsEvents.Cat.DiskRetry.Impact" xml:space="preserve"><value>Pode causar travamentos curtos; repetições sugerem problema de armazenamento, conexão ou driver.</value></data>
+  <data name="WindowsEvents.Cat.DiskRetry.Guidance" xml:space="preserve"><value>Se repetir, verifique a saúde do disco, as conexões e os drivers.</value></data>
+  <data name="WindowsEvents.Cat.NtfsCorrupt.Title" xml:space="preserve"><value>Corrupção no sistema de arquivos</value></data>
+  <data name="WindowsEvents.Cat.NtfsCorrupt.What" xml:space="preserve"><value>O Windows detectou que a estrutura do sistema de arquivos de um volume está corrompida.</value></data>
+  <data name="WindowsEvents.Cat.NtfsCorrupt.Impact" xml:space="preserve"><value>Arquivos podem ficar inacessíveis ou ser perdidos.</value></data>
+  <data name="WindowsEvents.Cat.NtfsCorrupt.Guidance" xml:space="preserve"><value>Faça backup antes de agir; a orientação da Microsoft é executar a verificação de disco (chkdsk) no volume afetado.</value></data>
+  <data name="WindowsEvents.Cat.StorageReset.Title" xml:space="preserve"><value>Dispositivo de armazenamento reiniciado</value></data>
+  <data name="WindowsEvents.Cat.StorageReset.What" xml:space="preserve"><value>O Windows precisou enviar uma reinicialização a um dispositivo de armazenamento que não respondeu a tempo.</value></data>
+  <data name="WindowsEvents.Cat.StorageReset.Impact" xml:space="preserve"><value>Pode causar travamentos temporários.</value></data>
+  <data name="WindowsEvents.Cat.StorageReset.Guidance" xml:space="preserve"><value>Se repetir, verifique drivers, firmware, conexões e a saúde do disco.</value></data>
+  <data name="WindowsEvents.Cat.VbScriptDeprecation.Title" xml:space="preserve"><value>Uso de VBScript (em descontinuação)</value></data>
+  <data name="WindowsEvents.Cat.VbScriptDeprecation.What" xml:space="preserve"><value>Um processo usou o VBScript, componente que a Microsoft está descontinuando no Windows.</value></data>
+  <data name="WindowsEvents.Cat.VbScriptDeprecation.Impact" xml:space="preserve"><value>Não indica defeito agora; o que depende de VBScript pode parar de funcionar em versões futuras.</value></data>
+  <data name="WindowsEvents.Cat.VbScriptDeprecation.Guidance" xml:space="preserve"><value>Identifique o programa na mensagem original e procure uma versão que não dependa de VBScript.</value></data>
+  <data name="WindowsEvents.ChannelSystem" xml:space="preserve"><value>System</value></data>
+  <data name="WindowsEvents.ChannelApplication" xml:space="preserve"><value>Application</value></data>
 </root>

@@ -329,16 +329,10 @@ public sealed partial class StartupPresentationTests
                     var pageControl = Assert.Single(Descendants<UserControl>(window), control => control.GetType() == layout[index]);
                     if (pageControl is MaintenancePage maintenancePage)
                     {
-                        var events = Assert.IsType<ItemsControl>(maintenancePage.FindName("WindowsEventList"));
-                        Assert.Single(events.Items);
-                        var item = Assert.IsType<WindowsEventItem>(events.Items[0]);
+                        var events = Assert.IsType<WindowsEventList>(maintenancePage.FindName("WindowsEventList"));
+                        var item = Assert.IsType<WindowsEventItem>(Assert.Single(events.ItemsSource!.Cast<object>()));
                         Assert.Equal("Test event description", item.Message);
-                        var details = Assert.Single(Descendants<Expander>(events));
-                        details.IsExpanded = true;
-                        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                        window.UpdateLayout();
-                        Assert.Contains(Descendants<TextBox>(details), box =>
-                            box.IsReadOnly && box.Text == "Test event description");
+                        Assert.Empty(Descendants<Expander>(events));
                     }
                 }
 
@@ -650,6 +644,10 @@ public sealed partial class StartupPresentationTests
             About = new(External);
         }
 
+        internal WindowsEventsResult EventsResult { get; set; } = new(
+            new[] { new WindowsEvent("System", "TestProvider", 42, 2, DateTime.Now, "Test event description") },
+            Array.Empty<string>(), false);
+
         public MainViewModel CreateMain(IWinGetService? service = null, IHistoryService? history = null,
             IProgramInventoryService? inventory = null, EssentialsViewModel? essentials = null,
             PrivacyViewModel? privacy = null, DriversViewModel? drivers = null,
@@ -661,9 +659,7 @@ public sealed partial class StartupPresentationTests
             var updates = service is null ? new UpdatesViewModel(winGet, history) :
                 new UpdatesViewModel(winGet, history, Settings, WinGetOperationTests.ReviewStore(Settings, () => Boot));
             // WPF navigation tests must never read the runner's real event logs.
-            var events = new WindowsEventsViewModel(() => Task.FromResult(new WindowsEventsResult(
-                new[] { new WindowsEvent("System", "TestProvider", 42, 2, DateTime.Now, "Test event description") },
-                Array.Empty<string>(), false)));
+            var events = new WindowsEventsViewModel(() => Task.FromResult(EventsResult));
             var maintenance = new MaintenanceViewModel(new MaintenanceService(history), events);
             var historyPage = new HistoryViewModel(history);
             var essentialNavigation = new EssentialNavigation(_ => true);

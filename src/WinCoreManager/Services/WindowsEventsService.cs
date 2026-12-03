@@ -2,7 +2,8 @@ using System.Diagnostics.Eventing.Reader;
 
 namespace WinCoreManager.Services;
 
-internal sealed record WindowsEvent(string Channel, string Provider, int Id, byte Level, DateTime Time, string Message);
+internal sealed record WindowsEvent(string Channel, string Provider, int Id, byte Level, DateTime Time, string Message,
+    IReadOnlyList<string>? Data = null);
 internal sealed record WindowsEventsResult(IReadOnlyList<WindowsEvent> Events, IReadOnlyList<string> Unavailable, bool Limited);
 
 internal sealed class WindowsEventsService
@@ -26,6 +27,13 @@ internal sealed class WindowsEventsService
         finally { _gate.Release(); }
     }
 
+    // Campos estruturados identificam o aplicativo ou serviço sem depender do idioma da mensagem.
+    private static IReadOnlyList<string> ReadData(EventRecord record)
+    {
+        try { return record.Properties.Take(16).Select(p => p.Value?.ToString() ?? "").ToArray(); }
+        catch (EventLogException) { return []; }
+    }
+
     private static WindowsEventsResult Read()
     {
         var events = new List<WindowsEvent>();
@@ -47,7 +55,7 @@ internal sealed class WindowsEventsService
                     try { message = record.FormatDescription() ?? record.ToXml(); }
                     catch (EventLogException) { message = record.ToXml(); }
                     events.Add(new WindowsEvent(channel, record.ProviderName ?? "", record.Id,
-                        record.Level ?? 0, record.TimeCreated ?? DateTime.MinValue, message));
+                        record.Level ?? 0, record.TimeCreated ?? DateTime.MinValue, message, ReadData(record)));
                 }
             }
             catch (Exception ex) when (ex is EventLogException or UnauthorizedAccessException or System.Security.SecurityException)
