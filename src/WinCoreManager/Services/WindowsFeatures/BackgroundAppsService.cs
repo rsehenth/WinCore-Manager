@@ -95,18 +95,35 @@ public interface IBackgroundAppsJournal
     void Save(BackgroundAppsJournalState state);
 }
 
+/// <summary>Evidência do ambiente de gestão do computador, classificada por fontes confiáveis
+/// do Windows (dsregcmd /status, PolicyManager). Sufixo DNS nunca é evidência de gestão.</summary>
+public enum BackgroundManagedEnvironment
+{
+    /// <summary>Computador pessoal: sem domínio, Entra ID ou MDM.</summary>
+    Personal = 0,
+    /// <summary>Conta corporativa cadastrada (registrada no Entra sem gestão do dispositivo).</summary>
+    WorkplaceAccount = 1,
+    /// <summary>Dispositivo ingressado em domínio Active Directory (GPO possível).</summary>
+    DomainJoined = 2,
+    /// <summary>Dispositivo registrado ou ingressado no Microsoft Entra ID.</summary>
+    EntraJoined = 3,
+    /// <summary>Dispositivo efetivamente gerenciado por MDM (Intune ou equivalente).</summary>
+    MdmManaged = 4,
+}
+
 /// <summary>Políticas externas lidas do computador: GPO (AppPrivacy), MDM (PolicyManager) e
-/// evidência de ambiente gerenciado (domínio, Entra/Intune).</summary>
+/// classificação do ambiente de gestão (domínio, Entra, MDM).</summary>
 public sealed record BackgroundAppsPolicy(
     bool GlobalDisabled,
     int? LetAppsRunInBackground,
     IReadOnlySet<string> ForceAllow,
     IReadOnlySet<string> ForceDeny,
     int? MdmLetAppsRunInBackground,
-    bool ManagedEnvironment)
+    BackgroundManagedEnvironment ManagedEnvironment)
 {
     public static BackgroundAppsPolicy Default { get; } = new(false, null,
-        new HashSet<string>(StringComparer.OrdinalIgnoreCase), new HashSet<string>(StringComparer.OrdinalIgnoreCase), null, false);
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase), new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+        null, BackgroundManagedEnvironment.Personal);
 }
 
 /// <summary>Pacote principal Appx/MSIX com a classificação de proteção do próprio Windows.</summary>
@@ -200,11 +217,13 @@ public sealed class BackgroundAppsService(
                         State = state,
                         IsRunning = running.PackageFullNames.Contains(row.FullName),
                         Program = match ?? SyntheticPackaged(row),
-                        // Ambiente gerenciado (domínio/MDM): não é possível comprovar que a
-                        // alteração local persistiria com segurança; controle bloqueado. Exceto
-                        // quando a política explicitamente devolve o controle ao usuário (0).
+                        // Ambiente com gestão administrativa real (domínio/Entra/MDM): não é
+                        // possível comprovar que a alteração local persistiria com segurança;
+                        // controle bloqueado. Exceto quando a política explicitamente devolve o
+                        // controle ao usuário (0). Conta corporativa apenas cadastrada e
+                        // computador pessoal permanecem editáveis.
                         Restriction = state is BackgroundAppState.ManagedByWindows or BackgroundAppState.Allowed or BackgroundAppState.Blocked
-                            && policy.ManagedEnvironment
+                            && ManagedControl(policy.ManagedEnvironment)
                             && policy.LetAppsRunInBackground is not 0
                             && policy.MdmLetAppsRunInBackground is not 0
                             ? "Message.BackgroundRestrictedByManagedEnvironment" : null,
@@ -302,20 +321,43 @@ public sealed class BackgroundAppsService(
                 if (CurrentPermission(change.Family) != change.Before)
                     return Uncertain(StaleMessage(), changes.Count);
             }
-            // Ambiente gerenciado (domínio/MDM): novas gravações locais não são comprováveis como
-            // seguras — exceto quando a política explicitamente devolve o controle ao usuário (0).
-            // A restauração do lote anterior permanece disponível (mecanismo de recuperação).
+            // Ambiente com gestão administrativa real (domínio/Entra/MDM): novas gravações locais
+            // não são comprováveis como seguras — exceto quando a política explicitamente devolve
+            // o controle ao usuário (0). Conta corporativa cadastrada e computador pessoal seguem
+            // editáveis. A restauração do lote anterior permanece disponível, revalidada contra a
+            // política atual.
             if (!undo)
             {
                 var policy = TryReadPolicy(out _);
-                if (policy.ManagedEnvironment && policy.LetAppsRunInBackground is not 0 && policy.MdmLetAppsRunInBackground is not 0)
+                if (ManagedControl(policy.ManagedEnvironment) &&
+                    policy.LetAppsRunInBackground is not 0 && policy.MdmLetAppsRunInBackground is not 0)
+                {
                     return Uncertain(LocalizationService.Source("Message.BackgroundRestrictedByManagedEnvironment"), changes.Count);
+                }
             }
             journal.Save(new(last, changes));
             List<BackgroundAppsChange> verified = [], failed = [];
             List<bool> verifiedFlags = [];
+            if (undo)
+            {
+                // Revalidação da restauração contra a política ATUAL: um valor anterior que hoje
+                // seria imposto ou bloqueado por política não pode ser regravado por aqui.
+                var policy = TryReadPolicy(out _);
+                foreach (var change in changes)
+                {
+                    if (PolicyStateFor(change.Family, policy) is { })
+                    {
+                        failed.Add(change);
+                    }
+                }
+            }
             foreach (var change in changes)
             {
+                if (failed.Contains(change))
+                {
+                    verifiedFlags.Add(false);
+                    continue;
+                }
                 var ok = TryWrite(change);
                 (ok ? verified : failed).Add(change);
                 verifiedFlags.Add(ok);
@@ -404,15 +446,7 @@ public sealed class BackgroundAppsService(
     {
         if (row.Protection is { Length: > 0 }) return BackgroundAppState.Protected;
         if (policyFailed) return BackgroundAppState.Unknown;
-        if (policy.ForceDeny.Contains(row.Family)) return BackgroundAppState.BlockedByPolicy;
-        if (policy.ForceAllow.Contains(row.Family)) return BackgroundAppState.AllowedByPolicy;
-        // Valores de política não reconhecidos (GPO ou MDM) não comprovam o efeito: controle bloqueado.
-        if (NotUserControl(policy.LetAppsRunInBackground)) return BackgroundAppState.Unknown;
-        if (NotUserControl(policy.MdmLetAppsRunInBackground)) return BackgroundAppState.Unknown;
-        if (policy.LetAppsRunInBackground is 2) return BackgroundAppState.BlockedByPolicy;
-        if (policy.LetAppsRunInBackground is 1) return BackgroundAppState.AllowedByPolicy;
-        if (policy.MdmLetAppsRunInBackground is 2) return BackgroundAppState.BlockedByPolicy;
-        if (policy.MdmLetAppsRunInBackground is 1) return BackgroundAppState.AllowedByPolicy;
+        if (PolicyStateFor(row.Family, policy) is { } imposed) return imposed;
         if (policy.GlobalDisabled) return BackgroundAppState.BlockedGlobally;
         try
         {
@@ -429,9 +463,34 @@ public sealed class BackgroundAppsService(
         }
     }
 
+    /// <summary>Estado imposto por política externa para o pacote; null quando a política devolve
+    /// o controle ao usuário. Precedência: listas por pacote (ForceDeny vence ForceAllow), depois
+    /// o valor padrão — GPO vence MDM em conflito, como o Windows resolve políticas duplicadas.</summary>
+    private BackgroundAppState? PolicyStateFor(string family, BackgroundAppsPolicy policy)
+    {
+        if (policy.ForceDeny.Contains(family)) return BackgroundAppState.BlockedByPolicy;
+        if (policy.ForceAllow.Contains(family)) return BackgroundAppState.AllowedByPolicy;
+        // Valor presente e fora de 0/1/2: efeito não comprovável — controle bloqueado como desconhecido.
+        if (NotUserControl(policy.LetAppsRunInBackground)) return BackgroundAppState.Unknown;
+        if (NotUserControl(policy.MdmLetAppsRunInBackground)) return BackgroundAppState.Unknown;
+        // GPO vence MDM em conflito: o valor do GPO decide quando presente.
+        if (policy.LetAppsRunInBackground is 2) return BackgroundAppState.BlockedByPolicy;
+        if (policy.LetAppsRunInBackground is 1) return BackgroundAppState.AllowedByPolicy;
+        if (policy.MdmLetAppsRunInBackground is 2) return BackgroundAppState.BlockedByPolicy;
+        if (policy.MdmLetAppsRunInBackground is 1) return BackgroundAppState.AllowedByPolicy;
+        return null;
+    }
+
     /// <summary>Valor de política presente e diferente de "usuário no controle" (0): ou força um
     /// efeito conhecido (1/2, tratado adiante) ou é desconhecido; null e 0 devolvem controle.</summary>
     private static bool NotUserControl(int? policyValue) => policyValue is not (null or 0 or 1 or 2);
+
+    /// <summary>Ambientes com gestão administrativa real sobre o dispositivo: domínio, Entra e
+    /// MDM. Conta corporativa apenas cadastrada e computador pessoal não restringem o controle.</summary>
+    private static bool ManagedControl(BackgroundManagedEnvironment environment) =>
+        environment is BackgroundManagedEnvironment.DomainJoined
+            or BackgroundManagedEnvironment.EntraJoined
+            or BackgroundManagedEnvironment.MdmManaged;
 
     /// <summary>Programas desktop tradicionais: a relevância é avaliada por evidência
     /// (categoria, processo ou inicialização), não apenas pela categoria.</summary>

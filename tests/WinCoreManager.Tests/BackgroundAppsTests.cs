@@ -177,7 +177,7 @@ public sealed class BackgroundAppsTests
         var harness = new Harness();
         harness.Platform.Packages = [Packaged(FamilyA)];
         harness.Platform.Permissions[FamilyA] = BackgroundAppPermission.Allowed;
-        harness.Platform.Policy = new(false, letApps, BackgroundAppsPolicy.Default.ForceAllow, BackgroundAppsPolicy.Default.ForceDeny, null, false);
+        harness.Platform.Policy = new(false, letApps, BackgroundAppsPolicy.Default.ForceAllow, BackgroundAppsPolicy.Default.ForceDeny, null, BackgroundManagedEnvironment.Personal);
 
         var snapshot = await harness.CreateService().ReadAsync();
 
@@ -191,7 +191,7 @@ public sealed class BackgroundAppsTests
         harness.Platform.Packages = [Packaged(FamilyA)];
         var forceDeny = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { FamilyB };
         var forceAllow = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { FamilyA };
-        harness.Platform.Policy = new(false, 2, forceAllow, forceDeny, null, false);
+        harness.Platform.Policy = new(false, 2, forceAllow, forceDeny, null, BackgroundManagedEnvironment.Personal);
 
         var snapshot = await harness.CreateService().ReadAsync();
 
@@ -203,7 +203,7 @@ public sealed class BackgroundAppsTests
     {
         var harness = new Harness();
         harness.Platform.Packages = [Packaged(FamilyA)];
-        harness.Platform.Policy = new(true, null, BackgroundAppsPolicy.Default.ForceAllow, BackgroundAppsPolicy.Default.ForceDeny, null, false);
+        harness.Platform.Policy = new(true, null, BackgroundAppsPolicy.Default.ForceAllow, BackgroundAppsPolicy.Default.ForceDeny, null, BackgroundManagedEnvironment.Personal);
 
         var snapshot = await harness.CreateService().ReadAsync();
 
@@ -221,7 +221,7 @@ public sealed class BackgroundAppsTests
         harness.Platform.Packages = [Packaged(FamilyA)];
         harness.Platform.Permissions[FamilyA] = BackgroundAppPermission.Allowed;
         harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
-            BackgroundAppsPolicy.Default.ForceDeny, mdmValue, true);
+            BackgroundAppsPolicy.Default.ForceDeny, mdmValue, BackgroundManagedEnvironment.MdmManaged);
 
         var snapshot = await harness.CreateService().ReadAsync();
 
@@ -234,7 +234,7 @@ public sealed class BackgroundAppsTests
         var harness = new Harness();
         harness.Platform.Packages = [Packaged(FamilyA)];
         harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
-            BackgroundAppsPolicy.Default.ForceDeny, 0, true);
+            BackgroundAppsPolicy.Default.ForceDeny, 0, BackgroundManagedEnvironment.MdmManaged);
 
         var snapshot = await harness.CreateService().ReadAsync();
 
@@ -256,7 +256,7 @@ public sealed class BackgroundAppsTests
         harness.Platform.Packages = [Packaged(FamilyA)];
         harness.Platform.Permissions[FamilyA] = BackgroundAppPermission.Allowed;
         harness.Platform.Policy = new(false, gpo, BackgroundAppsPolicy.Default.ForceAllow,
-            BackgroundAppsPolicy.Default.ForceDeny, mdm, false);
+            BackgroundAppsPolicy.Default.ForceDeny, mdm, BackgroundManagedEnvironment.Personal);
 
         var snapshot = await harness.CreateService().ReadAsync();
 
@@ -267,7 +267,7 @@ public sealed class BackgroundAppsTests
     }
 
     // Ambiente gerenciado (domínio/Entra/MDM): estados seguem as chaves efetivas, mas o controle
-    // das permissões alteráveis localmente fica bloqueado — não é possível comprovar que a
+    // das permissões alteráveis localmente fica bloqueado —" não é possível comprovar que a
     // alteração local persistiria com segurança.
     [Fact]
     public async Task ReadAsync_managed_environment_locks_the_control_without_hiding_states()
@@ -275,7 +275,7 @@ public sealed class BackgroundAppsTests
         var harness = new Harness();
         harness.Platform.Packages = [Packaged(FamilyA), Packaged(FamilyProtected, "NonRemovable")];
         harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
-            BackgroundAppsPolicy.Default.ForceDeny, null, true);
+            BackgroundAppsPolicy.Default.ForceDeny, null, BackgroundManagedEnvironment.DomainJoined);
 
         var snapshot = await harness.CreateService().ReadAsync();
 
@@ -289,13 +289,104 @@ public sealed class BackgroundAppsTests
         Assert.Null(protectedApp.Restriction);
     }
 
+    // Computador pessoal e conta corporativa apenas cadastrada: sem gestão do dispositivo,
+    // os controles individuais permanecem habilitados (comprovadamente permitido).
+    [Theory]
+    [InlineData(BackgroundManagedEnvironment.Personal)]
+    [InlineData(BackgroundManagedEnvironment.WorkplaceAccount)]
+    public async Task ReadAsync_unmanaged_environments_keep_controls_enabled(BackgroundManagedEnvironment environment)
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = [Packaged(FamilyA)];
+        harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
+            BackgroundAppsPolicy.Default.ForceDeny, null, environment);
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        var app = Assert.Single(snapshot.Apps);
+        Assert.Equal(BackgroundAppState.ManagedByWindows, app.State);
+        Assert.True(app.CanChoose);
+        Assert.Null(app.Restriction);
+    }
+
+    // Domínio, Entra e MDM ativo: gestão administrativa real, controle bloqueado com estado exibido.
+    [Theory]
+    [InlineData(BackgroundManagedEnvironment.DomainJoined)]
+    [InlineData(BackgroundManagedEnvironment.EntraJoined)]
+    [InlineData(BackgroundManagedEnvironment.MdmManaged)]
+    public async Task ReadAsync_managed_devices_lock_the_controls(BackgroundManagedEnvironment environment)
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = [Packaged(FamilyA)];
+        harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
+            BackgroundAppsPolicy.Default.ForceDeny, null, environment);
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        var app = Assert.Single(snapshot.Apps);
+        Assert.Equal(BackgroundAppState.ManagedByWindows, app.State);
+        Assert.False(app.CanChoose);
+        Assert.Equal("Message.BackgroundRestrictedByManagedEnvironment", app.Restriction);
+    }
+
+    // Política explícita de "usuário no controle" (0) comprova a edição local, mesmo gerenciado.
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(null, 0)]
+    public async Task ReadAsync_user_in_control_policy_keeps_controls_enabled(int? gpo, int? mdm)
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = [Packaged(FamilyA)];
+        harness.Platform.Policy = new(false, gpo, BackgroundAppsPolicy.Default.ForceAllow,
+            BackgroundAppsPolicy.Default.ForceDeny, mdm, BackgroundManagedEnvironment.MdmManaged);
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        var app = Assert.Single(snapshot.Apps);
+        Assert.Equal(BackgroundAppState.ManagedByWindows, app.State);
+        Assert.True(app.CanChoose);
+        Assert.Null(app.Restriction);
+    }
+
+    // Conflito de política: GPO vence MDM no valor padrão.
+    [Fact]
+    public async Task ReadAsync_group_policy_wins_over_mdm_conflict()
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = [Packaged(FamilyA)];
+        harness.Platform.Policy = new(false, 1, BackgroundAppsPolicy.Default.ForceAllow,
+            BackgroundAppsPolicy.Default.ForceDeny, 2, BackgroundManagedEnvironment.MdmManaged);
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        Assert.Equal(BackgroundAppState.AllowedByPolicy, Assert.Single(snapshot.Apps).State);
+    }
+
+    // Conflito de listas por pacote: ForceDeny (mais restritivo) vence ForceAllow.
+    [Fact]
+    public async Task ReadAsync_force_deny_list_wins_over_force_allow()
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = [Packaged(FamilyA)];
+        var forceAllow = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { FamilyA };
+        var forceDeny = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { FamilyA };
+        harness.Platform.Policy = new(false, null, forceAllow, forceDeny, null, BackgroundManagedEnvironment.MdmManaged);
+
+        var snapshot = await harness.CreateService().ReadAsync();
+
+        Assert.Equal(BackgroundAppState.BlockedByPolicy, Assert.Single(snapshot.Apps).State);
+    }
+
+    // Restauração revalidada contra a política ATUAL: valor anterior hoje imposto por política
+    // não é regravado; os demais itens do lote seguem.
+
     [Fact]
     public async Task ApplyAsync_refuses_changes_blocked_by_managed_environment()
     {
         var harness = new Harness();
         harness.Platform.Packages = [Packaged(FamilyA)];
         harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
-            BackgroundAppsPolicy.Default.ForceDeny, null, true);
+            BackgroundAppsPolicy.Default.ForceDeny, null, BackgroundManagedEnvironment.DomainJoined);
         var service = harness.CreateService();
         var change = new BackgroundAppsChange(FamilyA, "Alpha", BackgroundAppPermission.ManagedByWindows, BackgroundAppPermission.Blocked);
 
@@ -317,13 +408,42 @@ public sealed class BackgroundAppsTests
         harness.Platform.Permissions[FamilyA] = BackgroundAppPermission.Blocked;
         harness.Journal.State = new([change], null);
         harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
-            BackgroundAppsPolicy.Default.ForceDeny, null, true);
+            BackgroundAppsPolicy.Default.ForceDeny, null, BackgroundManagedEnvironment.DomainJoined);
 
         var result = await harness.CreateService().UndoAsync(
             [change with { Before = change.After, After = change.Before }], confirmed: true);
 
         Assert.True(result.Success);
         Assert.Equal(BackgroundAppPermission.ManagedByWindows, harness.Platform.Permissions[FamilyA]);
+    }
+
+    // Restauração revalidada: quando a política ATUAL impõe estado para um pacote (ex.: ForceDeny
+    // aplicado após a alteração), aquele item não é regravado; os demais seguem normalmente.
+    [Fact]
+    public async Task UndoAsync_revalidates_each_item_against_current_policy()
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = [Packaged(FamilyA), Packaged(FamilyB)];
+        var first = new BackgroundAppsChange(FamilyA, "Alpha", BackgroundAppPermission.ManagedByWindows, BackgroundAppPermission.Blocked);
+        var second = new BackgroundAppsChange(FamilyB, "Beta", BackgroundAppPermission.ManagedByWindows, BackgroundAppPermission.Blocked);
+        harness.Platform.Permissions[FamilyA] = BackgroundAppPermission.Blocked;
+        harness.Platform.Permissions[FamilyB] = BackgroundAppPermission.Blocked;
+        harness.Journal.State = new([first, second], null);
+        var forceDeny = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { FamilyA };
+        harness.Platform.Policy = new(false, null, BackgroundAppsPolicy.Default.ForceAllow,
+            forceDeny, null, BackgroundManagedEnvironment.DomainJoined);
+
+        var result = await harness.CreateService().UndoAsync(
+        [
+            first with { Before = first.After, After = first.Before },
+            second with { Before = second.After, After = second.Before },
+        ], confirmed: true);
+
+        // FamilyA virou ForceDeny: restauração recusada para ele; FamilyB volta ao anterior.
+        Assert.False(result.Success);
+        Assert.Equal(BackgroundAppPermission.Blocked, harness.Platform.Permissions[FamilyA]);
+        Assert.Equal(BackgroundAppPermission.ManagedByWindows, harness.Platform.Permissions[FamilyB]);
+        Assert.Contains(LocalizationService.Source("Message.BackgroundPartiallyConfirmed"), result.Message);
     }
 
     // Componentes protegidos: sem escolhas e sem gravação.
@@ -376,7 +496,7 @@ public sealed class BackgroundAppsTests
     }
 
     // Identificação dinâmica Win32: usuário comum, sem categoria de segundo plano, entra por
-    // evidência — processo do próprio programa em execução agora.
+    // evidência —" processo do próprio programa em execução agora.
     [Fact]
     public async Task ReadAsync_win32_user_program_with_running_process_is_presented()
     {

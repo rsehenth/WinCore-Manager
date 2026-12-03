@@ -175,7 +175,7 @@ internal static partial class Program
             await CaptureDiskSpace(window, outDir, tag, scale);
             return;
         }
-        if (Args.ContainsKey("background-fixture") || Args.ContainsKey("background-readonly"))
+        if (Args.ContainsKey("background-fixture") || Args.ContainsKey("background-readonly") || Args.ContainsKey("background-probe"))
         {
             await CaptureBackgroundApps(window, vm, outDir, tag, scale);
             return;

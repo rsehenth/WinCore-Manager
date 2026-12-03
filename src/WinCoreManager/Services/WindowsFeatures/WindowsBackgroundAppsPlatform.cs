@@ -72,6 +72,8 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
                 letApps = value is 0 or 1 or 2 ? value : -1;
         }
         var (mdmLetApps, mdmManaged) = ReadMdmPrivacy();
+        var environment = ReadManagedEnvironment();
+        if (mdmManaged) environment = BackgroundManagedEnvironment.MdmManaged;
         var global = false;
         using (var key = Registry.CurrentUser.OpenSubKey(AccessRoot))
         {
@@ -81,7 +83,7 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
         var forceDeny = ReadPolicyPackages("LetAppsRunInBackground_ForceDenyThesePackages");
         foreach (var family in ReadMdmPackages("LetAppsRunInBackground_ForceAllowThesePackages")) forceAllow.Add(family);
         foreach (var family in ReadMdmPackages("LetAppsRunInBackground_ForceDenyThesePackages")) forceDeny.Add(family);
-        return new(global, letApps, forceAllow, forceDeny, mdmLetApps, mdmManaged || ManagedEnvironmentEvidence());
+        return new(global, letApps, forceAllow, forceDeny, mdmLetApps, environment);
     }
 
     /// <summary>Política MDM de privacidade (Intune/PolicyManager). ProviderSet=1 comprova que o
@@ -110,23 +112,81 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
             : (-1, true);
     }
 
-    /// <summary>Domínio clássico, Entra/Intune (CloudDomainJoin) — evidência de ambiente gerenciado
-    /// em que alterações locais podem ser sobrescritas por política a qualquer momento.</summary>
-    private static bool ManagedEnvironmentEvidence()
+    /// <summary>Classificação do ambiente de gestão. Fonte primária: dsregcmd /status (somente
+    /// leitura, sem elevação) — a mesma ferramenta de diagnóstico oficial do Windows. Sufixo DNS
+    /// nunca é tratado como evidência de gestão. Cache por sessão: ingresso em domínio/Entra
+    /// exige reinício da sessão para valer.</summary>
+    private static BackgroundManagedEnvironment? _environmentCache;
+
+    private static BackgroundManagedEnvironment ReadManagedEnvironment()
+    {
+        if (_environmentCache is { } cached) return cached;
+        var environment = DetectManagedEnvironment();
+        _environmentCache = environment;
+        return environment;
+    }
+
+    private static BackgroundManagedEnvironment DetectManagedEnvironment()
+    {
+        var fields = ReadDsRegStatus();
+        if (fields is { } status)
+        {
+            if (status.TryGetValue("MdmUrl", out var mdmUrl) && mdmUrl.Length > 0) return BackgroundManagedEnvironment.MdmManaged;
+            if (Yes(status, "DomainJoined") || Yes(status, "EnterpriseJoined")) return BackgroundManagedEnvironment.DomainJoined;
+            if (Yes(status, "AzureAdJoined")) return BackgroundManagedEnvironment.EntraJoined;
+            if (Yes(status, "WorkplaceJoined")) return BackgroundManagedEnvironment.WorkplaceAccount;
+            return BackgroundManagedEnvironment.Personal;
+        }
+
+        // dsregcmd indisponível: fallbacks de Registro. Sem evidência confiável, o resultado é
+        // conservador (controle bloqueado) — incerteza administrativa não habilita edição.
+        using (var tenant = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\CloudDomainJoin\TenantInfo"))
+        {
+            if (tenant is not null && tenant.GetSubKeyNames() is { Length: > 0 }) return BackgroundManagedEnvironment.EntraJoined;
+        }
+        using (var workplace = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Workplace"))
+        {
+            if (workplace is not null && workplace.GetSubKeyNames() is { Length: > 0 }) return BackgroundManagedEnvironment.WorkplaceAccount;
+        }
+        using (var privacy = Registry.LocalMachine.OpenSubKey(MdmPolicyRoot))
+        {
+            if (privacy is not null && privacy.GetValueNames().Any(name =>
+                    name.EndsWith("_ProviderSet", StringComparison.OrdinalIgnoreCase) &&
+                    privacy.GetValue(name) is int flag && flag != 0))
+            {
+                return BackgroundManagedEnvironment.MdmManaged;
+            }
+        }
+        return BackgroundManagedEnvironment.DomainJoined;
+    }
+
+    private static bool Yes(Dictionary<string, string> fields, string name) =>
+        fields.TryGetValue(name, out var value) && value.Equals("YES", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>dsregcmd /status: linhas "Campo : Valor" em texto ANSI quando redirecionado.
+    /// A remoção de NULs mantém o parse robusto independentemente do codepage do console.</summary>
+    private static Dictionary<string, string>? ReadDsRegStatus()
     {
         try
         {
-            if (System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().DomainName is
-                { Length: > 0 } domain && !domain.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase))
+            var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "dsregcmd.exe"), "/status");
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken.None);
+            deadline.CancelAfter(TimeSpan.FromSeconds(15));
+            var run = ProcessRunner.RunAsync(start, cancellationToken: deadline.Token).GetAwaiter().GetResult();
+            if (run.StartFailed || !run.HasExitCode) return null;
+            var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            // As linhas chegam sem terminador: o join repõe o \n para o split por linha abaixo.
+            foreach (var line in string.Join("\n", run.Output).Replace("\0", "").Split('\n'))
             {
-                return true;
+                var separator = line.IndexOf(':');
+                if (separator <= 0) continue;
+                fields[line[..separator].Trim()] = line[(separator + 1)..].Trim();
             }
-            using var cloud = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\CloudDomainJoin");
-            return cloud is not null;
+            return fields.ContainsKey("AzureAdJoined") ? fields : null;
         }
         catch (Exception ex) when (StartupErrors.Expected(ex))
         {
-            return false;
+            return null;
         }
     }
 

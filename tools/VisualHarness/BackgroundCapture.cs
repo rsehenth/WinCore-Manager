@@ -20,6 +20,37 @@ internal static partial class Program
 {
     private static async Task CaptureBackgroundApps(MainWindow window, MainViewModel vm, string outDir, string tag, double scale)
     {
+        if (Args.ContainsKey("background-probe"))
+        {
+            var probe = new WindowsBackgroundAppsPlatform();
+            var policy = probe.ReadPolicy();
+            var running = probe.ReadRunningState();
+            var start = new System.Diagnostics.ProcessStartInfo(
+                System.IO.Path.Combine(Environment.SystemDirectory, "dsregcmd.exe"), "/status");
+            using var deadline = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(System.Threading.CancellationToken.None);
+            deadline.CancelAfter(TimeSpan.FromSeconds(15));
+            var run = WinCoreManager.Services.ProcessRunner.RunAsync(start, cancellationToken: deadline.Token).GetAwaiter().GetResult();
+            var raw = string.Join("", run.Output);
+            var visible = new System.Text.StringBuilder();
+            foreach (var ch in raw.Take(400))
+            {
+                visible.Append(char.IsControl(ch) ? $"<{(int)ch:X2}>" : ch);
+            }
+            File.WriteAllLines(Path.Combine(outDir, "background-probe.txt"),
+            [
+                $"ManagedEnvironment: {policy.ManagedEnvironment}",
+                $"LetAppsRunInBackground: {policy.LetAppsRunInBackground?.ToString() ?? "(ausente)"}",
+                $"MdmLetAppsRunInBackground: {policy.MdmLetAppsRunInBackground?.ToString() ?? "(ausente)"}",
+                $"GlobalDisabled: {policy.GlobalDisabled}",
+                $"ForceAllow: {policy.ForceAllow.Count} ForceDeny: {policy.ForceDeny.Count}",
+                $"Processos: {running.Processes.Count}",
+                $"dsregcmd: StartFailed={run.StartFailed} HasExitCode={run.HasExitCode} ExitCode={run.ExitCode} Interrupted={run.Interrupted}",
+                $"dsregcmd linhas: {run.Output.Count} chars: {raw.Length}",
+                $"dsregcmd head: {visible}",
+            ]);
+            return;
+        }
+
         var tweaks = vm.NavItems.Single(item => item.ViewModel is TweaksViewModel);
         tweaks.IsSelected = true;
         var model = (TweaksViewModel)tweaks.ViewModel;
