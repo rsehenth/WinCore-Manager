@@ -5727,4 +5727,5 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Privacy.Preference.FeedbackAutomatic" xml:space="preserve"><value>Feedback preference: automatic (unconfigured default)</value></data>
   <data name="Privacy.Preference.FeedbackOther" xml:space="preserve"><value>Feedback preference: custom frequency</value></data>
   <data name="Privacy.AuthorityUnknown" xml:space="preserve"><value>Change blocked: organizational management detected or authority unverified.</value></data>
+  <data name="Privacy.WritesNotValidated" xml:space="preserve"><value>Changes are unavailable until management policies have been validated.</value></data>
 </root>

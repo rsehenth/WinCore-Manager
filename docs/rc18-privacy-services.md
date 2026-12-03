@@ -1,5 +1,7 @@
 # Privacidade e serviços na RC.18
 
+**Bloqueio de segurança:** enquanto a precedência efetiva de políticas locais, de domínio e MDM não for comprovada e testada, a plataforma de produção não permite gravar nem restaurar as sete opções de privacidade. Os backups existentes são preservados. O inventário permanece disponível e os serviços continuam somente leitura. A validação da precedência e da recuperação continua pendente; este rascunho não está pronto para integração.
+
 O inventário consulta o Service Control Manager sem elevação, para os serviços aprovados. Serviços ausentes ou sem acesso aparecem como indisponíveis; o WinCore não tenta distingui-los quando a consulta falha. Cada serviço Xbox é consultado separadamente. Uma inicialização manual ou por gatilho pode ficar parada normalmente.
 
 Todos os serviços são somente leitura nesta versão. Não há alteração, parada, início, restauração nem registro de alterações de serviços. A gravação exige um mecanismo seguro de identificação, detecção de gerenciamento externo, dependências, confirmação e recuperação que ainda não está implementado. O filtro de alterações do WinCore fica vazio porque esta versão não altera serviços.

@@ -135,6 +135,7 @@ public sealed record PrivacySetting(PrivacyReading Reading, bool IsChanging)
         {
             OperationAccess.RequiresElevation => L("Functional.PrivacyNeedsElevation"),
             OperationAccess.PolicyManaged => L("Privacy.AuthorityUnknown"),
+            OperationAccess.NotHomologated => L("Privacy.WritesNotValidated"),
             OperationAccess.WrongUser => L("Privacy.WrongUser"),
             _ => L("Functional.PrivacyUnavailable"),
         };

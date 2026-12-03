@@ -5727,4 +5727,5 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Privacy.Preference.FeedbackAutomatic" xml:space="preserve"><value>Prefer?ncia de feedback: autom?tica (padr?o n?o configurado)</value></data>
   <data name="Privacy.Preference.FeedbackOther" xml:space="preserve"><value>Prefer?ncia de feedback: frequ?ncia personalizada</value></data>
   <data name="Privacy.AuthorityUnknown" xml:space="preserve"><value>Altera??o bloqueada: gest?o organizacional detectada ou autoridade n?o confirmada.</value></data>
+  <data name="Privacy.WritesNotValidated" xml:space="preserve"><value>Alterações indisponíveis até a validação das políticas de gerenciamento.</value></data>
 </root>

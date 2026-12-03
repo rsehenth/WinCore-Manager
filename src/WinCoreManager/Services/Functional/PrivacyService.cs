@@ -149,11 +149,14 @@ internal sealed class WindowsPrivacyPlatform : IPrivacyPlatform
     };
 
     internal static int RestrictedValue(PrivacyOption option) => Address(option.Id).Restricted;
+    // A detecção de ingresso não comprova a precedência de todas as políticas externas.
+    internal static bool PolicyWritesValidated => false;
 
     public bool CanWrite(PrivacyOption option) => Access(option) == OperationAccess.Available;
 
     public OperationAccess Access(PrivacyOption option)
     {
+        if (!PolicyWritesValidated) return OperationAccess.NotHomologated;
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, option.MinimumBuild)) return OperationAccess.Unsupported;
         using var root = Open(RegistryHive.LocalMachine);
         using var version = root.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");

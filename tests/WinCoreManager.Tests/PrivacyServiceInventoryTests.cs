@@ -1,4 +1,5 @@
 using WinCoreManager.Services.Functional;
+using WinCoreManager.Services;
 using WinCoreManager.ViewModels;
 using Xunit;
 
@@ -6,6 +7,18 @@ namespace WinCoreManager.Tests;
 
 public class PrivacyServiceInventoryTests
 {
+    [Fact]
+    public void Production_privacy_writes_remain_blocked_until_policy_precedence_is_validated()
+    {
+        var platform = new WindowsPrivacyPlatform();
+        foreach (var option in PrivacyService.Options)
+        {
+            Assert.Equal(OperationAccess.NotHomologated, platform.Access(option));
+            Assert.False(platform.CanWrite(option));
+            Assert.False(platform.CompareExchange(option, null, WindowsPrivacyPlatform.RestrictedValue(option)));
+        }
+    }
+
     [Fact]
     public async Task Inventory_preserves_distinct_running_and_startup_states_and_unavailable_services()
     {
