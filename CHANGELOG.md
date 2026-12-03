@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Tweaks: new **Background apps** section. It inventories packaged (AppX/MSIX) apps with the same protection classification as the uninstaller, reads the real per-app background permission (Windows-managed, allowed, blocked, forced by GPO/MDM policy, globally disabled, protected, unknown) and the real running state, and lets the user pin allow/block/default per app with confirmation, revalidation, previous-batch restore and history records. Classic Win32 programs are listed as not manageable by the Windows mechanism, with a shortcut to the Startup tab when they have a startup entry.
+
 ## 1.0.0-rc.12 - 2026-11-30 (pre-release)
 
 ### Changed

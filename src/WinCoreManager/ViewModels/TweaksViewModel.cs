@@ -42,6 +42,9 @@ public partial class TweaksViewModel : ViewModelBase
     [ObservableProperty] private string _restoreDescription = "";
     [ObservableProperty] private string _undoText = LocalizationService.Source("Message.NoChangeToUndo");
 
+    /// <summary>Seção de aplicativos em segundo plano; null apenas em contextos sem o serviço.</summary>
+    public BackgroundAppsViewModel? BackgroundApps { get; }
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplyCommand))]
@@ -53,12 +56,14 @@ public partial class TweaksViewModel : ViewModelBase
 
     public bool CanInteract => !IsBusy;
 
-    public TweaksViewModel(TweakService service, RestorePointService restore, IWindowsFeatureConfirmation confirmation)
+    public TweaksViewModel(TweakService service, RestorePointService restore, IWindowsFeatureConfirmation confirmation,
+        BackgroundAppsViewModel? backgroundApps = null)
     {
         Title = LocalizationService.Source("Message.Tweaks");
         _service = service;
         _restore = restore;
         _confirmation = confirmation;
+        BackgroundApps = backgroundApps;
     }
 
     private bool CanRefresh() => !IsBusy;
@@ -79,6 +84,7 @@ public partial class TweaksViewModel : ViewModelBase
         {
             var restore = _restore.ReadAsync();
             await LoadSettingsAsync();
+            if (BackgroundApps is not null) await BackgroundApps.RefreshAsync();
             ShowRestore(await restore);
         }
         finally { IsBusy = false; }

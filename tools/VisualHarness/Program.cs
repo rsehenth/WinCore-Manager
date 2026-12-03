@@ -10,6 +10,7 @@ using WinCoreManager.Services;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Uninstaller;
+using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.ViewModels;
 
 namespace VisualHarness;
@@ -22,7 +23,20 @@ internal static partial class Program
     [STAThread]
     private static int Main(string[] argv)
     {
-        for (var i = 0; i < argv.Length - 1; i += 2) Args[argv[i].TrimStart('-')] = argv[i + 1];
+        // Flags sem valor (ex.: --rc3, --background-fixture) coexistem com pares chave valor.
+        for (var i = 0; i < argv.Length; i++)
+        {
+            var key = argv[i].TrimStart('-');
+            if (i + 1 < argv.Length && !argv[i + 1].StartsWith('-'))
+            {
+                Args[key] = argv[i + 1];
+                i++;
+            }
+            else
+            {
+                Args[key] = "";
+            }
+        }
         if (Args.TryGetValue("disk-benchmark", out var count))
             return MeasureDiskScan(int.Parse(count), Args["out"]);
         if (Args.TryGetValue("host-readonly", out var drive))
@@ -53,6 +67,12 @@ internal static partial class Program
             services.AddSingleton<ISettingsService>(_ => new SettingsService(Path.Combine(Args["out"], "isolated-settings"),
                 Path.Combine(Args["out"], "isolated-local")));
             if (!Args.ContainsKey("programs-readonly")) services.AddSingleton<IProgramInventoryService, FixturePrograms>();
+            if (Args.ContainsKey("background-fixture"))
+            {
+                services.AddSingleton<IBackgroundAppsPlatform, FixtureBackgroundApps>();
+                services.AddSingleton<IProgramInventoryService, FixtureBackgroundPrograms>();
+                services.AddSingleton<IStartupInventory, FixtureBackgroundStartup>();
+            }
             if (Args.ContainsKey("appcenter-2")) ConfigureAppCenter2Capture(services);
             if (Args.ContainsKey("nebula")) ConfigureNebula(services);
             if (Args.ContainsKey("advanced-nebula")) ConfigureAdvancedCapture(services);
@@ -134,11 +154,6 @@ internal static partial class Program
             await CaptureFunctional(window, vm, outDir, tag, scale);
             return;
         }
-        if (Args.ContainsKey("brand"))
-        {
-            await CaptureBrand(window, vm, outDir, tag, scale);
-            return;
-        }
         if (Args.ContainsKey("nebula"))
         {
             await CaptureNebula(window, vm, outDir, tag, scale);
@@ -158,6 +173,11 @@ internal static partial class Program
         {
             items.Single(item => item.ViewModel is CleanupViewModel).IsSelected = true;
             await CaptureDiskSpace(window, outDir, tag, scale);
+            return;
+        }
+        if (Args.ContainsKey("background-fixture") || Args.ContainsKey("background-readonly"))
+        {
+            await CaptureBackgroundApps(window, vm, outDir, tag, scale);
             return;
         }
         var only = Args.TryGetValue("pages", out var p) ? p.Split(',').Select(int.Parse).ToHashSet() : null;
