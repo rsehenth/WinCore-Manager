@@ -16,6 +16,7 @@ public class PrivacyServiceInventoryTests
             Assert.Equal(OperationAccess.NotHomologated, platform.Access(option));
             Assert.False(platform.CanWrite(option));
             Assert.False(platform.CompareExchange(option, null, WindowsPrivacyPlatform.RestrictedValue(option)));
+            Assert.False(platform.CompareExchange(option, WindowsPrivacyPlatform.RestrictedValue(option), null));
         }
     }
 

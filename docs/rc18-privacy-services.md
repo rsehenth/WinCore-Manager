@@ -10,7 +10,7 @@ As sete opções de privacidade mostram o estado observado como desconhecido: a 
 
 Referência: https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy
 
-A atribuição a uma organização ainda não é detectada de forma confiável. A implementação anterior de alterações de política impede sobrescrever um valor de política já presente, mas não verifica todas as políticas de domínio ou MDM antes de gravar um valor ausente. Por isso, esta alteração não comprova a proteção exigida para dispositivos gerenciados e não deve ser considerada pronta para integração até que essa lacuna seja resolvida.
+As consultas de domínio, Entra e MDM fornecem evidência de gerenciamento, mas não detectam todas as políticas aplicáveis nem comprovam sua precedência. A implementação anterior impede sobrescrever um valor de política já presente, mas não verifica todas as políticas locais, de domínio ou MDM antes de gravar um valor ausente. Por isso, esta alteração não comprova a proteção exigida e não deve ser considerada pronta para integração até que essa lacuna seja resolvida.
 
 
 ## Verificação de autoridade

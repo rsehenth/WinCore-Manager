@@ -154,6 +154,34 @@ public sealed partial class FunctionalRc4OperationsTests : IDisposable
     }
 
     [Fact]
+    public async Task Privacy_rejects_a_concurrent_policy_before_applying()
+    {
+        const string key = "advertising-id";
+        var platform = new PrivacyPlatform();
+        platform.BeforeWrite = () => platform.Values[key] = 9;
+        var service = Privacy(platform);
+
+        Assert.Equal(PrivacyChangeStatus.Conflict, await service.ChangeAsync(key, false, (_, _) => true, CancellationToken.None));
+        Assert.Equal(9, platform.Values[key]);
+        Assert.False(File.Exists(Path.Combine(_root, "machine", key + ".json")));
+    }
+
+    [Fact]
+    public async Task Privacy_preserves_backup_when_policy_changes_during_restore()
+    {
+        const string key = "advertising-id";
+        var platform = new PrivacyPlatform();
+        var service = Privacy(platform);
+        Assert.Equal(PrivacyChangeStatus.Applied, await service.ChangeAsync(key, false, (_, _) => true, CancellationToken.None));
+        platform.BeforeWrite = () => platform.Values[key] = 9;
+
+        Assert.Equal(PrivacyChangeStatus.Unconfirmed, await service.ChangeAsync(key, true, (_, _) => true, CancellationToken.None));
+        Assert.Equal(9, platform.Values[key]);
+        Assert.True(File.Exists(Path.Combine(_root, "machine", key + ".json")));
+        Assert.Equal(PrivacyPolicyState.PendingRecovery, Assert.Single(await service.ReadAsync(CancellationToken.None), row => row.Option.Id == key).State);
+    }
+
+    [Fact]
     public async Task Corrupt_or_unwritable_backup_prevents_privacy_write()
     {
         var platform = new PrivacyPlatform();
