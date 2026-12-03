@@ -5202,7 +5202,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.ScopeUser" xml:space="preserve"><value>Current user scope.</value></data>
   <data name="Functional.PrivacyVerifyNote" xml:space="preserve"><value>WinCore rereads the policy after writing. The effective behavior depends on the Windows edition and policies.</value></data>
   <data name="Functional.PrivacyState.Unconfigured" xml:space="preserve"><value>Policy not configured</value></data>
-  <data name="Functional.PrivacyState.Restricted" xml:space="preserve"><value>Restrictive policy</value></data>
+  <data name="Functional.PrivacyState.Restricted" xml:space="preserve"><value>Configured by WinCore</value></data>
   <data name="Functional.PrivacyState.ConfiguredExternally" xml:space="preserve"><value>Configured externally</value></data>
   <data name="Functional.PrivacyState.PendingRecovery" xml:space="preserve"><value>Backup review pending</value></data>
   <data name="Functional.PrivacyState.Unavailable" xml:space="preserve"><value>Reading unavailable</value></data>
@@ -5583,13 +5583,13 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Drivers.DownloadAccessDenied" xml:space="preserve"><value>Windows Update requires an account with permission to download drivers. Run WinCore as administrator.</value></data>
   <data name="Drivers.DownloadEulaRequired" xml:space="preserve"><value>Windows Update requires you to review and accept the license terms for this offer.</value></data>
   <data name="Functional.DriverError.DownloadFailed" xml:space="preserve"><value>The selected driver could not be downloaded.</value></data>
-  <data name="Privacy.Switch.advertising-id" xml:space="preserve"><value>Block personalized ads</value></data>
-  <data name="Privacy.Switch.optional-diagnostics" xml:space="preserve"><value>Reduce optional diagnostics</value></data>
-  <data name="Privacy.Switch.tailored-experiences" xml:space="preserve"><value>Turn off tailored experiences</value></data>
-  <data name="Privacy.Switch.windows-tips" xml:space="preserve"><value>Turn off Windows tips</value></data>
-  <data name="Privacy.Switch.feedback-requests" xml:space="preserve"><value>Reduce feedback requests</value></data>
-  <data name="Privacy.Switch.writing-personalization" xml:space="preserve"><value>Limit sharing of writing data</value></data>
-  <data name="Privacy.Switch.clipboard-sync" xml:space="preserve"><value>Block clipboard sync</value></data>
+  <data name="Privacy.Switch.advertising-id" xml:space="preserve"><value>Apply restriction: Block personalized ads</value></data>
+  <data name="Privacy.Switch.optional-diagnostics" xml:space="preserve"><value>Apply restriction: Reduce optional diagnostics</value></data>
+  <data name="Privacy.Switch.tailored-experiences" xml:space="preserve"><value>Apply restriction: Turn off tailored experiences</value></data>
+  <data name="Privacy.Switch.windows-tips" xml:space="preserve"><value>Apply restriction: Turn off Windows tips</value></data>
+  <data name="Privacy.Switch.feedback-requests" xml:space="preserve"><value>Apply restriction: Reduce feedback requests</value></data>
+  <data name="Privacy.Switch.writing-personalization" xml:space="preserve"><value>Apply restriction: Limit sharing of writing data</value></data>
+  <data name="Privacy.Switch.clipboard-sync" xml:space="preserve"><value>Apply restriction: Block clipboard sync</value></data>
   <data name="Hardware.ByCategory" xml:space="preserve"><value>By category</value></data>
   <data name="Hardware.FullList" xml:space="preserve"><value>Full list</value></data>
   <data name="Hardware.Motherboard" xml:space="preserve"><value>Motherboard</value></data>
@@ -5666,4 +5666,60 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="DiskSpace.Hero.Description" xml:space="preserve"><value>Analyze drives and folders, and find large files and possible duplicates.</value></data>
   <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Read-only: no file is deleted automatically.</value></data>
   <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analyze space</value></data>
+  <data name="Privacy.TabServices" xml:space="preserve"><value>Services</value></data>
+  <data name="Privacy.Services.ReadOnly" xml:space="preserve"><value>Read only. Service changes and restoration are not available yet. Manual or trigger-start services may normally be stopped.</value></data>
+  <data name="Privacy.Services.FilterLabel" xml:space="preserve"><value>Filter services</value></data>
+  <data name="Privacy.Services.Filter.All" xml:space="preserve"><value>All</value></data>
+  <data name="Privacy.Services.Filter.Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Privacy.Services.Filter.Stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Privacy.Services.Filter.Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Privacy.Services.Filter.Changed" xml:space="preserve"><value>Changed by WinCore</value></data>
+  <data name="Privacy.Observed.Unknown" xml:space="preserve"><value>Observed state: unknown ? the policy alone does not establish effective behavior.</value></data>
+  <data name="Privacy.PolicyLabel" xml:space="preserve"><value>Administrative policy</value></data>
+  <data name="Privacy.Evidence.Device" xml:space="preserve"><value>Evidence: device policy</value></data>
+  <data name="Privacy.Evidence.User" xml:space="preserve"><value>Evidence: user policy</value></data>
+  <data name="Privacy.ServiceState.Running" xml:space="preserve"><value>Status: running</value></data>
+  <data name="Privacy.ServiceState.Stopped" xml:space="preserve"><value>Status: stopped</value></data>
+  <data name="Privacy.ServiceState.Pending" xml:space="preserve"><value>Status: pending</value></data>
+  <data name="Privacy.ServiceState.Unavailable" xml:space="preserve"><value>Status: unavailable</value></data>
+  <data name="Privacy.ServiceStart.Automatic" xml:space="preserve"><value>Startup: automatic</value></data>
+  <data name="Privacy.ServiceStart.AutomaticDelayed" xml:space="preserve"><value>Startup: automatic (delayed)</value></data>
+  <data name="Privacy.ServiceStart.Manual" xml:space="preserve"><value>Startup: manual</value></data>
+  <data name="Privacy.ServiceStart.Disabled" xml:space="preserve"><value>Startup: disabled</value></data>
+  <data name="Privacy.ServiceStart.Unknown" xml:space="preserve"><value>Startup: unknown</value></data>
+  <data name="Privacy.Service.DiagTrack.Name" xml:space="preserve"><value>Windows telemetry</value></data>
+  <data name="Privacy.Service.DiagTrack.Description" xml:space="preserve"><value>Diagnostics and connected experiences; disabling may affect diagnostics and related features.</value></data>
+  <data name="Privacy.Service.dmwappushservice.Name" xml:space="preserve"><value>Telemetry messages</value></data>
+  <data name="Privacy.Service.dmwappushservice.Description" xml:space="preserve"><value>Routes WAP Push messages and diagnostic data.</value></data>
+  <data name="Privacy.Service.RetailDemo.Name" xml:space="preserve"><value>Retail demonstration</value></data>
+  <data name="Privacy.Service.RetailDemo.Description" xml:space="preserve"><value>Used on computers configured for retail demonstration.</value></data>
+  <data name="Privacy.Service.MapsBroker.Name" xml:space="preserve"><value>Downloaded maps</value></data>
+  <data name="Privacy.Service.MapsBroker.Description" xml:space="preserve"><value>Manages offline maps and their updates.</value></data>
+  <data name="Privacy.Service.RemoteRegistry.Name" xml:space="preserve"><value>Remote Registry</value></data>
+  <data name="Privacy.Service.RemoteRegistry.Description" xml:space="preserve"><value>Allows authorized remote registry operations.</value></data>
+  <data name="Privacy.Service.WerSvc.Name" xml:space="preserve"><value>Error reporting</value></data>
+  <data name="Privacy.Service.WerSvc.Description" xml:space="preserve"><value>Helps record and report crash information.</value></data>
+  <data name="Privacy.Service.Spooler.Name" xml:space="preserve"><value>Print spooler</value></data>
+  <data name="Privacy.Service.Spooler.Description" xml:space="preserve"><value>Needed for many printing operations; disabling may prevent printing.</value></data>
+  <data name="Privacy.Service.SysMain.Name" xml:space="preserve"><value>SysMain</value></data>
+  <data name="Privacy.Service.SysMain.Description" xml:space="preserve"><value>Helps optimize application loading.</value></data>
+  <data name="Privacy.Service.WSearch.Name" xml:space="preserve"><value>Search indexing</value></data>
+  <data name="Privacy.Service.WSearch.Description" xml:space="preserve"><value>Indexes files; disabling may slow searches.</value></data>
+  <data name="Privacy.Service.XboxGipSvc.Name" xml:space="preserve"><value>Xbox accessories</value></data>
+  <data name="Privacy.Service.XboxGipSvc.Description" xml:space="preserve"><value>Supports compatible Xbox accessories.</value></data>
+  <data name="Privacy.Service.XblAuthManager.Name" xml:space="preserve"><value>Xbox authentication</value></data>
+  <data name="Privacy.Service.XblAuthManager.Description" xml:space="preserve"><value>Provides authentication for Xbox features.</value></data>
+  <data name="Privacy.Service.XblGameSave.Name" xml:space="preserve"><value>Xbox game saves</value></data>
+  <data name="Privacy.Service.XblGameSave.Description" xml:space="preserve"><value>Provides Xbox save synchronization.</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.Name" xml:space="preserve"><value>Xbox networking</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.Description" xml:space="preserve"><value>Provides networking for Xbox features.</value></data>
+  <data name="Privacy.Service.lfsvc.Name" xml:space="preserve"><value>Geolocation</value></data>
+  <data name="Privacy.Service.lfsvc.Description" xml:space="preserve"><value>Provides location to authorized apps; disabling may prevent access.</value></data>
+  <data name="Privacy.Service.PhoneSvc.Name" xml:space="preserve"><value>Phone service</value></data>
+  <data name="Privacy.Service.PhoneSvc.Description" xml:space="preserve"><value>Provides features related to phone integration.</value></data>
+  <data name="Privacy.Service.WbioSrvc.Name" xml:space="preserve"><value>Biometrics</value></data>
+  <data name="Privacy.Service.WbioSrvc.Description" xml:space="preserve"><value>Supports biometrics and Windows Hello; disabling may affect sign-in.</value></data>
+  <data name="Privacy.Evidence.Unavailable" xml:space="preserve"><value>Evidence source unavailable</value></data>
+  <data name="Privacy.Services.Empty" xml:space="preserve"><value>No services match this filter.</value></data>
+  <data name="Privacy.OverviewUnknown" xml:space="preserve"><value>The effective states of the privacy options could not yet be determined.</value></data>
 </root>

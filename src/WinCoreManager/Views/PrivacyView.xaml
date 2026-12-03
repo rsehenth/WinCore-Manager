@@ -29,6 +29,9 @@
                                                            Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" />
                                             </StackPanel>
                                             <StackPanel>
+                                                <TextBlock Text="{Binding Observed}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                <TextBlock Text="{Binding Evidence}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                <TextBlock Text="{Binding PolicyLabel}" />
                                                 <WrapPanel>
                                                     <ContentControl Content="{Binding State}" Focusable="False" Margin="0,0,6,6"
                                                                     ContentTemplate="{StaticResource StatusBadge}" />
@@ -123,6 +126,7 @@
                 <TabItem.Header><TextBlock Text="{loc:Loc Privacy.TabOverview}" TextWrapping="Wrap" TextAlignment="Center" /></TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
+                        <TextBlock Text="{loc:Loc Privacy.OverviewUnknown}" TextWrapping="Wrap" Margin="0,0,0,10" />
                         <h:TileGrid MinItemWidth="170" Margin="0,0,-12,0">
                             <Border Style="{StaticResource StatCard}">
                                 <StackPanel>
@@ -218,6 +222,31 @@
                         </HeaderedContentControl>
                         <ItemsControl ItemsSource="{Binding Permissions}" ItemTemplate="{StaticResource SettingGroup}"
                                       KeyboardNavigation.TabNavigation="Continue" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem>
+                <TabItem.Header><TextBlock Text="{loc:Loc Privacy.TabServices}" TextWrapping="Wrap" TextAlignment="Center" /></TabItem.Header>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel MaxWidth="1100">
+                        <TextBlock Text="{loc:Loc Privacy.Services.ReadOnly}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                        <ComboBox ItemsSource="{Binding ServiceFilters}" SelectedIndex="{Binding ServiceFilter}" HorizontalAlignment="Left" MinWidth="190" Margin="0,0,0,10" AutomationProperties.Name="{loc:Loc Privacy.Services.FilterLabel}" />
+                        <TextBlock Text="{loc:Loc Privacy.Services.Empty}" Visibility="{Binding NoServices, Converter={StaticResource Show}}" Margin="0,8" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Services}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CardBorder}" Padding="16" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"><Run Text="{Binding Name}"/><Run Text=" ? "/><Run Text="{Binding TechnicalName}"/></TextBlock>
+                                            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                            <TextBlock Text="{Binding State}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                            <TextBlock Text="{Binding Start}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

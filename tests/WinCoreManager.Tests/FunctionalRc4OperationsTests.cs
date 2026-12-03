@@ -108,6 +108,33 @@ public sealed partial class FunctionalRc4OperationsTests : IDisposable
     }
 
     [Fact]
+    public async Task Privacy_keeps_ownership_visible_when_write_access_is_unavailable()
+    {
+        const string key = "tailored-experiences";
+        var platform = new PrivacyPlatform();
+        var service = Privacy(platform);
+        Assert.Equal(PrivacyChangeStatus.Applied, await service.ChangeAsync(key, false, (_, _) => true, CancellationToken.None));
+        platform.Writable = false;
+        var reading = Assert.Single(await service.ReadAsync(CancellationToken.None), row => row.Option.Id == key);
+        Assert.Equal(PrivacyPolicyState.Restricted, reading.State);
+        Assert.False(reading.CanUndo);
+    }
+
+    [Fact]
+    public async Task Privacy_distinguishes_an_external_restriction_from_one_recorded_by_WinCore()
+    {
+        const string key = "advertising-id";
+        var platform = new PrivacyPlatform { Values = { [key] = 1 } };
+        var service = Privacy(platform);
+        var reading = Assert.Single(await service.ReadAsync(CancellationToken.None), row => row.Option.Id == key);
+        Assert.Equal(PrivacyPolicyState.ConfiguredExternally, reading.State);
+        Assert.False(reading.CanApply);
+        Assert.False(reading.CanUndo);
+        Assert.Equal(PrivacyChangeStatus.Conflict, await service.ChangeAsync(key, true, (_, _) => true, CancellationToken.None));
+        Assert.Equal(1, platform.Values[key]);
+    }
+
+    [Fact]
     public async Task Privacy_rejects_external_policy_and_keeps_backup_after_uncertain_write()
     {
         const string key = "advertising-id";
@@ -377,7 +404,8 @@ public sealed partial class FunctionalRc4OperationsTests : IDisposable
         public Dictionary<string, int> Values { get; } = [];
         public Action? BeforeWrite;
         public bool ThrowAfterWrite;
-        public bool CanWrite(PrivacyOption option) => true;
+        public bool Writable = true;
+        public bool CanWrite(PrivacyOption option) => Writable;
         public int? Read(PrivacyOption option) => Values.TryGetValue(option.Id, out var value) ? value : null;
         public bool CompareExchange(PrivacyOption option, int? expected, int? desired)
         {

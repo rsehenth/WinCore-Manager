@@ -23,6 +23,14 @@ public sealed partial class PrivacyPresentation : FunctionalPresentation
     }
 
     [ObservableProperty] private int _selectedTab;
+    [ObservableProperty] private int _serviceFilter;
+    partial void OnServiceFilterChanged(int value) { OnPropertyChanged(nameof(Services)); OnPropertyChanged(nameof(NoServices)); }
+    public IReadOnlyList<string> ServiceFilters => [L("Privacy.Services.Filter.All"), L("Privacy.Services.Filter.Running"), L("Privacy.Services.Filter.Stopped"), L("Privacy.Services.Filter.Disabled"), L("Privacy.Services.Filter.Changed")];
+    public IReadOnlyList<PrivacyServiceRow> Services => _model.ServicesRead.Where(x => MatchesFilter(x, ServiceFilter)).Select(x => new PrivacyServiceRow(x)).ToArray();
+    internal static bool MatchesFilter(ServiceReading x, int filter) => filter switch
+    { 1 => x.State == ServiceRunState.Running, 2 => x.State == ServiceRunState.Stopped, 3 => x.StartMode == ServiceStartMode.Disabled, 4 => false, _ => true };
+
+    public bool NoServices => !IsLoading && Services.Count == 0;
 
     public IAsyncRelayCommand RefreshCommand => _model.RefreshCommand;
     public ICommand CancelRefreshCommand => _model.RefreshCancelCommand;
@@ -103,6 +111,9 @@ public sealed record PrivacySetting(PrivacyReading Reading, bool IsChanging)
     public string Name => L($"Functional.PrivacyName.{Reading.Option.Id}");
     public string Description => L($"Functional.PrivacyDescription.{Reading.Option.Id}");
     public string Consequence => L($"Functional.PrivacyEffect.{Reading.Option.Id}");
+    public string Observed => L("Privacy.Observed.Unknown");
+    public string PolicyLabel => L("Privacy.PolicyLabel");
+    public string Evidence => L(Reading.State == PrivacyPolicyState.Unavailable ? "Privacy.Evidence.Unavailable" : Reading.Option.DeviceScope ? "Privacy.Evidence.Device" : "Privacy.Evidence.User");
     public string Scope => L(Reading.Option.DeviceScope ? "Privacy.ScopeDevice" : "Privacy.ScopeUser");
     public bool CanChange => Reading.CanApply;
     public bool CanUndo => Reading.CanUndo;
@@ -145,4 +156,13 @@ public sealed record PrivacyHistoryRow(HistoryRecord Record, bool CanUndo)
     public string To => Translate(Record.VersionTo);
     public FeatureStatus Result => new(Translate(Record.Message), HistoryStatus(Record).Tone);
     private static string Translate(string value) => TextOrDash(PresentationText.Translate(value, LocalizationService.Current.Culture));
+}
+
+public sealed record PrivacyServiceRow(ServiceReading Reading)
+{
+    public string Name => L($"Privacy.Service.{Reading.Name}.Name");
+    public string TechnicalName => Reading.Name;
+    public string Description => L($"Privacy.Service.{Reading.Name}.Description");
+    public string State => L($"Privacy.ServiceState.{Reading.State}");
+    public string Start => L($"Privacy.ServiceStart.{Reading.StartMode}");
 }

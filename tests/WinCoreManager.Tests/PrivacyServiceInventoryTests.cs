@@ -1,0 +1,86 @@
+using WinCoreManager.Services.Functional;
+using WinCoreManager.ViewModels;
+using Xunit;
+
+namespace WinCoreManager.Tests;
+
+public class PrivacyServiceInventoryTests
+{
+    [Fact]
+    public async Task Inventory_preserves_distinct_running_and_startup_states_and_unavailable_services()
+    {
+        var fake = new FakeInventory();
+        var rows = await new PrivacyServiceInventory(fake).ReadAsync(CancellationToken.None);
+        Assert.Equal(16, rows.Count);
+        Assert.Equal(16, fake.Names.Distinct().Count());
+        Assert.Contains(rows, x => x.Name == "Spooler" && x.State == ServiceRunState.Stopped && x.StartMode == ServiceStartMode.AutomaticDelayed);
+        Assert.Contains(rows, x => x.Name == "WSearch" && x.State == ServiceRunState.Running && x.StartMode == ServiceStartMode.Manual);
+        Assert.Contains(rows, x => x.Name == "DiagTrack" && x.StartMode == ServiceStartMode.Disabled);
+        Assert.Contains(rows, x => x.Name == "XboxNetApiSvc" && x.State == ServiceRunState.Unavailable);
+        Assert.Equal(4, rows.Count(x => x.Name.StartsWith("Xbox") || x.Name.StartsWith("Xbl")));
+    }
+
+    [Fact]
+    public async Task Inventory_honors_cancellation_before_accessing_the_provider()
+    {
+        var fake = new FakeInventory();
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new PrivacyServiceInventory(fake).ReadAsync(source.Token));
+        Assert.Empty(fake.Names);
+    }
+
+    [Fact]
+    public void Privacy_reading_does_not_claim_a_policy_proves_effective_behavior()
+    {
+        var setting = new PrivacySetting(new PrivacyReading(new PrivacyOption("advertising-id", true, 14393), PrivacyPolicyState.Restricted, false, true), false);
+        Assert.Contains("desconhecido", setting.Observed, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Filters_do_not_treat_stopped_as_disabled()
+    {
+        var manual = new ServiceReading("WSearch", ServiceRunState.Stopped, ServiceStartMode.Manual);
+        var disabled = new ServiceReading("DiagTrack", ServiceRunState.Running, ServiceStartMode.Disabled);
+        Assert.True(PrivacyPresentation.MatchesFilter(manual, 2));
+        Assert.False(PrivacyPresentation.MatchesFilter(manual, 3));
+        Assert.True(PrivacyPresentation.MatchesFilter(disabled, 1));
+        Assert.True(PrivacyPresentation.MatchesFilter(disabled, 3));
+        Assert.False(PrivacyPresentation.MatchesFilter(disabled, 4));
+    }
+
+    [Theory]
+    [InlineData("pt-BR")]
+    [InlineData("en-US")]
+    public void Every_service_has_translated_name_and_description(string language)
+    {
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(language);
+        var resources = WinCoreManager.Localization.LocalizationService.Resources.GetResourceSet(culture, true, false);
+        Assert.NotNull(resources);
+        foreach (var name in PrivacyServiceInventory.Catalog)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.Service.{name}.Name")));
+            Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.Service.{name}.Description")));
+        }
+        foreach (ServiceRunState state in Enum.GetValues<ServiceRunState>())
+            Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.ServiceState.{state}")));
+        foreach (ServiceStartMode mode in Enum.GetValues<ServiceStartMode>())
+            Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.ServiceStart.{mode}")));
+    }
+
+    private sealed class FakeInventory : IServiceInventoryPlatform
+    {
+        public List<string> Names { get; } = [];
+        public ServiceReading Read(string name)
+        {
+            Names.Add(name);
+            return name switch
+            {
+                "Spooler" => new(name, ServiceRunState.Stopped, ServiceStartMode.AutomaticDelayed),
+                "WSearch" => new(name, ServiceRunState.Running, ServiceStartMode.Manual),
+                "DiagTrack" => new(name, ServiceRunState.Stopped, ServiceStartMode.Disabled),
+                _ => new(name, ServiceRunState.Unavailable, ServiceStartMode.Unknown),
+            };
+        }
+    }
+}

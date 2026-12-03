@@ -48,10 +48,10 @@ internal sealed class PrivacyService(IPrivacyPlatform platform, FunctionalStateS
                 var current = platform.Read(option);
                 var access = platform.Access(option);
                 var writable = access == OperationAccess.Available;
-                var backup = writable ? ReadBackup(Store(option), option) : null;
+                var backup = ReadBackup(Store(option), option);
                 var restricted = current == WindowsPrivacyPlatform.RestrictedValue(option);
                 var state = backup is not null && current != backup.After ? PrivacyPolicyState.PendingRecovery
-                    : restricted ? PrivacyPolicyState.Restricted
+                    : restricted && backup is not null ? PrivacyPolicyState.Restricted
                     : current is null ? PrivacyPolicyState.Unconfigured : PrivacyPolicyState.ConfiguredExternally;
                 return new PrivacyReading(option, state, writable && backup is null && current is null,
                     writable && backup is not null && (current == backup.After || current == backup.Before))

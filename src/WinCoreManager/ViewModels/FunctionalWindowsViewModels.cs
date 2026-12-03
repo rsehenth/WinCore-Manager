@@ -16,14 +16,16 @@ public sealed partial class PrivacyViewModel : ViewModelBase
 {
     private readonly PrivacyService _service;
     private readonly IHistoryService? _history;
+    private readonly PrivacyServiceInventory? _services;
     private readonly Func<CancellationToken, Task<IReadOnlyList<ProtectionReading>>> _readProtection;
     public Func<PrivacyOption, bool, bool>? ConfirmChange { get; set; }
     public PrivacyPresentation Presentation { get; }
 
     internal PrivacyViewModel(PrivacyService service, Func<CancellationToken, Task<IReadOnlyList<ProtectionReading>>>? readProtection = null,
-        IHistoryService? history = null)
+        IHistoryService? history = null, PrivacyServiceInventory? services = null)
     {
         _service = service;
+        _services = services;
         _history = history;
         _readProtection = readProtection ?? WindowsProtectionInventory.ReadAsync;
         Title = LocalizationService.Source("Functional.Privacy");
@@ -31,6 +33,7 @@ public sealed partial class PrivacyViewModel : ViewModelBase
     }
 
     [ObservableProperty] private IReadOnlyList<PrivacyReading> _options = [];
+    [ObservableProperty] private IReadOnlyList<ServiceReading> _servicesRead = [];
     [ObservableProperty] private IReadOnlyList<ProtectionReading> _protections = [];
     [ObservableProperty] private IReadOnlyList<HistoryRecord> _historyRows = [];
     [ObservableProperty] private PrivacyChangeStatus? _lastChange;
@@ -49,6 +52,7 @@ public sealed partial class PrivacyViewModel : ViewModelBase
             Protections = [];
             Options = await _service.ReadAsync(token);
             Protections = await _readProtection(token);
+            ServicesRead = _services is null ? [] : await _services.ReadAsync(token);
             await ReadHistoryAsync();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
