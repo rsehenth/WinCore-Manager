@@ -73,14 +73,23 @@ disco 25%, memória 15%**. A internet não entra na pontuação.
 | Gráficos | nebulosa / asteroides | 143 / 383 cenas/s | média geométrica |
 
 **Origem das referências.** Os valores são os do StellarHub 3.0.0 (máquina estimada: desktop intermediário de 2023 — CPU de
-6 núcleos, gráficos classe RTX 4060, DDR5 em dois canais, SSD NVMe PCIe 4.0).
+6 núcleos, gráficos classe RTX 4060, DDR5 em dois canais, SSD NVMe PCIe 4.0). Cada referência tem um registro verificável com
+identificador, unidade, hardware, condições, resultado, origem e estado de validação no catálogo `BenchmarkMethodology`
+(`Services/Benchmark/BenchmarkMethodology.cs`) e no [BENCHMARK-CALIBRACAO.md](BENCHMARK-CALIBRACAO.md).
 
 - **Gráficos, disco e memória:** o método é o mesmo (mesmas cenas no mesmo motor WebView2; mesma E/S Win32 com IOCP; cópias e
-  comparações nativas vetorizadas nos dois casos). As referências são reutilizadas.
+  comparações nativas vetorizadas nos dois casos). As referências são reutilizadas (`ReferenceState.Inherited`).
 - **Processador: provisório.** Os kernels .NET não são idênticos aos do CPython: BLAKE2b é gerenciado (o StellarHub usa o C do
   `hashlib`) e o zlib do .NET 10 é o zlib-ng. A nota de processador do WinCore **não é comparável** à do StellarHub, e as referências
   de CPU precisam ser recalibradas numa homologação em hardware de referência. Uma recalibração gera a metodologia `WCS-2`;
   registros `WCS-1` continuam no histórico, mas não são comparados com os novos.
+
+**Estrutura para a WCS-2.** A próxima metodologia já está estruturada, sem valores: 19 slots em
+`BenchmarkMethodology.Wcs2Slots` (`ReferenceState.AwaitingCalibration`), cobrindo exatamente as métricas que a pontuação usa.
+O conjunto de referências é imutável (`BenchmarkReferenceSet`) e a pontuação aceita qualquer conjunto — calibrar a WCS-2 é
+acrescentar uma instância medida e trocar a ativa, sem mudar o motor. O protocolo de medição (máquinas de referência,
+condições, agregação mediana/geométrica, controle de dispersão e a ferramenta `tools/New-Wcs2Reference.ps1`) está em
+[BENCHMARK-CALIBRACAO.md](BENCHMARK-CALIBRACAO.md). Sem dados empíricos reais, a WCS-1 permanece ativa e provisória.
 
 **Identificação da pontuação provisória.** Toda pontuação `WCS-1` que inclui o processador é marcada como provisória
 (`BenchmarkScoring.IsProvisional`):
@@ -95,11 +104,26 @@ disco 25%, memória 15%**. A internet não entra na pontuação.
 demais são renormalizados. O registro guarda `partial: true` e a lista `missing`; a interface mostra "Pontuação parcial: … não foi
 medido". Nenhuma medição ausente é substituída por estimativa.
 
+**Classificação de desempenho.** A Visão geral mostra uma classificação derivada apenas da pontuação frente à referência
+(1000 pontos = desktop intermediário, a mesma âncora da normalização), em quatro faixas provisionadas como a WCS-1:
+
+| WinCore Score (WCS-1) | Classificação |
+| --- | --- |
+| < 600 | Básico |
+| 600 – 1499 | Intermediário |
+| 1500 – 2999 | Alto desempenho |
+| ≥ 3000 | Entusiasta |
+
+Com a média geométrica, alcançar 1500 (ou 3000) pontos exige ~1,5× (ou ~3×) a referência em todos os componentes — os cortes
+acompanham a escala e serão revisados quando as referências forem calibradas (WCS-2). A classificação **não** indica
+desempenho em jogos específicos **nem** identifica gargalos, e é distinta da pontuação parcial e do resultado provisório,
+que continuam marcados à parte (`BenchmarkScoring.Tier`).
+
 **Renderização por software** (SwiftShader, WARP, Microsoft Basic Render Driver) nunca recebe nota de GPU. Um renderizador diferente
 do adaptador com mais memória dedicada (notebook híbrido) é sinalizado.
 
-A interface não classifica o PC (não há "entusiasta", "gamer", "gargalo") e não afirma capacidade em jogos: as explicações são
-derivadas das medições (porcentagem da referência, escalonamento multithread, latência, leitura aleatória Q1).
+As explicações da interface são derivadas das medições (porcentagem da referência, escalonamento multithread, latência,
+leitura aleatória Q1); nada de jogos ou gargalos.
 
 ## 4. Teste de estresse
 
@@ -151,7 +175,9 @@ Exclusão individual, limpeza com confirmação e exportação JSON e CSV (CSV c
 
 | WinCore | Origem (StellarHub 3.0.0) | Natureza |
 | --- | --- | --- |
-| `Services/Benchmark/BenchmarkScoring.cs` | `benchmark.py`: `REF`, `CPU_W`, `DISK_W`, `OVERALL_W`, `_geo`, `_pts`, `score_*`, `overall` | Port direto; referências de CPU marcadas como provisórias |
+| `Services/Benchmark/BenchmarkScoring.cs` | `benchmark.py`: `REF`, `CPU_W`, `DISK_W`, `OVERALL_W`, `_geo`, `_pts`, `score_*`, `overall` | Port direto; referências de CPU marcadas como provisórias; pontuação parametrizada por conjunto de referências |
+| `Services/Benchmark/BenchmarkMethodology.cs` | — (novo) | Catálogo de metodologias e referências (id, unidade, hardware, condições, resultado, origem, estado de validação); slots da WCS-2; classificação de faixas em `BenchmarkScoring.Tier` |
+| `tools/New-Wcs2Reference.ps1` | — (novo) | Agregação determinística das exportações JSON para a proposta de referências da WCS-2 (protocolo em BENCHMARK-CALIBRACAO.md) |
 | `Services/Benchmark/CpuTopology.cs` | `benchmark.py`: `topology`, `_pin`, `_full_speed` | Port; afinidade por grupo (>64 LPs) e flag SMT acrescentadas |
 | `Services/Benchmark/CpuBenchmark.cs` | `benchmark.py`: `_WORDS`, `KERNELS`, `_cpu_data`, `_run_kernel`, `cpu` | Port; kernels .NET |
 | `Services/Benchmark/MemoryBenchmark.cs` | `benchmark.py`: `_par`, `_chase_build`, `_chase`, `memory` | Port com memória nativa |

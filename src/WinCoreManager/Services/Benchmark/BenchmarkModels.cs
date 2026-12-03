@@ -7,6 +7,13 @@ namespace WinCoreManager.Services.Benchmark;
 
 public enum BenchmarkKind { Full, Cpu, Gpu, Memory, Disk, Network, Stress }
 
+/// <summary>
+/// Classificação de desempenho derivada da pontuação frente à referência (ver BenchmarkScoring.Tier). É uma faixa da
+/// pontuação — não indica desempenho em jogos específicos nem identifica gargalos, e não substitui as marcações de
+/// pontuação parcial e provisória.
+/// </summary>
+public enum BenchmarkTier { Basic, Intermediate, HighPerformance, Enthusiast }
+
 public enum BenchmarkOutcome { Completed, Partial, Cancelled, Failed, TimedOut }
 
 public sealed record BenchmarkProgress(double Fraction, string Phase, double? Rate = null, string? Unit = null,

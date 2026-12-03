@@ -5955,4 +5955,10 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Error.NetworkUnreachable" xml:space="preserve"><value>Could not reach {0}. Check the connection.</value></data>
   <data name="Benchmark.Provisional.Short" xml:space="preserve"><value>provisional score</value></data>
   <data name="Benchmark.Provisional.Note" xml:space="preserve"><value>Provisional score: the processor references have not been calibrated for WinCore yet. Compare only with other WCS-1 results.</value></data>
+  <data name="Benchmark.Rating.Label" xml:space="preserve"><value>Rating: {0}</value></data>
+  <data name="Benchmark.Rating.Basic" xml:space="preserve"><value>Basic</value></data>
+  <data name="Benchmark.Rating.Intermediate" xml:space="preserve"><value>Intermediate</value></data>
+  <data name="Benchmark.Rating.High" xml:space="preserve"><value>High performance</value></data>
+  <data name="Benchmark.Rating.Enthusiast" xml:space="preserve"><value>Enthusiast</value></data>
+  <data name="Benchmark.Explain.Rating" xml:space="preserve"><value>Rating “{0}”: the score band relative to the reference (1000 points = intermediate). It does not indicate performance in specific games nor identify bottlenecks, and is separate from the partial and provisional markings.</value></data>
 </root>

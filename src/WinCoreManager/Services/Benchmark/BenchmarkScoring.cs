@@ -3,24 +3,23 @@ namespace WinCoreManager.Services.Benchmark;
 /// <summary>
 /// Normalização do WinCore Score. Port de stellarhub/engine/benchmark.py (<c>_geo</c>, <c>score_*</c>, <c>overall</c>),
 /// StellarHub 3.0.0, GPL-3.0. 1000 pontos = valor de referência; o dobro do desempenho = o dobro dos pontos.
-/// As referências estão documentadas em docs/BENCHMARK.md. As de CPU são provisórias: os kernels .NET (BLAKE2b gerenciado,
-/// zlib-ng) não são idênticos aos do CPython, então os pontos de CPU não são comparáveis ao StellarHub Score.
+/// Os valores de referência vêm do conjunto ativo (<see cref="BenchmarkMethodology.Active"/>) e podem ser substituídos
+/// sem mudar as fórmulas; as unidades são as das medições do próprio motor. As referências de CPU da WCS-1 são
+/// provisórias: os kernels .NET (BLAKE2b gerenciado, zlib-ng) não são idênticos aos do CPython, então os pontos de CPU
+/// não são comparáveis ao StellarHub Score. Documentação: docs/BENCHMARK.md e docs/BENCHMARK-CALIBRACAO.md.
 /// </summary>
 public static class BenchmarkScoring
 {
     public const string EngineVersion = "1.0.0";
-    public const string Methodology = "WCS-1";
 
-    public static readonly IReadOnlyDictionary<string, double> CpuSingleRef = new Dictionary<string, double>
-        { ["sha256"] = 1330, ["blake2b"] = 495, ["zlib_c"] = 11.2, ["zlib_d"] = 246 };          // MB/s, 1 thread
-    public static readonly IReadOnlyDictionary<string, double> CpuMultiRef = new Dictionary<string, double>
-        { ["sha256"] = 8300, ["blake2b"] = 1830, ["zlib_c"] = 59.5, ["zlib_d"] = 890 };         // MB/s, todas as threads
-    public static readonly (double Copy, double Read, double Write, double Latency) MemoryRef = (24, 52, 31, 78); // GB/s, ns
-    public static readonly IReadOnlyDictionary<string, double> DiskRef = new Dictionary<string, double>
-    {
-        ["seq_q8_read"] = 6000, ["seq_q8_write"] = 5000, ["rnd_q32_read"] = 300, ["rnd_q1_read"] = 42, ["rnd_q1_write"] = 75,
-    };                                                                                          // MB/s
-    public static readonly (double Fill, double Geometry) GpuRef = (143, 383);                   // cenas por segundo, 1920x1080
+    /// <summary>Metodologia em vigor: a do conjunto de referências ativo.</summary>
+    public static string Methodology => BenchmarkMethodology.Active.Methodology;
+
+    public static IReadOnlyDictionary<string, double> CpuSingleRef => BenchmarkMethodology.Active.CpuSingle;
+    public static IReadOnlyDictionary<string, double> CpuMultiRef => BenchmarkMethodology.Active.CpuMulti;
+    public static (double Copy, double Read, double Write, double Latency) MemoryRef => BenchmarkMethodology.Active.Memory;
+    public static IReadOnlyDictionary<string, double> DiskRef => BenchmarkMethodology.Active.Disk;
+    public static (double Fill, double Geometry) GpuRef => BenchmarkMethodology.Active.Gpu;
 
     public static readonly (double Single, double Multi) CpuWeights = (0.35, 0.65);
     public static readonly IReadOnlyDictionary<string, double> DiskWeights = new Dictionary<string, double>
@@ -32,12 +31,28 @@ public static class BenchmarkScoring
 
     public static readonly string[] Components = ["cpu", "gpu", "memory", "disk"];
 
-    /// <summary>Referências de processador ainda não calibradas para os kernels .NET (ver docs/BENCHMARK.md).</summary>
-    public static bool CpuReferencesProvisional => true;
+    /// <summary>As referências de processador do conjunto ativo ainda não estão calibradas para os kernels .NET (ver docs/BENCHMARK.md).</summary>
+    public static bool CpuReferencesProvisional => BenchmarkMethodology.Active.CpuProvisional;
 
-    /// <summary>Uma pontuação WCS-1 que inclui o processador é provisória e assim é exibida e exportada.</summary>
+    /// <summary>Uma pontuação da metodologia ativa que inclui o processador provisório é exibida e exportada como provisória.</summary>
     public static bool IsProvisional(BenchmarkRun run) =>
         CpuReferencesProvisional && run.Methodology == Methodology && run.Cpu?.Score is not null;
+
+    /// <summary>
+    /// Classificação de desempenho derivada apenas da pontuação frente à referência (1000 pontos = desktop intermediário,
+    /// a mesma âncora da normalização): Básico &lt; 600; Intermediário 600–1499; Alto desempenho 1500–2999; Entusiasta ≥ 3000.
+    /// Com a média geométrica, alcançar 1500 (ou 3000) pontos exige ~1,5× (ou ~3×) a referência em todos os componentes;
+    /// os cortes são tão provisórios quanto a WCS-1 e serão revisados na calibração. A classificação não indica desempenho
+    /// em jogos específicos nem identifica gargalos, e não substitui as informações de parcial e provisório.
+    /// </summary>
+    public static BenchmarkTier? Tier(int? score) => score switch
+    {
+        not > 0 => null,
+        < 600 => BenchmarkTier.Basic,
+        < 1500 => BenchmarkTier.Intermediate,
+        < 3000 => BenchmarkTier.HighPerformance,
+        _ => BenchmarkTier.Enthusiast,
+    };
 
     /// <summary>Média geométrica ponderada de (razão, peso); razões ausentes ou &lt;= 0 são ignoradas.</summary>
     public static double? Geo(IEnumerable<(double? Ratio, double Weight)> pairs)
@@ -61,9 +76,9 @@ public static class BenchmarkScoring
         return double.IsFinite(scaled) ? (int)Math.Min(scaled, int.MaxValue) : int.MaxValue;
     }
 
-    public static int? CpuPart(IReadOnlyDictionary<string, double> rates, bool multi)
+    public static int? CpuPart(IReadOnlyDictionary<string, double> rates, bool multi, BenchmarkReferenceSet? references = null)
     {
-        var reference = multi ? CpuMultiRef : CpuSingleRef;
+        var reference = multi ? (references ?? BenchmarkMethodology.Active).CpuMulti : (references ?? BenchmarkMethodology.Active).CpuSingle;
         return Points(Geo(reference.Select(r => ((double?)(rates.TryGetValue(r.Key, out var v) ? v / r.Value : 0), 1d))));
     }
 
@@ -75,9 +90,9 @@ public static class BenchmarkScoring
         return Points(Math.Pow(s.Value / 1000d, CpuWeights.Single) * Math.Pow(m.Value / 1000d, CpuWeights.Multi));
     }
 
-    public static int? Memory(double? copy, double? read, double? write, double? latency)
+    public static int? Memory(double? copy, double? read, double? write, double? latency, BenchmarkReferenceSet? references = null)
     {
-        var r = MemoryRef;
+        var r = (references ?? BenchmarkMethodology.Active).Memory;
         var bandwidth = Geo([(copy / r.Copy, 1), (read / r.Read, 1), (write / r.Write, 1)]);
         if (bandwidth is null) return null;
         return latency is > 0
@@ -85,18 +100,24 @@ public static class BenchmarkScoring
             : Points(bandwidth);
     }
 
-    public static int? Disk(IReadOnlyDictionary<string, DiskTestResult> tests) =>
-        Points(Geo(DiskWeights.Select(entry =>
+    public static int? Disk(IReadOnlyDictionary<string, DiskTestResult> tests, BenchmarkReferenceSet? references = null)
+    {
+        var diskRef = (references ?? BenchmarkMethodology.Active).Disk;
+        return Points(Geo(DiskWeights.Select(entry =>
         {
             var split = entry.Key.LastIndexOf('_');
             var test = entry.Key[..split];
             var write = entry.Key[(split + 1)..] == "write";
             double? value = tests.TryGetValue(test, out var result) ? write ? result.Write : result.Read : null;
-            return (value / DiskRef[entry.Key], entry.Value);
+            return (value / diskRef[entry.Key], entry.Value);
         })));
+    }
 
-    public static int? Gpu(double? fill, double? geometry) =>
-        Points(Geo([((fill ?? 0) / GpuRef.Fill, 1), ((geometry ?? 0) / GpuRef.Geometry, 1)]));
+    public static int? Gpu(double? fill, double? geometry, BenchmarkReferenceSet? references = null)
+    {
+        var g = (references ?? BenchmarkMethodology.Active).Gpu;
+        return Points(Geo([((fill ?? 0) / g.Fill, 1), ((geometry ?? 0) / g.Geometry, 1)]));
+    }
 
     /// <summary>Componentes ausentes são ignorados e os pesos renormalizados; <paramref name="missing"/> os lista.</summary>
     public static int? Overall(IReadOnlyDictionary<string, int?> scores, out IReadOnlyList<string> missing)

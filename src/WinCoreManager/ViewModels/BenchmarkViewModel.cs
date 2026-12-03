@@ -99,6 +99,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     [ObservableProperty] private string _scoreText = "—";
     [ObservableProperty] private double _scoreFraction;
     [ObservableProperty] private string _scoreCaption = "";
+    [ObservableProperty] private string _ratingText = "";
     [ObservableProperty] private string _provisionalNote = "";
     public string ProvisionalTone => "Warning";
     [ObservableProperty] private string _lastRunText = "";
@@ -525,6 +526,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         ScoreCaption = full is null ? L("Benchmark.Overview.NoScore")
             : full.Partial ? L("Benchmark.Overview.Partial", string.Join(", ", full.Missing.Select(ComponentName)))
             : L("Benchmark.Overview.Complete");
+        RatingText = full?.Score is { } value && BenchmarkScoring.Tier(value) is { } tier
+            ? L("Benchmark.Rating.Label", TierName(tier)) : "";
         ProvisionalNote = full is not null && BenchmarkScoring.IsProvisional(full) ? L("Benchmark.Provisional.Note") : "";
         LastRunText = full is null ? "" : L("Benchmark.Overview.LastRun", Date(full.At), N(full.Seconds));
         var previous = full is null ? null : _runs.FirstOrDefault(r => r != full && r.Kind == BenchmarkKind.Full && r.Score is not null
@@ -564,13 +567,21 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
 
     private static string ComponentName(string id) => L(ComponentKeys.First(c => c.Id == id).Key);
 
+    internal static string TierName(BenchmarkTier tier) => L(tier switch
+    {
+        BenchmarkTier.Basic => "Benchmark.Rating.Basic",
+        BenchmarkTier.Intermediate => "Benchmark.Rating.Intermediate",
+        BenchmarkTier.HighPerformance => "Benchmark.Rating.High",
+        _ => "Benchmark.Rating.Enthusiast",
+    });
+
     private static string Percent(double? now, double? before) => now is { } a && before is { } b && b > 0
         ? (a >= b ? "+" : "−") + Math.Abs((a - b) / b).ToString("P1", Culture) : "";
 
     private static string Tone(double? now, double? before) => now is { } a && before is { } b && b > 0
         ? (a - b) / b >= 0.03 ? "Success" : (a - b) / b <= -0.03 ? "Warning" : "Neutral" : "Neutral";
 
-    /// <summary>Explicações estritamente derivadas das medições; nada de classificação, gargalo ou jogos.</summary>
+    /// <summary>Explicações estritamente derivadas das medições; sem gargalos ou jogos — a classificação é só a faixa da pontuação.</summary>
     private IReadOnlyList<string> Explain(BenchmarkRun? full)
     {
         var lines = new List<string>();
@@ -578,6 +589,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         foreach (var c in BenchmarkScoring.Components)
             if (full.ComponentScore(c) is { } v)
                 lines.Add(L("Benchmark.Explain.Relative", ComponentName(c), N(v / 10d)));
+        if (full.Score is { } s && BenchmarkScoring.Tier(s) is { } tier)
+            lines.Add(L("Benchmark.Explain.Rating", L(TierName(tier))));
         if (full.Cpu is { } cpu && cpu.Scaling is { } scaling)
             lines.Add(L("Benchmark.Explain.Scaling", N(scaling, 2), cpu.Threads));
         if (full.Cpu is { Hybrid: true }) lines.Add(L("Benchmark.Explain.Hybrid"));

@@ -119,6 +119,8 @@
                                         </StackPanel>
                                     </Grid>
                                     <TextBlock Text="{Binding ScoreCaption}" TextWrapping="Wrap" TextAlignment="Center" />
+                                    <TextBlock Text="{Binding RatingText}" FontWeight="SemiBold" TextAlignment="Center" Margin="0,4,0,0"
+                                               Visibility="{Binding RatingText, Converter={StaticResource HasText}}" />
                                     <ContentControl Focusable="False" Margin="0,6,0,0" ContentTemplate="{StaticResource StatusBadge}"
                                                     HorizontalAlignment="Center"
                                                     Visibility="{Binding ProvisionalNote, Converter={StaticResource HasText}}">
