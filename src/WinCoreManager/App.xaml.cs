@@ -40,6 +40,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        DiagnosticTrace.SetStage("startup.begin");
         if (e.Args.FirstOrDefault() == StandardWinGetWorker.Option)
         {
             Shutdown(StandardWinGetWorker.ServeAsync(e.Args).GetAwaiter().GetResult());
@@ -91,15 +92,19 @@ public partial class App : Application
         SettingsService? savedSettings = null;
         if (_configureServices is null)
         {
+            DiagnosticTrace.SetStage("startup.settings");
             savedSettings = new SettingsService();
+            DiagnosticTrace.ConfigureCrashDirectory(Path.Combine(savedSettings.DataDirectory, "Diagnostics"));
             LocalizationService.Current.Apply(savedSettings.Settings.Language);
             var theme = ThemeService.Parse(savedSettings.Settings.Theme);
             var tagline = LocalizationService.Current["Shell.Tagline"];
             var status = LocalizationService.Current["Splash.Services"];
             var version = GitHubReleases.InstalledVersion.ToString();
+            DiagnosticTrace.SetStage("startup.splash");
             _splash = SplashHost.Start(() => new SplashWindow(theme, tagline, version, status));
         }
 
+        DiagnosticTrace.SetStage("startup.services");
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
         var services = new ServiceCollection();
@@ -272,10 +277,13 @@ public partial class App : Application
         services.AddSingleton<MainWindow>();
         _configureServices?.Invoke(services);
 
+        DiagnosticTrace.SetStage("startup.build-provider");
         Services = services.BuildServiceProvider();
+        DiagnosticTrace.SetStage("startup.icon-cache");
         ProgramIconCache.Initialize(Path.Combine(
             Services.GetRequiredService<ISettingsService>().DataDirectory, "IconCache"));
         LocalizationService.Current.Apply(Services.GetRequiredService<ISettingsService>().Settings.Language);
+        DiagnosticTrace.SetStage("startup.portable-lease");
         if (handoff is null && !(e.Args is [UpdateReadiness.Option, var sessionPipe, var sessionJob, _]
                 ? JoinUpdateSession(sessionPipe, sessionJob) : AcquirePortableLease()))
         {
@@ -287,11 +295,13 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
+        DiagnosticTrace.SetStage("startup.theme");
         _splash?.Report(LocalizationService.Current["Splash.Interface"]);
         WindowEffects.Initialize();
         Services.GetRequiredService<ThemeService>().Initialize();
         SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
 
+        DiagnosticTrace.SetStage("startup.main-window");
         var mainWindow = Services.GetRequiredService<MainWindow>();
         MainWindow = mainWindow;
         if (handoff is not null)
@@ -327,6 +337,7 @@ public partial class App : Application
             // A janela principal monta e desenha invisível; só aparece quando a primeira passagem termina.
             if (WindowEffects.SetCloaked(mainWindow, true)) _cloaked = mainWindow;
         }
+        DiagnosticTrace.SetStage("startup.show");
         mainWindow.Show();
         if (handoff?.DriverSelection is { } driverSelection &&
             ((MainViewModel)mainWindow.DataContext).Drivers is { } driverPage)
@@ -354,6 +365,7 @@ public partial class App : Application
 
         var advanced = Services.GetRequiredService<AdvancedSensorsViewModel>();
         _ = Dispatcher.InvokeAsync(() => advanced.CheckCommand.ExecuteAsync(null), DispatcherPriority.ApplicationIdle);
+        DiagnosticTrace.SetStage("startup.dashboard");
         var initialization = InitializeDashboardAsync();
         if (_splash is { } splash)
         {
@@ -375,6 +387,7 @@ public partial class App : Application
         if (_splash is not { } splash) return;
         _splash = null;
         RevealMainWindow(splash);
+        DiagnosticTrace.SetStage("ready");
     }
 
     private void RevealMainWindow(SplashHost splash)
