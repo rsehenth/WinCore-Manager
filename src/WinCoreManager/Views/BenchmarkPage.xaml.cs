@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using WinCoreManager.Localization;
 using WinCoreManager.ViewModels;
@@ -15,10 +16,31 @@ public partial class BenchmarkPage : UserControl
     public static IMultiValueConverter Badge { get; } = new BadgeConverter();
     /// <summary>Visível quando o texto de estado vazio está vazio (há resultado para mostrar).</summary>
     public static IValueConverter WhenEmpty { get; } = new EmptyConverter();
+    /// <summary>Visível quando a contagem é maior que zero.</summary>
+    public static IValueConverter HasAny { get; } = new AnyConverter();
+    /// <summary>Bytes em GB, na cultura do aplicativo.</summary>
+    public static IValueConverter Gigabytes { get; } = new GigabyteConverter();
 
     public BenchmarkPage()
     {
         InitializeComponent();
+        // na altura mínima da janela, o cabeçalho encolhe para os resultados caberem
+        SizeChanged += (_, e) =>
+        {
+            var compact = e.NewSize.Height < 560;
+            Subtitle.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            Root.Margin = compact ? new Thickness(16, 8, 16, 8) : (Thickness)FindResource("PagePadding");
+            if (compact) PageTitle.FontSize = 20;
+            else PageTitle.ClearValue(TextBlock.FontSizeProperty);
+        };
+        // as condições do teste de estresse acompanham os sensores enquanto a aba está aberta (só leitura)
+        var readiness = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        readiness.Tick += (_, _) =>
+        {
+            if (DataContext is BenchmarkViewModel { SelectedTab: 6, IsBusy: false } vm && IsVisible) vm.RefreshReadiness();
+        };
+        Loaded += (_, _) => readiness.Start();
+        Unloaded += (_, _) => readiness.Stop();
         Loaded += (_, _) =>
         {
             if (DataContext is not BenchmarkViewModel vm) return;
@@ -59,6 +81,24 @@ public partial class BenchmarkPage : UserControl
             new BadgeContent(values.ElementAtOrDefault(0) as string ?? "", values.ElementAtOrDefault(1) as string ?? "Neutral");
 
         public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
+    private sealed class AnyConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+            value is > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
+    private sealed class GigabyteConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is long bytes
+            ? (bytes / 1073741824d).ToString("N0", LocalizationService.Current.Culture) + " GB" : "";
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
             throw new NotSupportedException();
     }
 

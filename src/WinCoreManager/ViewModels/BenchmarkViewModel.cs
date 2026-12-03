@@ -12,9 +12,11 @@ using WinCoreManager.Services.Benchmark;
 
 namespace WinCoreManager.ViewModels;
 
-public sealed record BenchmarkComponentRow(string Id, string Name, string Score, double Fraction, string Delta, string Tone, string Detail);
+public sealed record BenchmarkComponentRow(string Id, string Name, string Score, double Fraction, string Delta, string Tone, string Detail,
+    string Relative = "", bool Measured = false);
 public sealed record BenchmarkValueRow(string Name, string Value, string Note = "", double Fraction = 0);
-public sealed record BenchmarkDiskRow(string Test, string Description, string Read, string Write, string Iops, string Latency);
+public sealed record BenchmarkDiskRow(string Test, string Description, string Read, string Write, string Iops, string Latency,
+    double ReadFraction = 0, double WriteFraction = 0);
 public sealed record BenchmarkHistoryRow(string Id, string Date, string Kind, string Outcome, string Tone, string Summary, string Score,
     string Delta);
 public sealed record BenchmarkOption<T>(T Value, string Name) { public override string ToString() => Name; }
@@ -109,15 +111,25 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _hardwareRows = [];
 
     // ------------------------------------------------------------------ componentes
-    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _cpuRows = [];
-    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _cpuSummary = [];
-    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _cpuCores = [];
-    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _gpuRows = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkKernelRow> _cpuKernels = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkTile> _cpuScores = [];
+    [ObservableProperty] private string _cpuTopologyText = "";
+    [ObservableProperty] private IReadOnlyList<BenchmarkCore> _cpuPerformanceCores = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkCore> _cpuEfficiencyCores = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkCore> _cpuUniformCores = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkTile> _gpuTiles = [];
+    [ObservableProperty] private string _gpuAdapter = "";
+    [ObservableProperty] private string _gpuAdapterNote = "";
+    [ObservableProperty] private bool _gpuSoftware;
     [ObservableProperty] private string _gpuWarning = "";
-    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _memoryRows = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkTile> _memoryTiles = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkTile> _memoryBars = [];
+    [ObservableProperty] private string _memorySetup = "";
     [ObservableProperty] private IReadOnlyList<BenchmarkDiskRow> _diskRows = [];
-    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _diskSummary = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkTile> _diskTiles = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkTile> _networkTiles = [];
     [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _networkRows = [];
+    [ObservableProperty] private string _networkCap = "";
     [ObservableProperty] private IReadOnlyList<double?> _cpuTrend = [];
     [ObservableProperty] private IReadOnlyList<double?> _gpuTrend = [];
     [ObservableProperty] private IReadOnlyList<double?> _memoryTrend = [];
@@ -127,6 +139,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     [ObservableProperty] private string _memoryEmpty = "";
     [ObservableProperty] private string _diskEmpty = "";
     [ObservableProperty] private string _networkEmpty = "";
+    public string NetworkHost => NetworkBenchmark.DefaultEndpoint.Host;
 
     public ObservableCollection<DiskTarget> Drives { get; }
     [ObservableProperty] private DiskTarget? _selectedDrive;
@@ -148,6 +161,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     [RelayCommand]
     private async Task LoadAsync()
     {
+        IsLoading = true;
         try
         {
             _runs = await Task.Run(_history.Load);
@@ -161,6 +175,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         {
             Error = L("Benchmark.Error.History", e.Message);
         }
+        finally { IsLoading = false; }
         Render();
     }
 
@@ -278,6 +293,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         var run = new BenchmarkRun { Kind = kind, At = _time.GetLocalNow(), Hardware = _hardware };
         var save = true;
         _partial = null;
+        ResetSession(kind);
         var completed = false;
         try
         {
@@ -443,6 +459,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         var value = p.Value ?? p.Rate;
         LiveText = value is { } v && p.Unit is { } unit ? $"{N(v, v < 100 ? 1 : 0)} {unit}" : "";
         LiveTelemetry = TelemetryLine(Telemetry?.Latest);
+        RecordSession(p.Phase, Telemetry?.Latest);
     }
 
     internal string TelemetryLine(TelemetrySample? s)
@@ -530,8 +547,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             ? L("Benchmark.Rating.Label", TierName(tier)) : "";
         ProvisionalNote = full is not null && BenchmarkScoring.IsProvisional(full) ? L("Benchmark.Provisional.Note") : "";
         LastRunText = full is null ? "" : L("Benchmark.Overview.LastRun", Date(full.At), N(full.Seconds));
-        var previous = full is null ? null : _runs.FirstOrDefault(r => r != full && r.Kind == BenchmarkKind.Full && r.Score is not null
-            && r.Methodology == full.Methodology && r.At < full.At);
+        var previous = full is null ? null : Previous(full, "score");
         ComparisonText = full is null ? ""
             : previous is null ? L("Benchmark.Overview.FirstRun")
             : L("Benchmark.Overview.Compared", Date(previous.At), N(previous.Score), Percent(full.Score, previous.Score));
@@ -540,7 +556,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         {
             var latest = Latest(c.Id);
             var value = latest?.ComponentScore(c.Id);
-            var before = latest is null ? null : Latest(c.Id, latest)?.ComponentScore(c.Id);
+            var before = latest is null ? null : Previous(latest, c.Id)?.ComponentScore(c.Id);
             var detail = latest is null ? L("Benchmark.Component.NotTested") : L("Benchmark.Component.Measured", Date(latest.At));
             if (c.Id == "gpu" && latest?.Gpu is { } g) detail = g.Renderer;
             if (c.Id == "cpu" && latest is not null && BenchmarkScoring.IsProvisional(latest))
@@ -548,7 +564,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             if (c.Id == "gpu" && latest is null && _runs.FirstOrDefault(r => r.Gpu?.Software == true) is not null)
                 detail = L("Benchmark.Gpu.Software");
             return new BenchmarkComponentRow(c.Id, L(c.Key), N(value), value is { } v ? Math.Min(1, v / Scale) : 0,
-                before is null || value is null ? "" : Percent(value, before), Tone(value, before), detail);
+                before is null || value is null ? "" : Percent(value, before), Tone(value, before), detail,
+                OfReference(value), value is not null);
         }).ToArray();
 
         HardwareRows = _hardware is not { } h ? [] :
@@ -612,24 +629,42 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         var run = Latest("cpu");
         CpuTrend = Trend("cpu");
         CpuEmpty = run is null ? L("Benchmark.Cpu.Empty") : "";
-        if (run?.Cpu is not { } c) { CpuRows = []; CpuSummary = []; CpuCores = []; return; }
-        CpuRows = CpuBenchmark.Kernels.Select(k => new BenchmarkValueRow(KernelName(k),
-            L("Benchmark.Cpu.Rates", R(c.Single.GetValueOrDefault(k)), R(c.Multi.GetValueOrDefault(k))),
-            c.Single.GetValueOrDefault(k) > 0 ? L("Benchmark.Cpu.KernelScaling", N(c.Multi.GetValueOrDefault(k) / c.Single[k], 2)) : "",
-            Math.Min(1, c.Multi.GetValueOrDefault(k) / (BenchmarkScoring.CpuMultiRef[k] * 2.4)))).ToArray();
-        CpuSummary =
+        CpuComparison = Comparison(run, "cpu");
+        if (run?.Cpu is not { } c)
+        {
+            CpuKernels = []; CpuScores = []; CpuTopologyText = "";
+            CpuPerformanceCores = []; CpuEfficiencyCores = []; CpuUniformCores = [];
+            return;
+        }
+        // barra do algoritmo: todas as threads, relativa à própria referência e ao melhor dos quatro
+        double Ratio(string k) => c.Multi.GetValueOrDefault(k) / BenchmarkScoring.CpuMultiRef[k];
+        var fastest = CpuBenchmark.Kernels.Max(Ratio);
+        CpuKernels = CpuBenchmark.Kernels.Select(k => new BenchmarkKernelRow(KernelName(k),
+            R(c.Single.GetValueOrDefault(k)), R(c.Multi.GetValueOrDefault(k)),
+            c.Single.GetValueOrDefault(k) > 0 ? N(c.Multi.GetValueOrDefault(k) / c.Single[k], 2) + "×" : "—",
+            fastest > 0 ? Ratio(k) / fastest : 0)).ToArray();
+
+        BenchmarkTile Score(string label, int? value, string note) =>
+            new(label, N(value), "", note, Math.Min(1, (value ?? 0) / Scale), value is > 0 ? ReferenceMark : 0);
+        CpuScores =
         [
-            new(L("Benchmark.Cpu.ScoreSingle"), N(c.ScoreSingle), "", (c.ScoreSingle ?? 0) / Scale),
-            new(L("Benchmark.Cpu.ScoreMulti"), N(c.ScoreMulti), "", (c.ScoreMulti ?? 0) / Scale),
-            new(L("Benchmark.Cpu.Score"), N(c.Score), L("Benchmark.Component.Measured", Date(run.At)) +
-                (BenchmarkScoring.IsProvisional(run) ? " · " + L("Benchmark.Provisional.Short") : ""), (c.Score ?? 0) / Scale),
-            new(L("Benchmark.Cpu.Threads"), L("Benchmark.Cpu.ThreadsValue", c.Threads, c.Cores, c.Groups),
-                c.Hybrid ? L("Benchmark.Cpu.HybridNote") : c.Smt ? L("Benchmark.Cpu.SmtNote") : ""),
+            Score(L("Benchmark.Cpu.ScoreSingle"), c.ScoreSingle, OfReference(c.ScoreSingle)),
+            Score(L("Benchmark.Cpu.ScoreMulti"), c.ScoreMulti, OfReference(c.ScoreMulti)),
+            Score(L("Benchmark.Cpu.Score"), c.Score, L("Benchmark.Component.Measured", Date(run.At)) +
+                (BenchmarkScoring.IsProvisional(run) ? ", " + L("Benchmark.Provisional.Short") : "")),
         ];
+        CpuTopologyText = L("Benchmark.Cpu.ThreadsValue", c.Threads, c.Cores, c.Groups) +
+            (c.Hybrid ? ". " + L("Benchmark.Cpu.HybridNote") : c.Smt ? ". " + L("Benchmark.Cpu.SmtNote") : "");
+
+        // P-cores e E-cores só são nomeados quando a medição trouxe mais de uma classe de eficiência
         var classes = c.PerCore.Select(p => p.EfficiencyClass).Distinct().OrderDescending().ToArray();
-        CpuCores = c.PerCore.Select((p, i) => new BenchmarkValueRow(
-            L("Benchmark.Cpu.Core", i, classes.Length > 1 ? L(p.EfficiencyClass == classes[0] ? "Benchmark.Cpu.PCore" : "Benchmark.Cpu.ECore") : ""),
-            N(p.Relative, 2), string.Join(" / ", p.Threads.Select(t => N(t, 2))), Math.Min(1, p.Relative / 2))).ToArray();
+        var top = c.PerCore.Count == 0 ? 0 : c.PerCore.Max(p => p.Relative);
+        var cores = c.PerCore.Select((p, i) => (p.EfficiencyClass, Core: new BenchmarkCore(
+            L("Benchmark.Cpu.Core", i, "").Trim(),
+            N(p.Relative, 2), string.Join(" / ", p.Threads.Select(t => N(t, 2))), top > 0 ? p.Relative / top : 0))).ToArray();
+        CpuPerformanceCores = classes.Length > 1 ? cores.Where(x => x.EfficiencyClass == classes[0]).Select(x => x.Core).ToArray() : [];
+        CpuEfficiencyCores = classes.Length > 1 ? cores.Where(x => x.EfficiencyClass != classes[0]).Select(x => x.Core).ToArray() : [];
+        CpuUniformCores = classes.Length > 1 ? [] : cores.Select(x => x.Core).ToArray();
     }
 
     private void RenderGpu()
@@ -638,16 +673,22 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         GpuTrend = Trend("gpu");
         GpuEmpty = run is null ? L("Benchmark.Gpu.Empty") : "";
         GpuWarning = run?.Gpu?.AdapterWarning is { } w ? L(w) : "";
-        if (run?.Gpu is not { } g) { GpuRows = []; return; }
-        GpuRows =
+        GpuComparison = Comparison(run, "gpu");
+        GpuSoftware = run?.Gpu?.Software == true;
+        if (run?.Gpu is not { } g) { GpuTiles = []; GpuAdapter = ""; GpuAdapterNote = ""; return; }
+        GpuAdapter = g.Renderer;
+        GpuAdapterNote = g.Software ? L("Benchmark.Gpu.Software") : L("Benchmark.Component.Measured", Date(run.At));
+
+        BenchmarkTile Scene(string label, double? fps, double reference, string note) => new(label, R(fps), "fps", note,
+            Math.Min(1, (fps ?? 0) / (reference * 2.4)), fps is > 0 ? ReferenceMark : 0);
+        GpuTiles =
         [
-            new(L("Benchmark.Gpu.Score"), g.Software ? L("Benchmark.Gpu.NoScore") : N(g.Score), L("Benchmark.Component.Measured", Date(run.At)),
-                (g.Score ?? 0) / Scale),
-            new(L("Benchmark.Gpu.Fill"), $"{R(g.Fill)} fps", L("Benchmark.Gpu.FillNote"), (g.Fill ?? 0) / (BenchmarkScoring.GpuRef.Fill * 2.4)),
-            new(L("Benchmark.Gpu.Geometry"), $"{R(g.Geometry)} fps", L("Benchmark.Gpu.GeometryNote"),
-                (g.Geometry ?? 0) / (BenchmarkScoring.GpuRef.Geometry * 2.4)),
-            new(L("Benchmark.Gpu.Resolution"), g.Resolution, L("Benchmark.Gpu.ResolutionNote")),
-            new(L("Benchmark.Gpu.Renderer"), g.Renderer, g.Software ? L("Benchmark.Gpu.Software") : ""),
+            new(L("Benchmark.Gpu.Score"), g.Software ? "—" : N(g.Score), "",
+                g.Software ? L("Benchmark.Gpu.NoScore") : OfReference(g.Score), g.Software ? 0 : Math.Min(1, (g.Score ?? 0) / Scale),
+                g.Software ? 0 : ReferenceMark),
+            Scene(L("Benchmark.Gpu.Fill"), g.Fill, BenchmarkScoring.GpuRef.Fill, L("Benchmark.Gpu.FillNote")),
+            Scene(L("Benchmark.Gpu.Geometry"), g.Geometry, BenchmarkScoring.GpuRef.Geometry, L("Benchmark.Gpu.GeometryNote")),
+            new(L("Benchmark.Gpu.Resolution"), g.Resolution, "", L("Benchmark.Gpu.ResolutionNote")),
         ];
     }
 
@@ -656,17 +697,26 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         var run = Latest("memory");
         MemoryTrend = Trend("memory");
         MemoryEmpty = run is null ? L("Benchmark.Memory.Empty") : "";
-        if (run?.Memory is not { } m) { MemoryRows = []; return; }
+        MemoryComparison = Comparison(run, "memory");
+        if (run?.Memory is not { } m) { MemoryTiles = []; MemoryBars = []; MemorySetup = ""; return; }
         var r = BenchmarkScoring.MemoryRef;
-        MemoryRows =
+        MemoryTiles =
         [
-            new(L("Benchmark.Memory.Score"), N(m.Score), L("Benchmark.Component.Measured", Date(run.At)), (m.Score ?? 0) / Scale),
-            new(L("Benchmark.Memory.Read"), $"{R(m.Read)} GB/s", L("Benchmark.Memory.ReadNote"), (m.Read ?? 0) / (r.Read * 2.4)),
-            new(L("Benchmark.Memory.Write"), $"{R(m.Write)} GB/s", "", (m.Write ?? 0) / (r.Write * 2.4)),
-            new(L("Benchmark.Memory.Copy"), $"{R(m.Copy)} GB/s", "", (m.Copy ?? 0) / (r.Copy * 2.4)),
-            new(L("Benchmark.Memory.Latency"), $"{N(m.Latency, 1)} ns", L("Benchmark.Memory.LatencyNote")),
-            new(L("Benchmark.Memory.Setup"), L("Benchmark.Memory.SetupValue", m.SizeMb, m.Threads)),
+            new(L("Benchmark.Memory.Score"), N(m.Score), "", OfReference(m.Score), Math.Min(1, (m.Score ?? 0) / Scale),
+                m.Score is > 0 ? ReferenceMark : 0),
+            new(L("Benchmark.Memory.Latency"), N(m.Latency, 1), "ns", L("Benchmark.Memory.LatencyNote")),
         ];
+        // as três larguras de banda na mesma escala, cada uma com a própria referência marcada
+        var scale = new[] { m.Read ?? 0, m.Write ?? 0, m.Copy ?? 0, r.Read, r.Write, r.Copy }.Max() * 1.05;
+        BenchmarkTile Bar(string label, double? value, double reference, string note = "") => new(label, R(value), "GB/s", note,
+            (value ?? 0) / scale, value is > 0 ? reference / scale : 0);
+        MemoryBars =
+        [
+            Bar(L("Benchmark.Memory.Read"), m.Read, r.Read, L("Benchmark.Memory.ReadNote")),
+            Bar(L("Benchmark.Memory.Write"), m.Write, r.Write),
+            Bar(L("Benchmark.Memory.Copy"), m.Copy, r.Copy),
+        ];
+        MemorySetup = L("Benchmark.Memory.SetupValue", m.SizeMb, m.Threads) + ". " + L("Benchmark.Component.Measured", Date(run.At));
     }
 
     private void RenderDisk()
@@ -674,19 +724,24 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         var run = Latest("disk");
         DiskTrend = Trend("disk");
         DiskEmpty = run is null ? L("Benchmark.Disk.Empty") : "";
-        if (run?.Disk is not { } d) { DiskRows = []; DiskSummary = []; return; }
+        DiskComparison = Comparison(run, "disk");
+        if (run?.Disk is not { } d) { DiskRows = []; DiskTiles = []; return; }
+        var fastest = d.Tests.Values.Select(x => Math.Max(x.Read ?? 0, x.Write ?? 0)).DefaultIfEmpty(0).Max();
         DiskRows = DiskBenchmark.Tests.Select(t =>
         {
             d.Tests.TryGetValue(t.Key, out var x);
-            return new BenchmarkDiskRow(DiskTestName(t.Key), L("Benchmark.Disk.Test." + t.Key), $"{R(x?.Read)} MB/s", $"{R(x?.Write)} MB/s",
-                x?.ReadIops is null ? "" : L("Benchmark.Disk.Iops", N(x.ReadIops), N(x.WriteIops)),
-                x?.ReadLatencyUs is null ? "" : L("Benchmark.Disk.Latency", N(x.ReadLatencyUs, 1), N(x.WriteLatencyUs, 1)));
+            return new BenchmarkDiskRow(DiskTestName(t.Key), L("Benchmark.Disk.Test." + t.Key), R(x?.Read), R(x?.Write),
+                x?.ReadIops is null ? "—" : $"{N(x.ReadIops)} / {N(x.WriteIops)}",
+                x?.ReadLatencyUs is null ? "—" : $"{N(x.ReadLatencyUs, 1)} / {N(x.WriteLatencyUs, 1)}",
+                fastest > 0 ? (x?.Read ?? 0) / fastest : 0, fastest > 0 ? (x?.Write ?? 0) / fastest : 0);
         }).ToArray();
-        DiskSummary =
+        DiskTiles =
         [
-            new(L("Benchmark.Disk.Score"), N(d.Score), L("Benchmark.Component.Measured", Date(run.At)), (d.Score ?? 0) / Scale),
-            new(L("Benchmark.Disk.Drive"), d.Drive, L("Benchmark.Disk.FileSize", d.SizeMb)),
-            new(L("Benchmark.Disk.Written"), $"{N(d.BytesWritten / 1048576d)} MB", L("Benchmark.Disk.WrittenNote")),
+            new(L("Benchmark.Disk.Score"), N(d.Score), "", OfReference(d.Score), Math.Min(1, (d.Score ?? 0) / Scale),
+                d.Score is > 0 ? ReferenceMark : 0),
+            new(L("Benchmark.Disk.Drive"), d.Drive, "", L("Benchmark.Disk.FileSize", d.SizeMb) + ". " +
+                L("Benchmark.Component.Measured", Date(run.At))),
+            new(L("Benchmark.Disk.Written"), N(d.BytesWritten / 1048576d), "MB", L("Benchmark.Disk.WrittenNote")),
         ];
     }
 
@@ -694,13 +749,20 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     {
         var run = _runs.FirstOrDefault(r => r.Network is not null);
         NetworkEmpty = run is null ? L("Benchmark.Network.Empty") : "";
-        if (run?.Network is not { } n) { NetworkRows = []; return; }
+        NetworkCap = L("Benchmark.Network.Cap", N(NetworkBenchmark.DefaultCapBytes * 2 / 1e6));
+        var n = run?.Network;
+        NetworkTiles =
+        [
+            new(L("Benchmark.Network.Down"), R(n?.Down), "Mbps"),
+            new(L("Benchmark.Network.Up"), R(n?.Up), "Mbps"),
+            new(L("Benchmark.Network.Latency"), N(n?.Latency, 1), "ms", n is null ? "" : L("Benchmark.Network.Jitter", N(n.Jitter, 1))),
+        ];
+        if (n is null) { NetworkRows = []; return; }
         NetworkRows =
         [
-            new(L("Benchmark.Network.Down"), $"{R(n.Down)} Mbps"),
-            new(L("Benchmark.Network.Up"), $"{R(n.Up)} Mbps"),
-            new(L("Benchmark.Network.Latency"), $"{N(n.Latency, 1)} ms", L("Benchmark.Network.Jitter", N(n.Jitter, 1))),
-            new(L("Benchmark.Network.Endpoint"), n.Colo is null ? n.Host : $"{n.Host} ({n.Colo})", L("Benchmark.Component.Measured", Date(run.At))),
+            new(L("Benchmark.Network.Endpoint"), n.Colo is null ? n.Host : $"{n.Host} ({n.Colo})", L("Benchmark.Component.Measured", Date(run!.At))),
+            new(L("Benchmark.Network.Downloaded"), $"{N(n.DownBytes / 1e6)} MB"),
+            new(L("Benchmark.Network.Uploaded"), $"{N(n.UpBytes / 1e6)} MB"),
             new(L("Benchmark.Network.Data"), $"{N((n.DownBytes + n.UpBytes) / 1e6)} MB"),
         ];
     }

@@ -22,11 +22,14 @@ public sealed partial class BenchmarkViewModel
     [ObservableProperty] private int _stressIntensityIndex;
     [ObservableProperty] private int _stressProfileIndex;
     [ObservableProperty] private bool _stressRunning;
+    [ObservableProperty] private bool _stressShowsCpu = true;
+    [ObservableProperty] private bool _stressShowsGpu;
+    [ObservableProperty] private bool _stressHasSeries;
     [ObservableProperty] private string _stressLimitsText = "";
     [ObservableProperty] private string _stressElapsed = "";
     [ObservableProperty] private string _stressRemaining = "";
     [ObservableProperty] private double _stressProgress;
-    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _stressLive = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkTile> _stressLive = [];
     [ObservableProperty] private string _stressThrottle = "";
     [ObservableProperty] private IReadOnlyList<double?> _stressCpuTemp = [];
     [ObservableProperty] private IReadOnlyList<double?> _stressGpuTemp = [];
@@ -64,6 +67,7 @@ public sealed partial class BenchmarkViewModel
         if (plan.UsesGpu) parts.Add(L("Benchmark.Stress.LimitGpu", N(Limits.GpuTemperature)));
         StressLimitsText = L("Benchmark.Stress.Limits", string.Join(", ", parts), (int)Limits.MaxDuration.TotalMinutes) + " " +
             (StressGuard.Requires(plan, Limits) ? L("Benchmark.Stress.NeedsSensors") : L("Benchmark.Stress.ShortNote"));
+        RefreshReadiness();
     }
 
     [RelayCommand]
@@ -83,6 +87,8 @@ public sealed partial class BenchmarkViewModel
         Progress = 0;
         StressVerdict = "";
         StressSummary = [];
+        StressHasSeries = false;
+        StressLive = [];
         using var hold = Telemetry?.Hold();
         SensorsNeededChanged?.Invoke(this, EventArgs.Empty);
         var save = false;
@@ -135,6 +141,7 @@ public sealed partial class BenchmarkViewModel
             PhaseText = "";
             _gate.Release();
             SensorsNeededChanged?.Invoke(this, EventArgs.Empty);
+            if (!save) RenderStress(); // nada rodou: volta a mostrar o último teste
         }
         if (save && run.Stress is not null)
         {
@@ -156,29 +163,33 @@ public sealed partial class BenchmarkViewModel
     {
         if (!StressRunning) return;
         var total = plan.Duration.TotalSeconds;
+        (StressShowsCpu, StressShowsGpu) = (plan.UsesCpu, plan.UsesGpu);
         StressProgress = Progress = Math.Clamp(tick.Elapsed / total, 0, 1);
         StressElapsed = Duration(tick.Elapsed);
         StressRemaining = Duration(tick.Remaining);
         PhaseText = L("Benchmark.Stress.Clock", StressElapsed, StressRemaining);
         var s = tick.Sample is { } sample && Fresh(sample) ? sample : null;
-        var rows = new List<BenchmarkValueRow>();
+        var rows = new List<BenchmarkTile>();
+        // sem leitura, o indicador mostra "—" e o motivo; nunca zero
+        BenchmarkTile Reading(string label, double? value, string unit, double full = 0, int decimals = 0) =>
+            new(label, N(value, decimals), value is null ? "" : unit, value is null ? L("Benchmark.Stress.NotReported") : "",
+                full > 0 ? (value ?? 0) / full : 0);
         if (plan.UsesCpu)
         {
-            rows.Add(new(L("Benchmark.Stress.CpuTemp"), s?.CpuTemp is { } ct ? $"{N(ct)} °C" : L("Benchmark.Stress.NotReported"), "",
-                (s?.CpuTemp ?? 0) / Limits.CpuTemperature));
-            rows.Add(new(L("Benchmark.Stress.CpuLoad"), s?.CpuLoad is { } cl ? $"{N(cl)}%" : "—", "", (s?.CpuLoad ?? 0) / 100));
-            rows.Add(new(L("Benchmark.Stress.CpuClock"), s?.CpuClock is { } cc ? $"{N(cc / 1000, 2)} GHz" : "—"));
-            rows.Add(new(L("Benchmark.Stress.Rate"), tick.CpuRate is { } r ? $"{N(r)} MB/s" : "—"));
-            rows.Add(new(L("Benchmark.Stress.Errors"), N(tick.Errors), tick.Errors > 0 ? L("Benchmark.Stress.ErrorsNote") : ""));
+            rows.Add(Reading(L("Benchmark.Stress.CpuTemp"), s?.CpuTemp, "°C", Limits.CpuTemperature));
+            rows.Add(Reading(L("Benchmark.Stress.CpuLoad"), s?.CpuLoad, "%", 100));
+            rows.Add(Reading(L("Benchmark.Stress.CpuClock"), s?.CpuClock / 1000, "GHz", decimals: 2));
+            rows.Add(Reading(L("Benchmark.Stress.Rate"), tick.CpuRate, "MB/s"));
+            rows.Add(new(L("Benchmark.Stress.Errors"), N(tick.Errors), "", tick.Errors > 0 ? L("Benchmark.Stress.ErrorsNote") : "",
+                Tone: tick.Errors > 0 ? "Danger" : "Neutral"));
         }
         if (plan.UsesGpu)
         {
-            rows.Add(new(L("Benchmark.Stress.GpuTemp"), s?.GpuTemp is { } gt ? $"{N(gt)} °C" : L("Benchmark.Stress.NotReported"), "",
-                (s?.GpuTemp ?? 0) / Limits.GpuTemperature));
-            rows.Add(new(L("Benchmark.Stress.GpuLoad"), s?.GpuLoad is { } gl ? $"{N(gl)}%" : "—", "", (s?.GpuLoad ?? 0) / 100));
-            rows.Add(new(L("Benchmark.Stress.GpuClock"), s?.GpuClock is { } gc ? $"{N(gc)} MHz" : "—"));
-            rows.Add(new(L("Benchmark.Stress.GpuPower"), s?.GpuPower is { } gp ? $"{N(gp)} W" : L("Benchmark.Stress.NotReported")));
-            rows.Add(new(L("Benchmark.Stress.Fps"), tick.Fps is { } f ? $"{N(f)} fps" : "—"));
+            rows.Add(Reading(L("Benchmark.Stress.GpuTemp"), s?.GpuTemp, "°C", Limits.GpuTemperature));
+            rows.Add(Reading(L("Benchmark.Stress.GpuLoad"), s?.GpuLoad, "%", 100));
+            rows.Add(Reading(L("Benchmark.Stress.GpuClock"), s?.GpuClock, "MHz"));
+            rows.Add(Reading(L("Benchmark.Stress.GpuPower"), s?.GpuPower, "W"));
+            rows.Add(Reading(L("Benchmark.Stress.Fps"), tick.Fps, "fps"));
         }
         StressLive = rows;
         StressThrottle = ThrottleText(tick.Throttle);
@@ -188,6 +199,7 @@ public sealed partial class BenchmarkViewModel
     private void Series(IReadOnlyList<StressSample> series)
     {
         var tail = series.TakeLast(240).ToArray();
+        StressHasSeries = tail.Length > 1;
         StressCpuTemp = tail.Select(q => q.CpuTemp).ToArray();
         StressGpuTemp = tail.Select(q => q.GpuTemp).ToArray();
         StressCpuClock = tail.Select(q => q.CpuClock).ToArray();
@@ -216,8 +228,10 @@ public sealed partial class BenchmarkViewModel
             StressVerdict = L("Benchmark.Stress.Intro");
             StressVerdictTone = "Info";
             StressSummary = [];
+            StressHasSeries = false;
             return;
         }
+        (StressShowsCpu, StressShowsGpu) = (s.Target != StressTarget.Gpu, s.Target != StressTarget.Cpu);
         (StressVerdict, StressVerdictTone) = Verdict(s);
         var rows = new List<BenchmarkValueRow>
         {
@@ -273,6 +287,74 @@ public sealed partial class BenchmarkViewModel
 
     partial void OnHistoryMetricIndexChanged(int value) => RenderHistory();
 
+    [ObservableProperty] private BenchmarkHistoryRow? _selectedHistory;
+    [ObservableProperty] private string _historyDetailTitle = "";
+    [ObservableProperty] private string _historyDetailNote = "";
+    [ObservableProperty] private IReadOnlyList<BenchmarkCompareRow> _historyDetail = [];
+
+    partial void OnSelectedHistoryChanged(BenchmarkHistoryRow? value) => RenderHistoryDetail();
+
+    private static string ComparisonKey(BenchmarkKind kind) => kind switch
+    {
+        BenchmarkKind.Full => "score", BenchmarkKind.Cpu => "cpu", BenchmarkKind.Gpu => "gpu",
+        BenchmarkKind.Memory => "memory", BenchmarkKind.Disk => "disk", BenchmarkKind.Network => "network", _ => "",
+    };
+
+    private void RenderHistoryDetail()
+    {
+        var run = _runs.FirstOrDefault(r => r.Id == SelectedHistory?.Id);
+        HistoryDetail = [];
+        HistoryDetailTitle = run is null ? "" : $"{KindName(run.Kind)}, {Date(run.At)}";
+        if (run is null) { HistoryDetailNote = L("Benchmark.History.SelectHint"); return; }
+        static bool Measured(BenchmarkRun r) => r.Outcome is BenchmarkOutcome.Completed or BenchmarkOutcome.Partial;
+        var key = ComparisonKey(run.Kind);
+        var previous = key.Length == 0 || !Measured(run) ? null
+            : _runs.FirstOrDefault(r => r.At < run.At && r.Kind == run.Kind && Measured(r) && Compatible(run, r, key));
+        if (previous is null)
+        {
+            HistoryDetailNote = run.Stress is { } stress ? Verdict(stress).Text : L("Benchmark.Compare.None");
+            return;
+        }
+        HistoryDetailNote = L("Benchmark.History.ComparedWith", Date(previous.At));
+        var rows = new List<BenchmarkCompareRow>();
+        void Row(string name, double? now, double? before, int decimals = 0)
+        {
+            if (now is null && before is null) return;
+            rows.Add(new(name, N(now, decimals), N(before, decimals), Percent(now, before), Tone(now, before)));
+        }
+        switch (run.Kind)
+        {
+            case BenchmarkKind.Full:
+                Row(L("Benchmark.ScoreName"), run.Score, previous.Score);
+                foreach (var c in BenchmarkScoring.Components) Row(ComponentName(c), run.ComponentScore(c), previous.ComponentScore(c));
+                break;
+            case BenchmarkKind.Cpu:
+                Row(L("Benchmark.History.MetricComponent"), run.Score, previous.Score);
+                Row(L("Benchmark.Cpu.ScoreSingle"), run.Cpu?.ScoreSingle, previous.Cpu?.ScoreSingle);
+                Row(L("Benchmark.Cpu.ScoreMulti"), run.Cpu?.ScoreMulti, previous.Cpu?.ScoreMulti);
+                break;
+            case BenchmarkKind.Gpu:
+                Row(L("Benchmark.History.MetricComponent"), run.Score, previous.Score);
+                Row(L("Benchmark.Gpu.Fill") + " (fps)", run.Gpu?.Fill, previous.Gpu?.Fill, 1);
+                Row(L("Benchmark.Gpu.Geometry") + " (fps)", run.Gpu?.Geometry, previous.Gpu?.Geometry, 1);
+                break;
+            case BenchmarkKind.Memory:
+                Row(L("Benchmark.History.MetricComponent"), run.Score, previous.Score);
+                Row(L("Benchmark.Memory.Read") + " (GB/s)", run.Memory?.Read, previous.Memory?.Read, 1);
+                Row(L("Benchmark.Memory.Write") + " (GB/s)", run.Memory?.Write, previous.Memory?.Write, 1);
+                Row(L("Benchmark.Memory.Copy") + " (GB/s)", run.Memory?.Copy, previous.Memory?.Copy, 1);
+                break;
+            case BenchmarkKind.Disk:
+                Row(L("Benchmark.History.MetricComponent"), run.Score, previous.Score);
+                break;
+            case BenchmarkKind.Network:
+                Row(L("Benchmark.Network.Down") + " (Mbps)", run.Network?.Down, previous.Network?.Down, 1);
+                Row(L("Benchmark.Network.Up") + " (Mbps)", run.Network?.Up, previous.Network?.Up, 1);
+                break;
+        }
+        HistoryDetail = rows;
+    }
+
     private void RenderHistory()
     {
         var metric = HistoryMetrics[Math.Clamp(HistoryMetricIndex, 0, 4)].Value;
@@ -288,15 +370,20 @@ public sealed partial class BenchmarkViewModel
         };
         HistoryEmpty = _runs.Count == 0 ? L("Benchmark.History.Empty") : "";
         HistoryCount = _runs.Count == 0 ? "" : L("Benchmark.History.Count", _runs.Count);
+        var selected = SelectedHistory?.Id;
         HistoryRows = _runs.Select(r =>
         {
-            var previous = _runs.FirstOrDefault(p => p.At < r.At && p.Kind == r.Kind && p.Score is not null && p.Methodology == r.Methodology);
+            var key = ComparisonKey(r.Kind);
+            var previous = key.Length == 0 ? null : _runs.FirstOrDefault(p => p.At < r.At && p.Kind == r.Kind && p.Score is not null
+                && Compatible(r, p, key));
             var (outcome, tone) = Outcome(r.Outcome);
             if (r.Stress is { } st) tone = Verdict(st).Tone; // estável, throttling ou parada por segurança
             return new BenchmarkHistoryRow(r.Id, Date(r.At), KindName(r.Kind), outcome, tone,
                 Summary(r), r.Kind == BenchmarkKind.Network ? $"{N(r.Network?.Down, 1)} Mbps" : N(r.Score),
                 r.Score is null || previous is null ? "" : Percent(r.Score, previous.Score));
         }).ToArray();
+        SelectedHistory = HistoryRows.FirstOrDefault(x => x.Id == selected) ?? HistoryRows.FirstOrDefault();
+        RenderHistoryDetail();
     }
 
     private static (string, string) Outcome(BenchmarkOutcome outcome) => outcome switch
@@ -330,6 +417,10 @@ public sealed partial class BenchmarkViewModel
     private void DeleteRun(string? id)
     {
         if (id is null || IsBusy) return;
+        if (_runs.FirstOrDefault(r => r.Id == id) is not { } run) return;
+        if (Confirm?.Invoke(L("Benchmark.History.DeleteTitle"), L("Benchmark.History.DeleteConfirm", KindName(run.Kind), Date(run.At)),
+                "Benchmark.History.Delete") != true)
+            return;
         try
         {
             if (!_history.Delete(id)) { Error = L("Benchmark.History.DeleteFailed"); return; }

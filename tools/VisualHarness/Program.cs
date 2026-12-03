@@ -108,6 +108,11 @@ internal static partial class Program
         }
 
         var items = vm.NavItems.Append(vm.AboutNavItem).ToList();
+        if (Args.ContainsKey("benchmark"))
+        {
+            await CaptureBenchmark(window, vm, outDir, tag, scale);
+            return;
+        }
         if (Args.ContainsKey("readme"))
         {
             await CaptureReadme(window, vm, outDir, scale);

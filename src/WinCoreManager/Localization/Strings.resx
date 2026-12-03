@@ -5863,8 +5863,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Stress.Clock" xml:space="preserve"><value>{0} decorridos · {1} restantes</value></data>
   <data name="Benchmark.Stress.ConfirmTitle" xml:space="preserve"><value>Iniciar teste de estresse</value></data>
   <data name="Benchmark.Stress.Confirm" xml:space="preserve"><value>O teste vai manter {0} em carga {1} por {2} minuto(s). O PC pode esquentar e os ventiladores podem acelerar. {3} Você pode parar a qualquer momento. Iniciar?</value></data>
-  <data name="Benchmark.Stress.Block.NoCpuTemp" xml:space="preserve"><value>O Windows não está informando a temperatura do processador. Sem ela, testes de intensidade completa ou mais longos que 1 minuto não podem ser iniciados. Use a duração curta com intensidade moderada ou ative os sensores avançados.</value></data>
-  <data name="Benchmark.Stress.Block.NoGpuTemp" xml:space="preserve"><value>A temperatura da placa de vídeo não está disponível (hoje só é lida em placas NVIDIA). Sem ela, testes gráficos de intensidade completa ou mais longos que 1 minuto não podem ser iniciados. Use a duração curta com intensidade moderada.</value></data>
+  <data name="Benchmark.Stress.Block.NoCpuTemp" xml:space="preserve"><value>O Windows não está informando a temperatura do processador. Sem ela, o teste de estresse do processador não pode ser iniciado. Ative os sensores avançados para obter a leitura.</value></data>
+  <data name="Benchmark.Stress.Block.NoGpuTemp" xml:space="preserve"><value>A temperatura da placa de vídeo não está disponível (hoje só é lida em placas NVIDIA). Sem ela, o teste de estresse dos gráficos não pode ser iniciado.</value></data>
   <data name="Benchmark.Stress.Block.CpuHot" xml:space="preserve"><value>O processador já está quente. Espere esfriar antes de iniciar.</value></data>
   <data name="Benchmark.Stress.Block.GpuHot" xml:space="preserve"><value>A placa de vídeo já está quente. Espere esfriar antes de iniciar.</value></data>
   <data name="Benchmark.Stress.Block.TooLong" xml:space="preserve"><value>A duração escolhida passa do limite absoluto do teste.</value></data>
@@ -5961,4 +5961,54 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Rating.High" xml:space="preserve"><value>Alto desempenho</value></data>
   <data name="Benchmark.Rating.Enthusiast" xml:space="preserve"><value>Entusiasta</value></data>
   <data name="Benchmark.Explain.Rating" xml:space="preserve"><value>Classificação «{0}»: faixa da pontuação frente à referência (1000 pontos = intermediário). Não indica desempenho em jogos específicos nem identifica gargalos; é distinta da pontuação parcial e da provisória.</value></data>
+  <data name="Benchmark.Coverage.Missing" xml:space="preserve"><value>Não avaliado</value></data>
+  <data name="Benchmark.Loading" xml:space="preserve"><value>Lendo o histórico e o hardware…</value></data>
+  <data name="Benchmark.Compare.None" xml:space="preserve"><value>Ainda não há medição anterior compatível para comparar.</value></data>
+  <data name="Benchmark.Cpu.PGroup" xml:space="preserve"><value>P-cores, voltados a desempenho</value></data>
+  <data name="Benchmark.Cpu.EGroup" xml:space="preserve"><value>E-cores, voltados a eficiência</value></data>
+  <data name="Benchmark.Cpu.Algorithm" xml:space="preserve"><value>Algoritmo</value></data>
+  <data name="Benchmark.Cpu.SingleHeader" xml:space="preserve"><value>1 thread (MB/s)</value></data>
+  <data name="Benchmark.Cpu.MultiHeader" xml:space="preserve"><value>Todas (MB/s)</value></data>
+  <data name="Benchmark.Cpu.ScalingHeader" xml:space="preserve"><value>Escala</value></data>
+  <data name="Benchmark.Cpu.Session" xml:space="preserve"><value>Uso e clock no último teste desta sessão</value></data>
+  <data name="Benchmark.Gpu.Session" xml:space="preserve"><value>Temperatura e uso no último teste desta sessão</value></data>
+  <data name="Benchmark.Session.Empty" xml:space="preserve"><value>Aparece depois de um teste feito com o WinCore aberto, quando os sensores informam leitura. Esses dados não vão para o histórico.</value></data>
+  <data name="Benchmark.Session.Load" xml:space="preserve"><value>Uso (%)</value></data>
+  <data name="Benchmark.Session.Clock" xml:space="preserve"><value>Clock (MHz)</value></data>
+  <data name="Benchmark.Session.Temp" xml:space="preserve"><value>Temperatura (°C)</value></data>
+  <data name="Benchmark.Gpu.Adapter" xml:space="preserve"><value>Adaptador usado no teste</value></data>
+  <data name="Benchmark.Memory.Bandwidth" xml:space="preserve"><value>Largura de banda</value></data>
+  <data name="Benchmark.Disk.TestHeader" xml:space="preserve"><value>Teste</value></data>
+  <data name="Benchmark.Disk.ReadHeader" xml:space="preserve"><value>Leitura (MB/s)</value></data>
+  <data name="Benchmark.Disk.WriteHeader" xml:space="preserve"><value>Escrita (MB/s)</value></data>
+  <data name="Benchmark.Disk.IopsHeader" xml:space="preserve"><value>IOPS L / E</value></data>
+  <data name="Benchmark.Disk.LatencyHeader" xml:space="preserve"><value>Latência L / E (µs)</value></data>
+  <data name="Benchmark.Disk.Free" xml:space="preserve"><value>livres</value></data>
+  <data name="Benchmark.Network.Cap" xml:space="preserve"><value>Até {0} MB no total, somente depois da sua confirmação.</value></data>
+  <data name="Benchmark.Network.EndpointTitle" xml:space="preserve"><value>Servidor do teste</value></data>
+  <data name="Benchmark.Network.Consumption" xml:space="preserve"><value>Última medição</value></data>
+  <data name="Benchmark.Network.Downloaded" xml:space="preserve"><value>Dados recebidos</value></data>
+  <data name="Benchmark.Network.Uploaded" xml:space="preserve"><value>Dados enviados</value></data>
+  <data name="Benchmark.Stress.Conditions" xml:space="preserve"><value>Condições de segurança</value></data>
+  <data name="Benchmark.Stress.SensorOk" xml:space="preserve"><value>Leitura confiável. Parada automática em {0} °C.</value></data>
+  <data name="Benchmark.Stress.SensorMissing" xml:space="preserve"><value>Sem leitura confiável agora.</value></data>
+  <data name="Benchmark.Stress.SensorMissingRequired" xml:space="preserve"><value>Sem leitura confiável. Este teste exige o sensor.</value></data>
+  <data name="Benchmark.Stress.Blocked" xml:space="preserve"><value>Início bloqueado</value></data>
+  <data name="Benchmark.Stress.Ready" xml:space="preserve"><value>Condições atendidas. A confirmação é pedida antes de começar.</value></data>
+  <data name="Benchmark.Stress.BlockHelp" xml:space="preserve"><value>Os limites de segurança não podem ser desligados. Confira as leituras na página Sensores ou escolha um teste que não exija o sensor ausente.</value></data>
+  <data name="Benchmark.Stress.CpuSide" xml:space="preserve"><value>Processador</value></data>
+  <data name="Benchmark.Stress.GpuSide" xml:space="preserve"><value>Gráficos</value></data>
+  <data name="Benchmark.Stress.LimitLine" xml:space="preserve"><value>A linha tracejada é a temperatura de parada.</value></data>
+  <data name="Benchmark.History.Comparison" xml:space="preserve"><value>Comparação</value></data>
+  <data name="Benchmark.History.SelectHint" xml:space="preserve"><value>Selecione um registro para comparar.</value></data>
+  <data name="Benchmark.History.ComparedWith" xml:space="preserve"><value>Comparado com o teste compatível de {0}.</value></data>
+  <data name="Benchmark.History.Metric" xml:space="preserve"><value>Medida</value></data>
+  <data name="Benchmark.History.Current" xml:space="preserve"><value>Este</value></data>
+  <data name="Benchmark.History.Previous" xml:space="preserve"><value>Anterior</value></data>
+  <data name="Benchmark.History.Change" xml:space="preserve"><value>Variação</value></data>
+  <data name="Benchmark.History.MetricComponent" xml:space="preserve"><value>Pontuação</value></data>
+  <data name="Benchmark.History.DeleteTitle" xml:space="preserve"><value>Excluir registro</value></data>
+  <data name="Benchmark.History.DeleteConfirm" xml:space="preserve"><value>Excluir o registro “{0}” de {1}? Não é possível desfazer.</value></data>
+  <data name="Benchmark.Reference.Share" xml:space="preserve"><value>{0}% da referência</value></data>
+  <data name="Benchmark.Reference.Legend" xml:space="preserve"><value>A marca no anel e nas barras é a referência: 1.000 pontos.</value></data>
 </root>

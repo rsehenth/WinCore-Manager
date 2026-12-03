@@ -9,6 +9,10 @@ e Histórico). Os testes e a normalização foram portados do módulo *Benchmark
 - **Versão do motor:** `1.0.0` (`BenchmarkScoring.EngineVersion`)
 - **Metodologia:** `WCS-1` (`BenchmarkScoring.Methodology`). Cada registro do histórico guarda as duas. Comparações (delta,
   evolução, "em relação a") só usam registros da mesma metodologia.
+- **Comparações na interface:** além da metodologia, exigem o mesmo hardware; disco, a mesma unidade e o mesmo tamanho de
+  arquivo; gráficos, o mesmo renderizador e resolução; benchmark completo, os mesmos componentes. A marca nas barras e no anel
+  é a referência (1000 pontos). Curvas de uso, clock e temperatura de processador e gráficos valem só para a sessão aberta e
+  não são gravadas.
 
 ## 1. Mapa de equivalência
 
@@ -169,7 +173,7 @@ não garante redução verificável de carga/temperatura em GPUs integradas, tel
 preservado como `.bad`. Cada registro guarda data e hora, hardware identificado (CPU, núcleos, threads, híbrido, RAM, adaptadores,
 Windows), versão do motor, metodologia, métricas, pontuações, duração, resultado do estresse e estado (concluído, parcial, cancelado,
 falhou, tempo esgotado). Pré-condições recusadas antes de qualquer medição (por exemplo, sem espaço livre) não geram registro.
-Exclusão individual, limpeza com confirmação e exportação JSON e CSV (CSV com proteção contra fórmulas). Nada é enviado para fora.
+Exclusão individual e limpeza com confirmação, e exportação JSON e CSV (CSV com proteção contra fórmulas). Nada é enviado para fora.
 
 ## 6. Inventário do código reaproveitado do StellarHub
 
