@@ -273,7 +273,8 @@
                                     <DataTemplate>
                                         <DockPanel Margin="0,0,8,0" VerticalAlignment="Center">
                                             <c:AppIcon Width="24" Height="24" Margin="0,0,8,0" Title="{Binding Name}"
-                                                       FilePath="{Binding RegisteredIcon}" FallbackFilePath="{Binding ExecutableIcon}"
+                                                       FilePath="{Binding RegisteredIcon}" FallbackFilePath="{Binding ProductIcon}"
+                                                       UninstallerPath="{Binding UninstallerIcon}"
                                                        PackageRoot="{Binding PackageIconRoot}" InstallLocation="{Binding ProgramInstallLocation}" />
                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                                        VerticalAlignment="Center" ToolTip="{Binding Name}" />

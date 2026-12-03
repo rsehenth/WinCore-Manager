@@ -29,6 +29,7 @@ internal static partial class Program
             return MeasureCandidateHost(drive, Args["out"]);
         if (Args.ContainsKey("telemetry-readonly") || Args.ContainsKey("cpu-temperature-readonly"))
             return ProbeTelemetry(Args["out"], Args.ContainsKey("cpu-temperature-readonly"));
+        if (Args.ContainsKey("icon-audit")) return AuditIcons(Path.GetFullPath(Args["out"]));
         if (Args.ContainsKey("appcenter-readonly")) return ProbeAppCatalog(Args["out"]).GetAwaiter().GetResult();
         if (Args.ContainsKey("uninstall-readonly")) return ProbeUninstallValidation(Args["out"]);
         if (Args.ContainsKey("drivers-readonly")) return ProbeDriversValidation(Args["out"]);
@@ -52,7 +53,7 @@ internal static partial class Program
             services.AddSingleton(_ => new WinGetInterruptionStore(Path.Combine(Args["out"], "isolated-receipts"), () => null));
             services.AddSingleton<ISettingsService>(_ => new SettingsService(Path.Combine(Args["out"], "isolated-settings"),
                 Path.Combine(Args["out"], "isolated-local")));
-            services.AddSingleton<IProgramInventoryService, FixturePrograms>();
+            if (!Args.ContainsKey("programs-readonly")) services.AddSingleton<IProgramInventoryService, FixturePrograms>();
             if (Args.ContainsKey("appcenter-2")) ConfigureAppCenter2Capture(services);
             if (Args.ContainsKey("nebula")) ConfigureNebula(services);
             if (Args.ContainsKey("advanced-nebula")) ConfigureAdvancedCapture(services);
@@ -126,6 +127,11 @@ internal static partial class Program
         if (Args.ContainsKey("functional-nebula"))
         {
             await CaptureFunctional(window, vm, outDir, tag, scale);
+            return;
+        }
+        if (Args.ContainsKey("brand"))
+        {
+            await CaptureBrand(window, vm, outDir, tag, scale);
             return;
         }
         if (Args.ContainsKey("nebula"))

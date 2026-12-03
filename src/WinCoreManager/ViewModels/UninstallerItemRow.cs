@@ -40,11 +40,12 @@ public partial class UninstallerItemRow : ObservableObject
 
     public string DisplayVersion => Program.DisplayVersion;
     public string? RegisteredIcon => Program.DisplayIconRegistration is { Length: > 0 } registration ? registration : null;
-    // MSI: o ícone do produto vem do Windows Installer (ProductIcon); demais: o executável do comando oficial.
-    public string? ExecutableIcon => Program.IsMsi
-        ? Program.MsiProductCode != Guid.Empty
-            ? WindowsMsiInventory.ReadProductProperty(Program.MsiProductCode, "ProductIcon") : null
-        : UninstallCommandSplitter.TrySeparate(Program.UninstallString, out var command) ? command.FileName : null;
+    // MSI: o ícone oficial do produto vem do Windows Installer (ProductIcon).
+    public string? ProductIcon => Program.IsMsi && Program.MsiProductCode != Guid.Empty
+        ? WindowsMsiInventory.ReadProductProperty(Program.MsiProductCode, "ProductIcon") : null;
+    // Demais: o executável do comando de desinstalação — usado depois do executável do próprio programa.
+    public string? UninstallerIcon => !Program.IsMsi &&
+        UninstallCommandSplitter.TrySeparate(Program.UninstallString, out var command) ? command.FileName : null;
     public string? PackageIconRoot => Program.Kind == ProgramKind.StoreApp ? Program.InstallLocation : null;
     public string? ProgramInstallLocation => Program.InstallLocation is { Length: > 0 } location ? location
         : Program.IsMsi && Program.MsiProductCode != Guid.Empty

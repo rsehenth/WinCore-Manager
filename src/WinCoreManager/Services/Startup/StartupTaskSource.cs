@@ -2,6 +2,7 @@ using WinCoreManager.Localization;
 using System.Runtime.InteropServices;
 using System.Xml;
 using System.Xml.Linq;
+using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.Services.Startup;
 
@@ -106,6 +107,11 @@ internal sealed partial class StartupTaskSource(IStartupProductReader products, 
             active ? StartupStatus.Enabled : StartupStatus.Disabled, path, target.Path, target.Arguments,
             target.Problem, policy.Recognized(name, product), fingerprint is null
                 ? LocalizationService.Source("Message.ScheduledTasksAreReadOnly") : null, fingerprint,
-            Stored: fingerprint is not null && StoredTask(id, fingerprint, active));
+            Stored: fingerprint is not null && StoredTask(id, fingerprint, active))
+        {
+            // Comando bruto da tarefa mesmo quando indireto: permite correlacionar o aplicativo real.
+            IconLauncher = target.Path is null && actions is [var exec] && exec.Name == ns + "Exec"
+                ? ProgramIconSource.LauncherPath((string?)exec.Element(ns + "Command"), expand: true) : null,
+        };
     }
 }

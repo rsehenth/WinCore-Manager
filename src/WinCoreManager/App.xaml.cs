@@ -272,6 +272,9 @@ public partial class App : Application
         Services = services.BuildServiceProvider();
         ProgramIconCache.Initialize(Path.Combine(
             Services.GetRequiredService<ISettingsService>().DataDirectory, "IconCache"));
+        // Correlação de ícones de inicialização com o inventário de programas instalados.
+        WinCoreManager.Services.Uninstaller.ProgramIconService.DefaultInventory =
+            Services.GetRequiredService<IProgramInventoryService>();
         LocalizationService.Current.Apply(Services.GetRequiredService<ISettingsService>().Settings.Language);
         if (handoff is null && !AcquirePortableLease())
         {
