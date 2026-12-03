@@ -88,7 +88,12 @@ public sealed partial class FunctionalRc4OperationsTests
                 var privacyView = Assert.Single(Visuals<PrivacyView>(window));
                 // "Publicação de atividades" foi removida do catálogo (v1.0): 7 controles.
                 Assert.Equal(7, privacy.Presentation.Tracking.Concat(privacy.Presentation.Permissions).Sum(group => group.Settings.Count));
-                Assert.Equal(4, Assert.IsType<TabControl>(privacyView.FindName("Tabs")).Items.Count);
+                var privacyTabs = Assert.IsType<TabControl>(privacyView.FindName("Tabs"));
+                Assert.Equal(5, privacyTabs.Items.Count);
+                Assert.Equal(LocalizationService.Current["Privacy.TabServices"],
+                    Assert.IsType<TextBlock>(Assert.IsType<TabItem>(privacyTabs.Items[3]).Header).Text);
+                Assert.Equal(LocalizationService.Current["Privacy.TabHistory"],
+                    Assert.IsType<TextBlock>(Assert.IsType<TabItem>(privacyTabs.Items[4]).Header).Text);
                 foreach (var tab in new[] { 1, 2 })
                 {
                     privacy.Presentation.SelectedTab = tab;
@@ -105,7 +110,19 @@ public sealed partial class FunctionalRc4OperationsTests
                     }
                     Render(privacyView);
                 }
+                // A aba Serviços é somente leitura; o histórico mantém suas garantias.
                 privacy.Presentation.SelectedTab = 3;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal(3, privacyTabs.SelectedIndex);
+                Render(privacyView);
+                Assert.Contains(Visuals<TextBlock>(privacyView), text =>
+                    text.IsVisible && text.Text == LocalizationService.Current["Privacy.Services.ReadOnly"]);
+                Assert.DoesNotContain(Visuals<WinCoreManager.Components.ConfirmedSwitch>(privacyView), toggle => toggle.IsVisible);
+                Assert.DoesNotContain(Visuals<CheckBox>(privacyView), check => check.IsVisible);
+
+                privacy.Presentation.SelectedTab = 4;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal(4, privacyTabs.SelectedIndex);
                 Render(privacyView);
                 Assert.DoesNotContain(Visuals<CheckBox>(privacyView), check => check.IsVisible);
 
