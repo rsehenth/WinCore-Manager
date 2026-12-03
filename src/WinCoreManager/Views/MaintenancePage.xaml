@@ -70,14 +70,14 @@
                         <StackPanel Margin="0,0,0,8"><TextBlock Text="{loc:Loc WindowsEvents.Search}" /><TextBox MinWidth="220" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
                     </WrapPanel>
                     <TextBlock Text="{Binding Status}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                    <ItemsControl ItemsSource="{Binding Items}"><ItemsControl.ItemTemplate><DataTemplate>
+                    <ItemsControl x:Name="WindowsEventList" ItemsSource="{Binding Items}"><ItemsControl.ItemTemplate><DataTemplate>
                         <Expander Margin="0,8,0,0"><Expander.Header><StackPanel>
                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
                             <WrapPanel><TextBlock Text="{Binding Severity}" /><TextBlock Text=" | " /><TextBlock Text="{Binding Time, StringFormat={}{0:g}}" /><TextBlock Text=" | " /><TextBlock Text="{Binding Provider}" /><TextBlock Text=" | " /><TextBlock Text="{Binding Id, StringFormat=ID {0}}" /></WrapPanel>
                         </StackPanel></Expander.Header><StackPanel Margin="0,8,0,8">
                             <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" />
                             <TextBlock Text="{loc:Loc WindowsEvents.Original}" FontWeight="SemiBold" Margin="0,8,0,4" />
-                            <TextBox Text="{Binding Message}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
+                            <TextBox Text="{Binding Message, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
                             <TextBlock Text="{Binding Channel}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" />
                         </StackPanel></Expander>
                     </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>

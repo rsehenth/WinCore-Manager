@@ -11,7 +11,7 @@ namespace WinCoreManager.ViewModels;
 
 public partial class MaintenanceViewModel : ViewModelBase
 {
-    public WindowsEventsViewModel WindowsEvents { get; } = new();
+    public WindowsEventsViewModel WindowsEvents { get; }
 
     private const int MaxLogLines = 600;
 
@@ -20,8 +20,11 @@ public partial class MaintenanceViewModel : ViewModelBase
     private CancellationTokenSource? _cts;
     private string? _selectedDrive;
 
-    public MaintenanceViewModel(MaintenanceService maintenance)
+    public MaintenanceViewModel(MaintenanceService maintenance) : this(maintenance, new WindowsEventsViewModel()) { }
+
+    internal MaintenanceViewModel(MaintenanceService maintenance, WindowsEventsViewModel windowsEvents)
     {
+        WindowsEvents = windowsEvents;
         Title = LocalizationService.Source("Message.Maintenance");
         _maintenance = maintenance;
         _ui = new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher);

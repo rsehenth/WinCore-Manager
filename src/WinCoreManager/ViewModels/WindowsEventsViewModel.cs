@@ -29,7 +29,7 @@ public sealed partial class WindowsEventItem : ObservableObject
 
 public sealed partial class WindowsEventsViewModel : ObservableObject
 {
-    private readonly WindowsEventsService _service = new();
+    private readonly Func<Task<WindowsEventsResult>> _readEvents;
     private WindowsEventsResult? _result;
     private bool _displayLimited;
     public ObservableCollection<WindowsEventItem> Items { get; } = new();
@@ -40,7 +40,12 @@ public sealed partial class WindowsEventsViewModel : ObservableObject
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private string _summaryStatus = "";
-    public WindowsEventsViewModel() => LocalizationService.Current.PropertyChanged += OnLanguageChanged;
+    public WindowsEventsViewModel() : this(new WindowsEventsService().ReadAsync) { }
+    internal WindowsEventsViewModel(Func<Task<WindowsEventsResult>> readEvents)
+    {
+        _readEvents = readEvents;
+        PropertyChangedEventManager.AddHandler(LocalizationService.Current, OnLanguageChanged, nameof(LocalizationService.Culture));
+    }
     partial void OnSeverityIndexChanged(int value) => Apply();
     partial void OnPeriodIndexChanged(int value) => Apply();
     partial void OnSearchChanged(string value) => Apply();
@@ -55,7 +60,7 @@ public sealed partial class WindowsEventsViewModel : ObservableObject
         if (IsLoading) return;
         IsLoading = true;
         UpdateStatus();
-        try { SetResult(await _service.ReadAsync()); }
+        try { SetResult(await _readEvents()); }
         catch (Exception ex) when (ex is InvalidOperationException or System.IO.IOException)
         { _result = new WindowsEventsResult(Array.Empty<WindowsEvent>(), new[] { "System", "Application" }, false); Apply(); }
         finally { IsLoading = false; UpdateStatus(); }
