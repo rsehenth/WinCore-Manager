@@ -76,8 +76,18 @@ public sealed class MaintenanceToolDef
 
     public bool RequiresElevation { get; }
 
-    // Só verificações que não alteram o Windows podem ter o processo encerrado no cancelamento.
+    // Só verificações que não alteram o Windows podem ter o processo encerrado
+    // automaticamente pelo cancelamento interno do sistema.
     internal bool SafeToTerminate => Key is "sfc_verifyonly" or "dism_checkhealth" or "dism_scanhealth";
+
+    // Reparos alteram o Windows, por isso o encerramento nunca é automático: só acontece
+    // quando a própria pessoa confirma o cancelamento explícito, assumindo que o reparo
+    // pode ficar pela metade e deve ser executado novamente. O processo encerrado é sempre
+    // exatamente aquele que este aplicativo iniciou (identidade capturada no spawn).
+    internal bool UserCancellable => SafeToTerminate || Key is "sfc_scannow" or "dism_restorehealth";
+
+    /// <summary>Reparos cujo encerramento manual exige confirmação com aviso de consequência.</summary>
+    internal bool ConfirmTermination => Key is "sfc_scannow" or "dism_restorehealth";
 
     public string Description { get; }
 

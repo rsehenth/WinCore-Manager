@@ -5,7 +5,12 @@ Opens a portable WinCore Manager copy with opt-in diagnostics for DFC-01 (stack 
 .DESCRIPTION
 Only the started process receives the variables; nothing is written to the Registry or to global settings.
 - stderr.txt receives the runtime's managed stack on a stack overflow and, with WINCORE_DIAGNOSTICS=1, the sanitized
-  Trace output of unhandled and handled failures (type, HRESULT, Win32 code, file name and stack).
+  Trace output of unhandled and handled failures (type, HRESULT, Win32 code, file name, stage, UTC time, assembly,
+  site, origin and stack) plus filtered first-chance missing-file and loader errors (capped; repeated probes deduplicated).
+- Without this script, every run already appends unhandled errors to a bounded (64 KB) sanitized log:
+  <app>\Data\Diagnostics\unhandled-errors.log in portable mode, %LOCALAPPDATA%\WinCoreManager\Diagnostics otherwise.
+- WINCORE_DIAGNOSTICS_FILE=<absolute path> (set it yourself before running) also copies the Trace output to that file.
+- DFC-02 signature: a FileNotFoundException with file=<none> and origin=pathless-default; stage= and site= name the operation.
 - -Dump also asks the bundled createdump.exe for a triage dump on a crash. A dump holds process memory: review it before sharing.
 #>
 param(

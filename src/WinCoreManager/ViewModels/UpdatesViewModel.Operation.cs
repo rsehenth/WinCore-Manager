@@ -24,6 +24,44 @@ public partial class UpdatesViewModel
     internal Func<WinGetPackage, string, string?>? ChooseBattleNetUpdateLocation { get; set; }
 
     internal bool PackageChangesBlockedNow => BlocksPackageChanges || _interruptionStore?.HasReceipt == true;
+
+    /// <summary>O aviso pode estar ocultado pela pessoa ("Ignorar aviso") enquanto o bloqueio real permanece.</summary>
+    private bool _warningSuppressed;
+
+    public bool ShowInterruptionPanel => HasInterruptedUpdate && !_warningSuppressed;
+
+    private DispatcherTimer? _interruptionPollTimer;
+
+    /// <summary>
+    /// Reconciliação automática: enquanto houver recibo, re-observa o processo registrado a cada
+    /// 5 segundos e libera o bloqueio sozinho quando o processo encerrar — nunca dependendo de a
+    /// pessoa clicar em "Verificar conclusão agora".
+    /// </summary>
+    private void EnsureInterruptionPolling()
+    {
+        if (_interruptionPollTimer is null)
+        {
+            _interruptionPollTimer = new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background,
+                (_, _) => PollInterruption(), Dispatcher.CurrentDispatcher);
+        }
+
+        if (HasInterruptedUpdate) _interruptionPollTimer.Start();
+        else _interruptionPollTimer.Stop();
+    }
+
+    private async void PollInterruption()
+    {
+        if (!HasInterruptedUpdate || IsUpdating || IsCheckingInterruption || UninstallRunning || MaintenanceRunning || IsScanning) return;
+        try
+        {
+            await RecheckInterruptionAsync().ConfigureAwait(true);
+        }
+        catch
+        {
+            // Um tick de reconciliação jamais pode derrubar o aplicativo.
+        }
+    }
+
     internal bool TryReservePackageChange(out PackageChangeReservation? reservation) =>
         TryReservePackageChange(PackageChangeKind.External, "External", out reservation);
 
@@ -63,6 +101,7 @@ public partial class UpdatesViewModel
             InterruptionTarget = InterruptionState = InterruptionDetails = string.Empty;
         }
         HasInterruptedUpdate = hasReceipt;
+        EnsureInterruptionPolling();
     }
 
     internal UpdatesViewModel(IWinGetService winGet, IHistoryService history, ISettingsService settings, WinGetInterruptionStore store)
@@ -74,6 +113,7 @@ public partial class UpdatesViewModel
         _interruptionStore = store;
         HasInterruptedUpdate = store.HasReceipt;
         if (HasInterruptedUpdate) SetInterruptionNote("UpdateOperation.RecoveryReview");
+        EnsureInterruptionPolling();
         RestoreSuspendedQueue();
     }
 
@@ -252,6 +292,11 @@ public partial class UpdatesViewModel
             token.ThrowIfCancellationRequested();
             if (refusal is not null)
                 return (refusal, null, WinGetAttemptDecision.Evaluate(refusal, null, package.AvailableVersion, verifyInventory: true), false);
+            if (operation.Control.PreflightNote is { } preflightNote)
+            {
+                AppendLog(preflightNote);
+                operation.Control.PreflightNote = null;
+            }
             if (_interruptionStore is not null)
             {
                 receipt = await Task.Run(() => _interruptionStore.BeginPrepared(package));
@@ -480,6 +525,7 @@ public partial class UpdatesViewModel
         private string? _latest;
         private string _phase = "UpdateOperation.Waiting";
         private readonly WinGetDownloadProgress _download = new();
+        internal string Phase { get { lock (_lock) return _phase; } }
 
         internal void Write(string line)
         {

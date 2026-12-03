@@ -1,0 +1,120 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+
+namespace WinCoreManager.Components;
+
+public enum LoaderVariant
+{
+    Small,
+    Medium,
+    Large,
+    Splash,
+}
+
+/// <summary>
+/// Carregamento indeterminado do WinCore: três pontos que pulsam em onda. Anima só enquanto está visível e com as
+/// animações do Windows ligadas; fora disso fica estático e sem relógios ativos.
+/// </summary>
+public sealed class WinCoreLoader : StackPanel
+{
+    /// <summary>Herdada: definir no ProgressBar escolhe o tamanho do carregador dentro do template.</summary>
+    public static readonly DependencyProperty VariantProperty = DependencyProperty.RegisterAttached(
+        "Variant", typeof(LoaderVariant), typeof(WinCoreLoader),
+        new FrameworkPropertyMetadata(LoaderVariant.Medium, FrameworkPropertyMetadataOptions.Inherits,
+            static (target, _) => (target as WinCoreLoader)?.Resize()));
+
+    public static LoaderVariant GetVariant(DependencyObject target) => (LoaderVariant)target.GetValue(VariantProperty);
+    public static void SetVariant(DependencyObject target, LoaderVariant value) => target.SetValue(VariantProperty, value);
+
+    public WinCoreLoader()
+    {
+        Orientation = Orientation.Horizontal;
+        HorizontalAlignment = HorizontalAlignment.Center;
+        VerticalAlignment = VerticalAlignment.Center;
+        IsHitTestVisible = false;
+        for (var i = 0; i < 3; i++)
+        {
+            var dot = new Ellipse
+            {
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new ScaleTransform(),
+            };
+            dot.SetResourceReference(Shape.FillProperty, "ProgressFillBrush");
+            Children.Add(dot);
+        }
+
+        Resize();
+        IsVisibleChanged += (_, _) => Update();
+        Loaded += (_, _) =>
+        {
+            SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
+            SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
+            Update();
+        };
+        Unloaded += (_, _) =>
+        {
+            SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
+            Update();
+        };
+    }
+
+    internal bool IsAnimating { get; private set; }
+
+    private void Resize()
+    {
+        var size = GetVariant(this) switch
+        {
+            LoaderVariant.Small => 5d,
+            LoaderVariant.Large => 12d,
+            LoaderVariant.Splash => 11d,
+            _ => 8d,
+        };
+        foreach (Ellipse dot in Children)
+        {
+            dot.Width = dot.Height = size;
+            dot.Margin = new Thickness(size * 0.28, 1, size * 0.28, 1);
+        }
+    }
+
+    private void OnSystemParameterChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemParameters.ClientAreaAnimation))
+            Dispatcher.BeginInvoke(Update);
+    }
+
+    private void Update()
+    {
+        var animate = IsLoaded && IsVisible && SystemParameters.ClientAreaAnimation;
+        if (animate == IsAnimating && animate) return;
+        IsAnimating = animate;
+        for (var i = 0; i < Children.Count; i++)
+        {
+            var dot = (Ellipse)Children[i];
+            var scale = (ScaleTransform)dot.RenderTransform;
+            // Parado (animações desligadas): degradê estático, ainda legível como "aguarde".
+            dot.Opacity = 0.5 + i * 0.25;
+            var fade = animate ? Pulse(0.35, 1, i) : null;
+            var grow = animate ? Pulse(0.65, 1.05, i) : null;
+            dot.BeginAnimation(OpacityProperty, fade);
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+        }
+    }
+
+    private static DoubleAnimation Pulse(double from, double to, int index)
+    {
+        var animation = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(480))
+        {
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            BeginTime = TimeSpan.FromMilliseconds(160 * index),
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
+        };
+        Timeline.SetDesiredFrameRate(animation, 30);
+        return animation;
+    }
+}

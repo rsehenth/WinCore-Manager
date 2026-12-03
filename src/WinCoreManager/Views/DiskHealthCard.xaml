@@ -227,7 +227,26 @@
                             </Border>
                         </Grid>
 
-                        <!-- Somente na versão detalhada (Manutenção): contadores já lidos do disco. -->
+                        <StackPanel Margin="0,16,0,0">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding Detailed, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
+                                                <Condition Binding="{Binding HasNoPowerHours}" Value="True" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="{loc:Loc DiskHealth.Metric.PowerHours}" Style="{StaticResource FieldLabelText}" />
+                            <TextBlock Text="{loc:Loc DiskHealth.Unavailable}" Style="{StaticResource MissingValue}" />
+                        </StackPanel>
+
+                        <!-- Somente na versão detalhada (Sensores): contadores já lidos do disco. -->
                         <ItemsControl ItemsSource="{Binding Facts}" Margin="0,16,0,-8"
                                       Visibility="{Binding Detailed, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
                             <ItemsControl.ItemsPanel>
@@ -309,6 +328,8 @@
                 <TextBlock Text="{loc:Loc DiskHealth.Title}" Style="{StaticResource SectionText}" TextWrapping="Wrap"
                            VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level2" />
             </DockPanel>
+            <Button x:Name="OpenInSensorsButton" Click="OnOpenInSensors" Content="{loc:Loc DiskHealth.OpenInSensors}"
+                    HorizontalAlignment="Left" Margin="0,0,0,8" />
             <TextBlock Text="{loc:Localized Status}" Style="{StaticResource OptionalCaptionText}" Margin="0,0,0,6"
                        AutomationProperties.LiveSetting="Polite" />
             <ItemsControl ItemsSource="{Binding Disks}" ItemTemplate="{StaticResource DiskRowTemplate}" Focusable="False" />

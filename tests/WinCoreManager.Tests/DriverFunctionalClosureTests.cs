@@ -333,7 +333,7 @@ public sealed class DriverFunctionalClosureTests : IDisposable
     }
 
     [Fact]
-    public async Task An_offer_for_a_disconnected_device_can_be_downloaded_without_becoming_installable()
+    public async Task An_offer_for_a_disconnected_device_shows_the_reason_and_no_download()
     {
         var platform = new DownloadPlatform();
         var model = new DriversViewModel(new DriverUpdateService(platform, ""));
@@ -341,23 +341,82 @@ public sealed class DriverFunctionalClosureTests : IDisposable
         model.InventoryRead = true;
         model.Search = Scan(Candidate);
         var row = Assert.Single(model.Presentation.Updates);
-        // Instalação permanece bloqueada para dispositivo ausente; o download é um controle independente.
+        // Instalação e download exigem o dispositivo presente: baixar para o cache sem
+        // possibilidade de instalação não é ofertado; o motivo fica explícito na linha.
         Assert.False(row.Eligible);
         Assert.False(row.CanSelect);
+        Assert.Equal(LocalizationService.Source("Drivers.SelectionNoDevicePresent"), row.SelectionReason);
         Assert.False(model.Presentation.InstallCommand.CanExecute(null));
+        Assert.False(row.ShowDownloadAction);
+        Assert.False(row.CanDownloadNow);
+        Assert.Null(row.DownloadText);
+        Assert.False(model.Presentation.DownloadCommand.CanExecute(row));
+
+        await model.Presentation.DownloadCommand.ExecuteAsync(row);
+
+        Assert.Empty(platform.Requests); // o provedor nunca é chamado
+        Assert.Null(row.DownloadText);
+        Assert.Null(model.Error);
+        Assert.Null(model.Plan);
+        Assert.Null(model.LastInstall);
+    }
+
+    [Fact]
+    public async Task A_present_eligible_device_downloads_and_reports_the_cached_state()
+    {
+        var platform = new DownloadPlatform();
+        var model = new DriversViewModel(new DriverUpdateService(platform, ""));
+        model.Installed = [Device];
+        model.InventoryRead = true;
+        model.Search = Scan(Candidate);
+        var row = Assert.Single(model.Presentation.Updates);
+        Assert.True(row.Eligible);
+        Assert.True(row.CanSelect);
         Assert.True(row.ShowDownloadAction);
         Assert.True(row.CanDownloadNow);
-        Assert.Equal(LocalizationService.Source("Drivers.DownloadHint"), row.DownloadText);
 
         await model.Presentation.DownloadCommand.ExecuteAsync(row);
 
         Assert.Equal([Candidate], platform.Requests);
         Assert.Equal(LocalizationService.Source("Drivers.DownloadCached"), row.DownloadText);
         Assert.False(row.CanDownloadNow);
-        Assert.False(row.CanSelect);
-        Assert.Null(model.Plan);
-        Assert.Null(model.Error);
-        Assert.Null(model.LastInstall);
+    }
+
+    [Fact]
+    public void Download_progress_shows_indeterminate_until_a_real_percentage_arrives()
+    {
+        var model = new DriversViewModel(new DriverUpdateService(new DownloadPlatform(), ""));
+        Assert.True(model.Presentation.IsWorkIndeterminate);
+
+        // 0% da API do Windows Update não é progresso confiável: permanece indeterminado.
+        model.InstallProgress = new(Candidate.Title, DriverInstallPhase.Downloading, 0);
+        Assert.True(model.Presentation.IsWorkIndeterminate);
+        Assert.Equal(0, model.Presentation.WorkPercentage);
+        Assert.DoesNotContain("0%", model.Presentation.WorkText, StringComparison.Ordinal);
+
+        model.InstallProgress = new(Candidate.Title, DriverInstallPhase.Downloading, 40);
+        Assert.False(model.Presentation.IsWorkIndeterminate);
+        Assert.Equal(40, model.Presentation.WorkPercentage);
+        Assert.Contains("40", model.Presentation.WorkText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_failed_download_reports_the_windows_error_code_on_the_row()
+    {
+        var platform = new DownloadPlatform { Outcome = DriverDownloadOutcome.Failed };
+        var model = new DriversViewModel(new DriverUpdateService(platform, ""));
+        model.Installed = [Device];
+        model.InventoryRead = true;
+        model.Search = Scan(Candidate);
+        var row = Assert.Single(model.Presentation.Updates);
+
+        await model.Presentation.DownloadCommand.ExecuteAsync(row);
+
+        Assert.Equal("DownloadFailed", model.Error);
+        // O estado final carrega o código do Windows (HRESULT), sem mensagem genérica solta.
+        Assert.Equal(LocalizationService.Current.Format("Drivers.DownloadFailedCode",
+            LocalizationService.Source("Drivers.DownloadFailed"), "80244018"), row.DownloadText);
+        Assert.True(row.CanDownloadNow);
     }
 
     [Theory]
@@ -371,6 +430,7 @@ public sealed class DriverFunctionalClosureTests : IDisposable
     {
         var platform = new DownloadPlatform { Outcome = outcome };
         var model = new DriversViewModel(new DriverUpdateService(platform, ""));
+        model.Installed = [Device];
         model.InventoryRead = true;
         model.Search = Scan(Candidate);
         var row = Assert.Single(model.Presentation.Updates);
@@ -378,7 +438,11 @@ public sealed class DriverFunctionalClosureTests : IDisposable
         await model.Presentation.DownloadCommand.ExecuteAsync(row);
 
         Assert.Equal(error, model.Error);
-        Assert.Equal(LocalizationService.Source(DownloadKey(outcome)), row.DownloadText);
+        // A falha traz o código do Windows (HRESULT) na própria linha; os demais, o estado.
+        Assert.Equal(outcome is DriverDownloadOutcome.Failed
+            ? LocalizationService.Current.Format("Drivers.DownloadFailedCode",
+                LocalizationService.Source("Drivers.DownloadFailed"), "80244018")
+            : LocalizationService.Source(DownloadKey(outcome)), row.DownloadText);
         // Só falha e cancelamento podem ser tentados novamente.
         Assert.Equal(outcome is DriverDownloadOutcome.Failed, row.CanDownloadNow);
     }
@@ -388,6 +452,7 @@ public sealed class DriverFunctionalClosureTests : IDisposable
     {
         var platform = new DownloadPlatform { Gate = new ManualResetEventSlim(false) };
         var model = new DriversViewModel(new DriverUpdateService(platform, ""));
+        model.Installed = [Device];
         model.InventoryRead = true;
         model.Search = Scan(Candidate);
         var row = Assert.Single(model.Presentation.Updates);
@@ -399,7 +464,7 @@ public sealed class DriverFunctionalClosureTests : IDisposable
         Assert.Equal("DriverCancelled", model.Error);
         Assert.Equal(LocalizationService.Source(DownloadKey(DriverDownloadOutcome.Cancelled)), row.DownloadText);
         Assert.True(row.CanDownloadNow);
-        Assert.False(row.CanSelect);
+        Assert.True(row.CanSelect); // dispositivo presente: a seleção de instalação permanece disponível
     }
 
     [Fact]
@@ -466,6 +531,8 @@ public sealed class DriverFunctionalClosureTests : IDisposable
         var platform = new DownloadPlatform { DownloadAccess = OperationAccess.RequiresElevation };
         var service = new DriverUpdateService(platform, "");
         var model = new DriversViewModel(service) { Search = Scan(Candidate) };
+        model.Installed = [Device];
+        model.InventoryRead = true;
         var row = Assert.Single(model.Presentation.Updates);
 
         Assert.True(row.ShowDownloadAction);

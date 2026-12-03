@@ -57,6 +57,9 @@
   <data name="Message.0CategorySelectedEstimatedSize1" xml:space="preserve">
     <value>{0} category selected · estimated size {1}</value>
   </data>
+  <data name="Message.0CategoriesSelectedEstimatedSize1" xml:space="preserve">
+    <value>{0} categories selected · estimated size {1}</value>
+  </data>
   <data name="Message.0CouldNotVerifyThePath" xml:space="preserve">
     <value>{0}: could not verify the path.</value>
   </data>
@@ -3735,6 +3738,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.HistoryDatabaseUnsupported" xml:space="preserve"><value>The history database format is unsupported. The database path is {0}.</value></data>
   <data name="Message.SettingsReadProblem" xml:space="preserve"><value>Preferences could not be read. The original file was preserved at {0}.</value></data>
   <data name="Updater.RecoveryBlocked" xml:space="preserve"><value>An update was interrupted. Close the app and open Recovery\WinCoreManager.Recover.exe from the portable folder. Keep the transaction directory.</value></data>
+  <data name="Updater.RecoveryUntrusted" xml:space="preserve"><value>Automatic recovery is not available: this copy's recovery helper (Recovery\WinCoreManager.Recover.exe) failed its authenticity check. Do not run it. Keep the folder and follow RECUPERACAO-RECOVERY.md to extract a verified fresh copy into another folder and move Data\ and settings.json.</value></data>
   <data name="Message.WinGetExitSuccess" xml:space="preserve"><value>0 (success)</value></data>
   <data name="Message.PciDevice" xml:space="preserve"><value>PCI device</value></data>
   <data name="Message.CpuArchitecture" xml:space="preserve"><value>Architecture</value></data>
@@ -4029,6 +4033,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.RecoveryCheckingDismissal" xml:space="preserve"><value>Checking whether the warning can be safely dismissed…</value></data>
   <data name="UpdateOperation.RecoveryCheckingInventory" xml:space="preserve"><value>Checking WinGet inventory again…</value></data>
   <data name="UpdateOperation.RecoveryDismissBlocked" xml:space="preserve"><value>The warning is still in place.</value></data>
+  <data name="UpdateOperation.DismissSuppressedWhileActive" xml:space="preserve"><value>Warning hidden. The recorded process is still running: actions that conflict with it remain blocked, and the lock is released automatically once the process exits.</value></data>
+  <data name="UpdateOperation.RecoveryMaintenanceReleased" xml:space="preserve"><value>The recorded maintenance process is no longer active. Lock released automatically.</value></data>
+  <data name="UpdateOperation.AutoReleaseRecord" xml:space="preserve"><value>The app verified that the process recorded for this maintenance operation is no longer active and released the lock automatically, without intervention.</value></data>
   <data name="UpdateOperation.RecoveryReviewDeclined" xml:space="preserve"><value>Review canceled. The operation is still pending.</value></data>
   <data name="UpdateOperation.RecoveryReviewNext" xml:space="preserve"><value>Check the result in the app or installer logs. Then review the residual risk to decide whether to close the pending operation.</value></data>
   <data name="UpdateOperation.RecoveryInventoryExpectedVersion" xml:space="preserve"><value>WinGet found the requested version ({0}). The outcome still requires review.</value></data>
@@ -4059,6 +4066,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.SelectBattleNetFolder" xml:space="preserve"><value>Select the Battle.net launcher folder (not the games folder)</value></data>
   <data name="UpdateOperation.SelectInstallFolder" xml:space="preserve"><value>Select the install folder for {0}</value></data>
   <data name="UpdateOperation.InstallerMetadataUnavailable" xml:space="preserve"><value>The installer manifest for this version could not be verified. Refresh updates and try again.</value></data>
+  <data name="UpdateOperation.ManifestDegraded" xml:space="preserve"><value>Manifest validation unavailable for this version (network, CDN, or repository revision). Proceeding with the standard WinGet upgrade, which validates the manifest at the source.</value></data>
+  <data name="UpdateOperation.InstallerLogExcerpt" xml:space="preserve"><value>Installer log for this attempt (final excerpt):</value></data>
   <data name="UpdateOperation.UnknownInstalledVersion" xml:space="preserve"><value>WinGet could not identify the installed version. Check the app’s version, use the publisher’s update feature, or refresh inventory.</value></data>
   <data name="UpdatesList.Hide" xml:space="preserve"><value>Hide from this list</value></data>
   <data name="UpdatesList.ManageHidden" xml:space="preserve"><value>Manage hidden updates</value></data>
@@ -5308,13 +5317,52 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.DriverHistoryResult.4" xml:space="preserve"><value>Failed</value></data>
   <data name="Functional.DriverHistoryResult.5" xml:space="preserve"><value>Aborted</value></data>
   <data name="Functional.DriverHistoryResult.Unknown" xml:space="preserve"><value>Unknown result</value></data>
-  <data name="Functional.AppxDescription" xml:space="preserve"><value>Packages in the current profile. Supervised removal is available for eligible apps.</value></data>
+  <data name="Functional.AppxDescription" xml:space="preserve"><value>Built-in Windows apps. Removal defaults to the current user.</value></data>
   <data name="Functional.BatchDetails" xml:space="preserve"><value>Results by app</value></data>
   <data name="Functional.AppxProgress" xml:space="preserve"><value>Apps processed · {0} of {1}</value></data>
   <data name="Functional.AppxLimit" xml:space="preserve"><value>Select up to 32 apps per batch.</value></data>
   <data name="Functional.AppxBlocked" xml:space="preserve"><value>Selection requires a readable inventory and an idle package session.</value></data>
   <data name="Functional.AppxComponent" xml:space="preserve"><value>Windows package</value></data>
-  <data name="Functional.AppxError.InventoryUnavailable" xml:space="preserve"><value>Could not read this profile’s Appx inventory.</value></data>
+  <data name="Functional.AppxError.InventoryUnavailable" xml:space="preserve"><value>Windows packages could not be read. Refresh the list to try again.</value></data>
+  <data name="Functional.AppxAdvanced" xml:space="preserve"><value>Advanced scope</value></data>
+  <data name="Functional.AppxScopeLabel" xml:space="preserve"><value>Removal scope</value></data>
+  <data name="Functional.AppxScope.CurrentUser" xml:space="preserve"><value>Current user</value></data>
+  <data name="Functional.AppxScope.AllUsers" xml:space="preserve"><value>All users</value></data>
+  <data name="Functional.AppxScope.Provisioning" xml:space="preserve"><value>Provisioning for new users</value></data>
+  <data name="Functional.AppxConfirm.CurrentUser" xml:space="preserve"><value>Removal affects only the account running WinCore Manager.</value></data>
+  <data name="Functional.AppxConfirm.AllUsers" xml:space="preserve"><value>Removal affects every account with the app installed. Provisioning is preserved.</value></data>
+  <data name="Functional.AppxConfirm.Provisioning" xml:space="preserve"><value>Windows will stop installing these apps for new accounts. Existing accounts keep their installations.</value></data>
+  <data name="Functional.AppxError.Permission" xml:space="preserve"><value>Run WinCore Manager as administrator to use advanced scopes.</value></data>
+  <data name="Functional.AppxResult.Removed" xml:space="preserve"><value>Windows verified removal in the selected scope.</value></data>
+  <data name="Functional.AppxResult.Changed" xml:space="preserve"><value>The package changed after selection. Refresh the list and review your selection.</value></data>
+  <data name="Functional.AppxResult.Protected" xml:space="preserve"><value>Windows or the protection policy blocked removal.</value></data>
+  <data name="Functional.AppxResult.Permission" xml:space="preserve"><value>Windows denied access. Check the account and permissions for the selected scope.</value></data>
+  <data name="Functional.AppxResult.Missing" xml:space="preserve"><value>The package was not found in this scope. It may already have been removed.</value></data>
+  <data name="Functional.AppxResult.Dependency" xml:space="preserve"><value>Windows reported a dependency that prevents removal.</value></data>
+  <data name="Functional.AppxResult.Partial" xml:space="preserve"><value>Removal was partial. Review the remaining registrations in inventory and the details in history.</value></data>
+  <data name="Functional.AppxResult.Inventory" xml:space="preserve"><value>The package state could not be read before removal.</value></data>
+  <data name="Functional.AppxResult.Failed" xml:space="preserve"><value>Removal failed. See history for technical details.</value></data>
+  <data name="Functional.AppxResult.Unverified" xml:space="preserve"><value>The final state could not be verified. Check history and refresh the inventory.</value></data>
+  <data name="Functional.AppxResult.Cancelled" xml:space="preserve"><value>The operation was canceled.</value></data>
+  <data name="Functional.AppxResult.Skipped" xml:space="preserve"><value>Operation skipped after an unverified result in the batch.</value></data>
+  <data name="Functional.AppxReason.Scope" xml:space="preserve"><value>Removal has not been approved for this scope.</value></data>
+  <data name="Functional.AppxSelected" xml:space="preserve"><value>Selected: {0}</value></data>
+  <data name="Functional.AppxCurrentProgress" xml:space="preserve"><value>{0} of {1} processed · Removing {2}</value></data>
+  <data name="Functional.AppxInstallNote" xml:space="preserve"><value>Legacy apps installed as Windows features are managed in Optional Features. OneDrive has a separate option in Uninstaller.</value></data>
+  <data name="Optional.Name.Microsoft.WindowsCalculator" xml:space="preserve"><value>Calculator</value></data>
+  <data name="Optional.Name.Microsoft.WindowsNotepad" xml:space="preserve"><value>Notepad</value></data>
+  <data name="Optional.Name.MicrosoftCorporationII.QuickAssist" xml:space="preserve"><value>Quick Assist</value></data>
+  <data name="Optional.Name.Microsoft.ZuneVideo" xml:space="preserve"><value>Movies &amp; TV</value></data>
+  <data name="Optional.Name.Microsoft.WindowsCommunicationsApps" xml:space="preserve"><value>Mail and Calendar</value></data>
+  <data name="Optional.Name.Microsoft.XboxApp" xml:space="preserve"><value>Xbox Console Companion</value></data>
+  <data name="Optional.Name.Microsoft.People" xml:space="preserve"><value>People</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsCalculator" xml:space="preserve"><value>Removes the Calculator app.</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsNotepad" xml:space="preserve"><value>Removes the packaged version of Notepad.</value></data>
+  <data name="Optional.Impact.MicrosoftCorporationII.QuickAssist" xml:space="preserve"><value>Removes the app used to give or receive remote assistance.</value></data>
+  <data name="Optional.Impact.Microsoft.ZuneVideo" xml:space="preserve"><value>Removes the Movies &amp; TV app.</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsCommunicationsApps" xml:space="preserve"><value>Removes the legacy Mail and Calendar apps.</value></data>
+  <data name="Optional.Impact.Microsoft.XboxApp" xml:space="preserve"><value>Removes the Xbox Console Companion app.</value></data>
+  <data name="Optional.Impact.Microsoft.People" xml:space="preserve"><value>Removes the People app.</value></data>
   <data name="Functional.AppxError.SelectionUnavailable" xml:space="preserve"><value>The selection or executor is unavailable. Refresh the list and check package operations.</value></data>
   <data name="Functional.AppxError.SelectionChanged" xml:space="preserve"><value>Inventory changed. Refresh and review the selection.</value></data>
   <data name="Functional.AppxError.RemovalFailed" xml:space="preserve"><value>Could not complete supervised removal.</value></data>
@@ -5566,6 +5614,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Drivers.Downloading" xml:space="preserve"><value>Downloading package…</value></data>
   <data name="Drivers.DownloadCached" xml:space="preserve"><value>Content downloaded to the cache managed by Windows Update. It is not a standalone portable package.</value></data>
   <data name="Drivers.DownloadFailed" xml:space="preserve"><value>The driver download failed.</value></data>
+  <data name="Drivers.DownloadFailedCode" xml:space="preserve"><value>{0} Windows code: 0x{1}.</value></data>
   <data name="Drivers.DownloadCancelled" xml:space="preserve"><value>Download canceled. The attempt can be repeated.</value></data>
   <data name="Drivers.DownloadChanged" xml:space="preserve"><value>The offer changed since the last search. Search for updates again.</value></data>
   <data name="Drivers.DownloadRestricted" xml:space="preserve"><value>This offer is unavailable for download through Windows Update.</value></data>
@@ -5605,6 +5654,11 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Maintenance.Elapsed" xml:space="preserve"><value>Elapsed: {0}</value></data>
   <data name="Maintenance.CancelStopping" xml:space="preserve"><value>Cancellation requested {0} s ago. Stopping the check.</value></data>
   <data name="Maintenance.CancelWaiting" xml:space="preserve"><value>Cancellation requested {0} s ago. The current step cannot be safely interrupted; no further step will start.</value></data>
+  <data name="Maintenance.CancelTerminateTitle" xml:space="preserve"><value>Interrupt {0}?</value></data>
+  <data name="Maintenance.CancelTerminateWarning" xml:space="preserve"><value>The process will be terminated now and the operation will remain incomplete. An interrupted repair may not have fixed every file: run the tool again whenever you want to finish it. Do you want to interrupt?</value></data>
+  <data name="Maintenance.CancelTerminate" xml:space="preserve"><value>Interrupt now</value></data>
+  <data name="Maintenance.PhaseRepairing" xml:space="preserve"><value>Repair phase in progress (recorded in this run's CBS.log).</value></data>
+  <data name="Maintenance.CbsSummary" xml:space="preserve"><value>CBS.log summary for this run: {0} repair(es) reported, {1} item(s) not repaired.</value></data>
   <data name="Splash.Services" xml:space="preserve"><value>Initializing services...</value></data>
   <data name="Splash.Interface" xml:space="preserve"><value>Preparing interface...</value></data>
   <data name="Splash.Dashboard" xml:space="preserve"><value>Preparing dashboard...</value></data>
@@ -5626,6 +5680,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.Supervised.ElevationFailed" xml:space="preserve"><value>Could not restart as administrator; the folder remains.</value></data>
   <data name="Message.Supervised.BinUnavailable" xml:space="preserve"><value>The Recycle Bin is unavailable for this volume; nothing was removed.</value></data>
   <data name="Message.Supervised.NotConfirmed" xml:space="preserve"><value>The folder left its location, but the Recycle Bin delivery could not be confirmed.</value></data>
+  <data name="Message.Supervised.IdentityChanged" xml:space="preserve"><value>The folder at this path is no longer the approved object (it was replaced or recreated). Nothing was sent to the Recycle Bin.</value></data>
+  <data name="Message.Supervised.PermanentDeleteRefused" xml:space="preserve"><value>Windows could not send the folder to the Recycle Bin. WinCore never authorizes permanent deletion: the operation was refused and nothing was deleted.</value></data>
+  <data name="Message.Supervised.RecycledOtherObject" xml:space="preserve"><value>The item that reached the Recycle Bin does not match the approved folder. It remains restorable from the Recycle Bin; check it before emptying the bin.</value></data>
   <data name="Message.Supervised.Failed0" xml:space="preserve"><value>Failed to send to the Recycle Bin: {0}</value></data>
   <data name="Message.Supervised.AccessDenied" xml:space="preserve"><value>Access denied — the folder requires administrator permission.</value></data>
   <data name="Message.Supervised.ValidateFailed0" xml:space="preserve"><value>Supervised removal blocked during revalidation: {0}</value></data>
@@ -5634,6 +5691,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
 
 {0}</value></data>
   <data name="Message.Supervised.OpenedLocation0" xml:space="preserve"><value>Location opened for manual removal: {0}</value></data>
+  <data name="Message.Supervised.PreservedInStaging0" xml:space="preserve"><value>The approved folder remained preserved at '{0}' without overwriting the original location.</value></data>
   <data name="Message.AppStillInstalledNoResidues" xml:space="preserve"><value>The app is still installed — uninstall it before scanning for leftovers.</value></data>
   <data name="Message.BackgroundApps" xml:space="preserve"><value>Background apps</value></data>
   <data name="Message.BackgroundRunningNow" xml:space="preserve"><value>Running now</value></data>
@@ -5687,4 +5745,48 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Tweaks.BackgroundBlockedCount" xml:space="preserve"><value>Blocked: {0}</value></data>
   <data name="Tweaks.BackgroundManageableCount" xml:space="preserve"><value>Manageable: {0}</value></data>
   <data name="Tweaks.BackgroundPermissionFor0" xml:space="preserve"><value>Background permission for {0}</value></data>
+  <data name="Maintenance.WaitingForOutput" xml:space="preserve"><value>Waiting for tool output. This step may take several minutes.</value></data>
+  <data name="Maintenance.LastActivity" xml:space="preserve"><value>Last message received: {0:HH:mm:ss}</value></data>
+  <data name="UpdatesDiagnostics.FailureHelp" xml:space="preserve"><value>Open failure details</value></data>
+  <data name="UpdatesDiagnostics.FailureTitle" xml:space="preserve"><value>Diagnosis</value></data>
+  <data name="UpdatesDiagnostics.FailureGuidance" xml:space="preserve"><value>The cause may be inconclusive. Check the message and code; close the app, check connectivity, and retry when safe.</value></data>
+  <data name="UpdatesDiagnostics.Phase" xml:space="preserve"><value>Stage</value></data>
+  <data name="UpdatesDiagnostics.Retry" xml:space="preserve"><value>Try again</value></data>
+  <data name="Uninstaller.MsiServiceDate" xml:space="preserve"><value>{0} (install or servicing)</value></data>
+  <data name="DiskHealth.OpenInSensors" xml:space="preserve"><value>View in Sensors</value></data>
+  <data name="DiskSpace.Hero.Description" xml:space="preserve"><value>Analyze drives and folders, and find large files and possible duplicates.</value></data>
+  <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Read-only: no file is deleted automatically.</value></data>
+  <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analyze space</value></data>
+  <data name="WindowsEvents.Title" xml:space="preserve"><value>Windows events</value></data>
+  <data name="WindowsEvents.Dashboard" xml:space="preserve"><value>Windows alerts</value></data>
+  <data name="WindowsEvents.All" xml:space="preserve"><value>View all</value></data>
+  <data name="WindowsEvents.Severity" xml:space="preserve"><value>Severity</value></data>
+  <data name="WindowsEvents.AllLevels" xml:space="preserve"><value>All</value></data>
+  <data name="WindowsEvents.Error" xml:space="preserve"><value>Error</value></data>
+  <data name="WindowsEvents.Warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="WindowsEvents.Critical" xml:space="preserve"><value>Critical</value></data>
+  <data name="WindowsEvents.Period" xml:space="preserve"><value>Period</value></data>
+  <data name="WindowsEvents.24h" xml:space="preserve"><value>24 hours</value></data>
+  <data name="WindowsEvents.7d" xml:space="preserve"><value>7 days</value></data>
+  <data name="WindowsEvents.30d" xml:space="preserve"><value>30 days</value></data>
+  <data name="WindowsEvents.Search" xml:space="preserve"><value>Search description, source or ID</value></data>
+  <data name="WindowsEvents.Open" xml:space="preserve"><value>Open Event Viewer</value></data>
+  <data name="WindowsEvents.Loading" xml:space="preserve"><value>Loading events…</value></data>
+  <data name="WindowsEvents.Unavailable" xml:space="preserve"><value>Could not access channels:</value></data>
+  <data name="WindowsEvents.Limited" xml:space="preserve"><value>Showing up to 500 events per channel; results and counts may be incomplete.</value></data>
+  <data name="WindowsEvents.Empty" xml:space="preserve"><value>No alerts match the current filters.</value></data>
+  <data name="WindowsEvents.SummaryEmpty" xml:space="preserve"><value>No relevant alerts found in the last seven days.</value></data>
+  <data name="WindowsEvents.RecordedEvent" xml:space="preserve"><value>Event recorded by Windows</value></data>
+  <data name="WindowsEvents.UnexpectedShutdown" xml:space="preserve"><value>Unexpected shutdown</value></data>
+  <data name="WindowsEvents.KernelPowerExplanation" xml:space="preserve"><value>Windows recorded an unexpected shutdown. This event does not identify the cause and does not by itself prove a hardware or power supply fault.</value></data>
+  <data name="WindowsEvents.GeneralExplanation" xml:space="preserve"><value>Windows recorded this event. Read the original message for context; the ID alone does not establish a cause.</value></data>
+  <data name="WindowsEvents.Details" xml:space="preserve"><value>Technical details</value></data>
+  <data name="WindowsEvents.Frequency" xml:space="preserve"><value>Occurrences</value></data>
+  <data name="WindowsEvents.Original" xml:space="preserve"><value>Original message</value></data>
+  <data name="WindowsEvents.OpenFailed" xml:space="preserve"><value>Could not open Event Viewer.</value></data>
+  <data name="WindowsEvents.ServiceTitle" xml:space="preserve"><value>Service termination recorded</value></data>
+  <data name="WindowsEvents.ServiceExplanation" xml:space="preserve"><value>Windows recorded an unexpected service termination. The original message identifies the service and recorded details; the cause requires investigation.</value></data>
+  <data name="WindowsEvents.FirewallTitle" xml:space="preserve"><value>Windows Firewall event</value></data>
+  <data name="WindowsEvents.FirewallExplanation" xml:space="preserve"><value>Windows recorded a Firewall rule change. Read the original message to identify the rule and context; this event alone does not indicate an attack.</value></data>
+  <data name="WindowsEvents.DisplayLimited" xml:space="preserve"><value>Showing the 100 most recent results. Use filters to narrow the list.</value></data>
 </root>

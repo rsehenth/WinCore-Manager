@@ -47,7 +47,6 @@ public class WinGetRecovery12M2Tests
     [Theory]
     [InlineData("dismiss", "1.0")]
     [InlineData("games", "1.0")]
-    [InlineData("metadata", "1.0")]
     [InlineData("unknown", "Unknown")]
     [InlineData("unknown", "Desconhecido")]
     public Task Preflight_failure_leaves_no_receipt_and_another_app_can_run(string mode, string installed) =>
@@ -85,6 +84,39 @@ public class WinGetRecovery12M2Tests
             await vm.UpdateSelectedCommand.ExecuteAsync(null);
             Assert.Equal("Fixture.Next", Assert.Single(source.Launches)["--id"]);
         });
+
+    [Fact]
+    public Task Manifesto_indisponivel_para_versao_conhecida_segue_upgrade_padrao_sem_pasta() => WpfTestThread.Run(async () =>
+    {
+        // Contrato atual: para versão instalada conhecida, a leitura indisponível do manifesto NÃO
+        // rejeita a tentativa. O upgrade padrão do WinGet valida o manifesto na origem (inclusive
+        // exigir pasta de instalação) e falha de forma limpa quando algo não bater.
+        var settings = new TestSettings();
+        var store = NewStore(settings);
+        var package = BattleNet("1.0");
+        var source = new InstallerLab(package) { MissingManifest = true, ObservedVersion = package.AvailableVersion };
+        var history = new RecoveryHistory();
+        var selections = 0;
+        var vm = new UpdatesViewModel(source.Service, history, settings, store)
+        {
+            ChooseUpdateLocation = (_, _) =>
+            {
+                selections++;
+                return Task.FromResult<string?>(null);
+            },
+        };
+        await vm.RefreshCommand.ExecuteAsync(null);
+        vm.Rows[0].IsSelected = true;
+        await vm.UpdateSelectedCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, selections); // nenhuma pasta foi pedida: caminho padrão do WinGet
+        var launch = Assert.Single(source.Launches);
+        Assert.False(launch.ContainsKey("--location"));
+        Assert.Contains(vm.LogLines, line => line.Contains("manifesto", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(UpdateRowStatus.Success, vm.Rows[0].Status);
+        Assert.Equal(HistoryStatus.Success, Assert.Single(history.Records).Status);
+        Assert.False(store.HasReceipt || vm.BlocksPackageChanges || vm.IsUpdating);
+    });
 
     [Theory]
     [InlineData(false)]

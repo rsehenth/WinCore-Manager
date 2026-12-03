@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/WinCoreManager/Services/SelfUpdate/Authenticode.cs" Link="Authenticode.cs" />
+    <Compile Include="../../src/WinCoreManager/Services/SelfUpdate/GitHubReleases.cs" Link="GitHubReleases.cs" />
+    <Compile Include="../../src/WinCoreManager/Services/SelfUpdate/PortableFileSystem.cs" Link="PortableFileSystem.cs" />
+    <Compile Include="../../src/WinCoreManager/Services/SelfUpdate/PortablePackage.cs" Link="PortablePackage.cs" />
+    <Compile Include="../../src/WinCoreManager/Services/SelfUpdate/RecoveryDeclaration.cs" Link="RecoveryDeclaration.cs" />
+    <Compile Include="../../src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs" Link="ReleaseTrust.cs" />
+    <Compile Include="../../src/WinCoreManager/Services/SelfUpdate/UpdateVersion.cs" Link="UpdateVersion.cs" />
+  </ItemGroup>
+</Project>

@@ -39,21 +39,32 @@ internal static class WinGetInstallerRequirements
         var prefix = $"{OfficialRepository}{char.ToLowerInvariant(package.Id[0])}/{idPath}/" +
             $"{Uri.EscapeDataString(package.AvailableVersion)}/{Uri.EscapeDataString(package.Id)}";
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(TimeSpan.FromSeconds(8));
-        try
+        // Falhas transitórias (rede, CDN, limite de taxa) ganham uma segunda tentativa curta
+        // antes de o chamador decidir entre falhar ou degradar. Nunca um retry infinito.
+        for (var attempt = 0; ; attempt++)
         {
-            using var installer = await Client.GetAsync(prefix + ".installer.yaml", HttpCompletionOption.ResponseHeadersRead,
-                deadline.Token).ConfigureAwait(false);
-            if (installer.StatusCode != HttpStatusCode.NotFound)
-                return await ReadManifestAsync(installer, package, "installer", deadline.Token, requireAuditedMsi).ConfigureAwait(false);
+            try
+            {
+                deadline.CancelAfter(TimeSpan.FromSeconds(8));
+                using var installer = await Client.GetAsync(prefix + ".installer.yaml", HttpCompletionOption.ResponseHeadersRead,
+                    deadline.Token).ConfigureAwait(false);
+                if (installer.StatusCode != HttpStatusCode.NotFound)
+                    return await ReadManifestAsync(installer, package, "installer", deadline.Token, requireAuditedMsi).ConfigureAwait(false);
 
-            using var singleton = await Client.GetAsync(prefix + ".yaml", HttpCompletionOption.ResponseHeadersRead,
-                deadline.Token).ConfigureAwait(false);
-            return await ReadManifestAsync(singleton, package, "singleton", deadline.Token, requireAuditedMsi).ConfigureAwait(false);
+                using var singleton = await Client.GetAsync(prefix + ".yaml", HttpCompletionOption.ResponseHeadersRead,
+                    deadline.Token).ConfigureAwait(false);
+                return await ReadManifestAsync(singleton, package, "singleton", deadline.Token, requireAuditedMsi).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (attempt == 0 && (ex is HttpRequestException or IOException ||
+                                       ex is OperationCanceledException && !token.IsCancellationRequested))
+            {
+                try { await Task.Delay(TimeSpan.FromMilliseconds(400), token).ConfigureAwait(false); }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { return null; }
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException ||
+                                       ex is OperationCanceledException && !token.IsCancellationRequested)
+            { return null; }
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException ||
-                                   ex is OperationCanceledException && !token.IsCancellationRequested)
-        { return null; }
     }
 
     private static bool IsVersionSegment(string value) => value.Length is > 0 and <= 128 &&

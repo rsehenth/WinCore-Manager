@@ -218,13 +218,31 @@ public class ResidueHardeningTests : IDisposable
     [Fact]
     public void ExecutavelEmSubpastaImpedeAltaConfianca()
     {
-        var directory = Path.Combine(_env.ProgramFiles, "Exemplo App");
+        // Fora das raízes de máquina, executáveis mantêm a pasta em confiança média.
+        var directory = Directory.CreateDirectory(Path.Combine(_env.Root, "Ferramentas", "Exemplo App")).FullName;
         Directory.CreateDirectory(Path.Combine(directory, "bin"));
         File.WriteAllText(Path.Combine(directory, "bin", "app.dll"), "x");
 
         var item = Assert.Single(_engine.Detect(Program(directory), [], CancellationToken.None).Items, i => i.Location == directory);
 
         Assert.Equal(ResidueConfidence.Medium, item.Confidence);
+    }
+
+    [Fact]
+    public void ExecutavelEmLocalRegistradoDeMaquinaPermaneceAltoParaQuarentenaPrivilegiada()
+    {
+        // A pasta de instalação registrada de um programa desinstalado sob raízes de máquina é
+        // composta pelos próprios executáveis do aplicativo: permanece alta e exige a quarentena
+        // protegida da máquina, que mantém a remoção reversível.
+        var directory = Path.Combine(_env.ProgramFiles, "Exemplo App");
+        Directory.CreateDirectory(Path.Combine(directory, "bin"));
+        File.WriteAllText(Path.Combine(directory, "bin", "app.dll"), "x");
+
+        var program = Program(directory, registryPath: @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\ExemploApp");
+        var item = Assert.Single(_engine.Detect(program, [], CancellationToken.None).Items, i => i.Location == directory);
+
+        Assert.Equal(ResidueConfidence.High, item.Confidence);
+        Assert.True(item.RequiresPrivilegedCleanup);
     }
 
     [Fact]

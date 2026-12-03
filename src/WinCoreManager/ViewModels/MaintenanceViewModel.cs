@@ -11,6 +11,8 @@ namespace WinCoreManager.ViewModels;
 
 public partial class MaintenanceViewModel : ViewModelBase
 {
+    public WindowsEventsViewModel WindowsEvents { get; }
+
     private const int MaxLogLines = 600;
 
     private readonly MaintenanceService _maintenance;
@@ -18,8 +20,11 @@ public partial class MaintenanceViewModel : ViewModelBase
     private CancellationTokenSource? _cts;
     private string? _selectedDrive;
 
-    public MaintenanceViewModel(MaintenanceService maintenance)
+    public MaintenanceViewModel(MaintenanceService maintenance) : this(maintenance, new WindowsEventsViewModel()) { }
+
+    internal MaintenanceViewModel(MaintenanceService maintenance, WindowsEventsViewModel windowsEvents)
     {
+        WindowsEvents = windowsEvents;
         Title = LocalizationService.Source("Message.Maintenance");
         _maintenance = maintenance;
         _ui = new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher);
@@ -34,6 +39,12 @@ public partial class MaintenanceViewModel : ViewModelBase
     }
 
     public Func<MaintenanceConfirmationRequest, Task<bool>>? ConfirmHandler { get; set; }
+
+    /// <summary>
+    /// Confirmação exibida antes de encerrar manualmente um reparo (SFC Scannow / DISM RestoreHealth).
+    /// Recebe (título, mensagem) e devolve se a pessoa confirmou a interrupção.
+    /// </summary>
+    public Func<string, string, Task<bool>>? CancelConfirmHandler { get; set; }
 
     public IReadOnlyList<MaintenanceToolDef> Tools => MaintenanceService.Tools;
 
@@ -59,13 +70,37 @@ public partial class MaintenanceViewModel : ViewModelBase
 
     public string CancelLabel => LocalizationService.Source(IsCancelRequested ? "Maintenance.Cancelling" : "UI.Cancel");
 
+    /// <summary>Barra de progresso: percentual real reportado pela ferramenta, quando existir.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ProgressIndeterminate))]
+    private bool _progressDeterminate;
+
+    [ObservableProperty]
+    private int _progressValue;
+
+    public bool ProgressIndeterminate => !ProgressDeterminate;
+
+    /// <summary>Atividade real do SFC no CBS.log desta execução (linhas [SR] com carimbo posterior ao início).</summary>
+    [ObservableProperty]
+    private bool _hasCbsActivity;
+
     /// <summary>Linha ao vivo do cartão de progresso: tempo decorrido ou espera do cancelamento.</summary>
     [ObservableProperty]
     private string _operationDetail = string.Empty;
 
+    [ObservableProperty]
+    private string _lastActivityText = string.Empty;
+
     private readonly Stopwatch _clock = new();
     private DispatcherTimer? _ticker;
     private bool _terminatesOnCancel;
+    private bool _confirmsTermination;
+    private bool _cancelPromptRunning;
+    private MaintenanceToolDef? _runningTool;
+    private string _terminationTitle = string.Empty;
+    private CbsProgressMonitor? _cbsMonitor;
+    private bool _repairPhaseAnnounced;
+    private int _lastPercent = -1;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunToolCommand))]
@@ -126,8 +161,14 @@ public partial class MaintenanceViewModel : ViewModelBase
         using var cancellation = new CancellationTokenSource();
         _cts = cancellation;
 
-        // Processo elevado por UAC pertence a outro nível de integridade e não pode ser encerrado daqui.
-        BeginOperation(terminatesOnCancel: tool.SafeToTerminate && IsElevatedSession);
+        // Reparos só são encerrados quando a própria pessoa confirma o cancelamento; o processo
+        // terminado é sempre exatamente o que este aplicativo iniciou — direto na sessão elevada,
+        // ou pelo wrapper elevado por meio do sinal no pipe de controle.
+        _runningTool = tool;
+        _terminationTitle = tool.DisplayName;
+        BeginOperation(terminatesOnCancel: tool.UserCancellable);
+        _confirmsTermination = tool.ConfirmTermination;
+        StartCbsMonitor();
         PackageConflictRunning = ConflictsWithPackageChanges(tool);
         IsRunning = true;
         CurrentOperation = LocalizationService.Source("Message.Running0", tool.DisplayName);
@@ -141,10 +182,13 @@ public partial class MaintenanceViewModel : ViewModelBase
             var outcome = await _maintenance.RunAsync(
                 tool,
                 tool.Key == "chkdsk_scan" ? _selectedDrive : null,
-                AddLog,
+                OnToolOutput,
                 cancellation.Token, reservation).ConfigureAwait(true);
 
-            if (outcome.Status != MaintenanceStatus.Interrupted && reservation is not null)
+            // Toda saída conclusivamente observada libera o recibo — inclusive falha e
+            // cancelamento. O recibo só sobrevive quando o processo pode continuar vivo
+            // (caso real de recuperação), e o banner resolve sozinho ao observar a saída.
+            if (outcome.ExitObserved && reservation is not null)
                 await reservation.CompleteAsync();
             StatusText = $"{tool.DisplayName}: {outcome.Message}";
 
@@ -211,20 +255,23 @@ public partial class MaintenanceViewModel : ViewModelBase
         using var packageLease = reservation;
         using var cancellation = new CancellationTokenSource();
         _cts = cancellation;
-        BeginOperation(terminatesOnCancel: false);
+        _runningTool = sfc;
+        _terminationTitle = LocalizationService.Source("Message.FullRepair");
+        BeginOperation(terminatesOnCancel: true);
+        _confirmsTermination = true;
         PackageConflictRunning = IsRunning = true;
         StatusText = LocalizationService.Source("Message.RunningFullRepairDISMRestoreHealthSFCScannow");
         AddLog(LocalizationService.Source("Message.FullRepairStarted0HHMmSs", DateTime.Now));
 
         try
         {
-            var outcomes = await _maintenance.RunFullRepairAsync(AddLog, cancellation.Token, reservation).ConfigureAwait(true);
+            var outcomes = await _maintenance.RunFullRepairAsync(OnToolOutput, cancellation.Token, reservation).ConfigureAwait(true);
             foreach (var outcome in outcomes)
             {
                 AddLog($"{outcome.Tool.DisplayName}: {outcome.Message}");
             }
 
-            if (outcomes.All(o => o.Status != MaintenanceStatus.Interrupted) && reservation is not null)
+            if (outcomes.All(o => o.ExitObserved) && reservation is not null)
                 await reservation.CompleteAsync();
             var failed = outcomes.Count(o => o.Status == MaintenanceStatus.Failed);
             var cancelled = outcomes.Any(o => o.Status == MaintenanceStatus.Cancelled);
@@ -258,8 +305,27 @@ public partial class MaintenanceViewModel : ViewModelBase
     }
 
     [RelayCommand(CanExecute = nameof(CanCancel))]
-    private void Cancel()
+    private async Task CancelAsync()
     {
+        if (_cancelPromptRunning) return;
+        // Encerrar um reparo é uma decisão da pessoa: o aviso explica que o reparo pode ficar
+        // pela metade. Verificações somente leitura são interrompidas sem confirmação.
+        if (_confirmsTermination && CancelConfirmHandler is { } confirm)
+        {
+            _cancelPromptRunning = true;
+            try
+            {
+                var confirmed = await confirm(
+                    LocalizationService.Source("Maintenance.CancelTerminateTitle", _terminationTitle),
+                    LocalizationService.Source("Maintenance.CancelTerminateWarning")).ConfigureAwait(true);
+                if (!confirmed) return;
+            }
+            finally
+            {
+                _cancelPromptRunning = false;
+            }
+        }
+
         IsCancelRequested = true;
         StatusText = LocalizationService.Source("Message.CancellationRequestedTheCurrentStepMayNeedTo");
         AddLog(StatusText);
@@ -272,6 +338,11 @@ public partial class MaintenanceViewModel : ViewModelBase
     {
         IsCancelRequested = false;
         _terminatesOnCancel = terminatesOnCancel;
+        ProgressDeterminate = false;
+        ProgressValue = 0;
+        _lastPercent = -1;
+        _repairPhaseAnnounced = false;
+        LastActivityText = LocalizationService.Source("Maintenance.WaitingForOutput");
         _clock.Restart();
         UpdateOperationDetail();
         _ticker ??= new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal,
@@ -281,11 +352,46 @@ public partial class MaintenanceViewModel : ViewModelBase
 
     private void EndOperation()
     {
+        StopCbsMonitor();
         _ticker?.Stop();
         _cts = null;
         OperationDetail = CurrentOperation = string.Empty;
         IsRunning = false;
         PackageConflictRunning = false;
+    }
+
+    /// <summary>Só para ferramentas SFC: acompanha as linhas [SR] escritas no CBS.log por esta execução.</summary>
+    private void StartCbsMonitor()
+    {
+        if (_runningTool is null || !_runningTool.Key.StartsWith("sfc_", StringComparison.Ordinal)) return;
+        _cbsMonitor = new CbsProgressMonitor(OnCbsActivity, DateTime.Now);
+    }
+
+    private void StopCbsMonitor()
+    {
+        if (_cbsMonitor is not { } monitor) return;
+        _cbsMonitor = null;
+        monitor.Dispose();
+        var (repaired, unrepaired, any) = monitor.Summary;
+        if (any)
+        {
+            AddLog(LocalizationService.Source("Maintenance.CbsSummary", repaired, unrepaired));
+        }
+    }
+
+    private void OnCbsActivity(CbsProgressMonitor.CbsActivity activity)
+    {
+        _ui.Post(_ =>
+        {
+            if (activity.RepairStarted && !_repairPhaseAnnounced)
+            {
+                _repairPhaseAnnounced = true;
+                AddLog(LocalizationService.Source("Maintenance.PhaseRepairing"));
+            }
+
+            HasCbsActivity = true;
+            OnToolOutput($"CBS: {activity.Line}");
+        }, null);
     }
 
     private void UpdateOperationDetail() => OperationDetail = !IsCancelRequested
@@ -341,10 +447,28 @@ public partial class MaintenanceViewModel : ViewModelBase
         }, null);
     }
 
+    private void OnToolOutput(string line)
+    {
+        if (!string.IsNullOrWhiteSpace(line))
+        {
+            var received = DateTime.Now;
+            _ui.Post(_ => LastActivityText = LocalizationService.Source("Maintenance.LastActivity", received), null);
+        }
+        AddLog(line);
+    }
+
     private void AddLog(string line)
     {
         _ui.Post(_ =>
         {
+            // Percentual real reportado pela ferramenta (pt-BR/EN), sempre monotônico.
+            if (MaintenanceProgressParser.TryReadPercent(line, out var percent) && percent >= _lastPercent)
+            {
+                _lastPercent = percent;
+                ProgressValue = percent;
+                ProgressDeterminate = true;
+            }
+
             LogLines.Add(line);
             while (LogLines.Count > MaxLogLines)
             {

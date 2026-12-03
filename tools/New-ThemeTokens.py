@@ -66,6 +66,13 @@ SOLID = [
     ("OnHeroMutedBrush", "#B2C2D8", "#C5D4EA", "WindowText"),
     ("OnHeroAccentBrush", "#5CC4FF", "#7CCFFF", "WindowText"),
     ("OnPrimaryBrush", "#FFFFFF", "#FFFFFF", "HighlightText"),
+    "placa do ícone selecionado na navegação e trilha de progresso",
+    ("IconPlateBrush", "#EAF3FF", "#FFFFFF", "Window"),
+    ("ProgressTrackBrush", "#22344B", "#E1E9F5", "GrayText"),
+    "cartão de estimativa da Limpeza: claro na Light, azul-marinho na Dark",
+    ("OnCleanupMutedBrush", "#B2C2D8", "#44577A", "WindowText"),
+    ("OnCleanupAccentBrush", "#5CC4FF", "#0857AE", "WindowText"),
+    ("CleanupBorderBrush", "#2F8FE8", "#C6DAF4", "Highlight"),
 ]
 
 # (chave, paradas dark, paradas light, alto contraste, "inicio|fim")
@@ -81,6 +88,8 @@ GRADIENTS = [
     ("TilePurpleBrush", "#2A2058 0,#141635 1", "#ECE7FB 0,#F8F6FE 1", "Window", "0,0|1,1"),
     ("TileAmberBrush", "#3B2A18 0,#161B29 1", "#FCF0DC 0,#FEF9F0 1", "Window", "0,0|1,1"),
     ("TileCyanBrush", "#0E3A57 0,#0B1F39 1", "#DFF3FE 0,#F4FBFF 1", "Window", "0,0|1,1"),
+    ("ProgressFillBrush", "#2F7DF6 0,#35D0FF 1", "#0A55C4 0,#007BB5 1", "Highlight", "0,0|1,0"),
+    ("CleanupHeroBrush", "#12315A 0,#0A1B33 0.55,#081428 1", "#FFFFFF 0,#F2F8FF 0.55,#E5F0FF 1", "Window", "0,0|1,1"),
 ]
 
 # (tipo, chave, dark, light, alto contraste)
@@ -90,6 +99,16 @@ RAW = [
     ("Color", "ShadowColor", "#000000", "#0F1F36", "#00000000"),
     ("sys:Double", "PopupShadowOpacity", "0.5", "0.16", "0"),
     ("sys:Double", "ArtOpacity", "1", "0.3", "0"),
+    ("Color", "ProgressGlowColor", "#8BE4FF", "#00A6E0", "#FFFFFFFF"),
+    ("sys:Double", "SidebarArtOpacity", "1", "0", "0"),
+    ("sys:Double", "BannerOpacity", "0.85", "0.95", "0"),
+]
+
+# Arte do cartão da Limpeza por skin: (chave, dark, light); no alto contraste não há arte.
+NEBULA = "pack://application:,,,/WinCoreManager;component/Assets/Nebula/"
+ART = [
+    ("CleanupArtBrush", ("reciclagem-3d", "0,0,1,1"), ("limpeza-light", "0.392,0.115,0.588,0.378")),
+    ("CleanupWavesBrush", None, ("limpeza-light", "0,0.72,1,0.28")),
 ]
 
 NOTES = {
@@ -125,6 +144,13 @@ for index, theme in enumerate(["Dark", "Light", "HighContrast"]):
     out += ["", "    <!-- cores brutas, sombra de popup e opacidade da arte decorativa -->"]
     for kind, key, dark, light, high in RAW:
         out.append(f'    <{kind} x:Key="{key}">{(dark, light, high)[index]}</{kind}>')
+    out += ["", "    <!-- arte do cartão da Limpeza -->"]
+    for key, *skins in ART:
+        art = None if contrast else skins[index]
+        if art is None:
+            out.append(f'    <ImageBrush x:Key="{key}" />')
+        else:
+            out.append(f'    <ImageBrush x:Key="{key}" ImageSource="{NEBULA}{art[0]}.png" Viewbox="{art[1]}" Stretch="UniformToFill" />')
     if not contrast:
         out.append('    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />')
     out.append("</ResourceDictionary>")

@@ -57,6 +57,9 @@
   <data name="Message.0CategorySelectedEstimatedSize1" xml:space="preserve">
     <value>{0} categoria selecionada · {1} estimados</value>
   </data>
+  <data name="Message.0CategoriesSelectedEstimatedSize1" xml:space="preserve">
+    <value>{0} categorias selecionadas · {1} estimados</value>
+  </data>
   <data name="Message.0CouldNotVerifyThePath" xml:space="preserve">
     <value>{0}: caminho não verificável.</value>
   </data>
@@ -3735,6 +3738,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.HistoryDatabaseUnsupported" xml:space="preserve"><value>O formato do banco do histórico é incompatível. A localização do banco é {0}.</value></data>
   <data name="Message.SettingsReadProblem" xml:space="preserve"><value>Não foi possível ler as preferências. O arquivo original foi preservado em {0}.</value></data>
   <data name="Updater.RecoveryBlocked" xml:space="preserve"><value>Há uma atualização interrompida. Feche o aplicativo e abra Recovery\WinCoreManager.Recover.exe na pasta portátil. Preserve a pasta da transação.</value></data>
+  <data name="Updater.RecoveryUntrusted" xml:space="preserve"><value>A recuperação automática não está liberada: o recuperador desta cópia (Recovery\WinCoreManager.Recover.exe) não passou na verificação de autenticidade. Não o execute. Preserve a pasta e siga RECUPERACAO-RECOVERY.md para extrair uma cópia nova verificada em outra pasta e transferir Data\ e settings.json.</value></data>
   <data name="Message.WinGetExitSuccess" xml:space="preserve"><value>0 (sucesso)</value></data>
   <data name="Message.PciDevice" xml:space="preserve"><value>Dispositivo PCI</value></data>
   <data name="Message.CpuArchitecture" xml:space="preserve"><value>Arquitetura</value></data>
@@ -4029,6 +4033,9 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="UpdateOperation.RecoveryCheckingDismissal" xml:space="preserve"><value>Verificando se é seguro ignorar o aviso…</value></data>
   <data name="UpdateOperation.RecoveryCheckingInventory" xml:space="preserve"><value>Reconsultando o inventário WinGet…</value></data>
   <data name="UpdateOperation.RecoveryDismissBlocked" xml:space="preserve"><value>O aviso foi mantido.</value></data>
+  <data name="UpdateOperation.DismissSuppressedWhileActive" xml:space="preserve"><value>Aviso ocultado. O processo registrado ainda está ativo: as ações que conflitam com ele seguem bloqueadas e o bloqueio será liberado automaticamente quando o processo encerrar.</value></data>
+  <data name="UpdateOperation.RecoveryMaintenanceReleased" xml:space="preserve"><value>Processo de manutenção registrado não está mais ativo. Bloqueio liberado automaticamente.</value></data>
+  <data name="UpdateOperation.AutoReleaseRecord" xml:space="preserve"><value>O aplicativo verificou que o processo registrado nesta operação de manutenção não está mais ativo e liberou o bloqueio automaticamente, sem intervenção.</value></data>
   <data name="UpdateOperation.RecoveryReviewDeclined" xml:space="preserve"><value>Revisão cancelada. A operação continua pendente.</value></data>
   <data name="UpdateOperation.RecoveryReviewNext" xml:space="preserve"><value>Confira o resultado no aplicativo ou nos registros do instalador. Depois, revise o risco residual para decidir se a pendência pode ser encerrada.</value></data>
   <data name="UpdateOperation.RecoveryInventoryExpectedVersion" xml:space="preserve"><value>O WinGet encontrou a versão solicitada ({0}). A confirmação do resultado ainda exige revisão.</value></data>
@@ -4059,6 +4066,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="UpdateOperation.SelectBattleNetFolder" xml:space="preserve"><value>Selecione a pasta do launcher Battle.net (não a pasta dos jogos)</value></data>
   <data name="UpdateOperation.SelectInstallFolder" xml:space="preserve"><value>Selecione a pasta de instalação de {0}</value></data>
   <data name="UpdateOperation.InstallerMetadataUnavailable" xml:space="preserve"><value>Não foi possível validar o manifesto desta versão. Reconsulte as atualizações e tente novamente.</value></data>
+  <data name="UpdateOperation.ManifestDegraded" xml:space="preserve"><value>Validação de manifesto indisponível para esta versão (rede, CDN ou revisão no repositório). Seguindo com o upgrade padrão do WinGet, que valida o manifesto na origem.</value></data>
+  <data name="UpdateOperation.InstallerLogExcerpt" xml:space="preserve"><value>Log do instalador desta tentativa (trecho final):</value></data>
   <data name="UpdateOperation.UnknownInstalledVersion" xml:space="preserve"><value>O WinGet não identificou a versão instalada. Verifique a versão no aplicativo, use o recurso de atualização do fabricante ou reconsulte o inventário.</value></data>
   <data name="UpdatesList.Hide" xml:space="preserve"><value>Ocultar desta lista</value></data>
   <data name="UpdatesList.ManageHidden" xml:space="preserve"><value>Gerenciar ocultos</value></data>
@@ -5308,13 +5317,52 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Functional.DriverHistoryResult.4" xml:space="preserve"><value>Falhou</value></data>
   <data name="Functional.DriverHistoryResult.5" xml:space="preserve"><value>Interrompida</value></data>
   <data name="Functional.DriverHistoryResult.Unknown" xml:space="preserve"><value>Resultado desconhecido</value></data>
-  <data name="Functional.AppxDescription" xml:space="preserve"><value>Pacotes do perfil atual. A remoção supervisionada está disponível para aplicativos elegíveis.</value></data>
+  <data name="Functional.AppxDescription" xml:space="preserve"><value>Aplicativos nativos do Windows. O escopo padrão é o usuário atual.</value></data>
   <data name="Functional.BatchDetails" xml:space="preserve"><value>Resultados por aplicativo</value></data>
   <data name="Functional.AppxProgress" xml:space="preserve"><value>Aplicativos processados · {0} de {1}</value></data>
   <data name="Functional.AppxLimit" xml:space="preserve"><value>Selecione até 32 aplicativos por lote.</value></data>
   <data name="Functional.AppxBlocked" xml:space="preserve"><value>A seleção exige um inventário disponível e uma sessão livre para operações de pacotes.</value></data>
   <data name="Functional.AppxComponent" xml:space="preserve"><value>Pacote Windows</value></data>
-  <data name="Functional.AppxError.InventoryUnavailable" xml:space="preserve"><value>Não foi possível ler o inventário Appx do perfil atual.</value></data>
+  <data name="Functional.AppxError.InventoryUnavailable" xml:space="preserve"><value>Não foi possível consultar os pacotes do Windows. Atualize a lista para tentar novamente.</value></data>
+  <data name="Functional.AppxAdvanced" xml:space="preserve"><value>Escopo avançado</value></data>
+  <data name="Functional.AppxScopeLabel" xml:space="preserve"><value>Escopo da remoção</value></data>
+  <data name="Functional.AppxScope.CurrentUser" xml:space="preserve"><value>Usuário atual</value></data>
+  <data name="Functional.AppxScope.AllUsers" xml:space="preserve"><value>Todos os usuários</value></data>
+  <data name="Functional.AppxScope.Provisioning" xml:space="preserve"><value>Provisionamento para novos usuários</value></data>
+  <data name="Functional.AppxConfirm.CurrentUser" xml:space="preserve"><value>A remoção afeta somente a conta que está executando o WinCore Manager.</value></data>
+  <data name="Functional.AppxConfirm.AllUsers" xml:space="preserve"><value>A remoção afeta todas as contas com o aplicativo instalado. O provisionamento será preservado.</value></data>
+  <data name="Functional.AppxConfirm.Provisioning" xml:space="preserve"><value>O Windows deixará de instalar estes aplicativos em novas contas. As instalações das contas existentes serão preservadas.</value></data>
+  <data name="Functional.AppxError.Permission" xml:space="preserve"><value>Abra o WinCore Manager como administrador para usar os escopos avançados.</value></data>
+  <data name="Functional.AppxResult.Removed" xml:space="preserve"><value>O Windows confirmou a remoção no escopo escolhido.</value></data>
+  <data name="Functional.AppxResult.Changed" xml:space="preserve"><value>O pacote mudou após a seleção. Atualize a lista e revise a seleção.</value></data>
+  <data name="Functional.AppxResult.Protected" xml:space="preserve"><value>O Windows ou a política de proteção bloqueou a remoção.</value></data>
+  <data name="Functional.AppxResult.Permission" xml:space="preserve"><value>O Windows negou acesso. Verifique a conta e as permissões do escopo escolhido.</value></data>
+  <data name="Functional.AppxResult.Missing" xml:space="preserve"><value>O pacote não foi encontrado no escopo escolhido. Ele pode já ter sido removido.</value></data>
+  <data name="Functional.AppxResult.Dependency" xml:space="preserve"><value>O Windows informou uma dependência que impede a remoção.</value></data>
+  <data name="Functional.AppxResult.Partial" xml:space="preserve"><value>A remoção foi parcial. Revise os registros restantes no inventário e os detalhes no histórico.</value></data>
+  <data name="Functional.AppxResult.Inventory" xml:space="preserve"><value>Falha ao consultar o estado do pacote antes da remoção.</value></data>
+  <data name="Functional.AppxResult.Failed" xml:space="preserve"><value>A remoção falhou. Consulte os detalhes técnicos no histórico.</value></data>
+  <data name="Functional.AppxResult.Unverified" xml:space="preserve"><value>O estado final não pôde ser confirmado. Consulte o histórico e atualize o inventário.</value></data>
+  <data name="Functional.AppxResult.Cancelled" xml:space="preserve"><value>A operação foi cancelada.</value></data>
+  <data name="Functional.AppxResult.Skipped" xml:space="preserve"><value>Operação ignorada após um resultado sem confirmação no lote.</value></data>
+  <data name="Functional.AppxReason.Scope" xml:space="preserve"><value>A remoção não foi aprovada para este escopo.</value></data>
+  <data name="Functional.AppxSelected" xml:space="preserve"><value>Selecionados: {0}</value></data>
+  <data name="Functional.AppxCurrentProgress" xml:space="preserve"><value>{0} de {1} processados · Removendo {2}</value></data>
+  <data name="Functional.AppxInstallNote" xml:space="preserve"><value>Aplicativos legados instalados como recursos do Windows são gerenciados em Recursos Opcionais. O OneDrive tem uma opção própria no Desinstalador.</value></data>
+  <data name="Optional.Name.Microsoft.WindowsCalculator" xml:space="preserve"><value>Calculadora</value></data>
+  <data name="Optional.Name.Microsoft.WindowsNotepad" xml:space="preserve"><value>Bloco de Notas</value></data>
+  <data name="Optional.Name.MicrosoftCorporationII.QuickAssist" xml:space="preserve"><value>Assistência Rápida</value></data>
+  <data name="Optional.Name.Microsoft.ZuneVideo" xml:space="preserve"><value>Filmes e TV</value></data>
+  <data name="Optional.Name.Microsoft.WindowsCommunicationsApps" xml:space="preserve"><value>Email e Calendário</value></data>
+  <data name="Optional.Name.Microsoft.XboxApp" xml:space="preserve"><value>Companheiro do Console Xbox</value></data>
+  <data name="Optional.Name.Microsoft.People" xml:space="preserve"><value>Pessoas</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsCalculator" xml:space="preserve"><value>Remove o aplicativo Calculadora.</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsNotepad" xml:space="preserve"><value>Remove a versão empacotada do Bloco de Notas.</value></data>
+  <data name="Optional.Impact.MicrosoftCorporationII.QuickAssist" xml:space="preserve"><value>Remove o aplicativo usado para prestar ou receber assistência remota.</value></data>
+  <data name="Optional.Impact.Microsoft.ZuneVideo" xml:space="preserve"><value>Remove o aplicativo Filmes e TV.</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsCommunicationsApps" xml:space="preserve"><value>Remove os aplicativos Email e Calendário legados.</value></data>
+  <data name="Optional.Impact.Microsoft.XboxApp" xml:space="preserve"><value>Remove o aplicativo Companheiro do Console Xbox.</value></data>
+  <data name="Optional.Impact.Microsoft.People" xml:space="preserve"><value>Remove o aplicativo Pessoas.</value></data>
   <data name="Functional.AppxError.SelectionUnavailable" xml:space="preserve"><value>A seleção ou o executor está indisponível. Atualize a lista e verifique as operações de pacotes.</value></data>
   <data name="Functional.AppxError.SelectionChanged" xml:space="preserve"><value>O inventário mudou. Atualize e revise a seleção.</value></data>
   <data name="Functional.AppxError.RemovalFailed" xml:space="preserve"><value>Falha ao concluir a remoção supervisionada.</value></data>
@@ -5566,6 +5614,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Drivers.Downloading" xml:space="preserve"><value>Baixando pacote…</value></data>
   <data name="Drivers.DownloadCached" xml:space="preserve"><value>Conteúdo baixado para o cache gerenciado pelo Windows Update. Não é um pacote portátil independente.</value></data>
   <data name="Drivers.DownloadFailed" xml:space="preserve"><value>Falha no download do driver.</value></data>
+  <data name="Drivers.DownloadFailedCode" xml:space="preserve"><value>{0} Código do Windows: 0x{1}.</value></data>
   <data name="Drivers.DownloadCancelled" xml:space="preserve"><value>Download cancelado. A tentativa pode ser repetida.</value></data>
   <data name="Drivers.DownloadChanged" xml:space="preserve"><value>A oferta mudou desde a última busca. Procure atualizações novamente.</value></data>
   <data name="Drivers.DownloadRestricted" xml:space="preserve"><value>Esta oferta está indisponível para download pelo Windows Update.</value></data>
@@ -5605,6 +5654,11 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Maintenance.Elapsed" xml:space="preserve"><value>Tempo decorrido: {0}</value></data>
   <data name="Maintenance.CancelStopping" xml:space="preserve"><value>Cancelamento solicitado há {0} s. Encerrando a verificação.</value></data>
   <data name="Maintenance.CancelWaiting" xml:space="preserve"><value>Cancelamento solicitado há {0} s. A etapa atual não pode ser interrompida com segurança; nenhuma outra será iniciada.</value></data>
+  <data name="Maintenance.CancelTerminateTitle" xml:space="preserve"><value>Interromper {0}?</value></data>
+  <data name="Maintenance.CancelTerminateWarning" xml:space="preserve"><value>O processo será encerrado agora e a operação ficará incompleta. Um reparo interrompido pode não ter corrigido todos os arquivos: execute a ferramenta novamente quando quiser concluí-la. Deseja interromper?</value></data>
+  <data name="Maintenance.CancelTerminate" xml:space="preserve"><value>Interromper agora</value></data>
+  <data name="Maintenance.PhaseRepairing" xml:space="preserve"><value>Fase de reparo em andamento (registrada no CBS.log desta execução).</value></data>
+  <data name="Maintenance.CbsSummary" xml:space="preserve"><value>Resumo do CBS.log desta execução: {0} reparo(s) relatado(s), {1} item(ns) não reparado(s).</value></data>
   <data name="Splash.Services" xml:space="preserve"><value>Inicializando serviços...</value></data>
   <data name="Splash.Interface" xml:space="preserve"><value>Preparando interface...</value></data>
   <data name="Splash.Dashboard" xml:space="preserve"><value>Preparando painel...</value></data>
@@ -5626,6 +5680,9 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.Supervised.ElevationFailed" xml:space="preserve"><value>Não foi possível reiniciar como administrador; a pasta permanece.</value></data>
   <data name="Message.Supervised.BinUnavailable" xml:space="preserve"><value>A Lixeira está indisponível para este volume; nada foi removido.</value></data>
   <data name="Message.Supervised.NotConfirmed" xml:space="preserve"><value>A pasta saiu do local, mas o envio à Lixeira não pôde ser confirmado.</value></data>
+  <data name="Message.Supervised.IdentityChanged" xml:space="preserve"><value>A pasta no caminho não é mais o mesmo objeto aprovado (foi substituída ou recriada). Nada foi enviado à Lixeira.</value></data>
+  <data name="Message.Supervised.PermanentDeleteRefused" xml:space="preserve"><value>O Windows não pôde enviar a pasta à Lixeira. O WinCore não autoriza exclusão permanente: a operação foi recusada e nada foi excluído.</value></data>
+  <data name="Message.Supervised.RecycledOtherObject" xml:space="preserve"><value>O item que chegou à Lixeira não corresponde à pasta aprovada. Ele permanece restaurável na Lixeira; verifique antes de esvaziá-la.</value></data>
   <data name="Message.Supervised.Failed0" xml:space="preserve"><value>Falha ao enviar à Lixeira: {0}</value></data>
   <data name="Message.Supervised.AccessDenied" xml:space="preserve"><value>Acesso negado — a pasta requer permissão de administrador.</value></data>
   <data name="Message.Supervised.ValidateFailed0" xml:space="preserve"><value>Remoção supervisionada bloqueada na revalidação: {0}</value></data>
@@ -5634,6 +5691,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
 
 {0}</value></data>
   <data name="Message.Supervised.OpenedLocation0" xml:space="preserve"><value>Local aberto para remoção manual: {0}</value></data>
+  <data name="Message.Supervised.PreservedInStaging0" xml:space="preserve"><value>A pasta aprovada permaneceu preservada em '{0}' sem sobrescrever a origem.</value></data>
   <data name="Message.AppStillInstalledNoResidues" xml:space="preserve"><value>O aplicativo ainda está instalado — desinstale-o para procurar resíduos.</value></data>
   <data name="Message.BackgroundApps" xml:space="preserve"><value>Aplicativos em segundo plano</value></data>
   <data name="Message.BackgroundRunningNow" xml:space="preserve"><value>Em execução agora</value></data>
@@ -5687,4 +5745,48 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Tweaks.BackgroundBlockedCount" xml:space="preserve"><value>Bloqueados: {0}</value></data>
   <data name="Tweaks.BackgroundManageableCount" xml:space="preserve"><value>Gerenciáveis: {0}</value></data>
   <data name="Tweaks.BackgroundPermissionFor0" xml:space="preserve"><value>Permissão de segundo plano de {0}</value></data>
+  <data name="Maintenance.WaitingForOutput" xml:space="preserve"><value>Aguardando mensagens da ferramenta. Esta etapa pode levar alguns minutos.</value></data>
+  <data name="Maintenance.LastActivity" xml:space="preserve"><value>&#218;ltima mensagem recebida: {0:HH:mm:ss}</value></data>
+  <data name="UpdatesDiagnostics.FailureHelp" xml:space="preserve"><value>Abrir detalhes da falha</value></data>
+  <data name="UpdatesDiagnostics.FailureTitle" xml:space="preserve"><value>Diagn&#243;stico</value></data>
+  <data name="UpdatesDiagnostics.FailureGuidance" xml:space="preserve"><value>A causa pode ser inconclusiva. Verifique a mensagem e o c&#243;digo; feche o aplicativo, confira a conex&#227;o e tente novamente quando for seguro.</value></data>
+  <data name="UpdatesDiagnostics.Phase" xml:space="preserve"><value>Etapa</value></data>
+  <data name="UpdatesDiagnostics.Retry" xml:space="preserve"><value>Tentar novamente</value></data>
+  <data name="Uninstaller.MsiServiceDate" xml:space="preserve"><value>{0} (instala&#231;&#227;o ou manuten&#231;&#227;o)</value></data>
+  <data name="DiskHealth.OpenInSensors" xml:space="preserve"><value>Ver em Sensores</value></data>
+  <data name="DiskSpace.Hero.Description" xml:space="preserve"><value>Analise unidades e pastas, encontre arquivos grandes e possíveis duplicados.</value></data>
+  <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Somente leitura: nenhum arquivo é excluído automaticamente.</value></data>
+  <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analisar espaço</value></data>
+  <data name="WindowsEvents.Title" xml:space="preserve"><value>Eventos do Windows</value></data>
+  <data name="WindowsEvents.Dashboard" xml:space="preserve"><value>Avisos do Windows</value></data>
+  <data name="WindowsEvents.All" xml:space="preserve"><value>Ver todos</value></data>
+  <data name="WindowsEvents.Severity" xml:space="preserve"><value>Gravidade</value></data>
+  <data name="WindowsEvents.AllLevels" xml:space="preserve"><value>Todas</value></data>
+  <data name="WindowsEvents.Error" xml:space="preserve"><value>Erro</value></data>
+  <data name="WindowsEvents.Warning" xml:space="preserve"><value>Aviso</value></data>
+  <data name="WindowsEvents.Critical" xml:space="preserve"><value>Crítico</value></data>
+  <data name="WindowsEvents.Period" xml:space="preserve"><value>Período</value></data>
+  <data name="WindowsEvents.24h" xml:space="preserve"><value>24 horas</value></data>
+  <data name="WindowsEvents.7d" xml:space="preserve"><value>7 dias</value></data>
+  <data name="WindowsEvents.30d" xml:space="preserve"><value>30 dias</value></data>
+  <data name="WindowsEvents.Search" xml:space="preserve"><value>Pesquisar descrição, origem ou ID</value></data>
+  <data name="WindowsEvents.Open" xml:space="preserve"><value>Abrir Visualizador de Eventos</value></data>
+  <data name="WindowsEvents.Loading" xml:space="preserve"><value>Carregando eventos…</value></data>
+  <data name="WindowsEvents.Unavailable" xml:space="preserve"><value>Não foi possível acessar os canais:</value></data>
+  <data name="WindowsEvents.Limited" xml:space="preserve"><value>Exibindo até 500 eventos por canal; resultados e frequências podem estar incompletos.</value></data>
+  <data name="WindowsEvents.Empty" xml:space="preserve"><value>Nenhum aviso encontrado para os filtros atuais.</value></data>
+  <data name="WindowsEvents.SummaryEmpty" xml:space="preserve"><value>Nenhum aviso relevante encontrado nos últimos sete dias.</value></data>
+  <data name="WindowsEvents.RecordedEvent" xml:space="preserve"><value>Evento registrado pelo Windows</value></data>
+  <data name="WindowsEvents.UnexpectedShutdown" xml:space="preserve"><value>Desligamento inesperado</value></data>
+  <data name="WindowsEvents.KernelPowerExplanation" xml:space="preserve"><value>O Windows registrou um desligamento inesperado. Este evento não identifica a causa e, sozinho, não comprova defeito de hardware ou da fonte.</value></data>
+  <data name="WindowsEvents.GeneralExplanation" xml:space="preserve"><value>O Windows registrou este evento. Consulte a mensagem original para obter contexto; o ID isolado não determina a causa.</value></data>
+  <data name="WindowsEvents.Details" xml:space="preserve"><value>Detalhes técnicos</value></data>
+  <data name="WindowsEvents.Frequency" xml:space="preserve"><value>Ocorrências</value></data>
+  <data name="WindowsEvents.Original" xml:space="preserve"><value>Mensagem original</value></data>
+  <data name="WindowsEvents.OpenFailed" xml:space="preserve"><value>Não foi possível abrir o Visualizador de Eventos.</value></data>
+  <data name="WindowsEvents.ServiceTitle" xml:space="preserve"><value>Encerramento de serviço registrado</value></data>
+  <data name="WindowsEvents.ServiceExplanation" xml:space="preserve"><value>O Windows registrou o encerramento inesperado de um serviço. A mensagem original identifica o serviço e os detalhes registrados; a causa exige investigação.</value></data>
+  <data name="WindowsEvents.FirewallTitle" xml:space="preserve"><value>Evento do Firewall do Windows</value></data>
+  <data name="WindowsEvents.FirewallExplanation" xml:space="preserve"><value>O Windows registrou uma alteração de regra do Firewall. Consulte a mensagem original para identificar a regra e o contexto; o evento isolado não indica ataque.</value></data>
+  <data name="WindowsEvents.DisplayLimited" xml:space="preserve"><value>Exibindo os 100 resultados mais recentes. Use os filtros para refinar.</value></data>
 </root>

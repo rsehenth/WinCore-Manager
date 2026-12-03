@@ -1,7 +1,7 @@
 using System.Windows;
-using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using System.Diagnostics;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 
@@ -36,15 +36,15 @@ public partial class SplashWindow : Window
             PeaksStart.Offset = 0.65;
             Halo.Opacity = 0.22;
         }
+        else
+        {
+            Mountains.Opacity = 0.65; // os pontos do carregador ficam sobre a arte
+        }
 
-        // "Mostrar animações" desligado no Windows: a barra fica parada.
+        // Aparição suave; o carregador cuida da própria animação. Sem animações no Windows, aparece na hora.
         if (SystemParameters.ClientAreaAnimation)
         {
-            SweepShift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-150, 444, TimeSpan.FromSeconds(1.25))
-            {
-                RepeatBehavior = RepeatBehavior.Forever,
-                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-            });
+            BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
         }
     }
 
@@ -82,6 +82,7 @@ internal sealed class SplashHost
     private readonly Thread _thread;
     private SplashWindow? _window;
     private int _closed;
+    private long _shownAt;
 
     private SplashHost(Func<SplashWindow> create, ManualResetEventSlim ready)
     {
@@ -99,9 +100,10 @@ internal sealed class SplashHost
                 var window = create();
                 window.Closed += (_, _) => dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);
                 _window = window;
-                ready.Set();
                 if (Volatile.Read(ref _closed) != 0) return;
                 window.Show();
+                _shownAt = Stopwatch.GetTimestamp();
+                ready.Set();
                 Dispatcher.Run();
             }
             catch (Exception error) when (error is not OutOfMemoryException)
@@ -117,6 +119,26 @@ internal sealed class SplashHost
     }
 
     internal SplashWindow? Window => _window;
+    internal TimeSpan VisibleElapsed => Volatile.Read(ref _shownAt) is var shownAt && shownAt != 0
+        ? Stopwatch.GetElapsedTime(shownAt) : TimeSpan.Zero;
+
+    internal Task WaitUntilReadyAsync(Task initialization)
+    {
+        var shownAt = Volatile.Read(ref _shownAt);
+        if (shownAt == 0) return initialization;
+        return Task.WhenAll(initialization, WaitMinimumVisibleAsync(shownAt));
+    }
+
+    private static async Task WaitMinimumVisibleAsync(long shownAt)
+    {
+        var minimum = TimeSpan.FromMilliseconds(2400);
+        // Task.Delay truncates to whole ms and follows the coarse system tick, so it can end before the Stopwatch does.
+        for (var remaining = minimum - Stopwatch.GetElapsedTime(shownAt); remaining > TimeSpan.Zero;
+             remaining = minimum - Stopwatch.GetElapsedTime(shownAt))
+        {
+            await Task.Delay(remaining + TimeSpan.FromMilliseconds(1));
+        }
+    }
 
     internal static SplashHost Start(Func<SplashWindow> create)
     {

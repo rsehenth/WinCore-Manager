@@ -94,7 +94,7 @@
                         Visibility="{Binding IsBusy, Converter={StaticResource Show}}" />
             </WrapPanel>
             <TextBlock Text="{loc:Localized CountText}" Style="{StaticResource CaptionText}" />
-            <ProgressBar IsIndeterminate="True" Margin="0,4,0,0" AutomationProperties.Name="{loc:Loc Startup.Reading}"
+            <ProgressBar c:WinCoreLoader.Variant="Large" IsIndeterminate="True" Margin="0,4,0,0" AutomationProperties.Name="{loc:Loc Startup.Reading}"
                          Visibility="{Binding IsBusy, Converter={StaticResource Show}}" />
             <TextBlock Text="{loc:Localized Message}" Style="{StaticResource OptionalCaptionText}" AutomationProperties.LiveSetting="Polite" />
             <TextBlock Text="{loc:Localized Warning}" Style="{StaticResource OptionalCaptionText}" MaxHeight="38"

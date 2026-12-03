@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services.Startup;
@@ -64,6 +65,63 @@ internal static class WinGetFailureDiagnostics
             }
             return matchedProduct && scopeConflict && userScope && launchConditionsFailed && installerFailed
                 ? LocalizationService.Source("Message.DeckCraftScopeConflict") : null;
+        }
+        catch (Exception ex) when (StartupErrors.Expected(ex)) { return null; }
+    }
+
+    /// <summary>
+    /// Resumo genérico do log do instalador para qualquer falha de atualização: lê o log que o
+    /// próprio WinGet aponta ("Installer log is available at: …") e extrai as linhas finais de
+    /// erro. A leitura é validada (arquivo simples, tamanho limitado, dentro da pasta de
+    /// diagnóstico do WinGet e escrito durante esta tentativa) e nada é executado.
+    /// </summary>
+    internal static string? ReadInstallerLogSummary(ProcessRunResult run, DateTime startedUtc, string directory)
+    {
+        if (run.StartFailed || run.Interrupted || !run.HasExitCode || run.ExitCode == 0) return null;
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var raw in run.Output.Concat(run.Errors))
+        {
+            var line = WinGetDownloadProgress.StripControls(raw).Trim();
+            foreach (var prefix in LogPrefixes)
+                if (line.StartsWith(prefix, StringComparison.Ordinal))
+                    paths.Add(line[prefix.Length..].Trim().Trim('"'));
+        }
+
+        foreach (var path in paths)
+        {
+            var tail = TryReadLogTail(path, directory, startedUtc);
+            if (tail is null) continue;
+            var excerpt = string.Join(Environment.NewLine, tail
+                .Where(line => !string.IsNullOrWhiteSpace(line))
+                .Select(line => line[..Math.Min(line.Length, 300)]));
+            if (excerpt.Length == 0) continue;
+            return $"{LocalizationService.Source("UpdateOperation.InstallerLogExcerpt")}{Environment.NewLine}{excerpt}";
+        }
+        return null;
+    }
+
+    private static string[]? TryReadLogTail(string path, string directory, DateTime startedUtc)
+    {
+        try
+        {
+            const int tailBytes = 64 * 1024;
+            if (!StartupPaths.TryLocalPath(path, out var normalized) || normalized != path
+                || !string.Equals(Path.GetDirectoryName(path), directory, StringComparison.OrdinalIgnoreCase)
+                || !Path.GetExtension(path).Equals(".log", StringComparison.OrdinalIgnoreCase))
+                return null;
+            using var pins = new WindowsStartupFileMove.DirectoryPins();
+            pins.Pin(directory);
+            using var stream = WindowsStartupFileMove.OpenVerifiedFileForRead(path);
+            if (!ResidueFileGuard.IsPlainReadFile(stream.SafeFileHandle, path) || stream.Length is <= 0 or > MaximumLogBytes
+                || File.GetLastWriteTimeUtc(path) < startedUtc) return null;
+
+            stream.Seek(Math.Max(0, stream.Length - tailBytes), SeekOrigin.Begin);
+            using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true,
+                bufferSize: 4096, leaveOpen: true);
+            if (stream.Length > tailBytes) reader.ReadLine(); // descarta a linha parcial do meio
+            var lines = new List<string>();
+            while (reader.ReadLine() is { } line) lines.Add(line);
+            return [.. lines];
         }
         catch (Exception ex) when (StartupErrors.Expected(ex)) { return null; }
     }

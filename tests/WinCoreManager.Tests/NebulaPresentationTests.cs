@@ -44,7 +44,7 @@ public class NebulaPresentationTests
                 Assert.IsAssignableFrom<Geometry>(Application.Current.FindResource("Icon." + name));
             foreach (var file in new[]
                      {
-                         "montanhas-painel", "banner-bode-e-montanhas", "ondas-windows-azuis", "reciclagem-3d", "empty-history",
+                         "montanhas-painel", "banner", "limpeza-light", "ondas-windows-azuis", "reciclagem-3d", "empty-history",
                          "hdd", "ssd", "nvme",
                      })
                 Assert.NotNull(Application.GetResourceStream(

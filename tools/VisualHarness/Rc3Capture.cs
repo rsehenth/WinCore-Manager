@@ -153,7 +153,7 @@ internal static partial class Program
         SaveDialog(residue, "06-residue-files");
         var tabs = (TabControl)residue.FindName("ResultTabs");
         tabs.SelectedIndex = 1;
-        ((DataGrid)((TabItem)tabs.Items[1]).Content).SelectedIndex = 1;
+        ((DataGrid)residue.FindName("RegistryResults")).SelectedIndex = 1;
         await Settle(220);
         SaveDialog(residue, "07-residue-registry");
         residue.Close();

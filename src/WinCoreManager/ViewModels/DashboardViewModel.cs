@@ -35,6 +35,7 @@ public partial class DashboardViewModel : ViewModelBase
 
     public event Action<ViewModelBase>? NavigateRequested;
     public WindowsActivationViewModel Activation { get; }
+    public WindowsEventsViewModel WindowsEvents => _maintenance.WindowsEvents;
 
     public ObservableCollection<HistoryRecord> RecentItems { get; } = new();
 
@@ -81,6 +82,7 @@ public partial class DashboardViewModel : ViewModelBase
                 : LocalizationService.Source("Message.AvailableUpdates0LastChecked1HHMm", _updates.AvailableCount, _updates.LastScanTime.Value);
 
         _ = LoadRecentAsync();
+        _ = WindowsEvents.LoadAsync();
     }
 
     [RelayCommand]

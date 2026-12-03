@@ -18,6 +18,7 @@ public partial class UpdatesPage : UserControl
     private bool _detailsVisible;
     private bool _compact;
     private bool _compactTable;
+    private UpdateItemRow? _failureRow;
     private double _controlsShare = 0.5;
     private readonly Thickness _pagePadding;
 
@@ -57,6 +58,23 @@ public partial class UpdatesPage : UserControl
         var load = _viewModel.LoadAttemptHistoryCommand.ExecuteAsync(null);
         UpdateDetailsTabs.SelectedItem = AttemptHistoryTab;
         await load;
+    }
+
+    private void ShowFailure(object sender, RoutedEventArgs args)
+    {
+        if (_viewModel is null || sender is not Button { DataContext: UpdateItemRow { LastAttempt: { } attempt } row }) return;
+        _failureRow = row;
+        _viewModel.SelectedFailure = attempt;
+        UpdateDetailsTabs.SelectedItem = FailureDetailsTab;
+    }
+
+    private async void RetryFailure(object sender, RoutedEventArgs args)
+    {
+        if (_viewModel is null || _failureRow is not { CanSelect: true, Status: UpdateRowStatus.Failed } row ||
+            !ReferenceEquals(row.LastAttempt, _viewModel.SelectedFailure) || _viewModel.IsBusy) return;
+        foreach (var item in _viewModel.Rows) item.IsSelected = ReferenceEquals(item, row);
+        if (_viewModel.UpdateSelectedCommand.CanExecute(null))
+            await _viewModel.UpdateSelectedCommand.ExecuteAsync(null);
     }
 
     private void UpdateSubscription()

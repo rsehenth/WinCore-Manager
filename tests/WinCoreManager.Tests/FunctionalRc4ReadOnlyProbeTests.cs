@@ -16,7 +16,10 @@ public sealed class FunctionalRc4ReadOnlyProbeTests
         var packages = await OfficialAppx.ReadAsync(deadline.Token);
         Assert.NotNull(packages);
         Assert.NotEmpty(packages);
-        Assert.Contains(packages, row => row.Protection == "Framework");
+        Assert.All(packages, package => Assert.NotNull(OptionalWindowsApps.Find(package.Family)));
+        Assert.All(packages, package => Assert.True(package.IsMain));
+        var rows = OptionalWindowsApps.Describe(packages);
+        Assert.Equal(rows.Count, rows.Select(row => row.Family).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         var protections = await WindowsProtectionInventory.ReadAsync(deadline.Token);
         Assert.Contains(protections, row => row.Id == "uac" && row.State != ProtectionState.Unknown);
         Assert.Contains(protections, row => row.Id == "firewall-public" && row.State != ProtectionState.Unknown);

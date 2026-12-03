@@ -1,0 +1,137 @@
+<#
+.SYNOPSIS
+Verifies the exact artifact set for an explicit release mode and returns its source commit.
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)] [string] $ReleaseDirectory,
+    [Parameter(Mandatory)] [ValidateSet('SignedCandidate', 'SignedPublished', 'UnsignedCandidate', 'LegacyUnsigned')] [string] $Mode,
+    [Parameter(Mandatory)] [ValidatePattern('^\d+\.\d+\.\d+(?:-rc\.\d+)?$')] [string] $Version,
+    [Parameter(Mandatory)] [ValidatePattern('^[0-9a-f]{40}(?:-dirty)?$')] [string] $ExpectedCommit,
+    [string] $PortablePublicKeyFile,
+    [string] $ApprovedSpkiSha256,
+    [string] $Dotnet = 'dotnet'
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+$release = (Resolve-Path -LiteralPath $ReleaseDirectory).Path
+$portableName = "WinCoreManager-$Version-win-x64-portable.zip"
+$sourceRoot = "WinCoreManager-$Version-source"
+$sourceName = "$sourceRoot.zip"
+$checksumName = 'SHA256SUMS.txt'
+$names = @($portableName, $sourceName)
+
+if ($Mode -in @('UnsignedCandidate', 'LegacyUnsigned')) {
+    if ($PortablePublicKeyFile -or $ApprovedSpkiSha256 -or ($Mode -eq 'LegacyUnsigned' -and $Version -cnotmatch '^1\.0\.0-rc\.(?:[1-9]|1[0-4])$')) {
+        throw 'The legacy publication procedure is limited to unsigned versions through 1.0.0-rc.14.'
+    }
+} else {
+    if (!$PortablePublicKeyFile -or ($Mode -eq 'SignedPublished' -and $ApprovedSpkiSha256 -cnotmatch '^[a-fA-F0-9]{64}$')) {
+        throw 'Signed releases require the SPKI file and published builds also require its approved SHA-256 fingerprint.'
+    }
+    $names += "$portableName.sig"
+}
+if ($Mode -in @('LegacyUnsigned', 'SignedPublished') -and $ExpectedCommit.EndsWith('-dirty')) {
+    throw 'Publication requires an exact, clean commit.'
+}
+
+$items = @(Get-ChildItem -LiteralPath $release -Force)
+if ($items.Count -ne ($names.Count + 1) -or
+    @($items | Where-Object { $_ -isnot [IO.FileInfo] -or ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+        $_.Name -cnotin ($names + $checksumName) }).Count -ne 0) {
+    throw "Expected exactly $($names -join ', ') and $checksumName as regular files."
+}
+$locks = @{}
+$referencePath = $null
+$source = $null
+$reference = $null
+function Get-ZipEntryHash($Entry) {
+    $stream = $Entry.Open()
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { [Convert]::ToBase64String($sha.ComputeHash($stream)) }
+    finally { $sha.Dispose(); $stream.Dispose() }
+}
+
+try {
+    foreach ($name in ($names + $checksumName)) {
+        $locks.Add($name, [IO.File]::OpenRead((Join-Path $release $name)))
+    }
+    $lines = @(Get-Content -LiteralPath (Join-Path $release $checksumName))
+    if ($lines.Count -ne $names.Count) { throw 'SHA256SUMS.txt has an unexpected number of entries.' }
+    $listed = @{}
+    foreach ($line in $lines) {
+        if ($line -cnotmatch '^(?<hash>[0-9a-f]{64})  (?<name>[^\\/:*?"<>|]+)$') {
+            throw 'Malformed SHA256SUMS.txt entry.'
+        }
+        $name = $Matches.name
+        if ($name -cnotin $names -or $listed.ContainsKey($name)) { throw "Unexpected or duplicate checksum: $name" }
+        $actual = (Get-FileHash -LiteralPath (Join-Path $release $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($actual -cne $Matches.hash) { throw "SHA-256 mismatch: $name" }
+        $listed.Add($name, $true)
+    }
+
+    $source = [IO.Compression.ZipArchive]::new($locks[$sourceName], [IO.Compression.ZipArchiveMode]::Read, $true)
+    $entries = [Collections.Generic.Dictionary[string,IO.Compression.ZipArchiveEntry]]::new([StringComparer]::Ordinal)
+    foreach ($entry in $source.Entries) { $entries.Add($entry.FullName, $entry) }
+    $marker = "$sourceRoot/SOURCE-COMMIT.txt"
+    if (!$entries.ContainsKey($marker) -or ($entries[$marker].Length -lt 40) -or ($entries[$marker].Length -gt 48)) {
+        throw 'The source ZIP must record its expected commit in SOURCE-COMMIT.txt.'
+    }
+    $reader = [IO.StreamReader]::new($entries[$marker].Open())
+    try { $commit = $reader.ReadToEnd().TrimEnd([char]13, [char]10) }
+    finally { $reader.Dispose() }
+    if ($commit -cne $ExpectedCommit) { throw 'SOURCE-COMMIT.txt differs from the expected commit.' }
+
+    if ($Mode -eq 'SignedPublished') {
+        $referencePath = [IO.Path]::GetTempFileName()
+        & git.exe -C $repo archive --format=zip "--prefix=$sourceRoot/" "--output=$referencePath" $ExpectedCommit
+        if ($LASTEXITCODE -ne 0) { throw 'Could not archive the approved source commit.' }
+        $reference = [IO.Compression.ZipFile]::OpenRead($referencePath)
+        if ($reference.Entries.Count -ne ($entries.Count - 1) -or $null -ne $reference.GetEntry($marker)) {
+            throw 'Source ZIP inventory differs from the approved commit.'
+        }
+        $entry = $null
+        foreach ($expected in $reference.Entries) {
+            if (!$entries.TryGetValue($expected.FullName, [ref] $entry) -or $entry.Length -ne $expected.Length -or
+                $entry.ExternalAttributes -ne $expected.ExternalAttributes -or
+                (Get-ZipEntryHash $entry) -cne (Get-ZipEntryHash $expected)) {
+                throw "Source ZIP entry differs from the approved commit: $($expected.FullName)"
+            }
+        }
+    }
+
+    if ($Mode -in @('UnsignedCandidate', 'LegacyUnsigned')) {
+        $zip = [IO.Compression.ZipArchive]::new($locks[$portableName], [IO.Compression.ZipArchiveMode]::Read, $true)
+        try {
+            if (@($zip.Entries | Where-Object { $_.Name -ieq 'WinCoreManager.package.sha256.sig' }).Count -ne 0) {
+                throw 'The legacy release procedure rejects signed manifests.'
+            }
+        } finally { $zip.Dispose() }
+    } else {
+        if ($Dotnet -eq 'dotnet' -and (Test-Path -LiteralPath "$env:USERPROFILE\.dotnet\dotnet.exe")) {
+            $required = (Get-Content -LiteralPath (Join-Path $repo 'global.json') -Raw | ConvertFrom-Json).sdk.version
+            $sdks = @(& $Dotnet --list-sdks)
+            if (!($sdks -match "^$([regex]::Escape($required))\s")) { $Dotnet = "$env:USERPROFILE\.dotnet\dotnet.exe" }
+        }
+        $channel = if ($Mode -eq 'SignedPublished') { 'Published' } else { 'Candidate' }
+        $pin = if ($ApprovedSpkiSha256) { $ApprovedSpkiSha256 } else { '-' }
+        $publicKey = (Resolve-Path -LiteralPath $PortablePublicKeyFile).Path
+        $project = Join-Path $PSScriptRoot 'PortableReleaseVerifier/PortableReleaseVerifier.csproj'
+        Push-Location -LiteralPath $repo
+        try {
+            & $Dotnet run --project $project -c Release -- (Join-Path $release $portableName) $publicKey $pin $Version $ExpectedCommit $channel | Tee-Object -Variable verifierResult | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "Signed portable release verification failed. $($verifierResult -join ' ')" }
+        } finally { Pop-Location }
+    }
+    Write-Host "Verified $Mode artifacts for $Version, source $commit."
+    Write-Output $commit
+}
+finally {
+    if ($null -ne $reference) { $reference.Dispose() }
+    if ($null -ne $source) { $source.Dispose() }
+    if ($null -ne $referencePath) { Remove-Item -LiteralPath $referencePath -Force }
+    foreach ($lock in $locks.Values) { $lock.Dispose() }
+}

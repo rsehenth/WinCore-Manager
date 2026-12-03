@@ -89,7 +89,7 @@
         </HeaderedContentControl>
 
         <StackPanel Grid.Row="1">
-            <ProgressBar IsIndeterminate="True" Margin="0,0,0,10" AutomationProperties.Name="{loc:Loc Privacy.Reading}"
+            <ProgressBar c:WinCoreLoader.Variant="Large" IsIndeterminate="True" Margin="0,0,0,10" AutomationProperties.Name="{loc:Loc Privacy.Reading}"
                          Visibility="{Binding IsLoading, Converter={StaticResource Show}}" />
             <Border Style="{StaticResource DangerBanner}" Margin="0,0,0,10" Visibility="{Binding Error, Converter={StaticResource HasText}}">
                 <DockPanel>

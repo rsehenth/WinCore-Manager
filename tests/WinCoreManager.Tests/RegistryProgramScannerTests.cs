@@ -55,6 +55,17 @@ public class RegistryProgramScannerTests
         => new(new FakeRegistryView(keys));
 
     [Fact]
+    public async Task Duplicate_registry_views_preserve_an_unambiguous_install_date()
+    {
+        const string path = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Example";
+        var first = new FakeRegistryKey("Example", path, true, new() { ["DisplayName"] = "Example" });
+        var second = new FakeRegistryKey("Example", path, false, new() { ["DisplayName"] = "Example", ["InstallDate"] = "20250131" });
+        var item = Assert.Single(await CreateScanner(first, second).GetInstalledProgramsAsync());
+        Assert.True(item.Is64Bit);
+        Assert.Equal(new DateTime(2025, 1, 31), item.InstallDate);
+    }
+
+    [Fact]
     public async Task EntradaValidaECamposSaoMapeados()
     {
         var key = new FakeRegistryKey("Exemplo", @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Exemplo", true, new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)

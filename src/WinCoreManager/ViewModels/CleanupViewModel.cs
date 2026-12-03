@@ -252,7 +252,8 @@ public partial class CleanupViewModel : ViewModelBase
     {
         var selected = DirectCategories.Where(row => row.Selectable && row.IsSelected).ToArray();
         SelectionText = selected.Length > 0
-            ? LocalizationService.Source("Message.0CategorySelectedEstimatedSize1", selected.Length,
+            ? LocalizationService.Source(selected.Length == 1 ? "Message.0CategorySelectedEstimatedSize1"
+                : "Message.0CategoriesSelectedEstimatedSize1", selected.Length,
                 CleanupService.FormatBytes(selected.Sum(row => row.Category.Bytes.GetValueOrDefault())))
             : LocalizationService.Source(DirectCategories.Count == 0 ? "Message.CleanupAnalyzeFirst"
                 : DirectCategories.Any(row => row.Selectable) ? "Cleanup.SelectToClean" : "Cleanup.NothingToSelect");

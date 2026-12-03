@@ -14,6 +14,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
 {
     private readonly EssentialsViewModel _model;
     private readonly Dictionary<string, AppHubCard> _cards = new(StringComparer.Ordinal);
+    private readonly Dictionary<AppCategory, bool> _expandedCategories = [];
 
     internal AppHubPresentation(EssentialsViewModel model)
     {
@@ -25,6 +26,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
                 case nameof(model.Results): UpdateCatalog(); break;
                 case nameof(model.SelectedAppIds): UpdateSelection(); break;
                 case nameof(model.AppCenterChecked):
+                case nameof(model.AppCenterAvailabilityChecked):
                 case nameof(model.InstallationAvailabilityReason):
                     UpdateAvailability();
                     break;
@@ -75,7 +77,15 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
         }
     }
     public IReadOnlyList<AppHubGroup> Groups => _model.Results.Where(card => Matches(card)).GroupBy(card => card.Category)
-        .Select(group => new AppHubGroup(group.Key, group.Select(card => _cards[card.App.Id]).ToArray())).ToArray();
+        .Select((group, index) =>
+        {
+            var category = group.First().App.Category;
+            if (!_expandedCategories.TryGetValue(category, out var expanded))
+                _expandedCategories[category] = expanded = _expandedCategories.Count == 0 && index == 0;
+            var filtering = !string.IsNullOrWhiteSpace(SearchText) || SelectedCategory != AppCategory.All || SelectedFilter != AppHubFilter.All;
+            return new AppHubGroup(group.Key, group.Select(card => _cards[card.App.Id]).ToArray(),
+                filtering || expanded, value => _expandedCategories[category] = value);
+        }).ToArray();
     public IReadOnlyList<AppHubCard> Selected => _model.SelectedAppIds.Select(CardFor).ToArray();
     public IReadOnlyList<AppHubCategory> Categories => _cards.Values
         .Where(card => Matches(card.Card!)).GroupBy(card => card.Card!.App.Category)
@@ -123,7 +133,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
 
     private bool Blocked => _model.AppChangesBlocked?.Invoke() == true;
     private bool IsInstalling => _model.InstallSelectedAppsCommand.IsRunning;
-    private bool CanInstall() => HasInstallableSelection && !IsInstalling && !IsLoading && !Blocked && _model.AppCenterChecked
+    private bool CanInstall() => HasInstallableSelection && !IsInstalling && !IsLoading && !Blocked && _model.AppCenterAvailabilityChecked
         && Selected.All(card => _model.IsInstallationAvailable(card.Package)) && _model.ConfirmInstallation is not null;
     private bool CanRefresh() => !IsInstalling && !IsLoading;
     private bool CanEdit() => !IsInstalling;
@@ -305,8 +315,19 @@ public sealed record AppHubCategory(AppCategory Value, int Count)
 
     public string Name => L($"Essentials.Category.{Value}");
 }
-public sealed record AppHubGroup(string Name, IReadOnlyList<AppHubCard> Apps)
+public sealed partial class AppHubGroup(string name, IReadOnlyList<AppHubCard> apps, bool expanded, Action<bool> saveExpansion) : ObservableObject
 {
+    public string Name => name;
+    public IReadOnlyList<AppHubCard> Apps => apps;
+    private bool _isExpanded = expanded;
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set
+        {
+            if (SetProperty(ref _isExpanded, value)) saveExpansion(value);
+        }
+    }
     public override string ToString() => Name;
 }
 public sealed record AppHubKit(AppKit Kit, IReadOnlyList<AppHubCard> Apps)
@@ -471,7 +492,8 @@ public sealed record AppHubQueueRow(AppHubCard Card, AppInstallProgress Progress
             { } stage => PresentationText.Translate(L(stage), LocalizationService.Current.Culture),
             _ => null,
         },
-        Progress.ExitCode is { } code ? F("Functional.ExitCode", code) : null,
+        Progress.ExitCode is { } code && !(Progress.State == AppInstallState.Installed && code == 0)
+            ? F("Functional.ExitCode", code) : null,
     }.Where(value => !string.IsNullOrWhiteSpace(value)));
 }
 
@@ -484,5 +506,6 @@ public sealed record AppHubHistoryRow(HistoryRecord Record)
     public string Version => TextOrDash(Record.VersionTo);
     public FeatureStatus Result => HistoryStatus(Record);
     public string Detail => string.Join(" · ", new[] { Record.Target, L($"Functional.InstallState.{Record.Message}"),
-        Record.ExitCode is { } code ? F("Functional.ExitCode", code) : "" }.Where(value => value.Length > 0));
+        Record.ExitCode is { } code && !(Record.Status == Models.HistoryStatus.Success && code == 0)
+            ? F("Functional.ExitCode", code) : "" }.Where(value => value.Length > 0));
 }

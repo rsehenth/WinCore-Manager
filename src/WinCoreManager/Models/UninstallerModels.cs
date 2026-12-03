@@ -62,7 +62,9 @@ public sealed class InstalledProgram
     /// <summary>Descrição da origem do registro (ex.: "Registro (64 bits)").</summary>
     public string Origin { get; init; } = string.Empty;
     /// <summary>Data de instalação informada pelo instalador; null quando não confiável/ausente.</summary>
-    public DateTime? InstallDate { get; init; }
+    private DateTime? _installDate;
+    public DateTime? InstallDate { get => _installDate; init => _installDate = value; }
+    internal void SupplementInstallDate(DateTime date) => _installDate ??= date;
     public long? EstimatedSizeKb { get; init; }
     public string InstallLocation { get; init; } = string.Empty;
     public string InstallSource { get; init; } = string.Empty;
@@ -136,6 +138,8 @@ public sealed class UninstallPlan
     internal bool ReviewConfirmed { get; set; }
     internal bool PreparedForConsent { get; set; }
     internal bool ConsentGranted { get; set; }
+    internal WindowsAppScope AppxScope { get; set; }
+    internal IReadOnlyList<string>? ApprovedAppxTargets { get; set; }
     internal UninstallImage? ApprovedImage { get; set; }
 
     public bool IsExecutable => Method != UninstallMethod.NotSupported && NotExecutableReason is null;
@@ -168,6 +172,7 @@ public sealed class UninstallExecutionResult
     public int? ExitCode { get; init; }
     public long DurationMs { get; init; }
     public string Message { get; init; } = string.Empty;
+    internal string? TechnicalDetails { get; init; }
 
     public string OutcomeLabel => Outcome switch
     {

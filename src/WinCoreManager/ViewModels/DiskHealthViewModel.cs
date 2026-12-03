@@ -102,6 +102,9 @@ internal sealed class DiskHealthRow(PhysicalDiskHealth disk)
         : ShowsWear && HasNoRemaining ? WearTooltip
         : null;
     public bool HasNote => Note is not null;
+    // Contador ausente aparece como "Indisponível": ausência de leitura nunca vira disco saudável.
+    public bool HasNoPowerHours => Sample.Metrics.All(metric => metric.Label != "PowerHours" || metric.Raw == "—" ||
+        metric.Raw.StartsWith("0x", StringComparison.Ordinal));
 
     public IReadOnlyList<DiskFact> Facts
     {

@@ -5,6 +5,104 @@
 ### Added
 
 - Tweaks: new **Background apps** section. It inventories packaged (AppX/MSIX) apps with the same protection classification as the uninstaller, reads the real per-app background permission (Windows-managed, allowed, blocked, forced by GPO/MDM policy, globally disabled, protected, unknown) and the real running state, and lets the user pin allow/block/default per app with confirmation, revalidation, previous-batch restore and history records. Classic Win32 programs are listed as not manageable by the Windows mechanism, with a shortcut to the Startup tab when they have a startup entry.
+## 1.0.0-rc.17 - Unreleased
+
+### Changed
+
+- Sensors is now the main place for drive health, with one card per physical drive; missing power-on hours are shown as unavailable. My Computer and the Dashboard show a compact summary with a link to it, and Maintenance replaces the full panel with a shortcut.
+- Cleanup highlights Advanced Space Analysis in a card at the top of the page. The analysis dialog is unchanged and remains read-only.
+- Keep the startup splash visible for at least 2.4 seconds while the interface and initial dashboard work run, and longer when that initialization takes more time.
+- Recheck elapsed time after each splash delay to ensure the 2.4-second minimum is met even when a delay completes early.
+- Add opt-in, filtered and bounded first-chance diagnostics for missing-file and loader errors; unhandled errors also produce a bounded, sanitized local crash log independently of opt-in tracing.
+- App Center allows package review after availability is checked, without requiring a full installed-app scan first. Existing validation, confirmation and supervised execution remain in place.
+- App Center hides exit code zero for verified successful installations while keeping exit codes for failures in the queue and history.
+- Update failure rows open a diagnostic with the recorded result, exit code, time, observed phase and redacted excerpts. Retrying goes through the existing update review and safety checks.
+- Maintenance displays a waiting message immediately and records when tool output was last received; progress remains indeterminate until a percentage is reported.
+- Uninstaller inventory retains an unambiguous date from duplicate registry views and consults Windows Installer for a uniquely identified MSI product. MSI dates are labeled as installation or servicing dates.
+
+### Known limitations
+
+- On Windows 11 Enterprise, a supervised standard-user installation of 7-Zip 26.06 succeeded through App Center and was confirmed in Windows inventory. Administrator mode and the remaining rc.17 changes still require real validation. The exact cause and remedy for an update failure may remain unknown; available diagnostic excerpts do not prove a cause.
+- Install dates are unavailable when trustworthy metadata is absent. MSIX and package-manager date coverage still requires investigation.
+- Three cross-volume quarantine integration tests were skipped locally because they require TEMP and WINCORE_QUARANTINE_SECOND_VOLUME on distinct local NTFS volumes; that topology remains unverified in this run.
+- DFC-02: ARQUIVADO — NÃO REPRODUZIDO RECENTEMENTE. The historical missing-file error on first run was not reproduced in recent checks. Its original cause remains unknown. Diagnostic instrumentation was improved to support analysis if it recurs; reopen only on new evidence. Unhandled errors are written to a bounded, sanitized `Diagnostics\unhandled-errors.log` under the data folder, with stage, site and origin, independently of opt-in tracing.
+
+## 1.0.0-rc.16 - 2026-12-02 (pre-release)
+
+Changes accumulated since the public rc.14; rc.15 was prepared locally and was not published.
+
+### Added and changed
+
+- Refreshed visual identity, logo, icon, banner, Light and Dark themes, loader, splash, scrollbars and documentation screenshots. The splash no longer enforces a three-second minimum.
+- Synchronize Windows activation status between Dashboard and hardware inventory when a known result becomes available.
+- Authenticated portable updates verify the signed recovery helper declaration, reserve space for all changed files, and retain rollback until the new interface confirms readiness. Compatible pinned installations prefer a signed update offer; incomplete jobs with backup evidence remain available for inspection.
+- Supervised ProgramData cleanup binds the approved folder to its volume and file identity and checks it during the Recycle Bin operation. Permanent deletion is not used as a fallback.
+- Elevated maintenance cancellation uses an authenticated control connection, queues cancellation until the elevated process connects, and reports cancellation only after its exit is confirmed.
+- An internal release menu, exact-commit CI and clean-tree gates, package and source verification, checksums and official notes from the approved commit support preparation of the four release artifacts.
+
+### Fixed
+
+- DFC-01: prevent recursively nested global error dialogs when layout repeatedly fails inside the modal error dialog, which could exhaust the stack. Repeated errors are logged and the app exits after the single dialog is dismissed. The original exception behind the historical crash was not captured, so its elimination is not claimed.
+- Harden update recovery and rollback, including authenticated readiness and recovery identity, disk-space accounting and safe cleanup of abandoned staging. Correct release-gate CI evidence retrieval.
+
+### Known limitations
+
+- DFC-02, the missing-file dialog, remains unresolved; its cause has not been established.
+- The public rc.14 has no embedded P-256 trust anchor and cannot install the first authenticated version automatically. Migrate manually. P-256 package authentication is separate from Windows Authenticode signing.
+- The first bootstrap requires independent verification; changing the trusted key requires a new manual bootstrap. Use short local paths if Windows path-length limits interfere.
+- SensorHost setup remains blocked without production Authenticode; hardware-dependent operations have not been validated across all physical systems.
+
+*Resumo em português:* identidade visual renovada, sincronização da ativação do Windows, atualizador e recuperação autenticados mais robustos, cancelamento elevado e remoção supervisionada mais seguros, proteção contra diálogos de erro aninhados e automação interna de releases. A migração da rc.14 é manual; DFC-02 continua sem causa comprovada.
+
+## 1.0.0-rc.15 (local candidate, not published)
+
+- New visual identity (logo, icon, banner, installer images), refined Light and Dark themes, WinCore loader and slimmer scrollbars.
+- Splash screen: the three-second minimum added in rc.14 was removed.
+- Updater hardening: authenticated UI readiness with rollback, publisher-signed recoverer identity, stricter packaging and publication gates. The signed release gate is now enabled and requires a tag-coherent version (`X.Y.Z` or `X.Y.Z-rc.N`); at that preparation stage, no signed release existed and publishing awaited the production P-256 key.
+- Safer supervised removal of ProgramData leftovers and fixes to the elevated cancellation channel.
+- README screenshots and bilingual documentation refreshed.
+
+## 1.0.0-rc.14 - 2026-12-01 (pre-release)
+
+### Fixed
+
+- Maintenance: the interface no longer stays locked after a maintenance operation ends. Persistent receipts are released automatically once the tool's exit is conclusively observed — including failures and cancellations — and a stale lock clears itself through periodic reconciliation, without intervention.
+- Maintenance: supervised cancellation. SFC and DISM checks stop promptly; repairs are interrupted only after an explicit confirmation warning, and the process terminated is always exactly the one this app started (identity captured at spawn, never matched by name). Existing protection against conflicting operations is preserved.
+- App updater: manifest validation failures no longer block updates for known installed versions. When the manifest cannot be read (network, CDN or repository revision), the update proceeds as the standard WinGet upgrade, which validates the manifest at the source — including the scenario observed with Node.js. Transient network failures get one short retry; installer failures now carry the log's final excerpt.
+- Driver updater: download offers now require the device to be present and eligible, so there are no more downloads without a purpose for disconnected devices; the progress indicator stays indeterminate until a real percentage arrives and failed downloads show the Windows error code (HRESULT) on the row.
+
+### Added
+
+- Maintenance: live progress — a determinate bar when the tool reports a real percentage, SFC activity tracked from this run's CBS.log, and a CBS.log summary at the end.
+- Maintenance: the maintenance page stays usable after failures or cancellations.
+- Code signing preparation: `docs/SIGNING.md` documents what the SmartScreen warning is, the Authenticode signing pipeline with verification, and how anyone can verify a download.
+
+### Changed
+
+- Splash screen: the boot splash lasts at least three seconds, with the wait on a dispatcher timer so the interface thread is never blocked; error and exit paths reveal the main window immediately. Asynchronous preloading is preserved.
+
+### Known limitations
+
+- The portable ZIP is unsigned. Automatic update installation remains unavailable until the production P-256 key is provisioned; no disposable key was used to simulate production signing.
+
+*Resumo em português:* corrige o bloqueio persistente da interface após operações de manutenção, com liberação automática de recibos quando a saída da ferramenta é comprovada e reconciliação periódica de bloqueios antigos; melhora o cancelamento supervisionado de SFC e DISM, com confirmação explícita para interromper reparos e encerramento apenas do processo exato iniciado pelo aplicativo; adiciona progresso real e acompanhamento do CBS.log; torna o atualizador de aplicativos mais confiável — falhas de validação de manifestos não impedem mais atualizações (incluindo o Node.js), com retentativa para falhas de rede e trecho final do log do instalador; melhora a seleção, o download e as mensagens de erro do Atualizador de Drivers; splash screen com duração mínima de três segundos e carregamento assíncrono; documentação de assinatura de código e do aviso do SmartScreen. A instalação automática de atualizações continua bloqueada até a chave P-256 de produção ser provisionada.
+
+## 1.0.0-rc.13 - 2026-12-01 (pre-release)
+
+### Added
+
+- Advanced leftover cleanup: eligible leftovers under ProgramData can now be removed under supervision. Each candidate is checked against ownership-evidence criteria, removal asks for explicit confirmation, and elevated permission is requested through an authenticated handoff when needed. Eligible folders go to the Windows Recycle Bin; there is no permanent-delete fallback.
+
+### Changed
+
+- Leftover detection classifies ProgramData folders with more ownership evidence, so folders without sufficient evidence stay protected.
+
+### Known limitations
+
+- Protected leftover removal depends on eligibility criteria and your confirmation. Leftovers without enough ownership evidence remain protected. There is no guarantee of removing every leftover of an uninstalled program.
+- The portable ZIP is unsigned. Automatic update installation remains unavailable until the production P-256 key is provisioned.
+
+*Resumo em português:* a limpeza avançada passa a permitir a remoção supervisionada de resíduos elegíveis em ProgramData, com critérios de evidência de propriedade, confirmação explícita, elevação autenticada quando necessária e envio à Lixeira, sem exclusão permanente. Resíduos sem evidências suficientes permanecem protegidos. A instalação automática de atualizações continua bloqueada.
 
 ## 1.0.0-rc.12 - 2026-11-30 (pre-release)
 

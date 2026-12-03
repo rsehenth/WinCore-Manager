@@ -1,0 +1,3 @@
+release: prepare WinCore Manager 1.0.0-rc.13
+
+Co-authored-by: CommandCodeBot <noreply@commandcode.ai>

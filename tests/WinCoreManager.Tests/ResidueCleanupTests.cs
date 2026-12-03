@@ -90,8 +90,8 @@ public class ResidueCleanupTests : IDisposable
     [Fact]
     public async Task PlanoBloqueiaItemRebaixadoDesdeAPrevia()
     {
-        var directory = Path.Combine(_env.ProgramFiles, "Exemplo App");
-        Directory.CreateDirectory(directory);
+        // Fora das raízes de máquina: um executável novo rebaixa a classificação desde a prévia.
+        var directory = Directory.CreateDirectory(Path.Combine(_env.Root, "Ferramentas", "Exemplo App")).FullName;
         var program = Program(installLocation: directory);
         var scan = await _analysis.DetectAsync(program, [], CancellationToken.None);
         var selected = scan.Items.Where(i => i.IsEligibleForCleanup).ToList();

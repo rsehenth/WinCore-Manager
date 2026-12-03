@@ -32,7 +32,7 @@ public partial class UpdatesViewModel
     public string RecoveryCompletion => HasInterruptedUpdate || IsCheckingInterruption ? string.Empty : RecoveryFeedback;
     public string? PackageChangeBlockReason => PendingPackageChangeHint is { } pending ? Localize(pending) : null;
 
-    internal string? PendingPackageChangeHint => HasInterruptedUpdate ||
+    internal string? PendingPackageChangeHint => _warningSuppressed ? null : HasInterruptedUpdate ||
         (!IsUpdating && !UninstallRunning && !MaintenanceRunning && _interruptionStore?.HasReceipt == true)
         ? string.Join("\n", new[] { L("Message.PackageAction.Pending"), InterruptionTarget, InterruptionNote }
             .Where(value => value.Length > 0))
@@ -145,8 +145,40 @@ public partial class UpdatesViewModel
             var sameSessionReview = PackageChangeReview.CanReviewWithoutRestart(receipt, boot, activity, releaseSurvivors);
             UpdateRecoveryDetails(receipt, boot, restarted, activity, inventory);
 
-            if (SetActivityBlockNote(receipt, activity, releaseSurvivors))
+            // Manutenção não tem inventário a verificar: assim que o processo registrado encerra de
+            // forma comprovada (ou o recibo ficou ilegível), o bloqueio cai sozinho, com registro no
+            // histórico — o resultado real da ferramenta já foi registrado por quem a executou.
+            // WinGet/instalações/desinstalações mantêm seus contratos próprios de revisão.
+            var maintenanceReleased = receipt.Kind == PackageChangeKind.Maintenance &&
+                (receipt.IsUnreadable ||
+                 activity.Root == PackageProcessState.Exited && !activity.InstallerActivityOrUnverified &&
+                 activity.Delegates is not (PackageProcessState.Active or PackageProcessState.Unverified));
+            if (maintenanceReleased)
+            {
+                if (dismissWarning || await RecordRecoveryDecisionAsync(receipt, boot,
+                        new RecoveryInventory(null, "UpdateOperation.RecoveryInventoryNotApplicable", true),
+                        dismissed: false, automatic: true))
+                {
+                    await ClearReviewedReceiptAsync(receipt, "UpdateOperation.RecoveryMaintenanceReleased");
+                    AppendLog(InterruptionNote);
+                }
                 return;
+            }
+
+            if (SetActivityBlockNote(receipt, activity, releaseSurvivors))
+            {
+                // O processo registrado ainda está ativo: em manutenção, "Ignorar aviso" oculta o
+                // banner, mas as salvaguardas permanecem — as ações conflitantes seguem bloqueadas
+                // enquanto a operação do Windows estiver em execução, e o bloqueio cai sozinho.
+                if (dismissWarning && receipt.Kind == PackageChangeKind.Maintenance && !_warningSuppressed)
+                {
+                    _warningSuppressed = true;
+                    OnPropertyChanged(nameof(ShowInterruptionPanel));
+                    OnPropertyChanged(nameof(PendingPackageChangeHint));
+                    SetInterruptionNote("UpdateOperation.DismissSuppressedWhileActive");
+                }
+                return;
+            }
             if (dismissWarning && receipt.IsUnreadable)
             {
                 SetInterruptionNote("UpdateOperation.DismissUnreadableReceipt");
@@ -246,6 +278,7 @@ public partial class UpdatesViewModel
         {
             RecoveryFeedback = !HasInterruptedUpdate ? InterruptionNote
                 : declined ? $"{L("UpdateOperation.RecoveryReviewDeclined")}\n{InterruptionNote}"
+                : _warningSuppressed ? InterruptionNote
                 : dismissWarning && _presentedReview is not { Verified: true } ? $"{L("UpdateOperation.RecoveryDismissBlocked")}\n{InterruptionNote}"
                 : string.Empty;
             IsCheckingInterruption = false;
@@ -302,13 +335,14 @@ public partial class UpdatesViewModel
     }
 
     private async Task<bool> RecordRecoveryDecisionAsync(WinGetInterruptionStore.Receipt receipt, string? boot,
-        RecoveryInventory inventory, bool dismissed, bool verified = false)
+        RecoveryInventory inventory, bool dismissed, bool verified = false, bool automatic = false)
     {
         if (!await CheckReceiptAsync(receipt)) return false;
         var displayedVersion = SafeReceiptLabel(inventory.Version);
         var message = verified
             ? L("UpdateOperation.VerifiedRecoveryRecord", boot, displayedVersion)
             : receipt.ProvesNoLaunch ? L("UpdateOperation.DismissNoLaunchRecord") :
+            automatic ? L("UpdateOperation.AutoReleaseRecord") :
             L(dismissed ? "UpdateOperation.DismissWarningRecord" : "UpdateOperation.RiskReviewRecord",
                 boot, L(inventory.Label, displayedVersion));
         try

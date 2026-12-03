@@ -719,6 +719,10 @@ public partial class ResidueScanViewModel : ViewModelBase
         _cts = cancellation;
         try
         {
+            // 0. Identidade do objeto (volume + FileId) capturada ANTES da revalidação: o envio à Lixeira
+            // só prossegue se for exatamente este objeto, mesmo que o caminho seja reaproveitado.
+            var approved = _remover.CaptureIdentity(row.Item.Location);
+
             // 1. Revalidação completa pelo plano: re-detecção + confiança alta + mesma impressão digital.
             CurrentOperation = LocalizationService.Source("Message.ValidatingItemsAgain");
             var plan = await _planner.BuildPlanAsync(_program, _allPrograms, [row.Item], cancellation.Token)
@@ -751,7 +755,15 @@ public partial class ResidueScanViewModel : ViewModelBase
             // Ser administrador não garante permissão efetiva sobre a pasta: decide só o acesso real.
             if (_remover.CanDeleteInCurrentSession(path))
             {
-                await RemoveDirectlyAsync(item, path, cancellation.Token).ConfigureAwait(true);
+                if (approved is null)
+                {
+                    var changed = LocalizationService.Source("Message.TheItemChangedOrDisappearedSinceThePreview");
+                    AppendLog(LocalizationService.Source("Message.Supervised.ValidateFailed0", changed));
+                    StatusText = LocalizationService.Source("Message.Supervised.ValidateFailed0", changed);
+                    return;
+                }
+
+                await RemoveDirectlyAsync(item, path, approved, cancellation.Token).ConfigureAwait(true);
             }
             else
             {
@@ -784,7 +796,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         }
     }
 
-    private async Task RemoveDirectlyAsync(ResidueItem item, string path, CancellationToken ct)
+    private async Task RemoveDirectlyAsync(ResidueItem item, string path, DirectoryIdentity approved, CancellationToken ct)
     {
         if (!await ConfirmRemovalAsync(item, LocalizationService.Source("Message.Supervised.ConfirmRecycle")).ConfigureAwait(true))
         {
@@ -801,7 +813,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         }
 
         CurrentOperation = LocalizationService.Source("Message.Supervised.SendingToRecycleBin");
-        var result = await Task.Run(() => _remover.RemoveToRecycleBin(path), CancellationToken.None).ConfigureAwait(true);
+        var result = await Task.Run(() => _remover.RemoveToRecycleBin(path, approved), CancellationToken.None).ConfigureAwait(true);
         switch (result.Outcome)
         {
             case ProgramDataRemovalOutcome.SentToRecycleBin:
@@ -821,7 +833,7 @@ public partial class ResidueScanViewModel : ViewModelBase
             default:
                 AppendLog(LocalizationService.Source("Message.Supervised.Failed0", result.Detail));
                 StatusText = LocalizationService.Source("Message.Supervised.Failed0", result.Detail);
-                await OfferManualRemovalAsync(path).ConfigureAwait(true);
+                await OfferManualRemovalAsync(result.PreservedPath ?? path).ConfigureAwait(true);
                 break;
         }
     }
