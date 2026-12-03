@@ -5666,4 +5666,36 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="DiskSpace.Hero.Description" xml:space="preserve"><value>Analise unidades e pastas, encontre arquivos grandes e possíveis duplicados.</value></data>
   <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Somente leitura: nenhum arquivo é excluído automaticamente.</value></data>
   <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analisar espaço</value></data>
+  <data name="WindowsEvents.Title" xml:space="preserve"><value>Eventos do Windows</value></data>
+  <data name="WindowsEvents.Dashboard" xml:space="preserve"><value>Avisos do Windows</value></data>
+  <data name="WindowsEvents.All" xml:space="preserve"><value>Ver todos</value></data>
+  <data name="WindowsEvents.Severity" xml:space="preserve"><value>Gravidade</value></data>
+  <data name="WindowsEvents.AllLevels" xml:space="preserve"><value>Todas</value></data>
+  <data name="WindowsEvents.Error" xml:space="preserve"><value>Erro</value></data>
+  <data name="WindowsEvents.Warning" xml:space="preserve"><value>Aviso</value></data>
+  <data name="WindowsEvents.Critical" xml:space="preserve"><value>Crítico</value></data>
+  <data name="WindowsEvents.Period" xml:space="preserve"><value>Período</value></data>
+  <data name="WindowsEvents.24h" xml:space="preserve"><value>24 horas</value></data>
+  <data name="WindowsEvents.7d" xml:space="preserve"><value>7 dias</value></data>
+  <data name="WindowsEvents.30d" xml:space="preserve"><value>30 dias</value></data>
+  <data name="WindowsEvents.Search" xml:space="preserve"><value>Pesquisar descrição, origem ou ID</value></data>
+  <data name="WindowsEvents.Open" xml:space="preserve"><value>Abrir Visualizador de Eventos</value></data>
+  <data name="WindowsEvents.Loading" xml:space="preserve"><value>Carregando eventos…</value></data>
+  <data name="WindowsEvents.Unavailable" xml:space="preserve"><value>Não foi possível acessar os canais:</value></data>
+  <data name="WindowsEvents.Limited" xml:space="preserve"><value>Exibindo até 500 eventos por canal; resultados e frequências podem estar incompletos.</value></data>
+  <data name="WindowsEvents.Empty" xml:space="preserve"><value>Nenhum aviso encontrado para os filtros atuais.</value></data>
+  <data name="WindowsEvents.SummaryEmpty" xml:space="preserve"><value>Nenhum aviso relevante encontrado nos últimos sete dias.</value></data>
+  <data name="WindowsEvents.RecordedEvent" xml:space="preserve"><value>Evento registrado pelo Windows</value></data>
+  <data name="WindowsEvents.UnexpectedShutdown" xml:space="preserve"><value>Desligamento inesperado</value></data>
+  <data name="WindowsEvents.KernelPowerExplanation" xml:space="preserve"><value>O Windows registrou um desligamento inesperado. Este evento não identifica a causa e, sozinho, não comprova defeito de hardware ou da fonte.</value></data>
+  <data name="WindowsEvents.GeneralExplanation" xml:space="preserve"><value>O Windows registrou este evento. Consulte a mensagem original para obter contexto; o ID isolado não determina a causa.</value></data>
+  <data name="WindowsEvents.Details" xml:space="preserve"><value>Detalhes técnicos</value></data>
+  <data name="WindowsEvents.Frequency" xml:space="preserve"><value>Ocorrências</value></data>
+  <data name="WindowsEvents.Original" xml:space="preserve"><value>Mensagem original</value></data>
+  <data name="WindowsEvents.OpenFailed" xml:space="preserve"><value>Não foi possível abrir o Visualizador de Eventos.</value></data>
+  <data name="WindowsEvents.ServiceTitle" xml:space="preserve"><value>Encerramento de serviço registrado</value></data>
+  <data name="WindowsEvents.ServiceExplanation" xml:space="preserve"><value>O Windows registrou o encerramento inesperado de um serviço. A mensagem original identifica o serviço e os detalhes registrados; a causa exige investigação.</value></data>
+  <data name="WindowsEvents.FirewallTitle" xml:space="preserve"><value>Evento do Firewall do Windows</value></data>
+  <data name="WindowsEvents.FirewallExplanation" xml:space="preserve"><value>O Windows registrou uma alteração de regra do Firewall. Consulte a mensagem original para identificar a regra e o contexto; o evento isolado não indica ataque.</value></data>
+  <data name="WindowsEvents.DisplayLimited" xml:space="preserve"><value>Exibindo os 100 resultados mais recentes. Use os filtros para refinar.</value></data>
 </root>

@@ -5666,4 +5666,36 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="DiskSpace.Hero.Description" xml:space="preserve"><value>Analyze drives and folders, and find large files and possible duplicates.</value></data>
   <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Read-only: no file is deleted automatically.</value></data>
   <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analyze space</value></data>
+  <data name="WindowsEvents.Title" xml:space="preserve"><value>Windows events</value></data>
+  <data name="WindowsEvents.Dashboard" xml:space="preserve"><value>Windows alerts</value></data>
+  <data name="WindowsEvents.All" xml:space="preserve"><value>View all</value></data>
+  <data name="WindowsEvents.Severity" xml:space="preserve"><value>Severity</value></data>
+  <data name="WindowsEvents.AllLevels" xml:space="preserve"><value>All</value></data>
+  <data name="WindowsEvents.Error" xml:space="preserve"><value>Error</value></data>
+  <data name="WindowsEvents.Warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="WindowsEvents.Critical" xml:space="preserve"><value>Critical</value></data>
+  <data name="WindowsEvents.Period" xml:space="preserve"><value>Period</value></data>
+  <data name="WindowsEvents.24h" xml:space="preserve"><value>24 hours</value></data>
+  <data name="WindowsEvents.7d" xml:space="preserve"><value>7 days</value></data>
+  <data name="WindowsEvents.30d" xml:space="preserve"><value>30 days</value></data>
+  <data name="WindowsEvents.Search" xml:space="preserve"><value>Search description, source or ID</value></data>
+  <data name="WindowsEvents.Open" xml:space="preserve"><value>Open Event Viewer</value></data>
+  <data name="WindowsEvents.Loading" xml:space="preserve"><value>Loading events…</value></data>
+  <data name="WindowsEvents.Unavailable" xml:space="preserve"><value>Could not access channels:</value></data>
+  <data name="WindowsEvents.Limited" xml:space="preserve"><value>Showing up to 500 events per channel; results and counts may be incomplete.</value></data>
+  <data name="WindowsEvents.Empty" xml:space="preserve"><value>No alerts match the current filters.</value></data>
+  <data name="WindowsEvents.SummaryEmpty" xml:space="preserve"><value>No relevant alerts found in the last seven days.</value></data>
+  <data name="WindowsEvents.RecordedEvent" xml:space="preserve"><value>Event recorded by Windows</value></data>
+  <data name="WindowsEvents.UnexpectedShutdown" xml:space="preserve"><value>Unexpected shutdown</value></data>
+  <data name="WindowsEvents.KernelPowerExplanation" xml:space="preserve"><value>Windows recorded an unexpected shutdown. This event does not identify the cause and does not by itself prove a hardware or power supply fault.</value></data>
+  <data name="WindowsEvents.GeneralExplanation" xml:space="preserve"><value>Windows recorded this event. Read the original message for context; the ID alone does not establish a cause.</value></data>
+  <data name="WindowsEvents.Details" xml:space="preserve"><value>Technical details</value></data>
+  <data name="WindowsEvents.Frequency" xml:space="preserve"><value>Occurrences</value></data>
+  <data name="WindowsEvents.Original" xml:space="preserve"><value>Original message</value></data>
+  <data name="WindowsEvents.OpenFailed" xml:space="preserve"><value>Could not open Event Viewer.</value></data>
+  <data name="WindowsEvents.ServiceTitle" xml:space="preserve"><value>Service termination recorded</value></data>
+  <data name="WindowsEvents.ServiceExplanation" xml:space="preserve"><value>Windows recorded an unexpected service termination. The original message identifies the service and recorded details; the cause requires investigation.</value></data>
+  <data name="WindowsEvents.FirewallTitle" xml:space="preserve"><value>Windows Firewall event</value></data>
+  <data name="WindowsEvents.FirewallExplanation" xml:space="preserve"><value>Windows recorded a Firewall rule change. Read the original message to identify the rule and context; this event alone does not indicate an attack.</value></data>
+  <data name="WindowsEvents.DisplayLimited" xml:space="preserve"><value>Showing the 100 most recent results. Use filters to narrow the list.</value></data>
 </root>
