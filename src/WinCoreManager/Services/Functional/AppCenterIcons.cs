@@ -31,6 +31,7 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
         ["signal"] = "https://raw.githubusercontent.com/signalapp/Signal-Desktop/c1bd1e308ca5339577d55b7380f183ab3040bdcc/build/icons/png/128x128.png",
         ["telegram"] = "https://raw.githubusercontent.com/telegramdesktop/tdesktop/41e6b6d632b206daf50cb6708b45b8728df8dc49/Telegram/Resources/art/icon128.png",
         ["peazip"] = "https://raw.githubusercontent.com/peazip/PeaZip/1643d16e8f3c9cefd4c6f1ddf5efc4ecc37ac625/peazip-sources/res/share/icons/peazip.ico",
+        ["vscodium"] = "https://raw.githubusercontent.com/VSCodium/vscodium/822731d026fbdad499a488542b56c96c08e9e68d/src/stable/resources/win32/code.ico",
         // Ícones apenas de domínios oficiais de cada editor, com cache persistente de 7 dias e
         // cache negativo: nenhuma imagem é baixada arbitrariamente a cada abertura.
         ["desktop8"] = "https://dotnet.microsoft.com/favicon.ico",
