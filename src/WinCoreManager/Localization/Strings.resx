@@ -5693,6 +5693,58 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.Supervised.OpenedLocation0" xml:space="preserve"><value>Local aberto para remoção manual: {0}</value></data>
   <data name="Message.Supervised.PreservedInStaging0" xml:space="preserve"><value>A pasta aprovada permaneceu preservada em '{0}' sem sobrescrever a origem.</value></data>
   <data name="Message.AppStillInstalledNoResidues" xml:space="preserve"><value>O aplicativo ainda está instalado — desinstale-o para procurar resíduos.</value></data>
+  <data name="Message.BackgroundApps" xml:space="preserve"><value>Aplicativos em segundo plano</value></data>
+  <data name="Message.BackgroundRunningNow" xml:space="preserve"><value>Em execução agora</value></data>
+  <data name="Message.BackgroundStateManaged" xml:space="preserve"><value>Gerenciado pelo Windows</value></data>
+  <data name="Message.BackgroundStateAllowed" xml:space="preserve"><value>Permitido</value></data>
+  <data name="Message.BackgroundStateBlocked" xml:space="preserve"><value>Bloqueado</value></data>
+  <data name="Message.BackgroundStateAllowedByPolicy" xml:space="preserve"><value>Permitido por política</value></data>
+  <data name="Message.BackgroundStateBlockedByPolicy" xml:space="preserve"><value>Bloqueado por política</value></data>
+  <data name="Message.BackgroundStateBlockedGlobally" xml:space="preserve"><value>Bloqueado globalmente</value></data>
+  <data name="Message.BackgroundStateProtected" xml:space="preserve"><value>Protegido pelo Windows</value></data>
+  <data name="Message.BackgroundStateNotManageable" xml:space="preserve"><value>Não gerenciável</value></data>
+  <data name="Message.BackgroundStateUnknown" xml:space="preserve"><value>Estado desconhecido</value></data>
+  <data name="Message.BackgroundExplainManaged" xml:space="preserve"><value>Sem permissão fixada: o Windows decide quando este aplicativo executa atividades em segundo plano. Você pode fixar Permitido ou Bloqueado.</value></data>
+  <data name="Message.BackgroundExplainAllowedByPolicy" xml:space="preserve"><value>Uma política administrativa (GPO ou MDM) permite as atividades em segundo plano deste aplicativo. O WinCore não altera valores gerenciados por política.</value></data>
+  <data name="Message.BackgroundExplainBlockedByPolicy" xml:space="preserve"><value>Uma política administrativa (GPO ou MDM) controla as atividades em segundo plano deste aplicativo. O WinCore não altera valores gerenciados por política.</value></data>
+  <data name="Message.BackgroundExplainBlockedGlobally" xml:space="preserve"><value>As atividades em segundo plano estão desativadas para todos os aplicativos deste usuário. Reative a configuração global no Windows para gerenciar aplicativos individualmente.</value></data>
+  <data name="Message.BackgroundExplainProtected" xml:space="preserve"><value>Componente essencial do Windows ou do qual outro aplicativo depende. O WinCore não altera componentes protegidos.</value></data>
+  <data name="Message.BackgroundExplainNotManageable" xml:space="preserve"><value>Programa tradicional (Win32): o Windows não oferece uma permissão de segundo plano para ele. Controle a execução automática na aba Inicializar.</value></data>
+  <data name="Message.BackgroundExplainUnknown" xml:space="preserve"><value>Não foi possível ler a permissão atual deste aplicativo. Atualize a lista para tentar novamente.</value></data>
+  <data name="Message.BackgroundRestrictedByManagedEnvironment" xml:space="preserve"><value>Este computador é gerenciado por política externa (domínio ou MDM). O WinCore mantém o controle bloqueado porque não é possível comprovar que a alteração local persistiria com segurança.</value></data>
+  <data name="Message.ReadingBackgroundApps" xml:space="preserve"><value>Lendo os aplicativos em segundo plano...</value></data>
+  <data name="Message.BackgroundInventoryUnavailable" xml:space="preserve"><value>O inventário de aplicativos empacotados não ficou disponível nesta leitura; os aplicativos Store podem estar ausentes.</value></data>
+  <data name="Message.BackgroundScanFailed" xml:space="preserve"><value>Não foi possível ler os aplicativos em segundo plano.</value></data>
+  <data name="Message.BackgroundGloballyDisabled" xml:space="preserve"><value>As atividades em segundo plano estão desativadas globalmente para este usuário; os aplicativos permanecerão bloqueados até a configuração global ser reativada.</value></data>
+  <data name="Message.BackgroundUndoAvailable0" xml:space="preserve"><value>A última alteração afetou {0} aplicativo(s). Use Restaurar anterior para voltar.</value></data>
+  <data name="Message.BackgroundApplyTitle" xml:space="preserve"><value>Aplicar alterações em aplicativos em segundo plano</value></data>
+  <data name="Message.BackgroundChangeLine012" xml:space="preserve"><value>{0}: de {1} para {2}</value></data>
+  <data name="Message.BackgroundImpactNote" xml:space="preserve"><value>Bloquear atividades em segundo plano pode afetar notificações, sincronização em tempo real e atualizações automáticas do aplicativo.</value></data>
+  <data name="Message.BackgroundRestoreTitle" xml:space="preserve"><value>Restaurar configuração anterior</value></data>
+  <data name="Message.BackgroundRestoreLine01" xml:space="preserve"><value>{0}: restaurar para {1}</value></data>
+  <data name="Message.BackgroundMore0" xml:space="preserve"><value>…e mais {0}</value></data>
+  <data name="Message.BackgroundAppliedAndVerified" xml:space="preserve"><value>Alterações aplicadas e verificadas; os estados foram atualizados.</value></data>
+  <data name="Message.BackgroundRestoredAndVerified" xml:space="preserve"><value>Configuração anterior restaurada e verificada.</value></data>
+  <data name="Message.BackgroundPartiallyConfirmed" xml:space="preserve"><value>Algumas alterações não puderam ser confirmadas. Atualize e confira os estados antes de tentar novamente.</value></data>
+  <data name="Message.BackgroundChangesNotConfirmed" xml:space="preserve"><value>O Windows não confirmou as alterações solicitadas. Nada foi dado como aplicado.</value></data>
+  <data name="Tweaks.BackgroundTitle" xml:space="preserve"><value>Aplicativos em segundo plano</value></data>
+  <data name="Tweaks.BackgroundDescription" xml:space="preserve"><value>Veja quais aplicativos podem executar atividades em segundo plano, o estado real de execução e controle as permissões por aplicativo, com confirmação e restauração.</value></data>
+  <data name="Tweaks.BackgroundSearch" xml:space="preserve"><value>Pesquisar aplicativo</value></data>
+  <data name="Tweaks.BackgroundFilter" xml:space="preserve"><value>Filtrar por estado</value></data>
+  <data name="Tweaks.BackgroundFilterAll" xml:space="preserve"><value>Todos os estados</value></data>
+  <data name="Tweaks.BackgroundFilterAllowed" xml:space="preserve"><value>Permitidos</value></data>
+  <data name="Tweaks.BackgroundFilterBlocked" xml:space="preserve"><value>Bloqueados</value></data>
+  <data name="Tweaks.BackgroundFilterManaged" xml:space="preserve"><value>Gerenciados pelo Windows</value></data>
+  <data name="Tweaks.BackgroundFilterRestricted" xml:space="preserve"><value>Protegidos ou desconhecidos</value></data>
+  <data name="Tweaks.BackgroundFilterUnmanageable" xml:space="preserve"><value>Não gerenciáveis (Win32)</value></data>
+  <data name="Tweaks.BackgroundApply" xml:space="preserve"><value>Aplicar alterações</value></data>
+  <data name="Tweaks.BackgroundRestore" xml:space="preserve"><value>Restaurar anterior</value></data>
+  <data name="Tweaks.BackgroundOpenStartup" xml:space="preserve"><value>Abrir Inicializar</value></data>
+  <data name="Tweaks.BackgroundEmpty" xml:space="preserve"><value>Nenhum aplicativo corresponde aos filtros atuais.</value></data>
+  <data name="Tweaks.BackgroundAllowedCount" xml:space="preserve"><value>Permitidos: {0}</value></data>
+  <data name="Tweaks.BackgroundBlockedCount" xml:space="preserve"><value>Bloqueados: {0}</value></data>
+  <data name="Tweaks.BackgroundManageableCount" xml:space="preserve"><value>Gerenciáveis: {0}</value></data>
+  <data name="Tweaks.BackgroundPermissionFor0" xml:space="preserve"><value>Permissão de segundo plano de {0}</value></data>
   <data name="Maintenance.WaitingForOutput" xml:space="preserve"><value>Aguardando mensagens da ferramenta. Esta etapa pode levar alguns minutos.</value></data>
   <data name="Maintenance.LastActivity" xml:space="preserve"><value>&#218;ltima mensagem recebida: {0:HH:mm:ss}</value></data>
   <data name="UpdatesDiagnostics.FailureHelp" xml:space="preserve"><value>Abrir detalhes da falha</value></data>

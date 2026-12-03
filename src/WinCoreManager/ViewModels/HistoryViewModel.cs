@@ -44,6 +44,7 @@ public partial class HistoryViewModel : ViewModelBase
         new(LocalizationService.Source("Message.Tweaks"), HistoryType.Tweak),
         new(LocalizationService.Source("Functional.AppInstall"), HistoryType.AppInstall),
         new(LocalizationService.Source("Functional.Privacy"), HistoryType.Privacy),
+        new(LocalizationService.Source("Message.BackgroundApps"), HistoryType.BackgroundApps),
     };
 
     public IReadOnlyList<HistoryStatusOption> StatusOptions { get; } = new List<HistoryStatusOption>

@@ -67,6 +67,7 @@ public partial class MainViewModel : ObservableObject
         Startup = startup;
         Cleanup = cleanup;
         Tweaks = tweaks;
+        Tweaks.BackgroundApps?.OpenStartupRequested = () => OnNavigateRequested(Startup);
         Hardware = hardware;
         Sensors = hardware.CreateSensorPanel();
         Essentials = essentials;

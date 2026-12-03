@@ -5693,6 +5693,58 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.Supervised.OpenedLocation0" xml:space="preserve"><value>Location opened for manual removal: {0}</value></data>
   <data name="Message.Supervised.PreservedInStaging0" xml:space="preserve"><value>The approved folder remained preserved at '{0}' without overwriting the original location.</value></data>
   <data name="Message.AppStillInstalledNoResidues" xml:space="preserve"><value>The app is still installed — uninstall it before scanning for leftovers.</value></data>
+  <data name="Message.BackgroundApps" xml:space="preserve"><value>Background apps</value></data>
+  <data name="Message.BackgroundRunningNow" xml:space="preserve"><value>Running now</value></data>
+  <data name="Message.BackgroundStateManaged" xml:space="preserve"><value>Managed by Windows</value></data>
+  <data name="Message.BackgroundStateAllowed" xml:space="preserve"><value>Allowed</value></data>
+  <data name="Message.BackgroundStateBlocked" xml:space="preserve"><value>Blocked</value></data>
+  <data name="Message.BackgroundStateAllowedByPolicy" xml:space="preserve"><value>Allowed by policy</value></data>
+  <data name="Message.BackgroundStateBlockedByPolicy" xml:space="preserve"><value>Blocked by policy</value></data>
+  <data name="Message.BackgroundStateBlockedGlobally" xml:space="preserve"><value>Blocked globally</value></data>
+  <data name="Message.BackgroundStateProtected" xml:space="preserve"><value>Protected by Windows</value></data>
+  <data name="Message.BackgroundStateNotManageable" xml:space="preserve"><value>Not manageable</value></data>
+  <data name="Message.BackgroundStateUnknown" xml:space="preserve"><value>Unknown state</value></data>
+  <data name="Message.BackgroundExplainManaged" xml:space="preserve"><value>No permission pinned: Windows decides when this app runs background activity. You can pin Allowed or Blocked.</value></data>
+  <data name="Message.BackgroundExplainAllowedByPolicy" xml:space="preserve"><value>An administrative policy (GPO or MDM) allows background activity for this app. WinCore does not change policy-managed values.</value></data>
+  <data name="Message.BackgroundExplainBlockedByPolicy" xml:space="preserve"><value>An administrative policy (GPO or MDM) controls background activity for this app. WinCore does not change policy-managed values.</value></data>
+  <data name="Message.BackgroundExplainBlockedGlobally" xml:space="preserve"><value>Background activity is turned off for all apps of this user. Re-enable the global setting in Windows to manage apps individually.</value></data>
+  <data name="Message.BackgroundExplainProtected" xml:space="preserve"><value>Essential Windows component, or one another app depends on. WinCore does not change protected components.</value></data>
+  <data name="Message.BackgroundExplainNotManageable" xml:space="preserve"><value>Classic desktop program (Win32): Windows offers no background permission for it. Control automatic execution on the Startup tab.</value></data>
+  <data name="Message.BackgroundExplainUnknown" xml:space="preserve"><value>The current permission could not be read. Refresh the list to try again.</value></data>
+  <data name="Message.BackgroundRestrictedByManagedEnvironment" xml:space="preserve"><value>This computer is managed by external policy (domain or MDM). WinCore keeps the control locked because it cannot verify that a local change would safely persist.</value></data>
+  <data name="Message.ReadingBackgroundApps" xml:space="preserve"><value>Reading background apps...</value></data>
+  <data name="Message.BackgroundInventoryUnavailable" xml:space="preserve"><value>The packaged apps inventory was unavailable in this read; Store apps may be missing.</value></data>
+  <data name="Message.BackgroundScanFailed" xml:space="preserve"><value>Background apps could not be read.</value></data>
+  <data name="Message.BackgroundGloballyDisabled" xml:space="preserve"><value>Background activity is globally disabled for this user; apps stay blocked until the global setting is re-enabled.</value></data>
+  <data name="Message.BackgroundUndoAvailable0" xml:space="preserve"><value>The last change affected {0} app(s). Use Restore previous to go back.</value></data>
+  <data name="Message.BackgroundApplyTitle" xml:space="preserve"><value>Apply background app changes</value></data>
+  <data name="Message.BackgroundChangeLine012" xml:space="preserve"><value>{0}: from {1} to {2}</value></data>
+  <data name="Message.BackgroundImpactNote" xml:space="preserve"><value>Blocking background activity can affect notifications, real-time sync and the app's automatic updates.</value></data>
+  <data name="Message.BackgroundRestoreTitle" xml:space="preserve"><value>Restore previous configuration</value></data>
+  <data name="Message.BackgroundRestoreLine01" xml:space="preserve"><value>{0}: restore to {1}</value></data>
+  <data name="Message.BackgroundMore0" xml:space="preserve"><value>…and {0} more</value></data>
+  <data name="Message.BackgroundAppliedAndVerified" xml:space="preserve"><value>Changes applied and verified; states were refreshed.</value></data>
+  <data name="Message.BackgroundRestoredAndVerified" xml:space="preserve"><value>Previous configuration restored and verified.</value></data>
+  <data name="Message.BackgroundPartiallyConfirmed" xml:space="preserve"><value>Some changes could not be confirmed. Refresh and check the states before trying again.</value></data>
+  <data name="Message.BackgroundChangesNotConfirmed" xml:space="preserve"><value>Windows did not confirm the requested changes. Nothing was reported as applied.</value></data>
+  <data name="Tweaks.BackgroundTitle" xml:space="preserve"><value>Background apps</value></data>
+  <data name="Tweaks.BackgroundDescription" xml:space="preserve"><value>See which apps can run background activity, their real running state, and manage per-app permissions with confirmation and restore.</value></data>
+  <data name="Tweaks.BackgroundSearch" xml:space="preserve"><value>Search app</value></data>
+  <data name="Tweaks.BackgroundFilter" xml:space="preserve"><value>Filter by state</value></data>
+  <data name="Tweaks.BackgroundFilterAll" xml:space="preserve"><value>All states</value></data>
+  <data name="Tweaks.BackgroundFilterAllowed" xml:space="preserve"><value>Allowed</value></data>
+  <data name="Tweaks.BackgroundFilterBlocked" xml:space="preserve"><value>Blocked</value></data>
+  <data name="Tweaks.BackgroundFilterManaged" xml:space="preserve"><value>Managed by Windows</value></data>
+  <data name="Tweaks.BackgroundFilterRestricted" xml:space="preserve"><value>Protected or unknown</value></data>
+  <data name="Tweaks.BackgroundFilterUnmanageable" xml:space="preserve"><value>Not manageable (Win32)</value></data>
+  <data name="Tweaks.BackgroundApply" xml:space="preserve"><value>Apply changes</value></data>
+  <data name="Tweaks.BackgroundRestore" xml:space="preserve"><value>Restore previous</value></data>
+  <data name="Tweaks.BackgroundOpenStartup" xml:space="preserve"><value>Open Startup</value></data>
+  <data name="Tweaks.BackgroundEmpty" xml:space="preserve"><value>No app matches the current filters.</value></data>
+  <data name="Tweaks.BackgroundAllowedCount" xml:space="preserve"><value>Allowed: {0}</value></data>
+  <data name="Tweaks.BackgroundBlockedCount" xml:space="preserve"><value>Blocked: {0}</value></data>
+  <data name="Tweaks.BackgroundManageableCount" xml:space="preserve"><value>Manageable: {0}</value></data>
+  <data name="Tweaks.BackgroundPermissionFor0" xml:space="preserve"><value>Background permission for {0}</value></data>
   <data name="Maintenance.WaitingForOutput" xml:space="preserve"><value>Waiting for tool output. This step may take several minutes.</value></data>
   <data name="Maintenance.LastActivity" xml:space="preserve"><value>Last message received: {0:HH:mm:ss}</value></data>
   <data name="UpdatesDiagnostics.FailureHelp" xml:space="preserve"><value>Open failure details</value></data>
