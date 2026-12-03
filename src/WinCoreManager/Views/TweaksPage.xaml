@@ -210,7 +210,6 @@
                                 <ComboBoxItem Content="{loc:Loc Tweaks.BackgroundFilterBlocked}" />
                                 <ComboBoxItem Content="{loc:Loc Tweaks.BackgroundFilterManaged}" />
                                 <ComboBoxItem Content="{loc:Loc Tweaks.BackgroundFilterRestricted}" />
-                                <ComboBoxItem Content="{loc:Loc Tweaks.BackgroundFilterUnmanageable}" />
                             </ComboBox>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">

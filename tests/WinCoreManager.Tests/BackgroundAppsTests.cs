@@ -18,12 +18,12 @@ namespace WinCoreManager.Tests;
 /// </summary>
 public sealed class BackgroundAppsTests
 {
-    private const string FamilyA = "Contoso.Alpha_9f8e7d6c5v4b3n2m";
-    private const string FamilyB = "Contoso.Beta_9f8e7d6c5v4b3n2m";
-    private const string FamilyProtected = "Microsoft.Windows.Essential_9f8e7d6c5v4b3n2m";
+    private const string FamilyA = "Microsoft.WindowsCalculator_8wekyb3d8bbwe";
+    private const string FamilyB = "Microsoft.WindowsCamera_8wekyb3d8bbwe";
+    private const string FamilyProtected = "Microsoft.Paint_8wekyb3d8bbwe";
 
     private static PackagedBackgroundApp Packaged(string family, string protection = "") =>
-        new(family, family + "_1.0.0.0_x64__9f8e7d6c5v4b3n2m", "Contoso Ltd.", protection.Length == 0 ? null : protection,
+        new(family, family.Split('_')[0] + "_1.0.0.0_x64__" + family.Split('_')[1], "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US", protection.Length == 0 ? null : protection,
             @"C:\Program Files\WindowsApps\" + family + "_1.0.0.0_x64__9f8e7d6c5v4b3n2m");
 
     private static InstalledProgram StoreProgram(string name, string family) => new()
@@ -181,15 +181,63 @@ public sealed class BackgroundAppsTests
         var snapshot = await harness.CreateService().ReadAsync();
 
         var alpha = Assert.Single(snapshot.Apps, app => app.Family == FamilyA);
-        Assert.Equal("Alpha App", alpha.Name);
+        Assert.Equal(OptionalWindowsApps.Find(FamilyA)!.DisplayName, alpha.Name);
         Assert.True(alpha.IsPackaged);
         Assert.Equal(BackgroundAppState.ManagedByWindows, alpha.State);
         Assert.True(alpha.CanChoose);
-        var protectedApp = Assert.Single(snapshot.Apps, app => app.Family == FamilyProtected);
-        Assert.Equal(BackgroundAppState.Protected, protectedApp.State);
-        Assert.False(protectedApp.CanChoose);
+        Assert.DoesNotContain(snapshot.Apps, app => app.Family == FamilyProtected);
         Assert.DoesNotContain(snapshot.Apps, app => app.Family == "Contoso.Lib_9f8e7d6c5v4b3n2m");
         Assert.Empty(snapshot.StatusKeys);
+    }
+
+    [Theory]
+    [InlineData("Microsoft.WindowsCamera_8wekyb3d8bbwe")]
+    [InlineData("Microsoft.WindowsCalculator_8wekyb3d8bbwe")]
+    [InlineData("Microsoft.BingWeather_8wekyb3d8bbwe")]
+    [InlineData("Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe")]
+    [InlineData("Microsoft.Windows.Photos_8wekyb3d8bbwe")]
+    [InlineData("Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe")]
+    [InlineData("Microsoft.WindowsMaps_8wekyb3d8bbwe")]
+    [InlineData("Microsoft.Paint_8wekyb3d8bbwe")]
+    [InlineData("Microsoft.BingNews_8wekyb3d8bbwe")]
+    public async Task Inventory_includes_installed_catalog_app(string family)
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = [Packaged(family)];
+        var app = Assert.Single((await harness.CreateService().ReadAsync()).Apps);
+        Assert.Equal(family, app.Family);
+        Assert.True(app.CanChoose);
+    }
+
+    [Fact]
+    public async Task Inventory_requires_catalog_identity_publisher_and_unprotected_unique_package()
+    {
+        var harness = new Harness();
+        harness.Platform.Packages =
+        [
+            Packaged(FamilyA),
+            Packaged(FamilyB) with { Publisher = "CN=Contoso" },
+            Packaged(FamilyProtected, "NonRemovable"),
+            Packaged("Contoso.ThirdParty_8wekyb3d8bbwe"),
+            Packaged("Microsoft.WindowsMaps_8wekyb3d8bbwe") with { FullName = "Contoso.Fake_1.0.0.0_x64__8wekyb3d8bbwe" },
+            Packaged("Microsoft.BingNews_8wekyb3d8bbwe"),
+            Packaged("Microsoft.BingNews_8wekyb3d8bbwe"),
+        ];
+        harness.Inventory.Programs = [DesktopProgram("Third Party")];
+        var snapshot = await harness.CreateService().ReadAsync();
+        Assert.Equal(FamilyA, Assert.Single(snapshot.Apps).Family);
+    }
+
+    [Fact]
+    public async Task Apply_rejects_uncatalogued_package_even_if_it_is_installed()
+    {
+        var harness = new Harness();
+        var family = "Contoso.ThirdParty_8wekyb3d8bbwe";
+        harness.Platform.Packages = [Packaged(family)];
+        var result = await harness.CreateService().ApplyAsync(
+            [new(family, "Third Party", BackgroundAppPermission.ManagedByWindows, BackgroundAppPermission.Blocked)], true);
+        Assert.False(result.Success);
+        Assert.Empty(harness.Platform.Writes);
     }
 
     [Fact]
@@ -202,8 +250,7 @@ public sealed class BackgroundAppsTests
         var snapshot = await harness.CreateService().ReadAsync();
 
         Assert.Contains("Message.BackgroundInventoryUnavailable", snapshot.StatusKeys);
-        var win32 = Assert.Single(snapshot.Apps);
-        Assert.False(win32.IsPackaged);
+        Assert.Empty(snapshot.Apps);
     }
 
     // Estados: valores do usuário (0/1/ausente) preservam os três estados do Windows.
@@ -338,9 +385,7 @@ public sealed class BackgroundAppsTests
         Assert.False(app.CanChoose);
         Assert.Equal("Message.BackgroundRestrictedByManagedEnvironment", app.Restriction);
         // Estados de política e protegidos não ganham restrição: já são de controle bloqueado.
-        var protectedApp = Assert.Single(snapshot.Apps, candidate => candidate.Family == FamilyProtected);
-        Assert.Equal(BackgroundAppState.Protected, protectedApp.State);
-        Assert.Null(protectedApp.Restriction);
+        Assert.DoesNotContain(snapshot.Apps, candidate => candidate.Family == FamilyProtected);
     }
 
     // Computador pessoal e conta corporativa apenas cadastrada: sem gestão do dispositivo,
@@ -518,8 +563,7 @@ public sealed class BackgroundAppsTests
 
         var snapshot = await harness.CreateService().ReadAsync();
 
-        Assert.All(snapshot.Apps, app => Assert.Equal(BackgroundAppState.Protected, app.State));
-        Assert.All(snapshot.Apps, app => Assert.False(app.CanChoose));
+        Assert.Empty(snapshot.Apps);
     }
 
     // Estado observado ≠ permissão: execução vem dos processos, não da permissão.
@@ -551,11 +595,7 @@ public sealed class BackgroundAppsTests
 
         var snapshot = await harness.CreateService().ReadAsync();
 
-        var app = Assert.Single(snapshot.Apps);
-        Assert.Equal(BackgroundAppState.NotManageable, app.State);
-        Assert.False(app.CanChoose);
-        Assert.True(app.IsRunning);
-        Assert.True(app.HasStartupEntry);
+        Assert.Empty(snapshot.Apps);
     }
 
     // Identificação dinâmica Win32: usuário comum, sem categoria de segundo plano, entra por
@@ -570,10 +610,7 @@ public sealed class BackgroundAppsTests
 
         var snapshot = await harness.CreateService().ReadAsync();
 
-        var app = Assert.Single(snapshot.Apps);
-        Assert.Equal(BackgroundAppState.NotManageable, app.State);
-        Assert.True(app.IsRunning);
-        Assert.False(app.HasStartupEntry);
+        Assert.Empty(snapshot.Apps);
     }
 
     // Executável citado no registro (sem pasta de instalação) em execução também evidencia.
@@ -594,8 +631,7 @@ public sealed class BackgroundAppsTests
 
         var snapshot = await harness.CreateService().ReadAsync();
 
-        var app = Assert.Single(snapshot.Apps);
-        Assert.True(app.IsRunning);
+        Assert.Empty(snapshot.Apps);
     }
 
     // Entrada de inicialização habilitada evidencia relevância mesmo sem processo agora.
@@ -609,10 +645,7 @@ public sealed class BackgroundAppsTests
 
         var snapshot = await harness.CreateService().ReadAsync();
 
-        var app = Assert.Single(snapshot.Apps);
-        Assert.Equal(BackgroundAppState.NotManageable, app.State);
-        Assert.False(app.IsRunning);
-        Assert.True(app.HasStartupEntry);
+        Assert.Empty(snapshot.Apps);
     }
 
     // Entrada desativada, sem processo e sem categoria: não é relevante.
@@ -881,12 +914,12 @@ public sealed class BackgroundAppsTests
         Assert.Equal(2, model.ManageableCount);
 
         model.SelectedFilterIndex = BackgroundAppsViewModel.FilterUnmanageable;
-        Assert.Equal(["Microsoft OneDrive"], model.Visible.Select(row => row.Name));
+        Assert.Empty(model.Visible);
         Assert.All(model.Visible, row => Assert.False(row.Info.CanChoose));
 
         model.SelectedFilterIndex = BackgroundAppsViewModel.FilterAll;
         model.SearchText = "onedrive";
-        Assert.Equal(["Microsoft OneDrive"], model.Visible.Select(row => row.Name));
+        Assert.Empty(model.Visible);
 
         model.SearchText = "";
         model.SelectedFilterIndex = BackgroundAppsViewModel.FilterBlocked;
