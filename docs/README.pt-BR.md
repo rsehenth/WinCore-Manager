@@ -10,7 +10,7 @@
 
 O WinCore Manager reúne em uma só janela atualizações de aplicativos e drivers, reparo do sistema, desinstalação, inicialização, limpeza, configurações do Windows e informações de hardware. Ele primeiro lê, mostra o que encontrou e pede confirmação antes de mudar qualquer coisa. É escrito em C# com WPF sobre o .NET 10.
 
-**Situação: versão candidata, não uma versão estável.** O pré-lançamento publicado mais recente é a [v1.0.0-rc.14](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.14). O código-fonte agora leva a versão 1.0.0-rc.16 — preparada, ainda não publicada — com mudanças que **não estão naquele download**: a nova identidade visual, o reforço do atualizador e a remoção mais segura de resíduos em ProgramData. Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
+**Situação: versão candidata, não uma versão estável.** O pré-lançamento publicado mais recente é a [v1.0.0-rc.16](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.16). Este código-fonte prepara a 1.0.0-rc.17, ainda não publicada, com novas alterações funcionais e visuais. Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
 
 **Conteúdo:** [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Instalação](#instalação-portátil), [Requisitos](#requisitos-de-sistema), [Segurança](#segurança-e-permissões), [Atualização do app](#atualização-do-wincore-manager), [Idiomas e temas](#idiomas-e-temas), [Limitações](#limitações-conhecidas), [Compilação](#compilação-a-partir-do-código-fonte), [Licença](#licença), [Autor](#autor)
 

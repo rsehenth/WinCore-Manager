@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0-rc.17 - Work in progress
+## 1.0.0-rc.17 - Unreleased
 
 ### Changed
 
@@ -22,7 +22,7 @@
 - Three cross-volume quarantine integration tests were skipped locally because they require TEMP and WINCORE_QUARANTINE_SECOND_VOLUME on distinct local NTFS volumes; that topology remains unverified in this run.
 - DFC-02: ARQUIVADO — NÃO REPRODUZIDO RECENTEMENTE. The historical missing-file error on first run was not reproduced in recent checks. Its original cause remains unknown. Diagnostic instrumentation was improved to support analysis if it recurs; reopen only on new evidence. Unhandled errors are written to a bounded, sanitized `Diagnostics\unhandled-errors.log` under the data folder, with stage, site and origin, independently of opt-in tracing.
 
-## 1.0.0-rc.16 - Unreleased
+## 1.0.0-rc.16 - 2026-12-02 (pre-release)
 
 Changes accumulated since the public rc.14; rc.15 was prepared locally and was not published.
 
@@ -44,7 +44,7 @@ Changes accumulated since the public rc.14; rc.15 was prepared locally and was n
 
 - DFC-02, the missing-file dialog, remains unresolved; its cause has not been established.
 - The public rc.14 has no embedded P-256 trust anchor and cannot install the first authenticated version automatically. Migrate manually. P-256 package authentication is separate from Windows Authenticode signing.
-- This candidate is not yet published; signed production artifacts and their validation are still required. The first bootstrap requires independent verification; changing the trusted key requires a new manual bootstrap. Use short local paths if Windows path-length limits interfere.
+- The first bootstrap requires independent verification; changing the trusted key requires a new manual bootstrap. Use short local paths if Windows path-length limits interfere.
 - SensorHost setup remains blocked without production Authenticode; hardware-dependent operations have not been validated across all physical systems.
 
 *Resumo em português:* identidade visual renovada, sincronização da ativação do Windows, atualizador e recuperação autenticados mais robustos, cancelamento elevado e remoção supervisionada mais seguros, proteção contra diálogos de erro aninhados e automação interna de releases. A migração da rc.14 é manual; DFC-02 continua sem causa comprovada.
