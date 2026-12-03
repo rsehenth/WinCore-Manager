@@ -465,15 +465,15 @@ public sealed class BackgroundAppsService(
 
     /// <summary>Estado imposto por política externa para o pacote; null quando a política devolve
     /// o controle ao usuário. Precedência: listas por pacote (ForceDeny vence ForceAllow), depois
-    /// o valor padrão — GPO vence MDM em conflito, como o Windows resolve políticas duplicadas.</summary>
+    /// o valor padrão. Conflitos sem precedência comprovada permanecem desconhecidos.</summary>
     private BackgroundAppState? PolicyStateFor(string family, BackgroundAppsPolicy policy)
     {
+        if (NotUserControl(policy.LetAppsRunInBackground) || NotUserControl(policy.MdmLetAppsRunInBackground)) return BackgroundAppState.Unknown;
+        if (policy.LetAppsRunInBackground is int gpo && policy.MdmLetAppsRunInBackground is int mdm && gpo != mdm)
+            return BackgroundAppState.Unknown;
+        if (policy.ForceDeny.Contains(family) && policy.ForceAllow.Contains(family)) return BackgroundAppState.Unknown;
         if (policy.ForceDeny.Contains(family)) return BackgroundAppState.BlockedByPolicy;
         if (policy.ForceAllow.Contains(family)) return BackgroundAppState.AllowedByPolicy;
-        // Valor presente e fora de 0/1/2: efeito não comprovável — controle bloqueado como desconhecido.
-        if (NotUserControl(policy.LetAppsRunInBackground)) return BackgroundAppState.Unknown;
-        if (NotUserControl(policy.MdmLetAppsRunInBackground)) return BackgroundAppState.Unknown;
-        // GPO vence MDM em conflito: o valor do GPO decide quando presente.
         if (policy.LetAppsRunInBackground is 2) return BackgroundAppState.BlockedByPolicy;
         if (policy.LetAppsRunInBackground is 1) return BackgroundAppState.AllowedByPolicy;
         if (policy.MdmLetAppsRunInBackground is 2) return BackgroundAppState.BlockedByPolicy;

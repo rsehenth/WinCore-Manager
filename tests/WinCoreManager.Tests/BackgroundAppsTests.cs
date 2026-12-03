@@ -348,23 +348,28 @@ public sealed class BackgroundAppsTests
         Assert.Null(app.Restriction);
     }
 
-    // Conflito de política: GPO vence MDM no valor padrão.
-    [Fact]
-    public async Task ReadAsync_group_policy_wins_over_mdm_conflict()
+    // Sem evidência da precedência efetiva, políticas divergentes bloqueiam o controle.
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(0, 2)]
+    [InlineData(2, 0)]
+    public async Task ReadAsync_conflicting_group_and_mdm_policy_is_unknown(int gpo, int mdm)
     {
         var harness = new Harness();
         harness.Platform.Packages = [Packaged(FamilyA)];
-        harness.Platform.Policy = new(false, 1, BackgroundAppsPolicy.Default.ForceAllow,
-            BackgroundAppsPolicy.Default.ForceDeny, 2, BackgroundManagedEnvironment.MdmManaged);
+        harness.Platform.Policy = new(false, gpo, BackgroundAppsPolicy.Default.ForceAllow,
+            BackgroundAppsPolicy.Default.ForceDeny, mdm, BackgroundManagedEnvironment.MdmManaged);
 
         var snapshot = await harness.CreateService().ReadAsync();
 
-        Assert.Equal(BackgroundAppState.AllowedByPolicy, Assert.Single(snapshot.Apps).State);
+        var app = Assert.Single(snapshot.Apps);
+        Assert.Equal(BackgroundAppState.Unknown, app.State);
+        Assert.False(app.CanChoose);
     }
 
-    // Conflito de listas por pacote: ForceDeny (mais restritivo) vence ForceAllow.
+    // Listas conflitantes não comprovam o resultado efetivo.
     [Fact]
-    public async Task ReadAsync_force_deny_list_wins_over_force_allow()
+    public async Task ReadAsync_conflicting_package_lists_are_unknown()
     {
         var harness = new Harness();
         harness.Platform.Packages = [Packaged(FamilyA)];
@@ -374,7 +379,9 @@ public sealed class BackgroundAppsTests
 
         var snapshot = await harness.CreateService().ReadAsync();
 
-        Assert.Equal(BackgroundAppState.BlockedByPolicy, Assert.Single(snapshot.Apps).State);
+        var app = Assert.Single(snapshot.Apps);
+        Assert.Equal(BackgroundAppState.Unknown, app.State);
+        Assert.False(app.CanChoose);
     }
 
     // Restauração revalidada contra a política ATUAL: valor anterior hoje imposto por política
