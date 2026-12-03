@@ -5758,7 +5758,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Somente leitura: nenhum arquivo é excluído automaticamente.</value></data>
   <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analisar espaço</value></data>
   <data name="Privacy.TabServices" xml:space="preserve"><value>Serviços</value></data>
-  <data name="Privacy.Services.ReadOnly" xml:space="preserve"><value>Somente Demonstração para lojas e Mapas baixados podem ter a inicialização alterada, com confirmação, backup e restauração. A alteração não para nem inicia o serviço agora. Os demais são somente leitura. Serviços manuais podem ficar parados normalmente.</value></data>
+  <data name="Privacy.Services.ReadOnly" xml:space="preserve"><value>Altere a inicialização dos serviços opcionais com confirmação, backup e restauração. Antes de gravar, o WinCore confere identidade, dependentes, impressoras, autoridade e políticas; depois, relê o resultado. Alterar a inicialização não para nem inicia o serviço; para isso, abra Detalhes.</value></data>
   <data name="Privacy.Services.FilterLabel" xml:space="preserve"><value>Filtrar serviços</value></data>
   <data name="Privacy.Services.Filter.All" xml:space="preserve"><value>Todos</value></data>
   <data name="Privacy.Services.Filter.Running" xml:space="preserve"><value>Em execução</value></data>
@@ -5780,8 +5780,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Privacy.ServiceStart.Unknown" xml:space="preserve"><value>Inicialização: desconhecida</value></data>
   <data name="Privacy.Service.DiagTrack.Name" xml:space="preserve"><value>Telemetria do Windows</value></data>
   <data name="Privacy.Service.DiagTrack.Description" xml:space="preserve"><value>Diagnósticos e experiências conectadas; desativar pode afetar diagnósticos e recursos relacionados.</value></data>
-  <data name="Privacy.Service.dmwappushservice.Name" xml:space="preserve"><value>Mensagens de telemetria</value></data>
-  <data name="Privacy.Service.dmwappushservice.Description" xml:space="preserve"><value>Roteia mensagens WAP Push e dados de diagnóstico.</value></data>
+  <data name="Privacy.Service.dmwappushservice.Name" xml:space="preserve"><value>Mensagens WAP Push</value></data>
+  <data name="Privacy.Service.dmwappushservice.Description" xml:space="preserve"><value>Roteia mensagens WAP Push usadas pelo gerenciamento de dispositivos (Intune/MDM).</value></data>
   <data name="Privacy.Service.RetailDemo.Name" xml:space="preserve"><value>Demonstração para lojas</value></data>
   <data name="Privacy.Service.RetailDemo.Description" xml:space="preserve"><value>Usado em computadores configurados para demonstração.</value></data>
   <data name="Privacy.Service.MapsBroker.Name" xml:space="preserve"><value>Mapas baixados</value></data>
@@ -5888,22 +5888,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="WindowsEvents.SummaryEmpty" xml:space="preserve"><value>Nenhum aviso relevante encontrado nos últimos sete dias.</value></data>
   <data name="WindowsEvents.Original" xml:space="preserve"><value>Mensagem original</value></data>
   <data name="WindowsEvents.OpenFailed" xml:space="preserve"><value>Não foi possível abrir o Visualizador de Eventos.</value></data>
-  <data name="Privacy.Service.DiagTrack.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: pode afetar diagnósticos e experiências conectadas; dependências e recuperação não foram validadas.</value></data>
-  <data name="Privacy.Service.dmwappushservice.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: mensagens e gerenciamento podem depender deste serviço; recuperação não validada.</value></data>
-  <data name="Privacy.Service.RetailDemo.ReadOnlyReason" xml:space="preserve"><value>A alteração só é liberada quando identidade, dependências, autoridade e permissões forem confirmadas.</value></data>
-  <data name="Privacy.Service.MapsBroker.ReadOnlyReason" xml:space="preserve"><value>A alteração só é liberada quando identidade, dependências, autoridade e permissões forem confirmadas.</value></data>
-  <data name="Privacy.Service.RemoteRegistry.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: políticas e administração remota podem depender deste serviço; recuperação não validada.</value></data>
-  <data name="Privacy.Service.WerSvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: relatórios de falhas podem ser afetados; recuperação não validada.</value></data>
-  <data name="Privacy.Service.Spooler.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: a impressão e serviços dependentes podem ser afetados; recuperação não validada.</value></data>
-  <data name="Privacy.Service.SysMain.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: carregamento de aplicativos e dependências podem ser afetados; recuperação não validada.</value></data>
-  <data name="Privacy.Service.WSearch.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: a indexação e aplicativos dependentes podem ser afetados; recuperação não validada.</value></data>
-  <data name="Privacy.Service.XboxGipSvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: acessórios Xbox podem ser afetados; recuperação não validada.</value></data>
-  <data name="Privacy.Service.XblAuthManager.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: autenticação Xbox pode ser afetada; recuperação não validada.</value></data>
-  <data name="Privacy.Service.XblGameSave.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: sincronização de salvamentos pode ser afetada; recuperação não validada.</value></data>
-  <data name="Privacy.Service.XboxNetApiSvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: conectividade Xbox pode ser afetada; recuperação não validada.</value></data>
-  <data name="Privacy.Service.lfsvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: acesso à localização pode ser afetado; recuperação não validada.</value></data>
-  <data name="Privacy.Service.PhoneSvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: integração telefônica pode ser afetada; recuperação não validada.</value></data>
-  <data name="Privacy.Service.WbioSrvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: biometria e entrada no Windows podem ser afetadas; recuperação não validada.</value></data>
+  <data name="Privacy.Service.WbioSrvc.ReadOnlyReason" xml:space="preserve"><value>Protegido: desativar a biometria pode impedir a entrada por rosto ou digital (Windows Hello), e o WinCore não consegue comprovar que ninguém neste PC a usa. Se precisar alterá-lo, use os Serviços do Windows.</value></data>
   <data name="Privacy.Preference.FeedbackAlways" xml:space="preserve"><value>Preferência de feedback: sempre</value></data>
   <data name="Privacy.Preference.FeedbackDaily" xml:space="preserve"><value>Preferência de feedback: uma vez por dia</value></data>
   <data name="Privacy.Preference.FeedbackWeekly" xml:space="preserve"><value>Preferência de feedback: uma vez por semana</value></data>
@@ -5934,6 +5919,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Privacy.Services.Filter.Manageable" xml:space="preserve"><value>Gerenciáveis</value></data>
   <data name="Privacy.Services.Filter.ReadOnly" xml:space="preserve"><value>Somente leitura</value></data>
   <data name="Privacy.Services.TargetLabel" xml:space="preserve"><value>Nova inicialização</value></data>
+  <data name="Privacy.Services.ApplyShort" xml:space="preserve"><value>Aplicar</value></data>
   <data name="Privacy.Services.Apply" xml:space="preserve"><value>Aplicar inicialização</value></data>
   <data name="Privacy.Services.RestoreOriginal" xml:space="preserve"><value>Restaurar inicialização original</value></data>
   <data name="Privacy.Services.ConfirmNote" xml:space="preserve"><value>O WinCore salva a configuração atual, confere de novo o serviço antes de gravar e relê o resultado. O serviço não é parado nem iniciado agora.</value></data>
@@ -5953,7 +5939,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Privacy.ServiceReason.Manageable" xml:space="preserve"><value>Alteração disponível com confirmação.</value></data>
   <data name="Privacy.ServiceReason.RequiresAdministrator" xml:space="preserve"><value>Abra o WinCore como administrador para alterar a inicialização deste serviço.</value></data>
   <data name="Privacy.ServiceReason.Protected" xml:space="preserve"><value>Somente leitura: o tipo de inicialização atual não é um dos que o WinCore altera.</value></data>
-  <data name="Privacy.ServiceReason.CriticalDependency" xml:space="preserve"><value>Somente leitura: outros serviços dependem deste ou os dependentes não puderam ser verificados.</value></data>
+  <data name="Privacy.ServiceReason.CriticalDependency" xml:space="preserve"><value>Somente leitura: não foi possível verificar os serviços dependentes.</value></data>
   <data name="Privacy.ServiceReason.ExternallyManaged" xml:space="preserve"><value>Somente leitura: o dispositivo está em domínio, Entra ID ou MDM, que podem configurar serviços.</value></data>
   <data name="Privacy.ServiceReason.Unproven" xml:space="preserve"><value>Somente leitura: a identidade do serviço, a autoridade de gerenciamento ou o backup não puderam ser confirmados.</value></data>
   <data name="Privacy.ServiceReason.Unavailable" xml:space="preserve"><value>Serviço ausente nesta versão do Windows ou sem acesso para consulta.</value></data>
@@ -5964,6 +5950,45 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Privacy.ServiceResult.Unavailable" xml:space="preserve"><value>Alteração indisponível para este serviço nesta sessão.</value></data>
   <data name="Privacy.ServiceResult.Failed" xml:space="preserve"><value>Falha ao consultar ou alterar o serviço. Nada foi gravado.</value></data>
   <data name="Privacy.ServiceResult.Unconfirmed" xml:space="preserve"><value>Gravação sem confirmação. O backup foi preservado; atualize a leitura.</value></data>
+  <data name="Privacy.Service.DiagTrack.Effect" xml:space="preserve"><value>Consequência: o serviço deixa de coletar e enviar diagnósticos. A política de dados de diagnóstico não muda, e recursos que dependem dela podem ser afetados.</value></data>
+  <data name="Privacy.Service.dmwappushservice.Effect" xml:space="preserve"><value>Consequência: o registro e a sincronização com gerenciamento de dispositivos (Intune/MDM) podem falhar. Dispositivos gerenciados por organização já ficam bloqueados.</value></data>
+  <data name="Privacy.Service.RemoteRegistry.Effect" xml:space="preserve"><value>Consequência: outros computadores deixam de editar o Registro deste PC. O WinCore nunca o configura para iniciar sozinho, porque isso abre acesso remoto.</value></data>
+  <data name="Privacy.Service.WerSvc.Effect" xml:space="preserve"><value>Consequência: relatórios de falhas podem deixar de ser enviados. A Microsoft recomenda não desabilitá-lo, por isso só são oferecidas as inicializações automática e manual.</value></data>
+  <data name="Privacy.Service.Spooler.Effect" xml:space="preserve"><value>Consequência: sem o spooler nada imprime, nem para PDF. Com impressoras instaladas, ele continua iniciando automaticamente.</value></data>
+  <data name="Privacy.Service.SysMain.Effect" xml:space="preserve"><value>Consequência: o Windows deixa de pré-carregar os aplicativos mais usados. Em SSD rápido, a diferença costuma ser pequena.</value></data>
+  <data name="Privacy.Service.WSearch.Effect" xml:space="preserve"><value>Consequência: pesquisas de arquivos no Iniciar e no Explorador ficam mais lentas. Ele não é desabilitado porque Pastas de Trabalho e o compartilhamento do Windows Media Player dependem dele.</value></data>
+  <data name="Privacy.Service.XboxGipSvc.Effect" xml:space="preserve"><value>Consequência: controles e acessórios Xbox e a Game Bar podem parar de funcionar.</value></data>
+  <data name="Privacy.Service.XblAuthManager.Effect" xml:space="preserve"><value>Consequência: a entrada no Xbox Live em jogos e no app Xbox pode falhar. Ele não é desabilitado porque Salvamentos Xbox depende dele.</value></data>
+  <data name="Privacy.Service.XblGameSave.Effect" xml:space="preserve"><value>Consequência: salvamentos de jogos deixam de sincronizar com o Xbox Live.</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.Effect" xml:space="preserve"><value>Consequência: o multijogador e o bate-papo online de jogos Xbox podem falhar.</value></data>
+  <data name="Privacy.Service.lfsvc.Effect" xml:space="preserve"><value>Consequência: aplicativos e o Encontrar meu dispositivo deixam de saber a localização do PC.</value></data>
+  <data name="Privacy.Service.PhoneSvc.Effect" xml:space="preserve"><value>Consequência: chamadas por aplicativos de VoIP e pelo celular conectado podem deixar de funcionar.</value></data>
+  <data name="Privacy.ServiceControl.Start" xml:space="preserve"><value>Iniciar</value></data>
+  <data name="Privacy.ServiceControl.Stop" xml:space="preserve"><value>Parar</value></data>
+  <data name="Privacy.ServiceControl.Restart" xml:space="preserve"><value>Reiniciar</value></data>
+  <data name="Privacy.ServiceControlConfirm.Start" xml:space="preserve"><value>Iniciar o serviço agora. A inicialização configurada não muda.</value></data>
+  <data name="Privacy.ServiceControlConfirm.Stop" xml:space="preserve"><value>Parar o serviço agora. O Windows ou um aplicativo podem iniciá-lo de novo quando precisarem; a inicialização configurada não muda.</value></data>
+  <data name="Privacy.ServiceControlConfirm.Restart" xml:space="preserve"><value>Parar e iniciar o serviço de novo. A inicialização configurada não muda.</value></data>
+  <data name="Privacy.ServiceControlResult.Applied" xml:space="preserve"><value>Estado do serviço alterado e verificado.</value></data>
+  <data name="Privacy.ServiceControlResult.Unconfirmed" xml:space="preserve"><value>O Windows não confirmou o novo estado a tempo. Atualize a leitura.</value></data>
+  <data name="Privacy.Services.ControlNote" xml:space="preserve"><value>O WinCore confere de novo o estado e a configuração do serviço antes de agir e relê o resultado. A configuração não é alterada, por isso não há backup.</value></data>
+  <data name="Privacy.Services.Protection.Limited" xml:space="preserve"><value>Gerenciável com limites</value></data>
+  <data name="Privacy.Services.Details" xml:space="preserve"><value>Detalhes</value></data>
+  <data name="Privacy.Services.OpenWindows" xml:space="preserve"><value>Abrir Serviços do Windows</value></data>
+  <data name="Privacy.Services.OpenWindowsFailed" xml:space="preserve"><value>Não foi possível abrir os Serviços do Windows.</value></data>
+  <data name="Privacy.Services.LimitDependents" xml:space="preserve"><value>Desabilitar não é oferecido: outros serviços dependem deste.</value></data>
+  <data name="Privacy.Services.LimitPrinters" xml:space="preserve"><value>Manual e desabilitada não são oferecidas: há impressoras instaladas ou elas não puderam ser verificadas.</value></data>
+  <data name="Privacy.Services.LimitPolicy" xml:space="preserve"><value>Alguns tipos de inicialização não são oferecidos para este serviço; a consequência abaixo explica por quê.</value></data>
+  <data name="Privacy.Services.ColumnService" xml:space="preserve"><value>Serviço</value></data>
+  <data name="Privacy.Services.ColumnState" xml:space="preserve"><value>Estado</value></data>
+  <data name="Privacy.Services.ColumnStart" xml:space="preserve"><value>Inicialização</value></data>
+  <data name="Privacy.Services.ColumnProtection" xml:space="preserve"><value>Proteção</value></data>
+  <data name="Privacy.Services.ColumnAction" xml:space="preserve"><value>Nova inicialização</value></data>
+  <data name="Privacy.ServiceRun.Running" xml:space="preserve"><value>Em execução</value></data>
+  <data name="Privacy.ServiceRun.Stopped" xml:space="preserve"><value>Parado</value></data>
+  <data name="Privacy.ServiceRun.Pending" xml:space="preserve"><value>Pendente</value></data>
+  <data name="Privacy.ServiceRun.Unavailable" xml:space="preserve"><value>Indisponível</value></data>
+  <data name="Privacy.ServiceTarget.Unknown" xml:space="preserve"><value>Desconhecida</value></data>
   <data name="Privacy.Service.RetailDemo.Effect" xml:space="preserve"><value>Consequência: o modo de demonstração para lojas deixa de iniciar. Computadores comuns não usam esse modo.</value></data>
   <data name="Privacy.Service.MapsBroker.Effect" xml:space="preserve"><value>Consequência: mapas offline deixam de ser baixados e atualizados automaticamente pelo Windows.</value></data>
   <data name="Benchmark.Title" xml:space="preserve"><value>Benchmark</value></data>

@@ -5758,7 +5758,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Read-only: no file is deleted automatically.</value></data>
   <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analyze space</value></data>
   <data name="Privacy.TabServices" xml:space="preserve"><value>Services</value></data>
-  <data name="Privacy.Services.ReadOnly" xml:space="preserve"><value>Only Retail demo and Downloaded maps can have their startup type changed, with confirmation, backup and restore. The change does not stop or start the service now. All others are read only. Manual services may normally be stopped.</value></data>
+  <data name="Privacy.Services.ReadOnly" xml:space="preserve"><value>Change the startup type of optional services with confirmation, backup and restore. Before writing, WinCore checks identity, dependents, printers, authority and policies, then reads the result back. Changing the startup type does not stop or start the service; open Details for that.</value></data>
   <data name="Privacy.Services.FilterLabel" xml:space="preserve"><value>Filter services</value></data>
   <data name="Privacy.Services.Filter.All" xml:space="preserve"><value>All</value></data>
   <data name="Privacy.Services.Filter.Running" xml:space="preserve"><value>Running</value></data>
@@ -5780,8 +5780,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Privacy.ServiceStart.Unknown" xml:space="preserve"><value>Startup: unknown</value></data>
   <data name="Privacy.Service.DiagTrack.Name" xml:space="preserve"><value>Windows telemetry</value></data>
   <data name="Privacy.Service.DiagTrack.Description" xml:space="preserve"><value>Diagnostics and connected experiences; disabling may affect diagnostics and related features.</value></data>
-  <data name="Privacy.Service.dmwappushservice.Name" xml:space="preserve"><value>Telemetry messages</value></data>
-  <data name="Privacy.Service.dmwappushservice.Description" xml:space="preserve"><value>Routes WAP Push messages and diagnostic data.</value></data>
+  <data name="Privacy.Service.dmwappushservice.Name" xml:space="preserve"><value>WAP Push messages</value></data>
+  <data name="Privacy.Service.dmwappushservice.Description" xml:space="preserve"><value>Routes WAP Push messages used by device management (Intune/MDM).</value></data>
   <data name="Privacy.Service.RetailDemo.Name" xml:space="preserve"><value>Retail demonstration</value></data>
   <data name="Privacy.Service.RetailDemo.Description" xml:space="preserve"><value>Used on computers configured for retail demonstration.</value></data>
   <data name="Privacy.Service.MapsBroker.Name" xml:space="preserve"><value>Downloaded maps</value></data>
@@ -5888,22 +5888,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="WindowsEvents.SummaryEmpty" xml:space="preserve"><value>No relevant alerts found in the last seven days.</value></data>
   <data name="WindowsEvents.Original" xml:space="preserve"><value>Original message</value></data>
   <data name="WindowsEvents.OpenFailed" xml:space="preserve"><value>Could not open Event Viewer.</value></data>
-  <data name="Privacy.Service.DiagTrack.ReadOnlyReason" xml:space="preserve"><value>Read only: diagnostics and connected experiences may be affected; dependencies and recovery are not validated.</value></data>
-  <data name="Privacy.Service.dmwappushservice.ReadOnlyReason" xml:space="preserve"><value>Read only: messaging and management may depend on this service; recovery is not validated.</value></data>
-  <data name="Privacy.Service.RetailDemo.ReadOnlyReason" xml:space="preserve"><value>Changes are enabled only once identity, dependents, authority and permissions are confirmed.</value></data>
-  <data name="Privacy.Service.MapsBroker.ReadOnlyReason" xml:space="preserve"><value>Changes are enabled only once identity, dependents, authority and permissions are confirmed.</value></data>
-  <data name="Privacy.Service.RemoteRegistry.ReadOnlyReason" xml:space="preserve"><value>Read only: policies and remote administration may depend on this service; recovery is not validated.</value></data>
-  <data name="Privacy.Service.WerSvc.ReadOnlyReason" xml:space="preserve"><value>Read only: error reporting may be affected; recovery is not validated.</value></data>
-  <data name="Privacy.Service.Spooler.ReadOnlyReason" xml:space="preserve"><value>Read only: printing and dependent services may be affected; recovery is not validated.</value></data>
-  <data name="Privacy.Service.SysMain.ReadOnlyReason" xml:space="preserve"><value>Read only: application loading and dependencies may be affected; recovery is not validated.</value></data>
-  <data name="Privacy.Service.WSearch.ReadOnlyReason" xml:space="preserve"><value>Read only: indexing and dependent apps may be affected; recovery is not validated.</value></data>
-  <data name="Privacy.Service.XboxGipSvc.ReadOnlyReason" xml:space="preserve"><value>Read only: Xbox accessories may be affected; recovery is not validated.</value></data>
-  <data name="Privacy.Service.XblAuthManager.ReadOnlyReason" xml:space="preserve"><value>Read only: Xbox authentication may be affected; recovery is not validated.</value></data>
-  <data name="Privacy.Service.XblGameSave.ReadOnlyReason" xml:space="preserve"><value>Read only: saved game synchronization may be affected; recovery is not validated.</value></data>
-  <data name="Privacy.Service.XboxNetApiSvc.ReadOnlyReason" xml:space="preserve"><value>Read only: Xbox connectivity may be affected; recovery is not validated.</value></data>
-  <data name="Privacy.Service.lfsvc.ReadOnlyReason" xml:space="preserve"><value>Read only: location access may be affected; recovery is not validated.</value></data>
-  <data name="Privacy.Service.PhoneSvc.ReadOnlyReason" xml:space="preserve"><value>Read only: phone integration may be affected; recovery is not validated.</value></data>
-  <data name="Privacy.Service.WbioSrvc.ReadOnlyReason" xml:space="preserve"><value>Read only: biometrics and Windows sign-in may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.WbioSrvc.ReadOnlyReason" xml:space="preserve"><value>Protected: disabling biometrics can block face or fingerprint sign-in (Windows Hello), and WinCore cannot prove that nobody on this PC uses it. If you need to change it, use Windows Services.</value></data>
   <data name="Privacy.Preference.FeedbackAlways" xml:space="preserve"><value>Feedback preference: always</value></data>
   <data name="Privacy.Preference.FeedbackDaily" xml:space="preserve"><value>Feedback preference: once a day</value></data>
   <data name="Privacy.Preference.FeedbackWeekly" xml:space="preserve"><value>Feedback preference: once a week</value></data>
@@ -5934,6 +5919,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Privacy.Services.Filter.Manageable" xml:space="preserve"><value>Manageable</value></data>
   <data name="Privacy.Services.Filter.ReadOnly" xml:space="preserve"><value>Read only</value></data>
   <data name="Privacy.Services.TargetLabel" xml:space="preserve"><value>New startup type</value></data>
+  <data name="Privacy.Services.ApplyShort" xml:space="preserve"><value>Apply</value></data>
   <data name="Privacy.Services.Apply" xml:space="preserve"><value>Apply startup type</value></data>
   <data name="Privacy.Services.RestoreOriginal" xml:space="preserve"><value>Restore original startup type</value></data>
   <data name="Privacy.Services.ConfirmNote" xml:space="preserve"><value>WinCore saves the current configuration, checks the service again before writing and reads the result back. The service is not stopped or started now.</value></data>
@@ -5953,7 +5939,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Privacy.ServiceReason.Manageable" xml:space="preserve"><value>Change available with confirmation.</value></data>
   <data name="Privacy.ServiceReason.RequiresAdministrator" xml:space="preserve"><value>Open WinCore as administrator to change this service's startup type.</value></data>
   <data name="Privacy.ServiceReason.Protected" xml:space="preserve"><value>Read only: the current startup type is not one WinCore changes.</value></data>
-  <data name="Privacy.ServiceReason.CriticalDependency" xml:space="preserve"><value>Read only: other services depend on this one or dependents could not be checked.</value></data>
+  <data name="Privacy.ServiceReason.CriticalDependency" xml:space="preserve"><value>Read only: dependent services could not be checked.</value></data>
   <data name="Privacy.ServiceReason.ExternallyManaged" xml:space="preserve"><value>Read only: the device is joined to a domain, Entra ID or MDM, which can configure services.</value></data>
   <data name="Privacy.ServiceReason.Unproven" xml:space="preserve"><value>Read only: the service identity, management authority or backup could not be confirmed.</value></data>
   <data name="Privacy.ServiceReason.Unavailable" xml:space="preserve"><value>Service missing from this Windows version or not accessible for query.</value></data>
@@ -5964,6 +5950,45 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Privacy.ServiceResult.Unavailable" xml:space="preserve"><value>Change unavailable for this service in this session.</value></data>
   <data name="Privacy.ServiceResult.Failed" xml:space="preserve"><value>Failed to query or change the service. Nothing was written.</value></data>
   <data name="Privacy.ServiceResult.Unconfirmed" xml:space="preserve"><value>Write not confirmed. The backup was kept; refresh the reading.</value></data>
+  <data name="Privacy.Service.DiagTrack.Effect" xml:space="preserve"><value>Consequence: the service stops collecting and sending diagnostics. The diagnostic data policy does not change, and features that rely on it may be affected.</value></data>
+  <data name="Privacy.Service.dmwappushservice.Effect" xml:space="preserve"><value>Consequence: enrolling in and syncing with device management (Intune/MDM) may fail. Organization-managed devices are already blocked.</value></data>
+  <data name="Privacy.Service.RemoteRegistry.Effect" xml:space="preserve"><value>Consequence: other computers can no longer edit this PC's registry. WinCore never sets it to start on its own, because that opens remote access.</value></data>
+  <data name="Privacy.Service.WerSvc.Effect" xml:space="preserve"><value>Consequence: crash reports may no longer be sent. Microsoft recommends not disabling it, so only automatic and manual startup are offered.</value></data>
+  <data name="Privacy.Service.Spooler.Effect" xml:space="preserve"><value>Consequence: without the spooler nothing prints, not even to PDF. With printers installed, it keeps starting automatically.</value></data>
+  <data name="Privacy.Service.SysMain.Effect" xml:space="preserve"><value>Consequence: Windows stops preloading your most used apps. On a fast SSD the difference is usually small.</value></data>
+  <data name="Privacy.Service.WSearch.Effect" xml:space="preserve"><value>Consequence: file searches in Start and File Explorer get slower. It is not disabled because Work Folders and Windows Media Player sharing depend on it.</value></data>
+  <data name="Privacy.Service.XboxGipSvc.Effect" xml:space="preserve"><value>Consequence: Xbox controllers and accessories and Game Bar may stop working.</value></data>
+  <data name="Privacy.Service.XblAuthManager.Effect" xml:space="preserve"><value>Consequence: Xbox Live sign-in in games and the Xbox app may fail. It is not disabled because Xbox game saves depend on it.</value></data>
+  <data name="Privacy.Service.XblGameSave.Effect" xml:space="preserve"><value>Consequence: game saves stop syncing with Xbox Live.</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.Effect" xml:space="preserve"><value>Consequence: online multiplayer and chat in Xbox games may fail.</value></data>
+  <data name="Privacy.Service.lfsvc.Effect" xml:space="preserve"><value>Consequence: apps and Find my device can no longer get this PC's location.</value></data>
+  <data name="Privacy.Service.PhoneSvc.Effect" xml:space="preserve"><value>Consequence: calls through VoIP apps and your linked phone may stop working.</value></data>
+  <data name="Privacy.ServiceControl.Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Privacy.ServiceControl.Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Privacy.ServiceControl.Restart" xml:space="preserve"><value>Restart</value></data>
+  <data name="Privacy.ServiceControlConfirm.Start" xml:space="preserve"><value>Start the service now. The configured startup type does not change.</value></data>
+  <data name="Privacy.ServiceControlConfirm.Stop" xml:space="preserve"><value>Stop the service now. Windows or an app may start it again when needed; the configured startup type does not change.</value></data>
+  <data name="Privacy.ServiceControlConfirm.Restart" xml:space="preserve"><value>Stop and start the service again. The configured startup type does not change.</value></data>
+  <data name="Privacy.ServiceControlResult.Applied" xml:space="preserve"><value>Service state changed and verified.</value></data>
+  <data name="Privacy.ServiceControlResult.Unconfirmed" xml:space="preserve"><value>Windows did not confirm the new state in time. Refresh the reading.</value></data>
+  <data name="Privacy.Services.ControlNote" xml:space="preserve"><value>WinCore checks the service's state and configuration again before acting and reads the result back. The configuration is not changed, so there is no backup.</value></data>
+  <data name="Privacy.Services.Protection.Limited" xml:space="preserve"><value>Manageable with limits</value></data>
+  <data name="Privacy.Services.Details" xml:space="preserve"><value>Details</value></data>
+  <data name="Privacy.Services.OpenWindows" xml:space="preserve"><value>Open Windows Services</value></data>
+  <data name="Privacy.Services.OpenWindowsFailed" xml:space="preserve"><value>Windows Services could not be opened.</value></data>
+  <data name="Privacy.Services.LimitDependents" xml:space="preserve"><value>Disabling is not offered: other services depend on this one.</value></data>
+  <data name="Privacy.Services.LimitPrinters" xml:space="preserve"><value>Manual and disabled are not offered: printers are installed or could not be checked.</value></data>
+  <data name="Privacy.Services.LimitPolicy" xml:space="preserve"><value>Some startup types are not offered for this service; the consequence below explains why.</value></data>
+  <data name="Privacy.Services.ColumnService" xml:space="preserve"><value>Service</value></data>
+  <data name="Privacy.Services.ColumnState" xml:space="preserve"><value>State</value></data>
+  <data name="Privacy.Services.ColumnStart" xml:space="preserve"><value>Startup</value></data>
+  <data name="Privacy.Services.ColumnProtection" xml:space="preserve"><value>Protection</value></data>
+  <data name="Privacy.Services.ColumnAction" xml:space="preserve"><value>New startup</value></data>
+  <data name="Privacy.ServiceRun.Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Privacy.ServiceRun.Stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Privacy.ServiceRun.Pending" xml:space="preserve"><value>Pending</value></data>
+  <data name="Privacy.ServiceRun.Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Privacy.ServiceTarget.Unknown" xml:space="preserve"><value>Unknown</value></data>
   <data name="Privacy.Service.RetailDemo.Effect" xml:space="preserve"><value>Consequence: retail demo mode no longer starts. Regular computers do not use this mode.</value></data>
   <data name="Privacy.Service.MapsBroker.Effect" xml:space="preserve"><value>Consequence: Windows stops downloading and automatically updating offline maps.</value></data>
   <data name="Benchmark.Title" xml:space="preserve"><value>Benchmark</value></data>

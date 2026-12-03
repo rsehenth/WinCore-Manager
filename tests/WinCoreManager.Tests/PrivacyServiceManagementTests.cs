@@ -120,15 +120,212 @@ public sealed class PrivacyServiceManagementTests : IDisposable
         var platform = new FakeServices();
         var rows = await Inventory(platform).ReadAsync(CancellationToken.None);
         Assert.Equal(16, rows.Count);
-        Assert.Equal(ServiceManagement.Manageable, rows.Single(x => x.Name == "RetailDemo").Management);
-        Assert.Equal(ServiceManagement.Manageable, rows.Single(x => x.Name == "MapsBroker").Management);
-        Assert.Equal(ServiceManagement.Protected, rows.Single(x => x.Name == "RemoteRegistry").Management);
+        // Só a biometria permanece bloqueada por natureza; os demais dependem das verificações em tempo real.
         Assert.Equal(ServiceManagement.Protected, rows.Single(x => x.Name == "WbioSrvc").Management);
-        Assert.Equal(ServiceManagement.CriticalDependency, rows.Single(x => x.Name == "Spooler").Management);
-        Assert.Equal(ServiceManagement.Unproven, rows.Single(x => x.Name == "DiagTrack").Management);
-        Assert.Equal(ServiceManagement.Unavailable, rows.Single(x => x.Name == "XboxNetApiSvc").Management);
-        Assert.Equal(2, rows.Count(x => x.Management == ServiceManagement.Manageable));
+        Assert.Empty(rows.Single(x => x.Name == "WbioSrvc").Targets);
+        Assert.All(rows.Where(x => x.Name != "WbioSrvc"), x => Assert.Equal(ServiceManagement.Manageable, x.Management));
+        Assert.Equal(15, rows.Count(x => x.Management == ServiceManagement.Manageable));
+        platform.Services["XboxNetApiSvc"] = null;
+        Assert.Equal(ServiceManagement.Unavailable, (await Inventory(platform).ReadAsync(CancellationToken.None)).Single(x => x.Name == "XboxNetApiSvc").Management);
     }
+
+    [Theory]
+    [InlineData("RetailDemo", "Automatic,AutomaticDelayed,Disabled")]
+    [InlineData("MapsBroker", "Automatic,Manual,Disabled")]
+    [InlineData("DiagTrack", "Automatic,AutomaticDelayed,Manual")]
+    [InlineData("WSearch", "Automatic,Manual")]                 // dependentes: desabilitar quebraria Pastas de Trabalho e o compartilhamento do WMP
+    [InlineData("XblAuthManager", "Automatic,AutomaticDelayed")] // XblGameSave depende dele
+    [InlineData("RemoteRegistry", "Manual")]                     // nunca automático: superfície de ataque remota
+    [InlineData("WerSvc", "Automatic,AutomaticDelayed")]         // Microsoft: não desabilitar
+    [InlineData("Spooler", "AutomaticDelayed,Manual,Disabled")]
+    public async Task Offered_targets_follow_policy_dependents_and_current_mode(string name, string expected)
+    {
+        var rows = await Inventory(new FakeServices()).ReadAsync(CancellationToken.None);
+        Assert.Equal(expected, string.Join(",", rows.Single(x => x.Name == name).Targets));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(null)]
+    public async Task Installed_or_unverifiable_printers_keep_the_spooler_starting_automatically(bool? printers)
+    {
+        var platform = new FakeServices { Printers = printers };
+        var spooler = (await Inventory(platform).ReadAsync(CancellationToken.None)).Single(x => x.Name == "Spooler");
+        Assert.Equal(ServiceManagement.Manageable, spooler.Management);
+        Assert.Equal([ServiceStartMode.AutomaticDelayed], spooler.Targets);
+        Assert.Equal([ServiceControl.Restart], spooler.Controls); // parar deixaria de imprimir; reiniciar não
+        var asked = false;
+        Assert.Equal(ServiceChangeStatus.Unavailable, await Inventory(platform).ChangeAsync("Spooler", ServiceStartMode.Disabled,
+            (_, _) => asked = true, CancellationToken.None));
+        Assert.False(asked);
+        Assert.Equal(0, platform.Writes);
+    }
+
+    [Fact]
+    public async Task Each_service_must_run_its_own_system_image()
+    {
+        async Task<ServiceManagement> Classify(string name, string path)
+        {
+            var platform = new FakeServices();
+            platform.Services[name] = platform.Services[name]! with { BinaryPath = path };
+            return (await Inventory(platform).ReadAsync(CancellationToken.None)).Single(x => x.Name == name).Management;
+        }
+        Assert.Equal(ServiceManagement.Unproven, await Classify("Spooler", Svchost));
+        Assert.Equal(ServiceManagement.Unproven, await Classify("Spooler", @"C:\Tools\spoolsv.exe"));
+        Assert.Equal(ServiceManagement.Unproven, await Classify("RetailDemo", @"%SystemRoot%\System32\spoolsv.exe"));
+        Assert.Equal(ServiceManagement.Unproven, await Classify("WSearch", @"%SystemRoot%\System32\SearchIndexerX.exe /Embedding"));
+        Assert.Equal(ServiceManagement.Manageable, await Classify("Spooler", @"""C:\Windows\System32\spoolsv.exe"""));
+    }
+
+    [Fact]
+    public async Task Dependents_block_only_disabling_never_asking_for_it()
+    {
+        var platform = new FakeServices();
+        var asked = false;
+        Assert.Equal(ServiceChangeStatus.Unavailable, await Inventory(platform).ChangeAsync("WSearch", ServiceStartMode.Disabled,
+            (_, _) => asked = true, CancellationToken.None));
+        Assert.Equal(ServiceChangeStatus.Unavailable, await Inventory(platform).ChangeAsync("RemoteRegistry", ServiceStartMode.Automatic,
+            (_, _) => asked = true, CancellationToken.None));
+        Assert.False(asked);
+        Assert.Equal(0, platform.Writes);
+        Assert.Equal(ServiceChangeStatus.Applied, await Inventory(platform).ChangeAsync("WSearch", ServiceStartMode.Manual, Accept, CancellationToken.None));
+        Assert.Equal(3u, platform.Services["WSearch"]!.StartType);
+    }
+
+    [Fact]
+    public async Task Automatic_and_delayed_targets_write_the_delayed_flag_and_restore_it()
+    {
+        var platform = new FakeServices();
+        Assert.Equal(ServiceChangeStatus.Applied, await Inventory(platform).ChangeAsync("RetailDemo", ServiceStartMode.AutomaticDelayed, Accept, CancellationToken.None));
+        Assert.Equal((2u, true), (platform.Services["RetailDemo"]!.StartType, platform.Services["RetailDemo"]!.Delayed));
+        Assert.Equal(ServiceChangeStatus.Restored, await Inventory(platform).ChangeAsync("RetailDemo", null, Accept, CancellationToken.None));
+        Assert.Equal(ServiceStartMode.Manual, platform.Read("RetailDemo").StartMode);
+
+        Assert.Equal(ServiceChangeStatus.Applied, await Inventory(platform).ChangeAsync("MapsBroker", ServiceStartMode.Automatic, Accept, CancellationToken.None));
+        Assert.Equal((2u, false), (platform.Services["MapsBroker"]!.StartType, platform.Services["MapsBroker"]!.Delayed));
+        Assert.Equal(ServiceChangeStatus.Restored, await Inventory(platform).ChangeAsync("MapsBroker", null, Accept, CancellationToken.None));
+        Assert.Equal(ServiceStartMode.AutomaticDelayed, platform.Read("MapsBroker").StartMode);
+    }
+
+    [Fact]
+    public async Task External_change_of_only_the_delayed_flag_blocks_restore()
+    {
+        var platform = new FakeServices();
+        Assert.Equal(ServiceChangeStatus.Applied, await Inventory(platform).ChangeAsync("RetailDemo", ServiceStartMode.Automatic, Accept, CancellationToken.None));
+        platform.Services["RetailDemo"] = platform.Services["RetailDemo"]! with { Delayed = true };
+        var writes = platform.Writes;
+        Assert.Equal(ServiceChangeStatus.Conflict, await Inventory(platform).ChangeAsync("RetailDemo", null, Accept, CancellationToken.None));
+        Assert.Equal(writes, platform.Writes);
+        Assert.True(HasBackup("RetailDemo"));
+    }
+
+    [Fact]
+    public async Task Backup_written_before_delayed_tracking_still_restores()
+    {
+        Directory.CreateDirectory(_root);
+        var platform = new FakeServices();
+        platform.Services["RetailDemo"] = platform.Services["RetailDemo"]! with { StartType = 4 };
+        File.WriteAllText(Path.Combine(_root, "RetailDemo.json"),
+            $$"""{"Version":1,"Name":"RetailDemo","ServiceType":32,"BinaryPath":{{System.Text.Json.JsonSerializer.Serialize(Svchost)}},"BeforeStart":3,"BeforeDelayed":false,"AfterStart":4}""");
+        Assert.True((await Inventory(platform).ReadAsync(CancellationToken.None)).Single(x => x.Name == "RetailDemo").CanRestore);
+        Assert.Equal(ServiceChangeStatus.Restored, await Inventory(platform).ChangeAsync("RetailDemo", null, Accept, CancellationToken.None));
+        Assert.Equal(3u, platform.Services["RetailDemo"]!.StartType);
+    }
+
+    // ---------- Serviços: iniciar, parar e reiniciar ----------
+
+    [Theory]
+    [InlineData("SysMain", "Stop,Restart")]
+    [InlineData("RetailDemo", "Start")]
+    [InlineData("DiagTrack", "")]       // desabilitado: o SCM recusaria iniciar
+    [InlineData("RemoteRegistry", "")]  // a política nunca o deixa em execução por iniciativa do WinCore
+    [InlineData("WSearch", "")]         // parar derrubaria dependentes
+    [InlineData("XblAuthManager", "")]
+    [InlineData("WbioSrvc", "")]
+    public async Task Run_controls_are_offered_only_when_safe(string name, string expected)
+    {
+        var platform = new FakeServices();
+        platform.Services["RemoteRegistry"] = platform.Services["RemoteRegistry"]! with { StartType = 3 };
+        var rows = await Inventory(platform).ReadAsync(CancellationToken.None);
+        Assert.Equal(expected, string.Join(",", rows.Single(x => x.Name == name).Controls));
+    }
+
+    [Fact]
+    public async Task Stop_and_start_are_confirmed_verified_and_change_no_configuration()
+    {
+        var platform = new FakeServices();
+        var before = platform.Services["SysMain"];
+        Assert.Equal(ServiceChangeStatus.Cancelled, await Inventory(platform).ControlAsync("SysMain", ServiceControl.Stop, (_, _) => false, CancellationToken.None));
+        Assert.Equal(0, platform.Controls);
+        Assert.Equal(ServiceChangeStatus.Applied, await Inventory(platform).ControlAsync("SysMain", ServiceControl.Stop, (_, _) => true, CancellationToken.None));
+        Assert.DoesNotContain("SysMain", platform.Running);
+        Assert.Equal(ServiceChangeStatus.Applied, await Inventory(platform).ControlAsync("SysMain", ServiceControl.Start, (_, _) => true, CancellationToken.None));
+        Assert.Equal(ServiceChangeStatus.Applied, await Inventory(platform).ControlAsync("SysMain", ServiceControl.Restart, (_, _) => true, CancellationToken.None));
+        Assert.Contains("SysMain", platform.Running);
+        Assert.Equal(before, platform.Services["SysMain"]);
+        Assert.Equal(0, platform.Writes);
+        Assert.False(HasBackup("SysMain"));
+    }
+
+    [Fact]
+    public async Task Run_control_rechecks_state_and_configuration_after_confirmation()
+    {
+        var platform = new FakeServices();
+        Assert.Equal(ServiceChangeStatus.Conflict, await Inventory(platform).ControlAsync("SysMain", ServiceControl.Stop,
+            (_, _) => { platform.Running.Remove("SysMain"); return true; }, CancellationToken.None));
+        platform.Running.Add("SysMain");
+        Assert.Equal(ServiceChangeStatus.Conflict, await Inventory(platform).ControlAsync("SysMain", ServiceControl.Stop,
+            (_, _) => { platform.Services["SysMain"] = platform.Services["SysMain"]! with { StartType = 3 }; return true; }, CancellationToken.None));
+        Assert.Equal(ServiceChangeStatus.Unavailable, await Inventory(platform).ControlAsync("SysMain", ServiceControl.Stop,
+            (_, _) => { platform.Authority = ManagementAuthority.Organization; return true; }, CancellationToken.None));
+        Assert.Equal(0, platform.Controls);
+    }
+
+    [Fact]
+    public async Task Ineligible_or_blocked_run_controls_never_ask()
+    {
+        var asked = false;
+        foreach (var (name, action, arrange) in new (string, ServiceControl, Action<FakeServices>)[]
+        {
+            ("WbioSrvc", ServiceControl.Start, _ => { }),
+            ("DiagTrack", ServiceControl.Start, _ => { }),
+            ("WSearch", ServiceControl.Stop, _ => { }),
+            ("RetailDemo", ServiceControl.Stop, _ => { }),
+            ("SysMain", ServiceControl.Stop, p => p.Access = OperationAccess.RequiresElevation),
+            ("SysMain", ServiceControl.Stop, p => p.LocalPolicy = true),
+        })
+        {
+            var platform = new FakeServices();
+            arrange(platform);
+            Assert.Equal(ServiceChangeStatus.Unavailable, await Inventory(platform).ControlAsync(name, action, (_, _) => asked = true, CancellationToken.None));
+            Assert.Equal(0, platform.Controls);
+        }
+        Assert.False(asked);
+    }
+
+    [Fact]
+    public async Task Unverified_or_failed_run_control_is_not_reported_as_success()
+    {
+        Assert.Equal(ServiceChangeStatus.Unconfirmed, await Inventory(new FakeServices { IgnoreControls = true })
+            .ControlAsync("SysMain", ServiceControl.Stop, (_, _) => true, CancellationToken.None));
+        Assert.Equal(ServiceChangeStatus.Unconfirmed, await Inventory(new FakeServices { ThrowOnControl = true })
+            .ControlAsync("SysMain", ServiceControl.Stop, (_, _) => true, CancellationToken.None));
+        Assert.Equal(ServiceChangeStatus.Failed, await Inventory(new FakeServices { ThrowOnQuery = true })
+            .ControlAsync("SysMain", ServiceControl.Stop, (_, _) => true, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData("WSD-1a483e51-5f03-4ca4-8a4d-04ef7d999dc3", true)]
+    [InlineData("USB001", true)]
+    [InlineData("IP_192.168.0.20", true)]
+    [InlineData("LPT1:", true)]
+    [InlineData("COM3:", true)]
+    [InlineData("PORTPROMPT:", false)]
+    [InlineData("FOXIT_PDF:", false)]
+    [InlineData("nul:", false)]
+    [InlineData("", true)] // sem porta legível: tratar como física e manter o spooler
+    public void Printer_ports_are_classified_conservatively(string port, bool physical)
+        => Assert.Equal(physical, WindowsServiceInventory.IsPhysicalPrinterPort(port));
 
     [Fact]
     public async Task Organization_unknown_authority_permissions_and_identity_keep_services_read_only()
@@ -145,7 +342,7 @@ public sealed class PrivacyServiceManagementTests : IDisposable
         Assert.Equal(ServiceManagement.Unproven, await Classify(p => p.Authority = ManagementAuthority.Unknown));
         Assert.Equal(ServiceManagement.RequiresAdministrator, await Classify(p => p.Access = OperationAccess.RequiresElevation));
         Assert.Equal(ServiceManagement.Unproven, await Classify(p => p.Services["RetailDemo"] = p.Services["RetailDemo"]! with { BinaryPath = @"C:\Tools\fake.exe" }));
-        Assert.Equal(ServiceManagement.CriticalDependency, await Classify(p => p.Services["RetailDemo"] = p.Services["RetailDemo"]! with { HasDependents = true }));
+        Assert.Equal(ServiceManagement.Manageable, await Classify(p => p.Services["RetailDemo"] = p.Services["RetailDemo"]! with { HasDependents = true }));
         Assert.Equal(ServiceManagement.CriticalDependency, await Classify(p => p.Services["RetailDemo"] = p.Services["RetailDemo"]! with { HasDependents = null }));
         Assert.Equal(ServiceManagement.Protected, await Classify(p => p.Services["RetailDemo"] = p.Services["RetailDemo"]! with { StartType = 1 }));
         Assert.Equal(ServiceManagement.Unavailable, await Classify(p => p.Services["RetailDemo"] = null));
@@ -264,8 +461,9 @@ public sealed class PrivacyServiceManagementTests : IDisposable
     {
         var platform = new FakeServices();
         var inventory = Inventory(platform);
+        Assert.Equal(ServiceChangeStatus.Unavailable, await inventory.ChangeAsync("WbioSrvc", ServiceStartMode.Disabled, Accept, CancellationToken.None));
         Assert.Equal(ServiceChangeStatus.Unavailable, await inventory.ChangeAsync("DiagTrack", ServiceStartMode.Disabled, Accept, CancellationToken.None));
-        Assert.Equal(ServiceChangeStatus.Unavailable, await inventory.ChangeAsync("RetailDemo", ServiceStartMode.Automatic, Accept, CancellationToken.None));
+        Assert.Equal(ServiceChangeStatus.Unavailable, await inventory.ChangeAsync("RetailDemo", ServiceStartMode.Unknown, Accept, CancellationToken.None));
         Assert.Equal(ServiceChangeStatus.Unavailable, await inventory.ChangeAsync("RetailDemo", ServiceStartMode.Manual, Accept, CancellationToken.None));
         Assert.Equal(ServiceChangeStatus.Unavailable, await new PrivacyServiceInventory(platform).ChangeAsync("RetailDemo", ServiceStartMode.Disabled, Accept, CancellationToken.None));
         Assert.Equal(0, platform.Writes);
@@ -367,12 +565,22 @@ public sealed class PrivacyServiceManagementTests : IDisposable
     [Fact]
     public void Service_row_offers_only_real_targets_and_separates_running_from_startup()
     {
-        var manual = new ServiceReading("RetailDemo", ServiceRunState.Running, ServiceStartMode.Manual) { Management = ServiceManagement.Manageable };
+        var manual = new ServiceReading("RetailDemo", ServiceRunState.Running, ServiceStartMode.Manual)
+        {
+            Management = ServiceManagement.Manageable, Targets = [ServiceStartMode.Automatic, ServiceStartMode.Disabled],
+            Controls = [ServiceControl.Stop, ServiceControl.Restart], HasDependents = false, InUse = false,
+        };
         var row = new PrivacyServiceRow(manual, canChange: true);
-        Assert.Equal([ServiceStartMode.Disabled], row.Targets.Select(x => x.Mode));
+        Assert.Equal([ServiceStartMode.Automatic, ServiceStartMode.Disabled], row.Targets.Select(x => x.Mode));
         Assert.True(row.ShowApply);
         Assert.Null(row.ReadOnlyReason);
-        Assert.False(new PrivacyServiceRow(manual, canChange: false).ShowApply);
+        Assert.True(row.CanStop);
+        Assert.True(row.CanRestart);
+        Assert.False(row.CanStart);
+        Assert.Equal(LocalizationServiceText("Privacy.ServiceManagement.Manageable"), row.Protection.Text);
+        var locked = new PrivacyServiceRow(manual, canChange: false);
+        Assert.False(locked.ShowApply);
+        Assert.False(locked.CanStop);
 
         var blocked = new PrivacyServiceRow(manual with { Management = ServiceManagement.ExternallyManaged }, canChange: true);
         Assert.False(blocked.ShowApply);
@@ -383,9 +591,19 @@ public sealed class PrivacyServiceManagementTests : IDisposable
         Assert.False(changed.ShowApply);
         Assert.True(changed.ShowRestore);
 
-        var readOnly = new PrivacyServiceRow(new ServiceReading("DiagTrack", ServiceRunState.Running, ServiceStartMode.Automatic), canChange: true);
+        var readOnly = new PrivacyServiceRow(new ServiceReading("WbioSrvc", ServiceRunState.Running, ServiceStartMode.Manual)
+            { Management = ServiceManagement.Protected }, canChange: true);
         Assert.False(readOnly.ShowApply);
-        Assert.Equal(LocalizationServiceText("Privacy.Service.DiagTrack.ReadOnlyReason"), readOnly.ReadOnlyReason);
+        Assert.Equal(LocalizationServiceText("Privacy.Service.WbioSrvc.ReadOnlyReason"), readOnly.ReadOnlyReason);
+        Assert.Equal(LocalizationServiceText("Privacy.ServiceManagement.Protected"), readOnly.Protection.Text);
+
+        // Dependentes e impressoras explicam por que um destino não aparece.
+        var search = new PrivacyServiceRow(new ServiceReading("WSearch", ServiceRunState.Running, ServiceStartMode.AutomaticDelayed)
+            { Management = ServiceManagement.Manageable, Targets = [ServiceStartMode.Automatic, ServiceStartMode.Manual], HasDependents = true, InUse = false }, canChange: true);
+        Assert.Equal(LocalizationServiceText("Privacy.Services.LimitDependents"), search.Limit);
+        var spooler = new PrivacyServiceRow(new ServiceReading("Spooler", ServiceRunState.Running, ServiceStartMode.Automatic)
+            { Management = ServiceManagement.Manageable, Targets = [ServiceStartMode.AutomaticDelayed], HasDependents = false, InUse = true }, canChange: true);
+        Assert.Equal(LocalizationServiceText("Privacy.Services.LimitPrinters"), spooler.Limit);
     }
 
     [Fact]
@@ -414,6 +632,13 @@ public sealed class PrivacyServiceManagementTests : IDisposable
             .Concat(new[] { ServiceStartMode.Automatic, ServiceStartMode.AutomaticDelayed, ServiceStartMode.Manual, ServiceStartMode.Disabled }.Select(x => $"Privacy.ServiceTarget.{x}"))
             .Concat(Enum.GetValues<PrivacyOrigin>().Select(x => $"Privacy.Origin.{x}"))
             .Concat(PrivacyServiceInventory.Manageable.Select(x => $"Privacy.Service.{x}.Effect"))
+            .Concat(Enum.GetValues<ServiceControl>().SelectMany(x => new[] { $"Privacy.ServiceControl.{x}", $"Privacy.ServiceControlConfirm.{x}" }))
+            .Concat(["Privacy.Services.Protection.Limited", "Privacy.Services.Details", "Privacy.Services.OpenWindows",
+                "Privacy.Services.OpenWindowsFailed", "Privacy.Services.LimitDependents", "Privacy.Services.LimitPrinters", "Privacy.Services.LimitPolicy",
+                "Privacy.Services.ColumnService", "Privacy.Services.ColumnState", "Privacy.Services.ColumnStart", "Privacy.Services.ColumnProtection",
+                "Privacy.Services.ColumnAction", "Privacy.Services.ControlNote", "Privacy.Services.ApplyShort", "Privacy.ServiceControlResult.Applied", "Privacy.ServiceControlResult.Unconfirmed"])
+            .Concat(Enum.GetValues<ServiceRunState>().Select(x => $"Privacy.ServiceRun.{x}"))
+            .Concat(Enum.GetValues<ServiceStartMode>().Select(x => $"Privacy.ServiceTarget.{x}"))
             .Concat(["Privacy.Origin.Unknown", "Privacy.Blocked.Mdm", "Privacy.Blocked.Organization", "Privacy.Observed.PolicyRestricted",
                 "Privacy.Observed.PolicyOther", "Privacy.Observed.Mdm", "Privacy.Observed.NotConfigured", "Privacy.Services.Apply",
                 "Privacy.Services.RestoreOriginal", "Privacy.Services.ConfirmNote", "Privacy.Services.ChangedByWinCore", "Privacy.Services.ChangedBlocked"]);
@@ -433,30 +658,50 @@ public sealed class PrivacyServiceManagementTests : IDisposable
 
     internal sealed class FakeServices : IServiceInventoryPlatform
     {
+        private static ServiceSnapshot Host(uint type, string group, uint start, bool delayed = false, bool dependents = false) =>
+            new(type, $@"%SystemRoot%\System32\svchost.exe -k {group} -p", start, delayed, dependents);
+
+        // Configuração lida (somente leitura) de um Windows 11 real; WbioSrvc fica fora por não ser elegível.
         public Dictionary<string, ServiceSnapshot?> Services { get; } = new()
         {
+            ["DiagTrack"] = Host(0x10, "utcsvc", 4),
+            ["dmwappushservice"] = Host(0x20, "netsvcs", 3, delayed: true),
             ["RetailDemo"] = new(0x20, Svchost, 3, false, false),
-            ["MapsBroker"] = new(0x20, @"%SystemRoot%\System32\svchost.exe -k NetworkService -p", 2, true, false),
+            ["MapsBroker"] = Host(0x10, "NetworkService", 2, delayed: true),
+            ["RemoteRegistry"] = Host(0x20, "localService", 4),
+            ["WerSvc"] = Host(0x10, "WerSvcGroup", 3),
+            ["Spooler"] = new(0x10, @"%SystemRoot%\System32\spoolsv.exe", 2, false, false),
+            ["SysMain"] = Host(0x20, "LocalSystemNetworkRestricted", 2),
+            ["WSearch"] = new(0x10, @"%systemroot%\system32\SearchIndexer.exe /Embedding", 2, true, true),
+            ["XboxGipSvc"] = Host(0x20, "netsvcs", 3),
+            ["XblAuthManager"] = Host(0x20, "netsvcsRedirectionGuard", 3, dependents: true),
+            ["XblGameSave"] = Host(0x20, "netsvcs", 3),
+            ["XboxNetApiSvc"] = Host(0x20, "netsvcs", 3),
+            ["lfsvc"] = Host(0x20, "netsvcsRedirectionGuard", 3),
+            ["PhoneSvc"] = Host(0x20, "LocalService", 3),
         };
+        public HashSet<string> Running { get; } = ["Spooler", "SysMain", "WSearch", "XblAuthManager", "lfsvc", "PhoneSvc"];
         public ManagementAuthority Authority { get; set; } = ManagementAuthority.Local;
         public OperationAccess Access { get; set; } = OperationAccess.Available;
         public bool? LocalPolicy { get; set; } = false;
+        public bool? Printers { get; set; } = false;
         public bool? LocalServicePolicy(string name) => LocalPolicy;
+        public bool? InUse(string name) => name == "Spooler" ? Printers : false;
         public Action? BeforeWrite { get; set; }
-        public bool IgnoreWrites, ThrowOnWrite, ThrowOnQuery;
-        public int Writes;
+        public Action? BeforeControl { get; set; }
+        public bool IgnoreWrites, ThrowOnWrite, ThrowOnQuery, IgnoreControls, ThrowOnControl;
+        public int Writes, Controls;
 
         public ServiceReading Read(string name)
         {
-            if (name == "XboxNetApiSvc") return new(name, ServiceRunState.Unavailable, ServiceStartMode.Unknown);
-            if (!Services.TryGetValue(name, out var snapshot)) return new(name, ServiceRunState.Running, ServiceStartMode.Automatic);
+            if (!Services.TryGetValue(name, out var snapshot)) return new(name, ServiceRunState.Running, ServiceStartMode.Manual);
             if (snapshot is null) return new(name, ServiceRunState.Unavailable, ServiceStartMode.Unknown);
             var mode = snapshot.StartType switch
             {
                 2 => snapshot.Delayed ? ServiceStartMode.AutomaticDelayed : ServiceStartMode.Automatic,
                 3 => ServiceStartMode.Manual, 4 => ServiceStartMode.Disabled, _ => ServiceStartMode.Unknown,
             };
-            return new(name, ServiceRunState.Stopped, mode);
+            return new(name, Running.Contains(name) ? ServiceRunState.Running : ServiceRunState.Stopped, mode);
         }
 
         public ServiceSnapshot? Query(string name) => ThrowOnQuery ? throw new Win32Exception(5) : Services.GetValueOrDefault(name);
@@ -470,6 +715,18 @@ public sealed class PrivacyServiceManagementTests : IDisposable
             Writes++;
             if (ThrowOnWrite) throw new Win32Exception(1061);
             if (!IgnoreWrites) Services[name] = expected with { StartType = startType, Delayed = startType == 2 ? delayed : expected.Delayed };
+            return true;
+        }
+
+        public bool Control(string name, ServiceSnapshot expected, ServiceControl action)
+        {
+            BeforeControl?.Invoke();
+            if (Services.GetValueOrDefault(name) != expected) return false;
+            Controls++;
+            if (ThrowOnControl) throw new Win32Exception(1053);
+            if (IgnoreControls) return true;
+            if (action == ServiceControl.Stop) Running.Remove(name);
+            else Running.Add(name);
             return true;
         }
     }
