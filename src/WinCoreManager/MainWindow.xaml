@@ -135,8 +135,6 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <Button x:Name="FixMyPcLink" Content="{loc:Loc UI.TryFixMyPC}" Tag="{StaticResource Icon.External}"
-                                Command="{Binding About.OpenFixMyPcCommand}" Style="{StaticResource NavLinkButton}" />
                         <RadioButton x:Name="AboutNav" Content="{loc:Localized AboutNavItem.Title}" Tag="{StaticResource Art.about}"
                                      GroupName="nav" IsChecked="{Binding AboutNavItem.IsSelected, Mode=TwoWay}"
                                      Style="{StaticResource NavRadioButton}" />

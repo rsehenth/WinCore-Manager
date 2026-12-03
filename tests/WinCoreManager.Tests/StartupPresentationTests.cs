@@ -215,14 +215,7 @@ public sealed partial class StartupPresentationTests
                 Assert.Same(window.FindName("VersionLabel"), footer.Children[^2]);
                 Assert.Same(window.FindName("AdministratorModeLabel"), footer.Children[^1]);
                 Assert.Null(window.FindName("GitHubLink"));
-                var fix = Assert.IsType<Button>(window.FindName("FixMyPcLink"));
-                Assert.Equal("Experimente o FixMyPC", fix.Content);
-                Assert.Same(fix, footer.Children[^4]);
-                Assert.True(fix.IsEnabled);
-                var invoke = Assert.IsAssignableFrom<IInvokeProvider>(new ButtonAutomationPeer(fix).GetPattern(PatternInterface.Invoke));
-                invoke.Invoke();
-                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                Assert.Equal("https://github.com/rsehenth/FixMyPC", Assert.Single(state.External.Urls));
+                Assert.Null(window.FindName("FixMyPcLink")); // o link do FixMyPC ficou só na página Sobre
 
                 about.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
                 window.UpdateLayout();
@@ -231,6 +224,12 @@ public sealed partial class StartupPresentationTests
                 var version = Assert.IsType<TextBlock>(aboutPage.FindName("AboutVersion"));
                 Assert.Contains(vm.AppVersion, version.Text);
                 Assert.Contains("GPLv3 para o produto distribuído", Assert.IsType<TextBlock>(aboutPage.FindName("AboutLicense")).Text);
+                var fix = Assert.IsType<Button>(Descendants<Button>(aboutPage)
+                    .Single(button => Equals(button.Content, "Experimente o FixMyPC")));
+                var invoke = Assert.IsAssignableFrom<IInvokeProvider>(new ButtonAutomationPeer(fix).GetPattern(PatternInterface.Invoke));
+                invoke.Invoke();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal("https://github.com/rsehenth/FixMyPC", Assert.Single(state.External.Urls));
 
                 var startupNav = Descendants<RadioButton>(window).Single(button => Equals(button.Content, "Inicializar"));
                 startupNav.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
