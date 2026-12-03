@@ -211,6 +211,11 @@ public partial class App : Application
         services.AddSingleton<ITweakJournal>(_ => new WindowsTweakJournal(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Tweaks")));
         services.AddSingleton<TweakService>();
+        services.AddSingleton<IBackgroundAppsPlatform, WindowsBackgroundAppsPlatform>();
+        services.AddSingleton<IBackgroundAppsJournal>(_ => new WindowsBackgroundAppsJournal(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "BackgroundApps")));
+        services.AddSingleton<BackgroundAppsService>();
+        services.AddSingleton<BackgroundAppsViewModel>();
         services.AddSingleton<IRestorePointReader, WindowsRestorePointReader>();
         services.AddSingleton<RestorePointService>();
         services.AddSingleton<TweaksViewModel>();
