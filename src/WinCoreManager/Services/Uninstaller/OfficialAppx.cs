@@ -90,7 +90,10 @@ internal static class OfficialAppx
         }
         """;
 
-    internal static string InventoryScript => PackagePolicy + "\n$catalog = @(" +
+    internal static string InventoryScript => BuildInventoryScript(false);
+
+    internal static string BuildInventoryScript(bool includeAll) => PackagePolicy +
+        (includeAll ? "\n$includeAll = $true\n" : "\n$includeAll = $false\n") + "\n$catalog = @(" +
         string.Join(", ", OptionalWindowsApps.Catalog.Select(app => $"'{app.Family}'")) + ")\n" + """
 
         function Get-IconIdentity($p) {
@@ -127,7 +130,7 @@ internal static class OfficialAppx
             $seen = @{}
             $rows = @(foreach ($p in @($machine + $current)) {
                 $family = [string]$p.PackageFamilyName
-                if ($family -notin $catalog -or -not (Test-Identity $p.PackageFullName $family $false) -or
+                if ((-not $includeAll -and $family -notin $catalog) -or -not (Test-Identity $p.PackageFullName $family $false) -or
                     $p.IsFramework -or $p.IsResourcePackage -or $p.IsBundle -or $p.IsPartiallyStaged -or
                     $seen.ContainsKey($p.PackageFullName)) { continue }
                 $isCurrent = $currentNames.ContainsKey($p.PackageFullName)
@@ -169,11 +172,15 @@ internal static class OfficialAppx
         } catch { Write-Details $_; exit 29 }
         """;
 
-    internal static async Task<IReadOnlyList<OptionalPackage>?> ReadAsync(CancellationToken token)
+    internal static Task<IReadOnlyList<OptionalPackage>?> ReadAsync(CancellationToken token) => ReadInventoryAsync(token, false);
+
+    internal static Task<IReadOnlyList<OptionalPackage>?> ReadAllAsync(CancellationToken token) => ReadInventoryAsync(token, true);
+
+    private static async Task<IReadOnlyList<OptionalPackage>?> ReadInventoryAsync(CancellationToken token, bool includeAll)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(60));
-        var run = await ProcessRunner.RunAsync(CreateStartInfo(LoadAppx + InventoryScript),
+        var run = await ProcessRunner.RunAsync(CreateStartInfo(LoadAppx + BuildInventoryScript(includeAll)),
             cancellationToken: deadline.Token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         if (run.Errors.Count > 0)

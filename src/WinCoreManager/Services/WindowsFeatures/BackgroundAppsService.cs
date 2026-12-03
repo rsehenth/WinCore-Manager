@@ -109,6 +109,8 @@ public enum BackgroundManagedEnvironment
     EntraJoined = 3,
     /// <summary>Dispositivo efetivamente gerenciado por MDM (Intune ou equivalente).</summary>
     MdmManaged = 4,
+    /// <summary>Não foi possível comprovar a autoridade de gerenciamento.</summary>
+    Unknown = 5,
 }
 
 /// <summary>Políticas externas lidas do computador: GPO (AppPrivacy), MDM (PolicyManager) e
@@ -224,8 +226,8 @@ public sealed class BackgroundAppsService(
                         // computador pessoal permanecem editáveis.
                         Restriction = state is BackgroundAppState.ManagedByWindows or BackgroundAppState.Allowed or BackgroundAppState.Blocked
                             && ManagedControl(policy.ManagedEnvironment)
-                            && policy.LetAppsRunInBackground is not 0
-                            && policy.MdmLetAppsRunInBackground is not 0
+                            && (policy.ManagedEnvironment == BackgroundManagedEnvironment.Unknown ||
+                                policy.LetAppsRunInBackground is not 0 && policy.MdmLetAppsRunInBackground is not 0)
                             ? "Message.BackgroundRestrictedByManagedEnvironment" : null,
                     });
                 }
@@ -326,14 +328,26 @@ public sealed class BackgroundAppsService(
             // o controle ao usuário (0). Conta corporativa cadastrada e computador pessoal seguem
             // editáveis. A restauração do lote anterior permanece disponível, revalidada contra a
             // política atual.
+            var currentPolicy = TryReadPolicy(out var policyFailed);
+            if (policyFailed || currentPolicy.ManagedEnvironment == BackgroundManagedEnvironment.Unknown)
+                return Uncertain(LocalizationService.Source("Message.BackgroundRestrictedByManagedEnvironment"), changes.Count);
+            var packages = ReadPackagedAsync(CancellationToken.None).GetAwaiter().GetResult();
+            if (packages is null || changes.Any(change =>
+                packages.Count(row => string.Equals(row.Family, change.Family, StringComparison.OrdinalIgnoreCase)) != 1 ||
+                !packages.Any(row => string.Equals(row.Family, change.Family, StringComparison.OrdinalIgnoreCase) &&
+                    IsAppPackage(row) && string.IsNullOrEmpty(row.Protection))))
+                return Uncertain(LocalizationService.Source("Message.TheSettingOrOptionChangedSinceTheLast"), changes.Count);
             if (!undo)
             {
-                var policy = TryReadPolicy(out _);
+                var policy = currentPolicy;
                 if (ManagedControl(policy.ManagedEnvironment) &&
-                    policy.LetAppsRunInBackground is not 0 && policy.MdmLetAppsRunInBackground is not 0)
+                    (policy.ManagedEnvironment == BackgroundManagedEnvironment.Unknown ||
+                     policy.LetAppsRunInBackground is not 0 && policy.MdmLetAppsRunInBackground is not 0))
                 {
                     return Uncertain(LocalizationService.Source("Message.BackgroundRestrictedByManagedEnvironment"), changes.Count);
                 }
+                if (policy.GlobalDisabled || changes.Any(change => PolicyStateFor(change.Family, policy) is not null))
+                    return Uncertain(LocalizationService.Source("Message.WindowsPolicyManagesThisSetting"), changes.Count);
             }
             journal.Save(new(last, changes));
             List<BackgroundAppsChange> verified = [], failed = [];
@@ -342,7 +356,7 @@ public sealed class BackgroundAppsService(
             {
                 // Revalidação da restauração contra a política ATUAL: um valor anterior que hoje
                 // seria imposto ou bloqueado por política não pode ser regravado por aqui.
-                var policy = TryReadPolicy(out _);
+                var policy = currentPolicy;
                 foreach (var change in changes)
                 {
                     if (PolicyStateFor(change.Family, policy) is { })
@@ -490,7 +504,8 @@ public sealed class BackgroundAppsService(
     private static bool ManagedControl(BackgroundManagedEnvironment environment) =>
         environment is BackgroundManagedEnvironment.DomainJoined
             or BackgroundManagedEnvironment.EntraJoined
-            or BackgroundManagedEnvironment.MdmManaged;
+            or BackgroundManagedEnvironment.MdmManaged
+            or BackgroundManagedEnvironment.Unknown;
 
     /// <summary>Programas desktop tradicionais: a relevância é avaliada por evidência
     /// (categoria, processo ou inicialização), não apenas pela categoria.</summary>

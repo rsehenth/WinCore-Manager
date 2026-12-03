@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.Win32;
 using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Uninstaller;
+using WinCoreManager.Services.Functional;
 
 namespace WinCoreManager.Services.WindowsFeatures;
 
@@ -25,7 +26,7 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
 
     public async Task<IReadOnlyList<PackagedBackgroundApp>?> ReadPackagedAppsAsync(CancellationToken token)
     {
-        var rows = await OfficialAppx.ReadAsync(token).ConfigureAwait(false);
+        var rows = await OfficialAppx.ReadAllAsync(token).ConfigureAwait(false);
         if (rows is null) return null;
         return rows.Where(row => row.IsMain && row.Family.Length > 0 && row.FullName.Length > 0)
             .Select(row => new PackagedBackgroundApp(row.Family, row.FullName, row.Publisher, row.Protection, row.InstallLocation ?? ""))
@@ -68,16 +69,18 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
         {
             // Valor presente mas fora de 0/1/2: política não reconhecida — o efeito não é
             // comprovável e o controle fica bloqueado (-1 marca "presente e desconhecido").
-            if (key?.GetValue("LetAppsRunInBackground") is int value)
-                letApps = value is 0 or 1 or 2 ? value : -1;
+            var raw = key?.GetValue("LetAppsRunInBackground");
+            if (raw is not null) letApps = raw is int value && value is 0 or 1 or 2 ? (int)raw : -1;
         }
         var (mdmLetApps, mdmManaged) = ReadMdmPrivacy();
-        var environment = ReadManagedEnvironment();
-        if (mdmManaged) environment = BackgroundManagedEnvironment.MdmManaged;
+        var environment = CombineAuthority(DetectManagedEnvironment(), WindowsManagementAuthority.Read());
+        if (mdmManaged && environment != BackgroundManagedEnvironment.Unknown) environment = BackgroundManagedEnvironment.MdmManaged;
         var global = false;
         using (var key = Registry.CurrentUser.OpenSubKey(AccessRoot))
         {
-            global = key?.GetValue("GlobalUserDisabled") is int disabled && disabled != 0;
+            var raw = key?.GetValue("GlobalUserDisabled");
+            if (raw is not null and not int) throw new InvalidDataException("Invalid global background policy.");
+            global = raw is int disabled && disabled != 0;
         }
         var forceAllow = ReadPolicyPackages("LetAppsRunInBackground_ForceAllowThesePackages");
         var forceDeny = ReadPolicyPackages("LetAppsRunInBackground_ForceDenyThesePackages");
@@ -92,6 +95,8 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
     {
         using var key = Registry.LocalMachine.OpenSubKey(MdmPolicyRoot);
         if (key is null) return (null, false);
+        if (key.GetValue("LetAppsRunInBackground_ProviderSet") is { } provider && provider is not int)
+            throw new InvalidDataException("Invalid MDM provider status.");
         var providerSet = key.GetValue("LetAppsRunInBackground_ProviderSet") is int set && set != 0;
         var managed = providerSet;
         if (!managed)
@@ -114,17 +119,14 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
 
     /// <summary>Classificação do ambiente de gestão. Fonte primária: dsregcmd /status (somente
     /// leitura, sem elevação) — a mesma ferramenta de diagnóstico oficial do Windows. Sufixo DNS
-    /// nunca é tratado como evidência de gestão. Cache por sessão: ingresso em domínio/Entra
-    /// exige reinício da sessão para valer.</summary>
-    private static BackgroundManagedEnvironment? _environmentCache;
-
-    private static BackgroundManagedEnvironment ReadManagedEnvironment()
-    {
-        if (_environmentCache is { } cached) return cached;
-        var environment = DetectManagedEnvironment();
-        _environmentCache = environment;
-        return environment;
-    }
+    /// nunca é tratado como evidência de gestão. As fontes são consultadas novamente antes de alterações.</summary>
+    internal static BackgroundManagedEnvironment CombineAuthority(BackgroundManagedEnvironment detected, ManagementAuthority authority) =>
+        authority switch
+        {
+            ManagementAuthority.Unknown => BackgroundManagedEnvironment.Unknown,
+            ManagementAuthority.Organization when detected is BackgroundManagedEnvironment.Personal or BackgroundManagedEnvironment.WorkplaceAccount => BackgroundManagedEnvironment.DomainJoined,
+            _ => detected,
+        };
 
     private static BackgroundManagedEnvironment DetectManagedEnvironment()
     {
@@ -266,6 +268,11 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
             case string package when package.Length > 0:
                 set.Add(package);
                 break;
+            case null:
+            case string:
+                break;
+            default:
+                throw new InvalidDataException("Invalid background policy package list.");
         }
         return set;
     }

@@ -1,6 +1,7 @@
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Functional;
 using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.Services.WindowsFeatures;
@@ -47,6 +48,7 @@ public sealed class BackgroundAppsTests
         public HashSet<string> Running { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public List<BackgroundRunningProcess> Processes { get; set; } = [];
         public BackgroundAppsPolicy Policy { get; set; } = BackgroundAppsPolicy.Default;
+        public bool PolicyUnavailable { get; set; }
         public Dictionary<string, BackgroundAppPermission?> Permissions { get; } = new(StringComparer.OrdinalIgnoreCase);
         public List<(string Family, BackgroundAppPermission Permission)> Writes { get; } = [];
         public bool WriteFails { get; set; }
@@ -59,7 +61,7 @@ public sealed class BackgroundAppsTests
 
         public BackgroundRunningState ReadRunningState() => new(Running, Processes);
 
-        public BackgroundAppsPolicy ReadPolicy() => Policy;
+        public BackgroundAppsPolicy ReadPolicy() => PolicyUnavailable ? throw new UnauthorizedAccessException() : Policy;
 
         public BackgroundAppPermission? ReadPermission(string family) =>
             Permissions.TryGetValue(family, out var value) ? value : null;
@@ -114,6 +116,58 @@ public sealed class BackgroundAppsTests
         public BackgroundAppsService CreateService() => new(Platform, Journal, Inventory, History, Startup);
         public BackgroundAppsViewModel CreateViewModel() =>
             new(CreateService(), new WindowsFeaturesFixture.FakeFeatureConfirmation());
+    }
+
+    [Theory]
+    [InlineData(0, BackgroundManagedEnvironment.Personal)]
+    [InlineData(1, BackgroundManagedEnvironment.DomainJoined)]
+    [InlineData(2, BackgroundManagedEnvironment.Unknown)]
+    public void Management_authority_requires_evidence(int authority, BackgroundManagedEnvironment expected) =>
+        Assert.Equal(expected, WindowsBackgroundAppsPlatform.CombineAuthority(BackgroundManagedEnvironment.Personal, (ManagementAuthority)authority));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Apply_does_not_write_when_management_evidence_is_unknown(bool policyUnavailable)
+    {
+        var harness = new Harness();
+        harness.Platform.PolicyUnavailable = policyUnavailable;
+        harness.Platform.Policy = new(false, 0, BackgroundAppsPolicy.Default.ForceAllow,
+            BackgroundAppsPolicy.Default.ForceDeny, null, BackgroundManagedEnvironment.Unknown);
+        var change = new BackgroundAppsChange(FamilyA, "Alpha", BackgroundAppPermission.ManagedByWindows, BackgroundAppPermission.Blocked);
+
+        var result = await harness.CreateService().ApplyAsync([change], true);
+
+        Assert.False(result.Success);
+        Assert.Empty(harness.Platform.Writes);
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("protected")]
+    [InlineData("ambiguous")]
+    [InlineData("unavailable")]
+    [InlineData("policy")]
+    public async Task Apply_revalidates_package_and_policy_before_writing(string scenario)
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = scenario switch
+        {
+            "missing" => [],
+            "protected" => [Packaged(FamilyA, "NonRemovable")],
+            "ambiguous" => [Packaged(FamilyA), Packaged(FamilyA)],
+            _ => [Packaged(FamilyA)],
+        };
+        harness.Platform.PackagedUnavailable = scenario == "unavailable";
+        if (scenario == "policy")
+            harness.Platform.Policy = new(false, 2, BackgroundAppsPolicy.Default.ForceAllow,
+                BackgroundAppsPolicy.Default.ForceDeny, null, BackgroundManagedEnvironment.Personal);
+        var change = new BackgroundAppsChange(FamilyA, "Alpha", BackgroundAppPermission.ManagedByWindows, BackgroundAppPermission.Blocked);
+
+        var result = await harness.CreateService().ApplyAsync([change], true);
+
+        Assert.False(result.Success);
+        Assert.Empty(harness.Platform.Writes);
     }
 
     // Inventário dinâmico: pacotes principais entram; frameworks saem; nomes vêm do inventário de programas.
@@ -796,6 +850,7 @@ public sealed class BackgroundAppsTests
     public async Task ApplyAsync_unauthorized_write_reports_permission_failure()
     {
         var harness = new Harness();
+        harness.Platform.Packages = [Packaged(FamilyA)];
         harness.Platform.WriteError = new UnauthorizedAccessException();
         var service = harness.CreateService();
         var change = new BackgroundAppsChange(FamilyA, "Alpha", BackgroundAppPermission.ManagedByWindows, BackgroundAppPermission.Blocked);
