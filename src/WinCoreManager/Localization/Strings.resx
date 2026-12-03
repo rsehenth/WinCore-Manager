@@ -5201,9 +5201,9 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Functional.ScopeDevice" xml:space="preserve"><value>Escopo do dispositivo. Requer administrador.</value></data>
   <data name="Functional.ScopeUser" xml:space="preserve"><value>Escopo do usuário atual.</value></data>
   <data name="Functional.PrivacyVerifyNote" xml:space="preserve"><value>O WinCore relê a política após a gravação. O efeito final depende da edição e das políticas do Windows.</value></data>
-  <data name="Functional.PrivacyState.Unconfigured" xml:space="preserve"><value>Política não configurada</value></data>
+  <data name="Functional.PrivacyState.Unconfigured" xml:space="preserve"><value>Valor local de política ausente</value></data>
   <data name="Functional.PrivacyState.Restricted" xml:space="preserve"><value>Configurada pelo WinCore</value></data>
-  <data name="Functional.PrivacyState.ConfiguredExternally" xml:space="preserve"><value>Configurada externamente</value></data>
+  <data name="Functional.PrivacyState.ConfiguredExternally" xml:space="preserve"><value>Valor existente sem backup</value></data>
   <data name="Functional.PrivacyState.PendingRecovery" xml:space="preserve"><value>Revisão de backup pendente</value></data>
   <data name="Functional.PrivacyState.Unavailable" xml:space="preserve"><value>Leitura indisponível</value></data>
   <data name="Functional.PrivacyResult.Applied" xml:space="preserve"><value>Restrição gravada e verificada</value></data>

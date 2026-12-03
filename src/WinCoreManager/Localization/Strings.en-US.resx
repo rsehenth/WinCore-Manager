@@ -5201,9 +5201,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.ScopeDevice" xml:space="preserve"><value>Device scope. Requires administrator.</value></data>
   <data name="Functional.ScopeUser" xml:space="preserve"><value>Current user scope.</value></data>
   <data name="Functional.PrivacyVerifyNote" xml:space="preserve"><value>WinCore rereads the policy after writing. The effective behavior depends on the Windows edition and policies.</value></data>
-  <data name="Functional.PrivacyState.Unconfigured" xml:space="preserve"><value>Policy not configured</value></data>
+  <data name="Functional.PrivacyState.Unconfigured" xml:space="preserve"><value>Local policy value absent</value></data>
   <data name="Functional.PrivacyState.Restricted" xml:space="preserve"><value>Configured by WinCore</value></data>
-  <data name="Functional.PrivacyState.ConfiguredExternally" xml:space="preserve"><value>Configured externally</value></data>
+  <data name="Functional.PrivacyState.ConfiguredExternally" xml:space="preserve"><value>Existing value without backup</value></data>
   <data name="Functional.PrivacyState.PendingRecovery" xml:space="preserve"><value>Backup review pending</value></data>
   <data name="Functional.PrivacyState.Unavailable" xml:space="preserve"><value>Reading unavailable</value></data>
   <data name="Functional.PrivacyResult.Applied" xml:space="preserve"><value>Restriction written and verified</value></data>
