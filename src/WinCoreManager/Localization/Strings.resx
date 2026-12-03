@@ -6318,7 +6318,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="WindowsEvents.Classification" xml:space="preserve"><value>WinCore: {0} · Windows: {1}</value></data>
   <data name="WindowsEvents.CountOne" xml:space="preserve"><value>{0} ocorrência</value></data>
   <data name="WindowsEvents.CountMany" xml:space="preserve"><value>{0} ocorrências</value></data>
-  <data name="WindowsEvents.PeriodSummary" xml:space="preserve"><value>{0} ocorrências em {1} grupos nos últimos {2}, dentro da amostra coletada.</value></data>
+  <data name="WindowsEvents.PeriodSummary" xml:space="preserve"><value>Ocorrências: {0} · Grupos: {1} · Período: {2} (amostra coletada)</value></data>
   <data name="WindowsEvents.CriticalCount" xml:space="preserve"><value>Críticos</value></data>
   <data name="WindowsEvents.ErrorCount" xml:space="preserve"><value>Erros</value></data>
   <data name="WindowsEvents.WarningCount" xml:space="preserve"><value>Avisos</value></data>

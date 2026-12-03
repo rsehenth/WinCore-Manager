@@ -61,7 +61,10 @@ internal static partial class WindowsEventCatalog
         if (rule?.Key == "DotNetCrash" && DotNetApplication().Match(value.Message) is { Success: true } match)
             subject = Clean(match.Groups[1].Value);
         // Sem componente identificado, só mensagens equivalentes (ignorando GUIDs e contadores) são agrupadas.
-        var identity = subject is null ? Volatile().Replace(value.Message, "#") : subject + "|" + Field(value, rule?.Path ?? -1);
+        // Provedor sem descrição registrada deixa o XML como mensagem; horário e RecordID separariam tudo.
+        var content = value.Message.StartsWith("<Event ", StringComparison.Ordinal)
+            ? string.Join("|", value.Data ?? []) : value.Message;
+        var identity = subject is null ? Volatile().Replace(content, "#") : subject + "|" + Field(value, rule?.Path ?? -1);
         var facts = (rule?.Facts ?? []).Select(f => (f.Label, Value: Field(value, f.Index)))
             .Where(f => f.Value is not null).Select(f => (f.Label, f.Value!)).ToArray();
         var impact = value.Level == 1 ? EventImpact.Serious

@@ -111,6 +111,29 @@ public class WindowsEventsTests
     }
 
     [Fact]
+    public void Search_checks_the_message_of_every_occurrence_in_a_group()
+    {
+        var vm = new WindowsEventsViewModel();
+        var older = Crash("alpha.exe", 30) with { Message = "older detail needle-xyz" };
+        vm.SetResult(new WindowsEventsResult(new[] { Crash("alpha.exe"), older, Crash("beta.exe") }, Array.Empty<string>(), false));
+        vm.Search = "needle-xyz";
+        var found = Assert.Single(vm.Items);
+        Assert.Equal("alpha.exe", found.Subject);
+        Assert.Equal(2, found.Count);
+        Assert.DoesNotContain("needle-xyz", found.Message);
+    }
+
+    [Fact]
+    public void Events_without_a_registered_description_group_by_their_data_not_by_xml()
+    {
+        static WindowsEvent Raw(int minutes, string process) => new("Application", "VBScriptDeprecationAlert", 4096, 3,
+            DateTime.Now.AddMinutes(-minutes), $"<Event xmlns='x'><TimeCreated SystemTime='{minutes:00}:00'/></Event>", new[] { process });
+        var vm = new WindowsEventsViewModel();
+        vm.SetResult(new WindowsEventsResult(new[] { Raw(1, "a.exe"), Raw(16, "a.exe"), Raw(31, "b.exe") }, Array.Empty<string>(), false));
+        Assert.Equal(new[] { 2, 1 }, vm.Items.Select(item => item.Count));
+    }
+
+    [Fact]
     public void Language_change_relabels_items_without_rebuilding_the_bound_lists()
     {
         var previous = LocalizationService.Current.CultureName;
@@ -127,7 +150,7 @@ public class WindowsEventsTests
             LocalizationService.Current.Apply("en-US");
             Assert.Equal(0, changes);
             Assert.NotEqual(title, item.Title);
-            Assert.Contains("occurrences", vm.PeriodSummary);
+            Assert.Contains("Occurrences", vm.PeriodSummary);
         }
         finally { LocalizationService.Current.Apply(previous); }
     }

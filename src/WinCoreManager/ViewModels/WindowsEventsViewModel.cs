@@ -14,10 +14,12 @@ public sealed class WindowsEventItem : ObservableObject
 {
     private readonly WindowsEvent _event;
     private readonly EventInterpretation _info;
+    private readonly string[] _messages;
 
     internal WindowsEventItem(WindowsEvent value) : this(value, WindowsEventCatalog.Interpret(value), 1, value.Time) { }
-    internal WindowsEventItem(WindowsEvent latest, EventInterpretation info, int count, DateTime first)
+    internal WindowsEventItem(WindowsEvent latest, EventInterpretation info, int count, DateTime first, string[]? messages = null)
     {
+        _messages = messages ?? [latest.Message];
         _event = latest;
         _info = info;
         Count = count;
@@ -84,6 +86,11 @@ public sealed class WindowsEventItem : ObservableObject
     public string Source => $"{Provider} · ID {Id}";
     public string Classification => Loc.Format("WindowsEvents.Classification", ImpactText, Severity);
     public string AccessibleName => $"{Title}. {Classification}. {CountText}. {LastText}";
+
+    // A pesquisa vê as mensagens de todas as ocorrências do grupo, não só a exibida.
+    internal bool Matches(string search) =>
+        new[] { Title, Explanation, Provider, Subject ?? "", Id.ToString() }.Concat(_messages)
+            .Any(text => text.Contains(search, StringComparison.CurrentCultureIgnoreCase));
 
     internal void RefreshLanguage() => OnPropertyChanged(string.Empty);
 
@@ -190,7 +197,8 @@ public sealed partial class WindowsEventsViewModel : ObservableObject
         entries.GroupBy(x => WindowsEventItem.GroupKeyOf(x.Event, x.Info)).Select(g =>
         {
             var latest = g.MaxBy(x => x.Event.Time);
-            return new WindowsEventItem(latest.Event, latest.Info, g.Count(), g.Min(x => x.Event.Time));
+            return new WindowsEventItem(latest.Event, latest.Info, g.Count(), g.Min(x => x.Event.Time),
+                g.Select(x => x.Event.Message).Distinct().ToArray());
         });
 
     private void Apply()
@@ -201,9 +209,7 @@ public sealed partial class WindowsEventsViewModel : ObservableObject
         var channel = ChannelIndex switch { 1 => "System", 2 => "Application", _ => null };
         var search = Search?.Trim() ?? "";
         var scope = _entries.Where(x => x.Event.Time >= cutoff && (channel is null || x.Event.Channel == channel));
-        var matching = Group(scope).Where(i => search.Length == 0 ||
-            new[] { i.Title, i.Explanation, i.Provider, i.Message, i.Subject ?? "", i.Id.ToString() }
-                .Any(text => text.Contains(search, StringComparison.CurrentCultureIgnoreCase))).ToArray();
+        var matching = Group(scope).Where(i => search.Length == 0 || i.Matches(search)).ToArray();
 
         CriticalCount = matching.Where(i => i.Level == 1).Sum(i => i.Count);
         ErrorCount = matching.Where(i => i.Level == 2).Sum(i => i.Count);
