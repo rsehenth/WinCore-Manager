@@ -350,6 +350,8 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
     private readonly Func<CancellationToken, Task<IReadOnlyList<OptionalPackage>?>> _read;
     public Func<UninstallConfirmationRequest, bool>? ConfirmRemoval { get; set; }
     internal bool CanRemoveNow => _uninstallers.CanStartWindowsAppRemoval;
+    internal WindowsAppScope Scope { get; set; }
+    internal bool IsAdministrator => WindowsSessionCapabilities.IsAdministrator;
     internal Action? OpenHistory { get; set; }
 
     internal WindowsAppsViewModel(UninstallersViewModel uninstallers,
@@ -370,6 +372,7 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
     [ObservableProperty] private bool _inventoryAvailable;
     [ObservableProperty] private UninstallExecutionResult? _latestResult;
     [ObservableProperty] private int _completed;
+    [ObservableProperty] private string? _currentApp;
     [ObservableProperty] private bool _removalCancelled;
     [ObservableProperty] private UninstallBatchReport? _lastReport;
     [ObservableProperty] private bool _isRemoving;
@@ -392,15 +395,18 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
             IsRemoving || RefreshCommand.IsRunning) return;
         Error = null;
         if (!CanRemoveNow) { Error = "SelectionUnavailable"; return; }
+        var scope = Scope;
+        if (scope != WindowsAppScope.CurrentUser && !IsAdministrator) { Error = "Permission"; return; }
         LatestResult = null;
         Completed = 0;
+        CurrentApp = null;
         RemovalCancelled = false;
         LastReport = null;
         IsRemoving = true;
         try
         {
             var requested = packageFullNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var shown = Apps.Where(row => row.CanRemove && requested.Contains(row.FullName)).ToArray();
+            var shown = Apps.Where(row => row.CanRemoveIn(scope) && requested.Contains(row.FullName)).ToArray();
             if (!InventoryAvailable || shown.Length != requested.Count) { Error = "SelectionUnavailable"; return; }
             IReadOnlyList<OptionalPackage>? latest;
             try { latest = await _read(token); }
@@ -408,15 +414,18 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
             { InventoryUnavailable(); return; }
             if (latest is null) { InventoryUnavailable(); return; }
             var choices = OptionalWindowsApps.Describe(latest)
-                .Where(row => row.CanRemove && requested.Contains(row.FullName)).ToArray();
-            if (choices.Length != requested.Count)
+                .Where(row => row.CanRemoveIn(scope) && requested.Contains(row.FullName)).ToArray();
+            string[] Targets(WindowsAppRow row) => scope == WindowsAppScope.Provisioning ? row.ProvisionedNames : row.RegisteredNames;
+            var approved = choices.ToDictionary(row => row.FullName, Targets, StringComparer.OrdinalIgnoreCase);
+            if (choices.Length != requested.Count || scope != WindowsAppScope.CurrentUser && shown.Any(row =>
+                    !Targets(row).ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(approved[row.FullName])))
             {
                 SetInventory(await Task.Run(() => OptionalWindowsApps.WithManifestNames(latest), CancellationToken.None));
                 Error = "SelectionChanged";
                 return;
             }
-            var apps = choices.Select(row => new OptionalApp(
-                OptionalWindowsApps.Catalog.Single(def => def.Family.Equals(row.Family, StringComparison.OrdinalIgnoreCase)),
+            var apps = shown.Select(row => new OptionalApp(
+                OptionalWindowsApps.Find(row.Family)!,
                 OptionalAppState.Available, new InstalledProgram
                 {
                     Name = row.Name, Publisher = row.Publisher, DisplayVersion = row.Version,
@@ -432,7 +441,7 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
             {
                 LatestResult = result;
                 Completed++;
-            }, token);
+            }, token, scope: scope, appxTargets: approved, onItemStarted: program => CurrentApp = program.Name);
             if (LastReport is null && LatestResult is null && !RemovalCancelled) Error = "SelectionUnavailable";
             try { await ReadAsync(CancellationToken.None); }
             catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidOperationException) { InventoryUnavailable(); }
@@ -440,7 +449,7 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
         catch (OperationCanceledException) when (token.IsCancellationRequested) { RemovalCancelled = true; }
         catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidOperationException)
         { Error = "RemovalFailed"; }
-        finally { IsRemoving = false; }
+        finally { CurrentApp = null; IsRemoving = false; }
     }
 
     private async Task ReadAsync(CancellationToken token)

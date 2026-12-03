@@ -187,16 +187,16 @@ public sealed partial class FunctionalRc4OperationsTests : IDisposable
     }
 
     [Fact]
-    public void Inventory_keeps_Appx_frameworks_and_refuses_ambiguous_or_non_catalog_removal()
+    public void Inventory_excludes_frameworks_and_refuses_ambiguous_or_non_catalog_removal()
     {
         var def = OptionalWindowsApps.Catalog[0];
         var identity = def.Family.Split('_');
         var main = new OptionalPackage(def.Family, $"{identity[0]}_1.0.0.0_x64__{identity[1]}", "Microsoft", "1.0.0.0", true);
         var framework = new OptionalPackage("Microsoft.Framework_abc", "Microsoft.Framework_1.0.0.0_x64__abc",
             "Microsoft", "1.0.0.0", false, false, "Framework");
-        Assert.Contains(OptionalWindowsApps.Describe([main, framework]), x => x.Family == def.Family && x.CanRemove);
-        Assert.Contains(OptionalWindowsApps.Describe([main, framework]), x => x is { CanRemove: false, ProtectionReason: "Framework" });
-        Assert.All(OptionalWindowsApps.Describe([main, main]), x => Assert.Equal("Ambiguous", x.ProtectionReason));
+        Assert.True(Assert.Single(OptionalWindowsApps.Describe([main, framework, main])).CanRemove);
+        var secondVersion = main with { FullName = main.FullName.Replace("1.0.0.0", "2.0.0.0", StringComparison.Ordinal) };
+        Assert.Equal("Ambiguous", Assert.Single(OptionalWindowsApps.Describe([main, secondVersion])).ProtectionReason);
         Assert.Throws<ArgumentException>(() => OfficialAppx.Removal(new()
         {
             Name = "Test", Kind = ProgramKind.StoreApp, OptionalPackageFamily = framework.Family, OptionalPackageFullName = framework.FullName,
