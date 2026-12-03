@@ -270,7 +270,7 @@ public partial class App : Application
                 ? new EssentialsViewModel(navigation, detection, new AppCenter(winGet, sp.GetRequiredService<IHistoryService>(),
                     new CuratedAppInstallation(detection)),
                     new AppKitStore(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppKits"))),
-                    new AppCenterIcons(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppIconCache"))),
+                    AppCenterIcons.CreateOnline(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppIconCache"))),
                     sp.GetRequiredService<IProgramInventoryService>())
                 : new EssentialsViewModel(navigation, detection);
         });

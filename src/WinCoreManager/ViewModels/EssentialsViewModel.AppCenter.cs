@@ -78,14 +78,15 @@ public partial class EssentialsViewModel
         }
     }
 
+    // Cadeia de resolução do catálogo, na ordem: 1. ícone real da instalação identificada
+    // (nome exato e único); 2. recurso oficial incorporado e autorizado; 3. cache local
+    // validado — os ícones remotos entram pelo Atualizar e depois vivem nesse cache.
     public async Task<BitmapSource?> LoadAppIconAsync(string id, CancellationToken token)
     {
+        if (EssentialAppCatalog.Apps.FirstOrDefault(app => app.Id == id) is { } app &&
+            await LoadRecommendedInstalledIconAsync(app.ProductName, token).ConfigureAwait(false) is { } installed) return installed;
         if (EssentialApp.BundledArt(id) is { } art) return art;
-        if (_icons is not null && await _icons.ReadOfflineAsync(id, token).ConfigureAwait(false) is { } known) return known;
-        // Só usa o ícone instalado quando o nome é exato e não ambíguo.
-        return EssentialAppCatalog.Apps.FirstOrDefault(app => app.Id == id) is { } app
-            ? await LoadRecommendedInstalledIconAsync(app.ProductName, token).ConfigureAwait(false)
-            : null;
+        return _icons is not null ? await _icons.ReadOfflineAsync(id, token).ConfigureAwait(false) : null;
     }
 
     private async Task<BitmapSource?> LoadRecommendedInstalledIconAsync(string name, CancellationToken token)
@@ -136,6 +137,10 @@ public partial class EssentialsViewModel
             AppInstallationHistory = await _appCenter.HistoryAsync();
             AppKits = await Task.Run(_kits.Read, token);
             if (!detectInstalled) return;
+            // Fonte remota permitida, somente no Atualizar iniciado pelo usuário: busca os ícones
+            // oficiais que faltam no cache (domínios dos próprios editores) antes de detectar os
+            // instalados; abrir e navegar na Central permanecem offline.
+            if (_icons is not null) await _icons.CacheAllAsync(token).ConfigureAwait(false);
             _states = await _installation.DetectAsync(token);
             _catalogStates = InstallationAvailabilityReason is "WinGetUnavailable" or "WinGetUserContextUnavailable"
                 ? new Dictionary<string, EssentialDetection>() : await _appCenter.DetectAsync(token);
