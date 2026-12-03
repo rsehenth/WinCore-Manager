@@ -81,8 +81,6 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <v:DiskHealthCard Compact="True" Margin="0,0,0,8" />
-
             <ItemsControl x:Name="HardwareSections">
                 <ItemsControl.Style>
                     <Style TargetType="ItemsControl">
@@ -129,6 +127,9 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <v:DiskHealthCard Compact="True" Margin="0,0,0,8" />
+
         </StackPanel>
     </ScrollViewer>
 </UserControl>

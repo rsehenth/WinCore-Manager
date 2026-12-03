@@ -74,6 +74,27 @@ public sealed partial class FunctionalRc4OperationsTests
                 Assert.Same(appHub, appView.DataContext);
                 Assert.Equal(30, appHub.Groups.Sum(group => group.Apps.Count));
                 Assert.Equal(6, appHub.Groups.Count);
+                var categoryExpanders = Visuals<Expander>(appView).Where(expander => expander.DataContext is AppHubGroup).ToArray();
+                Assert.Equal(6, categoryExpanders.Length);
+                Assert.True(categoryExpanders[0].IsExpanded);
+                Assert.All(categoryExpanders.Skip(1), expander => Assert.False(expander.IsExpanded));
+                var peer = (IExpandCollapseProvider)FrameworkElementAutomationPeer.CreatePeerForElement(categoryExpanders[0])
+                    .GetPattern(PatternInterface.ExpandCollapse);
+                var selectedCard = ((AppHubGroup)categoryExpanders[0].DataContext).Apps.First(card => card.CanSelect);
+                selectedCard.IsSelected = true;
+                peer.Collapse();
+                Assert.False(categoryExpanders[0].IsExpanded);
+                Assert.True(selectedCard.IsSelected);
+                peer.Expand();
+                Assert.True(categoryExpanders[0].IsExpanded);
+                Assert.False(categoryExpanders[1].IsExpanded);
+                selectedCard.IsSelected = false;
+                appHub.SelectedFilter = AppHubFilter.OfficialLinks;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.All(Visuals<Expander>(appView).Where(expander => expander.DataContext is AppHubGroup),
+                    expander => Assert.True(expander.IsExpanded));
+                appHub.SelectedFilter = AppHubFilter.All;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Assert.Contains(Visuals<TextBlock>(appView), text => text.Text == LocalizationService.Current.Format("AppHub.SelectedCount", 0));
                 Render(appView);
 
@@ -112,6 +133,10 @@ public sealed partial class FunctionalRc4OperationsTests
                 await Visit(model.Hardware, () => model.Hardware.RefreshCommand.ExecutionTask);
                 var hardwareView = Assert.Single(Visuals<HardwarePage>(window));
                 var sections = model.Hardware.Sections;
+                var hardwareSections = Assert.IsType<ItemsControl>(hardwareView.FindName("HardwareSections"));
+                var hardwareList = Assert.IsType<StackPanel>(VisualTreeHelper.GetParent(hardwareSections));
+                Assert.IsType<DiskHealthCard>(hardwareList.Children[hardwareList.Children.Count - 1]);
+                Assert.Same(hardwareSections, hardwareList.Children[hardwareList.Children.Count - 2]);
                 Assert.True(Assert.IsType<ItemsControl>(hardwareView.FindName("HardwareSummary")).IsVisible);
                 model.Hardware.ShowListViewCommand.Execute(null);
                 hardwareView.UpdateLayout();
