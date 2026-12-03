@@ -91,6 +91,27 @@ public sealed class PrivacyServiceManagementTests : IDisposable
         Assert.Equal(LocalizationServiceText("Privacy.Observed.Unknown"), Observed(PrivacyPolicyState.Unavailable, null));
     }
 
+    [Fact]
+    public void Compact_summary_distinguishes_policy_evidence_from_unknown_effective_state()
+    {
+        var option = PrivacyService.Options.Single(x => x.Id == "advertising-id");
+        PrivacySetting Setting(PrivacyPolicyState state, int? value = null, PrivacyOrigin origin = PrivacyOrigin.None) =>
+            new(new PrivacyReading(option, state, false, false) { PolicyValue = value, Origin = origin }, false);
+        Assert.Equal(LocalizationServiceText("Privacy.Summary.Applied"), Setting(PrivacyPolicyState.Restricted, 1).RestrictionSummary);
+        Assert.Equal(LocalizationServiceText("Privacy.Summary.NotApplied"), Setting(PrivacyPolicyState.Unconfigured).RestrictionSummary);
+        Assert.Equal(LocalizationServiceText("Privacy.Summary.NotApplied"), Setting(PrivacyPolicyState.ConfiguredExternally, 0).RestrictionSummary);
+        Assert.Equal(LocalizationServiceText("Privacy.Summary.Unknown"), Setting(PrivacyPolicyState.Unavailable).RestrictionSummary);
+        Assert.Equal(LocalizationServiceText("Privacy.Summary.Unknown"), Setting(PrivacyPolicyState.PendingRecovery).RestrictionSummary);
+        Assert.Equal(LocalizationServiceText("Privacy.Summary.Unknown"), Setting(PrivacyPolicyState.Unconfigured, null, PrivacyOrigin.Mdm).RestrictionSummary);
+        Assert.Equal(LocalizationServiceText("Privacy.Summary.Blocked"), Setting(PrivacyPolicyState.ConfiguredExternally, 0).ShortReason);
+        var managed = new PrivacySetting(new PrivacyReading(option, PrivacyPolicyState.Unconfigured, false, false)
+            { Access = OperationAccess.PolicyManaged, Authority = ManagementAuthority.Organization }, false);
+        Assert.Equal(LocalizationServiceText("Privacy.Summary.Managed"), managed.ShortReason);
+        var admin = new PrivacySetting(new PrivacyReading(option, PrivacyPolicyState.Unconfigured, false, false)
+            { Access = OperationAccess.RequiresElevation }, false);
+        Assert.Equal(LocalizationServiceText("Privacy.Summary.Admin"), admin.ShortReason);
+    }
+
     // ---------- Serviços: classificação ----------
 
     [Fact]

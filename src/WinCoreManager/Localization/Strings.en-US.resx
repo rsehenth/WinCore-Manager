@@ -6444,4 +6444,12 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="WindowsEvents.Cat.VbScriptDeprecation.Guidance" xml:space="preserve"><value>Find the program in the original message and look for a version that does not depend on VBScript.</value></data>
   <data name="WindowsEvents.ChannelSystem" xml:space="preserve"><value>System</value></data>
   <data name="WindowsEvents.ChannelApplication" xml:space="preserve"><value>Application</value></data>
+  <data name="Privacy.TechnicalDetails" xml:space="preserve"><value>Technical details</value></data>
+  <data name="Privacy.Summary.Unknown" xml:space="preserve"><value>Restriction state unknown</value></data>
+  <data name="Privacy.Summary.Applied" xml:space="preserve"><value>Policy restriction applied</value></data>
+  <data name="Privacy.Summary.NotApplied" xml:space="preserve"><value>Policy restriction not applied</value></data>
+  <data name="Privacy.Summary.Admin" xml:space="preserve"><value>Requires administrator.</value></data>
+  <data name="Privacy.Summary.Managed" xml:space="preserve"><value>Managed externally.</value></data>
+  <data name="Privacy.Summary.Blocked" xml:space="preserve"><value>Change unavailable; see details.</value></data>
+  <data name="Privacy.TechnicalValue" xml:space="preserve"><value>Local policy value: {0}</value></data>
 </root>

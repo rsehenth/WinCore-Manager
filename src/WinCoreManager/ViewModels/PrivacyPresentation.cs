@@ -159,6 +159,19 @@ public sealed record PrivacySetting(PrivacyReading Reading, bool IsChanging)
         : Reading.PolicyValue is not null ? L("Privacy.Observed.PolicyOther")
         : Reading.Origin == PrivacyOrigin.Mdm ? L("Privacy.Observed.Mdm")
         : L("Privacy.Observed.NotConfigured");
+    // This describes the policy restriction, never the effective Windows feature state.
+    public string RestrictionSummary => L(Reading.State is PrivacyPolicyState.Unavailable or PrivacyPolicyState.PendingRecovery || Reading.Origin == PrivacyOrigin.Mdm
+        ? "Privacy.Summary.Unknown"
+        : Reading.PolicyValue == WindowsPrivacyPlatform.RestrictedValue(Reading.Option)
+            ? "Privacy.Summary.Applied" : "Privacy.Summary.NotApplied");
+    public string PolicyValueText => F("Privacy.TechnicalValue", Reading.PolicyValue?.ToString() ?? "\u2014");
+    public string? ShortReason => IsChanging || CanChange || CanUndo ? null
+        : Reading.Access switch
+        {
+            OperationAccess.RequiresElevation => L("Privacy.Summary.Admin"),
+            OperationAccess.PolicyManaged when Reading.Origin == PrivacyOrigin.Mdm || Reading.Authority == ManagementAuthority.Organization => L("Privacy.Summary.Managed"),
+            _ => L("Privacy.Summary.Blocked"),
+        };
     public string Origin => L(Reading.State == PrivacyPolicyState.Unavailable ? "Privacy.Origin.Unknown" : $"Privacy.Origin.{Reading.Origin}");
     public string Preference => L($"Privacy.Preference.{Reading.Preference}");
     public string Authority => L($"Privacy.Management.{Reading.Authority}");

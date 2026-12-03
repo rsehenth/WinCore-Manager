@@ -6444,4 +6444,12 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="WindowsEvents.Cat.VbScriptDeprecation.Guidance" xml:space="preserve"><value>Identifique o programa na mensagem original e procure uma versão que não dependa de VBScript.</value></data>
   <data name="WindowsEvents.ChannelSystem" xml:space="preserve"><value>System</value></data>
   <data name="WindowsEvents.ChannelApplication" xml:space="preserve"><value>Application</value></data>
+  <data name="Privacy.TechnicalDetails" xml:space="preserve"><value>Detalhes técnicos</value></data>
+  <data name="Privacy.Summary.Unknown" xml:space="preserve"><value>Estado da restrição desconhecido</value></data>
+  <data name="Privacy.Summary.Applied" xml:space="preserve"><value>Restrição por política aplicada</value></data>
+  <data name="Privacy.Summary.NotApplied" xml:space="preserve"><value>Restrição por política não aplicada</value></data>
+  <data name="Privacy.Summary.Admin" xml:space="preserve"><value>Requer administrador.</value></data>
+  <data name="Privacy.Summary.Managed" xml:space="preserve"><value>Gerenciado externamente.</value></data>
+  <data name="Privacy.Summary.Blocked" xml:space="preserve"><value>Alteração indisponível; consulte os detalhes.</value></data>
+  <data name="Privacy.TechnicalValue" xml:space="preserve"><value>Valor local da política: {0}</value></data>
 </root>

@@ -145,8 +145,16 @@ public sealed partial class FunctionalRc4OperationsTests
                         var bounds = label.TransformToAncestor(toggle).TransformBounds(new Rect(label.RenderSize));
                         Assert.True(bounds.Right <= toggle.ActualWidth + 1 && bounds.Bottom <= toggle.ActualHeight + 1);
                     }
+                    var details = Visuals<Expander>(privacyView).Where(expander => expander.IsVisible && expander.DataContext is PrivacySetting).ToArray();
+                    Assert.Equal(tab == 1 ? 5 : 2, details.Length);
+                    Assert.All(details, expander => Assert.False(expander.IsExpanded));
+                    Assert.All(details, expander => Assert.Equal(LocalizationService.Current["Privacy.TechnicalDetails"], expander.Header));
+                    details[0].IsExpanded = true;
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    Assert.Contains(Visuals<TextBlock>(details[0]), text => text.IsVisible && text.Text == ((PrivacySetting)details[0].DataContext).Observed);
+                    details[0].IsExpanded = false;
                     Render(privacyView);
-                    if (tab == 1) CapturePrivacy("settings");
+                    CapturePrivacy(tab == 1 ? "settings" : "data");
                 }
                 // Serviços: só os gerenciáveis comprovados exibem seletor e ação; os demais explicam o bloqueio.
                 Assert.Equal(16, privacy.ServicesRead.Count);
