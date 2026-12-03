@@ -197,6 +197,8 @@ public class ResidueSupervisedViewModelTests : IDisposable
     }
 
     // ---------------------------------------------------------------- Elevação
+    // Independe de o processo de teste ser administrador (runner do GitHub é elevado): a decisão
+    // usa só a permissão efetiva informada pelo removedor.
 
     [Fact]
     public async Task PastaProtegidaSolicitaElevacaoECancelamentoDoUacPreservaTudo()

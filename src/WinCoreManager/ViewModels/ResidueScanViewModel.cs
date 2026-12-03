@@ -748,7 +748,8 @@ public partial class ResidueScanViewModel : ViewModelBase
             IsBusy = true;
 
             // 3. Sessão já pode excluir → envio direto à Lixeira. Senão → elevação por UAC.
-            if (Environment.IsPrivilegedProcess || _remover.CanDeleteInCurrentSession(path))
+            // Ser administrador não garante permissão efetiva sobre a pasta: decide só o acesso real.
+            if (_remover.CanDeleteInCurrentSession(path))
             {
                 await RemoveDirectlyAsync(item, path, cancellation.Token).ConfigureAwait(true);
             }
