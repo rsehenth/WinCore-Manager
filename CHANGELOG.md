@@ -19,6 +19,7 @@
 
 - On Windows 11 Enterprise, a supervised standard-user installation of 7-Zip 26.06 succeeded through App Center and was confirmed in Windows inventory. Administrator mode and the remaining rc.17 changes still require real validation. The exact cause and remedy for an update failure may remain unknown; available diagnostic excerpts do not prove a cause.
 - Install dates are unavailable when trustworthy metadata is absent. MSIX and package-manager date coverage still requires investigation.
+- Three cross-volume quarantine integration tests were skipped locally because they require TEMP and WINCORE_QUARANTINE_SECOND_VOLUME on distinct local NTFS volumes; that topology remains unverified in this run.
 - DFC-02: ARQUIVADO — NÃO REPRODUZIDO RECENTEMENTE. The historical missing-file error on first run was not reproduced in recent checks. Its original cause remains unknown. Diagnostic instrumentation was improved to support analysis if it recurs; reopen only on new evidence. Unhandled errors are written to a bounded, sanitized `Diagnostics\unhandled-errors.log` under the data folder, with stage, site and origin, independently of opt-in tracing.
 
 ## 1.0.0-rc.16 - Unreleased
