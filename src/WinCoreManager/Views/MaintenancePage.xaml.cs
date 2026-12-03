@@ -37,6 +37,7 @@ public partial class MaintenancePage : UserControl
         _viewModel = DataContext as MaintenanceViewModel;
         if (_viewModel is not null)
         {
+            _ = _viewModel.WindowsEvents.LoadAsync();
             _viewModel.ConfirmHandler = ConfirmAsync;
             _viewModel.CancelConfirmHandler = CancelTerminateAsync;
             _viewModel.LogLines.CollectionChanged += OnLogChanged;

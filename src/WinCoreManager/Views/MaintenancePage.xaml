@@ -60,6 +60,30 @@
                 </Border>
             </StackPanel>
 
+            <Border Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,0,16" DataContext="{Binding WindowsEvents}">
+                <StackPanel>
+                    <DockPanel><Button DockPanel.Dock="Right" Content="{loc:Loc WindowsEvents.Open}" Command="{Binding OpenViewerCommand}" />
+                        <TextBlock Text="{loc:Loc WindowsEvents.Title}" Style="{StaticResource SectionText}" VerticalAlignment="Center" /></DockPanel>
+                    <WrapPanel Margin="0,12,0,8">
+                        <StackPanel Margin="0,0,12,8"><TextBlock Text="{loc:Loc WindowsEvents.Severity}" /><ComboBox MinWidth="120" SelectedIndex="{Binding SeverityIndex}"><ComboBoxItem Content="{loc:Loc WindowsEvents.AllLevels}" /><ComboBoxItem Content="{loc:Loc WindowsEvents.Error}" /><ComboBoxItem Content="{loc:Loc WindowsEvents.Warning}" /></ComboBox></StackPanel>
+                        <StackPanel Margin="0,0,12,8"><TextBlock Text="{loc:Loc WindowsEvents.Period}" /><ComboBox MinWidth="120" SelectedIndex="{Binding PeriodIndex}"><ComboBoxItem Content="{loc:Loc WindowsEvents.24h}" /><ComboBoxItem Content="{loc:Loc WindowsEvents.7d}" /><ComboBoxItem Content="{loc:Loc WindowsEvents.30d}" /></ComboBox></StackPanel>
+                        <StackPanel Margin="0,0,0,8"><TextBlock Text="{loc:Loc WindowsEvents.Search}" /><TextBox MinWidth="220" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Status}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                    <ItemsControl ItemsSource="{Binding Items}"><ItemsControl.ItemTemplate><DataTemplate>
+                        <Expander Margin="0,8,0,0"><Expander.Header><StackPanel>
+                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                            <WrapPanel><TextBlock Text="{Binding Severity}" /><TextBlock Text=" | " /><TextBlock Text="{Binding Time, StringFormat={}{0:g}}" /><TextBlock Text=" | " /><TextBlock Text="{Binding Provider}" /><TextBlock Text=" | " /><TextBlock Text="{Binding Id, StringFormat=ID {0}}" /></WrapPanel>
+                        </StackPanel></Expander.Header><StackPanel Margin="0,8,0,8">
+                            <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Loc WindowsEvents.Original}" FontWeight="SemiBold" Margin="0,8,0,4" />
+                            <TextBox Text="{Binding Message}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Text="{Binding Channel}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" />
+                        </StackPanel></Expander>
+                    </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                </StackPanel>
+            </Border>
+
             <!-- Reparo Completo -->
             <Border Style="{StaticResource CardBorder}"
                     Background="{DynamicResource TileBlueBrush}"

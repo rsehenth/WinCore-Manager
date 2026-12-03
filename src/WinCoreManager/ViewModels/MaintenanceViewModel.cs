@@ -11,6 +11,8 @@ namespace WinCoreManager.ViewModels;
 
 public partial class MaintenanceViewModel : ViewModelBase
 {
+    public WindowsEventsViewModel WindowsEvents { get; } = new();
+
     private const int MaxLogLines = 600;
 
     private readonly MaintenanceService _maintenance;
