@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<!--
+  WinCore Manager — host do teste gráfico (WebGL2 em WebView2 isolado).
+  As cenas (nebulosa por raymarching e campo de asteroides instanciado), a geometria, as matrizes e o laço de medição
+  por fences (glBench) são portados de stellarhub/ui/js/modules/benchmark.js, StellarHub 3.0.0
+  (c) Esteban Arosemena, GPL-3.0 — https://github.com/estebanarosemena/StellarHub
+  Alterações do WinCore: mensagens com o host .NET em vez da interface do StellarHub; códigos de erro em vez de textos;
+  modo de intensidade moderada para o teste de estresse. Sem rede, sem armazenamento.
+-->
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<style>html,body{margin:0;height:100%;background:#05070d;overflow:hidden}canvas{width:100%;height:100%;display:block}</style>
+</head><body><canvas id="cv"></canvas>
+<script>
+'use strict';
+const post = m => window.chrome.webview.postMessage(m);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const RES = [1920, 1080];
+const GLSL_NOISE = `
+float h1(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(h1(i), h1(i + vec3(1,0,0)), f.x), mix(h1(i + vec3(0,1,0)), h1(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h1(i + vec3(0,0,1)), h1(i + vec3(1,0,1)), f.x), mix(h1(i + vec3(0,1,1)), h1(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * vn(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= .5; } return s; }`;
+const SCENES = {
+  nebula: {
+    vs: `#version 300 es
+void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2. - 1., 0., 1.); }`,
+    fs: `#version 300 es
+precision highp float; uniform float uT; uniform vec2 uR; uniform int uSteps; out vec4 o;${GLSL_NOISE}
+void main(){
+  vec2 uv = (gl_FragCoord.xy * 2. - uR) / uR.y;
+  float a = uT * .05; uv *= mat2(cos(a), -sin(a), sin(a), cos(a));
+  vec3 ro = vec3(0., 0., uT * .35), rd = normalize(vec3(uv, 1.5));
+  vec3 col = vec3(0.); float T = 1.;
+  for (int i = 0; i < uSteps; i++) {
+    vec3 p = ro + rd * (float(i) * .18 + .3);
+    float d = fbm(p * 1.15 + vec3(0., 0., uT * .04));
+    d = smoothstep(.48, .9, d);
+    if (d > 0.) { float k = float(i) / float(uSteps);
+      vec3 c = mix(vec3(1., .48, .40), vec3(.62, .84, 1.), smoothstep(.25, .75, vn(p * .55 + 4.)));
+      c = mix(c, vec3(1., .85, .7), k * .3);
+      col += T * d * c * .24; T *= 1. - d * .2; }
+  }
+  float st = h1(floor(vec3(gl_FragCoord.xy * .5, 3.)));
+  col += vec3(smoothstep(.996, 1., st)) * T * .9;
+  o = vec4(col + vec3(.012, .02, .05) * T, 1.);
+}`,
+    steps: 24,
+  },
+  asteroids: {
+    vs: `#version 300 es
+precision highp float; in vec3 aP; uniform mat4 uVP; uniform float uT; out vec3 vN; out float vD; out float vK;
+vec3 hash3(float n){ return fract(sin(vec3(n, n + 1.3, n + 2.7)) * vec3(43758.5453, 22578.1459, 19642.3490)); }
+mat3 rot(vec3 ax, float a){ ax = normalize(ax); float s = sin(a), c = cos(a), oc = 1. - c;
+  return mat3(oc*ax.x*ax.x+c, oc*ax.x*ax.y+ax.z*s, oc*ax.z*ax.x-ax.y*s, oc*ax.x*ax.y-ax.z*s, oc*ax.y*ax.y+c, oc*ax.y*ax.z+ax.x*s, oc*ax.z*ax.x+ax.y*s, oc*ax.y*ax.z-ax.x*s, oc*ax.z*ax.z+c); }
+void main(){
+  float id = float(gl_InstanceID); vec3 r = hash3(id * 1.17);
+  float ang = r.x * 6.2832 + uT * (.03 + r.y * .04), rad = 16. + r.z * r.z * 40. + r.y * 4.;
+  vec3 c = vec3(cos(ang) * rad, (r.y - .5) * (2. + r.z * 7.), sin(ang) * rad);
+  float disp = 1. + .22 * sin(aP.x * 5.3 + id) * sin(aP.y * 4.7 + id * .7) + .12 * sin(aP.z * 9.1 + id * 1.9);
+  mat3 R = rot(r - .5 + .01, uT * (.3 + r.x) + id);
+  vec3 p = R * (aP * disp) * (.14 + r.x * r.x * .62);
+  vN = R * normalize(aP); vK = r.y;
+  if (gl_InstanceID == 0) { c = vec3(0.); p = aP * 9.; vN = normalize(aP); vK = 2.; }
+  vec4 w = vec4(c + p, 1.); gl_Position = uVP * w; vD = gl_Position.w;
+}`,
+    fs: `#version 300 es
+precision highp float; in vec3 vN; in float vD; in float vK; out vec4 o;
+void main(){
+  vec3 n = normalize(cross(dFdx(vN), dFdy(vN)) * 0. + vN);
+  vec3 L = normalize(vec3(-.6, .5, -.4));
+  float d = max(dot(n, L), 0.), rim = pow(1. - abs(n.z), 3.);
+  vec3 base = mix(vec3(.34, .36, .42), vec3(.5, .45, .44), vK);
+  vec3 c = base * (.1 + d * 1.05) * vec3(1., .72, .62) + rim * vec3(.62, .84, 1.) * .55;
+  if (vK > 1.5) c = mix(vec3(.5, .16, .12), vec3(1., .55, .45), d) * (.25 + d * .9) + rim * vec3(.62, .84, 1.) * .9;
+  c = mix(c, vec3(.02, .035, .08), smoothstep(40., 120., vD));
+  o = vec4(c, 1.);
+}`,
+    instances: 9000,
+  },
+};
+function icosphere(sub) {
+  const t0 = (1 + Math.sqrt(5)) / 2; let V = [[-1, t0, 0], [1, t0, 0], [-1, -t0, 0], [1, -t0, 0], [0, -1, t0], [0, 1, t0], [0, -1, -t0], [0, 1, -t0], [t0, 0, -1], [t0, 0, 1], [-t0, 0, -1], [-t0, 0, 1]];
+  let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  const norm = v => { const l = Math.hypot(...v); return v.map(x => x / l); }; V = V.map(norm);
+  for (let s = 0; s < sub; s++) {
+    const cache = new Map(), NF = [];
+    const mid = (a, b) => { const k = a < b ? a + '_' + b : b + '_' + a; if (cache.has(k)) return cache.get(k); V.push(norm(V[a].map((x, i) => (x + V[b][i]) / 2))); cache.set(k, V.length - 1); return V.length - 1; };
+    F.forEach(([a, b, c]) => { const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); NF.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); });
+    F = NF;
+  }
+  return { pos: new Float32Array(V.flat()), idx: new Uint16Array(F.flat()) };
+}
+function persp(fov, asp, n, f) { const k = 1 / Math.tan(fov / 2), r = 1 / (n - f); return [k / asp, 0, 0, 0, 0, k, 0, 0, 0, 0, (n + f) * r, -1, 0, 0, 2 * n * f * r, 0]; }
+function lookAt(e, c, u) {
+  const sub = (a, b) => a.map((x, i) => x - b[i]), nrm = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
+  const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const z = nrm(sub(e, c)), x = nrm(cr(u, z)), y = cr(z, x);
+  return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1];
+}
+function mul4(a, b) { const o = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k]; return o; }
+
+/* Uma vez por teste: contexto WebGL2 renderizando em 1920×1080 num framebuffer próprio, exibido em escala. A GPU fica
+   saturada sem travar a página: cada quadro enfileira um lote de cenas seguido de uma fence; com dois lotes pendentes,
+   o quadro espera. Vazão = cenas concluídas por segundo (fences sinalizadas) numa janela depois do aquecimento. */
+function glBench(canvas) {
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+  if (!gl) throw new Error('nowebgl2');
+  let lost = false; const onLost = e => { e.preventDefault(); lost = true; };
+  canvas.addEventListener('webglcontextlost', onLost);
+  const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+  const rawR = String((dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || '');
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('shader'); return s; };
+  const prog = sc => { const p = gl.createProgram(); const a = sh(gl.VERTEX_SHADER, sc.vs), b = sh(gl.FRAGMENT_SHADER, sc.fs); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('shader'); gl.deleteShader(a); gl.deleteShader(b); return p; };
+  const fbo = gl.createFramebuffer(), rbC = gl.createRenderbuffer(), rbD = gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER, rbC); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, RES[0], RES[1]);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, rbD); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, RES[0], RES[1]);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rbC); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rbD);
+  const P = {}, vao = gl.createVertexArray(); let geoBuf = null, idxBuf = null, nIdx = 0;
+  function setup(name) {
+    if (P[name]) return P[name];
+    const p = prog(SCENES[name]); const u = n => gl.getUniformLocation(p, n);
+    P[name] = { p, uT: u('uT'), uR: u('uR'), uSteps: u('uSteps'), uVP: u('uVP') };
+    if (name === 'asteroids') {
+      const g = icosphere(3); nIdx = g.idx.length; gl.bindVertexArray(vao);
+      geoBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, geoBuf); gl.bufferData(gl.ARRAY_BUFFER, g.pos, gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(p, 'aP'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
+      idxBuf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.idx, gl.STATIC_DRAW); gl.bindVertexArray(null);
+    }
+    return P[name];
+  }
+  const VP = (tm) => { const a = tm * .06; return mul4(persp(1.0, RES[0] / RES[1], .5, 200), lookAt([Math.sin(a) * 18, 21, -64 + Math.cos(a) * 8], [0, -4, 0], [0, 1, 0])); };
+  function scene(name, tm) {
+    const s = P[name]; gl.useProgram(s.p); gl.uniform1f(s.uT, tm);
+    if (name === 'nebula') { gl.disable(gl.DEPTH_TEST); gl.uniform2f(s.uR, RES[0], RES[1]); gl.uniform1i(s.uSteps, SCENES.nebula.steps); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    else { gl.enable(gl.DEPTH_TEST); gl.clearColor(.012, .02, .05, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniformMatrix4fv(s.uVP, false, VP(tm)); gl.bindVertexArray(vao); gl.drawElementsInstanced(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0, SCENES.asteroids.instances); gl.bindVertexArray(null); }
+  }
+  function blit() {
+    const d = Math.min(2, devicePixelRatio || 1), cw = Math.max(2, Math.round(canvas.clientWidth * d)), ch = Math.max(2, Math.round(canvas.clientHeight * d));
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+    const s = Math.max(cw / RES[0], ch / RES[1]), w = RES[0] * s, h = RES[1] * s, x0 = (cw - w) / 2, y0 = (ch - h) / 2;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.blitFramebuffer(0, 0, RES[0], RES[1], Math.round(x0), Math.round(y0), Math.round(x0 + w), Math.round(y0 + h), gl.COLOR_BUFFER_BIT, gl.LINEAR);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  }
+  let raf = 0, stopFlag = false;
+  /* run(name, { warm, secs, endless, moderate, onTick(fps, frac, rate) }) -> Promise<fps> */
+  function run(name, o) {
+    setup(name); stopFlag = false;
+    return new Promise((res, rej) => {
+      let n = 1, pend = [], last = performance.now(), t0 = last, tm = 0, mStart = null, counted = 0, winDone = 0, winT = last, rate = 0, stall = 0;
+      const warm = (o.warm ?? 1.5) * 1000, secs = (o.secs ?? 5) * 1000;
+      let over = false;
+      const finish = (v, err) => { if (over) return; over = true; clearInterval(dog); cancelAnimationFrame(raf); raf = 0; pend.forEach(p => gl.deleteSync(p.s)); pend = []; err ? rej(err) : res(v); };
+      /* sem quadros (janela minimizada ou oculta) o teste desiste em vez de esperar para sempre */
+      const dog = setInterval(() => { if (stopFlag && !over) finish(rate); else if (performance.now() - last > 8000) finish(null, new Error('hidden')); }, 1000);
+      const frame = now => {
+        if (lost || gl.isContextLost()) return finish(null, new Error('contextlost'));
+        if (stopFlag) return finish(mStart ? counted / Math.max(.001, (now - mStart) / 1000) : rate);
+        const gap = now - last; last = now;
+        if (gap > 400) { stall++; mStart = mStart && now; counted = 0; if (stall > 6) return finish(null, new Error('hidden')); }
+        while (pend.length && gl.getSyncParameter(pend[0].s, gl.SYNC_STATUS) === gl.SIGNALED) { const p = pend.shift(); gl.deleteSync(p.s); winDone += p.n; if (mStart && p.at >= mStart) counted += p.n; }
+        if (now - winT >= 500) { rate = winDone / ((now - winT) / 1000); winDone = 0; winT = now; }
+        const el = now - t0;
+        if (!mStart && el >= warm) { mStart = now; counted = 0; }
+        if (o.onTick) o.onTick(mStart ? counted / Math.max(.05, (now - mStart) / 1000) : rate, o.endless ? 0 : clamp(el / (warm + secs), 0, 1), rate);
+        if (!o.endless && mStart && now - mStart >= secs) return finish(counted / ((now - mStart) / 1000));
+        if (pend.length >= 3) { raf = requestAnimationFrame(frame); return; }
+        if (o.moderate) n = 1;
+        else { if (pend.length <= 1) n = n * 1.25 + .5; if (rate > 0) n = Math.min(n, Math.max(1, rate * .04)); n = Math.min(n, 400); }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, RES[0], RES[1]);
+        const k = Math.max(1, Math.round(n));
+        for (let i = 0; i < k; i++) { tm += 1 / 60; scene(name, tm); }
+        blit();
+        pend.push({ s: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), n: k, at: now }); gl.flush();
+        raf = requestAnimationFrame(frame);
+      };
+      raf = requestAnimationFrame(frame);
+    });
+  }
+  function destroy() {
+    stopFlag = true; cancelAnimationFrame(raf); canvas.removeEventListener('webglcontextlost', onLost);
+    try { Object.values(P).forEach(s => gl.deleteProgram(s.p)); [geoBuf, idxBuf].forEach(b => b && gl.deleteBuffer(b)); gl.deleteVertexArray(vao);
+      gl.deleteFramebuffer(fbo); gl.deleteRenderbuffer(rbC); gl.deleteRenderbuffer(rbD); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch {}
+  }
+  return { run, stop() { stopFlag = true; }, destroy, rawR };
+}
+
+/* ---------------------------------------------------------------- ponte com o WinCore */
+let bench = null, job = 0;
+function fresh() {
+  if (bench) bench.destroy();
+  const old = document.getElementById('cv'); const cv = document.createElement('canvas'); cv.id = 'cv'; old.replaceWith(cv);
+  bench = glBench(cv); return bench;
+}
+function fail(id, e) { post({ type: 'error', id, code: (e && e.message) || 'unknown' }); }
+window.chrome.webview.addEventListener('message', async ev => {
+  const m = ev.data || {}; const id = m.id || 0;
+  try {
+    if (m.cmd === 'stop') { job = 0; if (bench) bench.stop(); return; }
+    if (m.cmd === 'release') { if (bench) { bench.destroy(); bench = null; } post({ type: 'released', id }); return; }
+    if (m.cmd === 'probe') { const b = fresh(); post({ type: 'probe', id, renderer: b.rawR }); return; }
+    if (m.cmd === 'measure') {
+      const b = fresh(); job = id; const o = {}; const secs = m.secs || 6; const t0 = performance.now();
+      post({ type: 'probe', id, renderer: b.rawR });
+      for (const [i, name] of ['nebula', 'asteroids'].entries()) {
+        /* o primeiro aquecimento é mais longo: uma GPU ociosa leva alguns segundos para chegar ao boost */
+        o[name] = await b.run(name, { warm: i ? 1.5 : 3, secs, onTick: (fps, frac) => post({ type: 'tick', id, scene: name, fps, frac: (i + frac) / 2 }) });
+        if (job !== id) return;
+      }
+      post({ type: 'done', id, fill: o.nebula, geo: o.asteroids, secs: (performance.now() - t0) / 1000 });
+      return;
+    }
+    if (m.cmd === 'stress') {
+      const b = fresh(); job = id; let lastPost = 0;
+      post({ type: 'probe', id, renderer: b.rawR });
+      await b.run('nebula', { warm: 0, endless: true, moderate: !m.full, onTick: (fps, frac, rate) => {
+        const now = performance.now(); if (rate > 0 && now - lastPost >= 500) { lastPost = now; post({ type: 'fps', id, fps: rate }); } } });
+      post({ type: 'stopped', id });
+    }
+  } catch (e) { fail(id, e); }
+});
+post({ type: 'ready' });
+</script></body></html>

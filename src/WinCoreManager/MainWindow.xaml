@@ -48,6 +48,9 @@
         <DataTemplate DataType="{x:Type vm:SensorPanelViewModel}">
             <views:SensorPanel />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:BenchmarkViewModel}">
+            <views:BenchmarkPage />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:EssentialsViewModel}">
             <ContentControl Content="{Binding}">
                 <ContentControl.Style>

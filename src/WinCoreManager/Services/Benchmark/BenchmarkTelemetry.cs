@@ -1,0 +1,54 @@
+using WinCoreManager.Localization;
+using WinCoreManager.Services.Hardware;
+
+namespace WinCoreManager.Services.Benchmark;
+
+/// <summary>Leitura consolidada dos sensores do WinCore. null = o sensor não informou, nunca um valor estimado.</summary>
+public sealed record TelemetrySample(DateTimeOffset At, double? CpuLoad, double? CpuClock, double? CpuTemp,
+    double? GpuLoad, double? GpuClock, double? GpuTemp, double? GpuPower, double? GpuMemoryUsed)
+{
+    public static TelemetrySample Empty(DateTimeOffset at) => new(at, null, null, null, null, null, null, null, null);
+}
+
+/// <summary>Fonte de telemetria usada pelos testes. <see cref="Hold"/> mantém o monitoramento ligado enquanto um teste roda.</summary>
+public interface IBenchmarkTelemetry
+{
+    TelemetrySample? Latest { get; }
+    IDisposable Hold();
+}
+
+public static class BenchmarkTelemetry
+{
+    /// <summary>
+    /// Extrai CPU e GPU dos grupos produzidos pelo SensorScheduler (os mesmos do Painel e de Sensores). A temperatura da CPU só
+    /// conta quando vem das fontes confiáveis já usadas pelo Painel (LibreHardwareMonitor elevado ou SensorHost).
+    /// </summary>
+    public static TelemetrySample FromGroups(DateTimeOffset at, IReadOnlyList<SensorGroup> groups)
+    {
+        var cpu = groups.FirstOrDefault(g => g.Id == "cpu/system");
+        var cpuTemp = groups.Where(g => g.Id.StartsWith("cpu/temperature", StringComparison.Ordinal))
+            .SelectMany(g => g.Readings).FirstOrDefault(r => r.State == ReadingState.Available && r.Unit == "°C" &&
+                r.Value is double t && t is >= -30 and <= 125 &&
+                r.Source is CpuTemperatureSensors.Source or HostTemperatures.Source);
+        var graphics = groups.Where(g => g.Id != "cpu/system" && g.Id != "ram" && !g.Id.StartsWith("cpu/", StringComparison.Ordinal)
+            && !g.Id.StartsWith("disk/", StringComparison.Ordinal) && !g.Id.StartsWith("board/", StringComparison.Ordinal)).ToArray();
+        // várias leituras por GPU (NVML e contadores do Windows) chegam em grupos distintos com o mesmo adaptador
+        var gpuReadings = graphics.SelectMany(g => g.Readings).Where(r => r.State == ReadingState.Available).ToArray();
+        var coreClock = LocalizationService.Source("Message.GPUCoreClock");
+        // só utilização: o NVML também publica a velocidade dos ventiladores em %
+        string[] loadLabels = [LocalizationService.Source("Message.GPUUtilization"), LocalizationService.Source("Sensors.GpuUsage")];
+        return new(at,
+            Number(cpu?.Readings.FirstOrDefault(r => r.Unit == "%")),
+            Number(cpu?.Readings.FirstOrDefault(r => r.Unit == "MHz")),
+            Number(cpuTemp),
+            gpuReadings.Where(r => r.Percentage is not null && loadLabels.Contains(r.Label)).Select(r => r.Percentage).Max(),
+            Number(gpuReadings.FirstOrDefault(r => r.Unit == "MHz" && r.Label == coreClock)),
+            Number(gpuReadings.FirstOrDefault(r => r.Unit == "°C")),
+            Number(gpuReadings.FirstOrDefault(r => r.Unit == "W")),
+            gpuReadings.FirstOrDefault(r => r.Unit == "B")?.Value is ulong used ? used : null);
+    }
+
+    private static double? Number(HardwareReading? reading) => reading is { State: ReadingState.Available } r
+        ? r.Value switch { double d => d, float f => f, uint u => u, int i => i, ulong l => l, long l => l, _ => null }
+        : null;
+}

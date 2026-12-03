@@ -1,0 +1,684 @@
+using System.IO;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
+using WinCoreManager.Localization;
+using WinCoreManager.Services;
+using WinCoreManager.Services.Benchmark;
+
+namespace WinCoreManager.ViewModels;
+
+public sealed record BenchmarkComponentRow(string Id, string Name, string Score, double Fraction, string Delta, string Tone, string Detail);
+public sealed record BenchmarkValueRow(string Name, string Value, string Note = "", double Fraction = 0);
+public sealed record BenchmarkDiskRow(string Test, string Description, string Read, string Write, string Iops, string Latency);
+public sealed record BenchmarkHistoryRow(string Id, string Date, string Kind, string Outcome, string Tone, string Summary, string Score,
+    string Delta);
+public sealed record BenchmarkOption<T>(T Value, string Name) { public override string ToString() => Name; }
+
+/// <summary>
+/// Módulo Benchmark. Um teste por vez (exclusão mútua); cada teste tem cancelamento pelo usuário e tempo máximo próprio.
+/// Os textos são montados na cultura atual e refeitos ao trocar o idioma. Nenhum valor exibido é simulado: sem medição,
+/// o campo mostra "—" e o motivo.
+/// </summary>
+public sealed partial class BenchmarkViewModel : ViewModelBase
+{
+    /// <summary>Pontos que enchem o anel ou uma barra (2,4× a referência).</summary>
+    internal const double Scale = 2400;
+
+    private readonly BenchmarkHistory _history;
+    private readonly Func<IReadOnlyList<(string Name, ulong Dedicated)>> _adapters;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly TimeProvider _time;
+    private CancellationTokenSource? _cancel;
+    private IReadOnlyList<BenchmarkRun> _runs = [];
+    private HardwareFingerprint? _hardware;
+    private IReadOnlyList<PhysicalCore> _topology = [];
+
+    internal IBenchmarkTelemetry? Telemetry { get; set; }
+    /// <summary>Host gráfico da página (WebView2). Ausente quando a página não está aberta.</summary>
+    internal IGpuBenchmarkHost? GpuHost { get; set; }
+    /// <summary>Confirmação (título, mensagem, chave do botão). Definida pela página.</summary>
+    internal Func<string, string, string, bool>? Confirm { get; set; }
+    /// <summary>Escolha do arquivo de exportação (nome sugerido, filtro). Definida pela página.</summary>
+    internal Func<string, string, string?>? PickSavePath { get; set; }
+    /// <summary>Teste de rede injetável (endpoint de produção por padrão).</summary>
+    internal Func<NetworkBenchmark> NetworkFactory { get; set; } = () => new NetworkBenchmark();
+    /// <summary>Escala de duração dos testes (1 = metodologia WCS-1). Menor só nos testes automatizados.</summary>
+    internal double DurationScale { get; set; } = 1;
+    internal StressLimits Limits { get; set; } = StressLimits.Default;
+    /// <summary>Tempo máximo por tipo de teste.</summary>
+    internal Func<BenchmarkKind, TimeSpan> Timeout { get; set; } = TimeoutFor;
+    private BenchmarkRun? _partial;
+
+    /// <summary>Pasta de dados própria do WebView2 do teste gráfico (isolada do restante do sistema).</summary>
+    internal string WebViewFolder { get; }
+
+    /// <summary>O monitoramento de sensores precisa ficar ligado (teste em andamento).</summary>
+    public event EventHandler? SensorsNeededChanged;
+
+    public BenchmarkViewModel(BenchmarkHistory history, Func<IReadOnlyList<(string Name, ulong Dedicated)>>? adapters = null,
+        TimeProvider? time = null)
+    {
+        _history = history;
+        _adapters = adapters ?? (() => []);
+        _time = time ?? TimeProvider.System;
+        Title = LocalizationService.Source("Benchmark.Title");
+        WebViewFolder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(history.Path))!, "BenchmarkWebView");
+        LocalizationService.Current.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(LocalizationService.Culture)) return;
+            RefreshOptions();
+            Render();
+        };
+        Drives = [];
+        SizeOptions = DiskBenchmark.SizesMb.Select(s => new BenchmarkOption<int>(s, s >= 1024 ? $"{s / 1024} GB" : $"{s} MB")).ToArray();
+        SelectedSize = SizeOptions[2];
+        Render();
+    }
+
+    // ------------------------------------------------------------------ estado geral
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsIdle))] private bool _isBusy;
+    public bool IsIdle => !IsBusy;
+    [ObservableProperty] private int _selectedTab;
+    [ObservableProperty] private string _runningLabel = "";
+    [ObservableProperty] private string _phaseText = "";
+    [ObservableProperty] private string _liveText = "";
+    [ObservableProperty] private double _progress;
+    [ObservableProperty] private string _error = "";
+    [ObservableProperty] private string _message = "";
+    [ObservableProperty] private bool _gpuStageVisible;
+    [ObservableProperty] private string _liveTelemetry = "";
+    private BenchmarkKind? _runningKind;
+
+    // ------------------------------------------------------------------ visão geral
+    [ObservableProperty] private bool _hasScore;
+    [ObservableProperty] private string _scoreText = "—";
+    [ObservableProperty] private double _scoreFraction;
+    [ObservableProperty] private string _scoreCaption = "";
+    [ObservableProperty] private string _lastRunText = "";
+    [ObservableProperty] private string _comparisonText = "";
+    [ObservableProperty] private IReadOnlyList<BenchmarkComponentRow> _components = [];
+    [ObservableProperty] private IReadOnlyList<string> _explanation = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _hardwareRows = [];
+
+    // ------------------------------------------------------------------ componentes
+    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _cpuRows = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _cpuSummary = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _cpuCores = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _gpuRows = [];
+    [ObservableProperty] private string _gpuWarning = "";
+    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _memoryRows = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkDiskRow> _diskRows = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _diskSummary = [];
+    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _networkRows = [];
+    [ObservableProperty] private IReadOnlyList<double?> _cpuTrend = [];
+    [ObservableProperty] private IReadOnlyList<double?> _gpuTrend = [];
+    [ObservableProperty] private IReadOnlyList<double?> _memoryTrend = [];
+    [ObservableProperty] private IReadOnlyList<double?> _diskTrend = [];
+    [ObservableProperty] private string _cpuEmpty = "";
+    [ObservableProperty] private string _gpuEmpty = "";
+    [ObservableProperty] private string _memoryEmpty = "";
+    [ObservableProperty] private string _diskEmpty = "";
+    [ObservableProperty] private string _networkEmpty = "";
+
+    public ObservableCollection<DiskTarget> Drives { get; }
+    [ObservableProperty] private DiskTarget? _selectedDrive;
+    public IReadOnlyList<BenchmarkOption<int>> SizeOptions { get; }
+    [ObservableProperty] private BenchmarkOption<int>? _selectedSize;
+    [ObservableProperty] private string _diskNote = "";
+
+    private static LocalizationService Loc => LocalizationService.Current;
+    private static CultureInfo Culture => Loc.Culture;
+    internal static string L(string key) => Loc[key];
+    internal static string L(string key, params object?[] args) => Loc.Format(key, args);
+    internal static string N(double? value, int decimals = 0) =>
+        value is { } v && double.IsFinite(v) ? v.ToString("N" + decimals, Culture) : "—";
+    /// <summary>Taxas: inteiro a partir de 100, uma casa abaixo disso.</summary>
+    internal static string R(double? value) => N(value, value >= 100 ? 0 : 1);
+    private string Date(DateTimeOffset at) => at.ToLocalTime().ToString("g", Culture);
+
+    /// <summary>Carrega histórico, hardware e discos. Chamado quando a página abre.</summary>
+    [RelayCommand]
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _runs = await Task.Run(_history.Load);
+            if (_hardware is null)
+            {
+                (_hardware, _topology) = await Task.Run(ReadHardware);
+            }
+            if (!IsBusy) RefreshDrives();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Error = L("Benchmark.Error.History", e.Message);
+        }
+        Render();
+    }
+
+    [RelayCommand]
+    private void RefreshDrives()
+    {
+        var current = SelectedDrive?.Letter;
+        Drives.Clear();
+        foreach (var drive in DiskBenchmark.Drives()) Drives.Add(drive);
+        SelectedDrive = Drives.FirstOrDefault(d => d.Letter == current) ?? Drives.FirstOrDefault();
+    }
+
+    partial void OnSelectedDriveChanged(DiskTarget? value) => RenderDiskNote();
+    partial void OnSelectedSizeChanged(BenchmarkOption<int>? value) => RenderDiskNote();
+
+    private void RenderDiskNote()
+    {
+        if (SelectedDrive is not { } d || SelectedSize is not { } s) { DiskNote = ""; return; }
+        var required = DiskBenchmark.RequiredFree((long)s.Value << 20, d.Total);
+        DiskNote = d.Free < required
+            ? L("Benchmark.Disk.NotEnough", d.Letter, N(required / 1073741824d, 1))
+            : L("Benchmark.Disk.WriteBudget", N(s.Value * 5 / 1024d, 1), d.Letter);
+    }
+
+    private (HardwareFingerprint, IReadOnlyList<PhysicalCore>) ReadHardware()
+    {
+        var topology = CpuTopology.Read();
+        string cpu;
+        using (var key = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0"))
+            cpu = (key?.GetValue("ProcessorNameString") as string)?.Trim() ?? RuntimeInformation.ProcessArchitecture.ToString();
+        string os;
+        using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+            os = $"{key?.GetValue("ProductName")} {key?.GetValue("DisplayVersion")} ({Environment.OSVersion.Version.Build})".Trim();
+        IReadOnlyList<(string Name, ulong Dedicated)> adapters;
+        try { adapters = _adapters(); } catch (Exception e) when (e is COMException or InvalidOperationException) { adapters = []; }
+        var gpu = string.Join(" · ", adapters.Select(a => a.Name).Where(n => !string.IsNullOrWhiteSpace(n)));
+        return (new HardwareFingerprint(cpu, topology.Count, topology.Sum(c => c.Processors.Count),
+            topology.Select(c => c.EfficiencyClass).Distinct().Count() > 1, MemoryBenchmark.TotalPhysical(), gpu, os), topology);
+    }
+
+    // ------------------------------------------------------------------ execução
+    [RelayCommand]
+    private void Cancel()
+    {
+        _cancel?.Cancel();
+        if (IsBusy) PhaseText = L("Benchmark.Cancelling");
+    }
+
+    /// <summary>Cancela o que estiver rodando e espera terminar (fechamento do aplicativo).</summary>
+    internal async Task ShutdownAsync()
+    {
+        _cancel?.Cancel();
+        if (await _gate.WaitAsync(TimeSpan.FromSeconds(15))) _gate.Release();
+    }
+
+    [RelayCommand] private Task RunFullAsync() => Run(BenchmarkKind.Full);
+    [RelayCommand] private Task RunCpuAsync() => Run(BenchmarkKind.Cpu);
+    [RelayCommand] private Task RunGpuAsync() => Run(BenchmarkKind.Gpu);
+    [RelayCommand] private Task RunMemoryAsync() => Run(BenchmarkKind.Memory);
+    [RelayCommand] private Task RunDiskAsync() => Run(BenchmarkKind.Disk);
+    [RelayCommand] private Task RunNetworkAsync() => Run(BenchmarkKind.Network);
+
+    [RelayCommand]
+    private Task RunComponentAsync(string? id) => id switch
+    {
+        "cpu" => Run(BenchmarkKind.Cpu),
+        "gpu" => Run(BenchmarkKind.Gpu),
+        "memory" => Run(BenchmarkKind.Memory),
+        "disk" => Run(BenchmarkKind.Disk),
+        _ => Task.CompletedTask,
+    };
+
+    internal static TimeSpan TimeoutFor(BenchmarkKind kind) => kind switch
+    {
+        BenchmarkKind.Cpu => TimeSpan.FromMinutes(2),
+        BenchmarkKind.Memory => TimeSpan.FromMinutes(3),
+        BenchmarkKind.Disk => TimeSpan.FromMinutes(15),
+        BenchmarkKind.Gpu => TimeSpan.FromMinutes(2),
+        BenchmarkKind.Network => TimeSpan.FromMinutes(2),
+        BenchmarkKind.Full => TimeSpan.FromMinutes(25),
+        _ => TimeSpan.FromMinutes(25),
+    };
+
+    /// <summary>Executa um teste com exclusão mútua, cancelamento e tempo máximo; salva o resultado (inclusive falha e cancelamento).</summary>
+    internal async Task Run(BenchmarkKind kind)
+    {
+        if (!await _gate.WaitAsync(0))
+        {
+            Message = L("Benchmark.Busy");
+            return;
+        }
+        Error = "";
+        Message = "";
+        if (kind == BenchmarkKind.Network && Confirm?.Invoke(L("Benchmark.Network.Title"),
+                L("Benchmark.Network.Confirm", NetworkBenchmark.DefaultEndpoint.Host, N(NetworkBenchmark.DefaultCapBytes * 2 / 1e6)),
+                "Benchmark.Network.Run") == false)
+        {
+            _gate.Release();
+            return;
+        }
+        using var cancel = new CancellationTokenSource();
+        using var timeout = new CancellationTokenSource(Timeout(kind));
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancel.Token, timeout.Token);
+        _cancel = cancel;
+        _runningKind = kind;
+        IsBusy = true;
+        Progress = 0;
+        RunningLabel = KindName(kind);
+        PhaseText = L("Benchmark.Starting");
+        LiveText = "";
+        using var hold = Telemetry?.Hold();
+        SensorsNeededChanged?.Invoke(this, EventArgs.Empty);
+        var started = _time.GetTimestamp();
+        var progress = new Progress<BenchmarkProgress>(OnProgress);
+        var run = new BenchmarkRun { Kind = kind, At = _time.GetLocalNow(), Hardware = _hardware };
+        var save = true;
+        _partial = null;
+        try
+        {
+            run = await Execute(kind, run, progress, linked.Token);
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            run = (_partial ?? run) with { Outcome = BenchmarkOutcome.Cancelled, Score = null };
+            Message = L("Benchmark.Cancelled");
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+        {
+            run = (_partial ?? run) with { Outcome = BenchmarkOutcome.TimedOut, Score = null, Error = "timeout" };
+            Error = L("Benchmark.Error.Timeout");
+        }
+        catch (BenchmarkUnavailableException e)
+        {
+            Error = L(e.Key, e.Arguments);
+            run = (_partial ?? run) with { Outcome = BenchmarkOutcome.Failed, Error = e.Key };
+            save = HasResult(run); // nada foi medido (pré-condição recusada): não vai para o histórico
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or OutOfMemoryException or InvalidOperationException
+                                       or System.Net.Http.HttpRequestException)
+        {
+            Error = L("Benchmark.Error.Failed", e.Message);
+            run = (_partial ?? run) with { Outcome = BenchmarkOutcome.Failed, Error = e.GetType().Name };
+        }
+        finally
+        {
+            _cancel = null;
+            _runningKind = null;
+            _partial = null;
+            GpuStageVisible = false;
+        }
+        run = run with { Seconds = Math.Round(_time.GetElapsedTime(started).TotalSeconds, 1) };
+        try
+        {
+            if (save)
+            {
+                _history.Save(run);
+                _runs = _history.Load();
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Error = L("Benchmark.Error.History", e.Message);
+        }
+        IsBusy = false;
+        Progress = run.Outcome == BenchmarkOutcome.Completed ? 1 : 0;
+        PhaseText = "";
+        LiveText = "";
+        if (run.Outcome is BenchmarkOutcome.Completed or BenchmarkOutcome.Partial) Message = L("Benchmark.Done", KindName(kind));
+        _gate.Release();
+        SensorsNeededChanged?.Invoke(this, EventArgs.Empty);
+        Render();
+    }
+
+    private static bool HasResult(BenchmarkRun r) => r.Cpu is not null || r.Gpu is not null || r.Memory is not null || r.Disk is not null
+        || r.Network is not null || r.Stress is not null;
+
+    private async Task<BenchmarkRun> Execute(BenchmarkKind kind, BenchmarkRun run, IProgress<BenchmarkProgress> progress,
+        CancellationToken token)
+    {
+        var scale = DurationScale;
+        switch (kind)
+        {
+            case BenchmarkKind.Cpu:
+                run = run with { Cpu = await Background(() => CpuBenchmark.Run(progress, token, scale, Topology())) };
+                return run with { Outcome = BenchmarkOutcome.Completed, Score = run.Cpu.Score };
+            case BenchmarkKind.Memory:
+                run = run with { Memory = await Background(() => MemoryBenchmark.Run(progress, token, scale)) };
+                return run with { Outcome = BenchmarkOutcome.Completed, Score = run.Memory.Score };
+            case BenchmarkKind.Disk:
+                var disk = await RunDisk(progress, token, scale);
+                return run with { Disk = disk, Outcome = BenchmarkOutcome.Completed, Score = disk.Score };
+            case BenchmarkKind.Gpu:
+                var gpu = await RunGpu(progress, token);
+                return run with { Gpu = gpu, Outcome = BenchmarkOutcome.Completed, Score = gpu.Score };
+            case BenchmarkKind.Network:
+                var network = await NetworkFactory().RunAsync(progress, token, scale);
+                return run with { Network = network, Outcome = BenchmarkOutcome.Completed };
+            case BenchmarkKind.Full:
+                return await RunFull(run, progress, token, scale);
+            default:
+                throw new ArgumentOutOfRangeException(nameof(kind));
+        }
+    }
+
+    private IReadOnlyList<PhysicalCore>? Topology() => _topology.Count > 0 ? _topology : null;
+
+    private static Task<T> Background<T>(Func<T> work) => Task.Factory.StartNew(work, CancellationToken.None,
+        TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+    private Task<DiskResult> RunDisk(IProgress<BenchmarkProgress> progress, CancellationToken token, double scale)
+    {
+        if (SelectedDrive is not { } drive) throw new BenchmarkUnavailableException("Benchmark.Error.NoDrive");
+        var size = SelectedSize?.Value ?? 1024;
+        return Background(() => DiskBenchmark.Run(drive, size, progress, token, scale));
+    }
+
+    private async Task<GpuResult> RunGpu(IProgress<BenchmarkProgress> progress, CancellationToken token)
+    {
+        if (GpuHost is not { } host) throw new BenchmarkUnavailableException("Benchmark.Gpu.HostUnavailable");
+        GpuStageVisible = true;
+        try
+        {
+            var measurement = await host.MeasureAsync(progress, token);
+            token.ThrowIfCancellationRequested();
+            var adapters = await Task.Run(() => { try { return _adapters(); } catch (COMException) { return []; } });
+            return GpuBenchmark.Evaluate(measurement, adapters);
+        }
+        finally { GpuStageVisible = false; }
+    }
+
+    /// <summary>CPU → memória → disco → gráficos. Uma parte indisponível não interrompe as outras; a pontuação fica parcial.</summary>
+    private async Task<BenchmarkRun> RunFull(BenchmarkRun run, IProgress<BenchmarkProgress> progress, CancellationToken token, double scale)
+    {
+        var failures = new List<string>();
+        IProgress<BenchmarkProgress> Part(int index) => new Inline(p => progress.Report(p with { Fraction = (index + p.Fraction) / 4 }));
+        async Task<T?> Try<T>(Func<Task<T>> work) where T : class
+        {
+            try { return await work(); }
+            catch (BenchmarkUnavailableException e) { failures.Add(L(e.Key, e.Arguments)); return null; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                failures.Add(L("Benchmark.Error.Failed", e.Message));
+                return null;
+            }
+        }
+        _partial = run = run with { Cpu = await Try(() => Background(() => CpuBenchmark.Run(Part(0), token, scale, Topology()))) };
+        token.ThrowIfCancellationRequested();
+        _partial = run = run with { Memory = await Try(() => Background(() => MemoryBenchmark.Run(Part(1), token, scale))) };
+        token.ThrowIfCancellationRequested();
+        _partial = run = run with { Disk = await Try(() => RunDisk(Part(2), token, scale)) };
+        token.ThrowIfCancellationRequested();
+        _partial = run = run with { Gpu = await Try(() => RunGpu(Part(3), token)) };
+        token.ThrowIfCancellationRequested();
+        var scores = BenchmarkScoring.Components.ToDictionary(c => c, run.ComponentScore);
+        var score = BenchmarkScoring.Overall(scores, out var missing);
+        if (failures.Count > 0) Error = string.Join(" ", failures);
+        return run with
+        {
+            Score = score, Missing = missing, Partial = missing.Count > 0,
+            Outcome = missing.Count == 0 ? BenchmarkOutcome.Completed : score is null ? BenchmarkOutcome.Failed : BenchmarkOutcome.Partial,
+        };
+    }
+
+    private sealed class Inline(Action<BenchmarkProgress> report) : IProgress<BenchmarkProgress>
+    {
+        public void Report(BenchmarkProgress value) => report(value);
+    }
+
+    private void OnProgress(BenchmarkProgress p)
+    {
+        if (!IsBusy) return;
+        Progress = Math.Clamp(p.Fraction, 0, 1);
+        PhaseText = PhaseName(p.Phase);
+        var value = p.Value ?? p.Rate;
+        LiveText = value is { } v && p.Unit is { } unit ? $"{N(v, v < 100 ? 1 : 0)} {unit}" : "";
+        LiveTelemetry = TelemetryLine(Telemetry?.Latest);
+    }
+
+    internal string TelemetryLine(TelemetrySample? s)
+    {
+        if (s is null || _time.GetLocalNow() - s.At > Limits.Stale) return L("Benchmark.Telemetry.None");
+        var parts = new List<string>();
+        if (s.CpuTemp is { } ct) parts.Add(L("Benchmark.Telemetry.CpuTemp", N(ct)));
+        if (s.CpuClock is { } cc) parts.Add(L("Benchmark.Telemetry.CpuClock", N(cc / 1000, 2)));
+        if (s.CpuLoad is { } cl) parts.Add(L("Benchmark.Telemetry.CpuLoad", N(cl)));
+        if (s.GpuTemp is { } gt) parts.Add(L("Benchmark.Telemetry.GpuTemp", N(gt)));
+        if (s.GpuClock is { } gc) parts.Add(L("Benchmark.Telemetry.GpuClock", N(gc)));
+        if (s.GpuLoad is { } gl) parts.Add(L("Benchmark.Telemetry.GpuLoad", N(gl)));
+        if (s.GpuPower is { } gp) parts.Add(L("Benchmark.Telemetry.GpuPower", N(gp)));
+        if (s.GpuMemoryUsed is { } vram) parts.Add(L("Benchmark.Telemetry.Vram", N(vram / 1073741824d, 1)));
+        return parts.Count == 0 ? L("Benchmark.Telemetry.None") : string.Join("  ·  ", parts);
+    }
+
+    // ------------------------------------------------------------------ textos
+    internal static string KindName(BenchmarkKind kind) => L("Benchmark.Kind." + kind);
+
+    internal static string KernelName(string kernel) => kernel switch
+    {
+        "sha256" => "SHA-256",
+        "blake2b" => "BLAKE2b",
+        "zlib_c" => L("Benchmark.Cpu.ZlibCompress"),
+        "zlib_d" => L("Benchmark.Cpu.ZlibDecompress"),
+        _ => kernel,
+    };
+
+    internal static string DiskTestName(string test) => test switch
+    {
+        "seq_q8" => "SEQ1M Q8T1",
+        "seq_q1" => "SEQ1M Q1T1",
+        "rnd_q32" => "RND4K Q32T1",
+        "rnd_q1" => "RND4K Q1T1",
+        _ => test,
+    };
+
+    internal static string PhaseName(string phase)
+    {
+        var p = phase.Split('.');
+        return p switch
+        {
+            ["cpu", "single", var k] => L("Benchmark.Phase.CpuSingle", KernelName(k)),
+            ["cpu", "multi", var k] => L("Benchmark.Phase.CpuMulti", KernelName(k)),
+            ["memory", var m] => L("Benchmark.Phase.Memory." + m),
+            ["disk", "prepare"] => L("Benchmark.Phase.DiskPrepare"),
+            ["disk", var t, var rw] => L("Benchmark.Phase.Disk", DiskTestName(t), L("Benchmark.Disk." + rw)),
+            ["gpu", var scene] => L("Benchmark.Phase.Gpu." + scene),
+            ["network", var n] => L("Benchmark.Phase.Network." + n),
+            _ => phase,
+        };
+    }
+
+    private static readonly (string Id, string Key)[] ComponentKeys =
+        [("cpu", "Benchmark.Component.Cpu"), ("gpu", "Benchmark.Component.Gpu"), ("memory", "Benchmark.Component.Memory"), ("disk", "Benchmark.Component.Disk")];
+
+    /// <summary>Último resultado de um componente (de um teste individual ou completo), da mesma metodologia.</summary>
+    internal BenchmarkRun? Latest(string component, BenchmarkRun? skip = null) => _runs.FirstOrDefault(r => r != skip &&
+        r.Methodology == BenchmarkScoring.Methodology && r.ComponentScore(component) is not null && r.Kind != BenchmarkKind.Stress);
+
+    private void Render()
+    {
+        RenderOverview();
+        RenderCpu();
+        RenderGpu();
+        RenderMemory();
+        RenderDisk();
+        RenderNetwork();
+        RenderStress();
+        RenderHistory();
+        RenderDiskNote();
+    }
+
+    private void RenderOverview()
+    {
+        var full = _runs.FirstOrDefault(r => r.Kind == BenchmarkKind.Full && r.Score is not null && r.Methodology == BenchmarkScoring.Methodology);
+        HasScore = full is not null;
+        ScoreText = full?.Score is { } score ? N(score) : "—";
+        ScoreFraction = full?.Score is { } s ? Math.Min(1, s / Scale) : 0;
+        ScoreCaption = full is null ? L("Benchmark.Overview.NoScore")
+            : full.Partial ? L("Benchmark.Overview.Partial", string.Join(", ", full.Missing.Select(ComponentName)))
+            : L("Benchmark.Overview.Complete");
+        LastRunText = full is null ? "" : L("Benchmark.Overview.LastRun", Date(full.At), N(full.Seconds));
+        var previous = full is null ? null : _runs.FirstOrDefault(r => r != full && r.Kind == BenchmarkKind.Full && r.Score is not null
+            && r.Methodology == full.Methodology && r.At < full.At);
+        ComparisonText = full is null ? ""
+            : previous is null ? L("Benchmark.Overview.FirstRun")
+            : L("Benchmark.Overview.Compared", Date(previous.At), N(previous.Score), Percent(full.Score, previous.Score));
+
+        Components = ComponentKeys.Select(c =>
+        {
+            var latest = Latest(c.Id);
+            var value = latest?.ComponentScore(c.Id);
+            var before = latest is null ? null : Latest(c.Id, latest)?.ComponentScore(c.Id);
+            var detail = latest is null ? L("Benchmark.Component.NotTested") : L("Benchmark.Component.Measured", Date(latest.At));
+            if (c.Id == "gpu" && latest?.Gpu is { } g) detail = g.Renderer;
+            if (c.Id == "gpu" && latest is null && _runs.FirstOrDefault(r => r.Gpu?.Software == true) is not null)
+                detail = L("Benchmark.Gpu.Software");
+            return new BenchmarkComponentRow(c.Id, L(c.Key), N(value), value is { } v ? Math.Min(1, v / Scale) : 0,
+                before is null || value is null ? "" : Percent(value, before), Tone(value, before), detail);
+        }).ToArray();
+
+        HardwareRows = _hardware is not { } h ? [] :
+        [
+            new(L("Benchmark.Hw.Cpu"), h.Cpu),
+            new(L("Benchmark.Hw.Topology"), L(h.Hybrid ? "Benchmark.Hw.TopologyHybrid" : "Benchmark.Hw.TopologyPlain", h.Cores, h.Threads,
+                _topology.SelectMany(c => c.Processors).Select(p => p.Group).Distinct().Count())),
+            new(L("Benchmark.Hw.Ram"), h.RamBytes > 0 ? $"{N(h.RamBytes / 1073741824d, 1)} GB" : "—"),
+            new(L("Benchmark.Hw.Gpu"), string.IsNullOrEmpty(h.Gpu) ? "—" : h.Gpu),
+            new(L("Benchmark.Hw.Disks"), Drives.Count == 0 ? "—" : string.Join(" · ", Drives.Select(d =>
+                $"{d.Letter} {d.FileSystem} {N(d.Total / 1073741824d)} GB"))),
+            new(L("Benchmark.Hw.Os"), h.Os),
+        ];
+        Explanation = Explain(full);
+    }
+
+    private static string ComponentName(string id) => L(ComponentKeys.First(c => c.Id == id).Key);
+
+    private static string Percent(double? now, double? before) => now is { } a && before is { } b && b > 0
+        ? (a >= b ? "+" : "−") + Math.Abs((a - b) / b).ToString("P1", Culture) : "";
+
+    private static string Tone(double? now, double? before) => now is { } a && before is { } b && b > 0
+        ? (a - b) / b >= 0.03 ? "Success" : (a - b) / b <= -0.03 ? "Warning" : "Neutral" : "Neutral";
+
+    /// <summary>Explicações estritamente derivadas das medições; nada de classificação, gargalo ou jogos.</summary>
+    private IReadOnlyList<string> Explain(BenchmarkRun? full)
+    {
+        var lines = new List<string>();
+        if (full is null) return [L("Benchmark.Explain.Empty")];
+        foreach (var c in BenchmarkScoring.Components)
+            if (full.ComponentScore(c) is { } v)
+                lines.Add(L("Benchmark.Explain.Relative", ComponentName(c), N(v / 10d)));
+        if (full.Cpu is { } cpu && cpu.Scaling is { } scaling)
+            lines.Add(L("Benchmark.Explain.Scaling", N(scaling, 2), cpu.Threads));
+        if (full.Cpu is { Hybrid: true }) lines.Add(L("Benchmark.Explain.Hybrid"));
+        if (full.Disk?.Tests.TryGetValue("rnd_q1", out var q1) == true && q1.Read is { } r)
+            lines.Add(L("Benchmark.Explain.DiskQ1", N(r, 1), full.Disk.Drive));
+        if (full.Memory?.Latency is { } latency) lines.Add(L("Benchmark.Explain.Latency", N(latency, 1)));
+        if (full.Gpu is { AdapterWarning: { } warning }) lines.Add(L(warning));
+        if (full.Partial) lines.Add(L("Benchmark.Explain.Partial"));
+        lines.Add(L("Benchmark.Explain.Method", BenchmarkScoring.Methodology));
+        return lines;
+    }
+
+    private IReadOnlyList<double?> Trend(string component) =>
+        _runs.Where(r => r.Methodology == BenchmarkScoring.Methodology && r.ComponentScore(component) is not null)
+            .Reverse().Select(r => (double?)r.ComponentScore(component)).TakeLast(40).ToArray();
+
+    private void RenderCpu()
+    {
+        var run = Latest("cpu");
+        CpuTrend = Trend("cpu");
+        CpuEmpty = run is null ? L("Benchmark.Cpu.Empty") : "";
+        if (run?.Cpu is not { } c) { CpuRows = []; CpuSummary = []; CpuCores = []; return; }
+        CpuRows = CpuBenchmark.Kernels.Select(k => new BenchmarkValueRow(KernelName(k),
+            L("Benchmark.Cpu.Rates", R(c.Single.GetValueOrDefault(k)), R(c.Multi.GetValueOrDefault(k))),
+            c.Single.GetValueOrDefault(k) > 0 ? L("Benchmark.Cpu.KernelScaling", N(c.Multi.GetValueOrDefault(k) / c.Single[k], 2)) : "",
+            Math.Min(1, c.Multi.GetValueOrDefault(k) / (BenchmarkScoring.CpuMultiRef[k] * 2.4)))).ToArray();
+        CpuSummary =
+        [
+            new(L("Benchmark.Cpu.ScoreSingle"), N(c.ScoreSingle), "", (c.ScoreSingle ?? 0) / Scale),
+            new(L("Benchmark.Cpu.ScoreMulti"), N(c.ScoreMulti), "", (c.ScoreMulti ?? 0) / Scale),
+            new(L("Benchmark.Cpu.Score"), N(c.Score), L("Benchmark.Component.Measured", Date(run.At)), (c.Score ?? 0) / Scale),
+            new(L("Benchmark.Cpu.Threads"), L("Benchmark.Cpu.ThreadsValue", c.Threads, c.Cores, c.Groups),
+                c.Hybrid ? L("Benchmark.Cpu.HybridNote") : c.Smt ? L("Benchmark.Cpu.SmtNote") : ""),
+        ];
+        var classes = c.PerCore.Select(p => p.EfficiencyClass).Distinct().OrderDescending().ToArray();
+        CpuCores = c.PerCore.Select((p, i) => new BenchmarkValueRow(
+            L("Benchmark.Cpu.Core", i, classes.Length > 1 ? L(p.EfficiencyClass == classes[0] ? "Benchmark.Cpu.PCore" : "Benchmark.Cpu.ECore") : ""),
+            N(p.Relative, 2), string.Join(" / ", p.Threads.Select(t => N(t, 2))), Math.Min(1, p.Relative / 2))).ToArray();
+    }
+
+    private void RenderGpu()
+    {
+        var run = _runs.FirstOrDefault(r => r.Gpu is not null && r.Methodology == BenchmarkScoring.Methodology);
+        GpuTrend = Trend("gpu");
+        GpuEmpty = run is null ? L("Benchmark.Gpu.Empty") : "";
+        GpuWarning = run?.Gpu?.AdapterWarning is { } w ? L(w) : "";
+        if (run?.Gpu is not { } g) { GpuRows = []; return; }
+        GpuRows =
+        [
+            new(L("Benchmark.Gpu.Score"), g.Software ? L("Benchmark.Gpu.NoScore") : N(g.Score), L("Benchmark.Component.Measured", Date(run.At)),
+                (g.Score ?? 0) / Scale),
+            new(L("Benchmark.Gpu.Fill"), $"{R(g.Fill)} fps", L("Benchmark.Gpu.FillNote"), (g.Fill ?? 0) / (BenchmarkScoring.GpuRef.Fill * 2.4)),
+            new(L("Benchmark.Gpu.Geometry"), $"{R(g.Geometry)} fps", L("Benchmark.Gpu.GeometryNote"),
+                (g.Geometry ?? 0) / (BenchmarkScoring.GpuRef.Geometry * 2.4)),
+            new(L("Benchmark.Gpu.Resolution"), g.Resolution, L("Benchmark.Gpu.ResolutionNote")),
+            new(L("Benchmark.Gpu.Renderer"), g.Renderer, g.Software ? L("Benchmark.Gpu.Software") : ""),
+        ];
+    }
+
+    private void RenderMemory()
+    {
+        var run = Latest("memory");
+        MemoryTrend = Trend("memory");
+        MemoryEmpty = run is null ? L("Benchmark.Memory.Empty") : "";
+        if (run?.Memory is not { } m) { MemoryRows = []; return; }
+        var r = BenchmarkScoring.MemoryRef;
+        MemoryRows =
+        [
+            new(L("Benchmark.Memory.Score"), N(m.Score), L("Benchmark.Component.Measured", Date(run.At)), (m.Score ?? 0) / Scale),
+            new(L("Benchmark.Memory.Read"), $"{R(m.Read)} GB/s", L("Benchmark.Memory.ReadNote"), (m.Read ?? 0) / (r.Read * 2.4)),
+            new(L("Benchmark.Memory.Write"), $"{R(m.Write)} GB/s", "", (m.Write ?? 0) / (r.Write * 2.4)),
+            new(L("Benchmark.Memory.Copy"), $"{R(m.Copy)} GB/s", "", (m.Copy ?? 0) / (r.Copy * 2.4)),
+            new(L("Benchmark.Memory.Latency"), $"{N(m.Latency, 1)} ns", L("Benchmark.Memory.LatencyNote")),
+            new(L("Benchmark.Memory.Setup"), L("Benchmark.Memory.SetupValue", m.SizeMb, m.Threads)),
+        ];
+    }
+
+    private void RenderDisk()
+    {
+        var run = Latest("disk");
+        DiskTrend = Trend("disk");
+        DiskEmpty = run is null ? L("Benchmark.Disk.Empty") : "";
+        if (run?.Disk is not { } d) { DiskRows = []; DiskSummary = []; return; }
+        DiskRows = DiskBenchmark.Tests.Select(t =>
+        {
+            d.Tests.TryGetValue(t.Key, out var x);
+            return new BenchmarkDiskRow(DiskTestName(t.Key), L("Benchmark.Disk.Test." + t.Key), $"{R(x?.Read)} MB/s", $"{R(x?.Write)} MB/s",
+                x?.ReadIops is null ? "" : L("Benchmark.Disk.Iops", N(x.ReadIops), N(x.WriteIops)),
+                x?.ReadLatencyUs is null ? "" : L("Benchmark.Disk.Latency", N(x.ReadLatencyUs, 1), N(x.WriteLatencyUs, 1)));
+        }).ToArray();
+        DiskSummary =
+        [
+            new(L("Benchmark.Disk.Score"), N(d.Score), L("Benchmark.Component.Measured", Date(run.At)), (d.Score ?? 0) / Scale),
+            new(L("Benchmark.Disk.Drive"), d.Drive, L("Benchmark.Disk.FileSize", d.SizeMb)),
+            new(L("Benchmark.Disk.Written"), $"{N(d.BytesWritten / 1048576d)} MB", L("Benchmark.Disk.WrittenNote")),
+        ];
+    }
+
+    private void RenderNetwork()
+    {
+        var run = _runs.FirstOrDefault(r => r.Network is not null);
+        NetworkEmpty = run is null ? L("Benchmark.Network.Empty") : "";
+        if (run?.Network is not { } n) { NetworkRows = []; return; }
+        NetworkRows =
+        [
+            new(L("Benchmark.Network.Down"), $"{R(n.Down)} Mbps"),
+            new(L("Benchmark.Network.Up"), $"{R(n.Up)} Mbps"),
+            new(L("Benchmark.Network.Latency"), $"{N(n.Latency, 1)} ms", L("Benchmark.Network.Jitter", N(n.Jitter, 1))),
+            new(L("Benchmark.Network.Endpoint"), n.Colo is null ? n.Host : $"{n.Host} ({n.Colo})", L("Benchmark.Component.Measured", Date(run.At))),
+            new(L("Benchmark.Network.Data"), $"{N((n.DownBytes + n.UpBytes) / 1e6)} MB"),
+        ];
+    }
+
+    internal IReadOnlyList<BenchmarkRun> Runs => _runs;
+}

@@ -46,6 +46,8 @@
     <PackageReference Include="System.Management" Version="10.0.14" />
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <!-- Teste gráfico do Benchmark: WebGL2 num WebView2 isolado (mesmo motor usado pelo StellarHub). -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
   </ItemGroup>
 
   <ItemGroup>
@@ -53,6 +55,7 @@
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\Nebula\*.png" />
     <Resource Include="Assets\Icons\*.png" />
+    <EmbeddedResource Include="Assets\Benchmark\gpu-bench.html" LogicalName="WinCoreManager.Benchmark.gpu-bench.html" />
     <None Update="ThirdParty\YamlDotNet.LICENSE.txt" TargetPath="Licencas\YamlDotNet.LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
     <!-- Licenças no pacote publicado. Na raiz o verificador de pacote só aceita os arquivos do BCUninstaller; o restante vai em Licencas\. -->
     <None Include="..\..\LICENSE" TargetPath="Licencas\WinCoreManager-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />

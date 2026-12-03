@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Benchmark module (Overview, Processor, Graphics, Memory, Disks, Network, Stress test, History) ported from StellarHub 3.0.0 under GPL-3.0. It computes a WinCore Score with the WCS-1 methodology: a weighted geometric mean of processor 30%, graphics 30%, disk 25% and memory 15%. A score is marked partial when any component was not measured. See `docs/BENCHMARK.md`.
+- The disk test uses an exclusive temporary file (`CREATE_NEW` + `FILE_FLAG_DELETE_ON_CLOSE`). It checks the final handle path, refuses junction folders and limits the total written. The test never opens a physical disk.
+- The stress test (processor, graphics or both) enforces thermal protection inside the engine. It stops on temperature, sensor loss, calculation errors, graphics failure or maximum time. Tests longer than one minute require reliable temperature readings.
+- The internet test runs only on request. It caps transfers at 200 MB in each direction, shows a data-use warning, and is excluded from the score.
+
+### Known limitations
+
+- Processor reference values are provisional. The .NET kernels differ from StellarHub's CPython kernels, so processor points are not comparable to the StellarHub Score. No performance validation on real hardware has been done yet.
+
 ## 1.0.0-rc.17 - Unreleased
 
 ### Changed
