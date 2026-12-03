@@ -38,7 +38,7 @@ public partial class EssentialsViewModel : ViewModelBase
     public bool IsEmpty => Results.Count == 0;
 
     internal IEnumerable<EssentialAppCard> AllCards => EssentialAppCatalog.Apps.Select(app =>
-        new EssentialAppCard(app, app.Name, app.Description, app.CategoryLabel, app.OriginLabel,
+        new EssentialAppCard(app, app.Name, app.Description, app.CategoryLabel, app.Publisher ?? app.OriginLabel,
             app.NoteLabel, app.OpenLabel, DetectionFor(app.Id)));
 
     [ObservableProperty]

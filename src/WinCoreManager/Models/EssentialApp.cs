@@ -4,11 +4,11 @@ using WinCoreManager.Localization;
 
 namespace WinCoreManager.Models;
 
-public enum AppCategory { All, System, Drivers, Media, Productivity, Development, Ide }
+public enum AppCategory { All, System, Drivers, Media, Productivity, Development, Ide, Browser, Communication, Design, Games, Utilities, Security }
 public enum AppOrigin { Microsoft, Vendor, GitHub }
 public enum AppNote { Optional, Compatibility, ThirdParty, Unsupported, Experimental }
 
-public sealed record EssentialApp(string Id, string ProductName, AppCategory Category, Uri Page, AppOrigin Origin, AppNote Note, string? NameKey = null)
+public sealed record EssentialApp(string Id, string ProductName, AppCategory Category, Uri Page, AppOrigin Origin, AppNote Note, string? NameKey = null, string? Publisher = null)
 {
     public string Name => NameKey is null ? ProductName : LocalizationService.Current[NameKey];
     public string Description => LocalizationService.Current[$"Essentials.App.{Id}"];
@@ -64,5 +64,47 @@ internal static class EssentialAppCatalog
         new("commandcode", "Command Code", AppCategory.Ide, new("https://commandcode.ai/"), AppOrigin.Vendor, AppNote.Optional),
         new("qoder", "Qoder", AppCategory.Ide, new("https://qoder.com/qoder"), AppOrigin.Vendor, AppNote.Optional),
         new("vscode", "Visual Studio Code", AppCategory.Ide, new("https://code.visualstudio.com/download"), AppOrigin.Microsoft, AppNote.Optional),
+        new("chrome", "Google Chrome", AppCategory.Browser, new("https://www.google.com/chrome/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Google LLC"),
+        new("firefox", "Mozilla Firefox", AppCategory.Browser, new("https://www.mozilla.org/firefox/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Mozilla"),
+        new("brave", "Brave Browser", AppCategory.Browser, new("https://brave.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Brave Software"),
+        new("edge", "Microsoft Edge", AppCategory.Browser, new("https://www.microsoft.com/edge"), AppOrigin.Vendor, AppNote.Compatibility, Publisher: "Microsoft Corporation"),
+        new("vivaldi", "Vivaldi", AppCategory.Browser, new("https://vivaldi.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Vivaldi Technologies"),
+        new("opera", "Opera", AppCategory.Browser, new("https://www.opera.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Opera"),
+        new("opera-gx", "Opera GX", AppCategory.Browser, new("https://www.opera.com/gx"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Opera"),
+        new("librewolf", "LibreWolf", AppCategory.Browser, new("https://librewolf.net/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "LibreWolf"),
+        new("zen", "Zen Browser", AppCategory.Browser, new("https://zen-browser.app/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Zen Browser"),
+        new("tor-browser", "Tor Browser", AppCategory.Browser, new("https://www.torproject.org/download/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "The Tor Project"),
+        new("discord", "Discord", AppCategory.Communication, new("https://discord.com/download"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Discord Inc."),
+        new("telegram", "Telegram Desktop", AppCategory.Communication, new("https://desktop.telegram.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Telegram"),
+        new("whatsapp", "WhatsApp", AppCategory.Communication, new("https://www.whatsapp.com/download"), AppOrigin.Vendor, AppNote.Optional, Publisher: "WhatsApp Inc."),
+        new("signal", "Signal", AppCategory.Communication, new("https://signal.org/download/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Signal Messenger"),
+        new("slack", "Slack", AppCategory.Communication, new("https://slack.com/downloads/windows"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Slack Technologies"),
+        new("teams", "Microsoft Teams", AppCategory.Communication, new("https://www.microsoft.com/microsoft-teams/download-app"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Microsoft Corporation"),
+        new("zoom", "Zoom", AppCategory.Communication, new("https://zoom.us/download"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Zoom Communications"),
+        new("thunderbird", "Mozilla Thunderbird", AppCategory.Communication, new("https://www.thunderbird.net/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Mozilla Thunderbird"),
+        new("viber", "Viber", AppCategory.Communication, new("https://www.viber.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Rakuten"),
+        new("teamspeak", "TeamSpeak", AppCategory.Communication, new("https://www.teamspeak.com/en/downloads/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "TeamSpeak Systems"),
+        new("obs", "OBS Studio", AppCategory.Media, new("https://obsproject.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "OBS Project"),
+        new("mediahuman", "MediaHuman YouTube to MP3 Converter", AppCategory.Media, new("https://www.mediahuman.com/youtube-to-mp3/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "MediaHuman"),
+        new("inkscape", "Inkscape", AppCategory.Design, new("https://inkscape.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Inkscape Project"),
+        new("steam", "Steam", AppCategory.Games, new("https://store.steampowered.com/about/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Valve"),
+        new("battlenet", "Battle.net", AppCategory.Games, new("https://www.blizzard.com/apps/battle.net/desktop"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Blizzard Entertainment"),
+        new("epic", "Epic Games Launcher", AppCategory.Games, new("https://store.epicgames.com/download"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Epic Games"),
+        new("gog", "GOG GALAXY", AppCategory.Games, new("https://www.gog.com/galaxy"), AppOrigin.Vendor, AppNote.Optional, Publisher: "GOG"),
+        new("ubisoft", "Ubisoft Connect", AppCategory.Games, new("https://ubisoftconnect.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Ubisoft"),
+        new("ea", "EA app", AppCategory.Games, new("https://www.ea.com/ea-app"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Electronic Arts"),
+        new("xbox", "Xbox", AppCategory.Games, new("https://www.xbox.com/apps/xbox-app-for-pc"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Microsoft Corporation"),
+        new("uv", "uv", AppCategory.Development, new("https://docs.astral.sh/uv/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Astral Software Inc."),
+        new("github-cli", "GitHub CLI", AppCategory.Development, new("https://cli.github.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "GitHub"),
+        new("notepad-plus-plus", "Notepad++", AppCategory.Development, new("https://notepad-plus-plus.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Notepad++"),
+        new("vscodium", "VSCodium", AppCategory.Development, new("https://vscodium.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "VSCodium"),
+        new("postman", "Postman", AppCategory.Development, new("https://www.postman.com/downloads/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Postman"),
+        new("virtualbox", "Oracle VM VirtualBox", AppCategory.Development, new("https://www.virtualbox.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Oracle"),
+        new("7zip", "7-Zip", AppCategory.Utilities, new("https://www.7-zip.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Igor Pavlov"),
+        new("peazip", "PeaZip", AppCategory.Utilities, new("https://peazip.github.io/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Giorgio Tani"),
+        new("adwcleaner", "Malwarebytes AdwCleaner", AppCategory.Security, new("https://www.malwarebytes.com/adwcleaner"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Malwarebytes"),
+        new("xna", "Microsoft XNA Framework Redistributable 4.0 Refresh", AppCategory.System, new("https://www.microsoft.com/download/details.aspx?id=20914"), AppOrigin.Vendor, AppNote.Compatibility, Publisher: "Microsoft Corporation"),
+        new("webview2", "Microsoft Edge WebView2 Runtime", AppCategory.System, new("https://developer.microsoft.com/microsoft-edge/webview2/"), AppOrigin.Vendor, AppNote.Compatibility, Publisher: "Microsoft Corporation"),
+        new("aspnet10", "Microsoft ASP.NET Core Runtime 10", AppCategory.System, new("https://dotnet.microsoft.com/download/dotnet/10.0"), AppOrigin.Vendor, AppNote.Compatibility, Publisher: "Microsoft Corporation"),
     ]);
 }

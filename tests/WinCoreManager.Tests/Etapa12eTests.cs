@@ -18,7 +18,7 @@ public sealed class Etapa12eTests
     public void Catalog_contains_unique_approved_pages_and_localized_metadata()
     {
         var apps = EssentialAppCatalog.Apps;
-        Assert.Equal(30, apps.Count);
+        Assert.Equal(72, apps.Count);
         Assert.Equal(apps.Count, apps.Select(app => app.Id).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(apps.Count, apps.Select(app => app.Page).Distinct().Count());
         Assert.All(apps, app =>
@@ -81,7 +81,7 @@ public sealed class Etapa12eTests
         {
             culture.Apply("pt-BR");
             var vm = new EssentialsViewModel(new EssentialNavigation(_ => false));
-            Assert.Equal(30, vm.Results.Count);
+            Assert.Equal(72, vm.Results.Count);
             vm.SearchText = "  VIDEO   nextgen ";
             Assert.Equal("nextgenup", Assert.Single(vm.Results).App.Id);
             vm.Category = AppCategory.Drivers;
@@ -97,7 +97,7 @@ public sealed class Etapa12eTests
             Assert.True(vm.OpenFailed);
             vm.Category = AppCategory.All;
             vm.SearchText = "system runtimes";
-            Assert.Equal(8, vm.Results.Count);
+            Assert.Equal(11, vm.Results.Count);
         }
         finally { culture.Apply(previous); }
         return Task.CompletedTask;
@@ -246,7 +246,7 @@ public sealed class Etapa12eTests
             view.UpdateLayout();
             Assert.Equal(columns, view.CardColumns);
             var cards = Assert.IsType<ItemsControl>(view.FindName("AppCards"));
-            Assert.Equal(30, cards.Items.Count);
+            Assert.Equal(72, cards.Items.Count);
             var search = Assert.IsType<TextBox>(view.FindName("EssentialsSearch"));
             var filter = Assert.IsType<ComboBox>(view.FindName("CategoryFilter"));
             Assert.True(search.IsTabStop);

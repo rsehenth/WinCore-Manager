@@ -27,6 +27,10 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
 
     private static readonly IReadOnlyDictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["obs"] = "https://raw.githubusercontent.com/obsproject/obs-studio/b14c153c57f0eb40619ab6a71306bfa3307e5564/frontend/cmake/linux/icons/obs-logo-128.png",
+        ["signal"] = "https://raw.githubusercontent.com/signalapp/Signal-Desktop/c1bd1e308ca5339577d55b7380f183ab3040bdcc/build/icons/png/128x128.png",
+        ["telegram"] = "https://raw.githubusercontent.com/telegramdesktop/tdesktop/41e6b6d632b206daf50cb6708b45b8728df8dc49/Telegram/Resources/art/icon128.png",
+        ["peazip"] = "https://raw.githubusercontent.com/peazip/PeaZip/1643d16e8f3c9cefd4c6f1ddf5efc4ecc37ac625/peazip-sources/res/share/icons/peazip.ico",
         // Ícones apenas de domínios oficiais de cada editor, com cache persistente de 7 dias e
         // cache negativo: nenhuma imagem é baixada arbitrariamente a cada abertura.
         ["desktop8"] = "https://dotnet.microsoft.com/favicon.ico",

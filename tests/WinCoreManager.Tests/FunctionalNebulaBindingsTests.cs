@@ -72,8 +72,8 @@ public sealed partial class FunctionalRc4OperationsTests
                 await Visit(model.Essentials, () => appHub.RefreshCommand.ExecutionTask);
                 var appView = Assert.Single(Visuals<AppHubView>(window));
                 Assert.Same(appHub, appView.DataContext);
-                Assert.Equal(30, appHub.Groups.Sum(group => group.Apps.Count));
-                Assert.Equal(6, appHub.Groups.Count);
+                Assert.Equal(72, appHub.Groups.Sum(group => group.Apps.Count));
+                Assert.Equal(12, appHub.Groups.Count);
                 Assert.Contains(Visuals<TextBlock>(appView), text => text.Text == LocalizationService.Current.Format("AppHub.SelectedCount", 0));
                 Render(appView);
 
