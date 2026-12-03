@@ -31,6 +31,7 @@
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Observed}" TextWrapping="Wrap" Margin="0,0,0,4" />
                                                 <TextBlock Text="{Binding Preference}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                <TextBlock Text="{Binding Authority}" TextWrapping="Wrap" Margin="0,0,0,4" />
                                                 <TextBlock Text="{Binding Evidence}" TextWrapping="Wrap" Margin="0,0,0,4" />
                                                 <TextBlock Text="{Binding PolicyLabel}" />
                                                 <WrapPanel>
@@ -239,10 +240,11 @@
                                 <DataTemplate>
                                     <Border Style="{StaticResource CardBorder}" Padding="16" Margin="0,0,0,8">
                                         <StackPanel>
-                                            <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"><Run Text="{Binding Name}"/><Run Text=" ? "/><Run Text="{Binding TechnicalName}"/></TextBlock>
+                                            <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"><Run Text="{Binding Name, Mode=OneWay}"/><Run Text=" — "/><Run Text="{Binding TechnicalName, Mode=OneWay}"/></TextBlock>
                                             <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,4,0,0" />
                                             <TextBlock Text="{Binding State}" TextWrapping="Wrap" Margin="0,6,0,0" />
                                             <TextBlock Text="{Binding Start}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding ReadOnlyReason}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>

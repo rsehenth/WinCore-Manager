@@ -56,6 +56,20 @@ public sealed partial class FunctionalRc4OperationsTests
                     visual.Render(element);
                     Assert.True(visual.PixelWidth > 0);
                 }
+                PrivacyView? privacyViewForCapture = null;
+                void CapturePrivacy(string page)
+                {
+                    if (Environment.GetEnvironmentVariable("WINCORE_PRIVACY_REVIEW_DIR") is not { Length: > 0 } directory) return;
+                    Directory.CreateDirectory(directory);
+                    privacyViewForCapture!.UpdateLayout();
+                    var bitmap = new RenderTargetBitmap((int)Math.Ceiling(privacyViewForCapture.ActualWidth * scale),
+                        (int)Math.Ceiling(privacyViewForCapture.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+                    bitmap.Render(privacyViewForCapture);
+                    var encoder = new PngBitmapEncoder();
+                    encoder.Frames.Add(BitmapFrame.Create(bitmap));
+                    using var stream = File.Create(Path.Combine(directory, $"{language}-{theme}-{page}.png"));
+                    encoder.Save(stream);
+                }
 
                 await Visit(model.Dashboard, () => null);
                 var dashboard = Assert.Single(Visuals<DashboardPage>(window));
@@ -108,6 +122,7 @@ public sealed partial class FunctionalRc4OperationsTests
                 var privacy = model.Privacy!;
                 await Visit(privacy, () => privacy.RefreshCommand.ExecutionTask);
                 var privacyView = Assert.Single(Visuals<PrivacyView>(window));
+                privacyViewForCapture = privacyView;
                 // "Publicação de atividades" foi removida do catálogo (v1.0): 7 controles.
                 Assert.Equal(7, privacy.Presentation.Tracking.Concat(privacy.Presentation.Permissions).Sum(group => group.Settings.Count));
                 var privacyTabs = Assert.IsType<TabControl>(privacyView.FindName("Tabs"));
@@ -131,14 +146,19 @@ public sealed partial class FunctionalRc4OperationsTests
                         Assert.True(bounds.Right <= toggle.ActualWidth + 1 && bounds.Bottom <= toggle.ActualHeight + 1);
                     }
                     Render(privacyView);
+                    if (tab == 1) CapturePrivacy("settings");
                 }
                 // A aba Serviços é somente leitura; o histórico mantém suas garantias.
+                privacy.ServicesRead = [new ServiceReading("DiagTrack", ServiceRunState.Stopped, ServiceStartMode.Manual)];
                 privacy.Presentation.SelectedTab = 3;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Assert.Equal(3, privacyTabs.SelectedIndex);
                 Render(privacyView);
+                CapturePrivacy("services");
                 Assert.Contains(Visuals<TextBlock>(privacyView), text =>
                     text.IsVisible && text.Text == LocalizationService.Current["Privacy.Services.ReadOnly"]);
+                Assert.Contains(Visuals<TextBlock>(privacyView), text => text.IsVisible &&
+                    text.Text == LocalizationService.Current["Privacy.Service.DiagTrack.ReadOnlyReason"]);
                 Assert.DoesNotContain(Visuals<WinCoreManager.Components.ConfirmedSwitch>(privacyView), toggle => toggle.IsVisible);
                 Assert.DoesNotContain(Visuals<CheckBox>(privacyView), check => check.IsVisible);
 

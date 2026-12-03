@@ -5899,4 +5899,26 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="WindowsEvents.FirewallTitle" xml:space="preserve"><value>Evento do Firewall do Windows</value></data>
   <data name="WindowsEvents.FirewallExplanation" xml:space="preserve"><value>O Windows registrou uma alteração de regra do Firewall. Consulte a mensagem original para identificar a regra e o contexto; o evento isolado não indica ataque.</value></data>
   <data name="WindowsEvents.DisplayLimited" xml:space="preserve"><value>Exibindo os 100 resultados mais recentes. Use os filtros para refinar.</value></data>
+  <data name="Privacy.Service.DiagTrack.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: pode afetar diagnósticos e experiências conectadas; dependências e recuperação não foram validadas.</value></data>
+  <data name="Privacy.Service.dmwappushservice.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: mensagens e gerenciamento podem depender deste serviço; recuperação não validada.</value></data>
+  <data name="Privacy.Service.RetailDemo.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: a configuração de demonstração e sua restauração não foram validadas.</value></data>
+  <data name="Privacy.Service.MapsBroker.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: mapas offline e suas atualizações podem ser afetados; recuperação não validada.</value></data>
+  <data name="Privacy.Service.RemoteRegistry.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: políticas e administração remota podem depender deste serviço; recuperação não validada.</value></data>
+  <data name="Privacy.Service.WerSvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: relatórios de falhas podem ser afetados; recuperação não validada.</value></data>
+  <data name="Privacy.Service.Spooler.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: a impressão e serviços dependentes podem ser afetados; recuperação não validada.</value></data>
+  <data name="Privacy.Service.SysMain.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: carregamento de aplicativos e dependências podem ser afetados; recuperação não validada.</value></data>
+  <data name="Privacy.Service.WSearch.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: a indexação e aplicativos dependentes podem ser afetados; recuperação não validada.</value></data>
+  <data name="Privacy.Service.XboxGipSvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: acessórios Xbox podem ser afetados; recuperação não validada.</value></data>
+  <data name="Privacy.Service.XblAuthManager.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: autenticação Xbox pode ser afetada; recuperação não validada.</value></data>
+  <data name="Privacy.Service.XblGameSave.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: sincronização de salvamentos pode ser afetada; recuperação não validada.</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: conectividade Xbox pode ser afetada; recuperação não validada.</value></data>
+  <data name="Privacy.Service.lfsvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: acesso à localização pode ser afetado; recuperação não validada.</value></data>
+  <data name="Privacy.Service.PhoneSvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: integração telefônica pode ser afetada; recuperação não validada.</value></data>
+  <data name="Privacy.Service.WbioSrvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: biometria e entrada no Windows podem ser afetadas; recuperação não validada.</value></data>
+  <data name="Privacy.Preference.FeedbackAlways" xml:space="preserve"><value>Preferência de feedback: sempre</value></data>
+  <data name="Privacy.Preference.FeedbackDaily" xml:space="preserve"><value>Preferência de feedback: uma vez por dia</value></data>
+  <data name="Privacy.Preference.FeedbackWeekly" xml:space="preserve"><value>Preferência de feedback: uma vez por semana</value></data>
+  <data name="Privacy.Management.Local" xml:space="preserve"><value>Domínio, Entra e MDM não foram detectados; políticas locais ainda podem se aplicar.</value></data>
+  <data name="Privacy.Management.Organization" xml:space="preserve"><value>Gerenciamento organizacional detectado; a política efetiva pode ter outras fontes.</value></data>
+  <data name="Privacy.Management.Unknown" xml:space="preserve"><value>Gerenciamento administrativo não confirmado; a autoridade é desconhecida.</value></data>
 </root>

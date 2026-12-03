@@ -113,6 +113,7 @@ public sealed record PrivacySetting(PrivacyReading Reading, bool IsChanging)
     public string Consequence => L($"Functional.PrivacyEffect.{Reading.Option.Id}");
     public string Observed => L("Privacy.Observed.Unknown");
     public string Preference => L($"Privacy.Preference.{Reading.Preference}");
+    public string Authority => L($"Privacy.Management.{Reading.Authority}");
     public string PolicyLabel => L("Privacy.PolicyLabel");
     public string Evidence => L(Reading.State == PrivacyPolicyState.Unavailable ? "Privacy.Evidence.Unavailable" : Reading.Option.DeviceScope ? "Privacy.Evidence.Device" : "Privacy.Evidence.User");
     public string Scope => L(Reading.Option.DeviceScope ? "Privacy.ScopeDevice" : "Privacy.ScopeUser");
@@ -168,4 +169,5 @@ public sealed record PrivacyServiceRow(ServiceReading Reading)
     public string Description => L($"Privacy.Service.{Reading.Name}.Description");
     public string State => L($"Privacy.ServiceState.{Reading.State}");
     public string Start => L($"Privacy.ServiceStart.{Reading.StartMode}");
+    public string ReadOnlyReason => L($"Privacy.Service.{Reading.Name}.ReadOnlyReason");
 }

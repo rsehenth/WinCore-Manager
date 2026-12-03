@@ -5765,7 +5765,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Privacy.Services.Filter.Stopped" xml:space="preserve"><value>Stopped</value></data>
   <data name="Privacy.Services.Filter.Disabled" xml:space="preserve"><value>Disabled</value></data>
   <data name="Privacy.Services.Filter.Changed" xml:space="preserve"><value>Changed by WinCore</value></data>
-  <data name="Privacy.Observed.Unknown" xml:space="preserve"><value>Observed state: unknown ? the policy alone does not establish effective behavior.</value></data>
+  <data name="Privacy.Observed.Unknown" xml:space="preserve"><value>Observed state: unknown — the policy alone does not establish effective behavior.</value></data>
   <data name="Privacy.PolicyLabel" xml:space="preserve"><value>Administrative policy</value></data>
   <data name="Privacy.Evidence.Device" xml:space="preserve"><value>Evidence: device policy</value></data>
   <data name="Privacy.Evidence.User" xml:space="preserve"><value>Evidence: user policy</value></data>
@@ -5899,4 +5899,26 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="WindowsEvents.FirewallTitle" xml:space="preserve"><value>Windows Firewall event</value></data>
   <data name="WindowsEvents.FirewallExplanation" xml:space="preserve"><value>Windows recorded a Firewall rule change. Read the original message to identify the rule and context; this event alone does not indicate an attack.</value></data>
   <data name="WindowsEvents.DisplayLimited" xml:space="preserve"><value>Showing the 100 most recent results. Use filters to narrow the list.</value></data>
+  <data name="Privacy.Service.DiagTrack.ReadOnlyReason" xml:space="preserve"><value>Read only: diagnostics and connected experiences may be affected; dependencies and recovery are not validated.</value></data>
+  <data name="Privacy.Service.dmwappushservice.ReadOnlyReason" xml:space="preserve"><value>Read only: messaging and management may depend on this service; recovery is not validated.</value></data>
+  <data name="Privacy.Service.RetailDemo.ReadOnlyReason" xml:space="preserve"><value>Read only: demo configuration and restoration are not validated.</value></data>
+  <data name="Privacy.Service.MapsBroker.ReadOnlyReason" xml:space="preserve"><value>Read only: offline maps and updates may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.RemoteRegistry.ReadOnlyReason" xml:space="preserve"><value>Read only: policies and remote administration may depend on this service; recovery is not validated.</value></data>
+  <data name="Privacy.Service.WerSvc.ReadOnlyReason" xml:space="preserve"><value>Read only: error reporting may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.Spooler.ReadOnlyReason" xml:space="preserve"><value>Read only: printing and dependent services may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.SysMain.ReadOnlyReason" xml:space="preserve"><value>Read only: application loading and dependencies may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.WSearch.ReadOnlyReason" xml:space="preserve"><value>Read only: indexing and dependent apps may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.XboxGipSvc.ReadOnlyReason" xml:space="preserve"><value>Read only: Xbox accessories may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.XblAuthManager.ReadOnlyReason" xml:space="preserve"><value>Read only: Xbox authentication may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.XblGameSave.ReadOnlyReason" xml:space="preserve"><value>Read only: saved game synchronization may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.ReadOnlyReason" xml:space="preserve"><value>Read only: Xbox connectivity may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.lfsvc.ReadOnlyReason" xml:space="preserve"><value>Read only: location access may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.PhoneSvc.ReadOnlyReason" xml:space="preserve"><value>Read only: phone integration may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Service.WbioSrvc.ReadOnlyReason" xml:space="preserve"><value>Read only: biometrics and Windows sign-in may be affected; recovery is not validated.</value></data>
+  <data name="Privacy.Preference.FeedbackAlways" xml:space="preserve"><value>Feedback preference: always</value></data>
+  <data name="Privacy.Preference.FeedbackDaily" xml:space="preserve"><value>Feedback preference: once a day</value></data>
+  <data name="Privacy.Preference.FeedbackWeekly" xml:space="preserve"><value>Feedback preference: once a week</value></data>
+  <data name="Privacy.Management.Local" xml:space="preserve"><value>No domain, Entra or MDM detected; local policies may still apply.</value></data>
+  <data name="Privacy.Management.Organization" xml:space="preserve"><value>Organizational management detected; effective policy may have other sources.</value></data>
+  <data name="Privacy.Management.Unknown" xml:space="preserve"><value>Administrative management could not be confirmed; authority is unknown.</value></data>
 </root>

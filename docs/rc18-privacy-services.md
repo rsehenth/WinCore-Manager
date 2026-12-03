@@ -19,6 +19,8 @@ Antes de gravar ou restaurar políticas, a plataforma consulta ingresso em domí
 
 A preferência local de frequência de feedback é consultada em `HKCU\Software\Microsoft\Siuf\Rules`. Dois valores ausentes indicam a configuração automática documentada; dois valores zero indicam a preferência “nunca”. Valores incompletos ou diferentes são apresentados como frequência personalizada, sem afirmar o comportamento efetivo. Os demais recursos continuam com preferência não determinada.
 
+As preferências de feedback “sempre”, “uma vez por dia” e “uma vez por semana” também são identificadas apenas pelas combinações documentadas. A leitura descreve a preferência local, não o efeito de uma política administrativa. Fonte: https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services
+
 | Opção | Limite da leitura efetiva |
 |---|---|
 | ID de publicidade | O valor administrativo não confirma a preferência da conta nem o identificador efetivamente disponibilizado aos aplicativos. |

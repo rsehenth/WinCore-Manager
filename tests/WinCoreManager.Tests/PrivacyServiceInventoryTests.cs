@@ -51,6 +51,22 @@ public class PrivacyServiceInventoryTests
     }
 
     [Fact]
+    public async Task Privacy_readings_keep_management_evidence_separate_from_local_preference_and_policy()
+    {
+        var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "WinCore-privacy-read-" + Guid.NewGuid().ToString("N"));
+        var platform = new AuthorityFixture();
+        var service = new PrivacyService(platform, new FunctionalStateStore(root), new FunctionalStateStore(root));
+
+        var rows = await service.ReadAsync(CancellationToken.None);
+
+        Assert.Equal(7, rows.Count);
+        Assert.All(rows, row => Assert.Equal(ManagementAuthority.Organization, row.Authority));
+        Assert.All(rows, row => Assert.Equal(PrivacyPolicyState.Unconfigured, row.State));
+        Assert.Equal(PrivacyPreference.FeedbackDaily, rows.Single(row => row.Option.Id == "feedback-requests").Preference);
+        Assert.All(rows.Where(row => row.Option.Id != "feedback-requests"), row => Assert.Equal(PrivacyPreference.Unknown, row.Preference));
+    }
+
+    [Fact]
     public void Filters_do_not_treat_stopped_as_disabled()
     {
         var manual = new ServiceReading("WSearch", ServiceRunState.Stopped, ServiceStartMode.Manual);
@@ -74,11 +90,16 @@ public class PrivacyServiceInventoryTests
         {
             Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.Service.{name}.Name")));
             Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.Service.{name}.Description")));
+            Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.Service.{name}.ReadOnlyReason")));
         }
         foreach (ServiceRunState state in Enum.GetValues<ServiceRunState>())
             Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.ServiceState.{state}")));
         foreach (ServiceStartMode mode in Enum.GetValues<ServiceStartMode>())
             Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.ServiceStart.{mode}")));
+        foreach (PrivacyPreference preference in Enum.GetValues<PrivacyPreference>())
+            Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.Preference.{preference}")));
+        foreach (ManagementAuthority authority in Enum.GetValues<ManagementAuthority>())
+            Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.Management.{authority}")));
     }
 
     [Theory]
@@ -102,6 +123,16 @@ public class PrivacyServiceInventoryTests
         Assert.Equal(PrivacyPreference.FeedbackOther, WindowsPrivacyPlatform.InterpretFeedbackPreference(1, 0));
     }
 
+    [Theory]
+    [InlineData(100000000L, null, PrivacyPreference.FeedbackAlways)]
+    [InlineData(864000000000L, 1, PrivacyPreference.FeedbackDaily)]
+    [InlineData(6048000000000L, 1, PrivacyPreference.FeedbackWeekly)]
+    [InlineData(864000000000L, null, PrivacyPreference.FeedbackOther)]
+    [InlineData(6048000000000L, 0, PrivacyPreference.FeedbackOther)]
+    [InlineData(-1L, 1, PrivacyPreference.FeedbackOther)]
+    public void Feedback_preference_only_interprets_documented_combinations(long period, int? count, PrivacyPreference expected)
+        => Assert.Equal(expected, WindowsPrivacyPlatform.InterpretFeedbackPreference(period, count));
+
     private sealed class FakeInventory : IServiceInventoryPlatform
     {
         public List<string> Names { get; } = [];
@@ -116,5 +147,15 @@ public class PrivacyServiceInventoryTests
                 _ => new(name, ServiceRunState.Unavailable, ServiceStartMode.Unknown),
             };
         }
+    }
+
+    private sealed class AuthorityFixture : IPrivacyPlatform
+    {
+        public bool CanWrite(PrivacyOption option) => false;
+        public int? Read(PrivacyOption option) => null;
+        public bool CompareExchange(PrivacyOption option, int? expected, int? desired) => false;
+        public ManagementAuthority ReadAuthority() => ManagementAuthority.Organization;
+        public PrivacyPreference ReadPreference(PrivacyOption option) => option.Id == "feedback-requests"
+            ? PrivacyPreference.FeedbackDaily : PrivacyPreference.Unknown;
     }
 }
