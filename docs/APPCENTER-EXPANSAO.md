@@ -53,7 +53,7 @@ O arquivo incorporado a seguir é carregado do próprio executável, sem acesso 
 
 - **VSCodium**: [ícone de desktop original](https://github.com/VSCodium/vscodium/blob/822731d026fbdad499a488542b56c96c08e9e68d/src/stable/resources/win32/code.ico), [licença MIT](https://github.com/VSCodium/vscodium/blob/822731d026fbdad499a488542b56c96c08e9e68d/LICENSE). Copyright © 2018–presente contribuidores do VSCodium e Peter Squicciarini; © 2015–presente Microsoft Corporation. Uso para identificação, sem sugerir endosso.
 
-Os outros 41 aplicativos novos não têm recurso incorporado: o card tenta o ícone da instalação presente quando o nome é exato e único e depois usa as iniciais. Uma fonte oficial ou a licença do código, por si só, não estabelece permissão para redistribuir a marca. Registros individuais:
+Os outros 41 aplicativos novos não têm recurso incorporado: o card tenta o ícone da instalação presente quando o nome é exato e único e depois usa um símbolo vetorial original da categoria. Uma fonte oficial ou a licença do código, por si só, não estabelece permissão para redistribuir a marca. Registros individuais:
 
 | Aplicativo | Fonte consultada | Condição para o asset |
 |---|---|---|

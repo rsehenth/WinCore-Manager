@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
@@ -369,6 +370,8 @@ public sealed class AppHubCard : ObservableObject
         _ => null
     };
     public Func<CancellationToken, Task<BitmapSource?>>? IconLoader { get; }
+    public Geometry FallbackGeometry => AppCategoryIcons.For(Card?.App.Category ??
+        EssentialAppCatalog.Apps.FirstOrDefault(app => app.Id == Key)?.Category ?? AppCategory.All);
     public bool Installed => Detection.State == EssentialState.Installed;
     public bool ManualOnly => Card is { CanInstall: false };
     public bool CanSelect => _model.IsInstallationAvailable(Package) && !_model.InstallSelectedAppsCommand.IsRunning;
@@ -451,6 +454,7 @@ public sealed record AppHubQueueRow(AppHubCard Card, AppInstallProgress Progress
 
     public string Name => Card.Name;
     public Func<CancellationToken, Task<BitmapSource?>>? IconLoader => Card.IconLoader;
+    public Geometry FallbackGeometry => Card.FallbackGeometry;
     public bool IsActive => Progress.State == AppInstallState.Installing;
     public bool IsIndeterminate => IsActive && Progress.Percent is null;
     public double PercentValue => Progress.Percent ?? 0;

@@ -177,7 +177,7 @@
                                                                     </Grid.RowDefinitions>
                                                                     <DockPanel Margin="0,0,22,0">
                                                                         <c:AppIcon DockPanel.Dock="Left" Margin="0,0,10,0" Title="{Binding Name}"
-                                                                                   Loader="{Binding IconLoader}" />
+                                                                                   Loader="{Binding IconLoader}" FallbackGeometry="{Binding FallbackGeometry}" />
                                                                         <StackPanel VerticalAlignment="Center">
                                                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                                                             <TextBlock Text="{Binding Publisher}" Style="{StaticResource CaptionText}"
@@ -269,7 +269,7 @@
                                                   AutomationProperties.HelpText="{Binding IdentityText}">
                                             <DockPanel Margin="0,0,20,0">
                                                 <c:AppIcon DockPanel.Dock="Left" Width="36" Height="36" Margin="0,0,10,0"
-                                                           VerticalAlignment="Top" Title="{Binding Name}" Loader="{Binding IconLoader}" />
+                                                           VerticalAlignment="Top" Title="{Binding Name}" Loader="{Binding IconLoader}" FallbackGeometry="{Binding FallbackGeometry}" />
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                                                ToolTip="{Binding Name}" />
@@ -341,7 +341,7 @@
                                             <DataTemplate>
                                                 <DockPanel Margin="0,4">
                                                     <c:AppIcon DockPanel.Dock="Left" Width="30" Height="30" Margin="0,0,9,0" Title="{Binding Name}"
-                                                               Loader="{Binding IconLoader}" />
+                                                               Loader="{Binding IconLoader}" FallbackGeometry="{Binding FallbackGeometry}" />
                                                     <Button DockPanel.Dock="Right" Content="&#xE711;" Style="{StaticResource IconButton}"
                                                             AutomationProperties.Name="{Binding Name, StringFormat={}{0}}"
                                                             AutomationProperties.HelpText="{loc:Loc AppHub.RemoveFromSelection}"
@@ -427,7 +427,7 @@
                                                     <DataTemplate>
                                                         <DockPanel Margin="0,3">
                                                             <c:AppIcon DockPanel.Dock="Left" Width="26" Height="26" Margin="0,0,8,0"
-                                                                       Title="{Binding Name}" Loader="{Binding IconLoader}" />
+                                                                       Title="{Binding Name}" Loader="{Binding IconLoader}" FallbackGeometry="{Binding FallbackGeometry}" />
                                                             <TextBlock DockPanel.Dock="Right" Text="&#xE73E;" Style="{StaticResource IconText}" FontSize="12"
                                                                        Foreground="{DynamicResource SuccessBrush}" ToolTip="{Binding State.Text}"
                                                                        AutomationProperties.Name="{Binding State.Text}"
@@ -492,7 +492,7 @@
                                         <Border Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,0,0,8">
                                             <DockPanel>
                                                 <c:AppIcon DockPanel.Dock="Left" Margin="0,0,12,0" Title="{Binding Name}"
-                                                           Loader="{Binding IconLoader}" />
+                                                           Loader="{Binding IconLoader}" FallbackGeometry="{Binding FallbackGeometry}" />
                                                 <StackPanel VerticalAlignment="Center">
                                                     <WrapPanel>
                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
