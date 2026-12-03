@@ -10,11 +10,11 @@ Na rc.14:
 - **Baixar ZIP**, nas Configurações, salva o pacote na pasta escolhida, com progresso real em bytes e cancelamento. Tamanho e SHA-256 são conferidos com os metadados do GitHub antes de o arquivo aparecer no destino. É uma verificação de integridade, não de autenticidade do publicador. Em sessão de administrador o botão não é oferecido.
 - A instalação continua manual.
 
-Nas futuras versões autenticadas, a chave pública P-256 será incorporada ao aplicativo e os ZIPs e manifestos serão assinados. Após uma primeira migração manual, as versões seguintes poderão usar a instalação integrada, mediante confirmação.
+Nas versões autenticadas, a chave pública P-256 é incorporada ao aplicativo e os ZIPs e manifestos são assinados. Após uma primeira migração manual, as versões seguintes podem usar a instalação integrada, mediante confirmação.
 
 As seções de validação local abaixo registram ensaios de laboratório feitos com os pacotes `1.0.0-rc.7` e `1.0.0-rc.8`, que não foram publicados, e com chaves descartáveis.
 
-O empacotador gera o ZIP Windows x64 e aceita um assinador externo. Ele incorpora a mesma chave pública no aplicativo e no helper, assina o manifesto antes de compactar e assina o ZIP final. A verificação local pelo executável extraído precisa passar antes de o script entregar os artefatos. A versão configurada no checkout é `1.0.0-rc.16`. As versões usadas em laboratório não reservam a próxima versão de produção. [Empacotador](../tools/New-PortableRelease.ps1) · [Verificador](../src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs)
+O empacotador gera o ZIP Windows x64 e aceita um assinador externo. Ele incorpora a mesma chave pública no aplicativo e no helper, assina o manifesto antes de compactar e assina o ZIP final. A verificação local pelo executável extraído precisa passar antes de o script entregar os artefatos. A versão configurada no checkout é `1.0.0-rc.17`. As versões usadas em laboratório não reservam a próxima versão de produção. [Empacotador](../tools/New-PortableRelease.ps1) · [Verificador](../src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs)
 
 | Item | Contrato |
 | --- | --- |
