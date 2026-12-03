@@ -148,8 +148,42 @@
                             <ItemsControl ItemsSource="{Binding Groups}" KeyboardNavigation.TabNavigation="Continue">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Name}" Style="{StaticResource SectionText}" Margin="0,2,0,8" />
+                                        <Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}">
+                                            <Expander.Style>
+                                                <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="Expander">
+                                                                <StackPanel>
+                                                                    <ToggleButton IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                                                                  FocusVisualStyle="{StaticResource FocusRing}" Cursor="Hand" HorizontalContentAlignment="Stretch">
+                                                                        <ToggleButton.Template>
+                                                                            <ControlTemplate TargetType="ToggleButton">
+                                                                                <Border x:Name="bg" Background="Transparent" CornerRadius="{StaticResource RadiusSm}" Padding="0,2,6,8">
+                                                                                    <DockPanel>
+                                                                                        <TextBlock x:Name="chevron" DockPanel.Dock="Right" Text="&#xE76C;" Style="{StaticResource IconText}"
+                                                                                                   FontSize="12" Margin="12,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                                        <ContentPresenter VerticalAlignment="Center" />
+                                                                                    </DockPanel>
+                                                                                </Border>
+                                                                                <ControlTemplate.Triggers>
+                                                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="{DynamicResource HoverLayerBrush}" /></Trigger>
+                                                                                    <Trigger Property="IsChecked" Value="True"><Setter TargetName="chevron" Property="Text" Value="&#xE70D;" /></Trigger>
+                                                                                </ControlTemplate.Triggers>
+                                                                            </ControlTemplate>
+                                                                        </ToggleButton.Template>
+                                                                        <TextBlock Text="{Binding Name}" Style="{StaticResource SectionText}" />
+                                                                    </ToggleButton>
+                                                                    <ContentPresenter x:Name="body" Visibility="Collapsed" />
+                                                                </StackPanel>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsExpanded" Value="True"><Setter TargetName="body" Property="Visibility" Value="Visible" /></Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </Expander.Style>
                                             <ItemsControl ItemsSource="{Binding Apps}" Margin="0,0,-10,6"
                                                           KeyboardNavigation.TabNavigation="Continue">
                                                 <ItemsControl.ItemsPanel>
@@ -208,7 +242,7 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
-                                        </StackPanel>
+                                        </Expander>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
