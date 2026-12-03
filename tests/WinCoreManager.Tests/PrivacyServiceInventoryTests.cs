@@ -8,15 +8,15 @@ namespace WinCoreManager.Tests;
 public class PrivacyServiceInventoryTests
 {
     [Fact]
-    public void Production_privacy_writes_remain_blocked_until_policy_precedence_is_validated()
+    public void Production_privacy_platform_only_accepts_the_documented_restriction_transitions()
     {
+        // Somente transições inválidas: este teste nunca grava no Registro real.
         var platform = new WindowsPrivacyPlatform();
         foreach (var option in PrivacyService.Options)
         {
-            Assert.Equal(OperationAccess.NotHomologated, platform.Access(option));
-            Assert.False(platform.CanWrite(option));
-            Assert.False(platform.CompareExchange(option, null, WindowsPrivacyPlatform.RestrictedValue(option)));
-            Assert.False(platform.CompareExchange(option, WindowsPrivacyPlatform.RestrictedValue(option), null));
+            Assert.False(platform.CompareExchange(option, 5, 7));
+            Assert.False(platform.CompareExchange(option, null, 9));
+            Assert.False(platform.CompareExchange(option, 9, null));
         }
     }
 
@@ -58,8 +58,10 @@ public class PrivacyServiceInventoryTests
     [Fact]
     public void Privacy_reading_does_not_claim_a_policy_proves_effective_behavior()
     {
-        var setting = new PrivacySetting(new PrivacyReading(new PrivacyOption("advertising-id", true, 14393), PrivacyPolicyState.Restricted, false, true), false);
-        Assert.Contains("desconhecido", setting.Observed, StringComparison.OrdinalIgnoreCase);
+        var unreadable = new PrivacySetting(new PrivacyReading(new PrivacyOption("advertising-id", true, 14393), PrivacyPolicyState.Unavailable, false, false), false);
+        Assert.Equal(WinCoreManager.Localization.LocalizationService.Current["Privacy.Observed.Unknown"], unreadable.Observed);
+        var absent = new PrivacySetting(new PrivacyReading(new PrivacyOption("advertising-id", true, 14393), PrivacyPolicyState.Unconfigured, false, false), false);
+        Assert.Equal(WinCoreManager.Localization.LocalizationService.Current["Privacy.Observed.NotConfigured"], absent.Observed);
     }
 
     [Fact]
@@ -84,10 +86,11 @@ public class PrivacyServiceInventoryTests
         var manual = new ServiceReading("WSearch", ServiceRunState.Stopped, ServiceStartMode.Manual);
         var disabled = new ServiceReading("DiagTrack", ServiceRunState.Running, ServiceStartMode.Disabled);
         Assert.True(PrivacyPresentation.MatchesFilter(manual, 2));
-        Assert.False(PrivacyPresentation.MatchesFilter(manual, 3));
+        Assert.False(PrivacyPresentation.MatchesFilter(manual, 0, 4));
+        Assert.True(PrivacyPresentation.MatchesFilter(manual, 0, 3));
         Assert.True(PrivacyPresentation.MatchesFilter(disabled, 1));
-        Assert.True(PrivacyPresentation.MatchesFilter(disabled, 3));
-        Assert.False(PrivacyPresentation.MatchesFilter(disabled, 4));
+        Assert.True(PrivacyPresentation.MatchesFilter(disabled, 0, 4));
+        Assert.False(PrivacyPresentation.MatchesFilter(disabled, 0, 0, 3));
     }
 
     [Theory]
@@ -121,7 +124,8 @@ public class PrivacyServiceInventoryTests
     [InlineData(0, 2, 0, false, 0, true, 1)]
     [InlineData(5, 0, 0, false, 0, false, 2)]
     [InlineData(0, 2, -1, false, 0, false, 2)]
-    [InlineData(0, 2, 1, false, 0, false, 2)]
+    [InlineData(0, 2, 1, false, 0, false, 0)] // S_FALSE sem Entra: sucesso, não falha da sonda
+    [InlineData(0, 2, 1, true, 0, false, 1)]
     [InlineData(0, 2, 0, false, -1, false, 2)]
     public void Management_authority_requires_all_probes(int domainResult, int join, int aadResult, bool aad, int mdmResult, bool mdm, int expected)
         => Assert.Equal((ManagementAuthority)expected, new ManagementEvidence(domainResult, join, aadResult, aad, mdmResult, mdm).Authority);

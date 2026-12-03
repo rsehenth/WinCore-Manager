@@ -188,7 +188,8 @@ public partial class App : Application
             return new PrivacyViewModel(new PrivacyService(new WindowsPrivacyPlatform(),
                 new FunctionalStateStore(Path.Combine(backupRoot, WindowsSessionCapabilities.CurrentUserSid()), machineScoped: true),
                 new FunctionalStateStore(backupRoot, machineScoped: true)), history: sp.GetRequiredService<IHistoryService>(),
-                services: new PrivacyServiceInventory(new WindowsServiceInventory()));
+                services: new PrivacyServiceInventory(new WindowsServiceInventory(),
+                    new FunctionalStateStore(Path.Combine(backupRoot, "Services"), machineScoped: true)));
         });
         services.AddSingleton(_ => new DriversViewModel(new DriverUpdateService(new WindowsDriverPlatform(),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinCoreManager.DriverBackups"),

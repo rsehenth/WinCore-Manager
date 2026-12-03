@@ -148,8 +148,8 @@ public sealed partial class FunctionalRc4OperationsTests
                     Render(privacyView);
                     if (tab == 1) CapturePrivacy("settings");
                 }
-                // A aba Serviços é somente leitura; o histórico mantém suas garantias.
-                privacy.ServicesRead = [new ServiceReading("DiagTrack", ServiceRunState.Stopped, ServiceStartMode.Manual)];
+                // Serviços: só os gerenciáveis comprovados exibem seletor e ação; os demais explicam o bloqueio.
+                Assert.Equal(16, privacy.ServicesRead.Count);
                 privacy.Presentation.SelectedTab = 3;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Assert.Equal(3, privacyTabs.SelectedIndex);
@@ -159,6 +159,12 @@ public sealed partial class FunctionalRc4OperationsTests
                     text.IsVisible && text.Text == LocalizationService.Current["Privacy.Services.ReadOnly"]);
                 Assert.Contains(Visuals<TextBlock>(privacyView), text => text.IsVisible &&
                     text.Text == LocalizationService.Current["Privacy.Service.DiagTrack.ReadOnlyReason"]);
+                Assert.Equal(2, Visuals<Button>(privacyView).Count(button => button.IsVisible &&
+                    Equals(button.Content, LocalizationService.Current["Privacy.Services.Apply"])));
+                Assert.All(Visuals<Button>(privacyView).Where(button => button.IsVisible &&
+                    Equals(button.Content, LocalizationService.Current["Privacy.Services.Apply"])), button => Assert.True(button.IsEnabled));
+                Assert.DoesNotContain(Visuals<Button>(privacyView), button => button.IsVisible &&
+                    Equals(button.Content, LocalizationService.Current["Privacy.Services.RestoreOriginal"]));
                 Assert.DoesNotContain(Visuals<WinCoreManager.Components.ConfirmedSwitch>(privacyView), toggle => toggle.IsVisible);
                 Assert.DoesNotContain(Visuals<CheckBox>(privacyView), check => check.IsVisible);
 
@@ -432,7 +438,8 @@ public sealed partial class FunctionalRc4OperationsTests
             new AppCenter(apps, history), new AppKitStore(new FunctionalStateStore(Path.Combine(_root, "kits"))),
             new AppCenterIcons(new FunctionalStateStore(Path.Combine(_root, "icons")), http));
         var policy = new PrivacyViewModel(Privacy(privacy), _ => Task.FromResult<IReadOnlyList<ProtectionReading>>(
-            [new("defender", ProtectionState.Enabled, "fixture")]), history);
+            [new("defender", ProtectionState.Enabled, "fixture")]), history,
+            new PrivacyServiceInventory(new PrivacyServiceManagementTests.FakeServices(), new FunctionalStateStore(Path.Combine(_root, "services"))));
         var driver = new DriversViewModel(new DriverUpdateService(drivers, Path.Combine(_root, "driver-backups")));
         var definition = OptionalWindowsApps.Catalog[0];
         var family = definition.Family.Split('_');

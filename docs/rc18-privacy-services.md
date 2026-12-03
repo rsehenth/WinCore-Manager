@@ -1,34 +1,82 @@
 # Privacidade e serviços na RC.18
 
-**Bloqueio de segurança:** enquanto a precedência efetiva de políticas locais, de domínio e MDM não for comprovada e testada, a plataforma de produção não permite gravar nem restaurar as sete opções de privacidade. Os backups existentes são preservados. O inventário permanece disponível e os serviços continuam somente leitura. A validação da precedência e da recuperação continua pendente; este rascunho não está pronto para integração.
+## Causa raiz dos bloqueios
 
-O inventário consulta o Service Control Manager sem elevação, para os serviços aprovados. Serviços ausentes ou sem acesso aparecem como indisponíveis; o WinCore não tenta distingui-los quando a consulta falha. Cada serviço Xbox é consultado separadamente. Uma inicialização manual ou por gatilho pode ficar parada normalmente.
+1. `WindowsPrivacyPlatform.PolicyWritesValidated` era fixo em `false` e bloqueava aplicar e restaurar nas sete opções, em qualquer computador. Foi removido. A decisão agora é tomada por opção (`WindowsPrivacyPlatform.Authorize`).
+2. `ManagementEvidence` tratava qualquer retorno diferente de zero de `NetGetAadJoinInformation` como falha. Em um computador sem Entra ID, a função devolve `S_FALSE` (1), que é um código de sucesso, com ponteiro nulo. Por isso a autoridade ficava `Unknown` em computadores pessoais. Isso bloqueava a privacidade e também o controle de apps em segundo plano do PR #19, que usa a mesma sonda. Agora somente HRESULT negativo (`FAILED`) conta como falha.
+3. Uma conta corporativa apenas registrada no Windows (workplace join, `DSREG_JOIN_TYPE = 2`) era tratada como dispositivo gerenciado. Ela não dá à organização autoridade de política sobre o dispositivo. Ingresso no Entra (`1`), domínio e MDM continuam indicando gerenciamento organizacional, e um tipo de ingresso desconhecido resulta em autoridade desconhecida.
 
-Todos os serviços são somente leitura nesta versão. Não há alteração, parada, início, restauração nem registro de alterações de serviços. A gravação exige um mecanismo seguro de identificação, detecção de gerenciamento externo, dependências, confirmação e recuperação que ainda não está implementado. O filtro de alterações do WinCore fica vazio porque esta versão não altera serviços.
+## Decisão por opção (privacidade)
 
-As sete opções de privacidade mostram o estado observado como desconhecido: a leitura atual verifica valores administrativos, mas não comprova se as preferências de usuário, outras políticas, versão e aplicação do Windows resultam no comportamento efetivo. A ausência de política não significa que o recurso esteja ativado. O mecanismo existente foi concebido para alterar restrições administrativas com backup; está bloqueado até a validação e não altera serviços. Os dados de diagnóstico obrigatórios não são eliminados pela restrição de diagnóstico opcional.
+Antes de oferecer a alteração e outra vez imediatamente antes da gravação (`CompareExchange` → `CanWrite`), o WinCore verifica:
 
-Referência: https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy
-
-As consultas de domínio, Entra e MDM fornecem evidência de gerenciamento, mas não detectam todas as políticas aplicáveis nem comprovam sua precedência. A implementação anterior impede sobrescrever um valor de política já presente, mas não verifica todas as políticas locais, de domínio ou MDM antes de gravar um valor ausente. Por isso, esta alteração não comprova a proteção exigida e não deve ser considerada pronta para integração até que essa lacuna seja resolvida.
-
-
-## Verificação de autoridade
-
-Antes de gravar ou restaurar políticas, a plataforma consulta ingresso em domínio, associação Entra e registro MDM. Domínio, associação corporativa, MDM ou resultados inconclusivos bloqueiam alterações. Essas consultas não comprovam a ausência de todas as formas de gerenciamento externo ou conflitos de precedência. A proteção completa de políticas organizacionais continua pendente e este PR permanece em rascunho.
-
-A preferência local de frequência de feedback é consultada em `HKCU\Software\Microsoft\Siuf\Rules`. Dois valores ausentes indicam a configuração automática documentada; dois valores zero indicam a preferência “nunca”. Valores incompletos ou diferentes são apresentados como frequência personalizada, sem afirmar o comportamento efetivo. Os demais recursos continuam com preferência não determinada.
-
-As preferências de feedback “sempre”, “uma vez por dia” e “uma vez por semana” também são identificadas apenas pelas combinações documentadas. A leitura descreve a preferência local, não o efeito de uma política administrativa. Fonte: https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services
-
-| Opção | Limite da leitura efetiva |
+| Condição | Resultado |
 |---|---|
-| ID de publicidade | O valor administrativo não confirma a preferência da conta nem o identificador efetivamente disponibilizado aos aplicativos. |
-| Diagnóstico opcional | A política lida não comprova o nível efetivo diante de edição, preferências e outras fontes administrativas. |
-| Experiências personalizadas | A política lida não determina isoladamente a escolha do usuário ou aplicação efetiva. |
-| Dicas do Windows | A política depende da edição e não comprova a configuração de sugestões do usuário. |
-| Solicitações de feedback | A preferência local é lida; política e aplicação efetiva podem diferir. |
-| Personalização da escrita | A política de coleta não comprova o comportamento integral de personalização. |
-| Sincronização da área de transferência | A política não comprova que a sincronização esteja ativada para a conta e dispositivos. |
+| Domínio, Entra ID (dispositivo) ou MDM detectado | Gerenciado externamente: somente leitura |
+| Sonda de domínio, Entra ou MDM falhou | Bloqueado por evidência insuficiente |
+| Política MDM da própria opção em `PolicyManager\current\{device,SID}\<Área>` (valor ou `_ProviderSet`) | Gerenciado externamente para essa opção |
+| Falha ao ler o PolicyManager | Bloqueado por evidência insuficiente |
+| Valor já presente na chave de políticas, sem backup do WinCore | Política externa (local ou de domínio): somente leitura |
+| Edição sem suporte à política | Indisponível nesta versão do Windows |
+| Sessão sem elevação ou conta diferente da área de trabalho | Requer administrador ou a mesma conta |
 
-Referências: https://learn.microsoft.com/en-us/windows/win32/api/lmjoin/nf-lmjoin-netgetjoininformation ; https://learn.microsoft.com/en-us/windows/win32/api/lmjoin/nf-lmjoin-netgetaadjoininformation ; https://learn.microsoft.com/en-us/windows/win32/api/mdmregistration/nf-mdmregistration-isdeviceregisteredwithmanagement ; https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services
+Nenhuma precedência entre GPO e MDM é presumida: qualquer fonte administrativa da opção bloqueia a gravação. O WinCore só cria um valor de política ausente e só o remove se ele ainda tiver o valor gravado pelo WinCore.
+
+### Matriz das sete opções
+
+Fonte: Policy CSP (learn.microsoft.com/windows/client-management/mdm/policy-csp-privacy, -experience, -system, -textinput).
+
+| Opção | Configuração controlada | Chave de política (valor restritivo) | Policy CSP (MDM) | Escopo | Requisitos | Limitações conhecidas |
+|---|---|---|---|---|---|---|
+| advertising-id | Desliga o ID de publicidade | `HKLM\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo\DisabledByGroupPolicy` (1) | Privacy/DisableAdvertisingId | Dispositivo | Win10 1607+, Pro/Enterprise/Education | A preferência do usuário não é lida |
+| optional-diagnostics | Limita o diagnóstico ao obrigatório | `HKLM\…\DataCollection\AllowTelemetry` (1) | System/AllowTelemetry | Dispositivo | Win10 2004+, Pro/Enterprise/Education | O diagnóstico obrigatório continua; o valor 0 só vale nas edições Enterprise e Education |
+| tailored-experiences | Desliga experiências personalizadas com dados de diagnóstico | `HKCU\SOFTWARE\Policies\Microsoft\Windows\CloudContent\DisableTailoredExperiencesWithDiagnosticData` (1) | Experience/AllowTailoredExperiencesWithDiagnosticData | Usuário | Win10 1703+; mesma conta da área de trabalho | A preferência do usuário não é lida |
+| windows-tips | Desliga as dicas do Windows | `HKLM\…\CloudContent\DisableSoftLanding` (1) | Experience/AllowWindowsTips | Dispositivo | Somente Enterprise/Education | Não vale na edição Pro (documentado) |
+| feedback-requests | Oculta solicitações de feedback | `HKLM\…\DataCollection\DoNotShowFeedbackNotifications` (1) | Experience/DoNotShowFeedbackNotifications | Dispositivo | Win10 1607+, Pro/Enterprise/Education | A preferência local (`HKCU\Software\Microsoft\Siuf\Rules`) é lida apenas nas combinações documentadas |
+| writing-personalization | Desliga a coleta para melhorar a escrita | `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\TextInput\AllowLinguisticDataCollection` (0) | TextInput/AllowLinguisticDataCollection | Dispositivo | Win10 1607+, Pro/Enterprise/Education | Não comprova todo o comportamento de personalização |
+| clipboard-sync | Desliga a sincronização da área de transferência entre dispositivos | `HKLM\…\System\AllowCrossDeviceClipboard` (0) | Privacy/AllowCrossDeviceClipboard | Dispositivo | Win10 1809+, Pro/Enterprise/Education | A preferência da conta não é lida |
+
+### Estado e origem apresentados
+
+- **Estado observado**: restringido por política; política presente com outro valor; definido por MDM; sem política (vale a preferência do usuário, que não é lida); desconhecido quando a leitura falha. Valor ausente nunca é apresentado como ativado ou desativado.
+- **Origem**: nenhuma política; WinCore (com backup); política local ou de domínio; MDM; desconhecida.
+- **Disponibilidade**: disponível; requer administrador; mesma conta; gerenciado externamente (organização ou MDM da opção); política externa; bloqueado por evidência insuficiente; indisponível nesta edição.
+
+### Backup e restauração (privacidade)
+
+O formato de backup v1 foi mantido e é compatível com backups existentes. Ele registra o identificador, a ausência original do valor (`Before = null`) e o valor gravado (`After`, DWORD). O backup é salvo antes da gravação. Se a gravação não for confirmada pela releitura, o backup é preservado e o resultado aparece como não confirmado. A restauração revalida autoridade e permissões e só remove o valor se ele ainda for o gravado pelo WinCore. Se outra origem tiver alterado o valor, o resultado é conflito e o backup é preservado.
+
+## Serviços
+
+O inventário dos 16 serviços consulta o Service Control Manager. Os serviços Xbox continuam individualizados, e o estado de execução é mostrado separado do tipo de inicialização (automática, automática atrasada, manual, desabilitada).
+
+| Classificação | Serviços |
+|---|---|
+| Gerenciável (quando comprovado) | RetailDemo, MapsBroker |
+| Protegido | RemoteRegistry, WbioSrvc |
+| Dependência crítica | dmwappushservice, Spooler, WSearch |
+| Segurança não comprovada | DiagTrack, WerSvc, SysMain, XboxGipSvc, XblAuthManager, XblGameSave, XboxNetApiSvc, lfsvc, PhoneSvc |
+
+RetailDemo e MapsBroker só ficam gerenciáveis quando todas estas condições são confirmadas na leitura:
+
+- o serviço existe;
+- é um serviço Win32 hospedado em `%SystemRoot%\System32\svchost.exe -k …`;
+- não tem dependentes (falha em `EnumDependentServices` → dependência crítica);
+- o tipo de inicialização é automático, manual ou desabilitado;
+- a autoridade é local (organização → gerenciado externamente; desconhecida → segurança não comprovada);
+- o direito `SERVICE_CHANGE_CONFIG` é concedido (negado → requer administrador).
+
+O alvo pode ser **Manual** ou **Desabilitada**. A alteração usa `ChangeServiceConfigW` com `SERVICE_NO_CHANGE` em todos os campos, exceto o tipo de inicialização. O serviço não é parado nem iniciado, e o sinalizador de início atrasado é preservado.
+
+Fluxo: leitura → confirmação humana → bloqueio interno + releitura (configuração e backup idênticos aos confirmados) → backup (tipo, binário, inicialização e atraso anteriores) → gravação condicional → releitura → resultado. O registro vai ao histórico como `service-<nome>`.
+
+A restauração exige identidade igual à do backup (tipo e binário) e o tipo de inicialização ainda igual ao gravado pelo WinCore. Ela recupera inicialização e atraso exatamente. Se o serviço tiver sido removido, substituído ou reconfigurado, o resultado é conflito e o backup é preservado. Se o serviço já estiver no estado original, o backup apenas é descartado.
+
+## Limites conhecidos
+
+- Nem o Registro nem o SCM oferecem comparar-e-trocar atômico. O WinCore relê imediatamente antes de gravar e verifica depois, mas um processo externo ainda pode agir entre a releitura e a gravação. Nesse caso o resultado aparece como não confirmado ou conflito, nunca como sucesso.
+- O bloqueio interno do WinCore não impede alterações de outros processos.
+- Modelos de segurança de GPO (seção “System Services”) aplicados localmente sem domínio não são detectados. O risco é coberto pela verificação posterior e pela restauração condicional.
+- As preferências de usuário (exceto a frequência de feedback) não são lidas. Com isso, o estado efetivo sem política aparece como “vale a preferência do usuário”.
+
+Referências: https://learn.microsoft.com/en-us/windows/win32/api/lmjoin/nf-lmjoin-netgetjoininformation ; https://learn.microsoft.com/en-us/windows/win32/api/lmjoin/nf-lmjoin-netgetaadjoininformation ; https://learn.microsoft.com/en-us/windows/win32/api/mdmregistration/nf-mdmregistration-isdeviceregisteredwithmanagement ; https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-controlpolicyconflict ; https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-changeserviceconfigw

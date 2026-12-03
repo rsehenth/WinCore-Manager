@@ -23,21 +23,52 @@ public sealed partial class PrivacyPresentation : FunctionalPresentation
     }
 
     [ObservableProperty] private int _selectedTab;
-    [ObservableProperty] private int _serviceFilter;
-    partial void OnServiceFilterChanged(int value) { OnPropertyChanged(nameof(Services)); OnPropertyChanged(nameof(NoServices)); }
-    public IReadOnlyList<string> ServiceFilters => [L("Privacy.Services.Filter.All"), L("Privacy.Services.Filter.Running"), L("Privacy.Services.Filter.Stopped"), L("Privacy.Services.Filter.Disabled"), L("Privacy.Services.Filter.Changed")];
-    public IReadOnlyList<PrivacyServiceRow> Services => _model.ServicesRead.Where(x => MatchesFilter(x, ServiceFilter)).Select(x => new PrivacyServiceRow(x)).ToArray();
-    internal static bool MatchesFilter(ServiceReading x, int filter) => filter switch
-    { 1 => x.State == ServiceRunState.Running, 2 => x.State == ServiceRunState.Stopped, 3 => x.StartMode == ServiceStartMode.Disabled, 4 => false, _ => true };
+    [ObservableProperty] private string _serviceSearch = "";
+    [ObservableProperty] private int _serviceStateFilter;
+    [ObservableProperty] private int _serviceStartFilter;
+    [ObservableProperty] private int _serviceManagementFilter;
+    partial void OnServiceSearchChanged(string value) => RefreshServices();
+    partial void OnServiceStateFilterChanged(int value) => RefreshServices();
+    partial void OnServiceStartFilterChanged(int value) => RefreshServices();
+    partial void OnServiceManagementFilterChanged(int value) => RefreshServices();
+    private void RefreshServices() { OnPropertyChanged(nameof(Services)); OnPropertyChanged(nameof(NoServices)); }
+    public IReadOnlyList<string> ServiceStateFilters => [L("Privacy.Services.Filter.All"), L("Privacy.Services.Filter.Running"), L("Privacy.Services.Filter.Stopped")];
+    public IReadOnlyList<string> ServiceStartFilters => [L("Privacy.Services.Filter.AllStart"), L("Privacy.ServiceTarget.Automatic"),
+        L("Privacy.ServiceTarget.AutomaticDelayed"), L("Privacy.ServiceTarget.Manual"), L("Privacy.ServiceTarget.Disabled")];
+    public IReadOnlyList<string> ServiceManagementFilters => [L("Privacy.Services.Filter.AllManagement"), L("Privacy.Services.Filter.Manageable"),
+        L("Privacy.Services.Filter.ReadOnly"), L("Privacy.Services.Filter.Changed")];
+    public IReadOnlyList<PrivacyServiceRow> Services => _model.ServicesRead
+        .Where(x => MatchesFilter(x, ServiceStateFilter, ServiceStartFilter, ServiceManagementFilter) && MatchesSearch(x, ServiceSearch))
+        .Select(x => new PrivacyServiceRow(x, _model.CanChangeServices && !IsLoading)).ToArray();
+    internal static bool MatchesFilter(ServiceReading x, int state, int start = 0, int management = 0) =>
+        state switch { 1 => x.State == ServiceRunState.Running, 2 => x.State == ServiceRunState.Stopped, _ => true } &&
+        start switch
+        {
+            1 => x.StartMode == ServiceStartMode.Automatic, 2 => x.StartMode == ServiceStartMode.AutomaticDelayed,
+            3 => x.StartMode == ServiceStartMode.Manual, 4 => x.StartMode == ServiceStartMode.Disabled, _ => true,
+        } &&
+        management switch
+        {
+            1 => x.Management == ServiceManagement.Manageable, 2 => x.Management != ServiceManagement.Manageable, 3 => x.Changed, _ => true,
+        };
+    private static bool MatchesSearch(ServiceReading x, string search) => string.IsNullOrWhiteSpace(search) ||
+        x.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) ||
+        L($"Privacy.Service.{x.Name}.Name").Contains(search.Trim(), StringComparison.CurrentCultureIgnoreCase);
 
     public bool NoServices => !IsLoading && Services.Count == 0;
+    public string ServicesFoundText => Count(x => x.State != ServiceRunState.Unavailable);
+    public string ServicesRunningText => Count(x => x.State == ServiceRunState.Running);
+    public string ServicesStoppedText => Count(x => x.State == ServiceRunState.Stopped);
+    public string ServicesManageableText => Count(x => x.Management == ServiceManagement.Manageable);
+    private string Count(Func<ServiceReading, bool> match) => _model.ServicesRead.Count == 0 ? "—" : _model.ServicesRead.Count(match).ToString();
 
     public IAsyncRelayCommand RefreshCommand => _model.RefreshCommand;
     public ICommand CancelRefreshCommand => _model.RefreshCancelCommand;
     public bool IsRefreshing => _model.RefreshCommand.IsRunning;
     public bool IsLoading => IsRefreshing || _model.IsChanging;
     public string? Error => _model.Error is { } error ? L($"Functional.{error}") : null;
-    public string? Message => _model.LastChange is { } value ? L($"Functional.PrivacyResult.{value}") : null;
+    public string? Message => _model.LastChange is { } value ? L($"Functional.PrivacyResult.{value}")
+        : _model.LastServiceChange is { } service ? L($"Privacy.ServiceResult.{service}") : null;
     public string ToReviewText => _model.Options.Count == 0 ? "—" : F("Functional.ReadCount", Findings.Count);
     public string ProtectionsText => _model.Protections.Count == 0 ? "—"
         : F("Privacy.ProtectionsOn", _model.Protections.Count(x => x.State == ProtectionState.Enabled), _model.Protections.Count);
@@ -89,6 +120,16 @@ public sealed partial class PrivacyPresentation : FunctionalPresentation
     [RelayCommand(CanExecute = nameof(CanUndoChange))]
     private Task UndoChangeAsync(PrivacyHistoryRow row) => _model.UndoCommand.ExecuteAsync(row.Record.Target);
 
+    private bool CanApplyService(PrivacyServiceRow? row) => row is { ShowApply: true, SelectedTarget: not null };
+    private bool CanRestoreService(PrivacyServiceRow? row) => row?.ShowRestore == true;
+
+    [RelayCommand(CanExecute = nameof(CanApplyService))]
+    private Task ApplyServiceAsync(PrivacyServiceRow row) =>
+        _model.ChangeServiceCommand.ExecuteAsync(new ServiceChangeRequest(row.TechnicalName, row.SelectedTarget!.Mode));
+
+    [RelayCommand(CanExecute = nameof(CanRestoreService))]
+    private Task RestoreServiceAsync(PrivacyServiceRow row) => _model.RestoreServiceCommand.ExecuteAsync(row.TechnicalName);
+
     [RelayCommand]
     private void OpenFinding(PrivacyFinding finding) => SelectedTab = finding.TargetTab;
 
@@ -98,6 +139,8 @@ public sealed partial class PrivacyPresentation : FunctionalPresentation
         ToggleCommand.NotifyCanExecuteChanged();
         UndoCommand.NotifyCanExecuteChanged();
         UndoChangeCommand.NotifyCanExecuteChanged();
+        ApplyServiceCommand.NotifyCanExecuteChanged();
+        RestoreServiceCommand.NotifyCanExecuteChanged();
     }
 }
 
@@ -111,7 +154,12 @@ public sealed record PrivacySetting(PrivacyReading Reading, bool IsChanging)
     public string Name => L($"Functional.PrivacyName.{Reading.Option.Id}");
     public string Description => L($"Functional.PrivacyDescription.{Reading.Option.Id}");
     public string Consequence => L($"Functional.PrivacyEffect.{Reading.Option.Id}");
-    public string Observed => L("Privacy.Observed.Unknown");
+    public string Observed => Reading.State == PrivacyPolicyState.Unavailable ? L("Privacy.Observed.Unknown")
+        : Reading.PolicyValue == WindowsPrivacyPlatform.RestrictedValue(Reading.Option) ? L("Privacy.Observed.PolicyRestricted")
+        : Reading.PolicyValue is not null ? L("Privacy.Observed.PolicyOther")
+        : Reading.Origin == PrivacyOrigin.Mdm ? L("Privacy.Observed.Mdm")
+        : L("Privacy.Observed.NotConfigured");
+    public string Origin => L(Reading.State == PrivacyPolicyState.Unavailable ? "Privacy.Origin.Unknown" : $"Privacy.Origin.{Reading.Origin}");
     public string Preference => L($"Privacy.Preference.{Reading.Preference}");
     public string Authority => L($"Privacy.Management.{Reading.Authority}");
     public string PolicyLabel => L("Privacy.PolicyLabel");
@@ -135,7 +183,8 @@ public sealed record PrivacySetting(PrivacyReading Reading, bool IsChanging)
         : Reading.Access switch
         {
             OperationAccess.RequiresElevation => L("Functional.PrivacyNeedsElevation"),
-            OperationAccess.PolicyManaged => L("Privacy.AuthorityUnknown"),
+            OperationAccess.PolicyManaged => L(Reading.Origin == PrivacyOrigin.Mdm ? "Privacy.Blocked.Mdm"
+                : Reading.Authority == ManagementAuthority.Organization ? "Privacy.Blocked.Organization" : "Privacy.AuthorityUnknown"),
             OperationAccess.NotHomologated => L("Privacy.WritesNotValidated"),
             OperationAccess.WrongUser => L("Privacy.WrongUser"),
             _ => L("Functional.PrivacyUnavailable"),
@@ -155,19 +204,56 @@ public sealed record PrivacyHistoryRow(HistoryRecord Record, bool CanUndo)
     public override string ToString() => Setting;
 
     public string WhenText => Date(Record.Timestamp);
-    public string Setting => L($"Functional.PrivacyName.{Record.Target}");
+    public string Setting => Record.Target.StartsWith(PrivacyViewModel.ServiceHistoryPrefix, StringComparison.Ordinal)
+        ? L($"Privacy.Service.{Record.Target[PrivacyViewModel.ServiceHistoryPrefix.Length..]}.Name")
+        : L($"Functional.PrivacyName.{Record.Target}");
     public string From => Translate(Record.VersionFrom);
     public string To => Translate(Record.VersionTo);
     public FeatureStatus Result => new(Translate(Record.Message), HistoryStatus(Record).Tone);
     private static string Translate(string value) => TextOrDash(PresentationText.Translate(value, LocalizationService.Current.Culture));
 }
 
-public sealed record PrivacyServiceRow(ServiceReading Reading)
+public sealed class PrivacyServiceRow
 {
+    internal PrivacyServiceRow(ServiceReading reading, bool canChange)
+    {
+        Reading = reading;
+        var manageable = canChange && reading.Management == ServiceManagement.Manageable && !reading.Changed;
+        Targets = manageable
+            ? new[] { ServiceStartMode.Manual, ServiceStartMode.Disabled }.Where(mode => mode != reading.StartMode)
+                .Select(mode => new ServiceTargetOption(mode)).ToArray()
+            : [];
+        SelectedTarget = Targets.FirstOrDefault();
+        ShowRestore = canChange && reading.CanRestore;
+    }
+
+    public ServiceReading Reading { get; }
     public string Name => L($"Privacy.Service.{Reading.Name}.Name");
     public string TechnicalName => Reading.Name;
     public string Description => L($"Privacy.Service.{Reading.Name}.Description");
     public string State => L($"Privacy.ServiceState.{Reading.State}");
     public string Start => L($"Privacy.ServiceStart.{Reading.StartMode}");
-    public string ReadOnlyReason => L($"Privacy.Service.{Reading.Name}.ReadOnlyReason");
+    public FeatureStatus Management => new(L($"Privacy.ServiceManagement.{Reading.Management}"), Reading.Management switch
+    {
+        ServiceManagement.Manageable => "Success",
+        ServiceManagement.RequiresAdministrator => "Warning",
+        ServiceManagement.Unavailable => "Neutral",
+        _ => "Locked",
+    });
+    public bool IsManageableService => PrivacyServiceInventory.Manageable.Contains(Reading.Name);
+    public string? Effect => IsManageableService ? L($"Privacy.Service.{Reading.Name}.Effect") : null;
+    public string? ReadOnlyReason => Reading.Management == ServiceManagement.Manageable ? null
+        : IsManageableService ? L($"Privacy.ServiceReason.{Reading.Management}")
+        : L($"Privacy.Service.{Reading.Name}.ReadOnlyReason");
+    public string? ChangedNote => Reading.Changed ? L(Reading.CanRestore ? "Privacy.Services.ChangedByWinCore" : "Privacy.Services.ChangedBlocked") : null;
+    public IReadOnlyList<ServiceTargetOption> Targets { get; }
+    public ServiceTargetOption? SelectedTarget { get; set; }
+    public bool ShowApply => Targets.Count > 0;
+    public bool ShowRestore { get; }
+}
+
+public sealed record ServiceTargetOption(ServiceStartMode Mode)
+{
+    public string Label => L($"Privacy.ServiceTarget.{Mode}");
+    public override string ToString() => Label;
 }

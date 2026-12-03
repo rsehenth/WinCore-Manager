@@ -434,6 +434,7 @@ public sealed partial class FunctionalRc4OperationsTests : IDisposable
         public bool ThrowAfterWrite;
         public bool Writable = true;
         public bool CanWrite(PrivacyOption option) => Writable;
+        public ManagementAuthority ReadAuthority() => ManagementAuthority.Local;
         public int? Read(PrivacyOption option) => Values.TryGetValue(option.Id, out var value) ? value : null;
         public bool CompareExchange(PrivacyOption option, int? expected, int? desired)
         {
