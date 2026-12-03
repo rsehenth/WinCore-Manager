@@ -5317,13 +5317,52 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Functional.DriverHistoryResult.4" xml:space="preserve"><value>Falhou</value></data>
   <data name="Functional.DriverHistoryResult.5" xml:space="preserve"><value>Interrompida</value></data>
   <data name="Functional.DriverHistoryResult.Unknown" xml:space="preserve"><value>Resultado desconhecido</value></data>
-  <data name="Functional.AppxDescription" xml:space="preserve"><value>Pacotes do perfil atual. A remoção supervisionada está disponível para aplicativos elegíveis.</value></data>
+  <data name="Functional.AppxDescription" xml:space="preserve"><value>Aplicativos nativos do Windows. O escopo padrão é o usuário atual.</value></data>
   <data name="Functional.BatchDetails" xml:space="preserve"><value>Resultados por aplicativo</value></data>
   <data name="Functional.AppxProgress" xml:space="preserve"><value>Aplicativos processados · {0} de {1}</value></data>
   <data name="Functional.AppxLimit" xml:space="preserve"><value>Selecione até 32 aplicativos por lote.</value></data>
   <data name="Functional.AppxBlocked" xml:space="preserve"><value>A seleção exige um inventário disponível e uma sessão livre para operações de pacotes.</value></data>
   <data name="Functional.AppxComponent" xml:space="preserve"><value>Pacote Windows</value></data>
-  <data name="Functional.AppxError.InventoryUnavailable" xml:space="preserve"><value>Não foi possível ler o inventário Appx do perfil atual.</value></data>
+  <data name="Functional.AppxError.InventoryUnavailable" xml:space="preserve"><value>Não foi possível consultar os pacotes do Windows. Atualize a lista para tentar novamente.</value></data>
+  <data name="Functional.AppxAdvanced" xml:space="preserve"><value>Escopo avançado</value></data>
+  <data name="Functional.AppxScopeLabel" xml:space="preserve"><value>Escopo da remoção</value></data>
+  <data name="Functional.AppxScope.CurrentUser" xml:space="preserve"><value>Usuário atual</value></data>
+  <data name="Functional.AppxScope.AllUsers" xml:space="preserve"><value>Todos os usuários</value></data>
+  <data name="Functional.AppxScope.Provisioning" xml:space="preserve"><value>Provisionamento para novos usuários</value></data>
+  <data name="Functional.AppxConfirm.CurrentUser" xml:space="preserve"><value>A remoção afeta somente a conta que está executando o WinCore Manager.</value></data>
+  <data name="Functional.AppxConfirm.AllUsers" xml:space="preserve"><value>A remoção afeta todas as contas com o aplicativo instalado. O provisionamento será preservado.</value></data>
+  <data name="Functional.AppxConfirm.Provisioning" xml:space="preserve"><value>O Windows deixará de instalar estes aplicativos em novas contas. As instalações das contas existentes serão preservadas.</value></data>
+  <data name="Functional.AppxError.Permission" xml:space="preserve"><value>Abra o WinCore Manager como administrador para usar os escopos avançados.</value></data>
+  <data name="Functional.AppxResult.Removed" xml:space="preserve"><value>O Windows confirmou a remoção no escopo escolhido.</value></data>
+  <data name="Functional.AppxResult.Changed" xml:space="preserve"><value>O pacote mudou após a seleção. Atualize a lista e revise a seleção.</value></data>
+  <data name="Functional.AppxResult.Protected" xml:space="preserve"><value>O Windows ou a política de proteção bloqueou a remoção.</value></data>
+  <data name="Functional.AppxResult.Permission" xml:space="preserve"><value>O Windows negou acesso. Verifique a conta e as permissões do escopo escolhido.</value></data>
+  <data name="Functional.AppxResult.Missing" xml:space="preserve"><value>O pacote não foi encontrado no escopo escolhido. Ele pode já ter sido removido.</value></data>
+  <data name="Functional.AppxResult.Dependency" xml:space="preserve"><value>O Windows informou uma dependência que impede a remoção.</value></data>
+  <data name="Functional.AppxResult.Partial" xml:space="preserve"><value>A remoção foi parcial. Revise os registros restantes no inventário e os detalhes no histórico.</value></data>
+  <data name="Functional.AppxResult.Inventory" xml:space="preserve"><value>Falha ao consultar o estado do pacote antes da remoção.</value></data>
+  <data name="Functional.AppxResult.Failed" xml:space="preserve"><value>A remoção falhou. Consulte os detalhes técnicos no histórico.</value></data>
+  <data name="Functional.AppxResult.Unverified" xml:space="preserve"><value>O estado final não pôde ser confirmado. Consulte o histórico e atualize o inventário.</value></data>
+  <data name="Functional.AppxResult.Cancelled" xml:space="preserve"><value>A operação foi cancelada.</value></data>
+  <data name="Functional.AppxResult.Skipped" xml:space="preserve"><value>Operação ignorada após um resultado sem confirmação no lote.</value></data>
+  <data name="Functional.AppxReason.Scope" xml:space="preserve"><value>A remoção não foi aprovada para este escopo.</value></data>
+  <data name="Functional.AppxSelected" xml:space="preserve"><value>Selecionados: {0}</value></data>
+  <data name="Functional.AppxCurrentProgress" xml:space="preserve"><value>{0} de {1} processados · Removendo {2}</value></data>
+  <data name="Functional.AppxInstallNote" xml:space="preserve"><value>Aplicativos legados instalados como recursos do Windows são gerenciados em Recursos Opcionais. O OneDrive tem uma opção própria no Desinstalador.</value></data>
+  <data name="Optional.Name.Microsoft.WindowsCalculator" xml:space="preserve"><value>Calculadora</value></data>
+  <data name="Optional.Name.Microsoft.WindowsNotepad" xml:space="preserve"><value>Bloco de Notas</value></data>
+  <data name="Optional.Name.MicrosoftCorporationII.QuickAssist" xml:space="preserve"><value>Assistência Rápida</value></data>
+  <data name="Optional.Name.Microsoft.ZuneVideo" xml:space="preserve"><value>Filmes e TV</value></data>
+  <data name="Optional.Name.Microsoft.WindowsCommunicationsApps" xml:space="preserve"><value>Email e Calendário</value></data>
+  <data name="Optional.Name.Microsoft.XboxApp" xml:space="preserve"><value>Companheiro do Console Xbox</value></data>
+  <data name="Optional.Name.Microsoft.People" xml:space="preserve"><value>Pessoas</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsCalculator" xml:space="preserve"><value>Remove o aplicativo Calculadora.</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsNotepad" xml:space="preserve"><value>Remove a versão empacotada do Bloco de Notas.</value></data>
+  <data name="Optional.Impact.MicrosoftCorporationII.QuickAssist" xml:space="preserve"><value>Remove o aplicativo usado para prestar ou receber assistência remota.</value></data>
+  <data name="Optional.Impact.Microsoft.ZuneVideo" xml:space="preserve"><value>Remove o aplicativo Filmes e TV.</value></data>
+  <data name="Optional.Impact.Microsoft.WindowsCommunicationsApps" xml:space="preserve"><value>Remove os aplicativos Email e Calendário legados.</value></data>
+  <data name="Optional.Impact.Microsoft.XboxApp" xml:space="preserve"><value>Remove o aplicativo Companheiro do Console Xbox.</value></data>
+  <data name="Optional.Impact.Microsoft.People" xml:space="preserve"><value>Remove o aplicativo Pessoas.</value></data>
   <data name="Functional.AppxError.SelectionUnavailable" xml:space="preserve"><value>A seleção ou o executor está indisponível. Atualize a lista e verifique as operações de pacotes.</value></data>
   <data name="Functional.AppxError.SelectionChanged" xml:space="preserve"><value>O inventário mudou. Atualize e revise a seleção.</value></data>
   <data name="Functional.AppxError.RemovalFailed" xml:space="preserve"><value>Falha ao concluir a remoção supervisionada.</value></data>
@@ -5666,66 +5705,146 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="DiskSpace.Hero.Description" xml:space="preserve"><value>Analise unidades e pastas, encontre arquivos grandes e possíveis duplicados.</value></data>
   <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Somente leitura: nenhum arquivo é excluído automaticamente.</value></data>
   <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analisar espaço</value></data>
-  <data name="Privacy.TabServices" xml:space="preserve"><value>Servi?os</value></data>
-  <data name="Privacy.Services.ReadOnly" xml:space="preserve"><value>Somente leitura. Altera??es e restaura??o de servi?os ainda n?o est?o dispon?veis. Servi?os manuais ou iniciados por gatilho podem ficar parados normalmente.</value></data>
-  <data name="Privacy.Services.FilterLabel" xml:space="preserve"><value>Filtrar servi?os</value></data>
+  <data name="Privacy.TabServices" xml:space="preserve"><value>Serviços</value></data>
+  <data name="Privacy.Services.ReadOnly" xml:space="preserve"><value>Somente leitura. Alterações e restauração de serviços ainda não estão disponíveis. Serviços manuais ou iniciados por gatilho podem ficar parados normalmente.</value></data>
+  <data name="Privacy.Services.FilterLabel" xml:space="preserve"><value>Filtrar serviços</value></data>
   <data name="Privacy.Services.Filter.All" xml:space="preserve"><value>Todos</value></data>
-  <data name="Privacy.Services.Filter.Running" xml:space="preserve"><value>Em execu??o</value></data>
+  <data name="Privacy.Services.Filter.Running" xml:space="preserve"><value>Em execução</value></data>
   <data name="Privacy.Services.Filter.Stopped" xml:space="preserve"><value>Parados</value></data>
   <data name="Privacy.Services.Filter.Disabled" xml:space="preserve"><value>Desabilitados</value></data>
   <data name="Privacy.Services.Filter.Changed" xml:space="preserve"><value>Alterados pelo WinCore</value></data>
-  <data name="Privacy.Observed.Unknown" xml:space="preserve"><value>Estado observado: desconhecido ? a pol?tica isolada n?o comprova o comportamento efetivo.</value></data>
-  <data name="Privacy.PolicyLabel" xml:space="preserve"><value>Pol?tica administrativa</value></data>
-  <data name="Privacy.Evidence.Device" xml:space="preserve"><value>Evid?ncia: pol?tica do dispositivo</value></data>
-  <data name="Privacy.Evidence.User" xml:space="preserve"><value>Evid?ncia: pol?tica de usu?rio</value></data>
-  <data name="Privacy.ServiceState.Running" xml:space="preserve"><value>Estado: em execu??o</value></data>
+  <data name="Privacy.Observed.Unknown" xml:space="preserve"><value>Estado observado: desconhecido — a política isolada não comprova o comportamento efetivo.</value></data>
+  <data name="Privacy.PolicyLabel" xml:space="preserve"><value>Política administrativa</value></data>
+  <data name="Privacy.Evidence.Device" xml:space="preserve"><value>Evidência: política do dispositivo</value></data>
+  <data name="Privacy.Evidence.User" xml:space="preserve"><value>Evidência: política de usuário</value></data>
+  <data name="Privacy.ServiceState.Running" xml:space="preserve"><value>Estado: em execução</value></data>
   <data name="Privacy.ServiceState.Stopped" xml:space="preserve"><value>Estado: parado</value></data>
   <data name="Privacy.ServiceState.Pending" xml:space="preserve"><value>Estado: pendente</value></data>
-  <data name="Privacy.ServiceState.Unavailable" xml:space="preserve"><value>Estado: indispon?vel</value></data>
-  <data name="Privacy.ServiceStart.Automatic" xml:space="preserve"><value>Inicializa??o: autom?tica</value></data>
-  <data name="Privacy.ServiceStart.AutomaticDelayed" xml:space="preserve"><value>Inicializa??o: autom?tica (atrasada)</value></data>
-  <data name="Privacy.ServiceStart.Manual" xml:space="preserve"><value>Inicializa??o: manual</value></data>
-  <data name="Privacy.ServiceStart.Disabled" xml:space="preserve"><value>Inicializa??o: desabilitada</value></data>
-  <data name="Privacy.ServiceStart.Unknown" xml:space="preserve"><value>Inicializa??o: desconhecida</value></data>
+  <data name="Privacy.ServiceState.Unavailable" xml:space="preserve"><value>Estado: indisponível</value></data>
+  <data name="Privacy.ServiceStart.Automatic" xml:space="preserve"><value>Inicialização: automática</value></data>
+  <data name="Privacy.ServiceStart.AutomaticDelayed" xml:space="preserve"><value>Inicialização: automática (atrasada)</value></data>
+  <data name="Privacy.ServiceStart.Manual" xml:space="preserve"><value>Inicialização: manual</value></data>
+  <data name="Privacy.ServiceStart.Disabled" xml:space="preserve"><value>Inicialização: desabilitada</value></data>
+  <data name="Privacy.ServiceStart.Unknown" xml:space="preserve"><value>Inicialização: desconhecida</value></data>
   <data name="Privacy.Service.DiagTrack.Name" xml:space="preserve"><value>Telemetria do Windows</value></data>
-  <data name="Privacy.Service.DiagTrack.Description" xml:space="preserve"><value>Diagn?sticos e experi?ncias conectadas; desativar pode afetar diagn?sticos e recursos relacionados.</value></data>
+  <data name="Privacy.Service.DiagTrack.Description" xml:space="preserve"><value>Diagnósticos e experiências conectadas; desativar pode afetar diagnósticos e recursos relacionados.</value></data>
   <data name="Privacy.Service.dmwappushservice.Name" xml:space="preserve"><value>Mensagens de telemetria</value></data>
-  <data name="Privacy.Service.dmwappushservice.Description" xml:space="preserve"><value>Roteia mensagens WAP Push e dados de diagn?stico.</value></data>
-  <data name="Privacy.Service.RetailDemo.Name" xml:space="preserve"><value>Demonstra??o para lojas</value></data>
-  <data name="Privacy.Service.RetailDemo.Description" xml:space="preserve"><value>Usado em computadores configurados para demonstra??o.</value></data>
+  <data name="Privacy.Service.dmwappushservice.Description" xml:space="preserve"><value>Roteia mensagens WAP Push e dados de diagnóstico.</value></data>
+  <data name="Privacy.Service.RetailDemo.Name" xml:space="preserve"><value>Demonstração para lojas</value></data>
+  <data name="Privacy.Service.RetailDemo.Description" xml:space="preserve"><value>Usado em computadores configurados para demonstração.</value></data>
   <data name="Privacy.Service.MapsBroker.Name" xml:space="preserve"><value>Mapas baixados</value></data>
-  <data name="Privacy.Service.MapsBroker.Description" xml:space="preserve"><value>Gerencia mapas offline e suas atualiza??es.</value></data>
+  <data name="Privacy.Service.MapsBroker.Description" xml:space="preserve"><value>Gerencia mapas offline e suas atualizações.</value></data>
   <data name="Privacy.Service.RemoteRegistry.Name" xml:space="preserve"><value>Registro remoto</value></data>
-  <data name="Privacy.Service.RemoteRegistry.Description" xml:space="preserve"><value>Permite opera??es remotas autorizadas no Registro.</value></data>
-  <data name="Privacy.Service.WerSvc.Name" xml:space="preserve"><value>Relat?rio de erros</value></data>
-  <data name="Privacy.Service.WerSvc.Description" xml:space="preserve"><value>Participa do registro e envio de informa??es sobre falhas.</value></data>
-  <data name="Privacy.Service.Spooler.Name" xml:space="preserve"><value>Spooler de impress?o</value></data>
-  <data name="Privacy.Service.Spooler.Description" xml:space="preserve"><value>Necess?rio para muitas opera??es de impress?o; desativar pode impedir a impress?o.</value></data>
+  <data name="Privacy.Service.RemoteRegistry.Description" xml:space="preserve"><value>Permite operações remotas autorizadas no Registro.</value></data>
+  <data name="Privacy.Service.WerSvc.Name" xml:space="preserve"><value>Relatório de erros</value></data>
+  <data name="Privacy.Service.WerSvc.Description" xml:space="preserve"><value>Participa do registro e envio de informações sobre falhas.</value></data>
+  <data name="Privacy.Service.Spooler.Name" xml:space="preserve"><value>Spooler de impressão</value></data>
+  <data name="Privacy.Service.Spooler.Description" xml:space="preserve"><value>Necessário para muitas operações de impressão; desativar pode impedir a impressão.</value></data>
   <data name="Privacy.Service.SysMain.Name" xml:space="preserve"><value>SysMain</value></data>
-  <data name="Privacy.Service.SysMain.Description" xml:space="preserve"><value>Auxilia na otimiza??o do carregamento de aplicativos.</value></data>
-  <data name="Privacy.Service.WSearch.Name" xml:space="preserve"><value>Indexa??o da pesquisa</value></data>
+  <data name="Privacy.Service.SysMain.Description" xml:space="preserve"><value>Auxilia na otimização do carregamento de aplicativos.</value></data>
+  <data name="Privacy.Service.WSearch.Name" xml:space="preserve"><value>Indexação da pesquisa</value></data>
   <data name="Privacy.Service.WSearch.Description" xml:space="preserve"><value>Indexa arquivos; desativar pode tornar pesquisas mais lentas.</value></data>
-  <data name="Privacy.Service.XboxGipSvc.Name" xml:space="preserve"><value>Acess?rios Xbox</value></data>
-  <data name="Privacy.Service.XboxGipSvc.Description" xml:space="preserve"><value>Oferece suporte a acess?rios Xbox compat?veis.</value></data>
-  <data name="Privacy.Service.XblAuthManager.Name" xml:space="preserve"><value>Autentica??o Xbox</value></data>
-  <data name="Privacy.Service.XblAuthManager.Description" xml:space="preserve"><value>Oferece autentica??o para recursos Xbox.</value></data>
+  <data name="Privacy.Service.XboxGipSvc.Name" xml:space="preserve"><value>Acessórios Xbox</value></data>
+  <data name="Privacy.Service.XboxGipSvc.Description" xml:space="preserve"><value>Oferece suporte a acessórios Xbox compatíveis.</value></data>
+  <data name="Privacy.Service.XblAuthManager.Name" xml:space="preserve"><value>Autenticação Xbox</value></data>
+  <data name="Privacy.Service.XblAuthManager.Description" xml:space="preserve"><value>Oferece autenticação para recursos Xbox.</value></data>
   <data name="Privacy.Service.XblGameSave.Name" xml:space="preserve"><value>Salvamentos Xbox</value></data>
-  <data name="Privacy.Service.XblGameSave.Description" xml:space="preserve"><value>Oferece sincroniza??o de salvamentos Xbox.</value></data>
+  <data name="Privacy.Service.XblGameSave.Description" xml:space="preserve"><value>Oferece sincronização de salvamentos Xbox.</value></data>
   <data name="Privacy.Service.XboxNetApiSvc.Name" xml:space="preserve"><value>Rede Xbox</value></data>
-  <data name="Privacy.Service.XboxNetApiSvc.Description" xml:space="preserve"><value>Oferece servi?os de rede para recursos Xbox.</value></data>
-  <data name="Privacy.Service.lfsvc.Name" xml:space="preserve"><value>Geolocaliza??o</value></data>
-  <data name="Privacy.Service.lfsvc.Description" xml:space="preserve"><value>Fornece localiza??o a aplicativos autorizados; desativar pode impedir esse acesso.</value></data>
-  <data name="Privacy.Service.PhoneSvc.Name" xml:space="preserve"><value>Servi?o de telefone</value></data>
-  <data name="Privacy.Service.PhoneSvc.Description" xml:space="preserve"><value>Oferece recursos relacionados ? integra??o telef?nica.</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.Description" xml:space="preserve"><value>Oferece serviços de rede para recursos Xbox.</value></data>
+  <data name="Privacy.Service.lfsvc.Name" xml:space="preserve"><value>Geolocalização</value></data>
+  <data name="Privacy.Service.lfsvc.Description" xml:space="preserve"><value>Fornece localização a aplicativos autorizados; desativar pode impedir esse acesso.</value></data>
+  <data name="Privacy.Service.PhoneSvc.Name" xml:space="preserve"><value>Serviço de telefone</value></data>
+  <data name="Privacy.Service.PhoneSvc.Description" xml:space="preserve"><value>Oferece recursos relacionados à integração telefônica.</value></data>
   <data name="Privacy.Service.WbioSrvc.Name" xml:space="preserve"><value>Biometria</value></data>
-  <data name="Privacy.Service.WbioSrvc.Description" xml:space="preserve"><value>Oferece suporte biom?trico e ao Windows Hello; desativar pode afetar a entrada.</value></data>
-  <data name="Privacy.Evidence.Unavailable" xml:space="preserve"><value>Origem da evid?ncia indispon?vel</value></data>
-  <data name="Privacy.Services.Empty" xml:space="preserve"><value>Nenhum servi?o corresponde ao filtro.</value></data>
-  <data name="Privacy.OverviewUnknown" xml:space="preserve"><value>Os estados efetivos das op??es de privacidade ainda n?o puderam ser determinados.</value></data>
-  <data name="Privacy.Preference.Unknown" xml:space="preserve"><value>Prefer?ncia local: desconhecida</value></data>
-  <data name="Privacy.Preference.FeedbackNever" xml:space="preserve"><value>Prefer?ncia de feedback: nunca</value></data>
-  <data name="Privacy.Preference.FeedbackAutomatic" xml:space="preserve"><value>Prefer?ncia de feedback: autom?tica (padr?o n?o configurado)</value></data>
-  <data name="Privacy.Preference.FeedbackOther" xml:space="preserve"><value>Prefer?ncia de feedback: frequ?ncia personalizada</value></data>
-  <data name="Privacy.AuthorityUnknown" xml:space="preserve"><value>Altera??o bloqueada: gest?o organizacional detectada ou autoridade n?o confirmada.</value></data>
+  <data name="Privacy.Service.WbioSrvc.Description" xml:space="preserve"><value>Oferece suporte biométrico e ao Windows Hello; desativar pode afetar a entrada.</value></data>
+  <data name="Privacy.Evidence.Unavailable" xml:space="preserve"><value>Origem da evidência indisponível</value></data>
+  <data name="Privacy.Services.Empty" xml:space="preserve"><value>Nenhum serviço corresponde ao filtro.</value></data>
+  <data name="Privacy.OverviewUnknown" xml:space="preserve"><value>Os estados efetivos das opções de privacidade ainda não puderam ser determinados.</value></data>
+  <data name="Privacy.Preference.Unknown" xml:space="preserve"><value>Preferência local: desconhecida</value></data>
+  <data name="Privacy.Preference.FeedbackNever" xml:space="preserve"><value>Preferência de feedback: nunca</value></data>
+  <data name="Privacy.Preference.FeedbackAutomatic" xml:space="preserve"><value>Preferência de feedback: automática (padrão não configurado)</value></data>
+  <data name="Privacy.Preference.FeedbackOther" xml:space="preserve"><value>Preferência de feedback: frequência personalizada</value></data>
+  <data name="Privacy.AuthorityUnknown" xml:space="preserve"><value>Alteração bloqueada: gestão organizacional detectada ou autoridade não confirmada.</value></data>
   <data name="Privacy.WritesNotValidated" xml:space="preserve"><value>Alterações indisponíveis até a validação das políticas de gerenciamento.</value></data>
+  <data name="Essentials.Category.Browser" xml:space="preserve"><value>Navegadores</value></data>
+  <data name="Essentials.Category.Communication" xml:space="preserve"><value>Comunicação</value></data>
+  <data name="Essentials.Category.Design" xml:space="preserve"><value>Criação e Design</value></data>
+  <data name="Essentials.Category.Games" xml:space="preserve"><value>Jogos e Launchers</value></data>
+  <data name="Essentials.Category.Utilities" xml:space="preserve"><value>Utilitários</value></data>
+  <data name="Essentials.Category.Security" xml:space="preserve"><value>Segurança</value></data>
+  <data name="Essentials.App.chrome" xml:space="preserve"><value>Navegador da Google com sincronização de favoritos e extensões.</value></data>
+  <data name="Essentials.App.firefox" xml:space="preserve"><value>Navegador de código aberto com extensões e proteção de privacidade.</value></data>
+  <data name="Essentials.App.brave" xml:space="preserve"><value>Navegador baseado em Chromium com bloqueio de rastreadores.</value></data>
+  <data name="Essentials.App.edge" xml:space="preserve"><value>Navegador da Microsoft integrado a versões do Windows.</value></data>
+  <data name="Essentials.App.vivaldi" xml:space="preserve"><value>Navegador personalizável com abas e ferramentas integradas.</value></data>
+  <data name="Essentials.App.opera" xml:space="preserve"><value>Navegador com gerenciador de abas e recursos integrados.</value></data>
+  <data name="Essentials.App.opera-gx" xml:space="preserve"><value>Navegador Opera voltado a jogos e controle de recursos.</value></data>
+  <data name="Essentials.App.librewolf" xml:space="preserve"><value>Navegador baseado no Firefox com foco em privacidade.</value></data>
+  <data name="Essentials.App.zen" xml:space="preserve"><value>Navegador baseado no Firefox com interface personalizável.</value></data>
+  <data name="Essentials.App.tor-browser" xml:space="preserve"><value>Navegador que encaminha conexões pela rede Tor.</value></data>
+  <data name="Essentials.App.discord" xml:space="preserve"><value>Comunicação por mensagens, voz e vídeo em comunidades.</value></data>
+  <data name="Essentials.App.telegram" xml:space="preserve"><value>Cliente de mensagens do Telegram para computadores.</value></data>
+  <data name="Essentials.App.whatsapp" xml:space="preserve"><value>Mensagens e chamadas do WhatsApp no computador.</value></data>
+  <data name="Essentials.App.signal" xml:space="preserve"><value>Mensagens e chamadas com criptografia de ponta a ponta.</value></data>
+  <data name="Essentials.App.slack" xml:space="preserve"><value>Mensagens e canais para comunicação entre equipes.</value></data>
+  <data name="Essentials.App.teams" xml:space="preserve"><value>Aplicativo de reuniões, chamadas e colaboração em equipes.</value></data>
+  <data name="Essentials.App.zoom" xml:space="preserve"><value>Reuniões por vídeo, chamadas e compartilhamento de tela.</value></data>
+  <data name="Essentials.App.thunderbird" xml:space="preserve"><value>Cliente de e-mail com calendário e gerenciamento de contas.</value></data>
+  <data name="Essentials.App.viber" xml:space="preserve"><value>Mensagens e chamadas do Viber no computador.</value></data>
+  <data name="Essentials.App.teamspeak" xml:space="preserve"><value>Cliente TeamSpeak 3 para comunicação por voz em servidores.</value></data>
+  <data name="Essentials.App.obs" xml:space="preserve"><value>Software gratuito para gravação de tela, captura de vídeo e transmissões ao vivo.</value></data>
+  <data name="Essentials.App.mediahuman" xml:space="preserve"><value>Ferramenta para converter e baixar áudio de fontes online compatíveis.</value></data>
+  <data name="Essentials.App.inkscape" xml:space="preserve"><value>Editor de código aberto para ilustrações e gráficos vetoriais.</value></data>
+  <data name="Essentials.App.steam" xml:space="preserve"><value>Cliente para comprar, instalar e iniciar jogos da Steam.</value></data>
+  <data name="Essentials.App.battlenet" xml:space="preserve"><value>Inicializador dos jogos e serviços da Blizzard.</value></data>
+  <data name="Essentials.App.epic" xml:space="preserve"><value>Inicializador da biblioteca de jogos da Epic Games.</value></data>
+  <data name="Essentials.App.gog" xml:space="preserve"><value>Cliente para instalar e organizar jogos da GOG.</value></data>
+  <data name="Essentials.App.ubisoft" xml:space="preserve"><value>Inicializador de jogos e serviços da Ubisoft.</value></data>
+  <data name="Essentials.App.ea" xml:space="preserve"><value>Cliente para instalar e iniciar jogos da Electronic Arts.</value></data>
+  <data name="Essentials.App.xbox" xml:space="preserve"><value>Aplicativo Xbox para acessar e gerenciar jogos no PC.</value></data>
+  <data name="Essentials.App.uv" xml:space="preserve"><value>Gerenciador de projetos e pacotes Python da Astral.</value></data>
+  <data name="Essentials.App.github-cli" xml:space="preserve"><value>Ferramenta de linha de comando para trabalhar com o GitHub.</value></data>
+  <data name="Essentials.App.notepad-plus-plus" xml:space="preserve"><value>Editor de texto e código com realce de sintaxe.</value></data>
+  <data name="Essentials.App.vscodium" xml:space="preserve"><value>Editor de código aberto baseado no projeto VS Code, com distribuição independente.</value></data>
+  <data name="Essentials.App.postman" xml:space="preserve"><value>Ferramenta para criar, enviar e organizar requisições de API.</value></data>
+  <data name="Essentials.App.virtualbox" xml:space="preserve"><value>Virtualização de sistemas operacionais; pode exigir elevação e reinicialização.</value></data>
+  <data name="Essentials.App.7zip" xml:space="preserve"><value>Compactador de arquivos com suporte a 7z, ZIP e outros formatos.</value></data>
+  <data name="Essentials.App.peazip" xml:space="preserve"><value>Gerenciador de arquivos compactados com suporte a diversos formatos.</value></data>
+  <data name="Essentials.App.adwcleaner" xml:space="preserve"><value>Ferramenta para detectar e remover adwares e programas potencialmente indesejados.</value></data>
+  <data name="Essentials.App.xna" xml:space="preserve"><value>Componente legado para compatibilidade com jogos antigos que usam XNA 4.0.</value></data>
+  <data name="Essentials.App.webview2" xml:space="preserve"><value>Runtime usado por aplicativos que incorporam conteúdo da Web.</value></data>
+  <data name="Essentials.App.aspnet10" xml:space="preserve"><value>Runtime ASP.NET Core 10 para a arquitetura selecionada pelo WinGet.</value></data>
+  <data name="WindowsEvents.Title" xml:space="preserve"><value>Eventos do Windows</value></data>
+  <data name="WindowsEvents.Dashboard" xml:space="preserve"><value>Avisos do Windows</value></data>
+  <data name="WindowsEvents.All" xml:space="preserve"><value>Ver todos</value></data>
+  <data name="WindowsEvents.Severity" xml:space="preserve"><value>Gravidade</value></data>
+  <data name="WindowsEvents.AllLevels" xml:space="preserve"><value>Todas</value></data>
+  <data name="WindowsEvents.Error" xml:space="preserve"><value>Erro</value></data>
+  <data name="WindowsEvents.Warning" xml:space="preserve"><value>Aviso</value></data>
+  <data name="WindowsEvents.Critical" xml:space="preserve"><value>Crítico</value></data>
+  <data name="WindowsEvents.Period" xml:space="preserve"><value>Período</value></data>
+  <data name="WindowsEvents.24h" xml:space="preserve"><value>24 horas</value></data>
+  <data name="WindowsEvents.7d" xml:space="preserve"><value>7 dias</value></data>
+  <data name="WindowsEvents.30d" xml:space="preserve"><value>30 dias</value></data>
+  <data name="WindowsEvents.Search" xml:space="preserve"><value>Pesquisar descrição, origem ou ID</value></data>
+  <data name="WindowsEvents.Open" xml:space="preserve"><value>Abrir Visualizador de Eventos</value></data>
+  <data name="WindowsEvents.Loading" xml:space="preserve"><value>Carregando eventos…</value></data>
+  <data name="WindowsEvents.Unavailable" xml:space="preserve"><value>Não foi possível acessar os canais:</value></data>
+  <data name="WindowsEvents.Limited" xml:space="preserve"><value>Exibindo até 500 eventos por canal; resultados e frequências podem estar incompletos.</value></data>
+  <data name="WindowsEvents.Empty" xml:space="preserve"><value>Nenhum aviso encontrado para os filtros atuais.</value></data>
+  <data name="WindowsEvents.SummaryEmpty" xml:space="preserve"><value>Nenhum aviso relevante encontrado nos últimos sete dias.</value></data>
+  <data name="WindowsEvents.RecordedEvent" xml:space="preserve"><value>Evento registrado pelo Windows</value></data>
+  <data name="WindowsEvents.UnexpectedShutdown" xml:space="preserve"><value>Desligamento inesperado</value></data>
+  <data name="WindowsEvents.KernelPowerExplanation" xml:space="preserve"><value>O Windows registrou um desligamento inesperado. Este evento não identifica a causa e, sozinho, não comprova defeito de hardware ou da fonte.</value></data>
+  <data name="WindowsEvents.GeneralExplanation" xml:space="preserve"><value>O Windows registrou este evento. Consulte a mensagem original para obter contexto; o ID isolado não determina a causa.</value></data>
+  <data name="WindowsEvents.Details" xml:space="preserve"><value>Detalhes técnicos</value></data>
+  <data name="WindowsEvents.Frequency" xml:space="preserve"><value>Ocorrências</value></data>
+  <data name="WindowsEvents.Original" xml:space="preserve"><value>Mensagem original</value></data>
+  <data name="WindowsEvents.OpenFailed" xml:space="preserve"><value>Não foi possível abrir o Visualizador de Eventos.</value></data>
+  <data name="WindowsEvents.ServiceTitle" xml:space="preserve"><value>Encerramento de serviço registrado</value></data>
+  <data name="WindowsEvents.ServiceExplanation" xml:space="preserve"><value>O Windows registrou o encerramento inesperado de um serviço. A mensagem original identifica o serviço e os detalhes registrados; a causa exige investigação.</value></data>
+  <data name="WindowsEvents.FirewallTitle" xml:space="preserve"><value>Evento do Firewall do Windows</value></data>
+  <data name="WindowsEvents.FirewallExplanation" xml:space="preserve"><value>O Windows registrou uma alteração de regra do Firewall. Consulte a mensagem original para identificar a regra e o contexto; o evento isolado não indica ataque.</value></data>
+  <data name="WindowsEvents.DisplayLimited" xml:space="preserve"><value>Exibindo os 100 resultados mais recentes. Use os filtros para refinar.</value></data>
 </root>

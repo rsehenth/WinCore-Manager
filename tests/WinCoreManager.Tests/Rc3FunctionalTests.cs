@@ -159,10 +159,9 @@ public sealed class Rc3FunctionalTests
         Assert.Equal(UninstallMethod.CurrentUserAppx, plan.Method);
         var command = OfficialAppx.Removal(item.Program!);
         var script = System.Text.Encoding.Unicode.GetString(Convert.FromBase64String(command.ArgumentList[^1]));
-        Assert.Contains("Remove-AppxPackage -Package $full", script);
-        Assert.Contains("Get-CurrentPackages", script);
-        Assert.DoesNotContain("-AllUsers", script);
-        Assert.DoesNotContain("Provisioned", script);
+        Assert.Contains("$scope = 'CurrentUser'", script);
+        Assert.Contains($"$approved = @('{item.Program!.OptionalPackageFullName}')", script);
+        Assert.Contains("Remove-AppxPackage -Package $target -ErrorAction Stop", script);
         Assert.False(OptionalWindowsApps.MatchesFullName(item.Definition.Family, "Microsoft.GetHelp_1.0.0.0_x64__otherpublisher"));
         Assert.False(OptionalWindowsApps.MatchesFullName(item.Definition.Family, "Microsoft.GetHelp_1.0.0.0_x64_resource_8wekyb3d8bbwe"));
         Assert.Contains("nuvem", OptionalWindowsApps.OneDrive.Impact);

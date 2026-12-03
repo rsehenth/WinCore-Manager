@@ -11,7 +11,7 @@ internal sealed record StartupTarget(string? Path, string? Arguments, string? Pr
 
 internal static class StartupPaths
 {
-    private static readonly HashSet<string> Indirect = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> Indirect = new(StringComparer.OrdinalIgnoreCase)
     {
         "cmd.exe", "powershell.exe", "pwsh.exe", "wscript.exe", "cscript.exe", "mshta.exe",
         "rundll32.exe", "regsvr32.exe", "explorer.exe", "msiexec.exe", "update.exe",

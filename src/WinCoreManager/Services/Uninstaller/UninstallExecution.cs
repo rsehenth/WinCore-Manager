@@ -235,7 +235,7 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
         CancellationToken token, PackageChangeReservation reservation)
     {
         token.ThrowIfCancellationRequested();
-        var start = OfficialAppx.Removal(plan.Program);
+        var start = OfficialAppx.Removal(plan.Program, plan.AppxScope, plan.ApprovedAppxTargets);
         reservation.MarkUninstallLaunchPending(plan.Program.Name);
         var run = await ProcessRunner.RunObservedAsync(start, null, null, token,
             terminateOnCancellation: false, observation: ProcessObservationPolicy.Uninstall,
@@ -249,17 +249,36 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
             : exit switch
             {
                 0 => UninstallOutcome.Success,
-                10 => UninstallOutcome.NotExecutable,
-                20 => UninstallOutcome.Failure,
+                10 or 22 or 23 or 25 or 26 => UninstallOutcome.NotExecutable,
+                20 or 27 or 29 => UninstallOutcome.Failure,
+                31 => UninstallOutcome.Cancelled,
                 _ => UninstallOutcome.Interrupted,
             };
+        var status = outcome == UninstallOutcome.Interrupted ? "Unverified" : run.StartFailed
+            ? (run.Cancelled ? "Cancelled" : run.StartErrorCode == 5 ? "Permission" : "Failed")
+            : exit switch
+            {
+                0 => "Removed",
+                10 => "Changed",
+                22 => "Protected",
+                23 => "Permission",
+                25 => "Missing",
+                26 => "Dependency",
+                27 => "Partial",
+                29 => "Inventory",
+                31 => "Cancelled",
+                _ => "Failed",
+            };
+        var details = string.Join(Environment.NewLine, new[] { run.StartError }.Concat(run.Errors.Take(8))
+            .Where(line => !string.IsNullOrWhiteSpace(line)));
         return new()
         {
             Program = plan.Program,
             Outcome = outcome,
             ExitCode = run.HasExitCode && !run.StartFailed ? exit : null,
             DurationMs = run.DurationMs,
-            Message = LocalizationService.Source($"Optional.Outcome.{outcome}"),
+            Message = LocalizationService.Source($"Functional.AppxResult.{status}"),
+            TechnicalDetails = $"{LocalizationService.Source($"Functional.AppxScope.{plan.AppxScope}")} {details[..Math.Min(details.Length, 3000)]}".TrimEnd(),
         };
     }
 
@@ -278,7 +297,9 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
             !(plan.Method == UninstallMethod.Executable && plan.ExecutablePath == fixture.Image ||
               plan.Method == UninstallMethod.Msi && MachineUninstallPolicy.IsMachine(plan.Program)))
             return LocalizationService.Source("Message.UninstallIsUnsupportedForThisEntry");
-        if (plan.Method == UninstallMethod.CurrentUserAppx) return null;
+        if (plan.Method == UninstallMethod.CurrentUserAppx)
+            return plan.AppxScope != WindowsAppScope.CurrentUser && !IsPrivilegedSession
+                ? LocalizationService.Source("Functional.AppxResult.Permission") : null;
         var machine = MachineUninstallPolicy.IsMachine(plan.Program);
         if (_fixture is not null && !machine) return null;
         if (_fixture is null && !machine && IsPrivilegedSession && !WindowsSessionCapabilities.CanUseDesktopUser())
@@ -460,7 +481,8 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
 
     internal async Task<UninstallBatchReport> RunAsync(IReadOnlyList<InstalledProgram> programs, Action<string>? onLog,
         Action<UninstallExecutionResult>? onItemCompleted, CancellationToken cancellationToken, bool reviewConfirmed,
-        PackageChangeReservation? reservation, IReadOnlyList<UninstallPlan>? confirmedPlans = null)
+        PackageChangeReservation? reservation, IReadOnlyList<UninstallPlan>? confirmedPlans = null,
+        Action<InstalledProgram>? onItemStarted = null)
     {
         var results = new List<UninstallExecutionResult>(programs.Count);
         var cancelledByUser = false;
@@ -474,6 +496,7 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
             }
 
             UninstallExecutionResult result;
+            onItemStarted?.Invoke(program);
             try
             {
                 // Revalidação da política com o inventário atual — a interface não pode contornar.
@@ -546,7 +569,8 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
             }
         }
 
-        if (cancelledByUser)
+        var appxBatch = confirmedPlans?.All(plan => plan.Method == UninstallMethod.CurrentUserAppx) == true;
+        if (cancelledByUser || appxBatch && results.LastOrDefault()?.Outcome == UninstallOutcome.Interrupted)
         {
             foreach (var remaining in programs.Skip(results.Count))
             {
@@ -554,10 +578,12 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
                 {
                     Program = remaining,
                     Outcome = UninstallOutcome.Cancelled,
-                    Message = LocalizationService.Source("Message.SkippedBecauseTheUserCanceledTheRemainingOperations"),
+                    Message = LocalizationService.Source(cancelledByUser ? "Message.SkippedBecauseTheUserCanceledTheRemainingOperations"
+                        : "Functional.AppxResult.Skipped"),
                 };
                 results.Add(skipped);
                 onItemCompleted?.Invoke(skipped);
+                if (appxBatch) await RecordHistoryAsync(skipped).ConfigureAwait(true);
             }
         }
 
@@ -581,7 +607,8 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
                 Timestamp = DateTimeOffset.Now,
                 Type = HistoryType.Uninstall,
                 Target = result.Program.Name,
-                Details = $"{result.Program.KindLabel} · {result.Program.Origin}",
+                Details = $"{result.Program.KindLabel} · {result.Program.Origin}" +
+                    (result.TechnicalDetails is { Length: > 0 } details ? $" · {details}" : ""),
                 Status = result.Outcome switch
                 {
                     UninstallOutcome.Success or UninstallOutcome.SuccessRebootRequired => HistoryStatus.Success,

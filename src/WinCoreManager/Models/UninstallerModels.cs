@@ -138,6 +138,8 @@ public sealed class UninstallPlan
     internal bool ReviewConfirmed { get; set; }
     internal bool PreparedForConsent { get; set; }
     internal bool ConsentGranted { get; set; }
+    internal WindowsAppScope AppxScope { get; set; }
+    internal IReadOnlyList<string>? ApprovedAppxTargets { get; set; }
     internal UninstallImage? ApprovedImage { get; set; }
 
     public bool IsExecutable => Method != UninstallMethod.NotSupported && NotExecutableReason is null;
@@ -170,6 +172,7 @@ public sealed class UninstallExecutionResult
     public int? ExitCode { get; init; }
     public long DurationMs { get; init; }
     public string Message { get; init; } = string.Empty;
+    internal string? TechnicalDetails { get; init; }
 
     public string OutcomeLabel => Outcome switch
     {

@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using WinCoreManager.Components;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
@@ -72,8 +73,29 @@ public sealed partial class FunctionalRc4OperationsTests
                 await Visit(model.Essentials, () => appHub.RefreshCommand.ExecutionTask);
                 var appView = Assert.Single(Visuals<AppHubView>(window));
                 Assert.Same(appHub, appView.DataContext);
-                Assert.Equal(30, appHub.Groups.Sum(group => group.Apps.Count));
-                Assert.Equal(6, appHub.Groups.Count);
+                Assert.Equal(72, appHub.Groups.Sum(group => group.Apps.Count));
+                Assert.Equal(12, appHub.Groups.Count);
+                var categoryExpanders = Visuals<Expander>(appView).Where(expander => expander.DataContext is AppHubGroup).ToArray();
+                Assert.Equal(12, categoryExpanders.Length);
+                Assert.True(categoryExpanders[0].IsExpanded);
+                Assert.All(categoryExpanders.Skip(1), expander => Assert.False(expander.IsExpanded));
+                var peer = (IExpandCollapseProvider)FrameworkElementAutomationPeer.CreatePeerForElement(categoryExpanders[0])
+                    .GetPattern(PatternInterface.ExpandCollapse);
+                var selectedCard = ((AppHubGroup)categoryExpanders[0].DataContext).Apps.First(card => card.CanSelect);
+                selectedCard.IsSelected = true;
+                peer.Collapse();
+                Assert.False(categoryExpanders[0].IsExpanded);
+                Assert.True(selectedCard.IsSelected);
+                peer.Expand();
+                Assert.True(categoryExpanders[0].IsExpanded);
+                Assert.False(categoryExpanders[1].IsExpanded);
+                selectedCard.IsSelected = false;
+                appHub.SelectedFilter = AppHubFilter.OfficialLinks;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.All(Visuals<Expander>(appView).Where(expander => expander.DataContext is AppHubGroup),
+                    expander => Assert.True(expander.IsExpanded));
+                appHub.SelectedFilter = AppHubFilter.All;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Assert.Contains(Visuals<TextBlock>(appView), text => text.Text == LocalizationService.Current.Format("AppHub.SelectedCount", 0));
                 Render(appView);
 
@@ -129,6 +151,10 @@ public sealed partial class FunctionalRc4OperationsTests
                 await Visit(model.Hardware, () => model.Hardware.RefreshCommand.ExecutionTask);
                 var hardwareView = Assert.Single(Visuals<HardwarePage>(window));
                 var sections = model.Hardware.Sections;
+                var hardwareSections = Assert.IsType<ItemsControl>(hardwareView.FindName("HardwareSections"));
+                var hardwareList = Assert.IsType<StackPanel>(VisualTreeHelper.GetParent(hardwareSections));
+                Assert.IsType<DiskHealthCard>(hardwareList.Children[hardwareList.Children.Count - 1]);
+                Assert.Same(hardwareSections, hardwareList.Children[hardwareList.Children.Count - 2]);
                 Assert.True(Assert.IsType<ItemsControl>(hardwareView.FindName("HardwareSummary")).IsVisible);
                 model.Hardware.ShowListViewCommand.Execute(null);
                 hardwareView.UpdateLayout();
@@ -164,6 +190,7 @@ public sealed partial class FunctionalRc4OperationsTests
                 Assert.Equal(2, appList.Items.Count);
                 Assert.Contains(appList.Items.Cast<WindowsAppPresentation>(), row => !row.Eligible && row.ProtectionReason is not null);
                 Render(appx);
+                Assert.Contains(Visuals<AppIcon>(appx), icon => icon.Loader is not null);
                 Invoke(Assert.IsType<Button>(appx.FindName("HistoryButton")));
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Assert.Same(model.History, model.CurrentViewModel);
@@ -280,6 +307,57 @@ public sealed partial class FunctionalRc4OperationsTests
     });
 
     [Fact]
+    public Task Windows_apps_batch_requires_consent_then_reports_each_result_and_refreshes_inventory() => WpfTestThread.Run(async () =>
+    {
+        using var http = new HttpClient(new NoIcon());
+        var inventory = new[] { Rc3FunctionalTests.Package("Microsoft.WindowsCalculator"), Rc3FunctionalTests.Package("Microsoft.Paint") };
+        var executor = new FakeUninstallExecutor(UninstallOutcome.Success, UninstallOutcome.Failure);
+        var history = new HistoryService(new TestSettings());
+        var reads = 0;
+        var main = Compose(http, new Apps(), new PrivacyPlatform(), new Drivers(), executor, history, _ =>
+        {
+            reads++;
+            return Task.FromResult<IReadOnlyList<OptionalPackage>?>(executor.ExecutedPrograms.Count == 0 ? inventory : [inventory[1]]);
+        });
+        main.Uninstallers.TryReservePackageChange = Reserve(new WinGetInterruptionStore(Path.Combine(_root, "windows-apps-batch")));
+        var model = main.WindowsApps!;
+        await model.RefreshCommand.ExecuteAsync(null);
+        var selection = inventory.Select(package => package.FullName).ToArray();
+        model.ConfirmRemoval = request =>
+        {
+            Assert.Equal(2, request.ItemCount);
+            Assert.Equal(2, request.Programs.Count);
+            Assert.Equal(LocalizationService.Source("Functional.AppxConfirm.CurrentUser"), request.Description);
+            Assert.Equal(LocalizationService.Source("Optional.DataLoss"), request.Effects);
+            return false;
+        };
+        await model.RemoveSelectedCommand.ExecuteAsync(selection);
+        Assert.True(model.RemovalCancelled);
+        Assert.Empty(executor.ExecutedPrograms);
+        Assert.Empty(await history.QueryAsync(new() { Type = HistoryType.Uninstall }));
+
+        model.ConfirmRemoval = _ => true;
+        var started = new List<string>();
+        model.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(WindowsAppsViewModel.CurrentApp) && model.CurrentApp is { } name)
+                started.Add(name);
+        };
+        var before = reads;
+        await model.RemoveSelectedCommand.ExecuteAsync(selection);
+        Assert.Equal(before + 2, reads);
+        Assert.Equal(executor.ExecutedPrograms, started);
+        Assert.Equal(2, model.Completed);
+        Assert.Equal(1, model.LastReport!.SuccessCount);
+        Assert.Equal(1, model.LastReport.FailureCount);
+        Assert.Equal(inventory[1].FullName, Assert.Single(model.Apps).FullName);
+        var records = await history.QueryAsync(new() { Type = HistoryType.Uninstall });
+        Assert.Equal(2, records.Count);
+        Assert.Contains(records, record => record.Status == HistoryStatus.Failure);
+        Assert.Contains(records, record => record.Status == HistoryStatus.Success);
+    });
+
+    [Fact]
     public Task Windows_apps_discards_unverified_rows_after_refresh_failure() => WpfTestThread.Run(async () =>
     {
         using var http = new HttpClient(new NoIcon());
@@ -341,8 +419,9 @@ public sealed partial class FunctionalRc4OperationsTests
         var app = new OptionalPackage(definition.Family, $"{family[0]}_1.0.0.0_x64__{family[1]}", "Microsoft", "1.0.0.0", true);
         var component = new OptionalPackage("Microsoft.Framework_abc", "Microsoft.Framework_1.0.0.0_x64__abc",
             "Microsoft", "1.0.0.0", false, false, "Framework");
+        var protectedApp = Rc3FunctionalTests.Package("Microsoft.GetHelp", false);
         return StartupPresentationTests.IntegratedFixture(essentials, policy, driver, uninstallers =>
-            new WindowsAppsViewModel(uninstallers, read ?? (_ => Task.FromResult<IReadOnlyList<OptionalPackage>?>([app, component]))),
+            new WindowsAppsViewModel(uninstallers, read ?? (_ => Task.FromResult<IReadOnlyList<OptionalPackage>?>([app, component, protectedApp]))),
             history, executor);
     }
 

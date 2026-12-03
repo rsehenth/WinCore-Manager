@@ -325,7 +325,20 @@ public sealed partial class StartupPresentationTests
                     await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                     window.UpdateLayout();
                     Assert.Same(items[index].ViewModel, vm.CurrentViewModel);
-                    Assert.Single(Descendants<UserControl>(window), control => control.GetType() == layout[index]);
+                    var pageControl = Assert.Single(Descendants<UserControl>(window), control => control.GetType() == layout[index]);
+                    if (pageControl is MaintenancePage maintenancePage)
+                    {
+                        var events = Assert.IsType<ItemsControl>(maintenancePage.FindName("WindowsEventList"));
+                        Assert.Single(events.Items);
+                        var item = Assert.IsType<WindowsEventItem>(events.Items[0]);
+                        Assert.Equal("Test event description", item.Message);
+                        var details = Assert.Single(Descendants<Expander>(events));
+                        details.IsExpanded = true;
+                        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                        window.UpdateLayout();
+                        Assert.Contains(Descendants<TextBox>(details), box =>
+                            box.IsReadOnly && box.Text == "Test event description");
+                    }
                 }
 
                 var settings = Descendants<RadioButton>(window).Single(button => ReferenceEquals(button.DataContext, items[^2]));
@@ -340,7 +353,7 @@ public sealed partial class StartupPresentationTests
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 var page = Assert.Single(Descendants<EssentialsPage>(window));
                 var cards = Assert.IsType<ItemsControl>(page.FindName("AppCards"));
-                Assert.Equal(30, cards.Items.Count);
+                Assert.Equal(72, cards.Items.Count);
                 var search = Assert.IsType<TextBox>(page.FindName("EssentialsSearch"));
                 var filter = Assert.IsType<ComboBox>(page.FindName("CategoryFilter"));
                 Assert.Same(filter, search.PredictFocus(FocusNavigationDirection.Right));
@@ -646,7 +659,11 @@ public sealed partial class StartupPresentationTests
             var winGet = service ?? new OfflineWinGet();
             var updates = service is null ? new UpdatesViewModel(winGet, history) :
                 new UpdatesViewModel(winGet, history, Settings, WinGetOperationTests.ReviewStore(Settings, () => Boot));
-            var maintenance = new MaintenanceViewModel(new MaintenanceService(history));
+            // WPF navigation tests must never read the runner's real event logs.
+            var events = new WindowsEventsViewModel(() => Task.FromResult(new WindowsEventsResult(
+                new[] { new WindowsEvent("System", "TestProvider", 42, 2, DateTime.Now, "Test event description") },
+                Array.Empty<string>(), false)));
+            var maintenance = new MaintenanceViewModel(new MaintenanceService(history), events);
             var historyPage = new HistoryViewModel(history);
             var essentialNavigation = new EssentialNavigation(_ => true);
             var activation = new WindowsActivationViewModel(new TestWindowsActivationService(), essentialNavigation);
