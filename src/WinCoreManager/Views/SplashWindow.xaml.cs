@@ -126,8 +126,18 @@ internal sealed class SplashHost
     {
         var shownAt = Volatile.Read(ref _shownAt);
         if (shownAt == 0) return initialization;
-        var remaining = TimeSpan.FromMilliseconds(2400) - Stopwatch.GetElapsedTime(shownAt);
-        return Task.WhenAll(initialization, remaining > TimeSpan.Zero ? Task.Delay(remaining) : Task.CompletedTask);
+        return Task.WhenAll(initialization, WaitMinimumVisibleAsync(shownAt));
+    }
+
+    private static async Task WaitMinimumVisibleAsync(long shownAt)
+    {
+        var minimum = TimeSpan.FromMilliseconds(2400);
+        // Task.Delay truncates to whole ms and follows the coarse system tick, so it can end before the Stopwatch does.
+        for (var remaining = minimum - Stopwatch.GetElapsedTime(shownAt); remaining > TimeSpan.Zero;
+             remaining = minimum - Stopwatch.GetElapsedTime(shownAt))
+        {
+            await Task.Delay(remaining + TimeSpan.FromMilliseconds(1));
+        }
     }
 
     internal static SplashHost Start(Func<SplashWindow> create)
