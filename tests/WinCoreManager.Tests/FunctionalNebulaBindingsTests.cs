@@ -73,10 +73,10 @@ public sealed partial class FunctionalRc4OperationsTests
                 await Visit(model.Essentials, () => appHub.RefreshCommand.ExecutionTask);
                 var appView = Assert.Single(Visuals<AppHubView>(window));
                 Assert.Same(appHub, appView.DataContext);
-                Assert.Equal(30, appHub.Groups.Sum(group => group.Apps.Count));
-                Assert.Equal(6, appHub.Groups.Count);
+                Assert.Equal(72, appHub.Groups.Sum(group => group.Apps.Count));
+                Assert.Equal(12, appHub.Groups.Count);
                 var categoryExpanders = Visuals<Expander>(appView).Where(expander => expander.DataContext is AppHubGroup).ToArray();
-                Assert.Equal(6, categoryExpanders.Length);
+                Assert.Equal(12, categoryExpanders.Length);
                 Assert.True(categoryExpanders[0].IsExpanded);
                 Assert.All(categoryExpanders.Skip(1), expander => Assert.False(expander.IsExpanded));
                 var peer = (IExpandCollapseProvider)FrameworkElementAutomationPeer.CreatePeerForElement(categoryExpanders[0])

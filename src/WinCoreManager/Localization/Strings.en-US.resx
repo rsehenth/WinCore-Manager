@@ -5757,6 +5757,54 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="DiskSpace.Hero.Description" xml:space="preserve"><value>Analyze drives and folders, and find large files and possible duplicates.</value></data>
   <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Read-only: no file is deleted automatically.</value></data>
   <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analyze space</value></data>
+  <data name="Essentials.Category.Browser" xml:space="preserve"><value>Browsers</value></data>
+  <data name="Essentials.Category.Communication" xml:space="preserve"><value>Communication</value></data>
+  <data name="Essentials.Category.Design" xml:space="preserve"><value>Creation and Design</value></data>
+  <data name="Essentials.Category.Games" xml:space="preserve"><value>Games and Launchers</value></data>
+  <data name="Essentials.Category.Utilities" xml:space="preserve"><value>Utilities</value></data>
+  <data name="Essentials.Category.Security" xml:space="preserve"><value>Security</value></data>
+  <data name="Essentials.App.chrome" xml:space="preserve"><value>Google browser with bookmark synchronization and extensions.</value></data>
+  <data name="Essentials.App.firefox" xml:space="preserve"><value>Open-source browser with extensions and privacy protection.</value></data>
+  <data name="Essentials.App.brave" xml:space="preserve"><value>Chromium-based browser with tracker blocking.</value></data>
+  <data name="Essentials.App.edge" xml:space="preserve"><value>Microsoft browser integrated with versions of Windows.</value></data>
+  <data name="Essentials.App.vivaldi" xml:space="preserve"><value>Customizable browser with tabs and built-in tools.</value></data>
+  <data name="Essentials.App.opera" xml:space="preserve"><value>Browser with tab management and built-in features.</value></data>
+  <data name="Essentials.App.opera-gx" xml:space="preserve"><value>Opera browser oriented toward gaming and resource controls.</value></data>
+  <data name="Essentials.App.librewolf" xml:space="preserve"><value>Firefox-based browser focused on privacy.</value></data>
+  <data name="Essentials.App.zen" xml:space="preserve"><value>Firefox-based browser with a customizable interface.</value></data>
+  <data name="Essentials.App.tor-browser" xml:space="preserve"><value>Browser that routes connections through the Tor network.</value></data>
+  <data name="Essentials.App.discord" xml:space="preserve"><value>Messaging, voice and video communication for communities.</value></data>
+  <data name="Essentials.App.telegram" xml:space="preserve"><value>Telegram messaging client for desktop computers.</value></data>
+  <data name="Essentials.App.whatsapp" xml:space="preserve"><value>WhatsApp messaging and calls on your computer.</value></data>
+  <data name="Essentials.App.signal" xml:space="preserve"><value>Messaging and calls with end-to-end encryption.</value></data>
+  <data name="Essentials.App.slack" xml:space="preserve"><value>Messages and channels for team communication.</value></data>
+  <data name="Essentials.App.teams" xml:space="preserve"><value>App for meetings, calls and team collaboration.</value></data>
+  <data name="Essentials.App.zoom" xml:space="preserve"><value>Video meetings, calls and screen sharing.</value></data>
+  <data name="Essentials.App.thunderbird" xml:space="preserve"><value>Email client with a calendar and account management.</value></data>
+  <data name="Essentials.App.viber" xml:space="preserve"><value>Viber messages and calls on your computer.</value></data>
+  <data name="Essentials.App.teamspeak" xml:space="preserve"><value>TeamSpeak 3 client for voice communication on servers.</value></data>
+  <data name="Essentials.App.obs" xml:space="preserve"><value>Free software for screen recording, video capture, and live streaming.</value></data>
+  <data name="Essentials.App.mediahuman" xml:space="preserve"><value>Tool for converting and downloading audio from supported online sources.</value></data>
+  <data name="Essentials.App.inkscape" xml:space="preserve"><value>Open-source editor for vector graphics and illustrations.</value></data>
+  <data name="Essentials.App.steam" xml:space="preserve"><value>Client for purchasing, installing and launching Steam games.</value></data>
+  <data name="Essentials.App.battlenet" xml:space="preserve"><value>Launcher for Blizzard games and services.</value></data>
+  <data name="Essentials.App.epic" xml:space="preserve"><value>Launcher for the Epic Games library.</value></data>
+  <data name="Essentials.App.gog" xml:space="preserve"><value>Client for installing and organizing GOG games.</value></data>
+  <data name="Essentials.App.ubisoft" xml:space="preserve"><value>Launcher for Ubisoft games and services.</value></data>
+  <data name="Essentials.App.ea" xml:space="preserve"><value>Client for installing and launching Electronic Arts games.</value></data>
+  <data name="Essentials.App.xbox" xml:space="preserve"><value>Xbox app for accessing and managing PC games.</value></data>
+  <data name="Essentials.App.uv" xml:space="preserve"><value>Astral package and project manager for Python.</value></data>
+  <data name="Essentials.App.github-cli" xml:space="preserve"><value>Command-line tool for working with GitHub.</value></data>
+  <data name="Essentials.App.notepad-plus-plus" xml:space="preserve"><value>Text and code editor with syntax highlighting.</value></data>
+  <data name="Essentials.App.vscodium" xml:space="preserve"><value>Open-source code editor built from the VS Code project, distributed independently.</value></data>
+  <data name="Essentials.App.postman" xml:space="preserve"><value>Tool for creating, sending and organizing API requests.</value></data>
+  <data name="Essentials.App.virtualbox" xml:space="preserve"><value>Operating system virtualization; elevation and restart may be required.</value></data>
+  <data name="Essentials.App.7zip" xml:space="preserve"><value>File archiver supporting 7z, ZIP and other formats.</value></data>
+  <data name="Essentials.App.peazip" xml:space="preserve"><value>Archive manager supporting a wide range of compressed file formats.</value></data>
+  <data name="Essentials.App.adwcleaner" xml:space="preserve"><value>Tool for detecting and removing adware and potentially unwanted programs.</value></data>
+  <data name="Essentials.App.xna" xml:space="preserve"><value>Legacy component for compatibility with older games using XNA 4.0.</value></data>
+  <data name="Essentials.App.webview2" xml:space="preserve"><value>Runtime used by applications embedding web content.</value></data>
+  <data name="Essentials.App.aspnet10" xml:space="preserve"><value>ASP.NET Core 10 runtime for the architecture selected by WinGet.</value></data>
   <data name="WindowsEvents.Title" xml:space="preserve"><value>Windows events</value></data>
   <data name="WindowsEvents.Dashboard" xml:space="preserve"><value>Windows alerts</value></data>
   <data name="WindowsEvents.All" xml:space="preserve"><value>View all</value></data>

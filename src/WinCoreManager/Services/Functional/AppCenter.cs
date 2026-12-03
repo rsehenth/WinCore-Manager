@@ -20,6 +20,46 @@ internal static class AppCenterCatalog
     private static readonly Dictionary<string, string> Packages = new(StringComparer.Ordinal)
     {
         // Cada ID foi confirmado com `winget search --id <ID> --exact --source winget`.
+        ["chrome"] = "Google.Chrome",
+        ["firefox"] = "Mozilla.Firefox",
+        ["brave"] = "Brave.Brave",
+        ["edge"] = "Microsoft.Edge",
+        ["vivaldi"] = "Vivaldi.Vivaldi",
+        ["opera"] = "Opera.Opera",
+        ["opera-gx"] = "Opera.OperaGX",
+        ["librewolf"] = "LibreWolf.LibreWolf",
+        ["zen"] = "Zen-Team.Zen-Browser",
+        ["tor-browser"] = "TorProject.TorBrowser",
+        ["discord"] = "Discord.Discord",
+        ["telegram"] = "Telegram.TelegramDesktop",
+        ["signal"] = "OpenWhisperSystems.Signal",
+        ["slack"] = "SlackTechnologies.Slack",
+        ["teams"] = "Microsoft.Teams",
+        ["zoom"] = "Zoom.Zoom",
+        ["thunderbird"] = "Mozilla.Thunderbird",
+        ["viber"] = "Rakuten.Viber",
+        ["teamspeak"] = "TeamSpeakSystems.TeamSpeakClient",
+        ["obs"] = "OBSProject.OBSStudio",
+        ["mediahuman"] = "MediaHuman.YouTubeToMP3Converter",
+        ["inkscape"] = "Inkscape.Inkscape",
+        ["steam"] = "Valve.Steam",
+        ["battlenet"] = "Blizzard.BattleNet",
+        ["epic"] = "EpicGames.EpicGamesLauncher",
+        ["gog"] = "GOG.Galaxy",
+        ["ubisoft"] = "Ubisoft.Connect",
+        ["ea"] = "ElectronicArts.EADesktop",
+        ["uv"] = "astral-sh.uv",
+        ["github-cli"] = "GitHub.cli",
+        ["notepad-plus-plus"] = "Notepad++.Notepad++",
+        ["vscodium"] = "VSCodium.VSCodium",
+        ["postman"] = "Postman.Postman",
+        ["virtualbox"] = "Oracle.VirtualBox",
+        ["7zip"] = "7zip.7zip",
+        ["peazip"] = "Giorgiotani.Peazip",
+        ["adwcleaner"] = "Malwarebytes.AdwCleaner",
+        ["xna"] = "Microsoft.XNARedist",
+        ["webview2"] = "Microsoft.EdgeWebView2Runtime",
+        ["aspnet10"] = "Microsoft.DotNet.AspNetCore.10",
         ["desktop8"] = "Microsoft.DotNet.DesktopRuntime.8",
         ["desktop10"] = "Microsoft.DotNet.DesktopRuntime.10",
         ["desktop11"] = "Microsoft.DotNet.DesktopRuntime.11",
@@ -48,6 +88,8 @@ internal static class AppCenterCatalog
     internal static WinGetPackage? PackageFor(string id) => id switch
     {
         "framework35" when CuratedAppInstallation.FeatureSupported => CuratedAppInstallation.Feature(),
+        "whatsapp" => new() { Id = "9NKSQGP7F2NH", Name = "WhatsApp", Source = "msstore" },
+        "xbox" => new() { Id = "9MV0B5HZVK9Z", Name = "Xbox", Source = "msstore" },
         "tracedraw" => new() { Id = TraceDrawStoreId, Name = "TraceDraw", Source = "msstore" },
         _ => Packages.TryGetValue(id, out var package)
             ? new() { Id = package, Name = EssentialAppCatalog.Apps.Single(a => a.Id == id).ProductName, Source = "winget" }
@@ -59,6 +101,8 @@ internal static class AppCenterCatalog
     internal static string? RecommendedKey(string id, string source) =>
         (id, source) is (CuratedAppInstallation.FeatureId, CuratedAppInstallation.FeatureSource) ? "framework35"
         : (id, source) is (CuratedAppInstallation.StirlingId, CuratedAppInstallation.OfficialSource) ? "stirling"
+        : source == "msstore" && id.Equals("9NKSQGP7F2NH", StringComparison.OrdinalIgnoreCase) ? "whatsapp"
+        : source == "msstore" && id.Equals("9MV0B5HZVK9Z", StringComparison.OrdinalIgnoreCase) ? "xbox"
         : source == "msstore" && id.Equals(TraceDrawStoreId, StringComparison.OrdinalIgnoreCase) ? "tracedraw"
         : source == "winget" ? Packages.FirstOrDefault(pair => pair.Value.Equals(id, StringComparison.OrdinalIgnoreCase)).Key : null;
 

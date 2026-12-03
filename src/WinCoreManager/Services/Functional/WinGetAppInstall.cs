@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.Win32;
 using WinCoreManager.Models;
 using WinCoreManager.Services.Functional;
 
@@ -27,6 +28,8 @@ public sealed partial class WinGetService
     {
         if (!WinGetTrust.IsAllowedSource(package.Source) || !AppPackageIdentity.IsValid(package.Id, package.Source))
             return new(EssentialState.NotVerified);
+        if (package.Source == "winget" && EdgeRegistrationVersion(package.Id) is { } registered)
+            return new(EssentialState.Installed, registered);
         var result = await ReadInstalledVersionAsync(package, includeUnknown: true, requireUniqueRow: true,
             token, reportAbsent: true).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
@@ -37,6 +40,32 @@ public sealed partial class WinGetService
             _ => new(EssentialState.Installed, WingetTableParser.IsUnknownVersion(result) ? null : result),
         };
     }
+
+    private static string? EdgeRegistrationVersion(string id)
+    {
+        var client = id switch
+        {
+            "Microsoft.EdgeWebView2Runtime" => "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+            "Microsoft.Edge" => "{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
+            _ => null,
+        };
+        if (client is null) return null;
+        foreach (var hive in new[] { RegistryHive.LocalMachine, RegistryHive.CurrentUser })
+        foreach (var view in new[] { RegistryView.Registry32, RegistryView.Registry64 })
+        {
+            try
+            {
+                using var root = RegistryKey.OpenBaseKey(hive, view);
+                using var key = root.OpenSubKey(@"Software\Microsoft\EdgeUpdate\Clients\" + client);
+                if (key?.GetValue("pv") is string version && IsRegisteredEdgeVersion(version)) return version;
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or System.IO.IOException) { }
+        }
+        return null;
+    }
+
+    internal static bool IsRegisteredEdgeVersion(string version) =>
+        Version.TryParse(version, out var parsed) && parsed > new Version(0, 0, 0, 0);
 
     Task<ProcessRunResult> IAppWinGet.InstallAppAsync(string id, Action<string, double?> stage,
         WinGetProcessControl control, CancellationToken token) => AppCenterCatalog.PackageFor(id) is { } package
