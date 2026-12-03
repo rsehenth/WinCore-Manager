@@ -5622,13 +5622,13 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Drivers.DownloadAccessDenied" xml:space="preserve"><value>O Windows Update exige uma conta com permissão para baixar drivers. Execute o WinCore como administrador.</value></data>
   <data name="Drivers.DownloadEulaRequired" xml:space="preserve"><value>O Windows Update exige a revisão e a aceitação dos termos de licença desta oferta.</value></data>
   <data name="Functional.DriverError.DownloadFailed" xml:space="preserve"><value>Não foi possível baixar o driver selecionado.</value></data>
-  <data name="Privacy.Switch.advertising-id" xml:space="preserve"><value>Aplicar restri??o: Bloquear anúncios personalizados</value></data>
-  <data name="Privacy.Switch.optional-diagnostics" xml:space="preserve"><value>Aplicar restri??o: Reduzir diagnóstico opcional</value></data>
-  <data name="Privacy.Switch.tailored-experiences" xml:space="preserve"><value>Aplicar restri??o: Desativar experiências personalizadas</value></data>
-  <data name="Privacy.Switch.windows-tips" xml:space="preserve"><value>Aplicar restri??o: Desativar dicas do Windows</value></data>
-  <data name="Privacy.Switch.feedback-requests" xml:space="preserve"><value>Aplicar restri??o: Reduzir solicitações de feedback</value></data>
-  <data name="Privacy.Switch.writing-personalization" xml:space="preserve"><value>Aplicar restri??o: Limitar o envio de dados de escrita</value></data>
-  <data name="Privacy.Switch.clipboard-sync" xml:space="preserve"><value>Aplicar restri??o: Bloquear sincronização da área de transferência</value></data>
+  <data name="Privacy.Switch.advertising-id" xml:space="preserve"><value>Aplicar restrição: Bloquear anúncios personalizados</value></data>
+  <data name="Privacy.Switch.optional-diagnostics" xml:space="preserve"><value>Aplicar restrição: Reduzir diagnóstico opcional</value></data>
+  <data name="Privacy.Switch.tailored-experiences" xml:space="preserve"><value>Aplicar restrição: Desativar experiências personalizadas</value></data>
+  <data name="Privacy.Switch.windows-tips" xml:space="preserve"><value>Aplicar restrição: Desativar dicas do Windows</value></data>
+  <data name="Privacy.Switch.feedback-requests" xml:space="preserve"><value>Aplicar restrição: Reduzir solicitações de feedback</value></data>
+  <data name="Privacy.Switch.writing-personalization" xml:space="preserve"><value>Aplicar restrição: Limitar o envio de dados de escrita</value></data>
+  <data name="Privacy.Switch.clipboard-sync" xml:space="preserve"><value>Aplicar restrição: Bloquear sincronização da área de transferência</value></data>
   <data name="Hardware.ByCategory" xml:space="preserve"><value>Por categoria</value></data>
   <data name="Hardware.FullList" xml:space="preserve"><value>Lista completa</value></data>
   <data name="Hardware.Motherboard" xml:space="preserve"><value>Placa-mãe</value></data>
