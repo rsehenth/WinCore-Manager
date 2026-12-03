@@ -64,11 +64,14 @@ RetailDemo e MapsBroker só ficam gerenciáveis quando todas estas condições s
 - não tem dependentes (falha em `EnumDependentServices` → dependência crítica);
 - o tipo de inicialização é automático, manual ou desabilitado;
 - a autoridade é local (organização → gerenciado externamente; desconhecida → segurança não comprovada);
+- o modelo de segurança da GPO local (`%SystemRoot%\System32\GroupPolicy\Machine\Microsoft\Windows NT\SecEdit\GptTmpl.inf`, seção `[Service General Setting]`) não configura o serviço (configura → gerenciado externamente; arquivo ilegível ou linha não interpretável → segurança não comprovada);
 - o direito `SERVICE_CHANGE_CONFIG` é concedido (negado → requer administrador).
 
 O alvo pode ser **Manual** ou **Desabilitada**. A alteração usa `ChangeServiceConfigW` com `SERVICE_NO_CHANGE` em todos os campos, exceto o tipo de inicialização. O serviço não é parado nem iniciado, e o sinalizador de início atrasado é preservado.
 
 Fluxo: leitura → confirmação humana → bloqueio interno + releitura (configuração e backup idênticos aos confirmados) → backup (tipo, binário, inicialização e atraso anteriores) → gravação condicional → releitura → resultado. O registro vai ao histórico como `service-<nome>`.
+
+A política local de serviços é verificada na leitura, de novo na revalidação logo antes da gravação e também antes da restauração. Se ela surgir depois da alteração, a restauração é bloqueada e o backup é preservado.
 
 A restauração exige identidade igual à do backup (tipo e binário) e o tipo de inicialização ainda igual ao gravado pelo WinCore. Ela recupera inicialização e atraso exatamente. Se o serviço tiver sido removido, substituído ou reconfigurado, o resultado é conflito e o backup é preservado. Se o serviço já estiver no estado original, o backup apenas é descartado.
 
@@ -76,7 +79,21 @@ A restauração exige identidade igual à do backup (tipo e binário) e o tipo d
 
 - Nem o Registro nem o SCM oferecem comparar-e-trocar atômico. O WinCore relê imediatamente antes de gravar e verifica depois, mas um processo externo ainda pode agir entre a releitura e a gravação. Nesse caso o resultado aparece como não confirmado ou conflito, nunca como sucesso.
 - O bloqueio interno do WinCore não impede alterações de outros processos.
-- Modelos de segurança de GPO (seção “System Services”) aplicados localmente sem domínio não são detectados. O risco é coberto pela verificação posterior e pela restauração condicional.
+- A GPO local é verificada (ver acima). Já um modelo de segurança aplicado manualmente com `secedit /configure` fica gravado apenas no banco `secedit.sdb`, que exige elevação e exportação para ser lido, e não é detectado. Esse caso continua coberto pela verificação posterior e pela restauração condicional.
 - As preferências de usuário (exceto a frequência de feedback) não são lidas. Com isso, o estado efetivo sem política aparece como “vale a preferência do usuário”.
 
 Referências: https://learn.microsoft.com/en-us/windows/win32/api/lmjoin/nf-lmjoin-netgetjoininformation ; https://learn.microsoft.com/en-us/windows/win32/api/lmjoin/nf-lmjoin-netgetaadjoininformation ; https://learn.microsoft.com/en-us/windows/win32/api/mdmregistration/nf-mdmregistration-isdeviceregisteredwithmanagement ; https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-controlpolicyconflict ; https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-changeserviceconfigw
+
+## Homologação obrigatória antes da publicação
+
+Nesta entrega, as gravações e restaurações reais **não foram executadas em nenhum Windows real**. Por decisão do proprietário, nenhum serviço, política ou permissão foi alterado durante o desenvolvimento. Os fluxos foram validados com provedores simulados, e a plataforma real foi consultada apenas em leitura.
+
+Antes de publicar qualquer pacote com estas funções, é obrigatório homologá-las em ambiente isolado e descartável (VM com snapshot, sem dados do proprietário), elevado, em pelo menos Windows 10 22H2 e Windows 11 Pro e Enterprise:
+
+1. Aplicar e restaurar cada uma das sete opções de privacidade. Conferir o valor no Registro, o backup em `%ProgramFiles%\WinCoreManager.PrivacyBackups` e o resultado na interface.
+2. Aplicar Manual e Desabilitada em RetailDemo e MapsBroker e restaurar. Conferir com `sc qc` que a inicialização e o início atrasado (MapsBroker, `AUTO_START (DELAYED)`) voltam exatamente, e com `sc query` que o serviço não foi parado nem iniciado.
+3. Conflitos: alterar a opção ou o serviço por fora (`reg add`, `sc config`) entre a aplicação e a restauração e confirmar que o resultado é conflito, sem sobrescrita e com o backup preservado.
+4. Gerenciamento: repetir em VM com GPO local de serviços (`gpedit` → Configurações de segurança → Serviços do sistema), em VM com política MDM simulada em `PolicyManager\current\device` e, se possível, em VM ingressada em domínio. Confirmar o bloqueio com o motivo correto.
+5. Registrar as evidências (capturas, saídas de `reg query` e `sc qc`, backups e histórico) junto com o pacote candidato.
+
+Sem essa homologação, o pacote não deve ser publicado, mesmo com o CI aprovado.

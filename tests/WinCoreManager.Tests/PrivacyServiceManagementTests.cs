@@ -119,6 +119,8 @@ public sealed class PrivacyServiceManagementTests : IDisposable
             return (await Inventory(platform).ReadAsync(CancellationToken.None)).Single(x => x.Name == "RetailDemo").Management;
         }
         Assert.Equal(ServiceManagement.ExternallyManaged, await Classify(p => p.Authority = ManagementAuthority.Organization));
+        Assert.Equal(ServiceManagement.ExternallyManaged, await Classify(p => p.LocalPolicy = true));
+        Assert.Equal(ServiceManagement.Unproven, await Classify(p => p.LocalPolicy = null));
         Assert.Equal(ServiceManagement.Unproven, await Classify(p => p.Authority = ManagementAuthority.Unknown));
         Assert.Equal(ServiceManagement.RequiresAdministrator, await Classify(p => p.Access = OperationAccess.RequiresElevation));
         Assert.Equal(ServiceManagement.Unproven, await Classify(p => p.Services["RetailDemo"] = p.Services["RetailDemo"]! with { BinaryPath = @"C:\Tools\fake.exe" }));
@@ -280,6 +282,41 @@ public sealed class PrivacyServiceManagementTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(null)]
+    public async Task Local_service_policy_appearing_after_the_change_blocks_restore_and_keeps_backup(bool? policy)
+    {
+        var platform = new FakeServices();
+        Assert.Equal(ServiceChangeStatus.Applied, await Inventory(platform).ChangeAsync("RetailDemo", ServiceStartMode.Disabled, Accept, CancellationToken.None));
+        platform.LocalPolicy = policy;
+        var writes = platform.Writes;
+        Assert.Equal(ServiceChangeStatus.Unavailable, await Inventory(platform).ChangeAsync("RetailDemo", null, Accept, CancellationToken.None));
+        Assert.Equal(writes, platform.Writes);
+        Assert.True(HasBackup("RetailDemo"));
+    }
+
+    [Fact]
+    public async Task Local_service_policy_detected_between_confirmation_and_write_blocks_the_change()
+    {
+        var platform = new FakeServices();
+        Assert.Equal(ServiceChangeStatus.Unavailable, await Inventory(platform).ChangeAsync("RetailDemo", ServiceStartMode.Disabled,
+            (_, _) => { platform.LocalPolicy = true; return true; }, CancellationToken.None));
+        Assert.Equal(0, platform.Writes);
+        Assert.False(HasBackup("RetailDemo"));
+    }
+
+    [Fact]
+    public void Local_security_template_service_section_is_read_per_service()
+    {
+        string[] template = ["[Unicode]", "Unicode=yes", "[Service General Setting]", "\"MapsBroker\",4,\"\"", "; comentário", "[Registry Values]", "\"RetailDemo\",1"];
+        Assert.True(WindowsServiceInventory.TemplateConfiguresService(template, "MapsBroker"));
+        Assert.True(WindowsServiceInventory.TemplateConfiguresService(template, "mapsbroker"));
+        Assert.False(WindowsServiceInventory.TemplateConfiguresService(template, "RetailDemo"));
+        Assert.False(WindowsServiceInventory.TemplateConfiguresService(["[Unicode]", "Unicode=yes"], "RetailDemo"));
+        Assert.Null(WindowsServiceInventory.TemplateConfiguresService(["[Service General Setting]", "linha sem formato"], "RetailDemo"));
+    }
+
     [Fact]
     public async Task Restore_already_done_externally_only_discards_the_backup()
     {
@@ -382,6 +419,8 @@ public sealed class PrivacyServiceManagementTests : IDisposable
         };
         public ManagementAuthority Authority { get; set; } = ManagementAuthority.Local;
         public OperationAccess Access { get; set; } = OperationAccess.Available;
+        public bool? LocalPolicy { get; set; } = false;
+        public bool? LocalServicePolicy(string name) => LocalPolicy;
         public Action? BeforeWrite { get; set; }
         public bool IgnoreWrites, ThrowOnWrite, ThrowOnQuery;
         public int Writes;

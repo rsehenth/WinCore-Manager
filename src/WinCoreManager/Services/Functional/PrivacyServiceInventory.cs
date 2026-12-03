@@ -29,6 +29,8 @@ internal interface IServiceInventoryPlatform
     ServiceSnapshot? Query(string name) => null;
     OperationAccess ChangeAccess(string name) => OperationAccess.Unsupported;
     ManagementAuthority ReadAuthority() => ManagementAuthority.Unknown;
+    /// <summary>true = política local define a inicialização do serviço; null = não foi possível verificar.</summary>
+    bool? LocalServicePolicy(string name) => null;
     /// <summary>Muda só o tipo de inicialização se a configuração atual ainda for <paramref name="expected"/>.</summary>
     bool CompareExchangeStart(string name, ServiceSnapshot expected, uint startType, bool delayed) => false;
 }
@@ -82,6 +84,11 @@ internal sealed class PrivacyServiceInventory(IServiceInventoryPlatform platform
         var authority = platform.ReadAuthority();
         if (authority == ManagementAuthority.Organization) return ServiceManagement.ExternallyManaged;
         if (authority != ManagementAuthority.Local) return ServiceManagement.Unproven;
+        switch (platform.LocalServicePolicy(name))
+        {
+            case true: return ServiceManagement.ExternallyManaged;
+            case null: return ServiceManagement.Unproven;
+        }
         return platform.ChangeAccess(name) switch
         {
             OperationAccess.Available => ServiceManagement.Manageable,
@@ -176,7 +183,8 @@ internal sealed class PrivacyServiceInventory(IServiceInventoryPlatform platform
             // Removido, substituído ou reconfigurado por outra origem: preservar o backup e não sobrescrever.
             if (!SameIdentity(snapshot, backup) || snapshot.StartType != backup.AfterStart) return ServiceChangeStatus.Conflict;
             if (!IsSystemSvchost(snapshot) || platform.ReadAuthority() != ManagementAuthority.Local ||
-                platform.ChangeAccess(name) != OperationAccess.Available) return ServiceChangeStatus.Unavailable;
+                platform.LocalServicePolicy(name) != false || platform.ChangeAccess(name) != OperationAccess.Available)
+                return ServiceChangeStatus.Unavailable;
             return null;
         }
         if (backup is not null) return ServiceChangeStatus.Conflict;
@@ -208,6 +216,41 @@ internal sealed class WindowsServiceInventory : IServiceInventoryPlatform
     private const uint QueryConfig = 0x0001, ChangeConfig = 0x0002, QueryStatus = 0x0004, EnumerateDependents = 0x0008, NoChange = 0xFFFFFFFF;
 
     public ManagementAuthority ReadAuthority() => WindowsManagementAuthority.Read();
+
+    // Modelo de segurança da GPO local ("System Services"): é a fonte local documentada que fixa a
+    // inicialização de serviços e a reaplica. Domínio e MDM já bloqueiam pela autoridade.
+    internal static string LocalSecurityTemplate => Path.Combine(Environment.SystemDirectory,
+        @"GroupPolicy\Machine\Microsoft\Windows NT\SecEdit\GptTmpl.inf");
+
+    public bool? LocalServicePolicy(string name)
+    {
+        try
+        {
+            if (!File.Exists(LocalSecurityTemplate)) return false;
+            return TemplateConfiguresService(File.ReadAllLines(LocalSecurityTemplate), name);
+        }
+        catch (Exception ex) when (StartupErrors.Expected(ex)) { return null; }
+    }
+
+    /// <summary>null quando a seção de serviços existe mas uma linha não pode ser interpretada.</summary>
+    internal static bool? TemplateConfiguresService(IEnumerable<string> lines, string name)
+    {
+        var inSection = false;
+        foreach (var raw in lines)
+        {
+            var line = raw.Trim();
+            if (line.StartsWith('['))
+            {
+                inSection = line.Equals("[Service General Setting]", StringComparison.OrdinalIgnoreCase);
+                continue;
+            }
+            if (!inSection || line.Length == 0 || line.StartsWith(';')) continue;
+            var comma = line.IndexOf(',');
+            if (comma <= 0) return null;
+            if (line[..comma].Trim().Trim('"').Equals(name, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
 
     public ServiceReading Read(string name)
     {
