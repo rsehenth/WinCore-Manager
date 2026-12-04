@@ -70,7 +70,9 @@ internal sealed class WindowsStartupFileMove : IStartupFileMove
         internal static SafeFileHandle PinCleanupDirectory(string path)
         {
             const uint openNoRecall = 0x00100000;
-            if (!StartupPaths.TryLocalPath(path, out var normalized))
+            // The ancestor sequence includes the drive root as well as regular directories.
+            var candidate = path.Length == 3 ? path + "." : path;
+            if (!StartupPaths.TryLocalPath(candidate, out var normalized))
                 throw new IOException(LocalizationService.Source("Message.TheFolderIsNotOnALocalFixed"));
             var directory = Open(@"\\?\" + normalized, 0x80, 1, 3, OpenReparsePoint | BackupSemantics | openNoRecall);
             if (GetFileInformationByHandleEx(directory, 9, out var info, 8)

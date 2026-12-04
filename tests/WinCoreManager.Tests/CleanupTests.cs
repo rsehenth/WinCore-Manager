@@ -27,6 +27,24 @@ public sealed class CleanupTests
         Assert.Null(rows.Single(row => row.Id == CleanupFiles.UserReports).Bytes);
     }
 
+    [Fact]
+    public void Scan_includes_a_fixture_below_a_long_directory_path()
+    {
+        using var lab = new TempCleanupLab();
+        var nested = Directory.CreateDirectory(Path.Combine(lab.Root, new string('a', 80),
+            new string('b', 80), new string('c', 80)));
+        Assert.True(nested.FullName.Length > 260);
+        var file = Path.Combine(nested.FullName, "fixture.tmp");
+        File.WriteAllText(file, "fixture");
+        var old = DateTime.UtcNow.AddDays(-8);
+        File.SetCreationTimeUtc(file, old);
+        File.SetLastWriteTimeUtc(file, old);
+        var cleaner = new CleanupFiles([new(CleanupFiles.UserTemp, lab.Root, ".tmp", TimeSpan.FromDays(7), true)]);
+        var category = Assert.Single(cleaner.Scan(default));
+        Assert.Equal(1, category.Items);
+        Assert.Equal(file, Assert.Single(category.FileScan!.Preview));
+    }
+
     private sealed class TempCleanupLab : IDisposable
     {
         private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("WinCoreCleanupTest-");

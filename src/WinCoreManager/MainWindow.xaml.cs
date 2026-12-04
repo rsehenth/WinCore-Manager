@@ -42,7 +42,14 @@ public partial class MainWindow : Window
     internal Func<IReadOnlyList<string>, string?>? ChooseUpdateCloseAction { get; set; }
     internal Func<bool>? ConfirmObservationClose { get; set; }
     internal event Action? ShutdownStarted;
+    private readonly TaskCompletionSource _windowClosed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Task? _shutdownCleanup;
+
+    internal Task CloseForUpdateAsync()
+    {
+        Close();
+        return _shutdownCleanup is null ? Task.CompletedTask : _windowClosed.Task;
+    }
     private bool _askingAboutClose;
     private bool _restartingAsAdministrator;
 
@@ -121,6 +128,7 @@ public partial class MainWindow : Window
         {
             viewModel.PropertyChanged -= OnNavigationChanged;
             _shutdownCleanup ??= StopMonitoringAsync(viewModel);
+            _windowClosed.TrySetResult();
         };
 
         // Em janelas baixas a navegação rola: o destino ativo nunca fica escondido atrás do rodapé.

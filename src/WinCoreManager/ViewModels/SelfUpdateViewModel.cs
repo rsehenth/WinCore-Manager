@@ -56,7 +56,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     internal Func<bool>? CanCloseApp { get; init; }
     internal Func<UpdateOffer, bool>? ConfirmUpdate { get; init; }
     internal Action<string, UpdateVersion>? LaunchHelper { get; init; }
-    internal Action? CloseForUpdate { get; init; }
+    internal Func<Task>? CloseForUpdate { get; init; }
     internal Func<string, string?>? PickSavePath { get; init; }
     private bool IsPrivilegedProcess => _isPrivilegedProcess ?? Environment.IsPrivilegedProcess;
 
@@ -306,7 +306,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             launched = true;
             State = UpdateState.Ready;
             IsBusy = false;
-            (CloseForUpdate ?? CloseMainWindow)();
+            await (CloseForUpdate ?? CloseMainWindowAsync)();
         }
         catch (Exception ex) when (IsUpdateFailure(ex))
         {
@@ -364,7 +364,8 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             "Updater.Simple.Install", "Updater.Later");
     }
 
-    private static void CloseMainWindow() => (Application.Current?.MainWindow as MainWindow)?.Close();
+    private static Task CloseMainWindowAsync() => Application.Current?.MainWindow is MainWindow window
+        ? window.CloseForUpdateAsync() : Task.CompletedTask;
 
     private static string? ChooseSavePath(string fileName)
     {

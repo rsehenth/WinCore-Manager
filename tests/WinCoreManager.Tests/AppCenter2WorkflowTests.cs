@@ -83,8 +83,11 @@ public sealed class AppCenter2WorkflowTests : IDisposable
 
     private sealed class UnavailableCuratedDownload : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) =>
-            Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            await Task.Delay(5, token).ConfigureAwait(false);
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        }
     }
 
     private sealed class CuratedFixture : ICuratedAppInstallation
@@ -267,6 +270,27 @@ public sealed class AppCenter2WorkflowTests : IDisposable
         await model.RefreshAppCenterCommand.ExecuteAsync(null);
         Assert.True(model.AppCenterChecked);
         Assert.Contains(fixture.Calls, args => args[0] == "list");
+    });
+
+    [Fact]
+    public Task Refresh_after_asynchronous_icons_notifies_commands_on_the_dispatcher() => WpfTestThread.Run(async () =>
+    {
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        using var http = new HttpClient(new UnavailableCuratedDownload());
+        var model = new EssentialsViewModel(new EssentialNavigation(_ => false), new EssentialInstallationService(),
+            new AppCenter(new InstallerSim().Service, new TestHistory()), new AppKitStore(new FunctionalStateStore(_root)),
+            new AppCenterIcons(new FunctionalStateStore(Path.Combine(_root, "icons")), http));
+        var notified = false;
+        model.AppHub!.InstallCommand.CanExecuteChanged += (_, _) =>
+        {
+            dispatcher.VerifyAccess();
+            notified |= model.AppCenterChecked;
+        };
+
+        await model.RefreshAppCenterCommand.ExecuteAsync(null);
+
+        Assert.True(model.AppCenterChecked);
+        Assert.True(notified);
     });
 
     [Fact]

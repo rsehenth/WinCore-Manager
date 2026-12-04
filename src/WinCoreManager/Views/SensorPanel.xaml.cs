@@ -66,7 +66,8 @@ public partial class SensorPanel : UserControl
 
     private void OnLostFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        if (e.NewFocus is null) RestoreFocusIfLost();
+        // WPF can park focus on the window itself when a focused row is removed.
+        if (e.NewFocus is null || ReferenceEquals(e.NewFocus, Window.GetWindow(this))) RestoreFocusIfLost();
         else if (e.NewFocus is not Visual next || !IsAncestorOf(next)) _focusedRow = null;
     }
 
@@ -104,8 +105,9 @@ public partial class SensorPanel : UserControl
     private void RestoreFocusIfLost() => Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
     {
         if (_focusedRow is not { } row || !IsLoaded || !IsVisible) return;
-        if (Window.GetWindow(this) is not { IsActive: true }) return;
-        if (Keyboard.FocusedElement is { } focus && (focus is not UIElement element || element.IsVisible)) return;
+        if (Window.GetWindow(this) is not { IsActive: true } owner) return;
+        if (Keyboard.FocusedElement is { } focus && !ReferenceEquals(focus, owner) &&
+            (focus is not UIElement element || element.IsVisible)) return;
 
         var icons = RowIcons();
         var target = icons.FirstOrDefault(icon => ReferenceEquals(icon.DataContext, row))
