@@ -120,7 +120,7 @@ public sealed class Updates14BTests
             Assert.True(vm.ShowDownloadProgress);
             Assert.False(vm.DownloadIndeterminate);
             Assert.InRange(vm.DownloadPercent, 42.6, 42.8);
-            Assert.Contains("85,4 MB / 200,0 MB", vm.DownloadSize);
+            Assert.Contains("89,5 MB / 209,7 MB", vm.DownloadSize);
             Assert.DoesNotContain(vm.LogLines, line => line.Contains("▒", StringComparison.Ordinal));
         }
         finally
@@ -376,7 +376,7 @@ public sealed class Updates14BTests
             Assert.False(progress.IsIndeterminate);
             Assert.InRange(progress.Value, 42.0, 42.1);
             Assert.Equal(english ? "Download progress" : "Progresso do download", AutomationProperties.GetName(progress));
-            Assert.Equal(english ? "85.4 MB of 203.1 MB" : "85,4 MB / 203,1 MB", AutomationProperties.GetHelpText(progress));
+            Assert.Equal(english ? "89.5 MB of 213.0 MB" : "89,5 MB / 213,0 MB", AutomationProperties.GetHelpText(progress));
             var range = Assert.IsAssignableFrom<IRangeValueProvider>(new ProgressBarAutomationPeer(progress).GetPattern(PatternInterface.RangeValue));
             Assert.Equal(progress.Value, range.Value);
             await Task.Delay(550);

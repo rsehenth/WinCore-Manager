@@ -36,7 +36,6 @@ internal static class CleanupCatalog
 
     internal static IReadOnlyList<CleanupRule> Rules(string local, string roaming) =>
     [
-        new(CleanupFiles.UserTemp, local, "Temp", ".tmp", 7, false),
         new(CleanupFiles.UserReports, local, @"Microsoft\Windows\WER\ReportArchive", ".wer"),
         new(CleanupFiles.UserReports, local, @"Microsoft\Windows\WER\ReportQueue", ".wer"),
         new(CleanupFiles.UserDumps, local, "CrashDumps", ".dmp", Recursive: false),

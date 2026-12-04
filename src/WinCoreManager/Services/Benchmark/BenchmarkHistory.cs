@@ -1,5 +1,6 @@
 using System.IO;
 using System.Globalization;
+using WinCoreManager.Localization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -137,7 +138,8 @@ public sealed class BenchmarkHistory(string path)
                 r.Id, r.At.ToString("O", CultureInfo.InvariantCulture), r.Kind, r.Outcome, r.Methodology, r.EngineVersion, r.Seconds,
                 r.Score, r.Provisional || BenchmarkScoring.IsProvisional(r), r.Partial, string.Join(' ', r.Missing), r.Cpu?.Score, r.Gpu?.Score, r.Memory?.Score, r.Disk?.Score,
                 r.Cpu?.Threads, Get(r.Cpu?.Single, "sha256"), Get(r.Cpu?.Multi, "sha256"), r.Gpu?.Fill, r.Gpu?.Geometry, r.Gpu?.Renderer,
-                r.Gpu?.Software, r.Memory?.Copy, r.Memory?.Read, r.Memory?.Write, r.Memory?.Latency, r.Disk?.Drive, r.Disk?.SizeMb,
+                r.Gpu?.Software, r.Memory?.Copy, r.Memory?.Read, r.Memory?.Write, r.Memory?.Latency, r.Disk?.Drive,
+                r.Disk is { } disk ? StorageSize.Megabytes((long)disk.SizeMb * StorageSize.Mebibyte) : null,
                 Disk("seq_q8", false), Disk("seq_q8", true), Disk("seq_q1", false), Disk("seq_q1", true),
                 Disk("rnd_q32", false), Disk("rnd_q32", true), Disk("rnd_q1", false), Disk("rnd_q1", true),
                 r.Network?.Host, r.Network?.Latency, r.Network?.Jitter, r.Network?.Down, r.Network?.Up,

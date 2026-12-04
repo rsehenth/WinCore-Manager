@@ -205,7 +205,7 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="{loc:Loc UI.Size}" Binding="{loc:Localized SizeText, BinarySizes=True}" Width="80" IsReadOnly="True">
+                            <DataGridTextColumn Header="{loc:Loc UI.Size}" Binding="{loc:Localized SizeText}" Width="80" IsReadOnly="True">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />

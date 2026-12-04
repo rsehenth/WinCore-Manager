@@ -105,7 +105,7 @@
                           AutomationProperties.Name="{loc:Loc UI.OperationHistory}">
                     <DataGrid.RowStyle>
                         <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
-                            <Setter Property="ToolTip" Value="{loc:Localized Message}" />
+                            <Setter Property="ToolTip" Value="{loc:Localized Message, LegacySizes=True}" />
                         </Style>
                     </DataGrid.RowStyle>
                     <DataGrid.Columns>
@@ -132,12 +132,12 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="{loc:Loc UI.Details}" Binding="{loc:Localized Details}" Width="*" MinWidth="120">
+                        <DataGridTextColumn Header="{loc:Loc UI.Details}" Binding="{loc:Localized Details, LegacySizes=True}" Width="*" MinWidth="120">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                                    <Setter Property="ToolTip" Value="{loc:Localized Details}" />
+                                    <Setter Property="ToolTip" Value="{loc:Localized Details, LegacySizes=True}" />
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>

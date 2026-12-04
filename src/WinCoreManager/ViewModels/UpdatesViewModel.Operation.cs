@@ -265,8 +265,8 @@ public partial class UpdatesViewModel
         DownloadIndeterminate = sample is null;
         DownloadPercent = sample?.Percent ?? 0;
         DownloadPercentage = sample is null ? string.Empty : LocalizationService.Source("UpdateOperation.DownloadPercentage", Math.Floor(DownloadPercent));
-        const double megabyte = 1 << 20;
-        const double gigabyte = 1 << 30;
+        const double megabyte = StorageSize.Megabyte;
+        const double gigabyte = StorageSize.Gigabyte;
         var scale = sample?.Total >= gigabyte ? gigabyte : megabyte;
         var unit = scale == gigabyte ? "GB" : "MB";
         DownloadSize = sample is { } progress

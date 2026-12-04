@@ -139,7 +139,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     public string InstalledVersion => _installed.ToString();
     public string AvailableVersion => _release?.Version.ToString() ?? "";
     public string ReleaseNotes => _release?.Notes ?? "";
-    public double PackageMiB => (_offer?.Size ?? 0) / 1048576d;
+    public decimal PackageMb => StorageSize.Megabytes(_offer?.Size ?? 0);
     public DateTime? ReleaseDate => _release?.PublishedAt.LocalDateTime;
     public bool HasRelease => _release is not null;
     public bool HasOffer => _offer is not null;
@@ -476,7 +476,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         OnPropertyChanged(nameof(HasReleasePage));
         OnPropertyChanged(nameof(AvailableVersion));
         OnPropertyChanged(nameof(ReleaseNotes));
-        OnPropertyChanged(nameof(PackageMiB));
+        OnPropertyChanged(nameof(PackageMb));
         ApplyUpdateCommand.NotifyCanExecuteChanged();
         DownloadCommand.NotifyCanExecuteChanged();
     }

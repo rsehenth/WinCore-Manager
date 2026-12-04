@@ -15,7 +15,7 @@ public sealed class CleanupGroupSizeConverter : IValueConverter
     {
         var sizes = (value as IEnumerable<object>)?.OfType<CleanupRow>().Select(row => row.Category.Bytes).OfType<long>().ToArray();
         return sizes is { Length: > 0 }
-            ? PresentationText.UseBinarySizeUnits(PresentationText.Translate(CleanupService.FormatBytes(sizes.Sum()), LocalizationService.Current.Culture))
+            ? CleanupService.FormatBytes(sizes.Sum())
             : "—";
     }
 

@@ -27,14 +27,14 @@ public sealed class LocalizedExtension(string path) : MarkupExtension
     public string? FormatKey { get; set; }
     public string? NumberFormat { get; set; }
     public string NullText { get; set; } = "";
-    public bool BinarySizes { get; set; }
+    public bool LegacySizes { get; set; }
     public IValueConverter? Converter { get; set; }
     public bool Translate { get; set; } = true;
 
     public override object ProvideValue(IServiceProvider serviceProvider)
     {
         var binding = new MultiBinding { Mode = BindingMode.OneWay, Converter = PresentationConverter.Instance };
-        binding.ConverterParameter = (FormatKey, NumberFormat, Translate, NullText, BinarySizes, Converter);
+        binding.ConverterParameter = (FormatKey, NumberFormat, Translate, NullText, LegacySizes, Converter);
         binding.Bindings.Add(new Binding(path) { Mode = BindingMode.OneWay });
         binding.Bindings.Add(new Binding(nameof(LocalizationService.Culture))
         {
@@ -50,7 +50,7 @@ public sealed class LocalizedExtension(string path) : MarkupExtension
 
         public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
         {
-            var (key, format, translate, nullText, binarySizes, converter) = ((string?, string?, bool, string, bool, IValueConverter?))parameter;
+            var (key, format, translate, nullText, legacySizes, converter) = ((string?, string?, bool, string, bool, IValueConverter?))parameter;
             if (values[0] == DependencyProperty.UnsetValue)
             {
                 return DependencyProperty.UnsetValue;
@@ -77,7 +77,7 @@ public sealed class LocalizedExtension(string path) : MarkupExtension
             else if (value is string text && translate)
             {
                 var localized = PresentationText.Translate(text, displayCulture);
-                value = binarySizes ? PresentationText.UseBinarySizeUnits(localized) : localized;
+                value = legacySizes ? StorageSize.ConvertLegacyHistory(localized, displayCulture) : localized;
             }
             else if (value is IFormattable number && format is not null)
             {
@@ -199,8 +199,8 @@ internal static partial class PresentationText
             (index == 2 && template.Key == "Message.ResidueHistoryDetails" && text == LocalizationService.Source("Message.ResidueHistoryNoBackups")) ||
             (LocalizedMeasurement().IsMatch(text) && template.Key is "Message.Capacity0Used1Free2" or
                 "Message.PotentialSavings0SizesAvailableFor1Of" or "Message.0CategorySelectedEstimatedSize1" or
-                "Message.0CategoriesSelectedEstimatedSize1" or "Cleanup.Result" or
-                "Dashboard.Free" or "Dashboard.DiskSpace")
+                "Message.0CategoriesSelectedEstimatedSize1" or "Cleanup.Result" or "Cleanup.ResultWithFolders" or
+                "Cleanup.CategoryResult" or "Message.MemoryInstalledAmount" or "Dashboard.Free" or "Dashboard.DiskSpace")
             ? Translate(text, culture, depth + 1)
             : text;
         return true;
@@ -286,11 +286,6 @@ internal static partial class PresentationText
 
     [GeneratedRegex(@"\A(-?\d+[.,]\d+)( (?:[KMGTPE]i?B|MHz|W|RPM|°C|%))\z", RegexOptions.CultureInvariant)]
     private static partial Regex LocalizedMeasurement();
-
-    [GeneratedRegex(@"(?<=\d )([KMGT])B\b", RegexOptions.CultureInvariant)]
-    private static partial Regex LegacyBinarySize();
-
-    internal static string UseBinarySizeUnits(string text) => LegacyBinarySize().Replace(text, "$1iB");
 
     private sealed record Template(string Key, Lazy<Regex> Pattern, string Format, int Count, int Specificity, string Prefix, string Suffix,
         Dictionary<int, string> SourceFormats);

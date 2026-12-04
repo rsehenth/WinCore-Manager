@@ -2723,7 +2723,7 @@ Estimativa de {1}. Confira os arquivos que ainda deseja recuperar.</value>
     <value>Buscando atualizações no canal selecionado…</value>
   </data>
   <data name="Message.Updater.Confirm" xml:space="preserve">
-    <value>Baixar e instalar a versão {1} ({2:N1} MiB)?
+    <value>Baixar e instalar a versão {1} ({2:N1} MB)?
 
 Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 e assinatura P-256 antes de fechar o WinCore Manager para atualizar.</value>
   </data>
@@ -3645,7 +3645,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
     <value>O pacote está em uso ou precisa de recuperação. Feche as outras instâncias ou execute o assistente na pasta .wincore-update.</value>
   </data>
   <data name="Updater.PackageSize" xml:space="preserve">
-    <value>Tamanho do pacote: {0} MiB</value>
+    <value>Tamanho do pacote: {0:N1} MB</value>
   </data>
   <data name="Updater.ReleaseNotes" xml:space="preserve">
     <value>Notas da versão</value>
@@ -4138,8 +4138,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.StartupUnrecognizedPurpose" xml:space="preserve"><value>Finalidade, fabricante ou argumentos fora do controle permitido.</value></data>
   <data name="Message.StartupManagedInWindows" xml:space="preserve"><value>Gerenciar no Windows</value></data>
   <data name="Message.StartupOpenNative" xml:space="preserve"><value>Abrir ferramenta do Windows</value></data>
-  <data name="Message.CleanupUserTemp" xml:space="preserve"><value>Temporários do usuário</value></data>
-  <data name="Message.CleanupUserTempDescription" xml:space="preserve"><value>Arquivos .tmp na raiz da pasta Temp do perfil, criados e alterados há pelo menos sete dias. Feche aplicativos abertos antes de limpar.</value></data>
+  <data name="Message.CleanupUserTemp" xml:space="preserve"><value>Arquivos temporários do usuário (Temp)</value></data>
+  <data name="Message.CleanupUserTempDescription" xml:space="preserve"><value>Analisa os temporários do perfil do usuário. É possível remover arquivos fora de uso e pastas vazias, criados e alterados há pelo menos sete dias.</value></data>
   <data name="Message.CleanupUserReports" xml:space="preserve"><value>Relatórios de erro do usuário</value></data>
   <data name="Message.CleanupUserReportsDescription" xml:space="preserve"><value>Arquivos .wer das pastas de relatórios do perfil. Podem ser necessários para diagnosticar falhas.</value></data>
   <data name="Message.CleanupUserDumps" xml:space="preserve"><value>Dumps de aplicativos do usuário</value></data>
@@ -4206,6 +4206,13 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Cleanup.CategoryResult" xml:space="preserve"><value>{0} · {1} removidos, {2} ignorados, {3} falhas, {4} pendentes · {5} ({6} bytes)</value></data>
   <data name="Cleanup.PreviewCount" xml:space="preserve"><value>Prévia de arquivos ({0} de {1})</value></data>
   <data name="Cleanup.SingleItem" xml:space="preserve"><value>1 item</value></data>
+  <data name="Cleanup.Scanning" xml:space="preserve"><value>Analisando as categorias de limpeza…</value></data>
+  <data name="Cleanup.FileAndFolderCount" xml:space="preserve"><value>Arquivos: {0:N0} · Pastas vazias: {1:N0}</value></data>
+  <data name="Cleanup.PreviewItemCount" xml:space="preserve"><value>Prévia de itens ({0} de {1})</value></data>
+  <data name="Cleanup.ResultWithFolders" xml:space="preserve"><value>Removidos: {0} arquivos e {1} pastas. {2} itens ignorados. {3} falhas. Tamanho em disco dos arquivos removidos: {4}.</value></data>
+  <data name="Cleanup.RemainingItems" xml:space="preserve"><value>Limpeza interrompida. {0} itens ainda não processados.</value></data>
+  <data name="Cleanup.FolderNotEmpty" xml:space="preserve"><value>A pasta deixou de estar vazia: {0}</value></data>
+  <data name="Cleanup.TempChanged" xml:space="preserve"><value>O perfil da sessão ou o caminho da pasta Temp mudou ou ficou indisponível. Analise novamente.</value></data>
   <data name="Cleanup.Deleting" xml:space="preserve"><value>Limpando os arquivos confirmados…</value></data>
   <data name="Cleanup.SelectToClean" xml:space="preserve"><value>Selecione uma categoria elegível para limpar.</value></data>
   <data name="Cleanup.NothingToSelect" xml:space="preserve"><value>Nenhuma categoria está disponível para limpeza. Veja o estado de cada uma.</value></data>
@@ -6114,7 +6121,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Telemetry.GpuLoad" xml:space="preserve"><value>GPU {0}%</value></data>
   <data name="Benchmark.Telemetry.GpuPower" xml:space="preserve"><value>GPU {0} W</value></data>
   <data name="Benchmark.Telemetry.Vram" xml:space="preserve"><value>VRAM {0} GB em uso</value></data>
-  <data name="Benchmark.Cpu.Intro" xml:space="preserve"><value>Calcula SHA-256 e BLAKE2b sobre 1 MiB e comprime e descomprime texto com zlib, primeiro em uma thread e depois em uma thread por processador lógico, cada uma fixada no seu processador. Leva cerca de 15 segundos. O plano de energia do Windows não é alterado.</value></data>
+  <data name="Benchmark.Cpu.Intro" xml:space="preserve"><value>Calcula SHA-256 e BLAKE2b sobre cerca de 1,05 MB e comprime e descomprime texto com zlib, primeiro em uma thread e depois em uma thread por processador lógico, cada uma fixada no seu processador. Leva cerca de 15 segundos. O plano de energia do Windows não é alterado.</value></data>
   <data name="Benchmark.Cpu.Empty" xml:space="preserve"><value>O processador ainda não foi medido.</value></data>
   <data name="Benchmark.Cpu.Kernels" xml:space="preserve"><value>Vazão por algoritmo</value></data>
   <data name="Benchmark.Cpu.ZlibCompress" xml:space="preserve"><value>Compressão zlib</value></data>
@@ -6155,7 +6162,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Gpu.Hidden" xml:space="preserve"><value>O teste gráfico parou porque a janela deixou de ser exibida. Mantenha o WinCore visível enquanto ele roda.</value></data>
   <data name="Benchmark.Gpu.HostUnavailable" xml:space="preserve"><value>O teste gráfico precisa da página Benchmark aberta e visível.</value></data>
   <data name="Benchmark.Gpu.Failed" xml:space="preserve"><value>O teste gráfico falhou.</value></data>
-  <data name="Benchmark.Memory.Intro" xml:space="preserve"><value>Mede cópia, leitura e escrita sobre buffers de 256 MB (128 MB com pouca memória livre) divididos entre até 8 threads, e a latência por acesso dependente em 64 MB. A memória do teste é liberada ao concluir, falhar ou cancelar.</value></data>
+  <data name="Benchmark.Memory.Intro" xml:space="preserve"><value>Mede cópia, leitura e escrita sobre buffers de cerca de 268 MB (134 MB com pouca memória livre) divididos entre até 8 threads, e a latência por acesso dependente em cerca de 67 MB. A memória do teste é liberada ao concluir, falhar ou cancelar.</value></data>
   <data name="Benchmark.Memory.Empty" xml:space="preserve"><value>A memória ainda não foi medida.</value></data>
   <data name="Benchmark.Memory.Score" xml:space="preserve"><value>Pontuação da memória</value></data>
   <data name="Benchmark.Memory.Read" xml:space="preserve"><value>Leitura</value></data>
@@ -6163,16 +6170,16 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Memory.Write" xml:space="preserve"><value>Escrita</value></data>
   <data name="Benchmark.Memory.Copy" xml:space="preserve"><value>Cópia</value></data>
   <data name="Benchmark.Memory.Latency" xml:space="preserve"><value>Latência</value></data>
-  <data name="Benchmark.Memory.LatencyNote" xml:space="preserve"><value>Percurso aleatório em 64 MB, menos o mesmo percurso dentro do cache L1</value></data>
+  <data name="Benchmark.Memory.LatencyNote" xml:space="preserve"><value>Percurso aleatório em cerca de 67 MB, menos o mesmo percurso dentro do cache L1</value></data>
   <data name="Benchmark.Memory.Setup" xml:space="preserve"><value>Configuração</value></data>
-  <data name="Benchmark.Memory.SetupValue" xml:space="preserve"><value>{0} MB por buffer, {1} threads</value></data>
+  <data name="Benchmark.Memory.SetupValue" xml:space="preserve"><value>{0} por buffer, {1} threads</value></data>
   <data name="Benchmark.Disk.Intro" xml:space="preserve"><value>Testes SEQ1M Q8, SEQ1M Q1, RND4K Q32 e RND4K Q1 com E/S sem cache e fila real (I/O completion port), num arquivo temporário exclusivo no volume escolhido.</value></data>
   <data name="Benchmark.Disk.Safety" xml:space="preserve"><value>Nunca grava direto no disco físico nem em arquivos existentes. O arquivo é criado com nome único, apagado pelo Windows ao fechar (mesmo se o WinCore for encerrado) e removido também ao concluir, falhar ou cancelar.</value></data>
   <data name="Benchmark.Disk.DriveLabel" xml:space="preserve"><value>Volume</value></data>
   <data name="Benchmark.Disk.SizeLabel" xml:space="preserve"><value>Tamanho do arquivo</value></data>
   <data name="Benchmark.Disk.Refresh" xml:space="preserve"><value>Atualizar volumes</value></data>
   <data name="Benchmark.Disk.NotEnough" xml:space="preserve"><value>{0} não tem espaço livre suficiente para este tamanho (são necessários {1} GB livres).</value></data>
-  <data name="Benchmark.Disk.WriteBudget" xml:space="preserve"><value>Grava no máximo cerca de {0} GB em {1} (preparação mais uma passada por teste de escrita).</value></data>
+  <data name="Benchmark.Disk.WriteBudget" xml:space="preserve"><value>Grava no máximo cerca de {0} em {1} (preparação mais uma passada por teste de escrita).</value></data>
   <data name="Benchmark.Disk.Empty" xml:space="preserve"><value>Nenhum disco foi medido ainda.</value></data>
   <data name="Benchmark.Disk.read" xml:space="preserve"><value>Leitura</value></data>
   <data name="Benchmark.Disk.write" xml:space="preserve"><value>Escrita</value></data>
@@ -6184,7 +6191,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Disk.Latency" xml:space="preserve"><value>Latência média: {0} µs leitura · {1} µs escrita</value></data>
   <data name="Benchmark.Disk.Score" xml:space="preserve"><value>Pontuação do disco</value></data>
   <data name="Benchmark.Disk.Drive" xml:space="preserve"><value>Volume testado</value></data>
-  <data name="Benchmark.Disk.FileSize" xml:space="preserve"><value>Arquivo de {0} MB</value></data>
+  <data name="Benchmark.Disk.FileSize" xml:space="preserve"><value>Arquivo de {0}</value></data>
   <data name="Benchmark.Disk.Written" xml:space="preserve"><value>Gravado no teste</value></data>
   <data name="Benchmark.Disk.WrittenNote" xml:space="preserve"><value>Volume total gravado no arquivo temporário, já removido</value></data>
   <data name="Benchmark.Network.Title" xml:space="preserve"><value>Teste de internet</value></data>

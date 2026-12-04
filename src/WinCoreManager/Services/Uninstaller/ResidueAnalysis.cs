@@ -41,14 +41,7 @@ public sealed class ResidueScanReport
     /// <summary>Sempre true nesta fase: o relatório é somente pré-visualização.</summary>
     public bool IsPreviewOnly => true;
 
-    public string TotalBytesLabel => TotalBytes switch
-    {
-        >= 1_073_741_824 => $"{TotalBytes / 1_073_741_824.0:F1} GB",
-        >= 1_048_576 => $"{TotalBytes / 1_048_576.0:F1} MB",
-        >= 1024 => $"{TotalBytes / 1024.0:F0} KB",
-        > 0 => $"{TotalBytes} B",
-        _ => "0 B",
-    };
+    public string TotalBytesLabel => StorageSize.Format(Math.Max(0, TotalBytes));
 }
 
 /// <summary>

@@ -343,14 +343,7 @@ public partial class ResidueScanViewModel : ViewModelBase
             var low = Rows.Count(r => r.Item.Confidence == ResidueConfidence.Low);
             var protectedCount = Rows.Count(r => r.Item.Confidence == ResidueConfidence.Protected);
             var bytes = Rows.Where(r => r.Item.Confidence != ResidueConfidence.Protected).Sum(r => r.Item.SizeBytes);
-            var sizeLabel = bytes switch
-            {
-                >= 1_073_741_824 => $"{bytes / 1_073_741_824.0:F1} GB",
-                >= 1_048_576 => $"{bytes / 1_048_576.0:F1} MB",
-                >= 1024 => $"{bytes / 1024.0:F0} KB",
-                > 0 => $"{bytes} B",
-                _ => "0 B",
-            };
+            var sizeLabel = StorageSize.Format(bytes, LocalizationService.SourceCulture);
             return LocalizationService.Source("Message.High0Medium1Low2Protected3", high, medium, low, protectedCount, sizeLabel);
         }
     }

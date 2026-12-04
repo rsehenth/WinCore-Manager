@@ -47,6 +47,7 @@ internal static partial class Program
         if (Args.ContainsKey("uninstall-readonly")) return ProbeUninstallValidation(Args["out"]);
         if (Args.ContainsKey("drivers-readonly")) return ProbeDriversValidation(Args["out"]);
         if (Args.ContainsKey("appcenter-curated")) return ProbeCuratedAppCenter(Args["out"]);
+        if (Args.ContainsKey("rc20-temp-probe")) return ProbeUserTemp(Args["out"]);
         if (Args.ContainsKey("appcenter-2")) Args["out"] = Path.GetFullPath(Args["out"]);
         var app = new App(services =>
         {
@@ -74,7 +75,7 @@ internal static partial class Program
                 services.AddSingleton<IStartupInventory, FixtureBackgroundStartup>();
             }
             if (Args.ContainsKey("appcenter-2")) ConfigureAppCenter2Capture(services);
-            if (Args.ContainsKey("nebula")) ConfigureNebula(services);
+            if (Args.ContainsKey("nebula") || Args.ContainsKey("rc20-cleanup")) ConfigureNebula(services);
             if (Args.ContainsKey("advanced-nebula")) ConfigureAdvancedCapture(services);
             if (Args.ContainsKey("readme")) ConfigureReadmeCapture(services);
             if (Args.ContainsKey("activation-fixture"))

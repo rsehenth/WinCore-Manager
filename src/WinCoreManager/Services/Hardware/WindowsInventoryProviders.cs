@@ -205,8 +205,8 @@ internal sealed class WindowsCpuProvider(IHardwareWmi wmi) : ICpuProvider
                 .Add(LocalizationService.Source("Message.LogicalProcessors"), InventoryText.Positive(row.Number("NumberOfLogicalProcessors")), source)
                 .Add(LocalizationService.Source("Message.ReportedBaseClock"), InventoryText.Positive(row.Number("MaxClockSpeed")), source, "MHz")
                 .Add(LocalizationService.Source("Message.ReportedCurrentClock"), InventoryText.Positive(row.Number("CurrentClockSpeed")), source, "MHz")
-                .Add("Cache L2", InventoryText.Positive(row.Number("L2CacheSize")), source, "KiB")
-                .Add("Cache L3", InventoryText.Positive(row.Number("L3CacheSize")), source, "KiB")
+                .Add("Cache L2", row.UInt("L2CacheSize") is uint l2 && l2 > 0 ? (ulong)l2 * StorageSize.Kibibyte : (ulong?)null, source, "B")
+                .Add("Cache L3", row.UInt("L3CacheSize") is uint l3 && l3 > 0 ? (ulong)l3 * StorageSize.Kibibyte : (ulong?)null, source, "B")
                 .Add(LocalizationService.Source("Message.CpuidSignature"), processorId is { Length: 16 } && processorId.All(Uri.IsHexDigit)
                     && row.UInt("Architecture") is 0 or 9 ? processorId : null, "SMBIOS · CPUID x86/x64")
                 .Build();

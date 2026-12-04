@@ -61,18 +61,7 @@ public sealed record HardwareReading(string ComponentId, string Label, object? V
 
     public static string FormatBytes(ulong bytes) => FormatBytes(bytes, LocalizationService.Current.Culture);
 
-    internal static string FormatBytes(ulong bytes, CultureInfo culture)
-    {
-        string[] units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"];
-        var value = (decimal)bytes;
-        var index = 0;
-        while (value >= 1024 && index < units.Length - 1)
-        {
-            value /= 1024;
-            index++;
-        }
-        return string.Create(culture, $"{value:0.##} {units[index]}");
-    }
+    internal static string FormatBytes(ulong bytes, CultureInfo culture) => StorageSize.Format(bytes, culture);
 }
 
 public sealed record HardwareDevice(string Id, HardwareKind Kind, string Name, IReadOnlyList<HardwareReading> Fields,

@@ -219,7 +219,7 @@ public class LocalizationTests
         var timestamp = new DateTime(2026, 11, 23);
         Assert.Equal(date, HardwareReading.Create("pc", "date", timestamp, "Windows", default).Render(culture));
         Assert.Equal(temperature, HardwareReading.Create("gpu", "temperature", 31.5, "NVML", default, "°C").Render(culture));
-        Assert.Equal("1 GiB", HardwareReading.FormatBytes(1UL << 30, culture));
+        Assert.Equal(language == "en-US" ? "1.07 GB" : "1,07 GB", HardwareReading.FormatBytes(1UL << 30, culture));
         Assert.Equal("Core i7-14700K", HardwareReading.Create("cpu", "CPU", "Core i7-14700K", "WMI", default).Render(culture));
         Assert.Equal("Painel", HardwareReading.Create("device", "Model", "Painel", "WMI", default).Render(culture));
         var dates = new[] { timestamp, new DateTime(2026, 2, 28) };
@@ -243,7 +243,7 @@ public class LocalizationTests
         Assert.Equal("Theme changed to Dark.", PresentationText.Translate("Aparência alterada para Dark — Escuro.", English));
         Assert.Equal("32 GiB installed", PresentationText.Translate("32 GiB instalados", English));
         Assert.Equal("Review recommended", PresentationText.Translate("Atenção revisar", English));
-        Assert.Equal("Size: 20 MiB", PresentationText.UseBinarySizeUnits("Size: 20 MB"));
+        Assert.Equal("Size: 20.97 MB", StorageSize.ConvertLegacyHistory("Size: 20 MiB", English));
     }
 
     [Theory]
@@ -332,7 +332,7 @@ public class LocalizationTests
             var formatted = (string)new WinCoreManager.Helpers.DurationConverter()
                 .Convert(1500L, typeof(string), null!, loc.Culture);
             Assert.Equal(language == "en-US" ? "1.5 s" : "1,5 s", formatted);
-            Assert.Equal(language == "en-US" ? "1.5 GB" : "1,5 GB",
+            Assert.Equal(language == "en-US" ? "1.61 GB" : "1,61 GB",
                 WinCoreManager.Services.WindowsFeatures.CleanupService.FormatBytes(1536L * 1024 * 1024));
             var name = LocalizationService.Source("Message.Uninstalling0", "1,5 GB");
             Assert.Contains("1,5 GB", PresentationText.Translate(name, loc.Culture));

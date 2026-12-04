@@ -1,0 +1,47 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace WinCoreManager.Localization;
+
+internal static partial class StorageSize
+{
+    internal const long Kilobyte = 1_000;
+    internal const long Megabyte = 1_000_000;
+    internal const long Gigabyte = 1_000_000_000;
+    internal const int Kibibyte = 1 << 10;
+    internal const int Mebibyte = 1 << 20;
+    private static readonly string[] Units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
+
+    internal static decimal Megabytes(decimal bytes) => bytes / Megabyte;
+    internal static decimal Gigabytes(decimal bytes) => bytes / Gigabyte;
+
+    internal static string Format(decimal bytes, CultureInfo? culture = null, int decimals = 2)
+    {
+        culture ??= LocalizationService.Current.Culture;
+        var index = 0;
+        while (index < Units.Length - 1 && Math.Abs(decimal.Round(bytes, decimals)) >= Kilobyte)
+        {
+            bytes /= Kilobyte;
+            index++;
+        }
+        var format = decimals == 0 ? "0" : "0." + new string('#', decimals);
+        return $"{bytes.ToString(format, culture)} {Units[index]}";
+    }
+
+    // Older history may contain explicit binary sizes in either supported locale.
+    // Convert the value printed in the record without changing the stored text.
+    internal static string ConvertLegacyHistory(string text, CultureInfo culture) =>
+        LegacySize().Replace(text, match =>
+        {
+            var number = match.Groups[1].Value;
+            if (!decimal.TryParse(number.Replace(',', '.'), NumberStyles.AllowDecimalPoint,
+                    CultureInfo.InvariantCulture, out var value))
+                return match.Value;
+            var power = "KMGTPE".IndexOf(match.Groups[2].Value[0]) + 1;
+            return Format(value * (1L << (power * 10)), culture) + match.Groups[3].Value;
+        });
+
+    [GeneratedRegex(@"(?<![\w.,/\\])([0-9]{1,9}(?:[.,][0-9]{1,6})?) ([KMGTPE])iB(/s)?(?=$|\s|[,;:).](?![\w/\\]))",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex LegacySize();
+}

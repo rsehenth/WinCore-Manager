@@ -102,7 +102,7 @@ public partial class BenchmarkPage : UserControl
     private sealed class GigabyteConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is long bytes
-            ? (bytes / 1073741824d).ToString("N0", LocalizationService.Current.Culture) + " GB" : "";
+            ? StorageSize.Format(bytes) : "";
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
             throw new NotSupportedException();

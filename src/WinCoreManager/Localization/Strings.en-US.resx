@@ -606,7 +606,7 @@ Quarantine the current item and restore the previous one?</value>
     <value>Could not build a safe uninstall command for this entry.</value>
   </data>
   <data name="Message.CouldNotCheck" xml:space="preserve">
-    <value>Could not check</value>
+    <value>Could not verify</value>
   </data>
   <data name="Message.CouldNotCheckRestorePoints0" xml:space="preserve">
     <value>Could not check restore points. {0}</value>
@@ -2723,7 +2723,7 @@ Estimated size: {1}. Check for files you want to restore.</value>
     <value>Checking for updates in the selected channel…</value>
   </data>
   <data name="Message.Updater.Confirm" xml:space="preserve">
-    <value>Download and install version {1} ({2:N1} MiB)?
+    <value>Download and install version {1} ({2:N1} MB)?
 
 Installed version: {0}. The package and manifests will be verified with SHA-256 and P-256 signature before closing WinCore Manager to update.</value>
   </data>
@@ -3645,7 +3645,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
     <value>The package is in use or needs recovery. Close other instances or run the recovery helper in the .wincore-update folder.</value>
   </data>
   <data name="Updater.PackageSize" xml:space="preserve">
-    <value>Package size: {0} MiB</value>
+    <value>Package size: {0:N1} MB</value>
   </data>
   <data name="Updater.ReleaseNotes" xml:space="preserve">
     <value>Release notes</value>
@@ -4138,8 +4138,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.StartupUnrecognizedPurpose" xml:space="preserve"><value>The app, publisher, or arguments are outside the supported startup policy.</value></data>
   <data name="Message.StartupManagedInWindows" xml:space="preserve"><value>Manage in Windows</value></data>
   <data name="Message.StartupOpenNative" xml:space="preserve"><value>Open Windows tool</value></data>
-  <data name="Message.CleanupUserTemp" xml:space="preserve"><value>User temporary files</value></data>
-  <data name="Message.CleanupUserTempDescription" xml:space="preserve"><value>.tmp files at the root of your profile’s Temp folder, created and last written at least seven days ago. Close open apps before cleaning.</value></data>
+  <data name="Message.CleanupUserTemp" xml:space="preserve"><value>User temporary files (Temp)</value></data>
+  <data name="Message.CleanupUserTempDescription" xml:space="preserve"><value>Scans temporary files in your user profile. You can remove files that are not in use and empty folders created and last modified at least seven days ago.</value></data>
   <data name="Message.CleanupUserReports" xml:space="preserve"><value>User error reports</value></data>
   <data name="Message.CleanupUserReportsDescription" xml:space="preserve"><value>.wer files in your profile’s reporting folders. They may be needed to diagnose crashes.</value></data>
   <data name="Message.CleanupUserDumps" xml:space="preserve"><value>User app crash dumps</value></data>
@@ -4206,6 +4206,13 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Cleanup.CategoryResult" xml:space="preserve"><value>{0} · {1} removed, {2} skipped, {3} failed, {4} remaining · {5} ({6} bytes)</value></data>
   <data name="Cleanup.PreviewCount" xml:space="preserve"><value>File preview ({0} of {1})</value></data>
   <data name="Cleanup.SingleItem" xml:space="preserve"><value>1 item</value></data>
+  <data name="Cleanup.Scanning" xml:space="preserve"><value>Scanning cleanup categories…</value></data>
+  <data name="Cleanup.FileAndFolderCount" xml:space="preserve"><value>Files: {0:N0} · Empty folders: {1:N0}</value></data>
+  <data name="Cleanup.PreviewItemCount" xml:space="preserve"><value>Item preview ({0} of {1})</value></data>
+  <data name="Cleanup.ResultWithFolders" xml:space="preserve"><value>Removed {0} files and {1} folders. {2} items skipped. {3} failed. Size on disk of removed files: {4}.</value></data>
+  <data name="Cleanup.RemainingItems" xml:space="preserve"><value>Cleanup stopped. {0} items left to process.</value></data>
+  <data name="Cleanup.FolderNotEmpty" xml:space="preserve"><value>The folder is no longer empty: {0}</value></data>
+  <data name="Cleanup.TempChanged" xml:space="preserve"><value>The session profile or Temp path changed or became unavailable. Scan again.</value></data>
   <data name="Cleanup.Deleting" xml:space="preserve"><value>Cleaning confirmed files…</value></data>
   <data name="Cleanup.SelectToClean" xml:space="preserve"><value>Select an eligible category to clean.</value></data>
   <data name="Cleanup.NothingToSelect" xml:space="preserve"><value>No category is available to clean. Check each category’s status.</value></data>
@@ -6114,7 +6121,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Telemetry.GpuLoad" xml:space="preserve"><value>GPU {0}%</value></data>
   <data name="Benchmark.Telemetry.GpuPower" xml:space="preserve"><value>GPU {0} W</value></data>
   <data name="Benchmark.Telemetry.Vram" xml:space="preserve"><value>VRAM {0} GB in use</value></data>
-  <data name="Benchmark.Cpu.Intro" xml:space="preserve"><value>Computes SHA-256 and BLAKE2b over 1 MiB and compresses and decompresses text with zlib, first on one thread and then on one thread per logical processor, each pinned to its processor. Takes about 15 seconds. The Windows power plan is not changed.</value></data>
+  <data name="Benchmark.Cpu.Intro" xml:space="preserve"><value>Computes SHA-256 and BLAKE2b over about 1.05 MB and compresses and decompresses text with zlib, first on one thread and then on one thread per logical processor, each pinned to its processor. Takes about 15 seconds. The Windows power plan is not changed.</value></data>
   <data name="Benchmark.Cpu.Empty" xml:space="preserve"><value>The processor has not been measured yet.</value></data>
   <data name="Benchmark.Cpu.Kernels" xml:space="preserve"><value>Throughput per algorithm</value></data>
   <data name="Benchmark.Cpu.ZlibCompress" xml:space="preserve"><value>zlib compression</value></data>
@@ -6155,7 +6162,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Gpu.Hidden" xml:space="preserve"><value>The graphics test stopped because the window was no longer shown. Keep WinCore visible while it runs.</value></data>
   <data name="Benchmark.Gpu.HostUnavailable" xml:space="preserve"><value>The graphics test needs the Benchmark page open and visible.</value></data>
   <data name="Benchmark.Gpu.Failed" xml:space="preserve"><value>The graphics test failed.</value></data>
-  <data name="Benchmark.Memory.Intro" xml:space="preserve"><value>Measures copy, read and write over 256 MB buffers (128 MB with little free memory) split across up to 8 threads, and the latency of dependent accesses over 64 MB. The test memory is released on completion, failure or cancellation.</value></data>
+  <data name="Benchmark.Memory.Intro" xml:space="preserve"><value>Measures copy, read and write over buffers of about 268 MB (134 MB with little free memory) split across up to 8 threads, and the latency of dependent accesses over about 67 MB. The test memory is released on completion, failure or cancellation.</value></data>
   <data name="Benchmark.Memory.Empty" xml:space="preserve"><value>Memory has not been measured yet.</value></data>
   <data name="Benchmark.Memory.Score" xml:space="preserve"><value>Memory score</value></data>
   <data name="Benchmark.Memory.Read" xml:space="preserve"><value>Read</value></data>
@@ -6163,16 +6170,16 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Memory.Write" xml:space="preserve"><value>Write</value></data>
   <data name="Benchmark.Memory.Copy" xml:space="preserve"><value>Copy</value></data>
   <data name="Benchmark.Memory.Latency" xml:space="preserve"><value>Latency</value></data>
-  <data name="Benchmark.Memory.LatencyNote" xml:space="preserve"><value>Random walk over 64 MB, minus the same walk inside the L1 cache</value></data>
+  <data name="Benchmark.Memory.LatencyNote" xml:space="preserve"><value>Random walk over about 67 MB, minus the same walk inside the L1 cache</value></data>
   <data name="Benchmark.Memory.Setup" xml:space="preserve"><value>Setup</value></data>
-  <data name="Benchmark.Memory.SetupValue" xml:space="preserve"><value>{0} MB per buffer, {1} threads</value></data>
+  <data name="Benchmark.Memory.SetupValue" xml:space="preserve"><value>{0} per buffer, {1} threads</value></data>
   <data name="Benchmark.Disk.Intro" xml:space="preserve"><value>SEQ1M Q8, SEQ1M Q1, RND4K Q32 and RND4K Q1 tests with uncached I/O and a real queue (I/O completion port), on an exclusive temporary file on the chosen volume.</value></data>
   <data name="Benchmark.Disk.Safety" xml:space="preserve"><value>Never writes to the physical disk or to existing files. The file is created with a unique name, deleted by Windows when closed (even if WinCore is terminated) and also removed on completion, failure or cancellation.</value></data>
   <data name="Benchmark.Disk.DriveLabel" xml:space="preserve"><value>Volume</value></data>
   <data name="Benchmark.Disk.SizeLabel" xml:space="preserve"><value>File size</value></data>
   <data name="Benchmark.Disk.Refresh" xml:space="preserve"><value>Refresh volumes</value></data>
   <data name="Benchmark.Disk.NotEnough" xml:space="preserve"><value>{0} does not have enough free space for this size ({1} GB free are needed).</value></data>
-  <data name="Benchmark.Disk.WriteBudget" xml:space="preserve"><value>Writes at most about {0} GB to {1} (preparation plus one pass per write test).</value></data>
+  <data name="Benchmark.Disk.WriteBudget" xml:space="preserve"><value>Writes at most about {0} to {1} (preparation plus one pass per write test).</value></data>
   <data name="Benchmark.Disk.Empty" xml:space="preserve"><value>No disk has been measured yet.</value></data>
   <data name="Benchmark.Disk.read" xml:space="preserve"><value>Read</value></data>
   <data name="Benchmark.Disk.write" xml:space="preserve"><value>Write</value></data>
@@ -6184,7 +6191,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Disk.Latency" xml:space="preserve"><value>Average latency: {0} µs read · {1} µs write</value></data>
   <data name="Benchmark.Disk.Score" xml:space="preserve"><value>Disk score</value></data>
   <data name="Benchmark.Disk.Drive" xml:space="preserve"><value>Volume tested</value></data>
-  <data name="Benchmark.Disk.FileSize" xml:space="preserve"><value>{0} MB file</value></data>
+  <data name="Benchmark.Disk.FileSize" xml:space="preserve"><value>{0} file</value></data>
   <data name="Benchmark.Disk.Written" xml:space="preserve"><value>Written by the test</value></data>
   <data name="Benchmark.Disk.WrittenNote" xml:space="preserve"><value>Total written to the temporary file, already removed</value></data>
   <data name="Benchmark.Network.Title" xml:space="preserve"><value>Internet test</value></data>

@@ -23,6 +23,12 @@ internal sealed record ResidueFileInspection(
 internal readonly record struct CleanupFileIdentity(
     uint Volume, ulong FileId, long Creation, long LastWrite, long Change, long Length, long Allocated);
 
+internal readonly record struct CleanupDirectoryIdentity(uint Volume, ulong FileId, long Creation, long LastWrite)
+{
+    internal bool SameDirectory(CleanupDirectoryIdentity other) =>
+        Volume == other.Volume && FileId == other.FileId && Creation == other.Creation;
+}
+
 /// <summary>Handle aberto e validado: o movimento atua neste objeto, não em um caminho reinterpretado.</summary>
 internal sealed class GuardedFile(SafeFileHandle handle, bool isDirectory, uint volumeSerial) : IDisposable
 {
@@ -153,6 +159,17 @@ internal static class ResidueFileGuard
     // FILE_DISPOSITION_INFO receives one BOOLEAN. The exclusive handle commits the deletion on close.
     internal static bool DeleteCleanupFile(SafeFileHandle handle) =>
         SetFileInformationByHandle(handle, 4, [1], 1);
+
+    internal static CleanupDirectoryIdentity? ReadCleanupDirectoryIdentity(SafeFileHandle handle, string path)
+    {
+        var excluded = WindowsFeatures.CleanupFiles.IndirectAttributes | FileAttributes.System | FileAttributes.ReadOnly;
+        if (handle.IsInvalid || !GetFileInformationByHandle(handle, out var info) || GetFileType(handle) != FileTypeDisk
+            || ((FileAttributes)info.FileAttributes & (FileAttributes.Directory | excluded)) != FileAttributes.Directory
+            || !string.Equals(GetFinalPath(handle), path, StringComparison.OrdinalIgnoreCase)
+            || !GetCleanupBasicInfo(handle, 0, out var basic, (uint)Marshal.SizeOf<CleanupBasicInfo>()))
+            return null;
+        return new(info.VolumeSerialNumber, ((ulong)info.FileIndexHigh << 32) | info.FileIndexLow, basic.Creation, basic.LastWrite);
+    }
 
     /// <summary>Diretório real: nem ele nem um ancestral é link, montagem ou nome curto.</summary>
     public static bool IsPlainDirectory(string normalizedPath)

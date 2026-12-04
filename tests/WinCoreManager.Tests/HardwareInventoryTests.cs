@@ -377,7 +377,7 @@ public sealed class HardwareInventoryTests
         Assert.Equal(32UL << 30, Field(device, "Total instalado").Value);
         Assert.Equal(31UL << 30, Field(device, "Total utilizável").Value);
         Assert.Equal(2, device.Children!.Count);
-        Assert.Equal("16 GiB", Field(device.Children[0], "Capacidade").Render(LocalizationService.SourceCulture));
+        Assert.Equal("17,18 GB", Field(device.Children[0], "Capacidade").Render(LocalizationService.SourceCulture));
         Assert.Equal("Não informado pelo SMBIOS", Field(device.Children[1], "Modelo (Part Number)").Render(LocalizationService.SourceCulture));
         Assert.Equal("MT/s", Field(device.Children[1], "Velocidade configurada").Unit);
         Assert.DoesNotContain("RAM-PRIVADO", JsonSerializer.Serialize(device));
@@ -385,9 +385,9 @@ public sealed class HardwareInventoryTests
 
     [Theory]
     [InlineData(0UL, "0 B")]
-    [InlineData(1024UL, "1 KiB")]
-    [InlineData(1073741824UL, "1 GiB")]
-    [InlineData(1099511627776UL, "1 TiB")]
+    [InlineData(1024UL, "1,02 KB")]
+    [InlineData(1073741824UL, "1,07 GB")]
+    [InlineData(1099511627776UL, "1,1 TB")]
     public void Capacidades_sao_formatadas_sem_truncar_bytes(ulong bytes, string expected) => Assert.Equal(expected, HardwareReading.FormatBytes(bytes));
 
     [Fact]

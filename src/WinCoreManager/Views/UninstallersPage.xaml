@@ -461,7 +461,7 @@
                                 <Run Text="{loc:Localized SelectedRow.KindLabel}" /><Run Text="  ·  " />
                                 <Run Text="{loc:Localized SelectedRow.Origin}" /><Run Text="  ·  " />
                                 <Run Text="{loc:Localized SelectedRow.InstallDate, NumberFormat=d, NullText=—}" /><Run Text="  ·  " />
-                                <Run Text="{loc:Localized SelectedRow.EstimatedSizeText, BinarySizes=True}" />
+                                <Run Text="{loc:Localized SelectedRow.EstimatedSizeText}" />
                             </TextBlock>
                         <TextBlock Text="{loc:Localized SelectedRow.ProtectionInfo}"
                                    Foreground="{DynamicResource WarningBrush}"

@@ -1,3 +1,4 @@
+using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.Views;
@@ -101,7 +102,7 @@ public sealed class CleanupTests
             Assert.All(new[] { changed, busy, untouched, unselected, recent }, path => Assert.True(File.Exists(path), path));
             Assert.Contains("1", page.Message);
             Assert.Contains("2", page.Message);
-            Assert.Contains("8 KB", page.Message);
+            Assert.Contains("8,19 KB", page.Message);
             Assert.Equal(HistoryStatus.Failure, Assert.Single(history.Records).Status);
             Assert.Empty(state.Tools.Calls);
         }
@@ -139,7 +140,7 @@ public sealed class CleanupTests
         Assert.All(state.CleanupPage.Categories, row => Assert.False(row.IsSelected));
         Assert.False(state.CleanupPage.EmptyCommand.CanExecute(null));
         state.CleanupPage.Categories[0].IsSelected = true;
-        Assert.Equal("2 MB", state.CleanupPage.Recycle!.Size);
+        Assert.Equal(StorageSize.Format(2 * 1024 * 1024), state.CleanupPage.Recycle!.Size);
         Assert.True(state.CleanupPage.EmptyNativeCommand.CanExecute(null));
         Assert.False(state.CleanupPage.EmptyCommand.CanExecute(null));
     }
@@ -147,10 +148,10 @@ public sealed class CleanupTests
     [Theory]
     [InlineData(null, "Tamanho indisponível")]
     [InlineData(0L, "0 B")]
-    [InlineData(1024L, "1 KB")]
-    [InlineData(1048576L, "1 MB")]
-    [InlineData(1073741824L, "1 GB")]
-    [InlineData(1099511627776L, "1 TB")]
+    [InlineData(1024L, "1,02 KB")]
+    [InlineData(1000000L, "1 MB")]
+    [InlineData(1000000000L, "1 GB")]
+    [InlineData(1099511627776L, "1,1 TB")]
     public void Formata_bytes_e_tamanho_desconhecido(long? bytes, string expected) =>
         Assert.Equal(expected, CleanupService.FormatBytes(bytes));
 
