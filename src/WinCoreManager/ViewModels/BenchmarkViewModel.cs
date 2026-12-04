@@ -14,7 +14,7 @@ using WinCoreManager.Services.Hardware;
 namespace WinCoreManager.ViewModels;
 
 public sealed record BenchmarkComponentRow(string Id, string Name, string Score, double Fraction, string Delta, string Tone, string Detail,
-    string Relative = "", bool Measured = false);
+    string Relative = "", bool Measured = false, string ReferenceTip = "");
 public sealed record BenchmarkValueRow(string Name, string Value, string Note = "", double Fraction = 0);
 public sealed record BenchmarkDiskRow(string Test, string Description, string Read, string Write, string Iops, string Latency,
     double ReadFraction = 0, double WriteFraction = 0);
@@ -54,6 +54,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     internal IGpuBenchmarkHost? GpuHost { get; set; }
     /// <summary>Confirmação (título, mensagem, chave do botão). Definida pela página.</summary>
     internal Func<string, string, string, bool>? Confirm { get; set; }
+    /// <summary>Confirmação do benchmark completo. Definida pela página; sem ela, o teste completo não começa.</summary>
+    internal Func<bool>? ConfirmFull { get; set; }
     /// <summary>Escolha do arquivo de exportação (nome sugerido, filtro). Definida pela página.</summary>
     internal Func<string, string, string?>? PickSavePath { get; set; }
     /// <summary>Teste de rede injetável (endpoint de produção por padrão).</summary>
@@ -123,6 +125,11 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyList<BenchmarkComponentRow> _components = [];
     [ObservableProperty] private IReadOnlyList<string> _explanation = [];
     [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _hardwareRows = [];
+
+    // ------------------------------------------------------------------ resumo para o Painel (preenchido junto da visão geral)
+    [ObservableProperty] private BenchmarkGaugeSummary? _estimateSummary;
+    [ObservableProperty] private BenchmarkGaugeSummary? _measuredSummary;
+    internal bool IsLoaded => _hardware is not null;
 
     // ------------------------------------------------------------------ componentes
     [ObservableProperty] private IReadOnlyList<BenchmarkKernelRow> _cpuKernels = [];
@@ -318,9 +325,12 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         }
         Error = "";
         Message = "";
-        if (kind == BenchmarkKind.Network && Confirm?.Invoke(L("Benchmark.Network.Title"),
+        // dentro do semáforo: um segundo pedido com a janela aberta é recusado como "teste em andamento"
+        var declined = (kind == BenchmarkKind.Full && ConfirmFull?.Invoke() != true) ||
+            (kind == BenchmarkKind.Network && Confirm?.Invoke(L("Benchmark.Network.Title"),
                 L("Benchmark.Network.Confirm", NetworkBenchmark.DefaultEndpoint.Host, N(NetworkBenchmark.DefaultCapBytes * 2 / 1e6)),
-                "Benchmark.Network.Run") == false)
+                "Benchmark.Network.Run") == false);
+        if (declined)
         {
             _gate.Release();
             return;
@@ -595,8 +605,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     {
         var full = BenchmarkOverview.Complete(_runs, _hardware, SelectedDrive);
         var composed = full is null ? BenchmarkOverview.Compose(_runs, _hardware, SelectedDrive) : null;
-        var estimate = full is null && composed is null
-            ? BenchmarkEstimator.Estimate(_hardware, _mainGpu, _memoryProfile, SelectedDrive?.Inventory) : null;
+        var hardwareEstimate = BenchmarkEstimator.Estimate(_hardware, _mainGpu, _memoryProfile, SelectedDrive?.Inventory);
+        var estimate = full is null && composed is null ? hardwareEstimate : null;
         var score = full?.Score ?? composed?.Score ?? estimate?.Score;
         HasScore = score is > 0;
         ScoreText = N(score);
@@ -611,8 +621,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             : composed is not null ? L("Benchmark.Overview.Composed", SelectedDrive?.Letter)
             : estimate?.Score is not null ? L("Benchmark.Overview.Estimated")
             : L("Benchmark.Overview.Unavailable");
-        ConfidenceText = estimate?.Score is null ? "" : L(estimate.FullCoverage
-            ? "Benchmark.Overview.ConfidenceModerate" : "Benchmark.Overview.ConfidenceLimited");
+        ConfidenceText = Confidence(estimate);
         var tier = estimate is not null ? estimate.Tier : BenchmarkScoring.Tier(score);
         RatingText = tier is { } rating ? L("Benchmark.Rating.Label", TierName(rating)) : "";
         ProvisionalNote = (full is not null && (full.Provisional || BenchmarkScoring.IsProvisional(full))) ||
@@ -643,7 +652,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
                 detail = L("Benchmark.Gpu.Software");
             return new BenchmarkComponentRow(c.Id, L(c.Key), N(value), value is { } v ? Math.Min(1, v / Scale) : 0,
                 before is null || value is null ? "" : Percent(value, before), Tone(value, before), detail,
-                OfReference(value), value is not null);
+                OfReference(value), value is not null, ReferenceTip(c.Id, value, latest));
         }).ToArray();
 
         HardwareRows = _hardware is not { } h ? [] :
@@ -662,6 +671,36 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             : [L("Benchmark.Overview.EstimatedRequired")];
         if (full is null && composed is null && _runs.Any(run => run.Disk is { Score: > 0, TargetFingerprint: null }))
             Explanation = [.. Explanation, L("Benchmark.Overview.LegacyDisk")];
+
+        RenderSummaries(hardwareEstimate, full, composed);
+    }
+
+    private static string Confidence(BenchmarkEstimate? estimate) => estimate?.Score is null ? "" : L(estimate.FullCoverage
+        ? "Benchmark.Overview.ConfidenceModerate" : "Benchmark.Overview.ConfidenceLimited");
+
+    private static string Rating(BenchmarkTier? tier) => tier is { } rating ? L("Benchmark.Rating.Label", TierName(rating)) : "";
+
+    private static double Fill(int? score) => score is { } value ? Math.Min(1, value / Scale) : 0;
+
+    private void RenderSummaries(BenchmarkEstimate estimate, BenchmarkRun? full, BenchmarkComposition? composed)
+    {
+        var estimated = estimate.Score is > 0;
+        EstimateSummary = new(estimated, N(estimate.Score), Fill(estimate.Score),
+            L(estimated ? "Benchmark.Overview.EstimatedTitle" : "Benchmark.Overview.UnavailableTitle"),
+            L("Benchmark.Overview.EstimatedMethod"), Rating(estimate.Tier), Confidence(estimate),
+            L(!IsLoaded ? "Dashboard.Carousel.Loading" : estimated ? "Dashboard.Carousel.EstimateNote" : "Benchmark.Overview.EstimatedRequired"));
+
+        var score = full?.Score ?? composed?.Score;
+        var measured = score is > 0;
+        var detail = full is not null ? L("Dashboard.Carousel.MeasuredAt", Date(full.At))
+            : composed is not null ? L("Dashboard.Carousel.LatestComponent", Date(composed.Components.Values.Max(run => run.At))) : "";
+        var provisional = ProvisionalNote.Length > 0;
+        MeasuredSummary = new(measured, N(score), Fill(score),
+            L(full is not null ? "Benchmark.ScoreName" : composed is not null ? "Benchmark.Overview.ComposedTitle" : "Benchmark.Overview.UnavailableTitle"),
+            measured ? L("Benchmark.Methodology") : "", Rating(BenchmarkScoring.Tier(score)), detail,
+            !IsLoaded ? L("Dashboard.Carousel.Loading") : !measured ? L("Dashboard.Carousel.NoMeasurement")
+                : provisional ? L("Dashboard.Carousel.Provisional") : "",
+            ProvisionalNote);
     }
 
     private string MemoryInventoryText(HardwareFingerprint hardware)

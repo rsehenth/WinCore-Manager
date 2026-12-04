@@ -250,6 +250,56 @@ public sealed class BenchmarkOverviewTests : IDisposable
         Assert.Contains(history.Load(), run => run.Score == 1724 && run.Outcome == BenchmarkOutcome.Completed);
     }
 
+    [Fact]
+    public async Task Dashboard_summaries_never_mix_the_estimate_with_a_measurement()
+    {
+        var loc = LocalizationService.Current;
+        var history = History();
+        var vm = ViewModel(history);
+        Assert.NotNull(vm.EstimateSummary);
+        Assert.Equal(loc["Dashboard.Carousel.Loading"], vm.EstimateSummary.Note);
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        Assert.True(vm.EstimateSummary.HasScore);
+        Assert.Equal(1000.ToString("N0", loc.Culture), vm.EstimateSummary.Score);
+        Assert.Equal(loc["Benchmark.Overview.EstimatedMethod"], vm.EstimateSummary.Method);
+        Assert.Equal(loc["Benchmark.Overview.ConfidenceModerate"], vm.EstimateSummary.Detail);
+        Assert.Equal(loc["Dashboard.Carousel.EstimateNote"], vm.EstimateSummary.Note);
+        Assert.NotNull(vm.MeasuredSummary);
+        Assert.False(vm.MeasuredSummary.HasScore);
+        Assert.Equal("—", vm.MeasuredSummary.Score);
+        Assert.Equal(0, vm.MeasuredSummary.Fraction);
+        Assert.Equal(loc["Dashboard.Carousel.NoMeasurement"], vm.MeasuredSummary.Note);
+        Assert.False(File.Exists(history.Path));
+
+        var runs = Individual();
+        runs[3] = runs[3] with { At = runs[3].At.AddDays(2) };
+        foreach (var run in runs) history.Save(run);
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        Assert.Equal(1000.ToString("N0", loc.Culture), vm.EstimateSummary.Score);
+        Assert.Equal(1200.ToString("N0", loc.Culture), vm.MeasuredSummary.Score);
+        Assert.Equal(loc["Benchmark.Overview.ComposedTitle"], vm.MeasuredSummary.Title);
+        Assert.Equal(loc.Format("Dashboard.Carousel.LatestComponent", runs[3].At.ToLocalTime().ToString("g", loc.Culture)), vm.MeasuredSummary.Detail);
+        Assert.Equal(loc["Dashboard.Carousel.Provisional"], vm.MeasuredSummary.Note);
+        Assert.Equal(loc["Benchmark.Provisional.Note"], vm.MeasuredSummary.Hint);
+
+        var full = runs[0] with
+        {
+            Kind = BenchmarkKind.Full, Gpu = runs[1].Gpu, Memory = runs[2].Memory, Disk = runs[3].Disk,
+            Score = 1724, At = runs[3].At.AddDays(1),
+        };
+        history.Save(full);
+        await vm.LoadCommand.ExecuteAsync(null);
+
+        Assert.Equal(1724.ToString("N0", loc.Culture), vm.MeasuredSummary.Score);
+        Assert.Equal(loc["Benchmark.ScoreName"], vm.MeasuredSummary.Title);
+        Assert.Equal(loc["Benchmark.Methodology"], vm.MeasuredSummary.Method);
+        Assert.Equal(loc.Format("Benchmark.Rating.Label", BenchmarkViewModel.TierName(BenchmarkTier.HighPerformance)), vm.MeasuredSummary.Rating);
+        Assert.Equal(loc.Format("Dashboard.Carousel.MeasuredAt", full.At.ToLocalTime().ToString("g", loc.Culture)), vm.MeasuredSummary.Detail);
+        Assert.Equal(1000.ToString("N0", loc.Culture), vm.EstimateSummary.Score);
+    }
+
     private static BenchmarkRun[] Individual()
     {
         var run = new BenchmarkRun { Hardware = Hardware, Outcome = BenchmarkOutcome.Completed, Score = 1200,

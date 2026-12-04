@@ -153,7 +153,11 @@ public partial class UpdatesViewModel
     private string? _observedVersionForReview;
 
     public bool ShowInterruptionReview => ObservedVersionForReview is not null;
-    partial void OnObservedVersionForReviewChanged(string? value) => OnPropertyChanged(nameof(ShowInterruptionReview));
+    partial void OnObservedVersionForReviewChanged(string? value)
+    {
+        OnPropertyChanged(nameof(ShowInterruptionReview));
+        OnPropertyChanged(nameof(WarningDismissalGuidance));
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(BlocksPackageChanges))]
@@ -385,6 +389,10 @@ public partial class UpdatesViewModel
         HasInterruptedUpdate = decision.KeepReceipt;
         if (HasInterruptedUpdate)
         {
+            if (decision.PendingReason == WinGetPendingReason.Active)
+                RecoveryHeading = L("UpdateOperation.RecoveryHeadingRunning");
+            else if (decision.Status == WinGetAttemptStatus.Failed)
+                RecoveryHeading = L("UpdateOperation.RecoveryHeadingFailed");
             InterruptionTarget = receipt is null ? string.Empty : RecoveryTarget(package.Name, package.Id);
             InterruptionDetails = string.Empty;
             SetInterruptionNote(WinGetAttemptDecision.RecoveryNote(decision.PendingReason));

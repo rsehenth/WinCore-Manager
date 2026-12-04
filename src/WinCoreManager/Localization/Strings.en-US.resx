@@ -3599,9 +3599,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UI.WinCoreManagerBringsWindowsToolsTogetherInOne" xml:space="preserve">
     <value>WinCore Manager brings Windows tools together in one app. It previews the changes it will make and waits for your confirmation before applying them.</value>
   </data>
-  <data name="UI.WinCoreManagerRunsOnlyApprovedCommandsWithFixed" xml:space="preserve">
-    <value>WinCore Manager runs only approved commands with fixed arguments. It never restarts Windows automatically. Operation history stays on this computer. The app does not collect or send personal data.</value>
-  </data>
   <data name="UI.WinGetAndSecurity" xml:space="preserve">
     <value>WinGet and security</value>
   </data>
@@ -4023,7 +4020,18 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.RecoveryBootMissing" xml:space="preserve"><value>Pending confirmation</value></data>
   <data name="UpdateOperation.VerifyCompletionNow" xml:space="preserve"><value>Verify completion now</value></data>
   <data name="UpdateOperation.RecoveryNotChecked" xml:space="preserve"><value>Waiting for the process and restart checks to clear</value></data>
-  <data name="UpdateOperation.RecoveryBlockedActions" xml:space="preserve"><value>Updates, uninstalls, and conflicting repairs are blocked. You can still browse the app and view your lists.</value></data>
+  <data name="UpdateOperation.RecoveryBlockedActions" xml:space="preserve"><value>This pending issue pauses the queue and blocks conflicting operations.</value></data>
+  <data name="UpdateOperation.RecoveryHeadingInconclusive" xml:space="preserve"><value>Outcome inconclusive</value></data>
+  <data name="UpdateOperation.RecoveryHeadingRunning" xml:space="preserve"><value>Operation still running</value></data>
+  <data name="UpdateOperation.RecoveryHeadingFailed" xml:space="preserve"><value>Confirmed failure</value></data>
+  <data name="UpdateOperation.RecoveryHeadingVerified" xml:space="preserve"><value>Completion verified</value></data>
+  <data name="UpdateOperation.RecoveryVerifyHelp" xml:space="preserve"><value>Checks the processes again and looks for the installed version when available.</value></data>
+  <data name="UpdateOperation.RecoveryDetailsHelp" xml:space="preserve"><value>Shows the recorded stage and technical details of the attempt.</value></data>
+  <data name="UpdateOperation.RecoveryReviewAction" xml:space="preserve"><value>Review result</value></data>
+  <data name="UpdateOperation.RecoveryReviewHelp" xml:space="preserve"><value>Shows what was verified and asks you to confirm before closing the pending operation.</value></data>
+  <data name="UpdateOperation.RecoveryDismissHelp" xml:space="preserve"><value>Checks whether the warning can be dismissed. Conflicting operations stay blocked while activity may still be running.</value></data>
+  <data name="UpdateOperation.RecoveryDismissGuidance" xml:space="preserve"><value>Use Dismiss warning to resume permitted operations after the checks and your confirmation.</value></data>
+  <data name="UpdateOperation.RecoveryAppReviewNext" xml:space="preserve"><value>Check the version or installer logs. If needed, update or reinstall manually after clearing this issue.</value></data>
   <data name="UpdateOperation.RecoveryUninstallBlocked" xml:space="preserve"><value>Uninstall selected is blocked by the pending operation.</value></data>
   <data name="UpdateOperation.RecoveryMaintenanceBlocked" xml:space="preserve"><value>Repairs that could conflict with the pending operation are blocked. Compatible diagnostic tools are still available.</value></data>
   <data name="UpdateOperation.OpenRecovery" xml:space="preserve"><value>Open recovery in Updates</value></data>
@@ -4270,13 +4278,25 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="About.Published" xml:space="preserve"><value>Published build</value></data>
   <data name="About.Development" xml:space="preserve"><value>Development build</value></data>
   <data name="About.FeatureDashboard" xml:space="preserve"><value>Dashboard</value></data>
-  <data name="About.FeatureDashboardDetails" xml:space="preserve"><value>System and recent operation overview.</value></data>
+  <data name="About.FeatureDashboardDetails" xml:space="preserve"><value>Tracks live performance, drive health, and recent Windows alerts.</value></data>
   <data name="About.FeatureEssentials" xml:space="preserve"><value>App Center</value></data>
-  <data name="About.FeatureEssentialsDetails" xml:space="preserve"><value>Detects registered installations and opens official pages.</value></data>
+  <data name="About.FeatureEssentialsDetails" xml:space="preserve"><value>Offers {0} recommended apps by category, WinGet search, kits, supervised installation, a queue, and history.</value></data>
   <data name="About.FeatureSettings" xml:space="preserve"><value>Settings</value></data>
-  <data name="About.FeatureSettingsDetails" xml:space="preserve"><value>Set language, theme, storage, and history retention.</value></data>
+  <data name="About.FeatureSettingsDetails" xml:space="preserve"><value>Lets you choose the theme, language, data location, and history retention.</value></data>
   <data name="About.FeatureUpdater" xml:space="preserve"><value>WinCore updates</value></data>
-  <data name="About.FeatureUpdaterDetails" xml:space="preserve"><value>Checks stable GitHub releases. Installation requires an authenticated portable package.</value></data>
+  <data name="About.FeatureUpdaterDetails" xml:space="preserve"><value>Checks the official GitHub repository for releases. In-app installation requires a compatible build and a portable package authenticated with a P-256 signature.</value></data>
+  <data name="About.FeatureUpdatesDetails" xml:space="preserve"><value>Finds app updates through WinGet. You can review the queue, install updates, and track the results.</value></data>
+  <data name="About.FeatureDriversDetails" xml:space="preserve"><value>Checks Windows Update, lets you review and install eligible drivers, and exports driver backups.</value></data>
+  <data name="About.FeatureMaintenanceDetails" xml:space="preserve"><value>Runs Windows diagnostics and repairs, clears the DNS cache, and shows Windows events with TXT export.</value></data>
+  <data name="About.FeatureUninstallerDetails" xml:space="preserve"><value>Lets you review and remove programs and eligible optional Windows apps, and look for leftovers.</value></data>
+  <data name="About.FeatureStartupDetails" xml:space="preserve"><value>Shows what starts with Windows. You can disable and re-enable eligible entries.</value></data>
+  <data name="About.FeatureCleanupDetails" xml:space="preserve"><value>Scans temporary files, caches, and other categories. Shows a preview before you confirm cleanup.</value></data>
+  <data name="About.FeatureTweaksDetails" xml:space="preserve"><value>Adjusts power and Windows settings, including background permissions for eligible built-in apps.</value></data>
+  <data name="About.FeaturePrivacyDetails" xml:space="preserve"><value>Shows protection status, offers reversible privacy settings, and lets you manage eligible services with confirmation and history.</value></data>
+  <data name="About.FeatureComputerDetails" xml:space="preserve"><value>Shows detailed hardware, storage, and operating system information.</value></data>
+  <data name="About.FeatureBenchmarkDetails" xml:space="preserve"><value>Tests CPU, graphics, memory, storage, and network. Includes WinCore Score, hardware estimates, supervised stress tests, and history.</value></data>
+  <data name="About.FeatureHistoryDetails" xml:space="preserve"><value>Keeps a local record of operations and their results.</value></data>
+  <data name="About.OperationsNotice" xml:space="preserve"><value>Review and confirm supervised operations. Some actions require administrator privileges. History stays on this computer. The P-256 signature covers the portable package and its manifests. Executables may be distributed without an Authenticode signature.</value></data>
   <data name="UpdatesDiagnostics.CopyDiagnosis" xml:space="preserve"><value>Copy diagnosis</value></data>
   <data name="UpdatesDiagnostics.CopyLog" xml:space="preserve"><value>Copy full log</value></data>
   <data name="UpdatesDiagnostics.Copied" xml:space="preserve"><value>Log copied</value></data>
@@ -4896,9 +4916,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Sensors.GpuUsage" xml:space="preserve"><value>Busiest GPU engine utilization</value></data>
   <data name="Sensors.GpuUsageMissing" xml:space="preserve"><value>Windows did not expose a utilization counter associated with this GPU.</value></data>
   <data name="About.FeatureAdvanced" xml:space="preserve"><value>Advanced Space Analysis</value></data>
-  <data name="About.FeatureAdvancedDetails" xml:space="preserve"><value>Live previews, rankings, a space map, and duplicate file review.</value></data>
+  <data name="About.FeatureAdvancedDetails" xml:space="preserve"><value>Ranks folders and files by size, maps disk usage, and identifies potential duplicates.</value></data>
   <data name="About.FeatureSensors" xml:space="preserve"><value>Sensors</value></data>
-  <data name="About.FeatureSensorsDetails" xml:space="preserve"><value>Windows and driver telemetry with DiskScope-based NVMe SMART readings.</value></data>
+  <data name="About.FeatureSensorsDetails" xml:space="preserve"><value>Tracks telemetry, temperatures, and drive health as readings are available.</value></data>
   <data name="DiskSpace.Rerun" xml:space="preserve"><value>Run again</value></data>
   <data name="Sensors.AvailableCount" xml:space="preserve"><value>Components with readings: {0:N0}</value></data>
   <data name="Sensors.NoticeCount" xml:space="preserve"><value>Notices: {0:N0}</value></data>
@@ -5056,6 +5076,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Common.Control" xml:space="preserve"><value>Control</value></data>
   <data name="AppHub.Title" xml:space="preserve"><value>App Hub</value></data>
   <data name="AppHub.Check" xml:space="preserve"><value>Check installed</value></data>
+  <data name="AppHub.Checking" xml:space="preserve"><value>Checking installed apps?</value></data>
   <data name="AppHub.TabCatalog" xml:space="preserve"><value>Catalog</value></data>
   <data name="AppHub.TabKits" xml:space="preserve"><value>Kits</value></data>
   <data name="AppHub.TabQueue" xml:space="preserve"><value>Queue</value></data>
@@ -5563,7 +5584,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Updater.Simple.Current" xml:space="preserve"><value>WinCore Manager is up to date.</value></data>
   <data name="Updater.Simple.Available" xml:space="preserve"><value>A new update is available.</value></data>
   <data name="Updater.Simple.Checking" xml:space="preserve"><value>Checking for updates…</value></data>
-  <data name="Updater.Simple.Downloading" xml:space="preserve"><value>Downloading ZIP…</value></data>
+  <data name="Updater.Simple.Downloading" xml:space="preserve"><value>Updating...</value></data>
+  <data name="Updater.Simple.Updating" xml:space="preserve"><value>Updating</value></data>
   <data name="Updater.Simple.Preparing" xml:space="preserve"><value>Preparing update…</value></data>
   <data name="Updater.Simple.Updated" xml:space="preserve"><value>WinCore Manager updated successfully.</value></data>
   <data name="Updater.Simple.StandardRequired" xml:space="preserve"><value>Open WinCore Manager in standard mode to update.</value></data>
@@ -6018,7 +6040,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Component.Measured" xml:space="preserve"><value>Measured on {0}</value></data>
   <data name="Benchmark.RunFull" xml:space="preserve"><value>Run full benchmark</value></data>
   <data name="Benchmark.RunFullNote" xml:space="preserve"><value>Processor, memory, disk and graphics, in sequence. Takes about 1 to 2 minutes; keep WinCore visible during the graphics part. The internet is not part of the score.</value></data>
-  <data name="Benchmark.RunThis" xml:space="preserve"><value>Test only this</value></data>
+  <data name="Benchmark.RunThis" xml:space="preserve"><value>Start test</value></data>
   <data name="Benchmark.RunCpu" xml:space="preserve"><value>Test processor</value></data>
   <data name="Benchmark.RunGpu" xml:space="preserve"><value>Test graphics</value></data>
   <data name="Benchmark.RunMemory" xml:space="preserve"><value>Test memory</value></data>
@@ -6294,7 +6316,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Error.DiskTimeout" xml:space="preserve"><value>The disk stopped responding during the test.</value></data>
   <data name="Benchmark.Error.NetworkUnreachable" xml:space="preserve"><value>Could not reach {0}. Check the connection.</value></data>
   <data name="Benchmark.Provisional.Short" xml:space="preserve"><value>provisional score</value></data>
-  <data name="Benchmark.Provisional.Note" xml:space="preserve"><value>Provisional score: the processor references have not been calibrated for WinCore yet. Compare only with other WCS-1 results.</value></data>
+  <data name="Benchmark.Provisional.Note" xml:space="preserve"><value>Provisional score: the processor reference is still being calibrated. Compare this result only with other WCS-1 tests.</value></data>
   <data name="Benchmark.Rating.Label" xml:space="preserve"><value>Rating: {0}</value></data>
   <data name="Benchmark.Rating.Basic" xml:space="preserve"><value>Basic</value></data>
   <data name="Benchmark.Rating.Intermediate" xml:space="preserve"><value>Intermediate</value></data>
@@ -6492,4 +6514,97 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Privacy.Summary.Managed" xml:space="preserve"><value>Managed externally.</value></data>
   <data name="Privacy.Summary.Blocked" xml:space="preserve"><value>Change unavailable; see details.</value></data>
   <data name="Privacy.TechnicalValue" xml:space="preserve"><value>Local policy value: {0}</value></data>
+  <data name="WindowsEvents.Save" xml:space="preserve"><value>Save log (.txt)</value></data>
+  <data name="WindowsEvents.Exporting" xml:space="preserve"><value>Exporting…</value></data>
+  <data name="WindowsEvents.ExportSaved" xml:space="preserve"><value>Report saved to {0}</value></data>
+  <data name="WindowsEvents.ExportFailed" xml:space="preserve"><value>Could not save the report: {0}</value></data>
+  <data name="WindowsEvents.ExportFilter" xml:space="preserve"><value>Text files (*.txt)|*.txt|All files (*.*)|*.*</value></data>
+  <data name="WindowsEvents.ExportPrivacy" xml:space="preserve"><value>Events may contain user names, file paths and other information about the computer. Review the report before sharing it.</value></data>
+  <data name="WindowsEvents.ExportTitle" xml:space="preserve"><value>WINCORE MANAGER — EVENT REPORT</value></data>
+  <data name="WindowsEvents.ExportDate" xml:space="preserve"><value>Exported on: {0}</value></data>
+  <data name="WindowsEvents.ExportVersion" xml:space="preserve"><value>WinCore Manager version: {0}</value></data>
+  <data name="WindowsEvents.ExportPeriod" xml:space="preserve"><value>Period: {0}</value></data>
+  <data name="WindowsEvents.ExportSeverity" xml:space="preserve"><value>Severity: {0}</value></data>
+  <data name="WindowsEvents.ExportChannel" xml:space="preserve"><value>Channel: {0}</value></data>
+  <data name="WindowsEvents.ExportSearch" xml:space="preserve"><value>Search: {0}</value></data>
+  <data name="WindowsEvents.ExportNoSearch" xml:space="preserve"><value>None</value></data>
+  <data name="WindowsEvents.ExportTotal" xml:space="preserve"><value>Total events: {0}</value></data>
+  <data name="WindowsEvents.ExportGroups" xml:space="preserve"><value>Groups: {0}</value></data>
+  <data name="WindowsEvents.ExportLimitations" xml:space="preserve"><value>Collection limitations: {0}</value></data>
+  <data name="WindowsEvents.ExportNoLimitations" xml:space="preserve"><value>No limitation reported by the collection.</value></data>
+  <data name="WindowsEvents.ExportUnavailable" xml:space="preserve"><value>Inaccessible channels: {0}.</value></data>
+  <data name="WindowsEvents.ExportSummary" xml:space="preserve"><value>SUMMARY</value></data>
+  <data name="WindowsEvents.ExportBySeverity" xml:space="preserve"><value>By severity:</value></data>
+  <data name="WindowsEvents.ExportByChannel" xml:space="preserve"><value>By channel:</value></data>
+  <data name="WindowsEvents.ExportEvent" xml:space="preserve"><value>EVENT {0}</value></data>
+  <data name="WindowsEvents.ExportWhen" xml:space="preserve"><value>Date and time: {0}</value></data>
+  <data name="WindowsEvents.ExportProvider" xml:space="preserve"><value>Provider: {0}</value></data>
+  <data name="WindowsEvents.ExportEventId" xml:space="preserve"><value>ID: {0}</value></data>
+  <data name="WindowsEvents.ExportRecordId" xml:space="preserve"><value>Record identifier: {0}</value></data>
+  <data name="WindowsEvents.ExportInterpretation" xml:space="preserve"><value>Interpretation:</value></data>
+  <data name="WindowsEvents.ExportOriginalMessage" xml:space="preserve"><value>Original message:</value></data>
+  <data name="WindowsEvents.ExportNoMessage" xml:space="preserve"><value>(no message recorded)</value></data>
+  <data name="WindowsEvents.ExportNoEvents" xml:space="preserve"><value>No event matches the filters.</value></data>
+  <data name="WindowsEvents.ExportPeriod24h" xml:space="preserve"><value>Last 24 hours</value></data>
+  <data name="WindowsEvents.ExportPeriod7d" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="WindowsEvents.ExportPeriod30d" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="Benchmark.Guide.Open" xml:space="preserve"><value>Understand your score</value></data>
+  <data name="Benchmark.Guide.Title" xml:space="preserve"><value>Understand your score</value></data>
+  <data name="Benchmark.Guide.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Benchmark.Guide.Learn" xml:space="preserve"><value>Read the methodology</value></data>
+  <data name="Benchmark.Guide.Score.Title" xml:space="preserve"><value>What the WinCore Score is</value></data>
+  <data name="Benchmark.Guide.Score.Body" xml:space="preserve"><value>An index calculated on your own computer from processor, graphics, memory and disk measurements. The active methodology is WCS-1.</value></data>
+  <data name="Benchmark.Guide.Reference.Title" xml:space="preserve"><value>The 1,000-point reference</value></data>
+  <data name="Benchmark.Guide.Reference.Body" xml:space="preserve"><value>1,000 points match the reference value of each measurement, estimated for a mid-range 2023 desktop and inherited from the StellarHub project. Twice the measured performance is worth twice the points.</value></data>
+  <data name="Benchmark.Guide.Components.Title" xml:space="preserve"><value>How components contribute</value></data>
+  <data name="Benchmark.Guide.Components.Body" xml:space="preserve"><value>Each component is the geometric mean of its measurements relative to the reference. The total is a weighted geometric mean: processor 30%, graphics 30%, disk 25% and memory 15%.
+If a component cannot be measured, the score is partial and the other weights are redistributed. Internet and stress tests are not included.</value></data>
+  <data name="Benchmark.Guide.Tiers.Title" xml:space="preserve"><value>Performance ratings</value></data>
+  <data name="Benchmark.Guide.Tiers.Body" xml:space="preserve"><value>Measured score (WCS-1):
+• Basic: below 600
+• Intermediate: 600 to 1,499
+• High performance: 1,500 to 2,999
+• Enthusiast: 3,000 or more
+The rating does not indicate performance in specific games or identify bottlenecks.</value></data>
+  <data name="Benchmark.Guide.Provisional.Title" xml:space="preserve"><value>Why some results are provisional</value></data>
+  <data name="Benchmark.Guide.Provisional.Body" xml:space="preserve"><value>The processor reference is still being calibrated: the WinCore test routines (.NET) are not identical to those used to set the original values. Every WCS-1 score that includes the processor is therefore marked provisional and is not comparable with other programs. WCS-2 is still experimental and not in effect; after a recalibration, WCS-1 results stay in the history and are not compared with new ones.</value></data>
+  <data name="Benchmark.Guide.Compare.Title" xml:space="preserve"><value>How to compare results</value></data>
+  <data name="Benchmark.Guide.Compare.Body" xml:space="preserve"><value>Compare only results from the same methodology. The app also requires the same hardware; for disk, the same drive and file size; for graphics, the same renderer and resolution; for the full benchmark, the same components.</value></data>
+  <data name="Benchmark.Guide.Sources.Title" xml:space="preserve"><value>Where the displayed number comes from</value></data>
+  <data name="Benchmark.Guide.Sources.Body" xml:space="preserve"><value>• Full benchmark: all four components measured in one session.
+• Composition of individual measurements: combines the latest compatible individual test of each component with the same WCS-1 formula. It is not saved as a history record.
+• Hardware index v1 (estimated): runs no tests. It uses Blender Open Data references for processor and graphics, plus memory and disk specifications. It has its own scale, weights (35/35/15/15) and bands (Basic below 650, Intermediate up to 1,399, High performance up to 2,299, Enthusiast from 2,300) and does not predict WCS-1 points.</value></data>
+  <data name="Benchmark.FullConfirm.Intro" xml:space="preserve"><value>WinCore Manager will evaluate the performance of your computer's main components.</value></data>
+  <data name="Benchmark.FullConfirm.Cpu" xml:space="preserve"><value>Processing capacity, with one and with all logical processors.</value></data>
+  <data name="Benchmark.FullConfirm.Memory" xml:space="preserve"><value>RAM performance: copy, read, write and latency.</value></data>
+  <data name="Benchmark.FullConfirm.Disk" xml:space="preserve"><value>Read and write operations on drive {0}, using a temporary file.</value></data>
+  <data name="Benchmark.FullConfirm.DiskNoDrive" xml:space="preserve"><value>Read and write operations on the selected drive. No drive is available right now.</value></data>
+  <data name="Benchmark.FullConfirm.Gpu" xml:space="preserve"><value>Graphics processing performance in two 3D scenes.</value></data>
+  <data name="Benchmark.FullConfirm.Duration" xml:space="preserve"><value>Takes about 1 to 2 minutes, depending on the hardware.</value></data>
+  <data name="Benchmark.FullConfirm.Slowdown" xml:space="preserve"><value>The computer may be temporarily slower. Close demanding applications before starting.</value></data>
+  <data name="Benchmark.FullConfirm.Visible" xml:space="preserve"><value>Keep WinCore visible during the graphics stage.</value></data>
+  <data name="Benchmark.FullConfirm.Excluded" xml:space="preserve"><value>The internet test and the stress test are not part of the overall score.</value></data>
+  <data name="Benchmark.FullConfirm.Start" xml:space="preserve"><value>Start benchmark</value></data>
+  <data name="Benchmark.Tip.Above" xml:space="preserve"><value>This component reached about {0}% of the WCS-1 1,000-point reference. This does not mean every application will be {1} times faster.</value></data>
+  <data name="Benchmark.Tip.Below" xml:space="preserve"><value>This component reached about {0}% of the WCS-1 1,000-point reference. This does not mean every application will run at a speed proportional to that value.</value></data>
+  <data name="Benchmark.Tip.Reference.cpu" xml:space="preserve"><value>Reference: SHA-256, BLAKE2b and zlib compression/decompression. Single thread weighs {0}% and all threads {1}%.</value></data>
+  <data name="Benchmark.Tip.Reference.gpu" xml:space="preserve"><value>Reference: nebula scene at {0} scenes/s and asteroid scene at {1} scenes/s.</value></data>
+  <data name="Benchmark.Tip.Reference.memory" xml:space="preserve"><value>Reference: copy {0} GB/s, read {1} GB/s, write {2} GB/s and {3} ns latency.</value></data>
+  <data name="Benchmark.Tip.Reference.disk" xml:space="preserve"><value>Reference: SEQ1M Q8 {0} / {1} MB/s (read / write), RND4K Q32 read {2} MB/s and RND4K Q1 {3} / {4} MB/s.</value></data>
+  <data name="Benchmark.Tip.Score" xml:space="preserve"><value>Component score: {0}. Every 10 points equal 1% of the reference.</value></data>
+  <data name="Benchmark.Tip.Limit.cpu" xml:space="preserve"><value>Compare only with other WCS-1 results.</value></data>
+  <data name="Benchmark.Tip.Limit.gpu" xml:space="preserve"><value>Compare only with WCS-1 results on the same renderer and resolution.</value></data>
+  <data name="Benchmark.Tip.Limit.memory" xml:space="preserve"><value>Compare only with other WCS-1 results.</value></data>
+  <data name="Benchmark.Tip.Limit.disk" xml:space="preserve"><value>Compare only with WCS-1 results on the same drive with the same file size.</value></data>
+  <data name="Benchmark.Tip.Provisional" xml:space="preserve"><value>The processor reference is provisional.</value></data>
+  <data name="Dashboard.Carousel.HardwareScore" xml:space="preserve"><value>Hardware score</value></data>
+  <data name="Dashboard.Carousel.LastBenchmark" xml:space="preserve"><value>Last benchmark</value></data>
+  <data name="Dashboard.Carousel.Previous" xml:space="preserve"><value>Previous view</value></data>
+  <data name="Dashboard.Carousel.Next" xml:space="preserve"><value>Next view</value></data>
+  <data name="Dashboard.Carousel.Loading" xml:space="preserve"><value>Reading Benchmark data…</value></data>
+  <data name="Dashboard.Carousel.EstimateNote" xml:space="preserve"><value>Estimated from the detected hardware; not a measurement.</value></data>
+  <data name="Dashboard.Carousel.NoMeasurement" xml:space="preserve"><value>There is no benchmark compatible with this PC yet. Measure performance on the Benchmark page.</value></data>
+  <data name="Dashboard.Carousel.MeasuredAt" xml:space="preserve"><value>Measured on {0}</value></data>
+  <data name="Dashboard.Carousel.LatestComponent" xml:space="preserve"><value>Latest measurement in the composition: {0}</value></data>
+  <data name="Dashboard.Carousel.Provisional" xml:space="preserve"><value>Provisional score</value></data>
 </root>

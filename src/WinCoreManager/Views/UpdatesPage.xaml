@@ -18,6 +18,10 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <h:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis" />
         <h:CountToVisibilityConverter x:Key="PositiveIntToVisibility" />
+        <Style x:Key="RecoveryButton" TargetType="Button" BasedOn="{StaticResource AppButton}">
+            <Setter Property="Padding" Value="9,7" />
+            <Setter Property="Margin" Value="0,0,6,4" />
+        </Style>
         <Style x:Key="UpdateDetailsTab" TargetType="TabItem">
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
@@ -133,42 +137,85 @@
                     </DockPanel>
                 </Border>
             </h:TileGrid>
-            <Border x:Name="UpdateInterruptionPanel" Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,8,0,0"
+            <Border x:Name="UpdateInterruptionPanel" Style="{StaticResource WarningBanner}" Margin="0,8,0,0"
                     Visibility="{Binding ShowInterruptionPanel, Converter={StaticResource BoolToVis}}">
                 <StackPanel>
-                    <TextBlock Text="{loc:Localized InterruptionTarget}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Text="{loc:Localized InterruptionState}" TextWrapping="Wrap">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" Style="{StaticResource IconText}" FontSize="16"
+                                   Foreground="{DynamicResource WarningBrush}" Margin="0,1,8,0" VerticalAlignment="Top" />
+                        <TextBlock x:Name="RecoveryHeadingText" Text="{loc:Localized RecoveryHeading}"
+                                   Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                    </DockPanel>
+                    <TextBlock Text="{loc:Localized InterruptionTarget}" TextWrapping="Wrap" FontWeight="SemiBold">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                                <Setter Property="Margin" Value="0,3,0,0" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding InterruptionState}" Value="">
+                                    <DataTrigger Binding="{Binding InterruptionTarget}" Value="">
                                         <Setter Property="Visibility" Value="Collapsed" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <TextBlock Text="{loc:Loc UpdateOperation.RecoveryBlockedActions}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                    <TextBlock x:Name="RecoveryActionText" Text="{loc:Localized RecoveryActionStatus}" FontWeight="SemiBold"
+                    <TextBlock x:Name="RecoveryActionText" Text="{loc:Localized RecoveryActionStatus}"
                                Margin="0,4,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                    <WrapPanel Margin="0,6,0,0">
+                    <TextBlock Text="{loc:Loc UpdateOperation.RecoveryBlockedActions}" Style="{StaticResource CaptionText}"
+                               TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock x:Name="WarningDismissalGuidanceText" Text="{loc:Localized WarningDismissalGuidance}" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                                <Setter Property="Margin" Value="0,3,0,0" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding WarningDismissalGuidance}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <WrapPanel Margin="0,8,0,0">
                         <Button x:Name="VerifyCompletionButton" Content="{loc:Loc UpdateOperation.VerifyCompletionNow}"
-                                Command="{Binding ResolveInterruptionCommand}"
-                                ToolTip="{loc:Localized RecoveryActionDisabledReason, NullText={x:Null}}"
-                                AutomationProperties.HelpText="{loc:Localized RecoveryActionDisabledReason}"
-                                ToolTipService.ShowOnDisabled="True" Margin="0,0,6,4" />
+                                Command="{Binding ResolveInterruptionCommand}" ToolTipService.ShowOnDisabled="True"
+                                AutomationProperties.HelpText="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource RecoveryButton}">
+                                    <Setter Property="ToolTip" Value="{loc:Loc UpdateOperation.RecoveryVerifyHelp}" />
+                                    <Style.Triggers>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="ToolTip" Value="{loc:Localized RecoveryActionDisabledReason}" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                         <Button Content="{loc:Loc UpdateOperation.RecoveryStepsDetails}" Command="{Binding ViewInterruptionDetailsCommand}"
-                                Margin="0,0,6,4" />
-                        <StackPanel Orientation="Horizontal">
-                            <Button x:Name="ReviewInterruptionButton" Content="{loc:Loc UpdateOperation.ReviewVersion}"
-                                    Command="{Binding ReviewInterruptionCommand}"
-                                    Visibility="{Binding ShowInterruptionReview, Converter={StaticResource BoolToVis}}" Margin="0,0,6,4" />
-                            <Button x:Name="DismissWarningButton" Content="{loc:Loc UpdateOperation.DismissWarning}"
-                                    Command="{Binding DismissWarningCommand}"
-                                    ToolTip="{loc:Localized RecoveryActionDisabledReason, NullText={x:Null}}"
-                                    AutomationProperties.HelpText="{loc:Localized RecoveryActionDisabledReason}"
-                                    ToolTipService.ShowOnDisabled="True" Margin="0,0,0,4" />
-                        </StackPanel>
+                                ToolTip="{loc:Loc UpdateOperation.RecoveryDetailsHelp}"
+                                AutomationProperties.HelpText="{loc:Loc UpdateOperation.RecoveryDetailsHelp}"
+                                Style="{StaticResource RecoveryButton}" />
+                        <Button x:Name="ReviewInterruptionButton" Content="{loc:Loc UpdateOperation.RecoveryReviewAction}"
+                                Command="{Binding ReviewInterruptionCommand}" ToolTip="{loc:Loc UpdateOperation.RecoveryReviewHelp}"
+                                AutomationProperties.HelpText="{loc:Loc UpdateOperation.RecoveryReviewHelp}" Style="{StaticResource RecoveryButton}"
+                                Visibility="{Binding ShowInterruptionReview, Converter={StaticResource BoolToVis}}" />
+                        <Button x:Name="DismissWarningButton" Content="{loc:Loc UpdateOperation.DismissWarning}"
+                                Command="{Binding DismissWarningCommand}" IsEnabled="{Binding IsWarningDismissalAvailable}"
+                                AutomationProperties.HelpText="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                ToolTipService.ShowOnDisabled="True" Margin="0,0,0,4">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource WarningButton}">
+                                    <Setter Property="Padding" Value="9,7" />
+                                    <Setter Property="ToolTip" Value="{loc:Loc UpdateOperation.RecoveryDismissHelp}" />
+                                    <Style.Triggers>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="ToolTip" Value="{loc:Localized RecoveryActionDisabledReason}" />
+                                        </Trigger>
+                                        <DataTrigger Binding="{Binding IsWarningDismissalAvailable}" Value="False">
+                                            <Setter Property="ToolTip" Value="{loc:Localized WarningDismissalBlockReason}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                     </WrapPanel>
                 </StackPanel>
             </Border>

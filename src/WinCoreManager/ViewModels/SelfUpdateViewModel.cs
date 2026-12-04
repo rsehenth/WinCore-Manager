@@ -22,6 +22,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     private readonly string _appDirectory;
     private readonly string? _publisherPublicKey;
     private readonly Func<string, bool> _isLegacySetup;
+    private readonly bool? _isPrivilegedProcess;
     private UpdateOffer? _offer;
     private UpdateRelease? _release;
     private Uri? _releasePage;
@@ -36,11 +37,12 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         GitHubReleases.InstalledVersion, AppContext.BaseDirectory, ReleaseTrust.PublisherPublicKey, SetupInstallation.IsRegistered) { }
 
     internal SelfUpdateViewModel(ISettingsService settings, GitHubReleases releases, UpdateVersion installed, string appDirectory,
-        string? publisherPublicKey = null, Func<string, bool>? isLegacySetup = null)
+        string? publisherPublicKey = null, Func<string, bool>? isLegacySetup = null, bool? isPrivilegedProcess = null)
     {
         (_settings, _releases, _installed, _appDirectory) = (settings, releases, installed, appDirectory);
         _publisherPublicKey = publisherPublicKey;
         _isLegacySetup = isLegacySetup ?? SetupInstallation.IsRegistered;
+        _isPrivilegedProcess = isPrivilegedProcess;
         _channel = settings.Settings.UpdateChannel switch
         {
             nameof(UpdateChannel.Stable) => UpdateChannel.Stable,
@@ -56,6 +58,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     internal Action<string, UpdateVersion>? LaunchHelper { get; init; }
     internal Action? CloseForUpdate { get; init; }
     internal Func<string, string?>? PickSavePath { get; init; }
+    private bool IsPrivilegedProcess => _isPrivilegedProcess ?? Environment.IsPrivilegedProcess;
 
     public bool CheckOnStartup
     {
@@ -141,7 +144,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     public bool HasRelease => _release is not null;
     public bool HasOffer => _offer is not null;
     public bool HasNewerRelease => _release?.Version.CompareTo(_installed) > 0;
-    public bool ShowOfficialDownload => HasNewerRelease && HasReleasePage && !SupportsAutomaticInstall && !Environment.IsPrivilegedProcess;
+    public bool ShowOfficialDownload => HasNewerRelease && HasReleasePage && !SupportsAutomaticInstall && !IsPrivilegedProcess;
     public bool ShowCheckAction => !SupportsAutomaticInstall && !ShowOfficialDownload;
     public bool HasReleaseNotes => !string.IsNullOrWhiteSpace(ReleaseNotes);
     public bool HasReleasePage => _releasePage is not null;
@@ -151,10 +154,11 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     public string BannerTitleText => HasOffer
         ? LocalizationService.Source("Updater.BannerAvailable", AvailableVersion)
         : LocalizationService.Source("Updater.Title");
+    public LocalizedMessages BannerDismissText => new(State == UpdateState.Updated && !HasOffer ? "UI.Close" : "Updater.Later");
 
     public bool SupportsAutomaticInstall => _offer is { HasSignature: true } offer && offer.Version.CompareTo(_installed) > 0 &&
         RuntimeInformation.ProcessArchitecture == Architecture.X64 &&
-        !Environment.IsPrivilegedProcess && !_isLegacySetup(_appDirectory) &&
+        !IsPrivilegedProcess && !_isLegacySetup(_appDirectory) &&
         _publisherPublicKey is not null &&
         File.Exists(Path.Combine(_appDirectory, PortablePackage.ManifestSignature));
 
@@ -170,6 +174,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(SimpleStatusText));
+                OnPropertyChanged(nameof(BannerDismissText));
                 OnPropertyChanged(nameof(IsDownloading));
                 OnPropertyChanged(nameof(IsApplying));
             }
@@ -251,7 +256,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     {
         if (RuntimeInformation.ProcessArchitecture != Architecture.X64) return UpdateState.IncompatiblePackage;
         if (_isLegacySetup(_appDirectory)) return UpdateState.LegacySetupMigrationRequired;
-        if (Environment.IsPrivilegedProcess) return UpdateState.ElevatedBlocked;
+        if (IsPrivilegedProcess) return UpdateState.ElevatedBlocked;
         if (_publisherPublicKey is null) return UpdateState.MissingProductionKey;
         if (!File.Exists(Path.Combine(_appDirectory, PortablePackage.ManifestSignature))) return UpdateState.UnsignedInstalledManifest;
         if (!offer.HasSignature) return UpdateState.UnsignedReleasePackage;
@@ -465,6 +470,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         OnPropertyChanged(nameof(HasManualOffer));
         OnPropertyChanged(nameof(ShowBanner));
         OnPropertyChanged(nameof(BannerTitleText));
+        OnPropertyChanged(nameof(BannerDismissText));
         OnPropertyChanged(nameof(ReleaseDate));
         OnPropertyChanged(nameof(HasReleaseNotes));
         OnPropertyChanged(nameof(HasReleasePage));

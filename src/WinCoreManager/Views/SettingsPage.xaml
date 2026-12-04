@@ -113,8 +113,8 @@
                     <TextBlock Text="{loc:Localized AvailableVersion, FormatKey=Updater.Simple.LatestVersion, Translate=False}"
                                Style="{StaticResource CaptionText}" Margin="0,3,0,0"
                                Visibility="{Binding HasRelease, Converter={StaticResource UpdateVisibility}}" />
-                    <TextBlock Text="{loc:Localized SimpleStatusText}" Margin="0,10,0,0" TextWrapping="Wrap"
-                               AutomationProperties.LiveSetting="Polite" />
+                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource UpdaterStatusTemplate}"
+                                    IsTabStop="False" Margin="0,10,0,0" />
                     <ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="1" Height="8" Margin="0,10,0,0"
                                  AutomationProperties.Name="{loc:Loc Updater.DownloadProgress}"
                                  Visibility="{Binding IsDownloading, Converter={StaticResource UpdateVisibility}}" />

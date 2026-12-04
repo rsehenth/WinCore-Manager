@@ -10,6 +10,11 @@ namespace WinCoreManager;
 
 public partial class MainWindow : Window
 {
+    private static readonly DependencyPropertyKey IsUpdateBannerCompactPropertyKey = DependencyProperty.RegisterReadOnly(
+        nameof(IsUpdateBannerCompact), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+    public static readonly DependencyProperty IsUpdateBannerCompactProperty = IsUpdateBannerCompactPropertyKey.DependencyProperty;
+    public bool IsUpdateBannerCompact => (bool)GetValue(IsUpdateBannerCompactProperty);
+
     internal bool CanCloseForUpdate => OperationsIdle && DataContext is MainViewModel viewModel &&
         !viewModel.Updates.HasInterruptedUpdate;
 
@@ -121,6 +126,7 @@ public partial class MainWindow : Window
         SizeChanged += (_, e) =>
         {
             SidebarColumn.Width = new GridLength(e.NewSize.Width < 1000 ? 212 : e.NewSize.Width < 1440 ? 248 : 280);
+            SetValue(IsUpdateBannerCompactPropertyKey, e.NewSize.Width < 1080);
             SidebarArt.Visibility = e.NewSize.Height < 940 ? Visibility.Collapsed : Visibility.Visible;
             BrandTagline.Visibility = e.NewSize.Height < 640 ? Visibility.Collapsed : Visibility.Visible;
         };

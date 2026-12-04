@@ -10,7 +10,7 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 
 WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings and hardware information into a single window. It reads first, shows what it found and asks for confirmation before it changes anything. It is written in C# with WPF on .NET 10.
 
-**Status: release candidate, not a stable release.** The latest published pre-release is [v1.0.0-rc.17](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.17). This source tree prepares the unpublished 1.0.0-rc.18. Read [Known limitations](#known-limitations) before using it.
+**Status: release candidate.** The latest published pre-release is [v1.0.0-rc.18](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.18). This source tree prepares [v1.0.0-rc.19](docs/releases/v1.0.0-rc.19.md). Read [Known limitations](#known-limitations) before using it.
 
 **Contents:** [Screenshots](#screenshots), [Features](#features), [Installation](#portable-installation), [Requirements](#system-requirements), [Security](#security-and-permissions), [App updates](#updating-wincore-manager), [Languages and themes](#languages-and-themes), [Limitations](#known-limitations), [Build](#build-from-source), [License](#license), [Author](#author)
 
@@ -165,7 +165,7 @@ Builds up to `0.2.0-rc.5` need one manual migration.
 - Operations that change the system ask for confirmation. Windows policy can still block them.
 - In an administrator session, WinGet runs under your standard desktop account when Windows can provide it, and otherwise in the elevated context.
 - The optional **SensorHost** service, meant for CPU and motherboard temperatures without elevating the app, cannot be installed in this version: its setup requires a production Authenticode signature.
-- Two different signatures are involved. **P-256** is WinCore's own signature, used by the app to authenticate its update packages. **Authenticode** is the Windows publisher signature. Neither is present in the binaries published so far.
+- **P-256** authenticates WinCore update packages. The v1.0.0-rc.18 release includes a P-256 signature for the portable ZIP. **Authenticode** identifies the publisher to Windows. Published binaries still lack Authenticode.
 - There is no account and no telemetry. The app uses the network for its own update check (which you can turn off), WinGet, Windows Update driver searches, app icons and the links you open.
 
 | Data | Location |
@@ -185,8 +185,8 @@ Report vulnerabilities as described in the [security policy](SECURITY.md).
 - When they are met, the ZIP size, SHA-256, signature and manifest are verified, the current files are backed up and replaced, and the app restarts. A failed update is rolled back, including when the new version does not open its main window, and `Recovery\WinCoreManager.Recover.exe` handles interrupted ones ([recovery guide, in Portuguese](tasks/RECUPERACAO-RECOVERY.md)). Your settings and `Data\` are kept. The recovery helper is checked against a publisher-signed declaration before it is relied on.
 - **The published 1.0.0-rc.14 cannot install updates by itself.** It detects newer versions, and **Download ZIP** in Settings saves the package to a folder you choose, with real download progress and a cancel button. You install it by extracting it yourself. In an administrator session the download button is not offered.
 - The size and SHA-256 of that download are checked against the metadata GitHub reports. This is an integrity check, not a publisher signature: it does not prove who built the file.
-- There is no public P-256-signed release yet. The release gate accepts signed publication only for a tag-coherent version (`X.Y.Z` or `X.Y.Z-rc.N`), and requires the production P-256 signing identity and its approved fingerprint.
-- Future authenticated releases will carry the public P-256 key in the app and signed ZIPs and manifests. After one manual migration to such a build, later versions can be installed from inside the app, after you confirm.
+- The release gate requires a version that matches its tag (`X.Y.Z` or `X.Y.Z-rc.N`), the production P-256 signing identity and its approved fingerprint.
+- Migrate manually from an unpinned build to a verified, authenticated build. Later compatible signed updates can be installed from inside the app after you confirm.
 
 ## Languages and themes
 

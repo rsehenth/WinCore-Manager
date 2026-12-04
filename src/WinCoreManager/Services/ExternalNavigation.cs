@@ -17,7 +17,10 @@ internal sealed partial class WindowsExternalNavigation : IExternalNavigation
 
     public static Uri FixMyPc { get; } = new("https://github.com/rsehenth/FixMyPC");
 
-    /// <summary>Perfil do autor (créditos do Sobre). Única URL fora do padrão dono/repositório aceita por OpenWeb.</summary>
+    /// <summary>Documentação oficial da metodologia do Benchmark.</summary>
+    public static Uri BenchmarkGuide { get; } = new("https://github.com/rsehenth/WinCore-Manager/blob/main/docs/BENCHMARK.md");
+
+    /// <summary>Perfil do autor (créditos do Sobre). Como as outras URLs fixas, é aceita fora do padrão dono/repositório.</summary>
     public static Uri AuthorProfile { get; } = new("https://github.com/rsehenth");
 
     public static Uri? RepositoryUri(string? value) =>
@@ -29,7 +32,7 @@ internal sealed partial class WindowsExternalNavigation : IExternalNavigation
     private static partial Regex GitHubRepository();
 
     public bool OpenWeb(Uri uri) =>
-        (uri == AuthorProfile || uri == PawnIoSite || RepositoryUri(uri.OriginalString) is not null)
+        (uri == AuthorProfile || uri == PawnIoSite || uri == BenchmarkGuide || RepositoryUri(uri.OriginalString) is not null)
         && Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
 
     public bool OpenFileLocation(string path)

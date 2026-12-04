@@ -1,6 +1,22 @@
 # Changelog
 
-## 1.0.0-rc.18 - Unreleased
+## 1.0.0-rc.19 - Unreleased
+
+### Added
+
+- Export the filtered Windows events to a local UTF-8 TXT report with individual occurrences, original messages and collection limitations.
+- Cycle through live performance, the offline hardware estimate and the last compatible benchmark on the Dashboard. Viewing the panel never starts a benchmark.
+- Open a WCS-1 methodology guide from Benchmark and review the test details before confirming a measurement.
+
+### Changed
+
+- Clarify the app-update offer and success actions, animate the working status and show tailored guidance to review or dismiss an interrupted update warning.
+- Clarify labels, cursors and contextual tooltips in Benchmark. The overview distinguishes the hardware estimate, compatible measurement composition and measured results.
+- Emphasize the installed-app scan and its progress in App Center. About shows the catalog count dynamically and explains P-256 package authentication, Authenticode, authorship and licenses.
+
+See the [bilingual release notes](docs/releases/v1.0.0-rc.19.md) for the remaining limitations.
+
+## 1.0.0-rc.18 - 2026-12-04 (pre-release)
 
 ### Added
 

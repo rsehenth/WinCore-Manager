@@ -279,11 +279,12 @@
 
             <!-- 1. Visão geral -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Overview}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
                     <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
                         <Border Style="{StaticResource Panel}" Padding="22,20">
                             <DockPanel>
-                                <Grid DockPanel.Dock="Left" Width="190" Height="190" Margin="0,0,24,0" VerticalAlignment="Top">
+                                <StackPanel DockPanel.Dock="Left" Width="190" Margin="0,0,24,0" VerticalAlignment="Top">
+                                <Grid Height="190">
                                     <c:ScoreRing Fraction="{Binding ScoreFraction}" Reference="{Binding ReferenceMark, Mode=OneWay}" Thickness="12"
                                                  Track="{DynamicResource ProgressTrackBrush}" Fill="{DynamicResource AccentBrush}"
                                                  Mark="{DynamicResource TextPrimaryBrush}" />
@@ -293,6 +294,9 @@
                                         <TextBlock Text="{Binding ScoreMethod}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" />
                                     </StackPanel>
                                 </Grid>
+                                <Button x:Name="UnderstandScoreButton" Style="{StaticResource GhostButton}" Content="{loc:Loc Benchmark.Guide.Open}"
+                                        Margin="0,8,0,0" FontSize="13" Foreground="{DynamicResource AccentTextBrush}" Click="OpenGuide" />
+                                </StackPanel>
                                 <StackPanel>
                                     <TextBlock Text="{Binding ScoreTitle}" Style="{StaticResource PanelHeading}" FontSize="20" TextWrapping="Wrap" />
                                     <Border Style="{StaticResource AccentBadge}" HorizontalAlignment="Left" Margin="0,0,0,8" Padding="10,4"
@@ -365,8 +369,25 @@
                                                 <TextBlock Text="{Binding Score}" Style="{StaticResource Metric}" Margin="0,6,0,4" />
                                                 <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding Fraction}"
                                                             Reference="{Binding DataContext.ReferenceMark, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}" />
-                                                <TextBlock Text="{Binding Relative}" Style="{StaticResource OptionalCaptionText}" Margin="0,4,0,0"
-                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
+                                                            Visibility="{Binding Relative, Converter={StaticResource HasText}}">
+                                                    <TextBlock Text="{Binding Relative}" Style="{StaticResource OptionalCaptionText}"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                                    <!-- Só informa: foco de teclado e tooltip, sem cursor de clique -->
+                                                    <TextBlock x:Name="ReferenceInfo" Text="&#xE946;" Style="{StaticResource IconText}" FontSize="13"
+                                                               Margin="6,0,0,0" Padding="2" Background="Transparent" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource AccentTextBrush}" Focusable="True"
+                                                               KeyboardNavigation.IsTabStop="True" FocusVisualStyle="{StaticResource FocusRing}"
+                                                               ToolTipService.ShowsToolTipOnKeyboardFocus="True"
+                                                               AutomationProperties.Name="{Binding ReferenceTip}">
+                                                        <TextBlock.ToolTip>
+                                                            <ToolTip>
+                                                                <TextBlock Text="{Binding ReferenceTip}" TextWrapping="Wrap" MaxWidth="320"
+                                                                           FontFamily="{StaticResource FontUi}" />
+                                                            </ToolTip>
+                                                        </TextBlock.ToolTip>
+                                                    </TextBlock>
+                                                </StackPanel>
                                                 <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                                             </StackPanel>
                                         </DockPanel>
@@ -413,7 +434,7 @@
 
             <!-- 2. Processador -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Cpu}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
                     <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
                         <Border Style="{StaticResource Panel}">
                             <DockPanel>
@@ -529,7 +550,7 @@
 
             <!-- 3. Gráficos -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Gpu}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
                     <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
                         <Border Style="{StaticResource Panel}">
                             <DockPanel>
@@ -600,7 +621,7 @@
 
             <!-- 4. Memória -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Memory}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
                     <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
                         <Border Style="{StaticResource Panel}">
                             <DockPanel>
@@ -654,7 +675,7 @@
 
             <!-- 5. Discos -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Disk}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
                     <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
                         <Border Style="{StaticResource Panel}">
                             <StackPanel>
@@ -772,7 +793,7 @@
 
             <!-- 6. Rede -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Network}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
                     <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
                         <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,12">
                             <DockPanel>
@@ -816,7 +837,7 @@
 
             <!-- 7. Teste de estresse -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Stress}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
                     <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
                         <Border Style="{StaticResource Panel}">
                             <StackPanel>
@@ -955,7 +976,7 @@
 
             <!-- 8. Histórico -->
             <TabItem Header="{loc:Loc Benchmark.Tab.History}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
                     <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
                         <Border Style="{StaticResource Panel}">
                             <StackPanel>
@@ -986,6 +1007,7 @@
                                              VirtualizingPanel.IsVirtualizing="True" AutomationProperties.Name="{loc:Loc Benchmark.Tab.History}">
                                         <ListBox.ItemContainerStyle>
                                             <Style TargetType="ListBoxItem">
+                                                <Setter Property="Cursor" Value="Hand" />
                                                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                                                 <Setter Property="Template">
                                                     <Setter.Value>

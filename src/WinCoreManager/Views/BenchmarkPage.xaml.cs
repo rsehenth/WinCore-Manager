@@ -4,8 +4,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Threading;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 using WinCoreManager.Localization;
+using WinCoreManager.Services;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Views;
@@ -48,6 +50,7 @@ public partial class BenchmarkPage : UserControl
             vm.GpuHost = GpuHost;
             vm.Confirm = (title, message, accept) => LocalizedDialog.Confirm(Window.GetWindow(this), title, message, accept);
             vm.PickSavePath = PickSavePath;
+            vm.ConfirmFull = () => new BenchmarkConfirmDialog(Window.GetWindow(this), vm.SelectedDrive?.Letter).ShowDialog() == true;
             if (vm.LoadCommand.CanExecute(null)) vm.LoadCommand.Execute(null);
         };
         Unloaded += (_, _) =>
@@ -58,6 +61,9 @@ public partial class BenchmarkPage : UserControl
             GpuHost.Release();
         };
     }
+
+    private void OpenGuide(object sender, RoutedEventArgs e) =>
+        new BenchmarkGuideDialog(Window.GetWindow(this), App.Services.GetRequiredService<IExternalNavigation>()).ShowDialog();
 
     private string? PickSavePath(string name, string filter)
     {

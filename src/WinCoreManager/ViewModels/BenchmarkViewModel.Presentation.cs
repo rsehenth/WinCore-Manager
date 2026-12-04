@@ -10,6 +10,13 @@ public sealed record BenchmarkKernelRow(string Name, string Single, string Multi
 public sealed record BenchmarkCore(string Name, string Value, string Threads, double Fraction);
 public sealed record BenchmarkCompareRow(string Name, string Current, string Previous, string Delta, string Tone);
 
+/// <summary>Um medidor do carrossel do Painel: ou a estimativa ou uma medição, nunca as duas.</summary>
+public sealed record BenchmarkGaugeSummary(bool HasScore, string Score, double Fraction, string Title, string Method,
+    string Rating, string Detail, string Note, string Hint = "")
+{
+    public double Reference => 1000 / BenchmarkViewModel.Scale;
+}
+
 // Somente apresentação: nada aqui mede, pontua ou decide quando um teste pode rodar.
 public sealed partial class BenchmarkViewModel
 {
@@ -20,6 +27,32 @@ public sealed partial class BenchmarkViewModel
 
     /// <summary>Quanto a pontuação representa da referência (1000 pontos = 100%). A classificação por faixa é só a do total.</summary>
     internal static string OfReference(int? score) => score is > 0 ? L("Benchmark.Reference.Share", N(score.Value / 10d)) : "";
+
+    /// <summary>Texto do ícone de informação ao lado da porcentagem: referência, significado, pontuação e limites.</summary>
+    internal static string ReferenceTip(string component, int? score, BenchmarkRun? run)
+    {
+        if (score is not > 0) return "";
+        var share = N(score / 10d);
+        var meaning = score > 1000
+            ? L("Benchmark.Tip.Above", share, N(score / 1000d, 2))
+            : L("Benchmark.Tip.Below", share);
+        var memory = BenchmarkScoring.MemoryRef;
+        var disk = BenchmarkScoring.DiskRef;
+        var gpu = BenchmarkScoring.GpuRef;
+        var reference = component switch
+        {
+            "cpu" => L("Benchmark.Tip.Reference.cpu", N(BenchmarkScoring.CpuWeights.Single * 100), N(BenchmarkScoring.CpuWeights.Multi * 100)),
+            "gpu" => L("Benchmark.Tip.Reference.gpu", N(gpu.Fill), N(gpu.Geometry)),
+            "memory" => L("Benchmark.Tip.Reference.memory", N(memory.Copy), N(memory.Read), N(memory.Write), N(memory.Latency)),
+            _ => L("Benchmark.Tip.Reference.disk", N(disk["seq_q8_read"]), N(disk["seq_q8_write"]), N(disk["rnd_q32_read"]),
+                N(disk["rnd_q1_read"]), N(disk["rnd_q1_write"])),
+        };
+        var limit = L("Benchmark.Tip.Limit." + component);
+        if (component == "cpu" && run is not null && BenchmarkScoring.IsProvisional(run))
+            limit += " " + L("Benchmark.Tip.Provisional");
+        return string.Join(Environment.NewLine + Environment.NewLine,
+            meaning, reference, L("Benchmark.Tip.Score", N(score)), limit);
+    }
 
     // ------------------------------------------------------------------ comparação entre testes compatíveis
     /// <summary>
