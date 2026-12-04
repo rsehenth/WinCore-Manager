@@ -21,6 +21,32 @@ public sealed partial class BenchmarkViewModel
     /// <summary>Quanto a pontuação representa da referência (1000 pontos = 100%). A classificação por faixa é só a do total.</summary>
     internal static string OfReference(int? score) => score is > 0 ? L("Benchmark.Reference.Share", N(score.Value / 10d)) : "";
 
+    /// <summary>Texto do ícone de informação ao lado da porcentagem: referência, significado, pontuação e limites.</summary>
+    internal static string ReferenceTip(string component, int? score, BenchmarkRun? run)
+    {
+        if (score is not > 0) return "";
+        var share = N(score / 10d);
+        var meaning = score > 1000
+            ? L("Benchmark.Tip.Above", share, N(score / 1000d, 2))
+            : L("Benchmark.Tip.Below", share);
+        var memory = BenchmarkScoring.MemoryRef;
+        var disk = BenchmarkScoring.DiskRef;
+        var gpu = BenchmarkScoring.GpuRef;
+        var reference = component switch
+        {
+            "cpu" => L("Benchmark.Tip.Reference.cpu", N(BenchmarkScoring.CpuWeights.Single * 100), N(BenchmarkScoring.CpuWeights.Multi * 100)),
+            "gpu" => L("Benchmark.Tip.Reference.gpu", N(gpu.Fill), N(gpu.Geometry)),
+            "memory" => L("Benchmark.Tip.Reference.memory", N(memory.Copy), N(memory.Read), N(memory.Write), N(memory.Latency)),
+            _ => L("Benchmark.Tip.Reference.disk", N(disk["seq_q8_read"]), N(disk["seq_q8_write"]), N(disk["rnd_q32_read"]),
+                N(disk["rnd_q1_read"]), N(disk["rnd_q1_write"])),
+        };
+        var limit = L("Benchmark.Tip.Limit." + component);
+        if (component == "cpu" && run is not null && BenchmarkScoring.IsProvisional(run))
+            limit += " " + L("Benchmark.Tip.Provisional");
+        return string.Join(Environment.NewLine + Environment.NewLine,
+            meaning, reference, L("Benchmark.Tip.Score", N(score)), limit);
+    }
+
     // ------------------------------------------------------------------ comparação entre testes compatíveis
     /// <summary>
     /// Duas medições só são comparadas com a mesma metodologia no mesmo hardware; disco exige a mesma unidade e o mesmo

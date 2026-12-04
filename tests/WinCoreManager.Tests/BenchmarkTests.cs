@@ -806,6 +806,7 @@ public sealed class BenchmarkViewModelTests : IDisposable
     {
         var vm = Create();
         vm.SelectedDrive = null;
+        vm.ConfirmFull = () => true;
         await vm.Run(BenchmarkKind.Full);
         var run = Assert.Single(vm.Runs);
         Assert.Equal(BenchmarkOutcome.Partial, run.Outcome);

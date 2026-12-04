@@ -14,7 +14,7 @@ using WinCoreManager.Services.Hardware;
 namespace WinCoreManager.ViewModels;
 
 public sealed record BenchmarkComponentRow(string Id, string Name, string Score, double Fraction, string Delta, string Tone, string Detail,
-    string Relative = "", bool Measured = false);
+    string Relative = "", bool Measured = false, string ReferenceTip = "");
 public sealed record BenchmarkValueRow(string Name, string Value, string Note = "", double Fraction = 0);
 public sealed record BenchmarkDiskRow(string Test, string Description, string Read, string Write, string Iops, string Latency,
     double ReadFraction = 0, double WriteFraction = 0);
@@ -54,6 +54,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     internal IGpuBenchmarkHost? GpuHost { get; set; }
     /// <summary>Confirmação (título, mensagem, chave do botão). Definida pela página.</summary>
     internal Func<string, string, string, bool>? Confirm { get; set; }
+    /// <summary>Confirmação do benchmark completo. Definida pela página; sem ela, o teste completo não começa.</summary>
+    internal Func<bool>? ConfirmFull { get; set; }
     /// <summary>Escolha do arquivo de exportação (nome sugerido, filtro). Definida pela página.</summary>
     internal Func<string, string, string?>? PickSavePath { get; set; }
     /// <summary>Teste de rede injetável (endpoint de produção por padrão).</summary>
@@ -318,9 +320,12 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         }
         Error = "";
         Message = "";
-        if (kind == BenchmarkKind.Network && Confirm?.Invoke(L("Benchmark.Network.Title"),
+        // dentro do semáforo: um segundo pedido com a janela aberta é recusado como "teste em andamento"
+        var declined = (kind == BenchmarkKind.Full && ConfirmFull?.Invoke() != true) ||
+            (kind == BenchmarkKind.Network && Confirm?.Invoke(L("Benchmark.Network.Title"),
                 L("Benchmark.Network.Confirm", NetworkBenchmark.DefaultEndpoint.Host, N(NetworkBenchmark.DefaultCapBytes * 2 / 1e6)),
-                "Benchmark.Network.Run") == false)
+                "Benchmark.Network.Run") == false);
+        if (declined)
         {
             _gate.Release();
             return;
@@ -643,7 +648,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
                 detail = L("Benchmark.Gpu.Software");
             return new BenchmarkComponentRow(c.Id, L(c.Key), N(value), value is { } v ? Math.Min(1, v / Scale) : 0,
                 before is null || value is null ? "" : Percent(value, before), Tone(value, before), detail,
-                OfReference(value), value is not null);
+                OfReference(value), value is not null, ReferenceTip(c.Id, value, latest));
         }).ToArray();
 
         HardwareRows = _hardware is not { } h ? [] :

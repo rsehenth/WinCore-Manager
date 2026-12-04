@@ -102,8 +102,8 @@ pela coleta e limitações) estão em [BENCHMARK-CALIBRACAO.md](BENCHMARK-CALIBR
 **Identificação da pontuação provisória.** Toda pontuação `WCS-1` que inclui o processador é marcada como provisória
 (`BenchmarkScoring.IsProvisional`):
 
-- na Visão geral, um selo de aviso abaixo do WinCore Score ("Pontuação provisória: as referências do processador ainda não
-  foram calibradas…") e o prefixo "pontuação provisória" no cartão do processador;
+- na Visão geral, um selo de aviso abaixo do WinCore Score ("Pontuação provisória: a referência do processador ainda está em
+  calibração…"), o botão "Entenda sua pontuação" e o prefixo "pontuação provisória" no cartão do processador;
 - na aba Processador, na linha da pontuação do processador;
 - no histórico, o campo `provisional: true` em cada registro gravado e o texto "WCS-1 · pontuação provisória" na lista;
 - nas exportações, o campo `provisional` no JSON e a coluna `provisional` no CSV.

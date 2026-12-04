@@ -6030,7 +6030,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Component.Measured" xml:space="preserve"><value>Measured on {0}</value></data>
   <data name="Benchmark.RunFull" xml:space="preserve"><value>Run full benchmark</value></data>
   <data name="Benchmark.RunFullNote" xml:space="preserve"><value>Processor, memory, disk and graphics, in sequence. Takes about 1 to 2 minutes; keep WinCore visible during the graphics part. The internet is not part of the score.</value></data>
-  <data name="Benchmark.RunThis" xml:space="preserve"><value>Test only this</value></data>
+  <data name="Benchmark.RunThis" xml:space="preserve"><value>Start test</value></data>
   <data name="Benchmark.RunCpu" xml:space="preserve"><value>Test processor</value></data>
   <data name="Benchmark.RunGpu" xml:space="preserve"><value>Test graphics</value></data>
   <data name="Benchmark.RunMemory" xml:space="preserve"><value>Test memory</value></data>
@@ -6306,7 +6306,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Error.DiskTimeout" xml:space="preserve"><value>The disk stopped responding during the test.</value></data>
   <data name="Benchmark.Error.NetworkUnreachable" xml:space="preserve"><value>Could not reach {0}. Check the connection.</value></data>
   <data name="Benchmark.Provisional.Short" xml:space="preserve"><value>provisional score</value></data>
-  <data name="Benchmark.Provisional.Note" xml:space="preserve"><value>Provisional score: the processor references have not been calibrated for WinCore yet. Compare only with other WCS-1 results.</value></data>
+  <data name="Benchmark.Provisional.Note" xml:space="preserve"><value>Provisional score: the processor reference is still being calibrated. Compare this result only with other WCS-1 tests.</value></data>
   <data name="Benchmark.Rating.Label" xml:space="preserve"><value>Rating: {0}</value></data>
   <data name="Benchmark.Rating.Basic" xml:space="preserve"><value>Basic</value></data>
   <data name="Benchmark.Rating.Intermediate" xml:space="preserve"><value>Intermediate</value></data>
@@ -6538,4 +6538,53 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="WindowsEvents.ExportPeriod24h" xml:space="preserve"><value>Last 24 hours</value></data>
   <data name="WindowsEvents.ExportPeriod7d" xml:space="preserve"><value>Last 7 days</value></data>
   <data name="WindowsEvents.ExportPeriod30d" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="Benchmark.Guide.Open" xml:space="preserve"><value>Understand your score</value></data>
+  <data name="Benchmark.Guide.Title" xml:space="preserve"><value>Understand your score</value></data>
+  <data name="Benchmark.Guide.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Benchmark.Guide.Learn" xml:space="preserve"><value>Read the methodology</value></data>
+  <data name="Benchmark.Guide.Score.Title" xml:space="preserve"><value>What the WinCore Score is</value></data>
+  <data name="Benchmark.Guide.Score.Body" xml:space="preserve"><value>An index calculated on your own computer from processor, graphics, memory and disk measurements. The active methodology is WCS-1.</value></data>
+  <data name="Benchmark.Guide.Reference.Title" xml:space="preserve"><value>The 1,000-point reference</value></data>
+  <data name="Benchmark.Guide.Reference.Body" xml:space="preserve"><value>1,000 points match the reference value of each measurement, estimated for a mid-range 2023 desktop and inherited from the StellarHub project. Twice the measured performance is worth twice the points.</value></data>
+  <data name="Benchmark.Guide.Components.Title" xml:space="preserve"><value>How components contribute</value></data>
+  <data name="Benchmark.Guide.Components.Body" xml:space="preserve"><value>Each component is the geometric mean of its measurements relative to the reference. The total is a weighted geometric mean: processor 30%, graphics 30%, disk 25% and memory 15%.
+If a component cannot be measured, the score is partial and the other weights are redistributed. Internet and stress tests are not included.</value></data>
+  <data name="Benchmark.Guide.Tiers.Title" xml:space="preserve"><value>Performance ratings</value></data>
+  <data name="Benchmark.Guide.Tiers.Body" xml:space="preserve"><value>Measured score (WCS-1):
+• Basic: below 600
+• Intermediate: 600 to 1,499
+• High performance: 1,500 to 2,999
+• Enthusiast: 3,000 or more
+The rating does not indicate performance in specific games or identify bottlenecks.</value></data>
+  <data name="Benchmark.Guide.Provisional.Title" xml:space="preserve"><value>Why some results are provisional</value></data>
+  <data name="Benchmark.Guide.Provisional.Body" xml:space="preserve"><value>The processor reference is still being calibrated: the WinCore test routines (.NET) are not identical to those used to set the original values. Every WCS-1 score that includes the processor is therefore marked provisional and is not comparable with other programs. WCS-2 is still experimental and not in effect; after a recalibration, WCS-1 results stay in the history and are not compared with new ones.</value></data>
+  <data name="Benchmark.Guide.Compare.Title" xml:space="preserve"><value>How to compare results</value></data>
+  <data name="Benchmark.Guide.Compare.Body" xml:space="preserve"><value>Compare only results from the same methodology. The app also requires the same hardware; for disk, the same drive and file size; for graphics, the same renderer and resolution; for the full benchmark, the same components.</value></data>
+  <data name="Benchmark.Guide.Sources.Title" xml:space="preserve"><value>Where the displayed number comes from</value></data>
+  <data name="Benchmark.Guide.Sources.Body" xml:space="preserve"><value>• Full benchmark: all four components measured in one session.
+• Composition of individual measurements: combines the latest compatible individual test of each component with the same WCS-1 formula. It is not saved as a history record.
+• Hardware index v1 (estimated): runs no tests. It uses Blender Open Data references for processor and graphics, plus memory and disk specifications. It has its own scale, weights (35/35/15/15) and bands (Basic below 650, Intermediate up to 1,399, High performance up to 2,299, Enthusiast from 2,300) and does not predict WCS-1 points.</value></data>
+  <data name="Benchmark.FullConfirm.Intro" xml:space="preserve"><value>WinCore Manager will evaluate the performance of your computer's main components.</value></data>
+  <data name="Benchmark.FullConfirm.Cpu" xml:space="preserve"><value>Processing capacity, with one and with all logical processors.</value></data>
+  <data name="Benchmark.FullConfirm.Memory" xml:space="preserve"><value>RAM performance: copy, read, write and latency.</value></data>
+  <data name="Benchmark.FullConfirm.Disk" xml:space="preserve"><value>Read and write operations on drive {0}, using a temporary file.</value></data>
+  <data name="Benchmark.FullConfirm.DiskNoDrive" xml:space="preserve"><value>Read and write operations on the selected drive. No drive is available right now.</value></data>
+  <data name="Benchmark.FullConfirm.Gpu" xml:space="preserve"><value>Graphics processing performance in two 3D scenes.</value></data>
+  <data name="Benchmark.FullConfirm.Duration" xml:space="preserve"><value>Takes about 1 to 2 minutes, depending on the hardware.</value></data>
+  <data name="Benchmark.FullConfirm.Slowdown" xml:space="preserve"><value>The computer may be temporarily slower. Close demanding applications before starting.</value></data>
+  <data name="Benchmark.FullConfirm.Visible" xml:space="preserve"><value>Keep WinCore visible during the graphics stage.</value></data>
+  <data name="Benchmark.FullConfirm.Excluded" xml:space="preserve"><value>The internet test and the stress test are not part of the overall score.</value></data>
+  <data name="Benchmark.FullConfirm.Start" xml:space="preserve"><value>Start benchmark</value></data>
+  <data name="Benchmark.Tip.Above" xml:space="preserve"><value>This component reached about {0}% of the WCS-1 1,000-point reference. This does not mean every application will be {1} times faster.</value></data>
+  <data name="Benchmark.Tip.Below" xml:space="preserve"><value>This component reached about {0}% of the WCS-1 1,000-point reference. This does not mean every application will run at a speed proportional to that value.</value></data>
+  <data name="Benchmark.Tip.Reference.cpu" xml:space="preserve"><value>Reference: SHA-256, BLAKE2b and zlib compression/decompression. Single thread weighs {0}% and all threads {1}%.</value></data>
+  <data name="Benchmark.Tip.Reference.gpu" xml:space="preserve"><value>Reference: nebula scene at {0} scenes/s and asteroid scene at {1} scenes/s.</value></data>
+  <data name="Benchmark.Tip.Reference.memory" xml:space="preserve"><value>Reference: copy {0} GB/s, read {1} GB/s, write {2} GB/s and {3} ns latency.</value></data>
+  <data name="Benchmark.Tip.Reference.disk" xml:space="preserve"><value>Reference: SEQ1M Q8 {0} / {1} MB/s (read / write), RND4K Q32 read {2} MB/s and RND4K Q1 {3} / {4} MB/s.</value></data>
+  <data name="Benchmark.Tip.Score" xml:space="preserve"><value>Component score: {0}. Every 10 points equal 1% of the reference.</value></data>
+  <data name="Benchmark.Tip.Limit.cpu" xml:space="preserve"><value>Compare only with other WCS-1 results.</value></data>
+  <data name="Benchmark.Tip.Limit.gpu" xml:space="preserve"><value>Compare only with WCS-1 results on the same renderer and resolution.</value></data>
+  <data name="Benchmark.Tip.Limit.memory" xml:space="preserve"><value>Compare only with other WCS-1 results.</value></data>
+  <data name="Benchmark.Tip.Limit.disk" xml:space="preserve"><value>Compare only with WCS-1 results on the same drive with the same file size.</value></data>
+  <data name="Benchmark.Tip.Provisional" xml:space="preserve"><value>The processor reference is provisional.</value></data>
 </root>
