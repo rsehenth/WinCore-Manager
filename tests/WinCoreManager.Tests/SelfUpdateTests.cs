@@ -56,7 +56,8 @@ public sealed class SelfUpdateTests
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
         }));
         var settings = new TestSettings();
-        var updater = new SelfUpdateViewModel(settings, Releases(client), Installed, temp.Path, isLegacySetup: _ => false)
+        var updater = new SelfUpdateViewModel(settings, Releases(client), Installed, temp.Path,
+            isLegacySetup: _ => false, isPrivilegedProcess: false)
         {
             PickSavePath = _ => Path.Combine(temp.Path, "manual.zip"),
         };
@@ -95,6 +96,7 @@ public sealed class SelfUpdateTests
                 if (e.PropertyName == nameof(SelfUpdateViewModel.Progress) && updater.Progress > 0)
                     progressReported.TrySetResult();
             };
+            Assert.True(updater.DownloadCommand.CanExecute(null));
             download = updater.DownloadCommand.ExecuteAsync(null);
             await progressReported.Task.WaitAsync(TimeSpan.FromSeconds(5));
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -177,6 +179,34 @@ public sealed class SelfUpdateTests
         {
             Assert.Null(result.Offer);
         }
+    }
+
+    [Fact]
+    public async Task Elevated_update_blocks_download_and_apply_for_a_signed_offer()
+    {
+        using var temp = new Temp();
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var publicKey = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
+        WriteRealPortableLayout(temp.Path, signer, incoming: false);
+        var signature = signer.SignData(Asset, HashAlgorithmName.SHA256);
+        var release = ReleaseWithSignature("v0.10.0", false, AssetName, Asset, signature);
+        using var client = Fake(release: release);
+        var updater = new SelfUpdateViewModel(new TestSettings(), Releases(client), Installed, temp.Path,
+            publisherPublicKey: publicKey, isLegacySetup: _ => false, isPrivilegedProcess: true)
+        {
+            PickSavePath = _ => throw new InvalidOperationException("Elevated sessions must not pick a download destination.")
+        };
+
+        await updater.CheckCommand.ExecuteAsync(null);
+        Assert.Equal(UpdateState.ElevatedBlocked, updater.State);
+        Assert.True(updater.HasOffer);
+        Assert.False(updater.ShowOfficialDownload);
+        Assert.False(updater.DownloadCommand.CanExecute(null));
+        Assert.False(updater.ApplyUpdateCommand.CanExecute(null));
+        await updater.DownloadCommand.ExecuteAsync(null);
+        await updater.ApplyUpdateCommand.ExecuteAsync(null);
+        Assert.Equal(UpdateState.ElevatedBlocked, updater.State);
+        Assert.False(Directory.Exists(Path.Combine(temp.Path, PortablePackage.WorkDirectory)));
     }
 
     [Fact]

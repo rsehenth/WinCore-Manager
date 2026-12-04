@@ -70,8 +70,8 @@ public sealed partial class StartupPresentationTests
             try
             {
                 window.Show();
-                Assert.Equal(minimum ? 840 : 1280, window.ActualWidth);
-                Assert.Equal(minimum ? 420 : 820, window.ActualHeight);
+                Assert.Equal(Math.Min(minimum ? 840 : 1280, SystemParameters.WorkArea.Width), window.ActualWidth);
+                Assert.Equal(Math.Min(minimum ? 420 : 820, SystemParameters.WorkArea.Height), window.ActualHeight);
                 vm.NavItems.Single(item => item.ViewModel == model).IsSelected = true;
                 await model.OpenAppCenterCommand.ExecutionTask!;
                 await SettleAppHub(window);

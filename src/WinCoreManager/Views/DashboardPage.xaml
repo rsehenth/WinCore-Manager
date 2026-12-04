@@ -77,7 +77,8 @@
         </Style>
 
         <DataTemplate x:Key="ScoreGauge">
-            <StackPanel HorizontalAlignment="Center" MaxWidth="440">
+            <!-- Reserva o espaço do anel e das linhas do resumo antes de carregar os dados. -->
+            <StackPanel HorizontalAlignment="Center" MaxWidth="440" MinHeight="240">
                 <Grid Width="140" Height="140">
                     <c:ScoreRing Fraction="{Binding Fraction}" Reference="{Binding Reference, Mode=OneWay}" Thickness="10"
                                  Track="{DynamicResource ProgressTrackBrush}" Fill="{DynamicResource AccentBrush}"

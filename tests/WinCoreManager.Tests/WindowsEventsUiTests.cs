@@ -33,11 +33,15 @@ public sealed partial class StartupPresentationTests
     }
 
     [Theory]
-    [InlineData("pt-BR", AppTheme.Dark)]
-    [InlineData("pt-BR", AppTheme.Light)]
-    [InlineData("en-US", AppTheme.Dark)]
-    [InlineData("en-US", AppTheme.Light)]
-    public Task Cards_sit_in_place_and_the_window_opens_filters_and_closes(string language, AppTheme theme) =>
+    [InlineData("pt-BR", AppTheme.Dark, false)]
+    [InlineData("pt-BR", AppTheme.Light, false)]
+    [InlineData("en-US", AppTheme.Dark, false)]
+    [InlineData("en-US", AppTheme.Light, false)]
+    [InlineData("pt-BR", AppTheme.Dark, true)]
+    [InlineData("pt-BR", AppTheme.Light, true)]
+    [InlineData("en-US", AppTheme.Dark, true)]
+    [InlineData("en-US", AppTheme.Light, true)]
+    public Task Cards_sit_in_place_and_the_window_opens_filters_and_closes(string language, AppTheme theme, bool minimumSize) =>
         WpfTestThread.Run(async () =>
         {
             LocalizationService.Current.Apply(language);
@@ -66,7 +70,7 @@ public sealed partial class StartupPresentationTests
                 Assert.True(summary.ActualHeight <= 264.5);
                 card.BringIntoView();
                 await Idle(window);
-                Capture((FrameworkElement)window.Content, $"{language}-{theme}-painel");
+                if (!minimumSize) Capture((FrameworkElement)window.Content, $"{language}-{theme}-painel");
 
                 vm.NavItems.Single(item => ReferenceEquals(item.ViewModel, vm.Maintenance)).IsSelected = true;
                 await Idle(window);
@@ -78,11 +82,17 @@ public sealed partial class StartupPresentationTests
                 Assert.True(list.ActualHeight <= 360.5);
                 section.BringIntoView();
                 await Idle(window);
-                Capture((FrameworkElement)window.Content, $"{language}-{theme}-manutencao");
+                if (!minimumSize) Capture((FrameworkElement)window.Content, $"{language}-{theme}-manutencao");
 
                 var key = events.Items.Single(item => item.Subject == "ExemploEditor.exe").GroupKey;
                 var view = events.CreateView(1, key);
                 modal = new WindowsEventsWindow(view) { Owner = window, ShowActivated = false, Opacity = 0 };
+                if (minimumSize)
+                {
+                    modal.Width = modal.MinWidth;
+                    modal.Height = modal.MinHeight;
+                }
+                var tag = $"{language}-{theme}-{(minimumSize ? "minimo" : "padrao")}";
                 var closed = false;
                 modal.Closed += (_, _) => closed = true;
                 modal.Show();
@@ -93,15 +103,17 @@ public sealed partial class StartupPresentationTests
                 Assert.Equal("1", Assert.IsType<TextBlock>(modal.FindName("CriticalCountText")).Text);
                 var save = Assert.IsType<Button>(modal.FindName("SaveButton"));
                 Assert.True(save.IsEnabled);
+                Assert.InRange(save.ActualHeight, 1, 64);
+                Assert.True(rows.ActualHeight > 36);
                 Assert.Equal(LocalizationService.Current["WindowsEvents.Save"],
                     Assert.IsType<TextBlock>(((StackPanel)save.Content).Children[1]).Text);
                 var message = Assert.IsType<TextBox>(modal.FindName("OriginalMessage"));
                 Assert.True(message.IsReadOnly);
                 Assert.Contains("ExemploEditor.exe", message.Text);
-                Capture((FrameworkElement)modal.Content, $"{language}-{theme}-janela");
+                Capture((FrameworkElement)modal.Content, $"{tag}-janela");
                 Assert.IsType<ScrollViewer>(modal.FindName("DetailsScroll")).ScrollToBottom();
                 await Idle(modal);
-                Capture((FrameworkElement)modal.Content, $"{language}-{theme}-janela-detalhes");
+                Capture((FrameworkElement)modal.Content, $"{tag}-janela-detalhes");
 
                 Assert.IsType<ComboBox>(modal.FindName("SeverityFilter")).SelectedIndex = 1;
                 await Idle(modal);

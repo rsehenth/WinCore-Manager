@@ -22,15 +22,19 @@ namespace WinCoreManager.Tests;
 public sealed partial class StartupPresentationTests
 {
     [Theory]
-    [InlineData("pt-BR", AppTheme.Dark, false)]
-    [InlineData("pt-BR", AppTheme.Light, false)]
-    [InlineData("en-US", AppTheme.Dark, false)]
-    [InlineData("en-US", AppTheme.Light, false)]
-    [InlineData("pt-BR", AppTheme.Dark, true)]
-    [InlineData("pt-BR", AppTheme.Light, true)]
-    [InlineData("en-US", AppTheme.Dark, true)]
-    [InlineData("en-US", AppTheme.Light, true)]
-    public Task Dashboard_carousel_is_manual_keeps_its_size_and_never_runs_a_benchmark(string language, AppTheme theme, bool minimumSize) =>
+    [InlineData("pt-BR", AppTheme.Dark, 1280)]
+    [InlineData("pt-BR", AppTheme.Light, 1280)]
+    [InlineData("en-US", AppTheme.Dark, 1280)]
+    [InlineData("en-US", AppTheme.Light, 1280)]
+    [InlineData("pt-BR", AppTheme.Dark, 840)]
+    [InlineData("pt-BR", AppTheme.Light, 840)]
+    [InlineData("en-US", AppTheme.Dark, 840)]
+    [InlineData("en-US", AppTheme.Light, 840)]
+    [InlineData("pt-BR", AppTheme.Dark, 1024)]
+    [InlineData("pt-BR", AppTheme.Light, 1024)]
+    [InlineData("en-US", AppTheme.Dark, 1024)]
+    [InlineData("en-US", AppTheme.Light, 1024)]
+    public Task Dashboard_carousel_is_manual_keeps_its_size_and_never_runs_a_benchmark(string language, AppTheme theme, int width) =>
         WpfTestThread.Run(async () =>
         {
             var locale = LocalizationService.Current;
@@ -56,12 +60,10 @@ public sealed partial class StartupPresentationTests
             };
             var vm = screens.CreateMain(benchmark: benchmark);
             var window = new MainWindow(vm) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
-            if (minimumSize)
-            {
-                window.Width = window.MinWidth;
-                window.Height = window.MinHeight;
-            }
-            var capturePrefix = $"{language}-{theme}-{(minimumSize ? "minimo" : "padrao")}";
+            window.Width = Math.Min(window.Width, width);
+            if (width == 840) window.Height = window.MinHeight;
+            var sizeLabel = width switch { 840 => "minimo", 1024 => "1024", _ => "padrao" };
+            var capturePrefix = $"{language}-{theme}-{sizeLabel}";
             try
             {
                 window.Show();
