@@ -86,6 +86,7 @@ internal static partial class HardwareReport
         {
             var label = LocalizationService.Source(key);
             var reading = device.Fields.FirstOrDefault(field => field.Label == label);
+            if (reading is null && key == "Message.TotalMemoryReportedByNVIDIA") continue;
             var value = reading?.State switch
             {
                 ReadingState.Available when reading.Value is not null && SafeValue(reading.Value, key) =>

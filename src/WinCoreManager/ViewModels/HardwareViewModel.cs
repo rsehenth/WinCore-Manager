@@ -56,7 +56,7 @@ public sealed partial class HardwareViewModel : ViewModelBase
         return new[]
         {
             InventoryText.Section(LocalizationService.Source("Hardware.Motherboard"), board, section.State),
-            InventoryText.Section(LocalizationService.Source("Hardware.Firmware"), firmware, ReadingState.NoReading),
+            InventoryText.Section(LocalizationService.Source("Hardware.Firmware"), firmware, section.State == ReadingState.Available ? ReadingState.NoReading : section.State),
         };
     }).ToArray();
 

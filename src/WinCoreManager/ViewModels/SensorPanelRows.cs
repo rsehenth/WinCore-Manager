@@ -108,12 +108,18 @@ public sealed partial class SensorGroupRow : ObservableObject
     internal static void Reconcile(ObservableCollection<SensorGroupRow> rows, IReadOnlyList<SensorGroup> groups)
     {
         var existing = new Dictionary<string, SensorGroupRow>(StringComparer.Ordinal);
-        foreach (var row in rows) existing.TryAdd(row.Id, row);
+        var ambiguous = groups.GroupBy(group => group.Id, StringComparer.Ordinal)
+            .Where(group => group.Skip(1).Any()).Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
+        foreach (var row in rows)
+        {
+            if (!ambiguous.Contains(row.Id) && !existing.TryAdd(row.Id, row))
+                ambiguous.Add(row.Id);
+        }
 
         var next = new List<SensorGroupRow>(groups.Count);
         foreach (var group in groups)
         {
-            if (existing.TryGetValue(group.Id, out var row)) row.Apply(group);
+            if (!ambiguous.Contains(group.Id) && existing.TryGetValue(group.Id, out var row)) row.Apply(group);
             else row = new SensorGroupRow(group);
             next.Add(row);
         }

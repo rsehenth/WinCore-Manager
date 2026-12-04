@@ -149,7 +149,7 @@ internal sealed class WindowsOsProvider(IHardwareWmi wmi, ILicensingProvider lic
             .Add(licensing.ReadActivation(edition, time, token))
             .Add(LocalizationService.Source("Message.BootMode"), firmware, "Windows GetFirmwareType")
             .Add("Secure Boot", secureBoot is null ? null : secureBoot.Value ? LocalizationService.Source("Message.Active") : LocalizationService.Source("Message.Disabled"),
-                "Windows SecureBoot State", absent: firmware == "Legacy" ? ReadingState.Unsupported : ReadingState.NoReading)
+                "Windows SecureBoot State", localizeValue: true, absent: firmware == "Legacy" ? ReadingState.Unsupported : ReadingState.NoReading)
             .Add(LocalizationService.Source("Message.Uptime"), facts.Uptime, LocalizationService.Source("Message.WindowsTimeSinceStartup"))
             .Build();
         return new("Sistema Operacional", string.Join(" · ", new[] { name ?? "Windows", friendlyVersion }.OfType<string>()), [device]);

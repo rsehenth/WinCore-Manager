@@ -286,6 +286,26 @@ public sealed class ThermalAlertsTests
         Assert.Equal((78d, ThermalPart.Storage), (Assert.Single(session.Alerts).Peak, session.Alerts[0].Part));
     }
 
+    [Fact]
+    public async Task Cached_disk_sample_keeps_its_color_without_becoming_current_telemetry()
+    {
+        var sensor = ThermalPolicy.Disk("held-fixture", 0, StorageMedia.Ssd, null)!;
+        var device = new HardwareDevice("disk/0", HardwareKind.Disk, "Fixture SSD", []);
+        var sample = new DiskHealthSample(ReadingState.Available, DiskHealthState.Healthy, "fixture", [], 76)
+            { CollectedAt = DateTimeOffset.Now.AddHours(-1) };
+        var session = new ThermalSession();
+        var model = new DiskHealthViewModel(new DiskHealthService(
+            _ => new(ReadingState.Available, [new(device, sample) { Thermal = sensor }]), TimeProvider.System), session);
+        await model.LoadAsync(false);
+        await model.LoadAsync(false);
+
+        Assert.Equal(ThermalLevel.Critical, Assert.Single(model.Disks).ThermalState!.Level);
+        var alert = Assert.Single(session.Alerts);
+        Assert.False(alert.ActiveNow);
+        Assert.Null(alert.Current);
+        Assert.Equal(sample.CollectedAt!.Value.LocalDateTime, alert.PeakAt);
+    }
+
     [Theory]
     [InlineData("Sensors.Thermal.Low")]
     [InlineData("Sensors.Thermal.Normal")]

@@ -111,16 +111,28 @@ public sealed class ThermalSession
     private static readonly TimeSpan MaxAge = TimeSpan.FromMinutes(2);
     private Dictionary<string, (ThermalLevel Level, double Value)> _current = [];
 
+    private readonly Dictionary<string, (ThermalLevel Level, double Value)> _inventory = [];
+
     public ObservableCollection<ThermalAlert> Alerts { get; } = [];
 
     public IReadOnlyList<SensorGroup> Annotate(IReadOnlyList<SensorGroup> groups, DateTimeOffset now)
     {
         var previous = _current;
         _current = [];
+        var ambiguousComponents = groups.GroupBy(group => group.Id, StringComparer.Ordinal)
+            .Where(duplicates => duplicates.Skip(1).Any())
+            .SelectMany(duplicates => duplicates.SelectMany(group =>
+                group.Readings.Concat(group.CpuCoreReadings).Concat(group.TechnicalReadings)
+                    .Select(reading => reading.Thermal?.ComponentKey).OfType<string>().Distinct(StringComparer.Ordinal))
+                .GroupBy(component => component, StringComparer.Ordinal)
+                .Where(component => component.Skip(1).Any()).Select(component => component.Key))
+            .ToHashSet(StringComparer.Ordinal);
         var result = groups.Select(group =>
         {
-            IReadOnlyList<HardwareReading> Map(IReadOnlyList<HardwareReading> readings) =>
-                readings.Select(reading => Observe(reading, group.Name, now, previous)).ToArray();
+            IReadOnlyList<HardwareReading> Map(IReadOnlyList<HardwareReading> readings) => readings.Select(reading =>
+                reading.Thermal is { } sensor && ambiguousComponents.Contains(sensor.ComponentKey)
+                    ? reading with { ThermalState = new(ThermalLevel.Unknown, null) }
+                    : Observe(reading, group.Name, now, previous)).ToArray();
             return group with
             {
                 Readings = Map(group.Readings),
@@ -133,6 +145,13 @@ public sealed class ThermalSession
     }
 
     /// <summary>Leitura avulsa, como a do cartão de saúde dos discos, na mesma identidade de sensor.</summary>
+    internal ThermalState? ObserveInventory(HardwareReading reading, string component)
+    {
+        var observed = Observe(reading, component, reading.Timestamp, _inventory, _inventory);
+        Refresh();
+        return observed.ThermalState;
+    }
+
     internal ThermalState? Observe(HardwareReading reading, string component, DateTimeOffset now)
     {
         var observed = Observe(reading, component, now, _current);
@@ -148,7 +167,8 @@ public sealed class ThermalSession
     }
 
     private HardwareReading Observe(HardwareReading reading, string component, DateTimeOffset now,
-        Dictionary<string, (ThermalLevel Level, double Value)> previous)
+        Dictionary<string, (ThermalLevel Level, double Value)> previous,
+        Dictionary<string, (ThermalLevel Level, double Value)>? inventory = null)
     {
         if (reading.Unit != "°C") return reading;
         // Temperatura sem descritor continua neutra, mas a interface informa que não há classificação.
@@ -160,7 +180,7 @@ public sealed class ThermalSession
             level = ThermalPolicy.Classify(sensor, celsius, previous.GetValueOrDefault(sensor.Key).Level);
             if (level != ThermalLevel.Unknown)
             {
-                _current[sensor.Key] = (level, celsius);
+                (inventory ?? _current)[sensor.Key] = (level, celsius);
                 // A histerese mantém a cor, mas só um valor que atinge o limite abre o alerta.
                 if (alert is null && celsius >= sensor.CriticalAt)
                     Alerts.Add(alert = new(sensor.ComponentKey, component, sensor.Part));

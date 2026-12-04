@@ -37,6 +37,8 @@ public partial class SensorPanel : UserControl
         InitializeComponent();
         Loaded += (_, _) =>
         {
+            ((INotifyCollectionChanged)SensorGroups.Items).CollectionChanged += OnGroupsChanged;
+            Watch();
             if (DataContext is SensorPanelViewModel { DiskHealthRequested: true } model)
             {
                 model.DiskHealthRequested = false;
@@ -46,10 +48,11 @@ public partial class SensorPanel : UserControl
         // As linhas são atualizadas no lugar; o foco só precisa de destino quando o sensor deixa de existir.
         AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnGotFocus), true);
         AddHandler(Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnLostFocus), true);
-        ((INotifyCollectionChanged)SensorGroups.Items).CollectionChanged += (_, _) =>
+        Unloaded += (_, _) =>
         {
-            Watch();
-            RestoreFocusIfLost();
+            ((INotifyCollectionChanged)SensorGroups.Items).CollectionChanged -= OnGroupsChanged;
+            ClearWatchedGroups();
+            _focusedRow = null;
         };
     }
 
@@ -64,6 +67,7 @@ public partial class SensorPanel : UserControl
     private void OnLostFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         if (e.NewFocus is null) RestoreFocusIfLost();
+        else if (e.NewFocus is not Visual next || !IsAncestorOf(next)) _focusedRow = null;
     }
 
     private SensorRow? RowOf(DependencyObject element)
@@ -101,7 +105,7 @@ public partial class SensorPanel : UserControl
     {
         if (_focusedRow is not { } row || !IsLoaded || !IsVisible) return;
         if (Window.GetWindow(this) is not { IsActive: true }) return;
-        if (Keyboard.FocusedElement is DependencyObject current && current is UIElement { IsVisible: true } && this.IsAncestorOf(current)) return;
+        if (Keyboard.FocusedElement is { } focus && (focus is not UIElement element || element.IsVisible)) return;
 
         var icons = RowIcons();
         var target = icons.FirstOrDefault(icon => ReferenceEquals(icon.DataContext, row))
@@ -112,8 +116,7 @@ public partial class SensorPanel : UserControl
     /// <summary>Acompanha as coleções de linhas dos cartões exibidos.</summary>
     private void Watch()
     {
-        foreach (var group in _watched) Unwatch(group);
-        _watched.Clear();
+        ClearWatchedGroups();
         foreach (var item in SensorGroups.Items)
         {
             if (item is not SensorGroupRow group) continue;
@@ -122,6 +125,18 @@ public partial class SensorPanel : UserControl
             group.TechnicalReadings.CollectionChanged += OnRowChanged;
             _watched.Add(group);
         }
+    }
+
+    private void OnGroupsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        Watch();
+        RestoreFocusIfLost();
+    }
+
+    private void ClearWatchedGroups()
+    {
+        foreach (var group in _watched) Unwatch(group);
+        _watched.Clear();
     }
 
     private void Unwatch(SensorGroupRow group)
@@ -141,8 +156,9 @@ public partial class SensorPanel : UserControl
         if (App.Services?.GetService<DiskHealthViewModel>() is { } disks)
             await disks.LoadAsync(false);
         await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+        if (!IsLoaded) return;
         if (SensorScroll.Content is UIElement content && DiskSection.IsDescendantOf(content))
             SensorScroll.ScrollToVerticalOffset(DiskSection.TranslatePoint(default, content).Y);
-        DiskSection.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        if (IsKeyboardFocusWithin) DiskSection.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
     }
 }

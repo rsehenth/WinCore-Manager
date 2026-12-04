@@ -52,7 +52,7 @@ internal sealed partial class DiskHealthViewModel
             return null;
         var reading = HardwareReading.Create(sensor.ComponentKey, LocalizationService.Source("Message.Temperature"),
             (double)celsius, disk.Sample.TemperatureSource ?? disk.Sample.Source, at, "°C") with { Thermal = sensor };
-        return thermal.Observe(reading, disk.Device.Name, DateTimeOffset.Now);
+        return thermal.ObserveInventory(reading, disk.Device.Name);
     }
 }
 
@@ -76,7 +76,9 @@ internal sealed class DiskHealthRow(PhysicalDiskHealth disk)
     public string BadgeText => !ReadingAvailable && HealthState == DiskHealthState.Unknown
         ? LocalizationService.Source("DiskHealth.Badge.NoData") : Health;
     public string Temperature => Sample.Celsius is { } value ? $"{value} °C" : LocalizationService.Source("DiskHealth.Unavailable");
-    public string? TemperatureTooltip => Sample.Celsius.HasValue ? Sample.TemperatureSource
+    public string? TemperatureTooltip => Sample.Celsius.HasValue
+        ? string.Join(Environment.NewLine, new[] { Sample.TemperatureSource, Sample.CollectedAt is { } at
+            ? LocalizationService.Source("DiskHealth.Captured", at.ToLocalTime()) : null }.OfType<string>())
         : UnavailableReason(Sample.TemperatureState, "Message.TheDeviceDidNotReturnATemperature");
     public string? WearTooltip => HasRemaining ? Sample.WearSource : UnavailableReason(Sample.WearState, "DiskHealth.Note.NoWear");
     public string Remaining => Sample.RemainingLife is { } value ? $"{value}%" : LocalizationService.Source("DiskHealth.Unavailable");
