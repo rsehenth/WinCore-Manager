@@ -6620,8 +6620,14 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Benchmark.FullConfirm.Visible" xml:space="preserve"><value>Keep WinCore visible during the graphics stage.</value></data>
   <data name="Benchmark.FullConfirm.Excluded" xml:space="preserve"><value>The internet test and the stress test are not part of the overall score.</value></data>
   <data name="Benchmark.FullConfirm.Start" xml:space="preserve"><value>Start benchmark</value></data>
-  <data name="Benchmark.Tip.Above" xml:space="preserve"><value>This component reached about {0}% of the WCS-1 1,000-point reference. This does not mean every application will be {1} times faster.</value></data>
-  <data name="Benchmark.Tip.Below" xml:space="preserve"><value>This component reached about {0}% of the WCS-1 1,000-point reference. This does not mean every application will run at a speed proportional to that value.</value></data>
+  <data name="Benchmark.Tip.Title" xml:space="preserve"><value>{0}: score relative to the WCS-1 methodology reference.</value></data>
+  <data name="Benchmark.Tip.Above" xml:space="preserve"><value>The result is above the reference: about {0}% of it, roughly {1} times. This does not mean every application will be {1} times faster.</value></data>
+  <data name="Benchmark.Tip.Below" xml:space="preserve"><value>The result is below the reference: about {0}% of it. This does not mean every application will run at a speed proportional to that value.</value></data>
+  <data name="Benchmark.Tip.ReferenceMeaning" xml:space="preserve"><value>The 1,000-point reference is the value estimated for a mid-range 2023 desktop, inherited from the StellarHub project. Twice the measured performance is worth twice the points, and every 10 points equal 1% of the reference.</value></data>
+  <data name="Benchmark.Tip.Name.cpu" xml:space="preserve"><value>About the processor score</value></data>
+  <data name="Benchmark.Tip.Name.gpu" xml:space="preserve"><value>About the graphics score</value></data>
+  <data name="Benchmark.Tip.Name.memory" xml:space="preserve"><value>About the memory score</value></data>
+  <data name="Benchmark.Tip.Name.disk" xml:space="preserve"><value>About the disk score</value></data>
   <data name="Benchmark.Tip.Reference.cpu" xml:space="preserve"><value>Reference: SHA-256, BLAKE2b and zlib compression/decompression. Single thread weighs {0}% and all threads {1}%.</value></data>
   <data name="Benchmark.Tip.Reference.gpu" xml:space="preserve"><value>Reference: nebula scene at {0} scenes/s and asteroid scene at {1} scenes/s.</value></data>
   <data name="Benchmark.Tip.Reference.memory" xml:space="preserve"><value>Reference: copy {0} GB/s, read {1} GB/s, write {2} GB/s and {3} ns latency.</value></data>

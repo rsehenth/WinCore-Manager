@@ -166,6 +166,12 @@ internal static partial class Program
             return;
         }
 
+        if (Args.ContainsKey("rc20-benchux"))
+        {
+            await CaptureRc20BenchmarkUxAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
         if (Args.ContainsKey("driver-download"))
         {
             await CaptureDriverDownload(outDir, tag, scale);

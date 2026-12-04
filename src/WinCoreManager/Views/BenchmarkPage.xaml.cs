@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
@@ -60,6 +61,22 @@ public partial class BenchmarkPage : UserControl
             if (ReferenceEquals(vm.GpuHost, GpuHost)) vm.GpuHost = null;
             GpuHost.Release();
         };
+    }
+
+    /// <summary>Abre (ou fecha) o texto do ícone de informação: clique, Enter e Espaço fazem a mesma coisa.</summary>
+    private void ToggleReferenceTip(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { ToolTip: ToolTip tip } button) return;
+        tip.PlacementTarget = button;
+        tip.IsOpen = !tip.IsOpen;
+    }
+
+    /// <summary>Enter não aciona um botão que não é o padrão da janela; aqui ele abre o mesmo texto.</summary>
+    private void ToggleReferenceTipByKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        e.Handled = true;
+        ToggleReferenceTip(sender, e);
     }
 
     private void OpenGuide(object sender, RoutedEventArgs e) =>

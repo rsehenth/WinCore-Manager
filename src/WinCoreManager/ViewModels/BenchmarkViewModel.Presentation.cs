@@ -51,8 +51,12 @@ public sealed partial class BenchmarkViewModel
         if (component == "cpu" && run is not null && BenchmarkScoring.IsProvisional(run))
             limit += " " + L("Benchmark.Tip.Provisional");
         return string.Join(Environment.NewLine + Environment.NewLine,
-            meaning, reference, L("Benchmark.Tip.Score", N(score)), limit);
+            L("Benchmark.Tip.Title", ComponentName(component)), meaning, L("Benchmark.Tip.ReferenceMeaning"),
+            reference, L("Benchmark.Tip.Score", N(score)), limit);
     }
+
+    /// <summary>Nome acessível curto do ícone de informação; o texto completo fica em AutomationProperties.HelpText.</summary>
+    internal static string ReferenceName(string component) => L("Benchmark.Tip.Name." + component);
 
     // ------------------------------------------------------------------ comparação entre testes compatíveis
     /// <summary>

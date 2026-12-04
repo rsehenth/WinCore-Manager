@@ -6,7 +6,9 @@ A Etapa 9 reúne as pendências de homologação em máquinas reais. A Etapa 5 r
 
 Para Meu Computador, ampliar a amostragem em notebooks, AMD, máquinas virtuais e plataformas integradas. A Etapa 6 registra a coleta na ASRock Z690 Pro RS e os testes com fixtures. Revisões físicas dependem do valor que o fabricante publica no SMBIOS. [Etapa 6](rc20-etapa6.md)
 
-Para Sensores, homologar com sessão elevada a temperatura da CPU e o TjMax, ampliar a amostragem (AMD, notebooks, várias GPUs) e conferir o tooltip com mouse. Hotspot, VRAM e GPUs AMD e Intel não têm provedor de temperatura. O teste `Queue_tail_survives_an_abrupt_exit_between_two_attempts_and_resumes_after_review` falha desde antes da Etapa 7, e a exceção de encerramento durante a tela de abertura segue registrada. [Etapa 7](rc20-etapa7.md) · [Etapa 6](rc20-etapa6.md)
+Para Sensores, homologar com sessão elevada a temperatura da CPU e o TjMax, ampliar a amostragem (AMD, notebooks, várias GPUs) e conferir o tooltip com mouse. Hotspot, VRAM e GPUs AMD e Intel não têm provedor de temperatura. O teste `Queue_tail_survives_an_abrupt_exit_between_two_attempts_and_resumes_after_review` falha desde antes da Etapa 7, e a exceção de encerramento durante a tela de abertura segue registrada. O foco das linhas dos cartões foi corrigido na Etapa 8 e ainda precisa de conferência no aplicativo real. [Etapa 8](rc20-etapa8.md) · [Etapa 7](rc20-etapa7.md) · [Etapa 6](rc20-etapa6.md)
+
+Para o Benchmark, homologar os quatro tooltips em outras máquinas, com Shift+Tab e leitor de tela. Os dois testes de `HomologacaoTests` que esperam o rótulo anterior da limpeza de temporários (“User temporary files”, sem “(Temp)”) falham desde a Etapa 1 e precisam ser atualizados ou investigados. [Etapa 8](rc20-etapa8.md)
 
 ## Benchmark — estresse de memória RAM e discos
 

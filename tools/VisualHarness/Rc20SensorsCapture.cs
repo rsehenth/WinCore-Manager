@@ -133,6 +133,18 @@ internal static partial class Program
         Check(ReferenceEquals(focused, Keyboard.FocusedElement), "A new sample moved focus away from the alert.");
         Keyboard.ClearFocus();
 
+        // Etapa 8: a linha do cartão de sensores é atualizada no lugar; o foco não é perdido nem recriado.
+        var rowIcon = Descendants<TextBlock>(groups).First(item => item.Focusable && item.IsVisible);
+        var rowFocused = rowIcon.Focus() && rowIcon.IsKeyboardFocused;
+        var rowElement = Keyboard.FocusedElement;
+        await Phase("critical");
+        if (rowFocused && !shell.IsActive) rowFocused = false;
+        Check(!rowFocused || ReferenceEquals(rowElement, Keyboard.FocusedElement), "A new sample moved focus away from the sensor row.");
+        Keyboard.ClearFocus();
+        log.Add(rowFocused
+            ? "linha do cartão de sensores: foco do teclado mantido depois de uma nova amostra"
+            : "linha do cartão de sensores: foco por teclado NÃO verificado (janela sem primeiro plano)");
+
         await Phase("normal");
         Check(vm.ThermalAlerts.Count == 3 && vm.ThermalAlerts.All(alert => !alert.ActiveNow), "Alerts must stay, inactive.");
         Check(((SolidColorBrush)cpuValue.Foreground).Color == Brush("TextPrimaryBrush"), "A normal CPU is still colored.");

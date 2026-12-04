@@ -14,7 +14,7 @@ using WinCoreManager.Services.Hardware;
 namespace WinCoreManager.ViewModels;
 
 public sealed record BenchmarkComponentRow(string Id, string Name, string Score, double Fraction, string Delta, string Tone, string Detail,
-    string Relative = "", bool Measured = false, string ReferenceTip = "");
+    string Relative = "", bool Measured = false, string ReferenceTip = "", string ReferenceName = "");
 public sealed record BenchmarkValueRow(string Name, string Value, string Note = "", double Fraction = 0);
 public sealed record BenchmarkDiskRow(string Test, string Description, string Read, string Write, string Iops, string Latency,
     double ReadFraction = 0, double WriteFraction = 0);
@@ -121,7 +121,6 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyList<BenchmarkCoverageRow> _overviewCoverage = [];
     [ObservableProperty] private string _ratingText = "";
     [ObservableProperty] private string _provisionalNote = "";
-    public string ProvisionalTone => "Warning";
     [ObservableProperty] private string _lastRunText = "";
     [ObservableProperty] private string _comparisonText = "";
     [ObservableProperty] private IReadOnlyList<BenchmarkComponentRow> _components = [];
@@ -655,7 +654,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
                 detail = L("Benchmark.Gpu.Software");
             return new BenchmarkComponentRow(c.Id, L(c.Key), N(value), value is { } v ? Math.Min(1, v / Scale) : 0,
                 before is null || value is null ? "" : Percent(value, before), Tone(value, before), detail,
-                OfReference(value), value is not null, ReferenceTip(c.Id, value, latest));
+                OfReference(value), value is not null, ReferenceTip(c.Id, value, latest), ReferenceName(c.Id));
         }).ToArray();
 
         HardwareRows = _hardware is not { } h ? [] :

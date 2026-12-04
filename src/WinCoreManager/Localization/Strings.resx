@@ -6620,8 +6620,14 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="Benchmark.FullConfirm.Visible" xml:space="preserve"><value>Mantenha o WinCore visível durante a etapa gráfica.</value></data>
   <data name="Benchmark.FullConfirm.Excluded" xml:space="preserve"><value>Teste de internet e teste de estresse não fazem parte da pontuação geral.</value></data>
   <data name="Benchmark.FullConfirm.Start" xml:space="preserve"><value>Iniciar benchmark</value></data>
-  <data name="Benchmark.Tip.Above" xml:space="preserve"><value>Este componente atingiu aproximadamente {0}% da referência de 1.000 pontos do WCS-1. Isso não significa que todos os aplicativos serão {1} vezes mais rápidos.</value></data>
-  <data name="Benchmark.Tip.Below" xml:space="preserve"><value>Este componente atingiu aproximadamente {0}% da referência de 1.000 pontos do WCS-1. Isso não significa que todos os aplicativos terão velocidade proporcional a esse valor.</value></data>
+  <data name="Benchmark.Tip.Title" xml:space="preserve"><value>{0}: pontuação em relação à referência da metodologia WCS-1.</value></data>
+  <data name="Benchmark.Tip.Above" xml:space="preserve"><value>O resultado ficou acima da referência: aproximadamente {0}% dela, cerca de {1} vezes. Isso não significa que todos os aplicativos serão {1} vezes mais rápidos.</value></data>
+  <data name="Benchmark.Tip.Below" xml:space="preserve"><value>O resultado ficou abaixo da referência: aproximadamente {0}% dela. Isso não significa que todos os aplicativos terão velocidade proporcional a esse valor.</value></data>
+  <data name="Benchmark.Tip.ReferenceMeaning" xml:space="preserve"><value>A referência de 1.000 pontos é o valor estimado para um desktop intermediário de 2023, herdado do projeto StellarHub. O dobro do desempenho medido vale o dobro dos pontos, e cada 10 pontos correspondem a 1% da referência.</value></data>
+  <data name="Benchmark.Tip.Name.cpu" xml:space="preserve"><value>Informação sobre a pontuação do processador</value></data>
+  <data name="Benchmark.Tip.Name.gpu" xml:space="preserve"><value>Informação sobre a pontuação dos gráficos</value></data>
+  <data name="Benchmark.Tip.Name.memory" xml:space="preserve"><value>Informação sobre a pontuação da memória</value></data>
+  <data name="Benchmark.Tip.Name.disk" xml:space="preserve"><value>Informação sobre a pontuação do disco</value></data>
   <data name="Benchmark.Tip.Reference.cpu" xml:space="preserve"><value>Referência: SHA-256, BLAKE2b e compressão/descompressão zlib. Uma thread pesa {0}% e todas as threads, {1}%.</value></data>
   <data name="Benchmark.Tip.Reference.gpu" xml:space="preserve"><value>Referência: cena da nebulosa a {0} cenas/s e de asteroides a {1} cenas/s.</value></data>
   <data name="Benchmark.Tip.Reference.memory" xml:space="preserve"><value>Referência: cópia {0} GB/s, leitura {1} GB/s, escrita {2} GB/s e latência de {3} ns.</value></data>
