@@ -33,7 +33,7 @@ public partial class MaintenancePage : UserControl
         {
             _ = _viewModel.WindowsEvents.LoadAsync();
             _viewModel.ConfirmHandler = ConfirmAsync;
-            _viewModel.CancelConfirmHandler = CancelTerminateAsync;
+            _viewModel.CancelConfirmHandler ??= CancelTerminateAsync;
             _viewModel.LogLines.CollectionChanged += OnLogChanged;
             _viewModel.PropertyChanged += OnViewModelChanged;
         }
@@ -80,4 +80,6 @@ public partial class MaintenancePage : UserControl
             LogScroll.ScrollToEnd();
         }
     }
+
+    private void LogScroll_OnLoaded(object sender, RoutedEventArgs e) => LogScroll.ScrollToEnd();
 }

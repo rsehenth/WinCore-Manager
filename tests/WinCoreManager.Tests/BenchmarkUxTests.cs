@@ -246,10 +246,11 @@ public sealed class BenchmarkUxTests : IDisposable
                 Assert.Contains(share, disk.ReferenceTip);
                 Assert.Contains(factor, disk.ReferenceTip);
                 Assert.All(vm.Components.Where(c => c.Id != "disk"), c => Assert.Equal("", c.ReferenceTip));
-                var icon = Assert.Single(Visuals<TextBlock>(page), t => t.Name == "ReferenceInfo" && t.IsVisible);
+                var icon = Assert.Single(Visuals<Button>(page), b => b.Name == "ReferenceInfo" && b.IsVisible);
                 Assert.True(icon.Focusable && KeyboardNavigation.GetIsTabStop(icon));
-                Assert.Equal(disk.ReferenceTip, AutomationProperties.GetName(icon));
-                Assert.NotEqual(Cursors.Hand, CursorOver(icon));
+                Assert.Equal(disk.ReferenceName, AutomationProperties.GetName(icon));
+                Assert.Equal(disk.ReferenceTip, AutomationProperties.GetHelpText(icon));
+                Assert.Equal(Cursors.Hand, CursorOver(icon));
                 var tip = (ToolTip)icon.ToolTip;
                 tip.PlacementTarget = icon;
                 tip.IsOpen = true;

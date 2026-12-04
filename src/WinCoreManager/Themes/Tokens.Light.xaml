@@ -48,6 +48,13 @@
     <SolidColorBrush x:Key="SuccessSubtleBrush" Color="#E2F4E9" />
     <SolidColorBrush x:Key="WarningBrush" Color="#8A5200" />
     <SolidColorBrush x:Key="WarningSubtleBrush" Color="#FCF0DC" />
+    <SolidColorBrush x:Key="DiskUsedValueBrush" Color="#A34108" />
+    <SolidColorBrush x:Key="DiskMapDarkOrangeBrush" Color="#EAA172" />
+    <SolidColorBrush x:Key="DiskMapOrangeBrush" Color="#FFC586" />
+    <SolidColorBrush x:Key="DiskMapAmberBrush" Color="#FFE19A" />
+    <SolidColorBrush x:Key="DiskMapGreenBrush" Color="#CBE7A7" />
+    <SolidColorBrush x:Key="DiskMapTealBrush" Color="#AEE6DB" />
+    <SolidColorBrush x:Key="DiskMapBlueBrush" Color="#B3D1FA" />
     <SolidColorBrush x:Key="DangerBrush" Color="#C0392B" />
     <SolidColorBrush x:Key="DangerTextBrush" Color="#B3261E" />
     <SolidColorBrush x:Key="DangerBorderBrush" Color="#E5AAA6" />

@@ -52,6 +52,38 @@
                 <Setter Property="LimitStroke" Value="{DynamicResource WarningBrush}" />
             </Style>
 
+            <!--
+              Ícone de informação ao lado da porcentagem: alvo de 24×24, foco visível e texto no tooltip.
+              O clique, o Enter e o Espaço abrem o texto, então o recurso não depende só do tempo de abertura do mouse.
+            -->
+            <Style x:Key="InfoIcon" TargetType="Button">
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+                <Setter Property="Width" Value="24" />
+                <Setter Property="Height" Value="24" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="ToolTipService.ShowsToolTipOnKeyboardFocus" Value="True" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Frame" Background="{TemplateBinding Background}" CornerRadius="12">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Frame" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Frame" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <!-- Indicador: rótulo, valor + unidade, barra (com a marca de referência quando há) e nota. -->
             <DataTemplate x:Key="Tile">
                 <Border Style="{StaticResource CardBorder}" Padding="16,12">
@@ -326,15 +358,10 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <ContentControl Focusable="False" Margin="0,6,0,0" ContentTemplate="{StaticResource StatusBadge}"
-                                                    Visibility="{Binding ProvisionalNote, Converter={StaticResource HasText}}">
-                                        <ContentControl.Content>
-                                            <MultiBinding Converter="{x:Static v:BenchmarkPage.Badge}">
-                                                <Binding Path="ProvisionalNote" />
-                                                <Binding Path="ProvisionalTone" />
-                                            </MultiBinding>
-                                        </ContentControl.Content>
-                                    </ContentControl>
+                                    <!--
+                                      A pontuação provisória não usa mais uma faixa: a condição continua no detalhe do
+                                      componente do processador, no tooltip dele e em "Entenda sua pontuação".
+                                    -->
                                     <TextBlock Text="{Binding LastRunText}" Style="{StaticResource OptionalCaptionText}" Margin="0,8,0,0" />
                                     <TextBlock Text="{Binding ComparisonText}" Style="{StaticResource OptionalCaptionText}" Margin="0,2,0,0" />
                                     <Button Style="{StaticResource PrimaryButton}" Content="{loc:Loc Benchmark.RunFull}" Margin="0,12,0,0"
@@ -373,20 +400,30 @@
                                                             Visibility="{Binding Relative, Converter={StaticResource HasText}}">
                                                     <TextBlock Text="{Binding Relative}" Style="{StaticResource OptionalCaptionText}"
                                                                Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                                                    <!-- Só informa: foco de teclado e tooltip, sem cursor de clique -->
-                                                    <TextBlock x:Name="ReferenceInfo" Text="&#xE946;" Style="{StaticResource IconText}" FontSize="13"
-                                                               Margin="6,0,0,0" Padding="2" Background="Transparent" VerticalAlignment="Center"
-                                                               Foreground="{DynamicResource AccentTextBrush}" Focusable="True"
-                                                               KeyboardNavigation.IsTabStop="True" FocusVisualStyle="{StaticResource FocusRing}"
-                                                               ToolTipService.ShowsToolTipOnKeyboardFocus="True"
-                                                               AutomationProperties.Name="{Binding ReferenceTip}">
-                                                        <TextBlock.ToolTip>
-                                                            <ToolTip>
-                                                                <TextBlock Text="{Binding ReferenceTip}" TextWrapping="Wrap" MaxWidth="320"
-                                                                           FontFamily="{StaticResource FontUi}" />
+                                                    <!--
+                                                      Abre o texto ao clicar, no Enter e no Espaço. Nome acessível curto e explicação
+                                                      completa em HelpText; o mesmo texto vai no tooltip.
+                                                    -->
+                                                    <Button x:Name="ReferenceInfo" Style="{StaticResource InfoIcon}" Margin="4,0,0,0"
+                                                            ToolTipService.ShowsToolTipOnKeyboardFocus="True"
+                                                            AutomationProperties.Name="{Binding ReferenceName}"
+                                                            AutomationProperties.HelpText="{Binding ReferenceTip}"
+                                                            Click="ToggleReferenceTip" KeyDown="ToggleReferenceTipByKey"
+                                                            LostKeyboardFocus="OnReferenceFocusLost" IsVisibleChanged="OnReferenceVisibilityChanged">
+                                                        <TextBlock Text="&#xE946;" Style="{StaticResource IconText}" FontSize="13"
+                                                                   Foreground="{DynamicResource AccentTextBrush}" />
+                                                        <Button.ToolTip>
+                                                            <!--
+                                                              O texto vem do botão pelo PlacementTarget: o tooltip não herda o DataContext
+                                                              da linha, então nunca abre vazio por falta de contexto.
+                                                            -->
+                                                            <ToolTip Placement="Bottom" Opened="OnReferenceTipOpened" Closed="OnReferenceTipClosed">
+                                                                <TextBlock TextWrapping="Wrap" MaxWidth="320" FontFamily="{StaticResource FontUi}"
+                                                                           Text="{Binding PlacementTarget.DataContext.ReferenceTip,
+                                                                                  RelativeSource={RelativeSource AncestorType=ToolTip}}" />
                                                             </ToolTip>
-                                                        </TextBlock.ToolTip>
-                                                    </TextBlock>
+                                                        </Button.ToolTip>
+                                                    </Button>
                                                 </StackPanel>
                                                 <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                                             </StackPanel>

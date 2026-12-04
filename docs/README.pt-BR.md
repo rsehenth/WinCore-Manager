@@ -10,7 +10,7 @@
 
 O WinCore Manager reúne em uma só janela atualizações de aplicativos e drivers, reparo do sistema, desinstalação, inicialização, limpeza, configurações do Windows e informações de hardware. Ele primeiro lê, mostra o que encontrou e pede confirmação antes de mudar qualquer coisa. É escrito em C# com WPF sobre o .NET 10.
 
-**Situação: versão candidata.** O pré-lançamento publicado mais recente é a [v1.0.0-rc.18](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.18). Este código-fonte prepara a [v1.0.0-rc.19](releases/v1.0.0-rc.19.md). Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
+**Situação: versão candidata.** O pré-lançamento publicado mais recente é a [v1.0.0-rc.19](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.19). Este código-fonte prepara a [v1.0.0-rc.20](releases/v1.0.0-rc.20.md). Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
 
 **Conteúdo:** [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Instalação](#instalação-portátil), [Requisitos](#requisitos-de-sistema), [Segurança](#segurança-e-permissões), [Atualização do app](#atualização-do-wincore-manager), [Idiomas e temas](#idiomas-e-temas), [Limitações](#limitações-conhecidas), [Compilação](#compilação-a-partir-do-código-fonte), [Licença](#licença), [Autor](#autor)
 
@@ -195,6 +195,8 @@ Relate vulnerabilidades conforme a [política de segurança](../SECURITY.md).
 - Uma tela de abertura com o logotipo do WinCore mostra o progresso da inicialização, no seu tema e idioma, enquanto a janela principal carrega.
 
 ## Limitações conhecidas
+
+- A homologação e os limites térmicos e de cobertura da Central de Apps da RC.20 estão nas [notas da release](releases/v1.0.0-rc.20.md). A confirmação manual da correção de concorrência permanece pendente.
 
 - Versão candidata; os binários Windows publicados não possuem assinatura Authenticode.
 - A instalação de atualizações pelo próprio aplicativo exige uma compilação autenticada e releases assinadas.

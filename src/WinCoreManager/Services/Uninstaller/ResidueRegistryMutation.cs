@@ -415,6 +415,9 @@ internal sealed class ResidueRegistryMutation(ResiduePathRules rules, SafeRegist
 
     private static void VerifyValues(RegistryKey key, RegistryKeyData expected)
     {
+        if (expected.ExpectedLastWrite is { } lastWrite &&
+            WindowsResidueRegistry.QueryLeafInfo(key.Handle, out _, out _) != lastWrite)
+            throw new InvalidOperationException();
         var values = key.GetValueNames().Order(StringComparer.OrdinalIgnoreCase)
             .Select(name => WindowsResidueRegistry.ReadNativeValue(key.Handle, name))
             .Select(value => RegistryValueData.From(value.Name, value.Kind, value.Data));

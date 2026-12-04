@@ -37,8 +37,12 @@ public static class WindowEffects
     }
 
     /// <summary>Janela "mostrada" para o WPF, mas ainda não exibida pelo Windows. Retorna false se não for possível.</summary>
-    public static bool SetCloaked(Window window, bool cloaked) =>
-        TrySetAttribute(new WindowInteropHelper(window).EnsureHandle(), DWMWA_CLOAK, cloaked ? 1 : 0);
+    public static bool SetCloaked(Window window, bool cloaked)
+    {
+        var interop = new WindowInteropHelper(window);
+        var handle = cloaked ? interop.EnsureHandle() : interop.Handle;
+        return handle != IntPtr.Zero && TrySetAttribute(handle, DWMWA_CLOAK, cloaked ? 1 : 0);
+    }
 
     public static void Apply(Window window)
     {

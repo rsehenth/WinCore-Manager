@@ -20,9 +20,9 @@ internal sealed partial class WinGetInterruptionStore
         return receipt.OperationId == saved.ReceiptId ? saved : null;
     }
 
-    internal bool SaveSuspendedQueue(Guid receiptId, WinGetPackage[] packages)
+    internal bool SaveSuspendedQueue(Guid receiptId, WinGetPackage[] packages, BatchLease? batch = null)
     {
-        using var receipt = Open();
+        using var receipt = Open(batch);
         if (receiptId != receipt.OperationId) return false;
         SaveSuspendedQueue(receipt, packages);
         return true;
@@ -60,9 +60,9 @@ internal sealed partial class WinGetInterruptionStore
             WriteQueue(saved with { Reviewed = true });
     }
 
-    internal bool ConsumeSuspendedQueue(Guid receiptId)
+    internal bool ConsumeSuspendedQueue(Guid receiptId, BatchLease? batch = null)
     {
-        using var lease = AcquireLease();
+        using var lease = AcquireOrBorrowLease(batch);
         if (HasReceipt || ReadQueue() is not { Reviewed: true } saved || saved.ReceiptId != receiptId) return false;
         File.Delete(QueuePath);
         return true;

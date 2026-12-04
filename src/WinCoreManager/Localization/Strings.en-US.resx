@@ -606,7 +606,7 @@ Quarantine the current item and restore the previous one?</value>
     <value>Could not build a safe uninstall command for this entry.</value>
   </data>
   <data name="Message.CouldNotCheck" xml:space="preserve">
-    <value>Could not check</value>
+    <value>Could not verify</value>
   </data>
   <data name="Message.CouldNotCheckRestorePoints0" xml:space="preserve">
     <value>Could not check restore points. {0}</value>
@@ -2723,7 +2723,7 @@ Estimated size: {1}. Check for files you want to restore.</value>
     <value>Checking for updates in the selected channel…</value>
   </data>
   <data name="Message.Updater.Confirm" xml:space="preserve">
-    <value>Download and install version {1} ({2:N1} MiB)?
+    <value>Download and install version {1} ({2:N1} MB)?
 
 Installed version: {0}. The package and manifests will be verified with SHA-256 and P-256 signature before closing WinCore Manager to update.</value>
   </data>
@@ -3645,7 +3645,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
     <value>The package is in use or needs recovery. Close other instances or run the recovery helper in the .wincore-update folder.</value>
   </data>
   <data name="Updater.PackageSize" xml:space="preserve">
-    <value>Package size: {0} MiB</value>
+    <value>Package size: {0:N1} MB</value>
   </data>
   <data name="Updater.ReleaseNotes" xml:space="preserve">
     <value>Release notes</value>
@@ -3976,7 +3976,11 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.RecoveryDelegateUnverified" xml:space="preserve"><value>A delegated installer process lacked a verifiable identity or exit. Check the installer and recheck. If this persists, open Steps and details for support.</value></data>
   <data name="Message.PackageAction.Pending" xml:space="preserve"><value>A pending operation is blocking package changes.</value></data>
   <data name="Message.PackageAction.OpenUpdates" xml:space="preserve"><value>Open Updates to review the pending operation.</value></data>
-  <data name="Message.PackageAction.Maintenance" xml:space="preserve"><value>Wait for the maintenance operation to finish.</value></data>
+  <data name="Message.PackageAction.Maintenance" xml:space="preserve"><value>A Windows repair (SFC /scannow or DISM /RestoreHealth) is running and changes protected system components. Uninstalls, updates and app installations become available again when the repair finishes.</value></data>
+  <data name="Message.Servicing.Busy" xml:space="preserve"><value>{0} is using the Windows servicing stack (CBS/DISM). This action uses it too and becomes available when that operation finishes.</value></data>
+  <data name="Message.PackageAction.UninstallRunning" xml:space="preserve"><value>An uninstall is in progress. Wait for it to release the installation resources.</value></data>
+  <data name="Message.PackageAction.InstallRunning" xml:space="preserve"><value>An installation is in progress. Wait for it to release the installation resources.</value></data>
+  <data name="Message.PackageAction.WindowsInstallerBusy" xml:space="preserve"><value>Another operation is using Windows Installer.</value></data>
   <data name="Message.PackageAction.Busy" xml:space="preserve"><value>Wait for the current operation to finish.</value></data>
   <data name="Message.PackageAction.InventoryUnavailable" xml:space="preserve"><value>The inventory is unavailable. Refresh the list to try again.</value></data>
   <data name="Message.PackageAction.NoSelection" xml:space="preserve"><value>Select an eligible item in the list.</value></data>
@@ -4138,8 +4142,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.StartupUnrecognizedPurpose" xml:space="preserve"><value>The app, publisher, or arguments are outside the supported startup policy.</value></data>
   <data name="Message.StartupManagedInWindows" xml:space="preserve"><value>Manage in Windows</value></data>
   <data name="Message.StartupOpenNative" xml:space="preserve"><value>Open Windows tool</value></data>
-  <data name="Message.CleanupUserTemp" xml:space="preserve"><value>User temporary files</value></data>
-  <data name="Message.CleanupUserTempDescription" xml:space="preserve"><value>.tmp files at the root of your profile’s Temp folder, created and last written at least seven days ago. Close open apps before cleaning.</value></data>
+  <data name="Message.CleanupUserTemp" xml:space="preserve"><value>User temporary files (Temp)</value></data>
+  <data name="Message.CleanupUserTempDescription" xml:space="preserve"><value>Scans temporary files in your user profile. You can remove files that are not in use and empty folders created and last modified at least seven days ago.</value></data>
   <data name="Message.CleanupUserReports" xml:space="preserve"><value>User error reports</value></data>
   <data name="Message.CleanupUserReportsDescription" xml:space="preserve"><value>.wer files in your profile’s reporting folders. They may be needed to diagnose crashes.</value></data>
   <data name="Message.CleanupUserDumps" xml:space="preserve"><value>User app crash dumps</value></data>
@@ -4167,10 +4171,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.Uninstaller.ImageChanged" xml:space="preserve"><value>The executable changed after confirmation was prepared. Refresh the inventory and review the app again.</value></data>
   <data name="Message.Uninstaller.AwaitingUac" xml:space="preserve"><value>Waiting for Windows authorization to uninstall {0}.</value></data>
   <data name="Message.Uninstaller.Running" xml:space="preserve"><value>The {0} uninstaller is running. If it opens a window, finish it to continue.</value></data>
-  <data name="Message.Uninstaller.Lingering" xml:space="preserve"><value>{0} left the registry. An uninstaller process is still open, but it does not block other operations.</value></data>
   <data name="Message.Residue.ExactNameUserData" xml:space="preserve"><value>User data folder with the exact name of the removed app. Content verified, no links.</value></data>
-  <data name="Message.Uninstaller.OfferResidueTitle" xml:space="preserve"><value>Search for leftovers</value></data>
-  <data name="Message.Uninstaller.OfferResidue" xml:space="preserve"><value>{0} was uninstalled. Search for files and keys left behind? The list appears before anything is removed.</value></data>
   <data name="Message.Uninstaller.UacWarning" xml:space="preserve"><value>Windows may request User Account Control (UAC) approval for each app installed for all users.</value></data>
   <data name="Message.Uninstaller.InventoryUnverified" xml:space="preserve"><value>The uninstaller for {0} finished, but the registry check could not confirm removal.</value></data>
   <data name="Uninstaller.ScopeMachine" xml:space="preserve"><value>Installed for all users</value></data>
@@ -4206,6 +4207,13 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Cleanup.CategoryResult" xml:space="preserve"><value>{0} · {1} removed, {2} skipped, {3} failed, {4} remaining · {5} ({6} bytes)</value></data>
   <data name="Cleanup.PreviewCount" xml:space="preserve"><value>File preview ({0} of {1})</value></data>
   <data name="Cleanup.SingleItem" xml:space="preserve"><value>1 item</value></data>
+  <data name="Cleanup.Scanning" xml:space="preserve"><value>Scanning cleanup categories…</value></data>
+  <data name="Cleanup.FileAndFolderCount" xml:space="preserve"><value>Files: {0:N0} · Empty folders: {1:N0}</value></data>
+  <data name="Cleanup.PreviewItemCount" xml:space="preserve"><value>Item preview ({0} of {1})</value></data>
+  <data name="Cleanup.ResultWithFolders" xml:space="preserve"><value>Removed {0} files and {1} folders. {2} items skipped. {3} failed. Size on disk of removed files: {4}.</value></data>
+  <data name="Cleanup.RemainingItems" xml:space="preserve"><value>Cleanup stopped. {0} items left to process.</value></data>
+  <data name="Cleanup.FolderNotEmpty" xml:space="preserve"><value>The folder is no longer empty: {0}</value></data>
+  <data name="Cleanup.TempChanged" xml:space="preserve"><value>The session profile or Temp path changed or became unavailable. Scan again.</value></data>
   <data name="Cleanup.Deleting" xml:space="preserve"><value>Cleaning confirmed files…</value></data>
   <data name="Cleanup.SelectToClean" xml:space="preserve"><value>Select an eligible category to clean.</value></data>
   <data name="Cleanup.NothingToSelect" xml:space="preserve"><value>No category is available to clean. Check each category’s status.</value></data>
@@ -4347,6 +4355,13 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="DiskSpace.Coverage" xml:space="preserve"><value>Partial coverage · {0:N0} inaccessible folders · {1:N0} reparse points skipped · {2:N0} files without allocation · {3:N0} without confirmed IDs.</value></data>
   <data name="DiskSpace.Measurement" xml:space="preserve"><value>Scan totals can differ from volume usage. {0:N0} additional hard links skipped.</value></data>
   <data name="DiskSpace.Map" xml:space="preserve"><value>Space map</value></data>
+  <data name="DiskSpace.MapLargest" xml:space="preserve"><value>Largest</value></data>
+  <data name="DiskSpace.MapSmallest" xml:space="preserve"><value>Smallest</value></data>
+  <data name="DiskSpace.MapScale" xml:space="preserve"><value>Relative size of items in this folder, from largest to smallest.</value></data>
+  <data name="DiskSpace.EtaLabel" xml:space="preserve"><value>Estimated time remaining</value></data>
+  <data name="DiskSpace.EtaCalculating" xml:space="preserve"><value>Calculating estimate...</value></data>
+  <data name="DiskSpace.EtaUnavailable" xml:space="preserve"><value>Estimate unavailable</value></data>
+  <data name="DiskSpace.EtaHelp" xml:space="preserve"><value>The estimate uses known remaining work and the recent scan rate.</value></data>
   <data name="DiskSpace.MapEmpty" xml:space="preserve"><value>No logical bytes counted in this folder.</value></data>
   <data name="DiskSpace.FoldersKey" xml:space="preserve"><value>Folders</value></data>
   <data name="DiskSpace.FilesKey" xml:space="preserve"><value>Ranked files</value></data>
@@ -5183,6 +5198,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.AppFilter.Selected" xml:space="preserve"><value>Selected</value></data>
   <data name="Functional.AppFilter.OfficialLinks" xml:space="preserve"><value>Manual download links</value></data>
   <data name="Functional.AppError.RefreshFailed" xml:space="preserve"><value>Could not read the catalog, kits or history.</value></data>
+  <data name="Functional.AppError.ServicingBusy" xml:space="preserve"><value>.NET Framework 3.5 is installed by DISM, which is in use by a Windows check or repair or by a Windows app removal. Try again when that operation finishes.</value></data>
   <data name="Functional.AppError.InstallationFailed" xml:space="preserve"><value>Could not complete the queue. Check Updates for pending recovery.</value></data>
   <data name="Functional.AppError.KitSaveFailed" xml:space="preserve"><value>Could not save the kit. Check its name and the 32-kit limit.</value></data>
   <data name="Functional.AppError.KitDeleteFailed" xml:space="preserve"><value>Could not delete the kit.</value></data>
@@ -5369,7 +5385,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.AppxReason.Scope" xml:space="preserve"><value>Removal has not been approved for this scope.</value></data>
   <data name="Functional.AppxSelected" xml:space="preserve"><value>Selected: {0}</value></data>
   <data name="Functional.AppxCurrentProgress" xml:space="preserve"><value>{0} of {1} processed · Removing {2}</value></data>
-  <data name="Functional.AppxInstallNote" xml:space="preserve"><value>Legacy apps installed as Windows features are managed in Optional Features. OneDrive has a separate option in Uninstaller.</value></data>
+  <data name="Functional.AppxInstallNote" xml:space="preserve"><value>Legacy apps installed as Windows features are managed in Optional Features.</value></data>
   <data name="Optional.Name.Microsoft.WindowsCalculator" xml:space="preserve"><value>Calculator</value></data>
   <data name="Optional.Name.Microsoft.WindowsNotepad" xml:space="preserve"><value>Notepad</value></data>
   <data name="Optional.Name.MicrosoftCorporationII.QuickAssist" xml:space="preserve"><value>Quick Assist</value></data>
@@ -5414,7 +5430,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.AppxComponents" xml:space="preserve"><value>Windows components</value></data>
   <data name="Functional.AppxApplication" xml:space="preserve"><value>Windows app</value></data>
   <data name="Functional.OpenUpdates" xml:space="preserve"><value>Open Updates</value></data>
-  <data name="Functional.OneDrive" xml:space="preserve"><value>OneDrive</value></data>
   <data name="Functional.SelectionAlreadyInstalled" xml:space="preserve"><value>All selected apps are already installed. You can save the selection as a kit.</value></data>
   <data name="Advanced.WelcomeTitle" xml:space="preserve"><value>Welcome to WinCore Manager</value></data>
   <data name="Advanced.WelcomeMessage" xml:space="preserve"><value>SensorHost extends CPU and motherboard monitoring. You can start with the readings available now and revisit setup later.</value></data>
@@ -5654,6 +5669,28 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Hardware.ByCategory" xml:space="preserve"><value>By category</value></data>
   <data name="Hardware.FullList" xml:space="preserve"><value>Full list</value></data>
   <data name="Hardware.Motherboard" xml:space="preserve"><value>Motherboard</value></data>
+  <data name="Hardware.SaveReport" xml:space="preserve"><value>Save hardware information (.txt)</value></data>
+  <data name="Hardware.ReportHint" xml:space="preserve"><value>Choose where to save the current inventory as a TXT file. The report omits personal and unique identifiers.</value></data>
+  <data name="Hardware.ReportFilter" xml:space="preserve"><value>Text file (*.txt)|*.txt</value></data>
+  <data name="Hardware.ReportSaved" xml:space="preserve"><value>Hardware information saved.</value></data>
+  <data name="Hardware.ReportAccessDenied" xml:space="preserve"><value>Access denied while saving. Choose another location.</value></data>
+  <data name="Hardware.ReportWriteFailed" xml:space="preserve"><value>Could not write the hardware information to the selected location.</value></data>
+  <data name="Hardware.ReportTitle" xml:space="preserve"><value>WinCore Manager — Hardware information</value></data>
+  <data name="Hardware.ReportVersion" xml:space="preserve"><value>WinCore Manager version: {0}</value></data>
+  <data name="Hardware.ReportUnits" xml:space="preserve"><value>Capacities are calculated from bytes in decimal units (1 MB = 1,000,000 bytes, 1 GB = 1,000,000,000 bytes). Advertised nominal capacity may differ.</value></data>
+  <data name="Hardware.ReportCpu" xml:space="preserve"><value>Processor {0}</value></data>
+  <data name="Hardware.ReportGpu" xml:space="preserve"><value>Graphics card {0}</value></data>
+  <data name="Hardware.ReportDrive" xml:space="preserve"><value>Drive {0}</value></data>
+  <data name="Hardware.ReportDisplay" xml:space="preserve"><value>Display {0}</value></data>
+  <data name="Hardware.ReportInterface" xml:space="preserve"><value>Interface</value></data>
+  <data name="Hardware.ReportDriveFirmware" xml:space="preserve"><value>Drive firmware</value></data>
+  <data name="Hardware.ReportDriver" xml:space="preserve"><value>Driver</value></data>
+  <data name="Hardware.ChipsetPartial" xml:space="preserve"><value>PCI enumeration was incomplete.</value></data>
+  <data name="Hardware.ChipsetAmbiguous" xml:space="preserve"><value>The inventory does not identify a single unambiguous chipset.</value></data>
+  <data name="Hardware.ChipsetUnidentified" xml:space="preserve"><value>The present PCI devices do not confirm a known chipset.</value></data>
+  <data name="Hardware.ChipsetIntelOnPackage" xml:space="preserve"><value>Intel 600 Series PCH (on-package)</value></data>
+  <data name="Hardware.ChipsetAmdPromontory21" xml:space="preserve"><value>AMD Promontory 21 (chipset family)</value></data>
+  <data name="Hardware.ChipsetAmd300" xml:space="preserve"><value>AMD 300 Series (chipset family)</value></data>
   <data name="Hardware.Firmware" xml:space="preserve"><value>BIOS/UEFI</value></data>
   <data name="Hardware.CopySection" xml:space="preserve"><value>Copy section</value></data>
   <data name="Hardware.Copied" xml:space="preserve"><value>Section copied.</value></data>
@@ -6114,7 +6151,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Telemetry.GpuLoad" xml:space="preserve"><value>GPU {0}%</value></data>
   <data name="Benchmark.Telemetry.GpuPower" xml:space="preserve"><value>GPU {0} W</value></data>
   <data name="Benchmark.Telemetry.Vram" xml:space="preserve"><value>VRAM {0} GB in use</value></data>
-  <data name="Benchmark.Cpu.Intro" xml:space="preserve"><value>Computes SHA-256 and BLAKE2b over 1 MiB and compresses and decompresses text with zlib, first on one thread and then on one thread per logical processor, each pinned to its processor. Takes about 15 seconds. The Windows power plan is not changed.</value></data>
+  <data name="Benchmark.Cpu.Intro" xml:space="preserve"><value>Computes SHA-256 and BLAKE2b over about 1.05 MB and compresses and decompresses text with zlib, first on one thread and then on one thread per logical processor, each pinned to its processor. Takes about 15 seconds. The Windows power plan is not changed.</value></data>
   <data name="Benchmark.Cpu.Empty" xml:space="preserve"><value>The processor has not been measured yet.</value></data>
   <data name="Benchmark.Cpu.Kernels" xml:space="preserve"><value>Throughput per algorithm</value></data>
   <data name="Benchmark.Cpu.ZlibCompress" xml:space="preserve"><value>zlib compression</value></data>
@@ -6155,7 +6192,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Gpu.Hidden" xml:space="preserve"><value>The graphics test stopped because the window was no longer shown. Keep WinCore visible while it runs.</value></data>
   <data name="Benchmark.Gpu.HostUnavailable" xml:space="preserve"><value>The graphics test needs the Benchmark page open and visible.</value></data>
   <data name="Benchmark.Gpu.Failed" xml:space="preserve"><value>The graphics test failed.</value></data>
-  <data name="Benchmark.Memory.Intro" xml:space="preserve"><value>Measures copy, read and write over 256 MB buffers (128 MB with little free memory) split across up to 8 threads, and the latency of dependent accesses over 64 MB. The test memory is released on completion, failure or cancellation.</value></data>
+  <data name="Benchmark.Memory.Intro" xml:space="preserve"><value>Measures copy, read and write over buffers of about 268 MB (134 MB with little free memory) split across up to 8 threads, and the latency of dependent accesses over about 67 MB. The test memory is released on completion, failure or cancellation.</value></data>
   <data name="Benchmark.Memory.Empty" xml:space="preserve"><value>Memory has not been measured yet.</value></data>
   <data name="Benchmark.Memory.Score" xml:space="preserve"><value>Memory score</value></data>
   <data name="Benchmark.Memory.Read" xml:space="preserve"><value>Read</value></data>
@@ -6163,16 +6200,16 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Memory.Write" xml:space="preserve"><value>Write</value></data>
   <data name="Benchmark.Memory.Copy" xml:space="preserve"><value>Copy</value></data>
   <data name="Benchmark.Memory.Latency" xml:space="preserve"><value>Latency</value></data>
-  <data name="Benchmark.Memory.LatencyNote" xml:space="preserve"><value>Random walk over 64 MB, minus the same walk inside the L1 cache</value></data>
+  <data name="Benchmark.Memory.LatencyNote" xml:space="preserve"><value>Random walk over about 67 MB, minus the same walk inside the L1 cache</value></data>
   <data name="Benchmark.Memory.Setup" xml:space="preserve"><value>Setup</value></data>
-  <data name="Benchmark.Memory.SetupValue" xml:space="preserve"><value>{0} MB per buffer, {1} threads</value></data>
+  <data name="Benchmark.Memory.SetupValue" xml:space="preserve"><value>{0} per buffer, {1} threads</value></data>
   <data name="Benchmark.Disk.Intro" xml:space="preserve"><value>SEQ1M Q8, SEQ1M Q1, RND4K Q32 and RND4K Q1 tests with uncached I/O and a real queue (I/O completion port), on an exclusive temporary file on the chosen volume.</value></data>
   <data name="Benchmark.Disk.Safety" xml:space="preserve"><value>Never writes to the physical disk or to existing files. The file is created with a unique name, deleted by Windows when closed (even if WinCore is terminated) and also removed on completion, failure or cancellation.</value></data>
   <data name="Benchmark.Disk.DriveLabel" xml:space="preserve"><value>Volume</value></data>
   <data name="Benchmark.Disk.SizeLabel" xml:space="preserve"><value>File size</value></data>
   <data name="Benchmark.Disk.Refresh" xml:space="preserve"><value>Refresh volumes</value></data>
   <data name="Benchmark.Disk.NotEnough" xml:space="preserve"><value>{0} does not have enough free space for this size ({1} GB free are needed).</value></data>
-  <data name="Benchmark.Disk.WriteBudget" xml:space="preserve"><value>Writes at most about {0} GB to {1} (preparation plus one pass per write test).</value></data>
+  <data name="Benchmark.Disk.WriteBudget" xml:space="preserve"><value>Writes at most about {0} to {1} (preparation plus one pass per write test).</value></data>
   <data name="Benchmark.Disk.Empty" xml:space="preserve"><value>No disk has been measured yet.</value></data>
   <data name="Benchmark.Disk.read" xml:space="preserve"><value>Read</value></data>
   <data name="Benchmark.Disk.write" xml:space="preserve"><value>Write</value></data>
@@ -6184,7 +6221,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Disk.Latency" xml:space="preserve"><value>Average latency: {0} µs read · {1} µs write</value></data>
   <data name="Benchmark.Disk.Score" xml:space="preserve"><value>Disk score</value></data>
   <data name="Benchmark.Disk.Drive" xml:space="preserve"><value>Volume tested</value></data>
-  <data name="Benchmark.Disk.FileSize" xml:space="preserve"><value>{0} MB file</value></data>
+  <data name="Benchmark.Disk.FileSize" xml:space="preserve"><value>{0} file</value></data>
   <data name="Benchmark.Disk.Written" xml:space="preserve"><value>Written by the test</value></data>
   <data name="Benchmark.Disk.WrittenNote" xml:space="preserve"><value>Total written to the temporary file, already removed</value></data>
   <data name="Benchmark.Network.Title" xml:space="preserve"><value>Internet test</value></data>
@@ -6585,8 +6622,15 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Benchmark.FullConfirm.Visible" xml:space="preserve"><value>Keep WinCore visible during the graphics stage.</value></data>
   <data name="Benchmark.FullConfirm.Excluded" xml:space="preserve"><value>The internet test and the stress test are not part of the overall score.</value></data>
   <data name="Benchmark.FullConfirm.Start" xml:space="preserve"><value>Start benchmark</value></data>
-  <data name="Benchmark.Tip.Above" xml:space="preserve"><value>This component reached about {0}% of the WCS-1 1,000-point reference. This does not mean every application will be {1} times faster.</value></data>
-  <data name="Benchmark.Tip.Below" xml:space="preserve"><value>This component reached about {0}% of the WCS-1 1,000-point reference. This does not mean every application will run at a speed proportional to that value.</value></data>
+  <data name="Benchmark.Tip.Title" xml:space="preserve"><value>{0}: score relative to the WCS-1 methodology reference.</value></data>
+  <data name="Benchmark.Tip.Above" xml:space="preserve"><value>The result is above the reference: about {0}% of it, roughly {1} times. This does not mean every application will be {1} times faster.</value></data>
+  <data name="Benchmark.Tip.Equal" xml:space="preserve"><value>The result matches {0}% of the WCS-1 reference.</value></data>
+  <data name="Benchmark.Tip.Below" xml:space="preserve"><value>The result is below the reference: about {0}% of it. This does not mean every application will run at a speed proportional to that value.</value></data>
+  <data name="Benchmark.Tip.ReferenceMeaning" xml:space="preserve"><value>The 1,000-point reference is the value estimated for a mid-range 2023 desktop, inherited from the StellarHub project. Twice the measured performance is worth twice the points, and every 10 points equal 1% of the reference.</value></data>
+  <data name="Benchmark.Tip.Name.cpu" xml:space="preserve"><value>About the processor score</value></data>
+  <data name="Benchmark.Tip.Name.gpu" xml:space="preserve"><value>About the graphics score</value></data>
+  <data name="Benchmark.Tip.Name.memory" xml:space="preserve"><value>About the memory score</value></data>
+  <data name="Benchmark.Tip.Name.disk" xml:space="preserve"><value>About the disk score</value></data>
   <data name="Benchmark.Tip.Reference.cpu" xml:space="preserve"><value>Reference: SHA-256, BLAKE2b and zlib compression/decompression. Single thread weighs {0}% and all threads {1}%.</value></data>
   <data name="Benchmark.Tip.Reference.gpu" xml:space="preserve"><value>Reference: nebula scene at {0} scenes/s and asteroid scene at {1} scenes/s.</value></data>
   <data name="Benchmark.Tip.Reference.memory" xml:space="preserve"><value>Reference: copy {0} GB/s, read {1} GB/s, write {2} GB/s and {3} ns latency.</value></data>
@@ -6607,4 +6651,142 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Dashboard.Carousel.MeasuredAt" xml:space="preserve"><value>Measured on {0}</value></data>
   <data name="Dashboard.Carousel.LatestComponent" xml:space="preserve"><value>Latest measurement in the composition: {0}</value></data>
   <data name="Dashboard.Carousel.Provisional" xml:space="preserve"><value>Provisional score</value></data>
+  <data name="Maintenance.Summary.Tab" xml:space="preserve"><value>Summary</value></data>
+  <data name="Maintenance.Summary.AnalysisLabel" xml:space="preserve"><value>Analysis performed</value></data>
+  <data name="Maintenance.Summary.ResultLabel" xml:space="preserve"><value>Result</value></data>
+  <data name="Maintenance.Summary.RecommendationLabel" xml:space="preserve"><value>Recommendation</value></data>
+  <data name="Maintenance.Summary.PhasesLabel" xml:space="preserve"><value>Repair phases</value></data>
+  <data name="Maintenance.Summary.LogEmpty" xml:space="preserve"><value>The log will appear here when an operation starts.</value></data>
+  <data name="Maintenance.Summary.FullFinished" xml:space="preserve"><value>The Full Repair phases have finished. See Summary for the results reported by Windows.</value></data>
+  <data name="Maintenance.Summary.Status.Empty" xml:space="preserve"><value>No operation run</value></data>
+  <data name="Maintenance.Summary.Status.Running" xml:space="preserve"><value>Operation in progress</value></data>
+  <data name="Maintenance.Summary.Status.NotRun" xml:space="preserve"><value>Not run</value></data>
+  <data name="Maintenance.Summary.Status.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Maintenance.Summary.Status.Inconclusive" xml:space="preserve"><value>Inconclusive result</value></data>
+  <data name="Maintenance.Summary.Status.Clean" xml:space="preserve"><value>No issues found</value></data>
+  <data name="Maintenance.Summary.Status.Problems" xml:space="preserve"><value>Issues found</value></data>
+  <data name="Maintenance.Summary.Status.Repaired" xml:space="preserve"><value>Repair completed</value></data>
+  <data name="Maintenance.Summary.Status.Partial" xml:space="preserve"><value>Partial repair</value></data>
+  <data name="Maintenance.Summary.Status.Unresolved" xml:space="preserve"><value>Unresolved issues</value></data>
+  <data name="Maintenance.Summary.Status.Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Maintenance.Summary.Status.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Maintenance.Summary.Status.Restart" xml:space="preserve"><value>Restart required</value></data>
+  <data name="Maintenance.Summary.Analysis.sfc_verifyonly" xml:space="preserve"><value>SFC was asked to verify protected Windows files. This mode checks integrity only.</value></data>
+  <data name="Maintenance.Summary.Analysis.sfc_scannow" xml:space="preserve"><value>SFC was asked to scan protected Windows files and repair any damaged files it could restore.</value></data>
+  <data name="Maintenance.Summary.Analysis.dism_checkhealth" xml:space="preserve"><value>DISM was asked to check quickly whether Windows had already recorded component store corruption.</value></data>
+  <data name="Maintenance.Summary.Analysis.dism_scanhealth" xml:space="preserve"><value>DISM was asked to scan the Windows component store for corruption.</value></data>
+  <data name="Maintenance.Summary.Analysis.dism_restorehealth" xml:space="preserve"><value>DISM was asked to check the Windows component store and attempt to repair any damage it found.</value></data>
+  <data name="Maintenance.Summary.Analysis.chkdsk_scan" xml:space="preserve"><value>CHKDSK /scan was asked to check the volume’s NTFS file system while it was online. The operation assesses the file system.</value></data>
+  <data name="Maintenance.Summary.Analysis.flushdns" xml:space="preserve"><value>Ipconfig was asked to clear the local Windows DNS resolver cache.</value></data>
+  <data name="Maintenance.Summary.Analysis.full_repair" xml:space="preserve"><value>DISM attempts to restore the component store. If that phase succeeds, SFC checks protected files and attempts repairs.</value></data>
+  <data name="Maintenance.Summary.Result.Empty" xml:space="preserve"><value>Run a Maintenance tool to see its interpreted result here.</value></data>
+  <data name="Maintenance.Summary.Result.Running" xml:space="preserve"><value>The summary will appear when the operation ends. Open Log to follow its activity.</value></data>
+  <data name="Maintenance.Summary.Result.NotRun" xml:space="preserve"><value>The operation ended before this phase started.</value></data>
+  <data name="Maintenance.Summary.Result.StartFailed" xml:space="preserve"><value>The tool could not be started. The requested check or repair produced no result.</value></data>
+  <data name="Maintenance.Summary.Result.Interrupted" xml:space="preserve"><value>WinCore could not confirm that the process ended. The available information is insufficient to assess the system.</value></data>
+  <data name="Maintenance.Summary.Result.Cancelled" xml:space="preserve"><value>The operation was cancelled. The available output is insufficient to complete the assessment or confirm repairs.</value></data>
+  <data name="Maintenance.Summary.Result.CancelledBeforeStart" xml:space="preserve"><value>The operation was cancelled before this phase started.</value></data>
+  <data name="Maintenance.Summary.Result.Inconclusive" xml:space="preserve"><value>The available evidence is incomplete or inconsistent. The outcome of the check or repair could not be confirmed.</value></data>
+  <data name="Maintenance.Summary.Result.AccessDenied" xml:space="preserve"><value>Windows reported that the operation lacked the required access or permissions.</value></data>
+  <data name="Maintenance.Summary.Result.SfcClean" xml:space="preserve"><value>SFC found no integrity violations in the protected files it checked.</value></data>
+  <data name="Maintenance.Summary.Result.SfcViolations" xml:space="preserve"><value>SFC detected integrity violations in protected files. The output confirms the finding.</value></data>
+  <data name="Maintenance.Summary.Result.SfcRepaired" xml:space="preserve"><value>SFC found corrupted protected files and reported that it repaired them.</value></data>
+  <data name="Maintenance.Summary.Result.SfcUnrepaired" xml:space="preserve"><value>SFC found corrupted files it could not repair. The available output does not identify which other files were repaired.</value></data>
+  <data name="Maintenance.Summary.Result.SfcPartial" xml:space="preserve"><value>SFC reported repairing only some of the corrupted files. Files still need repair.</value></data>
+  <data name="Maintenance.Summary.Result.SfcOperationFailed" xml:space="preserve"><value>SFC reported that it could not run or complete the requested check.</value></data>
+  <data name="Maintenance.Summary.Result.DismClean" xml:space="preserve"><value>DISM reported no component store corruption within the scope of this operation.</value></data>
+  <data name="Maintenance.Summary.Result.DismRepairable" xml:space="preserve"><value>Windows reported that the component store has issues it can repair.</value></data>
+  <data name="Maintenance.Summary.Result.DismNotRepairable" xml:space="preserve"><value>DISM reported that the Windows image is in a state it cannot repair.</value></data>
+  <data name="Maintenance.Summary.Result.DismRestored" xml:space="preserve"><value>DISM confirmed that component store restoration finished. Its completion message does not identify which components needed repair.</value></data>
+  <data name="Maintenance.Summary.Result.DismRepairPending" xml:space="preserve"><value>DISM found a repairable component store. It did not confirm that restoration finished.</value></data>
+  <data name="Maintenance.Summary.Result.DismPartial" xml:space="preserve"><value>DISM output confirmed that some of the detected damage was repaired and some remains.</value></data>
+  <data name="Maintenance.Summary.Result.DismRepairFailed" xml:space="preserve"><value>DISM reported that it did not complete component store restoration.</value></data>
+  <data name="Maintenance.Summary.Result.DismSourceMissing" xml:space="preserve"><value>DISM could not find or obtain the source files needed for repair.</value></data>
+  <data name="Maintenance.Summary.Result.DismInvalidArguments" xml:space="preserve"><value>DISM rejected the operation’s parameters (error 87). The assessment did not finish.</value></data>
+  <data name="Maintenance.Summary.Result.DiskClean" xml:space="preserve"><value>CHKDSK found no file system issues during the online scan. This result does not assess the drive’s physical condition.</value></data>
+  <data name="Maintenance.Summary.Result.DiskRepaired" xml:space="preserve"><value>CHKDSK detected errors and confirmed file system corrections.</value></data>
+  <data name="Maintenance.Summary.Result.DiskProblems" xml:space="preserve"><value>CHKDSK found file system issues. The output does not confirm that they were fixed.</value></data>
+  <data name="Maintenance.Summary.Result.DiskOfflineRepair" xml:space="preserve"><value>CHKDSK indicated issues that require further action on the volume.</value></data>
+  <data name="Maintenance.Summary.Result.DnsFlushed" xml:space="preserve"><value>Windows confirmed that it cleared the local DNS resolver cache. This removes cached entries on this computer.</value></data>
+  <data name="Maintenance.Summary.Result.DnsFailed" xml:space="preserve"><value>Windows reported that it could not clear the local DNS resolver cache.</value></data>
+  <data name="Maintenance.Summary.Result.FullCompleted" xml:space="preserve"><value>DISM and SFC returned conclusive results. The phases below show what they checked and what Windows reported about repairs.</value></data>
+  <data name="Maintenance.Summary.Result.FullPartial" xml:space="preserve"><value>Part of Full Repair was confirmed. Review the phases to see what finished and what still needs attention.</value></data>
+  <data name="Maintenance.Summary.Result.FullFailed" xml:space="preserve"><value>Full Repair did not reach the expected outcome. Review each phase for details.</value></data>
+  <data name="Maintenance.Summary.Result.FullInconclusive" xml:space="preserve"><value>The phases provided insufficient evidence to determine the Full Repair outcome. Confirmed results appear below.</value></data>
+  <data name="Maintenance.Summary.Result.Restart" xml:space="preserve"><value>Windows indicated that a restart is required.</value></data>
+  <data name="Maintenance.Summary.Next.None" xml:space="preserve"><value>This check found no reason to run a repair.</value></data>
+  <data name="Maintenance.Summary.Next.RunSfc" xml:space="preserve"><value>Use SFC Scannow if you need to check or repair protected Windows files.</value></data>
+  <data name="Maintenance.Summary.Next.RunScanHealth" xml:space="preserve"><value>Run DISM ScanHealth for a more detailed check. The result may indicate that DISM RestoreHealth is needed.</value></data>
+  <data name="Maintenance.Summary.Next.RunRestoreHealth" xml:space="preserve"><value>Consider running DISM RestoreHealth to address the corruption that was found.</value></data>
+  <data name="Maintenance.Summary.Next.DismSource" xml:space="preserve"><value>Review the log. Check access to Windows Update or get help using a repair source that matches your Windows installation.</value></data>
+  <data name="Maintenance.Summary.Next.DismLog" xml:space="preserve"><value>Review the Log tab and the DISM log to identify the cause before attempting another repair.</value></data>
+  <data name="Maintenance.Summary.Next.SfcUnrepaired" xml:space="preserve"><value>Review the log and CBS.log to identify the remaining files. If the component store has yet to be checked, consider DISM ScanHealth.</value></data>
+  <data name="Maintenance.Summary.Next.CheckSymptoms" xml:space="preserve"><value>Check whether the issue that prompted the operation still occurs.</value></data>
+  <data name="Maintenance.Summary.Next.SeekSupport" xml:space="preserve"><value>Keep the log and contact Windows support to assess recovery options.</value></data>
+  <data name="Maintenance.Summary.Next.DiskAdditional" xml:space="preserve"><value>Back up important data and review the log to see what action CHKDSK indicated for the volume.</value></data>
+  <data name="Maintenance.Summary.Next.DnsTest" xml:space="preserve"><value>Try reaching the affected address again. If the issue persists, check the connection and DNS settings.</value></data>
+  <data name="Maintenance.Summary.Next.CheckAccess" xml:space="preserve"><value>Check permissions, any elevation request, and volume availability for CHKDSK.</value></data>
+  <data name="Maintenance.Summary.Next.RepeatWhenReady" xml:space="preserve"><value>If you still need a result, start the operation again when you can let it finish.</value></data>
+  <data name="Maintenance.Summary.Next.CheckProcess" xml:space="preserve"><value>Check whether the process is still active in Windows and review the log before retrying.</value></data>
+  <data name="Maintenance.Summary.Next.CheckLog" xml:space="preserve"><value>Review the log for the tool’s message and exit code before deciding what to do next.</value></data>
+  <data name="Maintenance.Summary.Next.ReviewPhases" xml:space="preserve"><value>Follow the guidance for the unresolved phase before deciding whether to repeat Full Repair.</value></data>
+  <data name="Maintenance.Summary.Next.AfterPreviousPhase" xml:space="preserve"><value>Address the condition reported by the preceding phase before attempting this phase.</value></data>
+  <data name="Maintenance.Summary.Next.Restart" xml:space="preserve"><value>Save your work and restart Windows when convenient. Then check whether further diagnosis is needed.</value></data>
+  <data name="Uninstaller.Confirm.Publisher" xml:space="preserve"><value>Publisher</value></data>
+  <data name="Uninstaller.Confirm.Type" xml:space="preserve"><value>Installation type</value></data>
+  <data name="Uninstaller.Confirm.Availability" xml:space="preserve"><value>Availability</value></data>
+  <data name="Uninstaller.Confirm.Method" xml:space="preserve"><value>Uninstall method</value></data>
+  <data name="Uninstaller.Confirm.Command" xml:space="preserve"><value>Effective command</value></data>
+  <data name="Uninstaller.Confirm.Arguments" xml:space="preserve"><value>Arguments</value></data>
+  <data name="Uninstaller.Confirm.ProductCode" xml:space="preserve"><value>MSI product GUID</value></data>
+  <data name="Uninstaller.Confirm.RegistryKey" xml:space="preserve"><value>Registry key</value></data>
+  <data name="Uninstaller.Confirm.RegistryView" xml:space="preserve"><value>Registry view architecture</value></data>
+  <data name="Uninstaller.Confirm.Location" xml:space="preserve"><value>Installation location</value></data>
+  <data name="Uninstaller.Confirm.Source" xml:space="preserve"><value>Installation source</value></data>
+  <data name="Uninstaller.Confirm.Package" xml:space="preserve"><value>Package identity</value></data>
+  <data name="Uninstaller.Confirm.ApprovedTargets" xml:space="preserve"><value>Approved packages</value></data>
+  <data name="Uninstaller.Confirm.Elevation" xml:space="preserve"><value>Administrative elevation</value></data>
+  <data name="Uninstaller.Confirm.ElevationRequired" xml:space="preserve"><value>Requires an elevated session or Windows approval.</value></data>
+  <data name="Uninstaller.Confirm.UserSession" xml:space="preserve"><value>Runs in the user session.</value></data>
+  <data name="Uninstaller.Confirm.TechnicalDetails" xml:space="preserve"><value>Technical details</value></data>
+  <data name="Uninstaller.Confirm.OfficialEffects" xml:space="preserve"><value>The official uninstaller will run. The app and its data may be removed from your computer.</value></data>
+  <data name="Uninstaller.Log.Pending" xml:space="preserve"><value>Pending</value></data>
+  <data name="Uninstaller.Residue.Found" xml:space="preserve"><value>{0} was uninstalled. We found {1} possible leftover item(s) to review.</value></data>
+  <data name="Uninstaller.Residue.None" xml:space="preserve"><value>{0} was uninstalled. No eligible leftovers were found in the locations checked.</value></data>
+  <data name="Uninstaller.Residue.Incomplete" xml:space="preserve"><value>The leftover check for {0} was incomplete. {1}</value></data>
+  <data name="Uninstaller.Residue.Review" xml:space="preserve"><value>Review leftovers</value></data>
+  <data name="Uninstaller.Residue.ReviewTip" xml:space="preserve"><value>Check the items again and choose which ones to remove.</value></data>
+  <data name="Uninstaller.Residue.Analyzing" xml:space="preserve"><value>Checking for possible leftovers from {0}…</value></data>
+  <data name="Uninstaller.Residue.Limit" xml:space="preserve"><value>The check reached its time or work limit.</value></data>
+  <data name="Uninstaller.Residue.Metadata" xml:space="preserve"><value>Installation details are missing for some of the locations to check.</value></data>
+  <data name="Uninstaller.Residue.ReadError" xml:space="preserve"><value>Some locations could not be read or safely verified.</value></data>
+  <data name="Uninstaller.Residue.Identity" xml:space="preserve"><value>A location changed identity during the check.</value></data>
+  <data name="Uninstaller.Residue.Changed" xml:space="preserve"><value>The identified items changed or no longer exist.</value></data>
+  <data name="Uninstaller.Residue.InstallationUnverified" xml:space="preserve"><value>The app may still be installed or another Windows Installer change is running.</value></data>
+  <data name="Uninstaller.Residue.Reboot" xml:space="preserve"><value>Restart Windows to confirm the final uninstall state.</value></data>
+  <data name="Uninstaller.Residue.Observation" xml:space="preserve"><value>The uninstall processes have yet to be confirmed as closed.</value></data>
+  <data name="Uninstaller.Residue.Canceled" xml:space="preserve"><value>The check was canceled.</value></data>
+  <data name="Uninstaller.Residue.EmptyInstallFolder" xml:space="preserve"><value>The registered installation folder is empty after uninstall.</value></data>
+  <data name="Uninstaller.Residue.RegisteredExecutable" xml:space="preserve"><value>The app executable was identified by its registration before uninstall and verified again.</value></data>
+  <data name="Uninstaller.Residue.RegistryEvidence" xml:space="preserve"><value>Individual key containing metadata for the removed installation.</value></data>
+  <data name="Uninstaller.Residue.ReservationUnavailable" xml:space="preserve"><value>Cleanup is unavailable while another package operation or recovery is pending.</value></data>
+  <data name="Uninstaller.Residue.ReservationPending" xml:space="preserve"><value>The package reservation needs review in Updates.</value></data>
+  <data name="Sensors.Thermal.Low" xml:space="preserve"><value>Very low temperature</value></data>
+  <data name="Sensors.Thermal.Normal" xml:space="preserve"><value>Normal temperature</value></data>
+  <data name="Sensors.Thermal.Elevated" xml:space="preserve"><value>Caution: elevated temperature</value></data>
+  <data name="Sensors.Thermal.Critical" xml:space="preserve"><value>Very high temperature</value></data>
+  <data name="Sensors.Thermal.Unclassified" xml:space="preserve"><value>Thermal classification isn't available for this reading.</value></data>
+  <data name="Sensors.Thermal.NowCritical" xml:space="preserve"><value>A very high thermal condition is being detected on this component right now.</value></data>
+  <data name="Sensors.Thermal.Past" xml:space="preserve"><value>A high temperature was detected earlier in this session.</value></data>
+  <data name="Sensors.Thermal.Section" xml:space="preserve"><value>Temperature alerts in this session</value></data>
+  <data name="Sensors.Thermal.Notice" xml:space="preserve"><value>WinCore preventive alerts: on their own they don't mean damage or failure, and they don't replace the manufacturer's limits. They stay until the app is closed.</value></data>
+  <data name="Sensors.Thermal.Peak" xml:space="preserve"><value>Highest recorded temperature: {0:0.##} °C</value></data>
+  <data name="Sensors.Thermal.PeakAt" xml:space="preserve"><value>Peak recorded at {0:T}</value></data>
+  <data name="Sensors.Thermal.Current" xml:space="preserve"><value>Current temperature: {0:0.##} °C</value></data>
+  <data name="Sensors.Thermal.CurrentMissing" xml:space="preserve"><value>Current temperature: no reading</value></data>
+  <data name="Sensors.Thermal.Sensors" xml:space="preserve"><value>Sensors: {0}</value></data>
+  <data name="Sensors.Thermal.CpuLabel" xml:space="preserve"><value>CPU temperature:</value></data>
+  <data name="Sensors.Thermal.Guide.Cpu" xml:space="preserve"><value>The processor temperature reached a very high level. We recommend reducing the load by safely closing the heaviest programs, then checking whether the temperature drops. If it stays very high, shut the computer down normally and check airflow, coolers, dust buildup and the thermal paste. Contact technical support if needed.</value></data>
+  <data name="Sensors.Thermal.Guide.Gpu" xml:space="preserve"><value>The graphics card temperature reached a very high level. Reduce the graphics load by safely closing games or heavy programs, then check whether the temperature drops. If it stays very high, shut the computer down normally and check case airflow, the graphics card fans and dust buildup. Contact technical support if needed.</value></data>
+  <data name="Sensors.Thermal.Guide.Storage" xml:space="preserve"><value>The storage drive temperature reached a very high level. Safely stop file copies and other heavy disk activity, keep a backup of important data, and check whether the temperature drops. If it stays very high, shut the computer down normally and check airflow around the drive and its heatsink, if it has one. Contact technical support if needed.</value></data>
 </root>

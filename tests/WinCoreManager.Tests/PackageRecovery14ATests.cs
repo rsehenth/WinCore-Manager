@@ -125,7 +125,7 @@ public sealed partial class StartupPresentationTests
         var updates = main.Updates;
         var uninstallers = main.Uninstallers;
         var repair = main.Maintenance.Tools.First(tool => tool.Key == "sfc_scannow");
-        var compatible = main.Maintenance.Tools.First(tool => tool.Key == "sfc_verifyonly");
+        var compatible = main.Maintenance.Tools.Single(tool => tool.Key == "flushdns");
         var updatePage = new UpdatesPage { DataContext = updates };
         var uninstallPage = new UninstallersPage { DataContext = uninstallers };
         var window = new Window
@@ -408,6 +408,17 @@ public sealed partial class StartupPresentationTests
         Assert.False(main.Updates.UpdateSelectedCommand.CanExecute(null));
         Assert.Equal(LocalizationService.Source("Message.PackageAction.InventoryUnavailable"), main.Updates.UpdateSelectedDisabledReason);
         Assert.Equal(LocalizationService.Source("Message.PackageAction.InventoryUnavailable"), main.Uninstallers.UninstallSelectedDisabledReason);
+    });
+
+    [Fact]
+    public Task Rc20_nonconflicting_maintenance_keeps_uninstall_planning_available() => WpfTestThread.Run(async () =>
+    {
+        var main = new ScreenFixture().CreateMain();
+        main.Maintenance.IsRunning = true; // An operation without the package-change resource, such as Flush DNS.
+        await main.Uninstallers.RefreshCommand.ExecuteAsync(null);
+        Assert.True(main.Uninstallers.CanOpenManualResidue);
+        Assert.True(main.Uninstallers.CanManageOptionalApps);
+        Assert.True(main.Updates.RefreshCommand.CanExecute(null));
     });
 
     private sealed class SwitchableInventory14A(InstalledProgram program) : IProgramInventoryService

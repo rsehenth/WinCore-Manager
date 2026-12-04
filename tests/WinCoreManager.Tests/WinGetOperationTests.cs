@@ -413,6 +413,7 @@ internal sealed class WinGetOperationFixture(int count) : IControlledWinGetServi
     public int InventoryReads { get; private set; }
     public IReadOnlyList<WinGetPackage>? Packages { get; set; }
     public Func<Task>? BeforeListUpdates { get; set; }
+    public Func<CancellationToken, Task>? ObserveListUpdates { get; set; }
     public Func<Task>? BeforeReviewVersion { get; set; }
     public Action<WinGetPackage>? BeforePrepare { get; set; }
     public Task<ProcessRunResult?> PrepareUpgradeAsync(WinGetPackage package, WinGetProcessControl control, CancellationToken token)
@@ -426,6 +427,7 @@ internal sealed class WinGetOperationFixture(int count) : IControlledWinGetServi
     public async Task<WinGetScanResult> ListUpdatesAsync(CancellationToken cancellationToken = default)
     {
         if (BeforeListUpdates is { } beforeListUpdates) await beforeListUpdates();
+        if (ObserveListUpdates is { } observe) await observe(cancellationToken);
         return new WinGetScanResult
         {
             Packages = Packages ?? Enumerable.Range(1, count).Select(index => new WinGetPackage

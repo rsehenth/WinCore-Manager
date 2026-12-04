@@ -116,7 +116,7 @@ public sealed class HomologacaoTests
         Assert.Equal("CPU and motherboard temperatures", English(Source("Advanced.TemperatureScope")));
         Assert.Equal("PawnIO missing", English(Source("Advanced.PawnMissing")));
         Assert.DoesNotContain("ativado", English("Microsoft Windows 11 Pro · 26H2 · " + Source("WindowsCard.NotActivated")));
-        Assert.StartsWith("User temporary files · 6 removed", English(Source("Cleanup.CategoryResult",
+        Assert.StartsWith("User temporary files (Temp) · 6 removed", English(Source("Cleanup.CategoryResult",
             Source("Message.CleanupUserTemp"), 6, 0, 0, 0, "1 MB", 1048576)));
 
         var entry = new StartupEntry("task:x", "x", null, StartupSource.ScheduledTask, StartupStatus.Enabled, "x", null, null,
@@ -134,7 +134,7 @@ public sealed class HomologacaoTests
             .Convert(new HistoryRecord { Type = type, Target = target }, typeof(string), null!, english);
 
         Assert.Equal("Clipboard sync", Shown(HistoryType.Privacy, "clipboard-sync"));
-        Assert.Equal("User temporary files", Shown(HistoryType.Cleanup, LocalizationService.Source("Message.CleanupUserTemp")));
+        Assert.Equal("User temporary files (Temp)", Shown(HistoryType.Cleanup, LocalizationService.Source("Message.CleanupUserTemp")));
         Assert.Equal("Show file extensions", Shown(HistoryType.Tweak, LocalizationService.Source("Message.ShowFileExtensions")));
         // Screen readers announce the row by ToString: same label as the Target column, never the stored id.
         Assert.DoesNotContain("clipboard-sync", new HistoryRecord { Type = HistoryType.Privacy, Target = "clipboard-sync" }.ToString());

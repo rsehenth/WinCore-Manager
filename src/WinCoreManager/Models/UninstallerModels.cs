@@ -174,15 +174,17 @@ public sealed class UninstallExecutionResult
     public string Message { get; init; } = string.Empty;
     internal string? TechnicalDetails { get; init; }
 
-    public string OutcomeLabel => Outcome switch
+    public string OutcomeLabel => LocalizationService.Source(OutcomeLabelKey);
+
+    internal string OutcomeLabelKey => Outcome switch
     {
-        UninstallOutcome.Success => LocalizationService.Source("Message.Success"),
-        UninstallOutcome.SuccessRebootRequired => LocalizationService.Source("Message.SuccessRestartRecommended"),
-        UninstallOutcome.Failure => LocalizationService.Source("Message.Failed"),
-        UninstallOutcome.Interrupted => LocalizationService.Source("UpdateOperation.Interrupted"),
-        UninstallOutcome.Cancelled => LocalizationService.Source("Message.Canceled"),
-        UninstallOutcome.NotExecutable => LocalizationService.Source("Message.Unsupported"),
-        _ => "Pendente",
+        UninstallOutcome.Success => "Message.Success",
+        UninstallOutcome.SuccessRebootRequired => "Message.SuccessRestartRecommended",
+        UninstallOutcome.Failure => "Message.Failed",
+        UninstallOutcome.Interrupted => "UpdateOperation.Interrupted",
+        UninstallOutcome.Cancelled => "Message.Canceled",
+        UninstallOutcome.NotExecutable => "Message.Unsupported",
+        _ => "Uninstaller.Log.Pending",
     };
 }
 

@@ -19,7 +19,10 @@ internal sealed record DiskHealthSample(ReadingState State, DiskHealthState Heal
     public ReadingState WearState { get; init; } = ReadingState.NoReading;
 }
 
-internal sealed record PhysicalDiskHealth(HardwareDevice Device, DiskHealthSample Sample);
+internal sealed record PhysicalDiskHealth(HardwareDevice Device, DiskHealthSample Sample)
+{
+    public ThermalSensor? Thermal { get; init; }
+}
 
 internal sealed record DiskHealthReport(ReadingState State, IReadOnlyList<PhysicalDiskHealth> Disks);
 
@@ -118,10 +121,13 @@ internal sealed class DiskHealthService
                 continue;
 
             var mechanical = device.Fields.Any(field => Equals(field.Value, "HDD"));
+            var serial = WindowsStorageProvider.UniqueSerial(row, modern.Rows);
             var sample = token.IsCancellationRequested
                 ? new DiskHealthSample(ReadingState.Error, DiskHealthState.Unknown, "", [])
-                : probe.Read(number, WindowsStorageProvider.UniqueSerial(row, modern.Rows), bus, mechanical);
-            result.Add(new(device, sample));
+                : probe.Read(number, serial, bus, mechanical);
+            var media = mechanical ? StorageMedia.Hdd
+                : device.Fields.Any(field => field.Value is "NVMe" or "SSD SATA" or "SSD") ? StorageMedia.Ssd : StorageMedia.Unknown;
+            result.Add(new(device, sample) { Thermal = ThermalPolicy.Disk(serial, number, media, sample.NativeTemperature) });
         }
 
         return new(result.Count == 0 && inventory.State == ReadingState.Available

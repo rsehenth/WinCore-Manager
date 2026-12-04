@@ -47,7 +47,11 @@ internal static partial class Program
         if (Args.ContainsKey("uninstall-readonly")) return ProbeUninstallValidation(Args["out"]);
         if (Args.ContainsKey("drivers-readonly")) return ProbeDriversValidation(Args["out"]);
         if (Args.ContainsKey("appcenter-curated")) return ProbeCuratedAppCenter(Args["out"]);
-        if (Args.ContainsKey("appcenter-2")) Args["out"] = Path.GetFullPath(Args["out"]);
+        if (Args.ContainsKey("rc20-sensors-readonly")) return ProbeRc20Sensors(Args["out"]);
+        if (Args.ContainsKey("rc20-temp-probe")) return ProbeUserTemp(Args["out"]);
+        if (Args.ContainsKey("rc20-hardware-readonly"))
+            return ProbeRc20HardwareAsync(Args["out"]).GetAwaiter().GetResult();
+        if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos")) Args["out"] = Path.GetFullPath(Args["out"]);
         var app = new App(services =>
         {
             if (!Args.ContainsKey("functional-nebula"))
@@ -73,10 +77,15 @@ internal static partial class Program
                 services.AddSingleton<IProgramInventoryService, FixtureBackgroundPrograms>();
                 services.AddSingleton<IStartupInventory, FixtureBackgroundStartup>();
             }
-            if (Args.ContainsKey("appcenter-2")) ConfigureAppCenter2Capture(services);
-            if (Args.ContainsKey("nebula")) ConfigureNebula(services);
+            if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos")) ConfigureAppCenter2Capture(services);
+            if (Args.ContainsKey("nebula") || Args.ContainsKey("rc20-cleanup")) ConfigureNebula(services);
             if (Args.ContainsKey("advanced-nebula")) ConfigureAdvancedCapture(services);
             if (Args.ContainsKey("readme")) ConfigureReadmeCapture(services);
+            if (Args.ContainsKey("rc20-concurrency")) ConfigureRc20Concurrency(services);
+            if (Args.ContainsKey("rc20-maintenance-summary")) ConfigureRc20MaintenanceSummary(services);
+            if (Args.ContainsKey("rc20-uninstaller")) ConfigureRc20Uninstaller(services);
+            if (Args.ContainsKey("rc20-hardware")) ConfigureRc20Hardware(services);
+            if (Args.ContainsKey("rc20-sensors")) ConfigureRc20Sensors(services);
             if (Args.ContainsKey("activation-fixture"))
             {
                 services.AddSingleton<IWindowsActivationService, FixtureActivation>();
@@ -126,6 +135,48 @@ internal static partial class Program
         window.MinWidth = 0; window.MinHeight = 0;
         window.Width = double.Parse(size[0]); window.Height = double.Parse(size[1]);
         await Settle(300);
+
+        if (Args.ContainsKey("rc20-applogos"))
+        {
+            await CaptureRc20AppLogosAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc20-concurrency"))
+        {
+            await CaptureRc20ConcurrencyAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc20-maintenance-summary"))
+        {
+            await CaptureRc20MaintenanceSummaryAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc20-uninstaller"))
+        {
+            await CaptureRc20UninstallerAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc20-hardware"))
+        {
+            await CaptureRc20HardwareAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc20-sensors"))
+        {
+            await CaptureRc20SensorsAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc20-benchux"))
+        {
+            await CaptureRc20BenchmarkUxAsync(window, vm, outDir, tag, scale);
+            return;
+        }
 
         if (Args.ContainsKey("driver-download"))
         {
@@ -187,7 +238,12 @@ internal static partial class Program
         if (Args.ContainsKey("disk-space"))
         {
             items.Single(item => item.ViewModel is CleanupViewModel).IsSelected = true;
-            await CaptureDiskSpace(window, outDir, tag, scale);
+            if (Args.TryGetValue("disk-real", out var folder))
+                await CaptureRealDiskSpace(window, folder, outDir, tag, scale);
+            else if (Args.ContainsKey("rc20-disk-space"))
+                await CaptureRc20DiskSpace(window, outDir, tag, scale);
+            else
+                await CaptureDiskSpace(window, outDir, tag, scale);
             return;
         }
         if (Args.ContainsKey("background-fixture") || Args.ContainsKey("background-readonly") || Args.ContainsKey("background-probe"))

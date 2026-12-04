@@ -11,10 +11,25 @@ internal sealed class PackageChangeReservation : IDisposable
     {
         _receipt = receipt;
         _released = released;
-        Control = new() { PersistRoot = receipt.RememberRoot, PersistDelegates = receipt.RememberDelegates };
+        Control = CreateControl();
     }
 
-    internal WinGetProcessControl Control { get; }
+    internal WinGetProcessControl Control { get; private set; }
+
+    /// <summary>Another resource held for exactly as long as this reservation (the servicing gate).</summary>
+    internal IDisposable? Companion { get; set; }
+
+    private WinGetProcessControl CreateControl() => new()
+    {
+        PersistRoot = _receipt.RememberRoot,
+        PersistDelegates = _receipt.RememberDelegates,
+    };
+
+    internal void PrepareMaintenanceStep(bool subsequentStep)
+    {
+        _receipt.MarkMaintenanceLaunchPending();
+        if (subsequentStep) Control = CreateControl();
+    }
 
     internal void MarkUninstallLaunchPending(string target) => _receipt.MarkUninstallLaunchPending(target);
 
@@ -50,11 +65,14 @@ internal sealed class PackageChangeReservation : IDisposable
             control.IdentityPersisted && control.IdentityPersistenceError is null);
     }
 
-    internal Task CompleteAsync() => Task.Run(_receipt.Kind is PackageChangeKind.Uninstall or PackageChangeKind.AppInstall ? _receipt.ClearOwned : _receipt.Clear);
+    internal Task CompleteAsync() => Task.Run(_receipt.ClearOwned);
 
+    private int _disposed;
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         _receipt.Dispose();
+        Companion?.Dispose();
         _released();
     }
 }

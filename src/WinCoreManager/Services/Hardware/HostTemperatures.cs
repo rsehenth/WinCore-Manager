@@ -72,12 +72,15 @@ internal sealed class HostTemperatures(AdvancedSensors advanced, TimeProvider cl
             if (readings.Length == 0) continue;
             if (area == SensorArea.Cpu)
             {
+                var componentKey = "cpu/temperature" + hardwareId;
+                HardwareReading Classified(SensorReading reading) =>
+                    Reading(reading, snapshot.At) with { Thermal = ThermalPolicy.Cpu(componentKey, reading.Label, null) };
                 var main = readings.Where(r => r.Label is "CPU Package" or "Core (Tctl/Tdie)" or "CPU (Tctl/Tdie)"
-                    or "Core (Tdie)" or "CPU (Tdie)").Select(r => Reading(r, snapshot.At)).ToArray();
+                    or "Core (Tdie)" or "CPU (Tdie)").Select(Classified).ToArray();
                 var cores = readings.Where(r => LibreCpuTemperatureSession.IsCoreTemperatureName(r.Label))
-                    .Select(r => Reading(r, snapshot.At)).Where(r => r.State == ReadingState.Available).ToArray();
+                    .Select(Classified).Where(r => r.State == ReadingState.Available).ToArray();
                 if (main.Length > 0 || cores.Length > 0)
-                    groups.Add(new("cpu/temperature" + hardwareId, cpuTitle + " · " + hardwareName, main)
+                    groups.Add(new(componentKey, cpuTitle + " · " + hardwareName, main)
                     { CpuCoreReadings = cores });
             }
             else

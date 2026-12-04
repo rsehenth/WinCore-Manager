@@ -457,7 +457,7 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
         _uninstallers.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName is nameof(UninstallersViewModel.IsBusy) or nameof(UninstallersViewModel.ApplicationBusy)
-                or nameof(UninstallersViewModel.PendingRecoveryNotice))
+                or nameof(UninstallersViewModel.MaintenanceRunning) or nameof(UninstallersViewModel.PendingRecoveryNotice))
                 OnPropertyChanged(nameof(CanRemoveNow));
         };
     }
@@ -523,6 +523,7 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
                 OptionalAppState.Available, new InstalledProgram
                 {
                     Name = row.Name, Publisher = row.Publisher, DisplayVersion = row.Version,
+                    InstallLocation = row.InstallLocation ?? string.Empty,
                     Origin = row.FullName, Kind = ProgramKind.StoreApp, OptionalPackageFamily = row.Family,
                     OptionalPackageFullName = row.FullName,
                 })).ToArray();

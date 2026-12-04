@@ -31,16 +31,36 @@
     </UserControl.Resources>
     <ScrollViewer x:Name="HardwareScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1060">
-            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.my_computer}">
-                <HeaderedContentControl.Header>
-                    <StackPanel>
-                        <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
-                        <TextBlock x:Name="WindowsSummaryText" Text="{loc:Localized WindowsSummary}" Style="{StaticResource PageSubtitleText}"
-                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,2,0,0" />
-                    </StackPanel>
-                </HeaderedContentControl.Header>
-                <Button x:Name="SensorsButton" Content="{loc:Loc UI.Sensors}" Style="{StaticResource AppButton}" Click="OnOpenSensors" />
-            </HeaderedContentControl>
+            <Grid Margin="0,0,0,18" SizeChanged="OnHeaderSizeChanged">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <HeaderedContentControl x:Name="HardwareHeading" Style="{StaticResource PageHeader}"
+                                        Tag="{StaticResource Art.my_computer}" Margin="0">
+                    <HeaderedContentControl.Header>
+                        <StackPanel>
+                            <TextBlock x:Name="HardwareTitle" Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="WindowsSummaryText" Text="{loc:Localized WindowsSummary}" Style="{StaticResource PageSubtitleText}"
+                                       TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </HeaderedContentControl.Header>
+                </HeaderedContentControl>
+                <StackPanel x:Name="HardwareActions" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
+                            VerticalAlignment="Center" Margin="14,0,0,0">
+                    <Button x:Name="SaveReportButton" IsEnabled="{Binding CanExport}" Click="OnSaveReport"
+                            AutomationProperties.Name="{loc:Loc Hardware.SaveReport}" Margin="0,0,8,0"
+                            ToolTip="{loc:Loc Hardware.ReportHint}" ToolTipService.ShowOnDisabled="True">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource AppButton}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsEnabled" Value="False"><Setter Property="Cursor" Value="Arrow" /></Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <TextBlock Text="{loc:Loc Hardware.SaveReport}" TextWrapping="Wrap" TextAlignment="Center" />
+                    </Button>
+                    <Button x:Name="SensorsButton" Content="{loc:Loc UI.Sensors}" Style="{StaticResource AppButton}" Click="OnOpenSensors" />
+                </StackPanel>
+            </Grid>
 
             <WrapPanel Margin="0,0,0,8">
                 <Button Content="{loc:Loc UI.RefreshInventory}" Command="{Binding RefreshCommand}" Margin="0,0,8,4" />
@@ -49,6 +69,8 @@
                 <TextBlock Text="{loc:Localized Status}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                            VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
             </WrapPanel>
+            <TextBlock x:Name="ReportStatus" Text="{loc:Localized ExportStatus}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" />
 
             <WrapPanel Margin="0,0,0,6">
                 <RadioButton GroupName="HardwareViewMode" Content="{loc:Loc Hardware.ByCategory}"

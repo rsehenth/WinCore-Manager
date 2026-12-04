@@ -1,6 +1,7 @@
 using System.IO;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using WinCoreManager.Localization;
 
 namespace WinCoreManager.Services.Benchmark;
 
@@ -26,7 +27,7 @@ public static unsafe partial class DiskBenchmark
     public const string FolderName = "WinCoreBenchmark";
     public const string FilePrefix = "WinCoreBench-";
     public static readonly int[] SizesMb = [64, 256, 1024, 4096];
-    private const int Mb = 1 << 20;
+    private const int Mb = StorageSize.Mebibyte;
 
     internal static readonly (string Key, int Block, int Depth, bool Random)[] Tests =
     [
@@ -75,7 +76,7 @@ public static unsafe partial class DiskBenchmark
         var size = (long)sizeMb * Mb;
         var required = RequiredFree(size, drive.TotalSize);
         if (drive.AvailableFreeSpace < required)
-            throw new BenchmarkUnavailableException("Benchmark.Error.DriveSpace", target.Letter, Math.Round(required / 1073741824d, 1));
+            throw new BenchmarkUnavailableException("Benchmark.Error.DriveSpace", target.Letter, Math.Round(StorageSize.Gigabytes(required), 2));
         return RunIn(target.Root, FolderFor(target.Letter, Path.GetTempPath()), size, progress, token, scale);
     }
 

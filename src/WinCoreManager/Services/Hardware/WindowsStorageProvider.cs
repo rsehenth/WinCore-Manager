@@ -58,7 +58,8 @@ internal sealed class WindowsStorageProvider(IHardwareWmi wmi) : IStorageProvide
                 .Add(LocalizationService.Source("Message.Capacity"), InventoryText.Positive(first.Number("Size")) ?? (agree ? legacySize : null), modernSize is null && agree ? LegacyDisk : firstSource, "B")
                 .Add(LocalizationService.Source("Message.Type"), type ?? LocalizationService.Source("Message.Unknown2"), bus == 17 ? StorageDisk : PhysicalDisk, localizeValue: type is null)
                 .Add(LocalizationService.Source("Message.Presentation"), kind, firstSource)
-                .Add("Interface", Bus(bus) ?? (current is null || agree ? old?.Text("InterfaceType") : null), Bus(bus) is null ? LegacyDisk : StorageDisk)
+                .Add("Interface", Bus(bus) ?? (current is null || agree ? old?.Text("InterfaceType") : null), Bus(bus) is null ? LegacyDisk : StorageDisk,
+                    localizeValue: bus is 14 or 15)
                 .Add("Firmware", firmware ?? (agree ? old?.Text("FirmwareRevision") : null), firmware is null && agree ? LegacyDisk : firstSource)
                 .Add(LocalizationService.Source("Message.ReportedHealth"), Health(current?.UInt("HealthStatus")), StorageDisk, absent: modern.State == ReadingState.Available ? ReadingState.NoReading : modern.State, localizeValue: true)
                 .Build(partitions.GetValueOrDefault(number)) with { StorageIdentity = DiskIdentity(current, modern.Rows) });

@@ -131,9 +131,7 @@ public partial class OptionalWindowsAppsWindow : Window
                     Progress.Value++;
                     Status.Text = $"{result.Program.Name} — {Translate(result.OutcomeLabel)}. {Translate(result.Message)}";
                     if (result.Outcome == UninstallOutcome.Interrupted) summary = Status.Text;
-                }, cancellation.Token, name => LocalizedDialog.Confirm(this,
-                    Loc["Message.Uninstaller.OfferResidueTitle"], Loc.Format("Message.Uninstaller.OfferResidue", name),
-                    "Message.Uninstaller.OfferResidueTitle"));
+                }, cancellation.Token);
             if (report is not null && report.Results.All(result => result.Outcome != UninstallOutcome.Interrupted))
                 summary = Loc.Format("Optional.Summary", report.SuccessCount, report.FailureCount,
                     report.CancelledCount, report.NotExecutableCount);

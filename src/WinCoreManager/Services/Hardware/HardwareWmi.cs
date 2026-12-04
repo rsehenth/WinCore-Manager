@@ -30,7 +30,7 @@ internal sealed record WmiRow(string Path, IReadOnlyDictionary<string, object?> 
     }
 }
 
-internal sealed record WmiResult(ReadingState State, IReadOnlyList<WmiRow> Rows);
+internal sealed record WmiResult(ReadingState State, IReadOnlyList<WmiRow> Rows, bool Truncated = false);
 
 internal interface IHardwareWmi
 {
@@ -82,7 +82,7 @@ internal sealed class HardwareWmi : IHardwareWmi
                     foreach (var key in properties)
                         values[key] = item.Properties[key]?.Value;
                     rows.Add(new(item.Path.RelativePath ?? "", values));
-                    if (rows.Count == MaxRows) break;
+                    if (rows.Count == MaxRows) return new(ReadingState.Available, rows, Truncated: true);
                 }
             }
             return new(rows.Count > 0 ? ReadingState.Available : ReadingState.NoReading, rows);
@@ -92,6 +92,7 @@ internal sealed class HardwareWmi : IHardwareWmi
             return new(e.ErrorCode switch
             {
                 ManagementStatus.AccessDenied => ReadingState.Restricted,
+                ManagementStatus.Timedout => ReadingState.TimedOut,
                 ManagementStatus.InvalidClass or ManagementStatus.InvalidNamespace => ReadingState.Unsupported,
                 _ => ReadingState.Error
             }, []);

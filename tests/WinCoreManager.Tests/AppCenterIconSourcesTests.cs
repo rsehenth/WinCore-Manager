@@ -13,9 +13,9 @@ namespace WinCoreManager.Tests;
 // fallback documentado. Cobrir um novo app sem fonte oficial é decisão explícita, nunca acidental.
 public sealed class AppCenterIconSourcesTests
 {
-    // Ver docs/APPCENTER-EXPANSAO.md. Estes aplicativos usam o ícone de uma instalação
-    // identificada, um recurso incorporado (VSCodium) ou o fallback vetorial.
-    private static readonly string[] DocumentedFallbacks =
+    // Ver docs/APPCENTER-EXPANSAO.md. Aplicativos SEM fonte remota: desde a Etapa 8B, 8 têm logo
+    // local (Art.app.<id>), klite/vc-aio/vc-redist seguem no fallback vetorial e o VSCodium usa o próprio recurso.
+    private static readonly string[] WithoutRemoteSource =
         ["adwcleaner", "directx", "epic", "github-cli", "klite", "signal", "tor-browser", "vc-aio", "vc-redist", "vscode", "vscodium", "xna"];
 
     [Fact]
@@ -23,8 +23,16 @@ public sealed class AppCenterIconSourcesTests
     {
         var catalog = EssentialAppCatalog.Apps.Select(app => app.Id).ToHashSet(StringComparer.Ordinal);
         var withoutSource = catalog.Except(AppCenterIcons.OfficialSources.Keys, StringComparer.Ordinal).Order().ToArray();
-        Assert.Equal(DocumentedFallbacks.Order().ToArray(), withoutSource);
+        Assert.Equal(WithoutRemoteSource.Order().ToArray(), withoutSource);
     }
+
+    [Fact]
+    public Task Apps_without_remote_source_have_local_art() => WpfTestThread.Run(() =>
+    {
+        foreach (var id in WithoutRemoteSource.Except((string[])["vscodium", "klite", "vc-aio", "vc-redist"]))
+            Assert.NotNull(EssentialApp.BundledArt(id));
+        return Task.CompletedTask;
+    });
 
     [Fact]
     public void Official_sources_stay_inside_the_catalog_and_are_direct_https_icon_files()
@@ -47,11 +55,26 @@ public sealed class AppCenterIconSourcesTests
     }
 
     [Fact]
-    public void Product_and_family_icons_cover_61_of_the_72_catalog_apps()
+    public void Remote_service_layer_covers_61_of_the_72_catalog_apps()
     {
+        // Camada de serviço (fontes remotas + VSCodium), sem contar a arte local da interface.
         var real = AppCenterIcons.OfficialSources.Keys.Append("vscodium").Distinct(StringComparer.Ordinal).Count();
         Assert.Equal(72, EssentialAppCatalog.Apps.Count);
         Assert.Equal(61, real);
+    }
+
+    [Fact]
+    public void Remote_local_and_vscodium_art_cover_69_of_the_72_catalog_apps()
+    {
+        // 60 fontes remotas + 40 logos locais - 32 sobrepostos + VSCodium incorporado = 69.
+        var remote = AppCenterIcons.OfficialSources.Keys.ToArray();
+        var local = AppCenterLocalLogoAssetsTests.LocalLogoIds;
+        Assert.Equal(60, remote.Length);
+        Assert.Equal(40, local.Length);
+        Assert.Equal(32, remote.Intersect(local, StringComparer.Ordinal).Count());
+        Assert.Equal(EssentialAppCatalog.Apps.Select(app => app.Id)
+                .Except((string[])["klite", "vc-aio", "vc-redist"]).Order(StringComparer.Ordinal),
+            remote.Union(local).Append("vscodium").Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -83,6 +106,31 @@ public sealed class AppCenterIconSourcesTests
     }
 
     [Fact]
+    public Task Refresh_only_downloads_remote_icons_without_readable_bundled_art() => WpfTestThread.Run(async () =>
+    {
+        var root = Directory.CreateTempSubdirectory("WinCore.IconSources.").FullName;
+        try
+        {
+            using var handler = new IconHandler(HttpStatusCode.OK, Png64());
+            using var http = new HttpClient(handler);
+            var icons = new AppCenterIcons(new FunctionalStateStore(root), http);
+            var bundled = EssentialAppCatalog.Apps.Where(app => EssentialApp.BundledArt(app.Id) is not null)
+                .Select(app => app.Id).ToHashSet(StringComparer.Ordinal);
+            Assert.Equal(42, bundled.Count);
+            Assert.NotNull(await icons.ReadOfflineAsync("vscodium", default));
+            Assert.Equal(34, AppCenterIcons.OfficialSources.Keys.Count(bundled.Contains));
+
+            await icons.CacheAllAsync(default, id => EssentialApp.BundledArt(id) is not null);
+
+            Assert.Equal(26, handler.Requests);
+            foreach (var id in AppCenterIcons.OfficialSources.Keys.Where(id => !bundled.Contains(id)))
+                Assert.NotNull(await icons.ReadOfflineAsync(id, default));
+            Assert.Equal(26, handler.Requests);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    });
+
+    [Fact]
     public async Task Offline_instance_never_downloads_during_refresh_or_navigation()
     {
         var root = Path.Combine(Path.GetTempPath(), "WinCore.IconSources." + Guid.NewGuid().ToString("N"));
@@ -104,7 +152,7 @@ public sealed class AppCenterIconSourcesTests
     }
 
     [Fact]
-    public async Task Documented_fallbacks_stay_offline_without_network()
+    public async Task Apps_without_remote_source_never_use_the_network()
     {
         var root = Path.Combine(Path.GetTempPath(), "WinCore.IconSources." + Guid.NewGuid().ToString("N"));
         try
@@ -112,7 +160,7 @@ public sealed class AppCenterIconSourcesTests
             using var handler = new IconHandler(HttpStatusCode.OK, Png64());
             using var http = new HttpClient(handler);
             var icons = new AppCenterIcons(new FunctionalStateStore(root), http);
-            foreach (var id in DocumentedFallbacks.Except((string[])["vscodium"]))
+            foreach (var id in WithoutRemoteSource.Except((string[])["vscodium"]))
                 Assert.Null(await icons.ReadOfflineAsync(id, default));
             Assert.Equal(0, handler.Requests);
         }

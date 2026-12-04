@@ -25,11 +25,16 @@ public sealed class ResidueCleanupPlanner(IResidueAnalysisService analysisServic
     /// <summary>
     /// selectedItems deve conter apenas itens vindos da prévia apresentada ao usuário.
     /// </summary>
-    public async Task<ResidueCleanupPlan> BuildPlanAsync(
+    public Task<ResidueCleanupPlan> BuildPlanAsync(
         InstalledProgram program,
         IReadOnlyList<InstalledProgram> allPrograms,
         IReadOnlyList<ResidueItem> selectedItems,
-        CancellationToken ct)
+        CancellationToken ct) => BuildPlanAsync(program, allPrograms, selectedItems, ct, null);
+
+    internal async Task<ResidueCleanupPlan> BuildPlanAsync(
+        InstalledProgram program, IReadOnlyList<InstalledProgram> allPrograms,
+        IReadOnlyList<ResidueItem> selectedItems, CancellationToken ct,
+        Func<CancellationToken, Task<PostUninstallReview>>? postUninstallValidation)
     {
         var operationId = Guid.NewGuid();
         var approved = new List<ResidueItem>();
@@ -46,17 +51,21 @@ public sealed class ResidueCleanupPlanner(IResidueAnalysisService analysisServic
             };
         }
 
-        ResidueScanResult revalidated;
+        IReadOnlyList<ResidueItem> revalidatedItems;
         try
         {
-            // A lista da abertura da janela pode estar velha: um programa instalado depois também protege seus itens.
-            var currentPrograms = inventory is null
-                ? allPrograms
-                : [.. allPrograms, .. await inventory.GetInstalledProgramsAsync(ct).ConfigureAwait(true)];
-            revalidated = await analysisService.DetectAsync(program, currentPrograms, ct).ConfigureAwait(true);
-            if (revalidated.ScanFailed)
+            if (postUninstallValidation is not null)
+                revalidatedItems = (await postUninstallValidation(ct).ConfigureAwait(true)).Items;
+            else
             {
-                throw new IOException(revalidated.Error ?? LocalizationService.Source("Message.TheScanFailed"));
+                // A lista da abertura da janela pode estar velha: um programa instalado depois também protege seus itens.
+                var currentPrograms = inventory is null
+                    ? allPrograms
+                    : [.. allPrograms, .. await inventory.GetInstalledProgramsAsync(ct).ConfigureAwait(true)];
+                var revalidated = await analysisService.DetectAsync(program, currentPrograms, ct).ConfigureAwait(true);
+                if (revalidated.ScanFailed)
+                    throw new IOException(revalidated.Error ?? LocalizationService.Source("Message.TheScanFailed"));
+                revalidatedItems = revalidated.Items;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
@@ -75,7 +84,7 @@ public sealed class ResidueCleanupPlanner(IResidueAnalysisService analysisServic
             };
         }
 
-        var current = revalidated.Items
+        var current = revalidatedItems
             .ToDictionary(i => $"{i.Category}|{i.Location}|{i.Is64BitView}|{i.ValueName}", i => i, StringComparer.OrdinalIgnoreCase);
 
         foreach (var item in selectedItems)
@@ -102,8 +111,7 @@ public sealed class ResidueCleanupPlanner(IResidueAnalysisService analysisServic
                 continue;
             }
 
-            if (revalidatedItem.Fingerprint is null
-                || !string.Equals(item.Fingerprint, revalidatedItem.Fingerprint, StringComparison.Ordinal))
+            if (!PostUninstallReview.SameCandidate(item, revalidatedItem))
             {
                 blocked.Add(new ResidueCleanupItemResult
                 {
@@ -285,9 +293,12 @@ public sealed class ResidueCleanupExecutor(
         QuarantineEntry backup;
         try
         {
+            if (item.ObservedRegistryWrite is { } lastWrite &&
+                registryReader.ReadSmallLeaf(hive, subKeyPath, item.Is64BitView)?.LastWrite != lastWrite)
+                return Blocked(item, LocalizationService.Source("Message.TheRegistryKeyChangedAfterBackup"));
             backup = quarantine.ExportRegistryKey(hive, subKeyPath, item.Is64BitView, item.Location, programName, ct, item.Fingerprint);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (MachineUninstallPolicy.IsValidationError(ex))
         {
             return new ResidueCleanupItemResult
             {
@@ -301,9 +312,12 @@ public sealed class ResidueCleanupExecutor(
         RegistryKeyData current;
         try
         {
+            if (item.ObservedRegistryWrite is { } lastWrite &&
+                registryReader.ReadSmallLeaf(hive, subKeyPath, item.Is64BitView)?.LastWrite != lastWrite)
+                return RegistryNotRemoved(item, backup, LocalizationService.Source("Message.TheRegistryKeyChangedAfterBackup"));
             current = RegistrySnapshot.Capture(registryReader, hive, subKeyPath, item.Is64BitView);
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (MachineUninstallPolicy.IsValidationError(ex))
         {
             return RegistryNotRemoved(item, backup, LocalizationService.Source("Message.CouldNotVerifyTheRegistryKeyAfterBackup", ex.Message));
         }
@@ -316,7 +330,8 @@ public sealed class ResidueCleanupExecutor(
         ct.ThrowIfCancellationRequested();
         if (registryWriter is IAtomicResidueRegistryWriter atomic)
         {
-            var outcome = atomic.DeleteVerifiedOutcome(hive, subKeyPath, item.Is64BitView, current, ct);
+            var outcome = atomic.DeleteVerifiedOutcome(hive, subKeyPath, item.Is64BitView,
+                current with { ExpectedLastWrite = item.ObservedRegistryWrite }, ct);
             if (!outcome.Succeeded)
             {
                 return outcome.RemovedKeys > 0

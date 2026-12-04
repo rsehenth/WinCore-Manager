@@ -116,7 +116,8 @@ public sealed partial class StartupPresentationTests
             var repair = main.Maintenance.Tools.Single(tool => tool.Key == "sfc_scannow");
             var diagnostic = main.Maintenance.Tools.Single(tool => tool.Key == "sfc_verifyonly");
             Assert.False(main.Maintenance.RunToolCommand.CanExecute(repair));
-            Assert.True(main.Maintenance.RunToolCommand.CanExecute(diagnostic));
+            Assert.False(main.Maintenance.RunToolCommand.CanExecute(diagnostic));
+            Assert.True(main.Maintenance.RunToolCommand.CanExecute(main.Maintenance.Tools.Single(tool => tool.Key == "flushdns")));
             main.NavItems.Single(item => item.ViewModel == main.Uninstallers).IsSelected = true;
             InvokeRecoveryButton(Descendants<Button>(uninstallNotice).Single(b => b.Command == main.Uninstallers.OpenPackageRecoveryCommand));
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);

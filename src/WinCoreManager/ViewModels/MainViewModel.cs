@@ -19,6 +19,7 @@ public partial class MainViewModel : ObservableObject
     public DashboardViewModel Dashboard { get; }
     public UpdatesViewModel Updates { get; }
     public MaintenanceViewModel Maintenance { get; }
+    internal WindowsServicingGate ServicingGate { get; } = new();
     public UninstallersViewModel Uninstallers { get; }
     public StartupViewModel Startup { get; }
     public CleanupViewModel Cleanup { get; }
@@ -119,20 +120,27 @@ public partial class MainViewModel : ObservableObject
                 History.SelectedType = History.TypeOptions.First(option => option.Value == Models.HistoryType.Uninstall);
                 OnNavigateRequested(History);
             };
-        Essentials.AppChangesBlocked = () => Updates.PackageChangesBlockedNow || Updates.IsScanning || Maintenance.IsRunning || Uninstallers.IsRunning;
+        Essentials.AppChangesBlocked = () => Updates.PackageChangesBlockedNow || Maintenance.PackageConflictRunning || Uninstallers.IsUninstalling;
         Uninstallers.PackageChangesBlocked = Maintenance.PackageChangesBlocked = () => Updates.PackageChangesBlockedNow;
         Uninstallers.PendingPackageChangeHint = Maintenance.PendingPackageChangeHint = () => Updates.PendingPackageChangeHint;
-        Uninstallers.PackageActivityReason = () => Updates.IsUpdating
-            ? LocalizationService.Source("Message.Uninstaller.UpdateRunning")
-            : Updates.IsCheckingInterruption
-                ? LocalizationService.Source("Message.Uninstaller.RecoveryRunning")
-                : Updates.IsScanning ? LocalizationService.Source("Message.Uninstaller.UpdateScanning") : null;
+        Uninstallers.PackageActivityReason = () => Updates.PackageActivityReason;
+        Maintenance.PackageActivityReason = () => Updates.PackageActivityReason ??
+            (Uninstallers.IsUninstalling ? LocalizationService.Source("Message.PackageAction.UninstallRunning") : null);
         Essentials.HasPackageRecovery = () => Updates.HasInterruptedUpdate;
         Essentials.OpenAppPackageRecovery = Uninstallers.NavigateToPackageRecovery = () => OnNavigateRequested(Updates);
         Essentials.TryReservePackageChange = Uninstallers.TryReservePackageChange =
             Maintenance.TryReservePackageChange = Updates.TryReservePackageChange;
-        Uninstallers.ApplicationBusy = Updates.BlocksPackageChanges;
-        Maintenance.ApplicationUpdateRunning = Updates.BlocksPackageChanges;
+        // Operation-level compatibility: SFC/DISM share only the servicing stack with the few app
+        // operations that call DISM; everything else coexists (docs/rc20-correcao-concorrencia.md).
+        Essentials.ServicingGate = Uninstallers.ServicingGate = Maintenance.ServicingGate = ServicingGate;
+        Maintenance.UncertainPackageChange = () => Updates.HasInterruptedUpdate;
+        ServicingGate.Changed += () =>
+        {
+            Maintenance.NotifyPackageChangeState();
+            Essentials.AppHub?.UpdateAvailability();
+        };
+        Uninstallers.ApplicationBusy = Updates.PackageChangesBlockedNow;
+        Maintenance.ApplicationUpdateRunning = Updates.PackageChangesBlockedNow;
         Dashboard.NavigateRequested += OnNavigateRequested;
         Dashboard.Attach(Sensors, Hardware);
         Dashboard.Benchmark = benchmark;
@@ -154,25 +162,24 @@ public partial class MainViewModel : ObservableObject
         Maintenance.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(MaintenanceViewModel.PackageConflictRunning))
-                Updates.MaintenanceRunning = Maintenance.PackageConflictRunning;
+            {
+                Updates.MaintenanceRunning = Uninstallers.MaintenanceRunning = Maintenance.PackageConflictRunning;
+                Essentials.AppHub?.UpdateAvailability();
+            }
             if (args.PropertyName == nameof(MaintenanceViewModel.IsRunning))
             {
-                Essentials.AppHub?.UpdateAvailability();
-                Uninstallers.MaintenanceRunning = Maintenance.IsRunning;
-                Uninstallers.ApplicationBusy = Maintenance.IsRunning || Updates.IsScanning || Updates.BlocksPackageChanges;
                 RefreshDashboardIfVisible();
+                if (!Maintenance.IsRunning && CurrentViewModel == History) History.Reload();
             }
         };
         Updates.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(UpdatesViewModel.BlocksPackageChanges))
+            if (args.PropertyName is nameof(UpdatesViewModel.BlocksPackageChanges) or nameof(UpdatesViewModel.PackageActivityReason))
             {
-                Maintenance.ApplicationUpdateRunning = Updates.BlocksPackageChanges;
-            }
-
-            if (args.PropertyName is nameof(UpdatesViewModel.IsBusy) or nameof(UpdatesViewModel.BlocksPackageChanges))
-            {
-                Uninstallers.ApplicationBusy = Updates.IsScanning || Updates.BlocksPackageChanges || Maintenance.IsRunning;
+                Maintenance.ApplicationUpdateRunning = Uninstallers.ApplicationBusy = Updates.BlocksPackageChanges;
+                Maintenance.NotifyPackageChangeState();
+                Uninstallers.NotifyPackageChangeState();
+                Essentials.AppHub?.UpdateAvailability();
             }
 
             if (args.PropertyName is nameof(UpdatesViewModel.PendingPackageChangeHint) or nameof(UpdatesViewModel.BlocksPackageChanges))
@@ -180,14 +187,6 @@ public partial class MainViewModel : ObservableObject
                 Uninstallers.NotifyPackageChangeState();
                 Maintenance.NotifyPackageChangeState();
             }
-            if (args.PropertyName is nameof(UpdatesViewModel.IsUpdating) or nameof(UpdatesViewModel.IsCheckingInterruption)
-                or nameof(UpdatesViewModel.IsScanning) or nameof(UpdatesViewModel.BlocksPackageChanges)
-                or nameof(UpdatesViewModel.PendingPackageChangeHint))
-            {
-                Uninstallers.NotifyPackageChangeState();
-                Essentials.AppHub?.UpdateAvailability();
-            }
-
             if (args.PropertyName == nameof(UpdatesViewModel.IsBusy) && !Updates.IsBusy)
             {
                 RefreshDashboardIfVisible();
@@ -198,9 +197,9 @@ public partial class MainViewModel : ObservableObject
         {
             if (args.PropertyName is nameof(UninstallersViewModel.IsScanning) or nameof(UninstallersViewModel.IsUninstalling))
             {
-                Essentials.AppHub?.UpdateAvailability();
                 Updates.UninstallRunning = Uninstallers.IsUninstalling;
-                Maintenance.ApplicationUninstallRunning = Uninstallers.IsRunning;
+                Maintenance.ApplicationUninstallRunning = Uninstallers.IsUninstalling;
+                Essentials.AppHub?.UpdateAvailability();
                 RefreshDashboardIfVisible();
                 if (args.PropertyName == nameof(UninstallersViewModel.IsUninstalling) &&
                     !Uninstallers.IsUninstalling && CurrentViewModel == History)
@@ -264,7 +263,7 @@ public partial class MainViewModel : ObservableObject
 
     private void OnNavSelected(NavItem item)
     {
-        Updates.RefreshInterruptionState();
+        if (item.ViewModel == Updates) Updates.RefreshInterruptionState();
         foreach (var other in NavItems.Append(AboutNavItem))
             if (other != item) other.IsSelected = false;
         DiagnosticTrace.SetStage($"view.{item.ViewModel.GetType().Name}");

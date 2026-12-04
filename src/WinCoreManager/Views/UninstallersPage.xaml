@@ -58,6 +58,7 @@
             <RowDefinition Height="2*" MinHeight="172" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" MaxHeight="152" />
             <RowDefinition MaxHeight="170">
                 <RowDefinition.Style>
                     <Style TargetType="RowDefinition">
@@ -218,8 +219,7 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
-            <Button Content="{loc:Loc Optional.Open}" Click="OnOptionalApps" Margin="0,0,8,6" />
-            <Button Content="{loc:Loc Functional.OneDrive}" Click="OnOneDrive" Style="{StaticResource GhostButton}" Margin="0,0,0,6" />
+            <Button Content="{loc:Loc Optional.Open}" Click="OnOptionalApps" Margin="0,0,0,6" />
         </WrapPanel>
         </StackPanel>
         <TextBlock x:Name="UninstallAvailability" Text="{loc:Localized UninstallSelectedDisabledReason}"
@@ -461,7 +461,7 @@
                                 <Run Text="{loc:Localized SelectedRow.KindLabel}" /><Run Text="  ·  " />
                                 <Run Text="{loc:Localized SelectedRow.Origin}" /><Run Text="  ·  " />
                                 <Run Text="{loc:Localized SelectedRow.InstallDate, NumberFormat=d, NullText=—}" /><Run Text="  ·  " />
-                                <Run Text="{loc:Localized SelectedRow.EstimatedSizeText, BinarySizes=True}" />
+                                <Run Text="{loc:Localized SelectedRow.EstimatedSizeText}" />
                             </TextBlock>
                         <TextBlock Text="{loc:Localized SelectedRow.ProtectionInfo}"
                                    Foreground="{DynamicResource WarningBrush}"
@@ -552,8 +552,37 @@
             </StackPanel>
         </Border>
 
+        <Border Grid.Row="5" Padding="16,10" Margin="0,10,0,0">
+            <Border.Style>
+                <Style TargetType="Border" BasedOn="{StaticResource CardBorder}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding PostUninstallResults.Count}" Value="0">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <ScrollViewer MaxHeight="118" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          Focusable="False" AutomationProperties.LiveSetting="Polite">
+                <ItemsControl ItemsSource="{Binding PostUninstallResults}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,2,0,5">
+                                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+                                <Button Content="{loc:Loc Uninstaller.Residue.Review}" Margin="0,6,0,0" HorizontalAlignment="Left"
+                                        ToolTip="{loc:Loc Uninstaller.Residue.ReviewTip}"
+                                        Visibility="{Binding CanReview, Converter={StaticResource BoolToVis}}"
+                                        Command="{Binding DataContext.ReviewPostUninstallResiduesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
         <!-- Log -->
-        <Border Grid.Row="5"
+        <Border Grid.Row="6"
                 Style="{StaticResource CardBorder}"
                 Padding="0"
                 Margin="0,16,0,0"
@@ -567,12 +596,21 @@
                     <TextBlock Text="{loc:Loc UI.Log}" Style="{StaticResource LabelText}" VerticalAlignment="Center" />
                 </Border>
                 <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" Padding="16,10">
-                    <ItemsControl ItemsSource="{Binding LogLines}">
+                    <ItemsControl ItemsSource="{Binding LogEntries}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{loc:Localized .}"
-                                           Style="{StaticResource MonoText}"
-                                           TextWrapping="Wrap" />
+                                <TextBlock TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource MonoText}">
+                                            <Setter Property="Text" Value="{loc:Localized Text}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsTechnical}" Value="True">
+                                                    <Setter Property="Text" Value="{Binding Text}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

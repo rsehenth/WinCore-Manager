@@ -23,7 +23,7 @@ internal sealed class DuplicateSearch(int limit = DuplicateSearch.MaxCandidates)
             omitted++;
     }
 
-    public DuplicateScanResult Find(Action<int, int> report, CancellationToken token)
+    public DuplicateScanResult Find(Action<int, int, DiskEtaWork?> report, CancellationToken token)
     {
         var bySize = new Dictionary<long, List<DuplicateFile>>();
         foreach (var candidate in files)
@@ -40,8 +40,30 @@ internal sealed class DuplicateSearch(int limit = DuplicateSearch.MaxCandidates)
         var unavailable = 0;
         var checkedCount = 0;
         var total = candidates.Sum(bucket => bucket.Count);
+        var totalBytes = candidates.Sum(bucket => (double)bucket[0].File.LogicalBytes * bucket.Count);
+        var readBytes = 0d;
         var update = Stopwatch.StartNew();
-        report(checkedCount, total);
+        DiskEtaWork? Work() => unavailable == 0 && totalBytes > 0
+            ? new(checkedCount == total ? totalBytes : Math.Min(readBytes, totalBytes), totalBytes)
+            : null;
+
+        void ReportIfDue()
+        {
+            if (update.ElapsedMilliseconds >= 200)
+            {
+                report(checkedCount, total, Work());
+                update.Restart();
+            }
+        }
+
+        void CountBytes(int bytes)
+        {
+            readBytes += bytes;
+            ReportIfDue();
+        }
+
+        Action<int> countBytes = CountBytes;
+        report(checkedCount, total, Work());
         var buffer = ArrayPool<byte>.Shared.Rent(256 * 1024);
         try
         {
@@ -53,7 +75,7 @@ internal sealed class DuplicateSearch(int limit = DuplicateSearch.MaxCandidates)
                     token.ThrowIfCancellationRequested();
                     try
                     {
-                        var hash = Hash(candidate, buffer, token);
+                        var hash = Hash(candidate, buffer, countBytes, token);
                         if (hash is null)
                             unavailable++;
                         else
@@ -68,10 +90,7 @@ internal sealed class DuplicateSearch(int limit = DuplicateSearch.MaxCandidates)
                         unavailable++;
                     }
                     checkedCount++;
-                    if (update.ElapsedMilliseconds < 200)
-                        continue;
-                    report(checkedCount, total);
-                    update.Restart();
+                    ReportIfDue();
                 }
                 foreach (var group in byHash.Values.Where(group => group.Count > 1))
                     groups.Add(new(bucket[0].File.LogicalBytes, group));
@@ -79,11 +98,11 @@ internal sealed class DuplicateSearch(int limit = DuplicateSearch.MaxCandidates)
         }
         finally { ArrayPool<byte>.Shared.Return(buffer, clearArray: true); }
         token.ThrowIfCancellationRequested();
-        report(checkedCount, total);
+        report(checkedCount, total, Work());
         return new(groups, total, unavailable, omitted);
     }
 
-    private static string? Hash(DuplicateFile candidate, byte[] buffer, CancellationToken token) =>
+    private static string? Hash(DuplicateFile candidate, byte[] buffer, Action<int> countBytes, CancellationToken token) =>
         DiskScanPaths.WithFile(candidate.Volume, candidate.File, handle =>
         {
             if (!NativeDiskDirectory.MatchesFile(handle, candidate.File))
@@ -98,6 +117,7 @@ internal sealed class DuplicateSearch(int limit = DuplicateSearch.MaxCandidates)
                     return null;
                 sha.AppendData(buffer.AsSpan(0, read));
                 offset += read;
+                countBytes(read);
             }
             return offset == candidate.File.LogicalBytes && NativeDiskDirectory.MatchesFile(handle, candidate.File)
                 ? Convert.ToHexString(sha.GetHashAndReset()) : null;

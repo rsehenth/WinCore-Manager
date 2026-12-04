@@ -21,6 +21,7 @@ public class AuditoriaFinalTests
         var settings = new TestSettings();
         var store = WinGetOperationTests.ReviewStore(settings, () => WinGetOperationTests.BootBefore);
         TestSettings? snapshot = null;
+        Exception? snapshotError = null;
         var service = new WinGetOperationFixture(3)
         {
             Packages = [Package(1), Package(2), Package(3)],
@@ -28,17 +29,27 @@ public class AuditoriaFinalTests
         };
         service.BeforePrepare = package =>
         {
-            // Fixture 1 finished and released its receipt. Fixture 2 has no receipt yet: copy the data as a crash would leave it.
+            // Fixture 1 released its receipt. The committed queue is the only state a new process needs here.
             if (package.Id != "Fixture.2") return;
-            snapshot = new TestSettings();
-            Directory.CreateDirectory(snapshot.DataDirectory);
-            foreach (var file in Directory.GetFiles(settings.DataDirectory))
-                File.Copy(file, Path.Combine(snapshot.DataDirectory, Path.GetFileName(file)));
+            snapshotError = Record.Exception(() =>
+            {
+                snapshot = new TestSettings();
+                Directory.CreateDirectory(snapshot.DataDirectory);
+                var batchLock = Path.Combine(settings.DataDirectory, "winget-update.json.lock");
+                var locked = Assert.Throws<IOException>(() => { using var unexpected = File.OpenRead(batchLock); });
+                Assert.Equal(32, locked.HResult & 0xFFFF); // ERROR_SHARING_VIOLATION
+                Assert.False(store.HasReceipt);
+                const string queueFile = "winget-update.json.queue";
+                var checkpoint = Path.Combine(settings.DataDirectory, queueFile);
+                Assert.True(File.Exists(checkpoint));
+                File.Copy(checkpoint, Path.Combine(snapshot.DataDirectory, queueFile));
+            });
         };
         var vm = new UpdatesViewModel(service, new FakeHistoryService(), settings, store);
         await vm.RefreshCommand.ExecuteAsync(null);
         vm.AllSelected = true;
         await vm.UpdateSelectedCommand.ExecuteAsync(null);
+        Assert.Null(snapshotError);
         Assert.Equal(new[] { "Fixture.1", "Fixture.2", "Fixture.3" }, service.Launched);
 
         // The completed batch leaves nothing to resume.

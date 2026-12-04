@@ -45,6 +45,9 @@ public sealed class AdvancedDiskAnalysisTests
             Assert.True(fullVolume.Progress.Directories > quickVolume.Progress.Directories);
             Assert.Equal("large", quickVolume.LargestFolders[0].Name);
             Assert.Empty(snapshots[0].PreviewFiles);
+            Assert.Null(snapshots[0].EtaWork);
+            Assert.Contains(snapshots, state => state.EtaWork is { Completed: 3, Total: 4 });
+            Assert.Null(snapshots[^1].EtaWork);
             Assert.Contains(snapshots, item => item.PreviewFiles.Any(file => file.Path.EndsWith("visible.bin", StringComparison.Ordinal)));
             Assert.Contains(snapshots, item => item.PreviewFolders.Any(entry => entry.Path == folder.FullName));
             using var stop = new CancellationTokenSource();
@@ -78,6 +81,8 @@ public sealed class AdvancedDiskAnalysisTests
             Assert.Equal(3, reviewed.Candidates);
             Assert.Equal(0, reviewed.Inaccessible);
             Assert.Contains(snapshots, state => state is { HashChecked: 3, HashTotal: 3 });
+            Assert.Contains(snapshots, state => state is { HashChecked: 0, EtaWork: { Completed: 0, Total: 9 } });
+            Assert.Equal(new DiskEtaWork(9, 9), snapshots[^1].EtaWork);
             Assert.All(new[] { first, second, other }, path => Assert.True(File.Exists(path)));
             using var stop = new CancellationTokenSource();
             Assert.Throws<OperationCanceledException>(() => analysis.Scan(request, state =>

@@ -54,17 +54,28 @@ public sealed class WindowsUninstallRegistryView : IUninstallRegistryView
 {
     internal const string UninstallPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
 
-    public IReadOnlyList<IUninstallRegistryKey> GetUninstallKeys()
+    public IReadOnlyList<IUninstallRegistryKey> GetUninstallKeys() => GetUninstallKeys(strict: false, default);
+
+    internal IReadOnlyList<IUninstallRegistryKey> GetUninstallKeys(bool strict, CancellationToken token)
     {
         var keys = new List<IUninstallRegistryKey>();
-        Collect(keys, RegistryHive.LocalMachine, RegistryView.Registry64, true);
-        Collect(keys, RegistryHive.CurrentUser, RegistryView.Registry64, true);
-        Collect(keys, RegistryHive.LocalMachine, RegistryView.Registry32, false);
-        Collect(keys, RegistryHive.CurrentUser, RegistryView.Registry32, false);
-        return keys;
+        try
+        {
+            Collect(keys, RegistryHive.LocalMachine, RegistryView.Registry64, true, strict, token);
+            Collect(keys, RegistryHive.CurrentUser, RegistryView.Registry64, true, strict, token);
+            Collect(keys, RegistryHive.LocalMachine, RegistryView.Registry32, false, strict, token);
+            Collect(keys, RegistryHive.CurrentUser, RegistryView.Registry32, false, strict, token);
+            return keys;
+        }
+        catch
+        {
+            foreach (var key in keys) key.Dispose();
+            throw;
+        }
     }
 
-    private static void Collect(List<IUninstallRegistryKey> keys, RegistryHive hive, RegistryView view, bool is64Bit)
+    private static void Collect(List<IUninstallRegistryKey> keys, RegistryHive hive, RegistryView view, bool is64Bit,
+        bool strict, CancellationToken token)
     {
         try
         {
@@ -75,16 +86,22 @@ public sealed class WindowsUninstallRegistryView : IUninstallRegistryView
                 return;
             }
 
+            const int MaxResidueInventoryEntries = 8192;
+            if (strict && uninstallKey.SubKeyCount > MaxResidueInventoryEntries - keys.Count)
+                throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
             foreach (var subKeyName in uninstallKey.GetSubKeyNames())
             {
-                var subKey = OpenSubKeySafe(uninstallKey, subKeyName);
+                token.ThrowIfCancellationRequested();
+                if (strict && keys.Count >= MaxResidueInventoryEntries)
+                    throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
+                var subKey = strict ? uninstallKey.OpenSubKey(subKeyName) : OpenSubKeySafe(uninstallKey, subKeyName);
                 if (subKey is not null)
                 {
-                    keys.Add(new RegistryUninstallKey(subKey, subKeyName, is64Bit));
+                    keys.Add(new RegistryUninstallKey(subKey, subKeyName, is64Bit, strict));
                 }
             }
         }
-        catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or IOException)
+        catch (Exception ex) when (!strict && ex is SecurityException or UnauthorizedAccessException or IOException)
         {
             Trace.WriteLine(LocalizationService.Source("Message.CouldNotEnumerateUninstallKeys012", hive, view, ex.Message));
         }
@@ -140,12 +157,14 @@ public sealed class WindowsUninstallRegistryView : IUninstallRegistryView
     internal sealed class RegistryUninstallKey : IUninstallRegistryKey
     {
         private readonly RegistryKey _key;
+        private readonly bool _strict;
 
-        public RegistryUninstallKey(RegistryKey key, string keyName, bool is64Bit)
+        public RegistryUninstallKey(RegistryKey key, string keyName, bool is64Bit, bool strict = false)
         {
             _key = key;
             KeyName = keyName;
             Is64BitView = is64Bit;
+            _strict = strict;
         }
 
         public string KeyName { get; }
@@ -162,7 +181,7 @@ public sealed class WindowsUninstallRegistryView : IUninstallRegistryView
             {
                 return _key.GetValue(valueName) is string value ? value : null;
             }
-            catch (Exception ex) when (ex is IOException or SecurityException or UnauthorizedAccessException)
+            catch (Exception ex) when (!_strict && ex is IOException or SecurityException or UnauthorizedAccessException)
             {
                 return null;
             }
@@ -174,7 +193,7 @@ public sealed class WindowsUninstallRegistryView : IUninstallRegistryView
             {
                 return Convert.ToInt32(_key.GetValue(valueName, fallback));
             }
-            catch (Exception ex) when (ex is FormatException or InvalidCastException or IOException or SecurityException)
+            catch (Exception ex) when (ex is FormatException or InvalidCastException || !_strict && ex is IOException or SecurityException)
             {
                 return fallback;
             }
@@ -186,7 +205,7 @@ public sealed class WindowsUninstallRegistryView : IUninstallRegistryView
             {
                 return _key.GetValueNames();
             }
-            catch (Exception ex) when (ex is IOException or SecurityException or UnauthorizedAccessException)
+            catch (Exception ex) when (!_strict && ex is IOException or SecurityException or UnauthorizedAccessException)
             {
                 return Array.Empty<string>();
             }
@@ -217,12 +236,19 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
     private const string RegistryNameBundleProviderKey = "BundleProviderKey";
     private const string RegistryNameParentKeyName = "ParentKeyName";
 
-    public Task<IReadOnlyList<InstalledProgram>> GetInstalledProgramsAsync(CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<InstalledProgram>> GetInstalledProgramsAsync(CancellationToken cancellationToken = default) =>
+        ReadProgramsAsync(strict: false, cancellationToken);
+
+    internal Task<IReadOnlyList<InstalledProgram>> ReadForResidueVerificationAsync(CancellationToken cancellationToken) =>
+        ReadProgramsAsync(strict: true, cancellationToken);
+
+    private Task<IReadOnlyList<InstalledProgram>> ReadProgramsAsync(bool strict, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         return Task.Run<IReadOnlyList<InstalledProgram>>(() =>
         {
-            var keys = registryView.GetUninstallKeys();
+            var keys = registryView is WindowsUninstallRegistryView windows
+                ? windows.GetUninstallKeys(strict, cancellationToken) : registryView.GetUninstallKeys();
             try
             {
                 var programs = new List<InstalledProgram>();
@@ -237,7 +263,7 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
                             programs.Add(program);
                         }
                     }
-                    catch (Exception ex)
+                    catch (Exception ex) when (!strict)
                     {
                         // Entrada inválida ou corrompida: ignora para não interromper a varredura.
                         DiagnosticTrace.Operation("uninstall.inventory.registry-entry", ex, "entry skipped");
@@ -245,7 +271,7 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
                 }
 
                 var unique = Deduplicate(programs);
-                return _includeWindowsInstaller ? WindowsMsiInventory.IncludeMissing(unique, cancellationToken) : unique;
+                return _includeWindowsInstaller ? WindowsMsiInventory.IncludeMissing(unique, cancellationToken, strict) : unique;
             }
             finally
             {

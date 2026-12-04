@@ -13,28 +13,42 @@ public sealed partial class HardwareViewModel : ViewModelBase
     private readonly ISensorScheduler _scheduler;
     private readonly ISettingsService? _settings;
 
-    public HardwareViewModel(IHardwareInventory inventory, ISensorScheduler scheduler, ISettingsService? settings = null)
+    private readonly ThermalSession? _thermal;
+
+    public HardwareViewModel(IHardwareInventory inventory, ISensorScheduler scheduler, ISettingsService? settings = null,
+        ThermalSession? thermal = null)
     {
         _inventory = inventory;
         _scheduler = scheduler;
         _settings = settings;
+        _thermal = thermal;
         _showFullList = settings?.Settings.HardwareFullList == true;
         Title = LocalizationService.Source("Message.MyComputer");
     }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FullListSections))]
+    [NotifyPropertyChangedFor(nameof(CanExport))]
     private IReadOnlyList<HardwareSection> _sections = [];
     [ObservableProperty] private IReadOnlyList<HardwareSection> _summaryCards = [];
     [ObservableProperty] private string? _windowsSummary;
     [ObservableProperty] private string _status = "";
-    [ObservableProperty] private bool _isReading;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanExport))]
+    private bool _isReading;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanExport))]
+    private bool _isExporting;
+    [ObservableProperty] private string? _exportStatus;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowCategories))]
     private bool _showFullList;
     [ObservableProperty] private string? _viewModeStatus;
     public bool ShowCategories => !ShowFullList;
-    public IReadOnlyList<HardwareSection> FullListSections => Sections.SelectMany(section =>
+    public bool CanExport => !IsReading && !IsExporting && Sections.Count > 0;
+    public IReadOnlyList<HardwareSection> FullListSections => ExpandSections(Sections);
+
+    internal static IReadOnlyList<HardwareSection> ExpandSections(IReadOnlyList<HardwareSection> sections) => sections.SelectMany(section =>
     {
         if (section.Title != LocalizationService.Source("Message.MotherboardAndFirmware")) return new[] { section };
         var (firmware, board) = (section.Devices.Where(IsFirmware).ToArray(),
@@ -42,7 +56,7 @@ public sealed partial class HardwareViewModel : ViewModelBase
         return new[]
         {
             InventoryText.Section(LocalizationService.Source("Hardware.Motherboard"), board, section.State),
-            InventoryText.Section(LocalizationService.Source("Hardware.Firmware"), firmware, ReadingState.NoReading),
+            InventoryText.Section(LocalizationService.Source("Hardware.Firmware"), firmware, section.State == ReadingState.Available ? ReadingState.NoReading : section.State),
         };
     }).ToArray();
 
@@ -69,7 +83,33 @@ public sealed partial class HardwareViewModel : ViewModelBase
         }
     }
 
-    public SensorPanelViewModel CreateSensorPanel() => new(_scheduler);
+    public SensorPanelViewModel CreateSensorPanel() => new(_scheduler, _thermal);
+
+    internal async Task ExportAsync(Func<string, string, HardwareReportTarget?> pickDestination)
+    {
+        if (!CanExport) return;
+        var snapshot = FullListSections;
+        var loc = LocalizationService.Current;
+        var culture = loc.Culture;
+        IsExporting = true;
+        ExportStatus = null;
+        try
+        {
+            var target = pickDestination("WinCoreManager-Hardware.txt", loc["Hardware.ReportFilter"]);
+            if (target is null) return;
+            await Task.Run(() => HardwareReport.SaveAsync(target, HardwareReport.Render(snapshot, culture)));
+            ExportStatus = LocalizationService.Source("Hardware.ReportSaved");
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            ExportStatus = LocalizationService.Source("Hardware.ReportAccessDenied");
+        }
+        catch (Exception e) when (e is IOException or ArgumentException or NotSupportedException or InvalidOperationException)
+        {
+            ExportStatus = LocalizationService.Source("Hardware.ReportWriteFailed");
+        }
+        finally { IsExporting = false; }
+    }
 
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task RefreshAsync(CancellationToken token)

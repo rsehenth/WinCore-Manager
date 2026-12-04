@@ -1,6 +1,7 @@
 using WinCoreManager.Localization;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -122,6 +123,22 @@ public partial class ResidueScanViewModel : ViewModelBase
     private ResidueScanResult? _lastScan;
     private int _protectedMachineCount;
     private bool _programStillInstalled;
+    private Func<CancellationToken, Task<PostUninstallReview>>? _postUninstallValidation;
+    private TryReserveOperation? _reservePostUninstallCleanup;
+    public bool IsPostUninstallReview => _postUninstallValidation is not null;
+
+    internal void InitializePostUninstallReview(PostUninstallReview review,
+        Func<CancellationToken, Task<PostUninstallReview>> validate, TryReserveOperation? reserve)
+    {
+        _postUninstallValidation = validate;
+        _reservePostUninstallCleanup = reserve;
+        Title = LocalizationService.Source("Uninstaller.Residue.Review");
+        StatusText = review.Status;
+        foreach (var item in review.Items)
+            Rows.Add(new ResidueItemRow(item));
+        HookRowEvents();
+        RecountSelected();
+    }
 
     public ResidueScanViewModel(
         InstalledProgram program,
@@ -343,14 +360,7 @@ public partial class ResidueScanViewModel : ViewModelBase
             var low = Rows.Count(r => r.Item.Confidence == ResidueConfidence.Low);
             var protectedCount = Rows.Count(r => r.Item.Confidence == ResidueConfidence.Protected);
             var bytes = Rows.Where(r => r.Item.Confidence != ResidueConfidence.Protected).Sum(r => r.Item.SizeBytes);
-            var sizeLabel = bytes switch
-            {
-                >= 1_073_741_824 => $"{bytes / 1_073_741_824.0:F1} GB",
-                >= 1_048_576 => $"{bytes / 1_048_576.0:F1} MB",
-                >= 1024 => $"{bytes / 1024.0:F0} KB",
-                > 0 => $"{bytes} B",
-                _ => "0 B",
-            };
+            var sizeLabel = StorageSize.Format(bytes, LocalizationService.SourceCulture);
             return LocalizationService.Source("Message.High0Medium1Low2Protected3", high, medium, low, protectedCount, sizeLabel);
         }
     }
@@ -453,6 +463,7 @@ public partial class ResidueScanViewModel : ViewModelBase
     [RelayCommand]
     private async Task ScanAsync()
     {
+        if (_postUninstallValidation is not null) return;
         if (IsScanning || IsCleaning)
         {
             return;
@@ -583,6 +594,17 @@ public partial class ResidueScanViewModel : ViewModelBase
             return;
         }
 
+        PackageChangeReservation? reservation = null;
+        if (_postUninstallValidation is not null &&
+            (_reservePostUninstallCleanup?.Invoke(PackageChangeKind.Uninstall, _program.Name, out reservation) != true ||
+             reservation is null))
+        {
+            StatusText = LocalizationService.Source("Uninstaller.Residue.ReservationUnavailable");
+            AppendLog(StatusText);
+            return;
+        }
+        using var packageLease = reservation;
+
         var cancellation = new CancellationTokenSource();
         _cts = cancellation;
         var ct = cancellation.Token;
@@ -595,7 +617,7 @@ public partial class ResidueScanViewModel : ViewModelBase
 
         try
         {
-            var plan = await _planner.BuildPlanAsync(_program, _allPrograms, selected, ct).ConfigureAwait(true);
+            var plan = await _planner.BuildPlanAsync(_program, _allPrograms, selected, ct, _postUninstallValidation).ConfigureAwait(true);
             foreach (var blocked in plan.Blocked)
             {
                 Post(() =>
@@ -603,7 +625,8 @@ public partial class ResidueScanViewModel : ViewModelBase
                     AppendLog(LocalizationService.Source("Message.Blocked01", blocked.Item.Location, blocked.Message));
                     if (FindRow(blocked.Item) is { } row)
                     {
-                        row.IsSelected = false;
+                        if (_postUninstallValidation is not null) Rows.Remove(row);
+                        else row.IsSelected = false;
                     }
                 });
             }
@@ -664,6 +687,16 @@ public partial class ResidueScanViewModel : ViewModelBase
         }
         finally
         {
+            if (reservation is not null)
+            {
+                try { await reservation.CompleteAsync().ConfigureAwait(true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+                {
+                    AppendLog(LocalizationService.Source("Uninstaller.Residue.ReservationPending"));
+                }
+                finally { reservation.Dispose(); }
+            }
+
             if (ReferenceEquals(_cts, cancellation))
             {
                 _cts = null;
@@ -924,6 +957,21 @@ public partial class ResidueScanViewModel : ViewModelBase
     }
 
     private bool CanCancel() => IsScanning || IsCleaning;
+
+    internal async Task LoadRecoveryAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            if (_remover is WindowsRecycleRemover recycle)
+            {
+                var restored = await Task.Run(() => recycle.RecoverPendingStaging());
+                if (restored > 0) AppendLog(LocalizationService.Source("Message.ItemRestoredToItsOriginalLocation"));
+            }
+            await RefreshQuarantineAsync();
+        }
+        finally { IsBusy = false; }
+    }
 
     public async Task RefreshQuarantineAsync()
     {

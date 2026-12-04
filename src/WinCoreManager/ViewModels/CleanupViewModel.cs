@@ -29,15 +29,18 @@ public partial class CleanupRow(CleanupCategory category) : ObservableObject
     public bool NeedsAttention => Category.Bytes is null || Category.Items > 0 && !Selectable;
     public string Description => Category.Description;
     public string Size => CleanupService.FormatBytes(Category.Bytes);
-    public string ItemCount => Category.Items switch
+    public string ItemCount => (Category.Items, Category.Folders) switch
     {
-        1 => LocalizationService.Source("Cleanup.SingleItem"),
-        { } count => LocalizationService.Source("Message.CleanupItemCount", count),
+        ({ } files, { } folders) => LocalizationService.Source("Cleanup.FileAndFolderCount", files, folders),
+        (1, _) => LocalizationService.Source("Cleanup.SingleItem"),
+        ({ } count, _) => LocalizationService.Source("Message.CleanupItemCount", count),
         _ => "",
     };
     public IReadOnlyList<string> PreviewPaths => Category.FileScan?.Preview ?? [];
     public bool HasFilePreview => PreviewPaths.Count > 0;
-    public string PreviewCaption => LocalizationService.Source("Cleanup.PreviewCount", PreviewPaths.Count, Category.Items);
+    internal string PreviewKey => Category.Folders is null ? "Cleanup.PreviewCount" : "Cleanup.PreviewItemCount";
+    internal int PreviewTotal => Category.FileScan?.Count ?? 0;
+    public string PreviewCaption => LocalizationService.Source(PreviewKey, PreviewPaths.Count, PreviewTotal);
     public bool Selectable => Category.Selectable;
 
     [ObservableProperty] private bool _isSelected;
@@ -130,7 +133,7 @@ public partial class CleanupViewModel : ViewModelBase
             $"{PresentationText.Translate(row.Name, loc.Culture)} · {CleanupService.FormatBytes(row.Category.Bytes)} · " +
             $"{PresentationText.Translate(row.ItemCount, loc.Culture)}{Environment.NewLine}" +
             $"{PresentationText.Translate(row.Description, loc.Culture)}{Environment.NewLine}" +
-            $"{loc.Format("Cleanup.PreviewCount", Math.Min(row.PreviewPaths.Count, 4), row.Category.Items)}{Environment.NewLine}" +
+            $"{loc.Format(row.PreviewKey, Math.Min(row.PreviewPaths.Count, 4), row.PreviewTotal)}{Environment.NewLine}" +
             string.Join(Environment.NewLine, row.PreviewPaths.Take(4)));
         var confirmed = _confirmation.Confirm(loc["Message.CleanupConfirmTitle"],
             loc.Format("Message.CleanupConfirmItems", string.Join(Environment.NewLine + Environment.NewLine, blocks)));
@@ -191,7 +194,7 @@ public partial class CleanupViewModel : ViewModelBase
 
     private async Task LoadAsync(CancellationToken token = default)
     {
-        Status = new("Message.CheckingTheWindowsVolume");
+        Status = new("Cleanup.Scanning");
         var snapshot = await _service.ReadAsync(token, TrackProgress());
         SetSnapshot(snapshot);
     }

@@ -18,7 +18,9 @@ internal static class DiskSpaceLayout
             .Take(MapLimit - 1)
             .ToList();
 
-        var rest = directory.LogicalBytes - candidates.Sum(item => item.Bytes);
+        var rest = Math.Max(0, directory.LogicalBytes);
+        foreach (var item in candidates)
+            rest = Math.Max(0, rest - item.Bytes);
         if (rest > 0)
             candidates.Add(new(null, null, rest));
 
@@ -34,6 +36,8 @@ internal static class DiskSpaceLayout
 
         void Place(int start, int end, double sum, Rect area)
         {
+            if (sum <= 0)
+                return;
             if (end - start == 1)
             {
                 rectangles[start] = area;
@@ -45,18 +49,25 @@ internal static class DiskSpaceLayout
             while (split < end - 1 && first + items[split].Bytes / 2d < sum / 2d)
                 first += items[split++].Bytes;
 
-            var fraction = first / sum;
+            // Sum the smaller side independently so very small items survive floating-point rounding.
+            var second = 0d;
+            for (var index = split; index < end; index++)
+                second += items[index].Bytes;
+            var firstFraction = first / sum;
+            var secondFraction = second / sum;
             if (area.Width >= area.Height)
             {
-                var width = area.Width * fraction;
+                var width = first <= second ? area.Width * firstFraction : area.Width - area.Width * secondFraction;
+                var remainder = first <= second ? area.Width - width : area.Width * secondFraction;
                 Place(start, split, first, new(area.X, area.Y, width, area.Height));
-                Place(split, end, sum - first, new(area.X + width, area.Y, area.Width - width, area.Height));
+                Place(split, end, second, new(area.X + width, area.Y, remainder, area.Height));
             }
             else
             {
-                var height = area.Height * fraction;
+                var height = first <= second ? area.Height * firstFraction : area.Height - area.Height * secondFraction;
+                var remainder = first <= second ? area.Height - height : area.Height * secondFraction;
                 Place(start, split, first, new(area.X, area.Y, area.Width, height));
-                Place(split, end, sum - first, new(area.X, area.Y + height, area.Width, area.Height - height));
+                Place(split, end, second, new(area.X, area.Y + height, area.Width, remainder));
             }
         }
     }
@@ -75,4 +86,32 @@ internal sealed record DiskMapItem(DiskDirectory? Folder, DiskFile? File, long B
     public object? Target => (object?)Folder ?? File;
     public string? Name => Folder?.Name ?? File?.Name;
     public string? Path => Folder?.Path ?? File?.Path;
+}
+
+internal readonly struct DiskMapScale(long smallest, long largest)
+{
+    private static readonly string[] Keys =
+        ["DiskMapDarkOrangeBrush", "DiskMapOrangeBrush", "DiskMapAmberBrush", "DiskMapGreenBrush", "DiskMapTealBrush", "DiskMapBlueBrush"];
+
+    public static ReadOnlySpan<string> BrushKeys => Keys;
+    private readonly long minimum = Math.Max(1, smallest);
+
+    public int Band(long bytes)
+    {
+        if (bytes <= 0)
+            return Keys.Length - 1;
+        if (bytes >= largest)
+            return 0;
+        if (bytes <= minimum)
+            return Keys.Length - 1;
+
+        // A log scale resolves skewed sizes. Near-equal sizes use relative linear distances
+        // to preserve distinctions even between adjacent byte counts near long.MaxValue.
+        var span = largest - minimum;
+        var offset = bytes - minimum;
+        var position = span < minimum
+            ? (double)offset / span
+            : Math.Log(1 + (double)offset / minimum) / Math.Log(1 + (double)span / minimum);
+        return Keys.Length - 1 - Math.Min(Keys.Length - 1, (int)(position * Keys.Length));
+    }
 }

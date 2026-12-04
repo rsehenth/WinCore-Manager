@@ -171,6 +171,7 @@ public sealed class ResidueQuarantineService(
         {
             throw new InvalidOperationException(LocalizationService.Source("Message.TheItemChangedAfterTheScanTheOperation"));
         }
+        var verifiedEmptyDirectory = expectedFingerprint is not null && inspection is { IsDirectory: true, EntryCount: 0 };
 
         ct.ThrowIfCancellationRequested();
         var contentHash = content is null ? null : Convert.ToHexString(SHA256.HashData(content));
@@ -219,6 +220,9 @@ public sealed class ResidueQuarantineService(
             try
             {
                 AfterMoveForTest?.Invoke();
+                if (verifiedEmptyDirectory && ResidueFileGuard.Inspect(target, 0, CancellationToken.None) is not
+                    { Complete: true, HasReparsePoint: false, IsDirectory: true })
+                    throw new IOException(LocalizationService.Source("Message.TheQuarantinedContentChangedOrIsIncompleteRestore"));
                 if (recoveryFingerprint is not null &&
                     ResidueRecoveryIntegrity.Capture(target, guarded.IsDirectory, CancellationToken.None) != recoveryFingerprint)
                 {
@@ -1108,6 +1112,8 @@ public sealed record RegistryValueData(string Name, RegistryValueKind Kind, stri
 /// <summary>Snapshot serializável de uma chave (valores + subchaves recursivas).</summary>
 public sealed record RegistryKeyData
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal long? ExpectedLastWrite { get; init; }
     public string SubKeyPath { get; init; } = string.Empty;
     public IReadOnlyList<RegistryValueData> Values { get; init; } = Array.Empty<RegistryValueData>();
     public IReadOnlyList<RegistryKeyData> SubKeys { get; init; } = Array.Empty<RegistryKeyData>();

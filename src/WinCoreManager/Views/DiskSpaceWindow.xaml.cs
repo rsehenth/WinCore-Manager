@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -7,6 +8,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WinCoreManager.Localization;
 using WinCoreManager.Services.DiskSpace;
@@ -22,6 +24,11 @@ public partial class DiskSpaceWindow : Window
     private readonly Func<DiskVolume, Action<DiskScanProgress>?, CancellationToken, DiskScanResult> scan;
     private readonly Func<DiskVolume, DiskDirectory, DiskFile?, bool> reveal;
     private readonly Action<string> copy;
+    private readonly DispatcherTimer etaTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private DiskSpaceEta? eta;
+    private (int Target, bool Hashing) etaPhase;
+    private TimeSpan etaPhaseStarted, etaObserved;
+    private long etaTimestamp;
     private CancellationTokenSource? scanCancellation;
     private DiskAnalysisOptions? options;
     private DiskAnalysisResult? analysis;
@@ -37,6 +44,7 @@ public partial class DiskSpaceWindow : Window
     private object? selection;
     private DiskMapItem[] mapItems = [];
     private bool ready, loading, hasStarted, updatingSelection, closeRequested, closed;
+    private bool compactHeight, compactControls;
     private int fileLimit = FilePageSize;
     private int folderLimit = FolderPageSize;
     private string fileSort = "LogicalBytes";
@@ -57,10 +65,18 @@ public partial class DiskSpaceWindow : Window
         this.copy = copy ?? Clipboard.SetText;
 
         InitializeComponent();
+        etaTimer.Tick += (_, _) => RefreshEta();
+        foreach (var key in DiskMapScale.BrushKeys)
+        {
+            var swatch = new Border { Width = 15, Height = 9, CornerRadius = new(2), Margin = new(0, 0, 2, 0) };
+            swatch.SetResourceReference(Border.BackgroundProperty, key);
+            MapLegend.Children.Add(swatch);
+        }
         ready = true;
         Closed += (_, _) =>
         {
             closed = true;
+            StopEta();
             scanCancellation?.Cancel();
         };
         UpdateActions();
@@ -223,6 +239,7 @@ public partial class DiskSpaceWindow : Window
                 StatusText.Text = F("Scanning", volume.Root, state.Files, state.Directories, Size(state.LogicalBytes));
         });
         StatusText.Text = F("Scanning", volume.Root, 0, 0, Size(0));
+        BeginEta();
         EmptyText.Visibility = Visibility.Collapsed;
         UpdateActions();
         CancelButton.Focus();
@@ -248,6 +265,7 @@ public partial class DiskSpaceWindow : Window
         }
         finally
         {
+            StopEta();
             scanCancellation = null;
             cancel.Dispose();
             if (!closed)
@@ -279,8 +297,10 @@ public partial class DiskSpaceWindow : Window
         using var cancel = new CancellationTokenSource();
         scanCancellation = cancel;
         StatusText.Text = T("Loading");
+        BeginEta();
         UpdateActions();
         CancelButton.Focus();
+        IReadOnlyList<DiskPreviewEntry>? previousFiles = null, previousFolders = null;
         var progress = new Progress<DiskAnalysisProgress>(state =>
         {
             if (scanCancellation != cancel || cancel.IsCancellationRequested || closed)
@@ -291,8 +311,11 @@ public partial class DiskSpaceWindow : Window
                 ? F("HashProgress", state.HashChecked, total, duration)
                 : F("RichProgress", state.Target.Folder ?? state.Target.Volume.Root, state.TargetNumber, state.TargetCount,
                     state.Files, state.Folders, Size(state.Bytes), duration, Size(speed));
-            SetPreview(PreviewFiles, PreviewFilesEmpty, state.PreviewFiles);
-            SetPreview(PreviewFolders, PreviewFoldersEmpty, state.PreviewFolders);
+            ObserveEta(state);
+            if (!ReferenceEquals(previousFiles, state.PreviewFiles))
+                SetPreview(PreviewFiles, PreviewFilesEmpty, previousFiles = state.PreviewFiles);
+            if (!ReferenceEquals(previousFolders, state.PreviewFolders))
+                SetPreview(PreviewFolders, PreviewFoldersEmpty, previousFolders = state.PreviewFolders);
         });
 
         try
@@ -330,6 +353,7 @@ public partial class DiskSpaceWindow : Window
         }
         finally
         {
+            StopEta();
             scanCancellation = null;
             if (!closed)
             {
@@ -342,6 +366,66 @@ public partial class DiskSpaceWindow : Window
                     ((TabItem)ResultTabs.Items[0]).Focus();
             }
         }
+    }
+
+    private void BeginEta()
+    {
+        eta = new();
+        etaPhase = (1, false);
+        etaPhaseStarted = etaObserved = TimeSpan.Zero;
+        etaTimestamp = Stopwatch.GetTimestamp();
+        EtaText.Visibility = Visibility.Visible;
+        RefreshEta();
+        etaTimer.Start();
+    }
+
+    private void StopEta()
+    {
+        etaTimer.Stop();
+        eta = null;
+        EtaValue.Text = "";
+        EtaText.Visibility = Visibility.Collapsed;
+    }
+
+    private void ObserveEta(DiskAnalysisProgress progress)
+    {
+        if (progress.Elapsed < etaPhaseStarted || progress.Elapsed - etaPhaseStarted < etaObserved)
+            return;
+
+        var phase = (progress.TargetNumber, progress.HashTotal.HasValue);
+        var changed = phase != etaPhase;
+        if (changed)
+        {
+            eta = new();
+            etaPhase = phase;
+            etaPhaseStarted = progress.Elapsed;
+        }
+
+        etaTimestamp = Stopwatch.GetTimestamp();
+        etaObserved = progress.Elapsed - etaPhaseStarted;
+        eta!.Observe(etaObserved, progress.EtaWork);
+        if (changed || progress.EtaWork is null || progress.EtaWork.Value.Completed == progress.EtaWork.Value.Total)
+            RefreshEta();
+    }
+
+    private void RefreshEta()
+    {
+        if (eta is null)
+            return;
+
+        var age = Stopwatch.GetElapsedTime(etaTimestamp);
+        var elapsed = age <= TimeSpan.MaxValue - etaObserved ? etaObserved + age : TimeSpan.MaxValue;
+        var current = eta.At(elapsed);
+        var remaining = current.Remaining;
+        var text = current.State switch
+        {
+            DiskEtaState.Available => string.Create(Text.Culture,
+                $"{(long)remaining.TotalHours:00}:{remaining.Minutes:00}:{remaining.Seconds:00}"),
+            DiskEtaState.Unavailable => T("EtaUnavailable"),
+            _ => T("EtaCalculating"),
+        };
+        if (EtaValue.Text != text)
+            EtaValue.Text = text;
     }
 
     private static void SetPreview(ItemsControl control, TextBlock empty, IReadOnlyList<DiskPreviewEntry> entries)
@@ -421,7 +505,8 @@ public partial class DiskSpaceWindow : Window
         RefreshButton.IsEnabled = !busy && !loading;
         VolumePicker.IsEnabled = !busy && !loading && (options is null || analysis?.Volumes.Count > 1);
         var showPicker = options is null || (result is not null && analysis?.Volumes.Count > 1);
-        VolumeLabel.Visibility = VolumePicker.Visibility = showPicker ? Visibility.Visible : Visibility.Collapsed;
+        VolumePicker.Visibility = showPicker ? Visibility.Visible : Visibility.Collapsed;
+        VolumeLabel.Visibility = showPicker && !compactControls ? Visibility.Visible : Visibility.Collapsed;
         CancelButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         CancelButton.IsEnabled = scanCancellation is { IsCancellationRequested: false };
         ScanProgress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
@@ -436,6 +521,7 @@ public partial class DiskSpaceWindow : Window
             return;
 
         StatusText.Text = T("Cancelling");
+        StopEta();
         cancel.Cancel();
         UpdateActions();
     }
@@ -712,13 +798,47 @@ public partial class DiskSpaceWindow : Window
         Grid.SetRow(MapPanel, stacked ? 1 : 0);
         Grid.SetColumn(MapPanel, stacked ? 0 : 1);
         MapPanel.Margin = stacked ? new(0, 10, 0, 0) : new(12, 0, 0, 0);
-        MapViewport.Height = stacked ? 190 : Math.Clamp(e.NewSize.Height - 62, 120, 302);
+        MapViewport.Height = stacked ? Math.Clamp(e.NewSize.Height - 48, 72, 190) : Math.Clamp(e.NewSize.Height - 62, 120, 302);
     }
 
     private void OnWindowResized(object sender, SizeChangedEventArgs e)
     {
-        if (ready)
-            VolumePicker.Width = e.NewSize.Width < 740 ? 164 : 206;
+        if (!ready)
+            return;
+
+        var compact = e.NewSize.Height < 500;
+        var narrow = compact && e.NewSize.Width < 550;
+        VolumePicker.Width = narrow ? 132 : e.NewSize.Width < 740 ? 164 : 206;
+        if (narrow != compactControls)
+        {
+            compactControls = narrow;
+            VolumeLabel.Visibility = narrow ? Visibility.Collapsed : VolumePicker.Visibility;
+            if (narrow)
+                StartButton.Padding = RefreshButton.Padding = new(8, 3, 8, 3);
+            else
+            {
+                StartButton.ClearValue(Control.PaddingProperty);
+                RefreshButton.ClearValue(Control.PaddingProperty);
+            }
+        }
+
+        if (compact == compactHeight)
+            return;
+
+        compactHeight = compact;
+        HeadingPanel.Margin = new(0, 0, 0, compact ? 6 : 12);
+        IntroText.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        HeadingText.ToolTip = compact ? IntroText.Text : null;
+        if (compact)
+            HeadingText.FontSize = 22;
+        else
+            HeadingText.ClearValue(TextBlock.FontSizeProperty);
+        AnalysisControls.Padding = new(12, compact ? 4 : 8, 12, compact ? 4 : 8);
+        AnalysisControls.Margin = new(0, 0, 0, compact ? 4 : 8);
+        Breadcrumb.Margin = new(0, 0, 0, compact ? 2 : 5);
+        UpButton.Height = compact ? 23 : 28;
+        SelectionBar.Padding = new(0, compact ? 2 : 5, 0, 0);
+        SelectionBar.Margin = new(0, compact ? 2 : 6, 0, 0);
     }
 
     private void BuildMap(DiskDirectory folder)
@@ -726,18 +846,32 @@ public partial class DiskSpaceWindow : Window
         SpaceMap.Children.Clear();
         mapItems = DiskSpaceLayout.Items(folder, result!.Largest);
         MapEmptyText.Visibility = mapItems.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (mapItems.Length == 0)
+            return;
 
+        var scale = new DiskMapScale(mapItems[^1].Bytes, mapItems[0].Bytes);
         foreach (var item in mapItems)
         {
             var title = item.Name ?? T("Other");
             var file = item.File is not null;
             var isFolder = item.Folder is not null;
+            var kind = T(isFolder ? "Folder" : file ? "FilesKey" : "Other");
+            var size = Size(item.Bytes);
             var label = new StackPanel { Margin = new(7, 5, 7, 3) };
-            label.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-            label.Children.Add(new TextBlock { Text = Size(item.Bytes), FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis });
+            var heading = new DockPanel();
+            var icon = new System.Windows.Shapes.Path
+            {
+                Data = (Geometry)FindResource(isFolder ? "MapFolderIcon" : file ? "MapFileIcon" : "MapOtherIcon"),
+                Width = 11, Height = 11, Stretch = Stretch.Uniform, StrokeThickness = 1.3, Margin = new(0, 0, 5, 0),
+            };
+            icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "TextPrimaryBrush");
+            heading.Children.Add(icon);
+            heading.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            label.Children.Add(heading);
+            label.Children.Add(new TextBlock { Text = size, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis });
             var tooltip = new TextBlock
             {
-                Text = F("SelectedSpaceShare", title, Size(item.Bytes),
+                Text = F("SelectedSpaceShare", $"{title} · {kind}", size,
                     folder.LogicalBytes > 0 ? (double)item.Bytes / folder.LogicalBytes : 0, item.Path ?? T("OtherDetails")),
                 MaxWidth = 460,
                 TextWrapping = TextWrapping.Wrap,
@@ -747,9 +881,9 @@ public partial class DiskSpaceWindow : Window
                 Content = label, Tag = item, ToolTip = tooltip, Style = (Style)FindResource("MapTile"),
                 Cursor = Cursors.Hand, ClipToBounds = true,
             };
-            button.SetResourceReference(BackgroundProperty, isFolder ? "AccentSubtleBrush" : file ? "SuccessSubtleBrush" : "ButtonBgBrush");
+            button.SetResourceReference(BackgroundProperty, DiskMapScale.BrushKeys[scale.Band(item.Bytes)]);
             button.SetResourceReference(BorderBrushProperty, isFolder ? "AccentBorderBrush" : file ? "SuccessBrush" : "BorderStrongBrush");
-            AutomationProperties.SetName(button, $"{title} · {Size(item.Bytes)}");
+            AutomationProperties.SetName(button, $"{title} · {kind} · {size}");
             button.Click += OnTileClick;
             SpaceMap.Children.Add(button);
         }

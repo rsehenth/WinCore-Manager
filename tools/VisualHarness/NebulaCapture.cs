@@ -2,6 +2,8 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using WinCoreManager;
 using WinCoreManager.Localization;
@@ -26,6 +28,7 @@ internal static partial class Program
     private static void ConfigureNebula(IServiceCollection services)
     {
         var cleanupRoot = Path.Combine(Path.GetFullPath(Args["out"]), "cleanup-fixture");
+        var temp = Args.ContainsKey("rc20-cleanup") ? NebulaUserTemp(cleanupRoot) : null;
         services.AddSingleton(_ => new DiskHealthService(_ => NebulaEmpty
             ? new DiskHealthReport(ReadingState.NoReading, []) : NebulaDisks(), TimeProvider.System));
         services.AddSingleton<ISensorScheduler, NebulaSensors>();
@@ -35,19 +38,51 @@ internal static partial class Program
         services.AddSingleton(sp => new CleanupService(sp.GetRequiredService<ICleanupPlatform>(),
             sp.GetRequiredService<IWindowsTools>(), sp.GetRequiredService<IHistoryService>())
         {
-            DirectFiles = new CleanupFiles(NebulaCleanupRoots(cleanupRoot)),
+            DirectFiles = new CleanupFiles(NebulaCleanupRoots(cleanupRoot, includeLegacyTemp: temp is null), userTemp: temp),
         });
         services.AddSingleton<IWindowsActivationService, NebulaActivation>();
     }
 
-    private static CleanupRoot[] NebulaCleanupRoots(string root)
+    private static UserTempAccess NebulaUserTemp(string root)
+    {
+        var local = Path.Combine(root, "Local");
+        var temp = Path.Combine(local, "Temp");
+        if (!NebulaEmpty)
+        {
+            var old = DateTime.UtcNow.AddDays(-9);
+            var app = Directory.CreateDirectory(Path.Combine(temp, "AppCache"));
+            for (var i = 1; i <= 3; i++)
+            {
+                var path = Path.Combine(app.FullName, $"cache-{i}.dat");
+                using (var file = File.Create(path)) file.SetLength(20_000_000 * i);
+                File.SetCreationTimeUtc(path, old);
+                File.SetLastWriteTimeUtc(path, old);
+            }
+            var empty = Directory.CreateDirectory(Path.Combine(temp, "EmptyCache"));
+            empty.CreationTimeUtc = old;
+            empty.LastWriteTimeUtc = old;
+        }
+        return new(() => UserTempAccess.Resolve("visual fixture", local));
+    }
+
+    private static int ProbeUserTemp(string output)
+    {
+        var result = new UserTempAccess().Run(location =>
+            location is not null && location.Sid == WindowsSessionCapabilities.CurrentUserSid()
+            && location.Path.EndsWith(@"\Temp", StringComparison.OrdinalIgnoreCase));
+        File.WriteAllText(Path.Combine(output, "temp-windows-api.txt"),
+            $"Known folder resolved under the desktop identity: {result}{Environment.NewLine}");
+        return result ? 0 : 1;
+    }
+
+    private static CleanupRoot[] NebulaCleanupRoots(string root, bool includeLegacyTemp)
     {
         (string Category, int Files, int KiB)[] plan =
         [
             (CleanupFiles.UserTemp, 12, 340), (CleanupFiles.UserDumps, 3, 2048), ("WinCore.Chrome", 40, 220),
             ("WinCore.Edge", 18, 96), ("WinCore.Firefox", 9, 64), ("WinCore.Discord", 22, 128), (CleanupFiles.UserReports, 0, 0),
         ];
-        return plan.Select(item =>
+        return plan.Where(item => includeLegacyTemp || item.Category != CleanupFiles.UserTemp).Select(item =>
         {
             var folder = Path.Combine(root, item.Category);
             Directory.CreateDirectory(folder);
@@ -143,7 +178,8 @@ internal static partial class Program
                 Section("Message.OperatingSystem", HardwareKind.Windows, Sim("Windows 11 Pro 25H2"), ("Message.Capacity", "x64", "")),
                 Section("Message.Processor", HardwareKind.Cpu, Sim("Example CPU 12-core"), ("Message.Type", "12 núcleos · 20 threads", "")),
                 Section("Message.GraphicsCard", HardwareKind.Gpu, Sim("Example GPU 12 GB"), ("Message.Capacity", 12_884_901_888UL, "B")),
-                Section("Message.MemoryRAM", HardwareKind.Ram, Sim("32 GiB DDR4"), ("Message.Capacity", 34_359_738_368UL, "B")),
+                Section("Message.MemoryRAM", HardwareKind.Ram, Sim($"{HardwareReading.FormatBytes(34_359_738_368UL)} DDR4"),
+                    ("Message.Capacity", 34_359_738_368UL, "B")),
                 Section("Message.Storage", HardwareKind.Disk, Sim(Args.ContainsKey("public") ? "4 drives" : "4 discos"), ("Message.Capacity", 13_000_000_000_000UL, "B")),
             ]);
         }
@@ -222,7 +258,8 @@ internal static partial class Program
             if (page is CleanupViewModel cleanup)
             {
                 if (cleanup.RefreshCommand.ExecutionTask is { } scan) await scan;
-                foreach (var row in cleanup.DirectCategories.Where(row => row.Selectable)) row.IsSelected = true;
+                if (Args.ContainsKey("rc20-cleanup")) await CaptureTemp(owner, cleanup, Save);
+                else foreach (var row in cleanup.DirectCategories.Where(row => row.Selectable)) row.IsSelected = true;
             }
             if (page is HardwareViewModel hardware && hardware.RefreshCommand.ExecutionTask is { } read) await read;
             if (page is SensorPanelViewModel || page is DashboardViewModel) model.Sensors.SetActive(true);
@@ -258,5 +295,40 @@ internal static partial class Program
         await health.LoadAsync(false);
         if (health.Disks.Count > 0) await Dialog(new DiskHealthDetailsWindow(health.Disks[^1]) { Width = 740, Height = 540 }, "janela-detalhes-disco");
         await Dialog(new SensorWindow(model.Sensors) { Width = 760, Height = 620 }, "janela-sensores");
+    }
+
+    private static async Task CaptureTemp(Window owner, CleanupViewModel cleanup, Action<FrameworkElement, string> save)
+    {
+        var row = cleanup.DirectCategories.Single(item => item.Category.Id == CleanupFiles.UserTemp);
+        var expand = DescendantsOf<Expander>(owner).Single(control => ReferenceEquals(control.DataContext, row));
+        expand.IsExpanded = true;
+        row.IsSelected = row.Selectable;
+        expand.BringIntoView();
+        await Settle(300);
+        var toggle = DescendantsOf<System.Windows.Controls.Primitives.ToggleButton>(expand).First();
+        if (toggle.Cursor != Cursors.Hand || expand.Cursor == Cursors.Hand)
+            throw new InvalidOperationException("Unexpected cursor on the Temp preview.");
+        save((FrameworkElement)owner.Content, "temp-previa");
+        if (!row.Selectable) return;
+
+        var modal = owner.Dispatcher.InvokeAsync(async () =>
+        {
+            var dialog = owner.OwnedWindows.OfType<LocalizedDialog>().Single();
+            try
+            {
+                await Settle(200);
+                var content = (FrameworkElement)dialog.Content;
+                save(System.Windows.Media.VisualTreeHelper.GetParent(content) as FrameworkElement ?? content, "temp-confirmacao");
+            }
+            finally { dialog.Close(); }
+        }, DispatcherPriority.ApplicationIdle).Task.Unwrap();
+        await cleanup.EmptyCommand.ExecuteAsync(null);
+        await modal;
+        if (!row.PreviewPaths.All(path => File.Exists(path) || Directory.Exists(path)))
+            throw new InvalidOperationException("The preview fixture changed despite cancellation.");
+        var message = LocalizationService.Current["Message.CleanupCanceled"];
+        DescendantsOf<TextBlock>(owner).FirstOrDefault(element => element.Text == message)?.BringIntoView();
+        await Settle(150);
+        save((FrameworkElement)owner.Content, "temp-cancelada");
     }
 }

@@ -48,17 +48,18 @@ public sealed class AppCenterExpansionIconTests
     }
 
     [Fact]
-    public async Task Missing_icon_allows_fallback_without_network()
+    public async Task Remote_cache_layer_miss_allows_fallback_without_network()
     {
+        // Isola o cache remoto (ReadOfflineAsync); a arte local da interface é outra camada.
         var root = Path.Combine(Path.GetTempPath(), "WinCore.ExpansionIcon." + Guid.NewGuid().ToString("N"));
         try
         {
             using var handler = new IconHandler(HttpStatusCode.NotFound, []);
             using var http = new HttpClient(handler);
             var icons = new AppCenterIcons(new FunctionalStateStore(root), http);
-            Assert.Null(await icons.ReadOfflineAsync("signal", default));
+            Assert.Null(await icons.ReadOfflineAsync("chrome", default));
             Assert.Null(await AppCenterIcons.ReadForDisplayAsync(
-                token => icons.ReadOfflineAsync("signal", token), null, null, null,
+                token => icons.ReadOfflineAsync("chrome", token), null, null, null,
                 null, null, null, null, null, null, default));
             Assert.Equal(0, handler.Requests);
         }

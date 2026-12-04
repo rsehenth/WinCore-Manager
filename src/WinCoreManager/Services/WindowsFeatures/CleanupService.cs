@@ -15,6 +15,7 @@ public sealed record WindowsVolume(string Root, string Identity, long Capacity, 
 public sealed record CleanupCategory(string Id, string Name, string Description, long? Bytes,
     string Attention, string Elevation, bool Selectable, string Availability, long? Items = null)
 {
+    public long? Folders { get; init; }
     internal CleanupFileScan? FileScan { get; init; }
 }
 
@@ -165,20 +166,26 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
         await _gate.WaitAsync();
         try
         {
-            if (selection.Any(item => item.FileScan!.Targets.Count != item.FileScan.Count))
+            if (selection.Any(item => item.FileScan!.Targets.Count + item.FileScan.Folders.Count != item.FileScan.Count))
                 return new(LocalizationService.Source("Message.CleanupAnalyzeFirst"));
 
             var elapsed = Stopwatch.StartNew();
             var result = await Task.Run(() => cleaner.Delete(selection.Distinct().ToArray(), token, progress));
-            var message = LocalizationService.Source("Cleanup.Result", result.Removed, result.Skipped, result.Failed, FormatBytes(result.Recovered));
+            var includesTemp = selection.Any(item => item.Id == CleanupFiles.UserTemp);
+            var recovered = StorageSize.Format(result.Recovered, LocalizationService.SourceCulture);
+            var message = includesTemp
+                ? LocalizationService.Source("Cleanup.ResultWithFolders", result.Removed, result.RemovedFolders,
+                    result.Skipped, result.Failed, recovered)
+                : LocalizationService.Source("Cleanup.Result", result.Removed, result.Skipped, result.Failed, recovered);
             if (result.Cancelled)
-                message += " " + LocalizationService.Source("Cleanup.Remaining", result.Remaining);
+                message += "\n" + LocalizationService.Source(selection.Any(item => item.Folders > 0)
+                    ? "Cleanup.RemainingItems" : "Cleanup.Remaining", result.Remaining);
             var status = result.Cancelled ? HistoryStatus.Cancelled
                 : result.Skipped == 0 && result.Failed == 0 ? HistoryStatus.Success : HistoryStatus.Failure;
             var details = string.Join(Environment.NewLine, result.Categories.SelectMany(item =>
                 new[] { LocalizationService.Source("Cleanup.CategoryResult",
                     PresentationText.Translate(item.Category, LocalizationService.Current.Culture),
-                    item.Removed, item.Skipped, item.Failed, item.Remaining, FormatBytes(item.Recovered), item.Recovered) }
+                    item.Removed + item.RemovedFolders, item.Skipped, item.Failed, item.Remaining, FormatBytes(item.Recovered), item.Recovered) }
                 .Concat(item.Details.Select(line => PresentationText.Translate(line, LocalizationService.Current.Culture)))));
             try
             {
@@ -216,18 +223,7 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
 
     private static WindowsActionResult InvalidVolume() => new(false, LocalizationService.Source("Message.TheWindowsVolumeChangedOrIsUnavailableRefresh"));
 
-    public static string FormatBytes(long? bytes)
-    {
-        if (bytes is null) return LocalizationService.Source("Message.SizeUnavailable");
-        string[] units = ["B", "KB", "MB", "GB", "TB"];
-        decimal value = bytes.Value;
-        var index = 0;
-        while (value >= 1024 && index < units.Length - 1)
-        {
-            value /= 1024;
-            index++;
-        }
-        return $"{value.ToString("0.##", LocalizationService.Current.Culture)} {units[index]}";
-    }
+    public static string FormatBytes(long? bytes) => bytes is { } value
+        ? StorageSize.Format(value) : LocalizationService.Source("Message.SizeUnavailable");
 }
 

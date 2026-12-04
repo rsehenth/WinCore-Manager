@@ -55,8 +55,8 @@ A cadeia de resolução, na ordem de prioridade:
 
 1. **Ícone real da instalação identificada** — nome exato e único no inventário de programas
    instalados (Registro, executáveis, manifestos Appx; somente leitura).
-2. **Recurso oficial incorporado e autorizado** — `Art.app.<id>` em `Themes/Icons.xaml` e o
-   `.ico` embutido do VSCodium, carregados do próprio executável.
+2. **Recurso incorporado** — `Art.app.<id>` em `Themes/Icons.xaml` (os logos fornecidos ficam em
+   `Assets/AppLogos`) e o `.ico` embutido do VSCodium, carregados do próprio executável.
 3. **Cache local validado** — `%Dados%\AppIconCache`, uma entrada por aplicativo, validade de
    7 dias, pixels normalizados para até 64 × 64 com transparência e proporção preservadas.
 4. **Fonte remota permitida** — apenas no comando **Atualizar**, iniciado pelo usuário: baixa os
@@ -77,96 +77,116 @@ dos bytes (a URL pode usar outra extensão). Imagens inválidas seguem para o fa
 |---|---|---|---|---|---|
 | Microsoft Visual C++ Redistributable | `vc-redist` | — | Sem logo de produto confirmado | Não | Marca corporativa retirada da fonte remota |
 | Visual C++ Redistributable All-in-One | `vc-aio` | — | Sem logo de produto confirmado | Não | Favicon do editor retirado da fonte remota |
-| DirectX End-User Runtime Web Installer | `directx` | — | Sem logo de produto confirmado | Não | Marca corporativa retirada da fonte remota |
+| DirectX End-User Runtime Web Installer | `directx` | Incorporada — AppLogos/directx.png | Marca do titular, uso para identificação | Sim | — |
 | .NET Framework 3.5 | `framework35` | Incorporada — dotnet_framework_35.png | Marca .NET da Microsoft | Sim | — |
 | .NET Desktop Runtime 8 | `desktop8` | Remota — dotnet.microsoft.com | Marca .NET da Microsoft | Após o Atualizar | — |
 | .NET Desktop Runtime 10 | `desktop10` | Remota — dotnet.microsoft.com | Marca .NET da Microsoft | Após o Atualizar | — |
 | .NET Desktop Runtime 11 | `desktop11` | Remota — dotnet.microsoft.com | Marca .NET da Microsoft | Após o Atualizar | — |
 | Drivers NVIDIA | `nvidia` | Remota — nvidia.com | Marca NVIDIA | Após o Atualizar | — |
-| Drivers AMD | `amd` | Incorporada — amd_drivers.png | Marca AMD | Sim | — |
+| Drivers AMD | `amd` | Incorporada — AppLogos/amd.png | Marca do titular, uso para identificação | Sim | — |
 | K-Lite Codec Pack Mega | `klite` | — | Sem logo do pacote confirmado | Não | O ícone anterior pertence ao player incluído no pacote |
-| Java | `java` | Remota — java.com (16 px) | Marca Java/Oracle | Após o Atualizar | — |
+| Java | `java` | Incorporada — AppLogos/java.png | Marca do titular, uso para identificação | Sim | — |
 | WinRAR | `winrar` | Remota — win-rar.com | Marca win.rar GmbH | Após o Atualizar | — |
 | Stirling PDF | `stirling` | Incorporada — stirling_pdf.png | Projeto oficial | Sim | — |
 | ArtCraft | `artcraft` | Remota — repositório oficial do projeto | Marca do projeto | Após o Atualizar | — |
 | WinDirStat | `windirstat` | Remota — windirstat.net | Marca WinDirStat | Após o Atualizar | — |
 | Recordly | `recordly` | Remota — repositório oficial do projeto | Marca do projeto | Após o Atualizar | — |
 | NextGenUp | `nextgenup` | Remota — repositório oficial do projeto | Marca do projeto | Após o Atualizar | — |
-| TraceDraw | `tracedraw` | Incorporada — tracedraw.png | Marca do projeto | Sim | — |
+| TraceDraw | `tracedraw` | Incorporada — AppLogos/tracedraw.png | Marca do titular, uso para identificação | Sim | — |
 | Arroxy | `arroxy` | Remota — repositório oficial do projeto | Marca do projeto | Após o Atualizar | — |
-| Mister Download Manager | `misterdownload` | Incorporada — mister_download_manager.png | Marca do projeto | Sim | — |
+| Mister Download Manager | `misterdownload` | Incorporada — AppLogos/misterdownload.png | Marca do titular, uso para identificação | Sim | — |
 | Python | `python` | Remota — python.org | Marca Python (PSF) | Após o Atualizar | — |
 | Node.js | `nodejs` | Remota — nodejs.org | Marca Node.js (OpenJS) | Após o Atualizar | — |
 | Git | `git` | Remota — git-scm.com | Marca Git | Após o Atualizar | — |
 | Kiro | `kiro` | Remota — kiro.dev | Marca Kiro (AWS) | Após o Atualizar | — |
 | Orca | `orca` | Remota — orca.dev | Marca Orca | Após o Atualizar | — |
 | OpenCode | `opencode` | Remota — opencode.ai | Marca OpenCode | Após o Atualizar | — |
-| Freebuff | `freebuff` | Incorporada — freebuff.png | Marca Freebuff | Sim | — |
+| Freebuff | `freebuff` | Incorporada — AppLogos/freebuff.png | Marca do titular, uso para identificação | Sim | — |
 | Command Code | `commandcode` | Remota — commandcode.ai | Marca Command Code | Após o Atualizar | — |
 | Qoder | `qoder` | Remota — CDN oficial (img.alicdn.com) | Marca Qoder (Alibaba) | Após o Atualizar | — |
-| Visual Studio Code | `vscode` | — | Ícone remoto retirado | Não | O recurso do repositório é de Code - OSS. [Marca Visual Studio Code](https://code.visualstudio.com/brand) |
+| Visual Studio Code | `vscode` | Incorporada — AppLogos/vscode.png | Marca do titular, uso para identificação. Restrição ou política: Diretrizes em code.visualstudio.com/brand; autorização não confirmada | Sim | — |
 | Google Chrome | `chrome` | Remota — google.com/chrome | Marca Chrome (Google) | Após o Atualizar | — |
-| Mozilla Firefox | `firefox` | Remota — mozilla.org | Marca Firefox (Mozilla); política de marca aplicável à identificação | Após o Atualizar | — |
-| Brave Browser | `brave` | Remota — brave.com | Marca Brave | Após o Atualizar | — |
+| Mozilla Firefox | `firefox` | Incorporada — AppLogos/firefox.png | Marca do titular, uso para identificação. Restrição ou política: Política de marca da Mozilla aplicável | Sim | — |
+| Brave Browser | `brave` | Incorporada — AppLogos/brave.png | Marca do titular, uso para identificação | Sim | — |
 | Microsoft Edge | `edge` | Remota — CDN oficial (edgecdn…azurefd.net) | Marca Edge (Microsoft) | Após o Atualizar | — |
-| Vivaldi | `vivaldi` | Remota — vivaldi.com | Marca Vivaldi | Após o Atualizar | — |
-| Opera | `opera` | Remota — CDN oficial (operacdn.com) | Marca Opera | Após o Atualizar | — |
+| Vivaldi | `vivaldi` | Incorporada — AppLogos/vivaldi.png | Marca do titular, uso para identificação | Sim | — |
+| Opera | `opera` | Incorporada — AppLogos/opera.png | Marca do titular, uso para identificação | Sim | — |
 | Opera GX | `opera-gx` | Remota — CDN oficial (operacdn.com) | Marca Opera GX | Após o Atualizar | — |
-| LibreWolf | `librewolf` | Remota — librewolf.net | Marca LibreWolf | Após o Atualizar | — |
-| Zen Browser | `zen` | Remota — zen-browser.app | Marca Zen (CC BY-NC-SA do arquivo; uso por identificação, sem redistribuição) | Após o Atualizar | — |
-| Tor Browser | `tor-browser` | — | O site oficial só serve o ícone via redirecionamento 302 (incompatível com o cliente) | Ícone da instalação | Vetorial quando não instalado |
+| LibreWolf | `librewolf` | Incorporada — AppLogos/librewolf.png | Marca do titular, uso para identificação | Sim | — |
+| Zen Browser | `zen` | Incorporada — AppLogos/zen.png | Marca do titular, uso para identificação. Restrição ou política: O arquivo oficial do ícone foi registrado como CC BY-NC-SA; não confirmado se a imagem fornecida é esse arquivo | Sim | — |
+| Tor Browser | `tor-browser` | Incorporada — AppLogos/tor-browser.png | Marca do titular, uso para identificação. Restrição ou política: Política de marca em torproject.org/about/trademark; autorização não confirmada | Sim | — |
 | Discord | `discord` | Remota — discord.com | Marca Discord | Após o Atualizar | — |
-| Telegram Desktop | `telegram` | Remota — telegram.org | Marca Telegram; carregamento por fonte autorizada (o próprio editor), sem redistribuição | Após o Atualizar | — |
-| WhatsApp | `whatsapp` | Remota — metadados da Microsoft Store (store-images.s-microsoft.com, produto 9NKSQGP7F2NH) | Logo oficial do produto nos metadados da Store | Após o Atualizar | — |
-| Signal | `signal` | — | Logotipo exige permissão escrita do titular (signal.org/legal); favicon oficial é branco translúcido, ilegível no tema Claro | Ícone da instalação | Vetorial quando não instalado |
-| Slack | `slack` | Remota — CDN oficial (slack-edge.com) | Marca Slack (Salesforce) | Após o Atualizar | — |
-| Microsoft Teams | `teams` | Remota — CDN oficial (teams.public.onecdn.static.microsoft) | Marca Teams (Microsoft) | Após o Atualizar | — |
-| Zoom | `zoom` | Remota — zoom.us | Marca Zoom | Após o Atualizar | — |
-| Mozilla Thunderbird | `thunderbird` | Remota — thunderbird.net | Marca Thunderbird (Mozilla) | Após o Atualizar | — |
-| Viber | `viber` | Remota — viber.com | Marca Viber (Rakuten) | Após o Atualizar | — |
-| TeamSpeak | `teamspeak` | Remota — teamspeak.com | Marca TeamSpeak | Após o Atualizar | — |
+| Telegram Desktop | `telegram` | Incorporada — AppLogos/telegram.png | Marca do titular, uso para identificação. Restrição ou política: Revisão anterior só admitia carregamento pelo próprio editor, sem redistribuição | Sim | — |
+| WhatsApp | `whatsapp` | Incorporada — AppLogos/whatsapp.png | Marca do titular, uso para identificação | Sim | — |
+| Signal | `signal` | Incorporada — AppLogos/signal.png | Marca do titular, uso para identificação. Restrição ou política: signal.org/legal exige permissão escrita para uso do logotipo | Sim | — |
+| Slack | `slack` | Incorporada — AppLogos/slack.png | Marca do titular, uso para identificação | Sim | — |
+| Microsoft Teams | `teams` | Incorporada — AppLogos/teams.png | Marca do titular, uso para identificação | Sim | — |
+| Zoom | `zoom` | Incorporada — AppLogos/zoom.png | Marca do titular, uso para identificação | Sim | — |
+| Mozilla Thunderbird | `thunderbird` | Incorporada — AppLogos/thunderbird.png | Marca do titular, uso para identificação | Sim | — |
+| Viber | `viber` | Incorporada — AppLogos/viber.png | Marca do titular, uso para identificação | Sim | — |
+| TeamSpeak | `teamspeak` | Incorporada — AppLogos/teamspeak.png | Marca do titular, uso para identificação | Sim | — |
 | OBS Studio | `obs` | Remota — obsproject.com | Marca OBS Project; carregamento por fonte autorizada (o próprio editor), sem redistribuição | Após o Atualizar | — |
-| MediaHuman YouTube to MP3 Converter | `mediahuman` | Remota — mediahuman.com | Marca MediaHuman | Após o Atualizar | — |
-| Inkscape | `inkscape` | Remota — media.inkscape.org | Marca Inkscape; carregamento por fonte autorizada (o próprio editor), sem redistribuição | Após o Atualizar | — |
+| MediaHuman YouTube to MP3 Converter | `mediahuman` | Incorporada — AppLogos/mediahuman.png | Marca do titular, uso para identificação | Sim | — |
+| Inkscape | `inkscape` | Incorporada — AppLogos/inkscape.png | Marca do titular, uso para identificação. Restrição ou política: Revisão anterior só admitia carregamento pelo próprio editor, sem redistribuição | Sim | — |
 | Steam | `steam` | Remota — store.steampowered.com | Marca Steam (Valve) | Após o Atualizar | — |
 | Battle.net | `battlenet` | Remota — CDN oficial da página do produto (d2zsxgsqjmrnrw.cloudfront.net) | Marca Blizzard/Battle.net | Após o Atualizar | — |
-| Epic Games Launcher | `epic` | — | O site oficial serve 204/403 ao cliente e o asset oficial tem 1200 px (acima do limite de 1024) | Ícone da instalação | Vetorial quando não instalado |
-| GOG GALAXY | `gog` | Remota — gog.com | Marca GOG (CD Projekt) | Após o Atualizar | — |
-| Ubisoft Connect | `ubisoft` | Remota — ubisoft.com | Marca Ubisoft | Após o Atualizar | — |
-| EA app | `ea` | Remota — ea.com | Marca EA (Electronic Arts) | Após o Atualizar | — |
-| Xbox | `xbox` | Remota — xbox.com | Marca Xbox (Microsoft) | Após o Atualizar | — |
-| uv | `uv` | Remota — docs.astral.sh/uv | Marca uv (Astral) | Após o Atualizar | — |
-| GitHub CLI | `github-cli` | — | As marcas oficiais do GitHub têm uma única cor: invisíveis em um dos temas (Claro ou Escuro) | Ícone da instalação | Vetorial quando não instalado |
-| Notepad++ | `notepad-plus-plus` | Remota — notepad-plus-plus.org | Marca Notepad++ | Após o Atualizar | — |
+| Epic Games Launcher | `epic` | Incorporada — AppLogos/epic.png | Marca do titular, uso para identificação. Restrição ou política: Diretrizes da Epic Games Store não confirmam o logo do Launcher para este uso | Sim | — |
+| GOG GALAXY | `gog` | Incorporada — AppLogos/gog.png | Marca do titular, uso para identificação | Sim | — |
+| Ubisoft Connect | `ubisoft` | Incorporada — AppLogos/ubisoft.png | Marca do titular, uso para identificação | Sim | — |
+| EA app | `ea` | Incorporada — AppLogos/ea.png | Marca do titular, uso para identificação | Sim | — |
+| Xbox | `xbox` | Incorporada — AppLogos/xbox.png | Marca do titular, uso para identificação | Sim | — |
+| uv | `uv` | Incorporada — AppLogos/uv.png | Marca do titular, uso para identificação | Sim | — |
+| GitHub CLI | `github-cli` | Incorporada — AppLogos/github-cli.png | Marca do titular, uso para identificação. Restrição ou política: Diretrizes em brand.github.com/foundations/logo; autorização não confirmada | Sim | — |
+| Notepad++ | `notepad-plus-plus` | Incorporada — AppLogos/notepad-plus-plus.png | Marca do titular, uso para identificação | Sim | — |
 | VSCodium | `vscodium` | Incorporada — VSCodium.ico | MIT documentado em `Licencas/VSCodium.LICENSE.txt` | Sim | — |
-| Postman | `postman` | Remota — postman.com | Marca Postman | Após o Atualizar | — |
-| Oracle VM VirtualBox | `virtualbox` | Remota — virtualbox.org | Marca VirtualBox (Oracle) | Após o Atualizar | — |
-| 7-Zip | `7zip` | Remota — 7-zip.org (16 px) | Marca 7-Zip (Igor Pavlov); único recurso no domínio oficial | Após o Atualizar | — |
-| PeaZip | `peazip` | Remota — peazip.github.io (16 px) | Marca PeaZip (Giorgio Tani); carregamento por fonte autorizada (o próprio editor), sem redistribuição | Após o Atualizar | — |
-| Malwarebytes AdwCleaner | `adwcleaner` | — | Sem logo de produto confirmado | Não | Favicon do editor retirado da fonte remota |
-| Microsoft XNA Framework Redistributable 4.0 Refresh | `xna` | — | Marca desativada; página oficial sem ícone ou og:image | Ícone da instalação | Vetorial quando não instalado |
+| Postman | `postman` | Incorporada — AppLogos/postman.png | Marca do titular, uso para identificação | Sim | — |
+| Oracle VM VirtualBox | `virtualbox` | Incorporada — AppLogos/virtualbox.png | Marca do titular, uso para identificação | Sim | — |
+| 7-Zip | `7zip` | Incorporada — AppLogos/7zip.png | Marca do titular, uso para identificação | Sim | — |
+| PeaZip | `peazip` | Incorporada — AppLogos/peazip.png | Marca do titular, uso para identificação. Restrição ou política: Revisão anterior só admitia carregamento pelo próprio editor, sem redistribuição | Sim | — |
+| Malwarebytes AdwCleaner | `adwcleaner` | Incorporada — AppLogos/adwcleaner.png | Marca do titular, uso para identificação | Sim | — |
+| Microsoft XNA Framework Redistributable 4.0 Refresh | `xna` | Incorporada — AppLogos/xna.png | Marca do titular, uso para identificação | Sim | — |
 | Microsoft Edge WebView2 Runtime | `webview2` | Remota — CDN oficial da página do produto (edgecdn…azurefd.net) | A página oficial do produto usa a marca Edge (o runtime é o WebView2 do Edge) | Após o Atualizar | — |
-| Microsoft ASP.NET Core Runtime 10 | `aspnet10` | Remota — dotnet.microsoft.com | Marca .NET da Microsoft (plataforma do produto) | Após o Atualizar | — |
+| Microsoft ASP.NET Core Runtime 10 | `aspnet10` | Incorporada — AppLogos/aspnet10.png | Marca do titular, uso para identificação | Sim | — |
 
-### Cobertura medida
+### Cobertura de arte na interface (Etapa 8B)
 
-A sonda `AppCenterIconCoverageProbeTests` usa o catálogo e as fontes reais. A medição anterior
-registrou **65 de 72** pelo critério de origem, excluindo duas marcas corporativas da Microsoft.
-A revisão de identidade também identificou favicons do editor em `vc-aio` e `adwcleaner` e o
-ícone do player incluído no pacote em `klite`. O ícone do repositório Code - OSS também não
-corresponde ao Visual Studio Code distribuído pela Microsoft. As seis fontes foram retiradas.
+- **69 de 72** aplicativos têm alguma fonte de arte definida.
+- **43 de 72** têm arte incorporada, disponível sem rede: os 40 logos de `Assets/AppLogos`,
+  `framework35`, `stirling` e `vscodium`.
+- **26 de 72** dependem exclusivamente de fonte remota oficial.
+- **3 de 72** ficam sem fonte de arte e usam o fallback vetorial: `vc-redist`, `vc-aio` e `klite`.
+  As imagens recebidas para eles eram de outro produto e não foram incorporadas.
 
-- **61 de 72 (84,72%)** têm ícone de produto ou da família oficial na instalação limpa
-  após a primeira atualização manual. A contagem inclui o VSCodium incorporado e exclui
-  marcas genéricas de editor, componentes e fallbacks vetoriais.
-- **61 de 72** continuaram resolvendo após reiniciar em um segundo processo sem cliente HTTP.
-  A persistência foi verificada com um diretório de cache isolado.
-- **1 de 72** é resolvido pelo carregador de ícones em instalação limpa offline, antes da
-  primeira atualização e sem cache (VSCodium).
-- Uma instalação identificada pode oferecer sua imagem local. A sonda com inventário
-  confirma a resolução da imagem, sem contar automaticamente todas as imagens locais como logos.
+Os 26 remotos continuam no fallback vetorial numa instalação limpa sem internet e sem cache:
+não há arte offline para os 72. São eles: `desktop8`, `desktop10`, `desktop11`, `nvidia`, `winrar`,
+`artcraft`, `windirstat`, `recordly`, `nextgenup`, `arroxy`, `python`, `nodejs`, `git`, `kiro`,
+`orca`, `opencode`, `commandcode`, `qoder`, `chrome`, `edge`, `opera-gx`, `discord`, `obs`, `steam`,
+`battlenet` e `webview2`. O ícone de uma instalação identificada continua tendo prioridade sobre
+qualquer arte incorporada.
 
-### Alternativas avaliadas para os sete itens da medição anterior
+Procedência, transformações e restrições registradas dos 40 logos:
+[APPCENTER-ICONES-LOCAIS.md](APPCENTER-ICONES-LOCAIS.md).
+
+### Cobertura medida pela sonda de serviço
+
+`AppCenterIconCoverageProbeTests` mede apenas `ReadOfflineAsync` (fontes remotas e VSCodium), não a
+camada `Art.app` da interface: o número dela segue **61 de 72**, enquanto a interface tem fonte de
+arte para **69 de 72**. Dos 61, 60 são fontes remotas e 1 é o VSCodium incorporado; 32 dos 40 logos
+locais se sobrepõem a fontes remotas, que permanecem cadastradas sem uso enquanto houver logo local.
+A persistência do cache remoto foi verificada com um diretório isolado em um segundo processo sem
+cliente HTTP.
+
+### Histórico da decisão sobre os onze sem fonte remota
+
+Até a Etapa 8, `adwcleaner`, `directx`, `epic`, `github-cli`, `klite`, `signal`, `tor-browser`,
+`vc-aio`, `vc-redist`, `vscode` e `xna` não tinham arte: favicons de editor, a marca corporativa e
+o ícone de um componente foram retirados por não identificarem o produto, e nenhuma autorização de
+uso de logo foi confirmada. Na Etapa 8B o proprietário do projeto forneceu imagens para os onze; oito foram incorporadas. As de
+`vc-redist` (símbolo do VS Code), `vc-aio` (símbolo do Visual Studio) e `klite` (ícone do Media
+Player Classic) aguardam substituição.
+Nenhuma licença foi verificada; as restrições registradas aguardam decisão do proprietário antes da publicação.
+
+Avaliação registrada antes da Etapa 8B (fontes consultadas):
 
 1. **`vc-redist`, `directx` e `xna`** usam fallback para instalação limpa. As páginas dos
    runtimes atuais oferecem a marca corporativa, e não foi localizada uma fonte licenciada para
@@ -180,10 +200,6 @@ corresponde ao Visual Studio Code distribuído pela Microsoft. As seis fontes fo
    no catálogo do WinCore. [Diretrizes do Signal](https://signal.org/brand/)
 5. **`github-cli`** usa a marca GitHub na página oficial. A revisão não confirmou um logo
    específico de produto para usar nos dois temas. [GitHub CLI](https://cli.github.com/), [diretrizes do GitHub](https://brand.github.com/foundations/logo)
-
-A meta de 69 de 72 ficou em aberto para decisão do proprietário. Ícones remotos ficam no
-cache local, com validade de sete dias após a gravação. Nenhuma imagem dos sete candidatos foi
-incorporada. A política do titular de cada marca continua aplicável à exibição no catálogo.
 
 
 ## Revisão do catálogo

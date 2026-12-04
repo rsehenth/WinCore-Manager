@@ -39,7 +39,9 @@ public sealed partial class PrivacyPresentation : FunctionalPresentation
         L("Privacy.Services.Filter.ReadOnly"), L("Privacy.Services.Filter.Changed")];
     // Detalhes abertos sobrevivem à releitura que segue cada ação.
     private readonly HashSet<string> _expanded = [];
-    public IReadOnlyList<PrivacyServiceRow> Services => _model.ServicesRead
+    private IEnumerable<ServiceReading> VisibleServices => _model.ServicesRead
+        .Where(service => !service.Name.Equals("WbioSrvc", StringComparison.OrdinalIgnoreCase));
+    public IReadOnlyList<PrivacyServiceRow> Services => VisibleServices
         .Where(x => MatchesFilter(x, ServiceStateFilter, ServiceStartFilter, ServiceManagementFilter) && MatchesSearch(x, ServiceSearch))
         .Select(x => new PrivacyServiceRow(x, _model.CanChangeServices && !IsLoading, _model.CanControlServices && !IsLoading, _expanded)).ToArray();
     internal static bool MatchesFilter(ServiceReading x, int state, int start = 0, int management = 0) =>
@@ -62,7 +64,7 @@ public sealed partial class PrivacyPresentation : FunctionalPresentation
     public string ServicesRunningText => Count(x => x.State == ServiceRunState.Running);
     public string ServicesStoppedText => Count(x => x.State == ServiceRunState.Stopped);
     public string ServicesManageableText => Count(x => x.Management == ServiceManagement.Manageable);
-    private string Count(Func<ServiceReading, bool> match) => _model.ServicesRead.Count == 0 ? "—" : _model.ServicesRead.Count(match).ToString();
+    private string Count(Func<ServiceReading, bool> match) => _model.ServicesRead.Count == 0 ? "—" : VisibleServices.Count(match).ToString();
 
     public IAsyncRelayCommand RefreshCommand => _model.RefreshCommand;
     public ICommand CancelRefreshCommand => _model.RefreshCancelCommand;

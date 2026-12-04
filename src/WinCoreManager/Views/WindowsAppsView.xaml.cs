@@ -18,6 +18,8 @@ namespace WinCoreManager.Views;
 
 public partial class WindowsAppsView : UserControl
 {
+    private static readonly DependencyPropertyDescriptor SearchQuery =
+        DependencyPropertyDescriptor.FromProperty(SearchField.QueryProperty, typeof(SearchField));
     private WindowsAppsViewModel? _model;
     private WindowsAppPresentation[] _rows = [];
     private ICollectionView? _view;
@@ -31,14 +33,13 @@ public partial class WindowsAppsView : UserControl
         InitializeComponent();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
-        DependencyPropertyDescriptor.FromProperty(SearchField.QueryProperty, typeof(SearchField))
-            .AddValueChanged(Search, (_, _) => ApplyFilter());
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (_model is not null || DataContext is not WindowsAppsViewModel model) return;
         _model = model;
+        SearchQuery.AddValueChanged(Search, OnSearchChanged);
         model.Scope = WindowsAppScope.CurrentUser;
         Scope.SelectedIndex = 0;
         _inventory = null;
@@ -53,12 +54,15 @@ public partial class WindowsAppsView : UserControl
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         if (_model is not { } model) return;
+        SearchQuery.RemoveValueChanged(Search, OnSearchChanged);
         model.RefreshCommand.Cancel();
         model.PropertyChanged -= OnModelChanged;
         model.RefreshCommand.PropertyChanged -= OnModelChanged;
         PropertyChangedEventManager.RemoveHandler(LocalizationService.Current, OnLanguageChanged, nameof(LocalizationService.Culture));
         _model = null;
     }
+
+    private void OnSearchChanged(object? sender, EventArgs e) => ApplyFilter();
 
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e) => Synchronize();
 

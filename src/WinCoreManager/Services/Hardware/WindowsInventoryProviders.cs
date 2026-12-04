@@ -149,39 +149,10 @@ internal sealed class WindowsOsProvider(IHardwareWmi wmi, ILicensingProvider lic
             .Add(licensing.ReadActivation(edition, time, token))
             .Add(LocalizationService.Source("Message.BootMode"), firmware, "Windows GetFirmwareType")
             .Add("Secure Boot", secureBoot is null ? null : secureBoot.Value ? LocalizationService.Source("Message.Active") : LocalizationService.Source("Message.Disabled"),
-                "Windows SecureBoot State", absent: firmware == "Legacy" ? ReadingState.Unsupported : ReadingState.NoReading)
+                "Windows SecureBoot State", localizeValue: true, absent: firmware == "Legacy" ? ReadingState.Unsupported : ReadingState.NoReading)
             .Add(LocalizationService.Source("Message.Uptime"), facts.Uptime, LocalizationService.Source("Message.WindowsTimeSinceStartup"))
             .Build();
         return new("Sistema Operacional", string.Join(" · ", new[] { name ?? "Windows", friendlyVersion }.OfType<string>()), [device]);
-    }
-}
-
-internal sealed class WindowsBoardProvider(IHardwareWmi wmi) : IBoardProvider
-{
-    public HardwareSection Read(CancellationToken token)
-    {
-        const string boardSource = "WMI Win32_BaseBoard · SMBIOS";
-        const string biosSource = "WMI Win32_BIOS · SMBIOS";
-        var time = DateTimeOffset.Now;
-        var boards = wmi.Read(HardwareWmi.Cim, "Win32_BaseBoard", "Manufacturer,Product,Version", token);
-        var firmwares = wmi.Read(HardwareWmi.Cim, "Win32_BIOS", "Manufacturer,SMBIOSBIOSVersion,ReleaseDate", token);
-        var devices = new List<HardwareDevice>();
-        foreach (var board in boards.Rows)
-        {
-            var model = board.Text("Product");
-            devices.Add(new InventoryDevice($"board/{devices.Count}", HardwareKind.Board, model ?? LocalizationService.Source("Message.MotherboardModelUnavailable"), time, model is null)
-                .Add(LocalizationService.Source("Message.Manufacturer"), board.Text("Manufacturer"), boardSource).Add(LocalizationService.Source("Message.Model"), model, boardSource)
-                .Add(LocalizationService.Source("Message.BoardVersion"), board.Text("Version"), boardSource)
-                .Add(LocalizationService.Source("Message.Chipset"), null, LocalizationService.Source("Message.ChipsetIdentificationUnavailable"), absent: ReadingState.Unsupported).Build());
-        }
-        foreach (var bios in firmwares.Rows)
-        {
-            devices.Add(new InventoryDevice($"firmware/{devices.Count}", HardwareKind.Board, "Firmware BIOS/UEFI", time)
-                .Add(LocalizationService.Source("Message.Manufacturer"), bios.Text("Manufacturer"), biosSource)
-                .Add(LocalizationService.Source("Message.FirmwareVersion"), bios.Text("SMBIOSBIOSVersion"), biosSource)
-                .Add(LocalizationService.Source("Message.FirmwareDate"), bios.Date("ReleaseDate"), biosSource).Build());
-        }
-        return InventoryText.Section(LocalizationService.Source("Message.MotherboardAndFirmware"), devices, boards.State);
     }
 }
 
@@ -205,8 +176,8 @@ internal sealed class WindowsCpuProvider(IHardwareWmi wmi) : ICpuProvider
                 .Add(LocalizationService.Source("Message.LogicalProcessors"), InventoryText.Positive(row.Number("NumberOfLogicalProcessors")), source)
                 .Add(LocalizationService.Source("Message.ReportedBaseClock"), InventoryText.Positive(row.Number("MaxClockSpeed")), source, "MHz")
                 .Add(LocalizationService.Source("Message.ReportedCurrentClock"), InventoryText.Positive(row.Number("CurrentClockSpeed")), source, "MHz")
-                .Add("Cache L2", InventoryText.Positive(row.Number("L2CacheSize")), source, "KiB")
-                .Add("Cache L3", InventoryText.Positive(row.Number("L3CacheSize")), source, "KiB")
+                .Add("Cache L2", row.UInt("L2CacheSize") is uint l2 && l2 > 0 ? (ulong)l2 * StorageSize.Kibibyte : (ulong?)null, source, "B")
+                .Add("Cache L3", row.UInt("L3CacheSize") is uint l3 && l3 > 0 ? (ulong)l3 * StorageSize.Kibibyte : (ulong?)null, source, "B")
                 .Add(LocalizationService.Source("Message.CpuidSignature"), processorId is { Length: 16 } && processorId.All(Uri.IsHexDigit)
                     && row.UInt("Architecture") is 0 or 9 ? processorId : null, "SMBIOS · CPUID x86/x64")
                 .Build();

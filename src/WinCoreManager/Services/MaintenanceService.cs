@@ -18,6 +18,9 @@ public sealed class MaintenanceOutcome
 
     public string Message { get; init; } = string.Empty;
 
+    internal string? Arguments { get; set; }
+    internal ProcessRunResult? Process { get; set; }
+
     /// <summary>
     /// Verdadeiro quando a execução terminou de forma conclusiva (saída observada, nenhum
     /// descendente conhecido ativo). Nesse caso o recibo de mudança de pacotes pode — e deve —
@@ -98,7 +101,8 @@ public sealed class MaintenanceService
         CancellationToken cancellationToken) => RunAsync(tool, driveLetter, onOutputLine, cancellationToken, null);
 
     internal async Task<MaintenanceOutcome> RunAsync(MaintenanceToolDef tool, string? driveLetter,
-        Action<string>? onOutputLine, CancellationToken cancellationToken, PackageChangeReservation? reservation)
+        Action<string>? onOutputLine, CancellationToken cancellationToken, PackageChangeReservation? reservation,
+        Action<string>? onNotice = null)
     {
         ArgumentNullException.ThrowIfNull(tool);
         if (!Tools.Contains(tool))
@@ -114,7 +118,7 @@ public sealed class MaintenanceService
         IsBusy = true;
         try
         {
-            return await RunStepAsync(tool, driveLetter, onOutputLine, cancellationToken, reservation).ConfigureAwait(false);
+            return await RunStepAsync(tool, driveLetter, onOutputLine, cancellationToken, reservation, onNotice).ConfigureAwait(false);
         }
         finally
         {
@@ -132,7 +136,7 @@ public sealed class MaintenanceService
         CancellationToken cancellationToken) => RunFullRepairAsync(onOutputLine, cancellationToken, null);
 
     internal async Task<IReadOnlyList<MaintenanceOutcome>> RunFullRepairAsync(Action<string>? onOutputLine,
-        CancellationToken cancellationToken, PackageChangeReservation? reservation)
+        CancellationToken cancellationToken, PackageChangeReservation? reservation, Action<string>? onNotice = null)
     {
         var dism = Tools.First(t => t.Key == "dism_restorehealth");
         var sfc = Tools.First(t => t.Key == "sfc_scannow");
@@ -144,13 +148,14 @@ public sealed class MaintenanceService
         IsBusy = true;
         try
         {
-            var dismOutcome = await RunStepAsync(dism, null, onOutputLine, cancellationToken, reservation).ConfigureAwait(false);
+            var dismOutcome = await RunStepAsync(dism, null, onOutputLine, cancellationToken, reservation, onNotice).ConfigureAwait(false);
             if (dismOutcome.Status != MaintenanceStatus.Success)
             {
                 return [dismOutcome];
             }
 
-            var sfcOutcome = await RunStepAsync(sfc, null, onOutputLine, cancellationToken, reservation).ConfigureAwait(false);
+            var sfcOutcome = await RunStepAsync(sfc, null, onOutputLine, cancellationToken, reservation, onNotice,
+                subsequentStep: true).ConfigureAwait(false);
             return [dismOutcome, sfcOutcome];
         }
         finally
@@ -162,13 +167,14 @@ public sealed class MaintenanceService
 
     private async Task<MaintenanceOutcome> RunStepAsync(
         MaintenanceToolDef tool, string? driveLetter, Action<string>? onOutputLine, CancellationToken cancellationToken,
-        PackageChangeReservation? reservation)
+        PackageChangeReservation? reservation, Action<string>? onNotice, bool subsequentStep = false)
     {
         var arguments = tool.Arguments;
         MaintenanceOutcome outcome;
         if (tool.Key == "chkdsk_scan" && !IsValidDriveLetter(driveLetter))
         {
             outcome = Rejected(tool, LocalizationService.Source("Message.InvalidDriveSelectAnAvailableFixedNTFSDrive"));
+            outcome.ExitObserved = true; // Validation rejected the request before any process could start.
         }
         else
         {
@@ -178,11 +184,14 @@ public sealed class MaintenanceService
             }
 
             ProcessRunResult result;
+            var stepPrepared = false;
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                reservation?.PrepareMaintenanceStep(subsequentStep);
+                stepPrepared = true;
                 StatusChanged?.Invoke(MaintenanceStatus.Running, tool.DisplayName);
-                result = await ExecuteAsync(tool, arguments, onOutputLine, cancellationToken, reservation?.Control).ConfigureAwait(false);
+                result = await ExecuteAsync(tool, arguments, onOutputLine, onNotice, cancellationToken, reservation?.Control).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -196,7 +205,10 @@ public sealed class MaintenanceService
 
             // Fixed Windows maintenance commands have a synchronous tool-result contract.
             // A surviving observed descendant or an unverified launch overrides that result.
-            var canAdvance = reservation is not null && reservation.CanAdvance(result);
+            var canAdvance = reservation is not null && (reservation.CanAdvance(result) ||
+                !stepPrepared && result is { StartFailed: true, Cancelled: true });
+            if (stepPrepared && !canAdvance && reservation is not null)
+                reservation.RecordOutcome(result);
             if (canAdvance)
             {
                 outcome = MapOutcome(tool, result);
@@ -210,11 +222,13 @@ public sealed class MaintenanceService
                         DurationMs = result.DurationMs, Message = LocalizationService.Source("UpdateOperation.PendingEvidence") }
                     : MapOutcome(tool, result);
             }
+            outcome.Process = result;
+            outcome.Arguments = arguments;
         }
 
         if (!await RecordHistoryAsync(tool, arguments, outcome, driveLetter).ConfigureAwait(false))
         {
-            onOutputLine?.Invoke(LocalizationService.Source("Message.CouldNotSaveTheResultToHistory"));
+            (onNotice ?? onOutputLine)?.Invoke(LocalizationService.Source("Message.CouldNotSaveTheResultToHistory"));
         }
 
         StatusChanged?.Invoke(outcome.Status, tool.DisplayName);
@@ -222,12 +236,15 @@ public sealed class MaintenanceService
     }
 
     private async Task<ProcessRunResult> ExecuteAsync(
-        MaintenanceToolDef tool, string arguments, Action<string>? onOutputLine, CancellationToken cancellationToken,
-        WinGetProcessControl? control)
+        MaintenanceToolDef tool, string arguments, Action<string>? onOutputLine, Action<string>? onNotice,
+        CancellationToken cancellationToken, WinGetProcessControl? control)
     {
         if (ExecutorOverride is not null)
         {
-            return await ExecutorOverride(tool.SystemExecutable, arguments, cancellationToken).ConfigureAwait(false);
+            var fixture = await ExecutorOverride(tool.SystemExecutable, arguments, cancellationToken).ConfigureAwait(false);
+            foreach (var line in fixture.Output.Concat(fixture.Errors))
+                onOutputLine?.Invoke(line);
+            return fixture;
         }
 
         if (!File.Exists(tool.SystemExecutable))
@@ -246,7 +263,7 @@ public sealed class MaintenanceService
                 .ConfigureAwait(false);
             foreach (var line in result.Errors)
             {
-                onOutputLine?.Invoke(line);
+                (onNotice ?? onOutputLine)?.Invoke(line);
             }
 
             return result;

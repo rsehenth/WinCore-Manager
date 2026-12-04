@@ -41,14 +41,7 @@ public sealed class ResidueScanReport
     /// <summary>Sempre true nesta fase: o relatório é somente pré-visualização.</summary>
     public bool IsPreviewOnly => true;
 
-    public string TotalBytesLabel => TotalBytes switch
-    {
-        >= 1_073_741_824 => $"{TotalBytes / 1_073_741_824.0:F1} GB",
-        >= 1_048_576 => $"{TotalBytes / 1_048_576.0:F1} MB",
-        >= 1024 => $"{TotalBytes / 1024.0:F0} KB",
-        > 0 => $"{TotalBytes} B",
-        _ => "0 B",
-    };
+    public string TotalBytesLabel => StorageSize.Format(Math.Max(0, TotalBytes));
 }
 
 /// <summary>
@@ -68,10 +61,20 @@ public interface IResidueAnalysisService
 public sealed class ResidueAnalysisService(
     IUninstallRegistryView registryView,
     IResidueRegistryReader? registryReader = null,
-    ResiduePathRules? pathRules = null) : IResidueAnalysisService
+    ResiduePathRules? pathRules = null,
+    IResidueQuarantineService? quarantine = null) : IResidueAnalysisService, IPostUninstallResidues
 {
     private readonly ResidueDetectionEngine _detectionEngine =
         new(registryView, registryReader ?? new EmptyResidueRegistryReader(), pathRules ?? ResiduePathRules.ForEnvironment());
+    private readonly PostUninstallResidues _postUninstall =
+        new(pathRules ?? ResiduePathRules.ForEnvironment(), registryReader ?? new EmptyResidueRegistryReader(), quarantine,
+            MachineUninstallPolicy.EntryExists, PostUninstallResidues.HasPendingFileOperations);
+
+    Task<IReadOnlyList<PostUninstallTarget>> IPostUninstallResidues.CaptureAsync(
+        IReadOnlyList<InstalledProgram> programs, CancellationToken token) => _postUninstall.CaptureAsync(programs, token);
+
+    Task<PostUninstallReview> IPostUninstallResidues.ScanAsync(PostUninstallTarget target,
+        IProgramInventoryService inventory, CancellationToken token) => _postUninstall.ScanAsync(target, inventory, token);
 
     /// <summary>Fonte vazia de Registro: usada quando só a pré-visualização simples é necessária.</summary>
     private sealed class EmptyResidueRegistryReader : IResidueRegistryReader

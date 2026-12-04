@@ -50,10 +50,10 @@ public partial class UninstallersViewModel : ViewModelBase
 
         Rows.CollectionChanged += (_, _) => NotifySummaryChanged();
         Catalog.CollectionChanged += (_, _) => NotifySummaryChanged();
-        LogLines.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasLog));
+        LogEntries.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasLog));
     }
 
-    public bool HasLog => LogLines.Count > 0;
+    public bool HasLog => LogEntries.Count > 0;
 
     /// <summary>Inventário técnico completo (todas as entradas do Registro). Nunca é exibido
     /// diretamente: serve às proteções de desinstalação e à contagem técnica.</summary>
@@ -66,7 +66,8 @@ public partial class UninstallersViewModel : ViewModelBase
     internal IReadOnlyList<SortDescription> CatalogSort { get; set; } =
         [new(nameof(UninstallerItemRow.InstallDate), ListSortDirection.Descending)];
 
-    public ObservableCollection<string> LogLines { get; } = new();
+    public ObservableCollection<UninstallLogEntry> LogEntries { get; } = new();
+    internal IEnumerable<string> LogLines => LogEntries.Select(line => line.Text);
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
@@ -76,6 +77,7 @@ public partial class UninstallersViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CanOpenManualResidue))]
     [NotifyCanExecuteChangedFor(nameof(OpenResidueScanCommand))]
     [NotifyCanExecuteChangedFor(nameof(AnalyzeResiduesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ReviewPostUninstallResiduesCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenWindowsInstalledAppsCommand))]
     [NotifyPropertyChangedFor(nameof(ShowEmptyState))]
     [NotifyPropertyChangedFor(nameof(CancelButtonText))]
@@ -90,6 +92,7 @@ public partial class UninstallersViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CanOpenManualResidue))]
     [NotifyCanExecuteChangedFor(nameof(OpenResidueScanCommand))]
     [NotifyCanExecuteChangedFor(nameof(AnalyzeResiduesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ReviewPostUninstallResiduesCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenWindowsInstalledAppsCommand))]
     [NotifyPropertyChangedFor(nameof(ShowEmptyState))]
     [NotifyPropertyChangedFor(nameof(CancelButtonText))]
@@ -141,6 +144,8 @@ public partial class UninstallersViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(UninstallSelectedCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenWindowsInstalledAppsCommand))]
     [NotifyPropertyChangedFor(nameof(UninstallSelectedDisabledReason))]
+    [NotifyPropertyChangedFor(nameof(CanOpenManualResidue))]
+    [NotifyCanExecuteChangedFor(nameof(OpenResidueScanCommand))]
     private bool _maintenanceRunning;
 
     [ObservableProperty]
@@ -172,7 +177,7 @@ public partial class UninstallersViewModel : ViewModelBase
     public bool IsRunning => IsScanning || IsUninstalling;
 
     public bool IsBusy => IsRunning;
-    public bool CanOpenManualResidue => !IsBusy && !ApplicationBusy;
+    public bool CanOpenManualResidue => !IsBusy && !ApplicationBusy && !MaintenanceRunning;
 
     public bool HasRows => Catalog.Count > 0;
 
@@ -180,7 +185,8 @@ public partial class UninstallersViewModel : ViewModelBase
 
     public string EmptyStateTitle => ScanFailed ? LocalizationService.Source("Message.ScanUnavailable") : LocalizationService.Source("Message.InstalledPrograms");
 
-    public string CancelButtonText => IsUninstalling ? LocalizationService.Source("Message.StopAfterCurrent") : LocalizationService.Source("Message.CancelScan");
+    public string CancelButtonText => IsUninstalling && !IsAnalyzingPostUninstall
+        ? LocalizationService.Source("Message.StopAfterCurrent") : LocalizationService.Source("Message.CancelScan");
 
     partial void OnSearchTextChanged(string value)
     {
@@ -349,7 +355,7 @@ public partial class UninstallersViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync()
     {
-        await ScanAsync().ConfigureAwait(true);
+        if (CanRefresh()) await ScanAsync().ConfigureAwait(true);
     }
 
     private bool CanRefresh() => !IsBusy;
@@ -376,25 +382,13 @@ public partial class UninstallersViewModel : ViewModelBase
         ? _batch.GetLaunchRestriction(plan)
         : plan.NotExecutableReason ?? LocalizationService.Source("Message.Unsupported");
 
-    // Asked after each successful removal; the existing leftover window lists the items before anything moves.
-    public Func<string, bool>? OfferResidueScanHandler { get; set; }
-
     [RelayCommand(CanExecute = nameof(CanUninstallSelected))]
     private async Task UninstallSelectedAsync()
     {
-        // The package reservation is released before the leftover window opens.
-        foreach (var program in await RunSelectedUninstallAsync())
-            if (ShowResidueScanHandler is not null && OfferResidueScanHandler?.Invoke(program.Name) == true)
-                await ShowResidueScanHandler(program).ConfigureAwait(true);
-    }
-
-    private async Task<IReadOnlyList<InstalledProgram>> RunSelectedUninstallAsync()
-    {
-        IReadOnlyList<InstalledProgram> removed = [];
-        if (!CanUninstallSelected()) return [];
+        if (!CanUninstallSelected()) return;
 
         var selected = Catalog.Where(IsMarked).ToList();
-        if (selected.Count == 0) return [];
+        if (selected.Count == 0) return;
 
         var plans = selected.Select(row => _planner.CreatePlan(row.Program, silentPreferred: false)).ToList();
         var unavailable = await _batch.CheckConsentPlansAsync(plans).ConfigureAwait(true);
@@ -416,7 +410,7 @@ public partial class UninstallersViewModel : ViewModelBase
             if (plans.Count == 0)
             {
                 await ScanAsync();
-                return [];
+                return;
             }
 
             RecountSelected();
@@ -428,45 +422,42 @@ public partial class UninstallersViewModel : ViewModelBase
 
         var request = new UninstallConfirmationRequest
         {
-            Title = plans.Count == 1
-                ? LocalizationService.Source("Message.Uninstall0", plans[0].Program.Name)
-                : LocalizationService.Source("Message.Uninstall0Apps", plans.Count),
-            Description = plans.Count == 1
-                ? LocalizationService.Source("Message.TheAppSOfficialUninstallerWillOpenFollow")
-                : LocalizationService.Source("Message.OfficialUninstallersWillRunOneAtATime"),
-            CommandText = plans.Count == 1 ? plans[0].DescribeCommand() : null,
+            Title = UninstallConfirmationRequest.DescribeTitle(plans),
+            Description = plans.Count == 1 ? "" : LocalizationService.Source("Message.OfficialUninstallersWillRunOneAtATime"),
             Effects = plans.Count == 1
-                ? LocalizationService.Source("Message.ThePublisherSUninstallerMayRemoveTheApp")
+                ? LocalizationService.Source("Uninstaller.Confirm.OfficialEffects")
                 : LocalizationService.Source("Message.OfficialUninstallersRunOneAtATimeApps"),
             Warnings = warnings,
             ItemCount = plans.Count,
             Programs = plans.Select(plan => plan.Program).ToList(),
+            Plans = plans,
         };
 
         if (ConfirmHandler is null || !await ConfirmHandler(request).ConfigureAwait(true))
         {
             AppendLog(LocalizationService.Source("Message.TheUserCanceledUninstallBeforeConfirming"));
-            return [];
+            return;
         }
 
         if (UninstallSelectedDisabledReason is { } disabledReason)
         {
             AppendLog(disabledReason);
-            return [];
+            return;
         }
         if (!selected.SequenceEqual(Catalog.Where(IsMarked)))
         {
             AppendLog(LocalizationService.Source("Message.Uninstaller.SelectionChanged"));
-            return [];
+            return;
         }
         foreach (var plan in plans) plan.ConsentGranted = true;
         PackageChangeReservation? reservation = null;
-        if (TryReservePackageChange is not null && !TryReservePackageChange(PackageChangeKind.Uninstall,
+        var reserve = ReserveFor(plans, request.Title, TryReservePackageChange);
+        if (reserve is not null && !reserve(PackageChangeKind.Uninstall,
             plans.Count == 1 ? plans[0].Program.Name : request.Title, out reservation))
         {
             NotifyPackageChangeState();
-            AppendLog(UninstallSelectedDisabledReason ?? LocalizationService.Source("Message.Uninstaller.ReservationUnavailable"));
-            return [];
+            AppendLog(UninstallSelectedDisabledReason ?? ServicingBusyReason ?? ReservationUnavailableReason());
+            return;
         }
         using var packageLease = reservation;
 
@@ -482,9 +473,13 @@ public partial class UninstallersViewModel : ViewModelBase
         CurrentOperation = LocalizationService.Source("Message.Uninstalling0", selected[0].Name);
         AppendLog(LocalizationService.Source("Message.UninstallStartedApps0", selected.Count));
 
+        var batchStarted = false;
         try
         {
+            PostUninstallResults.Clear();
+            var residueTargets = await CaptureResidueTargetsAsync(request.Programs, ct);
             var completed = 0;
+            batchStarted = true;
             var report = await _batch.RunAsync(
                 request.Programs,
                 onLog: line => Post(() => AppendLog(line)),
@@ -506,11 +501,12 @@ public partial class UninstallersViewModel : ViewModelBase
                     }
 
                     UninstallProgress = completed * 100.0 / selected.Count;
-                    CurrentOperation = $"{result.Program.Name}: {result.OutcomeLabel}";
+                    CurrentOperation = $"{result.Program.Name}: {LocalizationService.Current[result.OutcomeLabelKey]}";
                     RecountSelected();
                 }),
                 cancellationToken: ct,
-                reviewConfirmed: selected.Count == 1, reservation: reservation, confirmedPlans: plans).ConfigureAwait(true);
+                reviewConfirmed: selected.Count == 1, reservation: reservation, confirmedPlans: plans,
+                onTechnicalOutput: line => Post(() => AppendLog(line, isTechnical: true))).ConfigureAwait(true);
 
             if (report.Results.Any(result => result.Outcome == UninstallOutcome.Interrupted))
             {
@@ -523,9 +519,16 @@ public partial class UninstallersViewModel : ViewModelBase
                 if (reservation is not null) await reservation.CompleteAsync();
                 AppendLog(LocalizationService.Source("Message.Complete0Succeeded1Failed2Canceled3",
                     report.SuccessCount, report.FailureCount, report.CancelledCount, report.NotExecutableCount));
-                removed = report.Results.Where(result => result.Outcome is UninstallOutcome.Success
-                    or UninstallOutcome.SuccessRebootRequired).Select(result => result.Program).ToArray();
+                reservation?.Dispose(); // Read-only inspection need not hold the package lock.
             }
+            await AnalyzeCompletedUninstallsAsync(report, residueTargets, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            if (!batchStarted && reservation is not null) await reservation.CompleteAsync();
+            foreach (var row in selected.Where(row => row.Status == UninstallRowStatus.Queued))
+                row.Status = UninstallRowStatus.Cancelled;
+            AppendLog(LocalizationService.Source("Message.TheUserCanceledBeforeCompletion"));
         }
         catch (Exception ex)
         {
@@ -555,7 +558,6 @@ public partial class UninstallersViewModel : ViewModelBase
                 RecountSelected();
             }
         }
-        return removed;
     }
 
     internal Func<bool>? PackageChangesBlocked { get; set; }
@@ -563,6 +565,15 @@ public partial class UninstallersViewModel : ViewModelBase
     internal Func<string?>? PackageActivityReason { get; set; }
     internal Action? NavigateToPackageRecovery { get; set; }
     internal TryReserveOperation? TryReservePackageChange { get; set; }
+    internal WindowsServicingGate? ServicingGate { get; set; }
+
+    private string? ServicingBusyReason => ServicingGate?.Owner is { } owner
+        ? LocalizationService.Source("Message.Servicing.Busy", owner) : null;
+
+    // Official Windows app removal may query or remove provisioned packages through DISM; other uninstallers never do.
+    internal TryReserveOperation? ReserveFor(IEnumerable<UninstallPlan> plans, string owner, TryReserveOperation? reserve) =>
+        reserve is not null && ServicingGate is { } gate && plans.Any(plan => plan.Method == UninstallMethod.CurrentUserAppx)
+            ? gate.Around(reserve, owner) : reserve;
 
     public string? PendingRecoveryNotice => PendingPackageChangeHint?.Invoke();
 
@@ -576,6 +587,9 @@ public partial class UninstallersViewModel : ViewModelBase
         UninstallSelectedCommand.NotifyCanExecuteChanged();
         OpenWindowsInstalledAppsCommand.NotifyCanExecuteChanged();
     }
+
+    private static string ReservationUnavailableReason() => LocalizationService.Source(WinGetNative.WindowsInstallerBusy()
+        ? "Message.PackageAction.WindowsInstallerBusy" : "Message.Uninstaller.ReservationUnavailable");
 
     private bool CanUninstallSelected() => UninstallSelectedDisabledReason is null;
 
@@ -674,10 +688,10 @@ public partial class UninstallersViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanAnalyzeResidues))]
+    [RelayCommand(CanExecute = nameof(CanOpenSelectedResidueScan))]
     private async Task OpenResidueScanAsync()
     {
-        if (SelectedRow is null || ShowResidueScanHandler is null)
+        if (SelectedRow is null || !CanOpenManualResidue || ShowResidueScanHandler is null)
         {
             return;
         }
@@ -686,19 +700,20 @@ public partial class UninstallersViewModel : ViewModelBase
         await ShowResidueScanHandler(SelectedRow.Program).ConfigureAwait(true);
     }
 
-    private bool CanAnalyzeResidues() => SelectedRow is not null && CanOpenManualResidue;
+    private bool CanAnalyzeResidues() => SelectedRow is not null && !IsBusy;
+    private bool CanOpenSelectedResidueScan() => SelectedRow is not null && CanOpenManualResidue;
 
     private void Post(Action action)
     {
         _ui.Post(_ => action(), null);
     }
 
-    private void AppendLog(string line)
+    private void AppendLog(string line, bool isTechnical = false)
     {
-        LogLines.Add(line);
-        while (LogLines.Count > MaxLogLines)
+        LogEntries.Add(new UninstallLogEntry(line, isTechnical));
+        while (LogEntries.Count > MaxLogLines)
         {
-            LogLines.RemoveAt(0);
+            LogEntries.RemoveAt(0);
         }
     }
 

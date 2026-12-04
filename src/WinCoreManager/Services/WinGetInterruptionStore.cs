@@ -41,15 +41,19 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
     internal Receipt BeginPrepared(WinGetPackage package) =>
         Begin(package, PackageChangeKind.WinGet, package.Id, WinGetReceiptStage.Prepared);
 
+    internal Receipt BeginPrepared(WinGetPackage package, BatchLease batch) =>
+        Begin(package, PackageChangeKind.WinGet, package.Id, WinGetReceiptStage.Prepared, batch);
+
     internal Receipt BeginExternal(PackageChangeKind kind, string target) => Begin(null, kind, target,
         kind == PackageChangeKind.AppInstall ? WinGetReceiptStage.Prepared : WinGetReceiptStage.Unknown);
 
     private Receipt Begin(WinGetPackage? package, PackageChangeKind kind, string target,
-        WinGetReceiptStage stage = WinGetReceiptStage.Unknown)
+        WinGetReceiptStage stage = WinGetReceiptStage.Unknown, BatchLease? batch = null)
     {
-        var lease = AcquireLease();
+        var lease = AcquireOrBorrowLease(batch);
         try
         {
+            if (HasReceipt) throw new IOException("A package change is pending review.");
             var receipt = new Receipt(_file, lease, package, null, ReadBoot(), new(
                 Guid.NewGuid(), kind, target, (utcNow?.Invoke() ?? DateTime.UtcNow).Ticks, [], stage));
             receipt.Persist(overwrite: false);
@@ -57,7 +61,7 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
         }
         catch
         {
-            lease.Dispose();
+            lease?.Dispose();
             throw;
         }
     }
@@ -73,11 +77,46 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
         return new FileStream(leasePath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
     }
 
-    internal Receipt Open() => Load(AcquireLease(), allowUnreadable: false);
+    internal BatchLease BeginBatch()
+    {
+        var lease = AcquireLease();
+        try
+        {
+            if (HasReceipt) throw new IOException("A package change is pending review.");
+            return new BatchLease(this, lease);
+        }
+        catch
+        {
+            lease.Dispose();
+            throw;
+        }
+    }
+
+    private FileStream? AcquireOrBorrowLease(BatchLease? batch)
+    {
+        if (batch is null) return AcquireLease();
+        batch.EnsureOwnedBy(this);
+        return null; // The receipt cannot release the batch's lock.
+    }
+
+    internal sealed class BatchLease(WinGetInterruptionStore owner, FileStream lease) : IDisposable
+    {
+        private FileStream? _lease = lease;
+
+        internal void EnsureOwnedBy(WinGetInterruptionStore store)
+        {
+            if (!ReferenceEquals(owner, store) || Volatile.Read(ref _lease) is null)
+                throw new InvalidOperationException("The batch does not own this package change lock.");
+        }
+
+        public void Dispose() => Interlocked.Exchange(ref _lease, null)?.Dispose();
+    }
+
+    internal Receipt Open(BatchLease? batch = null) => Load(AcquireOrBorrowLease(batch), allowUnreadable: false);
 
     internal Receipt OpenForReview() => Load(AcquireLease(), allowUnreadable: true);
 
-    private Receipt Load(FileStream lease, bool allowUnreadable)
+    private Receipt Load(FileStream? lease, bool allowUnreadable)
     {
         try
         {
@@ -132,7 +171,7 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
         }
         catch
         {
-            lease.Dispose();
+            lease?.Dispose();
             throw;
         }
     }
@@ -223,7 +262,7 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
         WinGetPendingReason PendingReason = WinGetPendingReason.Unspecified);
     private sealed record ReceiptData(ReceiptMetadata Operation, WinGetPackage? Package, WinGetProcessIdentity? Identity, string? Boot);
 
-    internal sealed class Receipt(string path, FileStream lease, WinGetPackage? package, WinGetProcessIdentity? identity,
+    internal sealed class Receipt(string path, FileStream? lease, WinGetPackage? package, WinGetProcessIdentity? identity,
         string? boot, ReceiptMetadata? metadata, bool legacyExternal = false, ReceiptStamp? stamp = null,
         bool unreadable = false, WinGetProcessIdentity? recoveredRoot = null, WinGetProcessIdentity[]? recoveredDelegates = null) : IDisposable
     {
@@ -273,6 +312,14 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
         internal void MarkUninstallLaunchPending(string target) => MarkExternalLaunchPending(PackageChangeKind.Uninstall, target);
 
         internal void MarkAppInstallLaunchPending(string target) => MarkExternalLaunchPending(PackageChangeKind.AppInstall, target);
+
+        internal void MarkMaintenanceLaunchPending()
+        {
+            if (metadata?.Kind != PackageChangeKind.Maintenance)
+                throw new IOException("No maintenance journal is available.");
+            // Preserve the overall target (including Full Repair), with fresh evidence for this step.
+            MarkExternalLaunchPending(PackageChangeKind.Maintenance, metadata.Target);
+        }
 
         private void MarkExternalLaunchPending(PackageChangeKind kind, string target)
         {
@@ -363,7 +410,7 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
         }
 
         internal void Clear() => File.Delete(path);
-        public void Dispose() => lease.Dispose();
+        public void Dispose() => lease?.Dispose();
     }
 
     private static void PersistFile(string path, byte[] bytes, bool overwrite)

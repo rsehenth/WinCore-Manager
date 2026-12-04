@@ -63,7 +63,7 @@ public class ProcessRunnerTests
     }
 
     [Fact]
-    public async Task Canal_de_manutencao_captura_as_duas_saidas_sem_elevacao()
+    public async Task Canal_de_manutencao_preserva_as_duas_saidas_sem_elevacao()
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var result = await ElevatedMaintenanceRunner.RunCoreAsync(
@@ -73,8 +73,24 @@ public class ProcessRunnerTests
 
         Assert.False(result.StartFailed, result.StartError);
         Assert.True(result.ExitCode == 7, $"Código {result.ExitCode}. {result.FullOutput}");
-        Assert.Contains("saida", result.Output);
-        Assert.Contains("erro", result.Output);
+        Assert.False(result.OutputIncomplete);
+        Assert.Contains("saida ", result.Output);
+        Assert.Contains("erro  ", result.Output);
+    }
+
+    [Fact]
+    public async Task Maintenance_reports_incomplete_output_when_a_child_holds_the_stream_open()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        var result = await ElevatedMaintenanceRunner.RunCoreAsync(
+            Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            "/d /c echo observed & start \"\" /b ping.exe -n 7 127.0.0.1",
+            CancellationToken.None, elevate: false);
+
+        Assert.True(result.HasExitCode);
+        Assert.Equal(ControlledProcessState.Exited, result.Observation.ControlledProcesses);
+        Assert.True(result.OutputIncomplete);
+        Assert.Contains(result.Output, line => line.StartsWith("observed", StringComparison.Ordinal));
     }
 
     [Fact]

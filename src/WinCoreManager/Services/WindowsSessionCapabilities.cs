@@ -23,30 +23,31 @@ internal static class WindowsSessionCapabilities
     // Never use a linked token for a different desktop user, including over-the-shoulder UAC.
     internal static SafeAccessTokenHandle OpenStandardDesktopToken()
     {
+        using var token = OpenDesktopToken(0x000A);
+        using var shellIdentity = new WindowsIdentity(token.DangerousGetHandle());
+        using var currentIdentity = WindowsIdentity.GetCurrent();
+        if (currentIdentity.User is not { } currentSid || shellIdentity.User is not { } shellSid ||
+            !currentSid.Equals(shellSid) ||
+            new WindowsPrincipal(shellIdentity).IsInRole(WindowsBuiltInRole.Administrator) ||
+            !GetTokenInformation(token, 20, out var elevation, sizeof(int), out _) || elevation != 0)
+            throw new Win32Exception(5);
+        // CreateProcessWithTokenW requires these rights on the new primary token.
+        const uint createProcessWithTokenAccess = 0x0001 | 0x0002 | 0x0008 | 0x0080 | 0x0100;
+        if (!DuplicateTokenEx(token, createProcessWithTokenAccess, 0, 2, 1, out var primary)) throw new Win32Exception();
+        return primary;
+    }
+
+    internal static SafeAccessTokenHandle OpenDesktopToken(uint access)
+    {
         var window = GetShellWindow();
         if (window == 0 || GetWindowThreadProcessId(window, out var pid) == 0 || pid == 0)
             throw new Win32Exception(1168);
         using var shell = Process.GetProcessById((int)pid);
         using var current = Process.GetCurrentProcess();
         if (shell.SessionId != current.SessionId) throw new Win32Exception(5);
-        if (!OpenProcessToken(shell.SafeHandle, 0x000A, out var token))
+        if (!OpenProcessToken(shell.SafeHandle, access, out var token))
             throw new Win32Exception();
-        using (token)
-        using (var shellIdentity = new WindowsIdentity(token.DangerousGetHandle()))
-        using (var currentIdentity = WindowsIdentity.GetCurrent())
-        {
-            if (currentIdentity.User is not { } currentSid || shellIdentity.User is not { } shellSid ||
-                !currentSid.Equals(shellSid) ||
-                new WindowsPrincipal(shellIdentity).IsInRole(WindowsBuiltInRole.Administrator) ||
-                !GetTokenInformation(token, 20, out var elevation, sizeof(int), out _) || elevation != 0)
-                throw new Win32Exception(5);
-            // CreateProcessWithTokenW requires the primary token to carry TOKEN_ASSIGN_PRIMARY | TOKEN_DUPLICATE |
-            // TOKEN_QUERY | TOKEN_ADJUST_DEFAULT | TOKEN_ADJUST_SESSIONID. Duplicating with only 0x000B makes the
-            // launch fail with ERROR_ACCESS_DENIED (5) even when SeImpersonatePrivilege is held.
-            const uint CreateProcessWithTokenAccess = 0x0001 | 0x0002 | 0x0008 | 0x0080 | 0x0100;
-            if (!DuplicateTokenEx(token, CreateProcessWithTokenAccess, 0, 2, 1, out var primary)) throw new Win32Exception();
-            return primary;
-        }
+        return token;
     }
 
     internal static bool CanUseDesktopUser()

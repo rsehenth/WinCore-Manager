@@ -1,11 +1,10 @@
-using Microsoft.Extensions.DependencyInjection;
-using WinCoreManager.Services.Uninstaller;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using WinCoreManager.Models;
+using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Views;
@@ -36,31 +35,24 @@ public partial class UninstallersPage : UserControl
         if (_viewModel is not null)
         {
             ApplyCatalogSort(_viewModel.CatalogSort);
-            _viewModel.LogLines.CollectionChanged += OnLogChanged;
+            _viewModel.LogEntries.CollectionChanged += OnLogChanged;
             _viewModel.ConfirmHandler = RequestConfirmation;
             _viewModel.ShowResidueScanHandler = ShowResidueScan;
-            _viewModel.OfferResidueScanHandler = name => Window.GetWindow(this) is { } owner && LocalizedDialog.Confirm(owner,
-                Localization.LocalizationService.Source("Message.Uninstaller.OfferResidueTitle"),
-                Localization.LocalizationService.Source("Message.Uninstaller.OfferResidue", name), "Message.Uninstaller.OfferResidueTitle");
+            _viewModel.ShowPostUninstallReview = ShowPostUninstallReview;
             _viewModel.LoadCommand.Execute(null);
         }
+    }
+
+    private void ShowPostUninstallReview(PostUninstallReview review)
+    {
+        if (Window.GetWindow(this) is { } owner && _viewModel is { } model)
+            ResidueScanWindow.ShowPostUninstall(owner, review, model);
     }
 
     private void OnOptionalApps(object sender, RoutedEventArgs e)
     {
         if (_viewModel?.WindowsApps is { } model && Window.GetWindow(this) is { } owner)
             new WindowsAppsWindow(owner, model).ShowDialog();
-    }
-
-    private void OnOneDrive(object sender, RoutedEventArgs e)
-    {
-        if (_viewModel is { CanManageOptionalApps: true } model && Window.GetWindow(this) is { } owner &&
-            App.Services?.GetService<OptionalAppInventory>() is { } inventory)
-            new OptionalWindowsAppsWindow(inventory.ReadOneDriveAsync, model)
-            {
-                Owner = owner,
-                Title = OptionalWindowsApps.OneDrive.DisplayName,
-            }.ShowDialog();
     }
 
     private void OnProgramsSorting(object sender, DataGridSortingEventArgs e)
@@ -179,7 +171,10 @@ public partial class UninstallersPage : UserControl
     {
         if (_viewModel is not null)
         {
-            _viewModel.LogLines.CollectionChanged -= OnLogChanged;
+            _viewModel.LogEntries.CollectionChanged -= OnLogChanged;
+            if (_viewModel.ConfirmHandler == RequestConfirmation) _viewModel.ConfirmHandler = null;
+            if (_viewModel.ShowResidueScanHandler == ShowResidueScan) _viewModel.ShowResidueScanHandler = null;
+            if (_viewModel.ShowPostUninstallReview == ShowPostUninstallReview) _viewModel.ShowPostUninstallReview = null;
             _viewModel = null;
         }
     }

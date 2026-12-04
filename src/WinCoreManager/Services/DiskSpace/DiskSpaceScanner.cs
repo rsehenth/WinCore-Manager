@@ -83,6 +83,7 @@ internal sealed class DiskSpaceScanner(int rankingLimit = DiskSpaceScanner.Defau
         private Stack<Frame>? liveFrames;
         private long omittedFolders;
         private int entriesSinceUpdate;
+        private DiskEtaWork? shallowWork;
 
         public PriorityQueue<DiskFile, long> Ranking { get; } = new();
 
@@ -154,6 +155,15 @@ internal sealed class DiskSpaceScanner(int rankingLimit = DiskSpaceScanner.Defau
                 pending.Enqueue(root, (0, 0, sequence++));
                 while (scanned.Count < AcceleratedDirectories && pending.TryDequeue(out var node, out _))
                 {
+                    var known = pending.Count + 1;
+                    var budget = AcceleratedDirectories - scanned.Count;
+                    var startsKnownWork = shallowWork is null;
+                    // Breadth-first by depth. At the final level, no new folder can enter the queue.
+                    shallowWork = node.Depth == AcceleratedDepth || known >= budget
+                        ? new(scanned.Count, scanned.Count + Math.Min(known, budget))
+                        : null;
+                    if (startsKnownWork && shallowWork is not null && inaccessible == 0)
+                        Publish();
                     CheckProgress();
                     if (node == root)
                         ReadDirectory(new(node, handle), buffer);
@@ -177,6 +187,7 @@ internal sealed class DiskSpaceScanner(int rankingLimit = DiskSpaceScanner.Defau
                             Omit(child);
                     }
                 }
+                shallowWork = null;
                 foreach (var entry in pending.UnorderedItems)
                 {
                     token.ThrowIfCancellationRequested();
@@ -333,7 +344,8 @@ internal sealed class DiskSpaceScanner(int rankingLimit = DiskSpaceScanner.Defau
             var current = new DiskScanProgress(files, directories, inaccessible, reparse, duplicate, unknownAllocation,
                 unknownId, logical, allocated, clock.Elapsed)
             {
-                OmittedFolders = omittedFolders
+                OmittedFolders = omittedFolders,
+                EtaWork = inaccessible == 0 ? shallowWork : null
             };
             if (report is not null)
             {

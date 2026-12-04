@@ -5,6 +5,7 @@ using System.IO;
 using System.Windows;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
+using WinCoreManager.Services;
 using WinCoreManager.Views;
 
 namespace WinCoreManager.ViewModels;
@@ -41,7 +42,7 @@ public partial class UpdatesViewModel
     public bool HasSuspendedQueue => SuspendedUpdateCount > 0;
 
     public bool ShowResumeUpdates => HasSuspendedQueue && !IsUpdating && !IsCheckingInterruption &&
-        !IsPreparingResume && PendingPackageChangeHint is null && !UninstallRunning && !MaintenanceRunning;
+        !IsPreparingResume && !HasExternalReservation && !HasInterruptedUpdate && PendingPackageChangeHint is null && !UninstallRunning && !MaintenanceRunning;
 
     private bool CanResumeUpdates() => ShowResumeUpdates && !IsScanning;
 
@@ -73,7 +74,7 @@ public partial class UpdatesViewModel
             PresentationText.Translate(UpdateItemRow.VersionForDisplay(version), language.Culture);
     }
 
-    private void SaveSuspendedQueue(Guid? receiptId, WinGetPackage[] packages)
+    private void SaveSuspendedQueue(Guid? receiptId, WinGetPackage[] packages, WinGetInterruptionStore.BatchLease? batch)
     {
         if (packages.Length == 0) return;
         Guid? savedId = null;
@@ -81,7 +82,7 @@ public partial class UpdatesViewModel
         {
             try
             {
-                if (_interruptionStore.SaveSuspendedQueue(id, packages)) savedId = id;
+                if (_interruptionStore.SaveSuspendedQueue(id, packages, batch)) savedId = id;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             if (savedId is null) AppendLog(LocalizationService.Source("UpdateOperation.SuspendedQueueNotSaved"));
@@ -105,11 +106,11 @@ public partial class UpdatesViewModel
         }
     }
 
-    private bool TryConsumeSuspendedQueue()
+    private bool TryConsumeSuspendedQueue(WinGetInterruptionStore.BatchLease? batch = null)
     {
         try
         {
-            return _suspendedReceiptId is not { } id || _interruptionStore!.ConsumeSuspendedQueue(id);
+            return _suspendedReceiptId is not { } id || _interruptionStore!.ConsumeSuspendedQueue(id, batch);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -185,18 +186,17 @@ public partial class UpdatesViewModel
         }
 
         if (changes.Count == 0 && (!ConfirmBatch(remaining) || !CanResumeUpdates())) return;
+        if (changes.Count == 0)
+        {
+            await RunBatchAsync(remaining);
+            return;
+        }
         if (!TryConsumeSuspendedQueue())
         {
             RefreshInterruptionState();
             ResumeReview = LocalizationService.Source("UpdateOperation.SuspendedQueueUnavailable");
             return;
         }
-        if (changes.Count == 0)
-        {
-            await RunBatchAsync(remaining);
-            return;
-        }
-
         SearchText = string.Empty;
         var selection = remaining.ToHashSet();
         foreach (var row in Rows) row.IsSelected = selection.Contains(row);

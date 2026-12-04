@@ -14,6 +14,198 @@ namespace WinCoreManager.Tests;
 public sealed class BitBroomCleanupTests
 {
     [Fact]
+    public async Task User_temp_previews_old_files_in_subfolders_once_and_requires_confirmation()
+    {
+        using var lab = new Lab();
+        var legacy = lab.Put(@"local\Temp\old.tmp");
+        var nested = lab.Put(@"local\Temp\app\old.log");
+        var protectedDatabase = lab.Put(@"local\Temp\app\keep.sqlite");
+        var recent = lab.Put(@"local\Temp\new.tmp");
+        File.SetLastWriteTimeUtc(recent, DateTime.UtcNow);
+        var busy = lab.Put(@"local\Temp\busy.dat");
+        using var lease = File.Open(busy, FileMode.Open, FileAccess.Read, FileShare.None);
+        var emptyFolder = Directory.CreateDirectory(Path.Combine(lab.Root, "local", "Temp", "empty"));
+        emptyFolder.CreationTimeUtc = DateTime.UtcNow.AddDays(-8);
+        emptyFolder.LastWriteTimeUtc = DateTime.UtcNow.AddDays(-8);
+        var history = new FakeHistoryService();
+        var (service, _) = Service(lab.Catalog(_ => false), history);
+        var snapshot = await service.ReadAsync();
+        var row = Assert.Single(snapshot.Categories, item => item.Id == CleanupFiles.UserTemp);
+        Assert.Equal(2, row.Items);
+        Assert.Equal(1, row.Folders);
+        Assert.Equal(16_384, row.Bytes);
+        Assert.Equal(new[] { emptyFolder.FullName, legacy, nested }.Order(), row.FileScan!.Preview.Order());
+
+        await service.CleanFilesAsync(snapshot, [row], false, CancellationToken.None);
+        Assert.True(File.Exists(legacy));
+        Assert.Empty(history.Records);
+        await service.CleanFilesAsync(snapshot, [row, row], true, CancellationToken.None);
+        Assert.False(File.Exists(legacy));
+        Assert.False(File.Exists(nested));
+        Assert.False(Directory.Exists(emptyFolder.FullName));
+        Assert.All(new[] { protectedDatabase, recent, busy }, path => Assert.True(File.Exists(path)));
+        Assert.True(Directory.Exists(Path.Combine(lab.Root, "local", "Temp")));
+        Assert.Equal(HistoryStatus.Success, Assert.Single(history.Records).Status);
+    }
+
+    [Theory]
+    [InlineData("S-1-5-21-1", @"Perfis\João da Silva\Dados locais")]
+    [InlineData("S-1-5-21-2", @"Redirecionado\Conta do domínio")]
+    public void Temp_uses_the_selected_identity_and_the_full_known_folder(string sid, string relative)
+    {
+        using var lab = new Lab();
+        var local = Path.Combine(lab.Root, relative);
+        Assert.Equal(new(sid, Path.Combine(local, "Temp")), UserTempAccess.Resolve(sid, local + "\\"));
+        Assert.Null(UserTempAccess.Resolve(null, local));
+        Assert.Null(UserTempAccess.Resolve(sid, @"\\server\share\Local"));
+        Assert.Null(UserTempAccess.Resolve(sid, Path.Combine(local, "..", "DifferentProfile")));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Temp_revalidates_desktop_identity_and_redirection_after_preview(bool changePath)
+    {
+        using var lab = new Lab();
+        var desktopFile = lab.Put(@"desktop profile\redirected local\Temp\approved.bin");
+        var elevatedFile = lab.Put(@"local\Temp\admin.bin");
+        var desktopLocal = Path.GetDirectoryName(Path.GetDirectoryName(desktopFile))!;
+        var location = UserTempAccess.Resolve("desktop SID", desktopLocal);
+        var cleaner = CleanupFiles.ForUserPaths(Path.Combine(lab.Root, "local"), Path.Combine(lab.Root, "roaming"),
+            resolveTemp: () => location);
+        var (service, _) = Service(cleaner);
+        var snapshot = await service.ReadAsync();
+        var row = Assert.Single(snapshot.Categories, item => item.Id == CleanupFiles.UserTemp);
+        Assert.Equal(desktopFile, Assert.Single(row.FileScan!.Preview));
+        location = changePath ? UserTempAccess.Resolve("desktop SID", Path.Combine(lab.Root, "local"))
+            : UserTempAccess.Resolve("another SID", desktopLocal);
+        var result = await service.CleanFilesAsync(snapshot, [row], true, CancellationToken.None);
+        Assert.Contains(LocalizationService.Source("Cleanup.TempChanged"), result.Details);
+        Assert.All(new[] { desktopFile, elevatedFile }, path => Assert.True(File.Exists(path)));
+    }
+
+    [Fact]
+    public async Task Temp_missing_or_inaccessible_is_never_selectable()
+    {
+        using var lab = new Lab();
+        var missing = (await Service(lab.Catalog(_ => false)).Service.ReadAsync()).Categories.Single(item => item.Id == CleanupFiles.UserTemp);
+        Assert.False(missing.Selectable);
+        Assert.Equal(0, missing.Items);
+
+        _ = lab.Put(@"local\Temp\excluded.dat");
+        var directory = new DirectoryInfo(Path.Combine(lab.Root, "local", "Temp"));
+        var acl = directory.GetAccessControl(AccessControlSections.Access);
+        using var identity = WindowsIdentity.GetCurrent();
+        var deny = new FileSystemAccessRule(identity.User!, FileSystemRights.ListDirectory, AccessControlType.Deny);
+        acl.AddAccessRule(deny);
+        try
+        {
+            directory.SetAccessControl(acl);
+            var snapshot = await Service(lab.Catalog(_ => false)).Service.ReadAsync();
+            var denied = Assert.Single(snapshot.Categories, item => item.Id == CleanupFiles.UserTemp);
+            Assert.False(denied.Selectable);
+            Assert.Null(denied.Bytes);
+        }
+        finally
+        {
+            acl.RemoveAccessRuleSpecific(deny);
+            directory.SetAccessControl(acl);
+        }
+    }
+
+    [Fact]
+    public async Task Temp_preserves_a_session_known_folder_protected_after_analysis()
+    {
+        using var lab = new Lab();
+        var file = lab.Put(@"local\Temp\redirected data\report.dat");
+        var local = Path.Combine(lab.Root, "local");
+        var location = UserTempAccess.Resolve("desktop SID", local)!;
+        var cleaner = CleanupFiles.ForUserPaths(local, Path.Combine(lab.Root, "roaming"), resolveTemp: () => location);
+        var (service, _) = Service(cleaner);
+        var snapshot = await service.ReadAsync();
+        var row = Assert.Single(snapshot.Categories, item => item.Id == CleanupFiles.UserTemp);
+        Assert.Equal(file, Assert.Single(row.FileScan!.Preview));
+        location = location with { ProtectedFolders = [Path.GetDirectoryName(file)!] };
+        await service.CleanFilesAsync(snapshot, [row], true, CancellationToken.None);
+        Assert.True(File.Exists(file));
+    }
+
+    [Fact]
+    public async Task Temp_rejects_a_new_root_even_if_an_approved_folder_is_moved_back_into_it()
+    {
+        using var lab = new Lab();
+        var approved = Directory.CreateDirectory(Path.Combine(lab.Root, "local", "Temp", "approved")).FullName;
+        var old = DateTime.UtcNow.AddDays(-8);
+        Directory.SetCreationTimeUtc(approved, old);
+        Directory.SetLastWriteTimeUtc(approved, old);
+        var temp = Path.GetDirectoryName(approved)!;
+        var moved = Path.Combine(lab.Root, "moved Temp");
+        var (service, _) = Service(lab.Catalog(_ => false));
+        var snapshot = await service.ReadAsync();
+        var row = Assert.Single(snapshot.Categories, item => item.Id == CleanupFiles.UserTemp);
+        Assert.Equal(approved, Assert.Single(row.FileScan!.Preview));
+
+        Directory.Move(temp, moved);
+        Directory.CreateDirectory(temp);
+        Directory.Move(Path.Combine(moved, "approved"), approved);
+        await service.CleanFilesAsync(snapshot, [row], true, CancellationToken.None);
+        Assert.True(Directory.Exists(approved));
+        Assert.True(Directory.Exists(temp));
+    }
+
+    [Fact]
+    public async Task Temp_rejects_a_replaced_subfolder_and_wins_over_an_overlapping_category()
+    {
+        using var lab = new Lab();
+        var old = lab.Put(@"local\Temp\discord\Cache\approved.dat");
+        var outside = lab.Put(@"other profile\Cache\approved.dat");
+        var temp = Path.Combine(lab.Root, "local", "Temp");
+        var cleaner = CleanupFiles.ForUserPaths(Path.Combine(lab.Root, "local"), temp);
+        var (service, _) = Service(cleaner);
+        var snapshot = await service.ReadAsync();
+        var row = Assert.Single(snapshot.Categories, item => item.Id == CleanupFiles.UserTemp);
+        Assert.Equal(old, Assert.Single(row.FileScan!.Preview));
+        Assert.False(Assert.Single(snapshot.Categories, item => item.Id == "WinCore.Discord").Selectable);
+
+        var cache = Path.GetDirectoryName(old)!;
+        var moved = Path.Combine(lab.Root, "moved cache");
+        Directory.Move(cache, moved);
+        var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            $"/d /c mklink /J \"{cache}\" \"{Path.GetDirectoryName(outside)}\"") { CreateNoWindow = true, UseShellExecute = false };
+        using var junction = Process.Start(start)!;
+        await junction.WaitForExitAsync();
+        Assert.Equal(0, junction.ExitCode);
+        try
+        {
+            await service.CleanFilesAsync(snapshot, [row], true, CancellationToken.None);
+            Assert.True(File.Exists(outside));
+            Assert.True(File.Exists(Path.Combine(moved, "approved.dat")));
+            snapshot = await service.ReadAsync();
+            Assert.False(Assert.Single(snapshot.Categories, item => item.Id == CleanupFiles.UserTemp).Selectable);
+        }
+        finally { Directory.Delete(cache); }
+    }
+
+    [Fact]
+    public async Task Temp_cancelled_analysis_and_cleanup_preserve_pending_files()
+    {
+        using var lab = new Lab();
+        for (var i = 0; i < 40; i++) lab.Put($@"local\Temp\app\{i}.bin");
+        using var scan = new CancellationTokenSource();
+        using var clean = new CancellationTokenSource();
+        var history = new FakeHistoryService();
+        var (service, _) = Service(lab.Catalog(_ => false), history);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ReadAsync(scan.Token,
+            new InlineProgress<CleanupProgress>(_ => scan.Cancel())));
+        var snapshot = await service.ReadAsync();
+        var row = Assert.Single(snapshot.Categories, item => item.Id == CleanupFiles.UserTemp);
+        await service.CleanFilesAsync(snapshot, [row], true, clean.Token,
+            new InlineProgress<CleanupProgress>(step => { if (step.Completed == 32) clean.Cancel(); }));
+        Assert.Equal(8, Directory.GetFiles(Path.Combine(lab.Root, "local", "Temp", "app")).Length);
+        Assert.Equal(HistoryStatus.Cancelled, Assert.Single(history.Records).Status);
+    }
+
+    [Fact]
     public Task Catalog_scan_preview_confirmation_and_SQLite_history_use_only_selected_fixture_files() =>
         WpfTestThread.Run(async () =>
         {
@@ -82,7 +274,7 @@ public sealed class BitBroomCleanupTests
             Assert.Equal(HistoryType.Cleanup, record.Type);
             Assert.Equal(HistoryStatus.Success, record.Status);
             Assert.Contains("8192", record.Details);
-            Assert.Contains("8 KB", vm.Message);
+            Assert.Contains("8,19 KB", vm.Message);
             Assert.Equal(0, vm.DirectCategories.Single(row => row.Category.Id == "WinCore.Chrome").Category.Items);
             Assert.All(vm.DirectCategories, row => Assert.False(row.IsSelected));
         });

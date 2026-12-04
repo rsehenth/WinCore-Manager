@@ -175,22 +175,23 @@ public sealed partial class FunctionalRc4OperationsTests
                 Assert.Equal(3, privacyTabs.SelectedIndex);
                 Render(privacyView);
                 CapturePrivacy("services");
-                Assert.Contains(Visuals<TextBlock>(privacyView), text =>
-                    text.IsVisible && text.Text == LocalizationService.Current["Privacy.Services.ReadOnly"]);
-                // Lista compacta: textos extensos só aparecem em Detalhes.
-                Assert.DoesNotContain(Visuals<TextBlock>(privacyView), text => text.IsVisible &&
-                    text.Text == LocalizationService.Current["Privacy.Service.WbioSrvc.ReadOnlyReason"]);
+                Assert.Equal("15", privacy.Presentation.ServicesFoundText);
+                Assert.DoesNotContain(privacy.Presentation.Services, service => service.TechnicalName == "WbioSrvc");
+                privacy.Presentation.ServiceSearch = LocalizationService.Current["Privacy.Service.WbioSrvc.Name"];
+                Assert.True(privacy.Presentation.NoServices);
+                privacy.Presentation.ServiceSearch = "WbioSrvc";
+                Assert.True(privacy.Presentation.NoServices);
+                privacy.Presentation.ServiceSearch = "";
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 var toggles = Visuals<System.Windows.Controls.Primitives.ToggleButton>(privacyView)
                     .Where(toggle => toggle.IsVisible && toggle.Name == "DetailsToggle").ToArray();
-                Assert.Equal(16, toggles.Length);
-                toggles.Single(toggle => ((PrivacyServiceRow)toggle.DataContext).TechnicalName == "WbioSrvc").IsChecked = true;
+                Assert.Equal(15, toggles.Length);
+                toggles[0].IsChecked = true;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                Assert.Contains(Visuals<TextBlock>(privacyView), text => text.IsVisible &&
-                    text.Text == LocalizationService.Current["Privacy.Service.WbioSrvc.ReadOnlyReason"]);
-                toggles.Single(toggle => ((PrivacyServiceRow)toggle.DataContext).TechnicalName == "WbioSrvc").BringIntoView();
+                toggles[0].BringIntoView();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 CapturePrivacy("services-details");
-                toggles.Single(toggle => ((PrivacyServiceRow)toggle.DataContext).TechnicalName == "WbioSrvc").IsChecked = false;
+                toggles[0].IsChecked = false;
                 Assert.Contains(Visuals<Button>(privacyView), button => button.IsVisible &&
                     Equals(button.Content, LocalizationService.Current["Privacy.Services.OpenWindows"]));
                 Assert.Equal(15, Visuals<Button>(privacyView).Count(button => button.IsVisible &&

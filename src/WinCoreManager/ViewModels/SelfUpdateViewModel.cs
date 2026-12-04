@@ -56,7 +56,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     internal Func<bool>? CanCloseApp { get; init; }
     internal Func<UpdateOffer, bool>? ConfirmUpdate { get; init; }
     internal Action<string, UpdateVersion>? LaunchHelper { get; init; }
-    internal Action? CloseForUpdate { get; init; }
+    internal Func<Task>? CloseForUpdate { get; init; }
     internal Func<string, string?>? PickSavePath { get; init; }
     private bool IsPrivilegedProcess => _isPrivilegedProcess ?? Environment.IsPrivilegedProcess;
 
@@ -139,7 +139,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     public string InstalledVersion => _installed.ToString();
     public string AvailableVersion => _release?.Version.ToString() ?? "";
     public string ReleaseNotes => _release?.Notes ?? "";
-    public double PackageMiB => (_offer?.Size ?? 0) / 1048576d;
+    public decimal PackageMb => StorageSize.Megabytes(_offer?.Size ?? 0);
     public DateTime? ReleaseDate => _release?.PublishedAt.LocalDateTime;
     public bool HasRelease => _release is not null;
     public bool HasOffer => _offer is not null;
@@ -306,7 +306,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             launched = true;
             State = UpdateState.Ready;
             IsBusy = false;
-            (CloseForUpdate ?? CloseMainWindow)();
+            await (CloseForUpdate ?? CloseMainWindowAsync)();
         }
         catch (Exception ex) when (IsUpdateFailure(ex))
         {
@@ -364,7 +364,8 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             "Updater.Simple.Install", "Updater.Later");
     }
 
-    private static void CloseMainWindow() => (Application.Current?.MainWindow as MainWindow)?.Close();
+    private static Task CloseMainWindowAsync() => Application.Current?.MainWindow is MainWindow window
+        ? window.CloseForUpdateAsync() : Task.CompletedTask;
 
     private static string? ChooseSavePath(string fileName)
     {
@@ -476,7 +477,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         OnPropertyChanged(nameof(HasReleasePage));
         OnPropertyChanged(nameof(AvailableVersion));
         OnPropertyChanged(nameof(ReleaseNotes));
-        OnPropertyChanged(nameof(PackageMiB));
+        OnPropertyChanged(nameof(PackageMb));
         ApplyUpdateCommand.NotifyCanExecuteChanged();
         DownloadCommand.NotifyCanExecuteChanged();
     }

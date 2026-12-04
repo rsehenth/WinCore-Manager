@@ -8,13 +8,14 @@ namespace WinCoreManager.ViewModels;
 public partial class UninstallersViewModel
 {
     internal WindowsAppsViewModel? WindowsApps { get; set; }
-    internal bool CanManageOptionalApps => !IsBusy && !ApplicationBusy;
-    internal bool CanStartWindowsAppRemoval => CanManageOptionalApps && PackageChangesBlocked?.Invoke() != true
+    internal bool CanManageOptionalApps => !IsBusy;
+    internal bool CanStartWindowsAppRemoval => CanManageOptionalApps && !ApplicationBusy && !MaintenanceRunning
+        && PackageChangesBlocked?.Invoke() != true
         && TryReservePackageChange is not null;
 
     internal async Task<UninstallBatchReport?> RemoveOptionalAppsAsync(IReadOnlyList<OptionalApp> apps,
         Func<UninstallConfirmationRequest, bool> confirm, Action<UninstallExecutionResult> progress,
-        CancellationToken token, Func<string, bool>? offerResidue = null,
+        CancellationToken token,
         WindowsAppScope scope = WindowsAppScope.CurrentUser,
         IReadOnlyDictionary<string, string[]>? appxTargets = null, Action<InstalledProgram>? onItemStarted = null)
     {
@@ -45,15 +46,18 @@ public partial class UninstallersViewModel
             $"{app.Definition.DisplayName} · {app.Definition.Impact}").Concat(plans.SelectMany(plan => plan.Warnings)).ToList();
         if (programs.Any(MachineUninstallPolicy.IsMachine))
             warnings.Add(LocalizationService.Source("Message.Uninstaller.UacWarning"));
+        if (plans.Any(plan => plan.Method == UninstallMethod.CurrentUserAppx && plan.AppxScope != WindowsAppScope.CurrentUser))
+            warnings.Add(LocalizationService.Source("Uninstaller.Confirm.ElevationRequired"));
         var request = new UninstallConfirmationRequest
         {
-            Title = LocalizationService.Source("Message.Uninstall0Apps", programs.Length),
+            Title = UninstallConfirmationRequest.DescribeTitle(plans),
             Description = appxTargets is null ? LocalizationService.Source("Optional.Review")
                 : LocalizationService.Source($"Functional.AppxConfirm.{scope}"),
             Effects = LocalizationService.Source("Optional.DataLoss"),
             Warnings = warnings,
             ItemCount = programs.Length,
             Programs = programs,
+            Plans = plans,
         };
         token.ThrowIfCancellationRequested();
         if (!confirm(request))
@@ -63,28 +67,45 @@ public partial class UninstallersViewModel
             plan.ConsentGranted = true;
 
         token.ThrowIfCancellationRequested();
+        reserve = ReserveFor(plans, request.Title, reserve)!;
         if (!CanStartWindowsAppRemoval || !reserve(PackageChangeKind.Uninstall, request.Title, out var lease) || lease is null)
         {
             progress(new UninstallExecutionResult { Program = programs[0], Outcome = UninstallOutcome.NotExecutable,
-                Message = LocalizationService.Source("Message.Uninstaller.ReservationUnavailable") });
+                Message = PendingRecoveryNotice ?? PackageActivityReason?.Invoke() ??
+                    (MaintenanceRunning ? LocalizationService.Source("Message.PackageAction.Maintenance") : null) ??
+                    ServicingBusyReason ?? ReservationUnavailableReason() });
             return null;
         }
 
         UninstallBatchReport report;
-        using (lease)
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
+        _uninstallCts = cancellation;
+        var batchStarted = false;
+        try
         {
-            report = await _batch.RunAsync(programs, null, progress, token, programs.Length == 1, lease, plans, onItemStarted);
+            IsUninstalling = true;
+            var targets = await CaptureResidueTargetsAsync(programs, cancellation.Token);
+            batchStarted = true;
+            report = await _batch.RunAsync(programs, null, progress, cancellation.Token, programs.Length == 1, lease, plans, onItemStarted);
             if (report.Results.All(result => result.Outcome != UninstallOutcome.Interrupted))
+            {
                 await lease.CompleteAsync();
+                lease.Dispose();
+            }
+            await AnalyzeCompletedUninstallsAsync(report, targets, cancellation.Token);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested && !batchStarted)
+        {
+            await lease.CompleteAsync();
+            throw;
+        }
+        finally
+        {
+            _uninstallCts = null;
+            IsUninstalling = false;
+            lease.Dispose();
         }
 
-        if (report.Results.All(result => result.Outcome != UninstallOutcome.Interrupted))
-        {
-            foreach (var result in report.Results.Where(result => result.Outcome == UninstallOutcome.Success &&
-                         result.Program.Kind != ProgramKind.StoreApp))
-                if (ShowResidueScanHandler is not null && (offerResidue ?? OfferResidueScanHandler)?.Invoke(result.Program.Name) == true)
-                    await ShowResidueScanHandler(result.Program);
-        }
         await ScanAsync();
         return report;
     }

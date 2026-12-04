@@ -1,6 +1,9 @@
+using System.IO;
+using System.Threading.Channels;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Media;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
@@ -11,6 +14,33 @@ namespace WinCoreManager.Tests;
 
 public sealed class DiskSpacePresentationTests
 {
+    [Fact]
+    public void Map_scale_is_deterministic_for_equal_zero_single_and_extreme_sizes()
+    {
+        var scale = new DiskMapScale(1, 1024);
+        long[] sizes = [1024, 160, 50, 16, 4, 1];
+        Assert.Equal(Enumerable.Range(0, 6), sizes.Select(scale.Band));
+        Assert.Equal(scale.Band(32), new DiskMapScale(1, 1024).Band(32));
+        Assert.Equal(5, scale.Band(0));
+        Assert.Equal(0, new DiskMapScale(7, 7).Band(7));
+        Assert.Equal(0, new DiskMapScale(1, long.MaxValue).Band(long.MaxValue));
+        Assert.Equal(5, new DiskMapScale(long.MaxValue - 2, long.MaxValue).Band(long.MaxValue - 2));
+        Assert.InRange(new DiskMapScale(long.MaxValue - 2, long.MaxValue).Band(long.MaxValue - 1), 1, 4);
+
+        var root = new DiskDirectory(@"C:\", null);
+        root.Add("zero");
+        var empty = DiskSpaceLayout.Items(root, [new(root, "empty.txt", 0, 0, 0)]);
+        var bounds = new Rect(0, 0, 100, 100);
+        Assert.Empty(empty);
+        Assert.Empty(DiskSpaceLayout.Arrange(empty, bounds));
+        Assert.Equal(0, DiskSpaceLayout.Arrange([new(null, null, 0)], bounds)[0].Width);
+        Assert.Equal(bounds, Assert.Single(DiskSpaceLayout.Arrange([new(null, null, 1)], bounds)));
+
+        var cells = DiskSpaceLayout.Arrange([new(null, null, long.MaxValue), new(null, null, 2), new(null, null, 1)], bounds);
+        Assert.True(cells[2].Width * cells[2].Height > 0);
+        Assert.Equal(2, cells[1].Width * cells[1].Height / (cells[2].Width * cells[2].Height), 10);
+    }
+
     [Fact]
     public void Map_preserves_proportions_and_groups_remaining_bytes()
     {
@@ -80,13 +110,35 @@ public sealed class DiskSpacePresentationTests
                 var folderTile = map.Children.OfType<Button>().First();
                 var tooltip = Assert.IsType<TextBlock>(folderTile.ToolTip).Text;
                 Assert.Contains(@"C:\Projects", tooltip);
+                Assert.Contains(LocalizationService.Current["DiskSpace.Folder"], tooltip);
                 Assert.Contains("Projects", AutomationProperties.GetName(folderTile));
                 Assert.Equal(80, Control<ProgressBar>(window, "VolumeBar").Value);
+                var legend = Control<StackPanel>(window, "MapLegend").Children.OfType<Border>().ToArray();
+                var keys = DiskMapScale.BrushKeys.ToArray();
+                Assert.Equal(6, legend.Length);
+                Assert.Equal(keys.Select(key => ColorOf(window.FindResource(key))), legend.Select(item => ColorOf(item.Background)));
+                Assert.Equal(ColorOf(legend[0].Background), ColorOf(folderTile.Background));
+                Assert.Equal(ColorOf(legend[^1].Background), ColorOf(map.Children.OfType<Button>().Last().Background));
+                Assert.All(legend, item => Assert.True(Contrast(ColorOf(item.Background), ColorOf(folderTile.Foreground)) >= 4.5));
+                var used = Control<TextBlock>(window, "UsedText");
+                var capacity = Control<TextBlock>(window, "TotalText");
+                var free = Control<TextBlock>(window, "FreeText");
+                Assert.Equal(ColorOf(capacity.Foreground), ColorOf(free.Foreground));
+                Assert.NotEqual(ColorOf(capacity.Foreground), ColorOf(used.Foreground));
+                Assert.True(Contrast(ColorOf(used.Foreground), ColorOf(window.FindResource("CardBgBrush"))) >= 4.5);
 
                 folderTile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert.Equal(@"C:\Projects", Control<TextBlock>(window, "CurrentPath").Text);
                 Assert.Equal(@"C:\Projects", Control<TextBlock>(window, "SelectionText").Text);
                 Assert.True(Control<Button>(window, "UpButton").IsEnabled);
+                var rankedTile = Assert.Single(map.Children.OfType<Button>(), button => ((DiskMapItem)button.Tag).File is not null);
+                Assert.Contains(LocalizationService.Current["DiskSpace.FilesKey"], Assert.IsType<TextBlock>(rankedTile.ToolTip).Text);
+                var otherFolder = map.Children.OfType<Button>().Last();
+                var fileIcon = IconData(rankedTile);
+                Assert.NotEqual(fileIcon, IconData(otherFolder));
+                rankedTile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(@"C:\Projects\movie.zip", Control<TextBlock>(window, "SelectionText").Text);
+                Assert.Equal(new Thickness(3), rankedTile.BorderThickness);
                 Click(window, "UpButton");
                 Assert.Equal(@"C:\", Control<TextBlock>(window, "CurrentPath").Text);
                 var tabs = Control<TabControl>(window, "ResultTabs");
@@ -123,6 +175,103 @@ public sealed class DiskSpacePresentationTests
                 ThemeResources.Install(Application.Current.Resources, previousTheme);
             }
         });
+
+    [Theory]
+    [InlineData(AppTheme.Dark, "pt-BR", 480, 400)]
+    [InlineData(AppTheme.Light, "pt-BR", 1040, 738)]
+    [InlineData(AppTheme.Dark, "en-US", 1040, 738)]
+    [InlineData(AppTheme.Light, "en-US", 480, 400)]
+    public Task Eta_is_localized_and_resets_on_scope_change_completion_cancellation_and_failure(
+        AppTheme theme, string language, int width, int height) => WpfTestThread.Run(async () =>
+    {
+        var previousTheme = ThemeResources.Current;
+        ThemeResources.Install(Application.Current.Resources, theme);
+        LocalizationService.Current.Apply(language);
+        var first = new DiskScanTarget(new(@"C:\", "First", "fixture-c", 10_000, 2_000));
+        var second = new DiskScanTarget(new(@"D:\", "Second", "fixture-d", 10_000, 2_000));
+        var runs = Channel.CreateUnbounded<ScanRun>();
+        var window = new DiskSpaceWindow(new([first, second], true, false), (_, report, token) =>
+        {
+            var completion = new TaskCompletionSource<DiskAnalysisResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            runs.Writer.TryWrite(new(report, completion));
+            return completion.Task.WaitAsync(token).GetAwaiter().GetResult();
+        }) { Width = width, Height = height, ShowActivated = false };
+        var eta = Control<TextBlock>(window, "EtaText");
+        var value = Control<System.Windows.Documents.Run>(window, "EtaValue");
+        var english = language == "en-US";
+        var calculating = english ? "Calculating estimate..." : "Calculando estimativa...";
+        var unavailable = english ? "Estimate unavailable" : "Estimativa indisponível";
+        var start = Control<Button>(window, "RefreshButton");
+        try
+        {
+            window.Show();
+            var run = await NextRun();
+            Assert.True(eta.IsVisible);
+            Assert.Equal(english ? "Estimated time remaining" : "Tempo restante estimado", ((System.Windows.Documents.Run)eta.Inlines.FirstInline).Text);
+            Assert.Equal(calculating, value.Text);
+            window.UpdateLayout();
+            Assert.True(eta.ActualWidth > 0 && eta.ActualHeight > 0);
+            Assert.IsType<string>(eta.ToolTip);
+
+            run.Progress(Progress(first, 1, 5));
+            await Until(() => value.Text == unavailable);
+            run.Progress(Progress(second, 2, 6));
+            await Until(() => value.Text == calculating);
+            SupplyWork(run, second, 2, 6);
+            await Until(() => value.Text == "00:00:08");
+            run.Completion.SetResult(new([Result(first.Volume), Result(second.Volume)], [], true, null, TimeSpan.FromSeconds(9)));
+            await Until(() => start.IsEnabled);
+            Assert.False(eta.IsVisible);
+            window.UpdateLayout();
+            var picker = Control<ComboBox>(window, "VolumePicker");
+            var viewport = Control<ScrollViewer>(window, "OverviewScroll");
+            var header = Control<Border>(window, "AnalysisControls");
+            Assert.True(viewport.ViewportHeight > 52,
+                $"Viewport: {viewport.ViewportHeight}, control panel: {header.ActualHeight}, picker: {picker.ActualWidth}.");
+            picker.SelectedIndex = 1;
+            Assert.Equal(second.Volume, picker.SelectedItem);
+            Assert.Empty(value.Text);
+
+            Click(window, "RefreshButton");
+            run = await NextRun();
+            Assert.Equal(calculating, value.Text);
+            SupplyWork(run, second, 2, 1);
+            await Until(() => value.Text == "00:00:08");
+            Click(window, "CancelButton");
+            Assert.False(eta.IsVisible);
+            run.Progress(Progress(second, 2, 4, new(30, 100)));
+            await Until(() => start.IsEnabled);
+            Assert.Empty(value.Text);
+            Assert.Equal(LocalizationService.Current["DiskSpace.Cancelled"], Control<TextBlock>(window, "StatusText").Text);
+
+            Click(window, "RefreshButton");
+            run = await NextRun();
+            Assert.Equal(calculating, value.Text);
+            SupplyWork(run, second, 2, 1);
+            await Until(() => value.Text == "00:00:08");
+            run.Completion.SetException(new IOException("Synthetic scan failure."));
+            await Until(() => start.IsEnabled);
+            Assert.False(eta.IsVisible);
+            Assert.Empty(value.Text);
+            Assert.Equal(LocalizationService.Current["DiskSpace.Unavailable"], Control<TextBlock>(window, "StatusText").Text);
+        }
+        finally
+        {
+            window.Close();
+            ThemeResources.Install(Application.Current.Resources, previousTheme);
+        }
+
+        Task<ScanRun> NextRun() => runs.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+
+        static void SupplyWork(ScanRun run, DiskScanTarget target, int number, int offset)
+        {
+            for (var i = 0; i <= 2; i++)
+                run.Progress(Progress(target, number, offset + i, new(i * 10, 100)));
+        }
+
+        static DiskAnalysisProgress Progress(DiskScanTarget target, int number, int elapsed, DiskEtaWork? work = null) =>
+            new(target, number, 2, 10, 1, 100, TimeSpan.FromSeconds(elapsed), [], []) { EtaWork = work };
+    });
 
     [Fact]
     public Task Close_waits_until_cancelled_scan_releases_the_worker() => WpfTestThread.Run(async () =>
@@ -204,6 +353,27 @@ public sealed class DiskSpacePresentationTests
     }
 
     private static T Control<T>(Window window, string name) => Assert.IsType<T>(window.FindName(name));
+
+    private sealed record ScanRun(Action<DiskAnalysisProgress> Progress, TaskCompletionSource<DiskAnalysisResult> Completion);
+
+    private static Geometry IconData(Button tile) =>
+        Assert.IsType<System.Windows.Shapes.Path>(((DockPanel)((StackPanel)tile.Content).Children[0]).Children[0]).Data;
+
+    private static Color ColorOf(object brush) => Assert.IsType<SolidColorBrush>(brush).Color;
+
+    private static double Contrast(Color first, Color second)
+    {
+        var left = Luminance(first);
+        var right = Luminance(second);
+        return (Math.Max(left, right) + 0.05) / (Math.Min(left, right) + 0.05);
+
+        static double Luminance(Color color) => 0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
+        static double Linear(byte value)
+        {
+            var normalized = value / 255d;
+            return normalized <= 0.04045 ? normalized / 12.92 : Math.Pow((normalized + 0.055) / 1.055, 2.4);
+        }
+    }
 
     private static void Click(Window window, string name) =>
         Control<Button>(window, name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

@@ -4,132 +4,115 @@
         xmlns:loc="clr-namespace:WinCoreManager.Localization"
         xmlns:helpers="clr-namespace:WinCoreManager.Helpers"
         Language="{Binding Language, Source={x:Static loc:LocalizationService.Current}}"
-        Title="{loc:Loc UI.ConfirmUninstall}"
-        Width="600"
-        SizeToContent="Height"
-        MaxWidth="660"
-        WindowStartupLocation="CenterOwner"
-        ResizeMode="NoResize"
-        ShowInTaskbar="False"
-        UseLayoutRounding="True"
-        Background="{DynamicResource WindowBgBrush}"
-        Foreground="{DynamicResource TextPrimaryBrush}"
-        FontFamily="{StaticResource FontUi}"
-        FontSize="14">
-
+        Title="{loc:Loc UI.ConfirmUninstall}" Width="560" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        UseLayoutRounding="True" Background="{DynamicResource WindowBgBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="{StaticResource FontUi}" FontSize="14">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
-        <helpers:NullToCollapsedConverter x:Key="NullToCollapsedConverter" />
-    </Window.Resources>
-
-    <DockPanel>
-        <!-- Ações -->
-        <Border DockPanel.Dock="Bottom"
-                Background="{DynamicResource SidebarBgBrush}"
-                BorderBrush="{DynamicResource GridLineBrush}"
-                BorderThickness="0,1,0,0"
-                Padding="28,16">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="{loc:Loc UI.Cancel}"
-                        IsCancel="True"
-                        IsDefault="True"
-                        MinWidth="110"
-                        Margin="0,0,8,0" />
-                <Button x:Name="ConfirmButton"
-                        Content="{Binding ConfirmButtonText}"
-                        Style="{StaticResource PrimaryButton}"
-                        MinWidth="110"
-                        Click="OnConfirmClick" />
+        <helpers:NullToCollapsedConverter x:Key="NullToCollapsed" />
+        <DataTemplate x:Key="SummaryField">
+            <Grid Margin="0,0,0,5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="138" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{loc:Localized Label}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                           Margin="0,1,10,0" />
+                <TextBlock Grid.Column="1" Text="{loc:Localized Value}" TextWrapping="Wrap" />
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ConfirmationField">
+            <StackPanel Margin="0,0,0,6">
+                <TextBlock Text="{loc:Localized Label}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                <TextBlock Text="{loc:Localized Value}" TextWrapping="Wrap" />
             </StackPanel>
-        </Border>
-
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="28,28,28,24">
-                <!-- Título -->
+        </DataTemplate>
+    </Window.Resources>
+    <Grid KeyboardNavigation.TabNavigation="Cycle" FocusManager.FocusedElement="{Binding ElementName=CancelButton}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer x:Name="ConfirmationViewport" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <StackPanel Margin="24,18,24,16">
                 <DockPanel Margin="0,0,0,12">
-                    <Border Style="{StaticResource IconTile}" Background="{DynamicResource WarningSubtleBrush}" Margin="0,0,14,0">
-                        <TextBlock Text="&#xE74D;"
-                                   Style="{StaticResource IconText}"
-                                   FontSize="18"
-                                   Foreground="{DynamicResource WarningBrush}"
-                                   HorizontalAlignment="Center" />
+                    <Border DockPanel.Dock="Left" Style="{StaticResource IconTile}"
+                            Background="{DynamicResource WarningSubtleBrush}" Margin="0,0,14,0" VerticalAlignment="Top">
+                        <Grid>
+                            <TextBlock x:Name="DefaultIcon" Text="&#xE74C;" Style="{StaticResource IconText}"
+                                       FontSize="20" Foreground="{DynamicResource WarningBrush}" HorizontalAlignment="Center" />
+                            <Image x:Name="ProgramIcon" Width="32" Height="32" Visibility="Collapsed" />
+                        </Grid>
                     </Border>
-                    <TextBlock Text="{loc:Localized Title}"
-                               FontFamily="{StaticResource FontDisplay}"
-                               FontSize="20"
-                               FontWeight="SemiBold"
-                               TextWrapping="Wrap"
-                               VerticalAlignment="Center" />
+                    <TextBlock Text="{loc:Localized Title}" FontFamily="{StaticResource FontDisplay}"
+                               FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"
+                               AutomationProperties.HeadingLevel="Level1" />
                 </DockPanel>
 
-                <!-- Descrição -->
-                <TextBlock Text="{loc:Localized Description}"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           TextWrapping="Wrap"
-                           Margin="0,0,0,20" />
-
-                <ItemsControl ItemsSource="{Binding Programs}" Margin="0,0,0,16"
+                <ItemsControl ItemsSource="{Binding Entries}" Margin="0,0,0,10"
                               AutomationProperties.Name="{loc:Loc Uninstaller.ProgramsToRemove}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <StackPanel Margin="0,0,0,6">
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding Publisher}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                <TextBlock Text="{loc:Localized Origin}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                <TextBlock Text="{loc:Localized InstallationScope}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding OptionalPackageFullName}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding RegistryPath}" Style="{StaticResource CaptionText}"
-                                           TextWrapping="Wrap" />
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                           Margin="0,0,0,5" Visibility="{Binding Name, Converter={StaticResource NullToCollapsed}}" />
+                                <ItemsControl ItemsSource="{Binding Summary}" ItemTemplate="{StaticResource SummaryField}" />
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <!-- Comando (apenas 1 programa) -->
-                <StackPanel Margin="0,0,0,20"
-                            Visibility="{Binding CommandText, Converter={StaticResource NullToCollapsedConverter}}">
-                    <TextBlock Text="{loc:Loc UI.UninstallerToRun}" Style="{StaticResource LabelText}" Margin="0,0,0,8" />
-                    <Border Background="{DynamicResource InsetBgBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="{StaticResource RadiusSm}"
-                            Padding="14,10">
-                        <TextBlock Text="{Binding CommandText}"
-                                   FontFamily="{StaticResource FontMono}"
-                                   FontSize="12.5"
-                                   Foreground="{DynamicResource AccentTextBrush}"
-                                   TextWrapping="Wrap" />
-                    </Border>
-                </StackPanel>
+                <TextBlock Text="{loc:Loc UI.WhatWillHappen}" Style="{StaticResource LabelText}" Margin="0,0,0,5" />
+                <TextBlock Text="{loc:Localized Description}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
+                           Visibility="{Binding Description, Converter={StaticResource NullToCollapsed}}" />
+                <TextBlock Text="{loc:Localized Effects}" Foreground="{DynamicResource TextSecondaryBrush}"
+                           TextWrapping="Wrap" Margin="0,5,0,0" />
 
-                <!-- Avisos -->
-                <StackPanel Margin="0,0,0,20"
-                            Visibility="{Binding HasWarnings, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="{loc:Loc UI.SafetyWarnings}" Style="{StaticResource LabelText}" Margin="0,0,0,6" />
-                    <ItemsControl ItemsSource="{Binding Warnings}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="0,3,0,0">
-                                    <TextBlock Text="&#xE7BA;"
-                                               Style="{StaticResource IconText}"
-                                               FontSize="12"
-                                               Foreground="{DynamicResource WarningBrush}"
-                                               Margin="0,2,8,0" />
-                                    <TextBlock Text="{loc:Localized .}"
-                                               TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                                </DockPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
+                <Border Margin="0,14,0,0" Padding="12,8" CornerRadius="{StaticResource RadiusSm}"
+                        Background="{DynamicResource WarningSubtleBrush}"
+                        Visibility="{Binding HasWarnings, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Loc UI.SafetyWarnings}" Style="{StaticResource LabelText}" Margin="0,0,0,4" />
+                        <ItemsControl ItemsSource="{Binding Warnings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{loc:Localized .}" Margin="0,0,0,4" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
 
-                <!-- Efeitos -->
-                <TextBlock Text="{loc:Loc UI.WhatWillHappen}" Style="{StaticResource LabelText}" Margin="0,0,0,6" />
-                <TextBlock Text="{loc:Localized Effects}"
-                           TextWrapping="Wrap"
-                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                <Expander x:Name="TechnicalDetails" Header="{loc:Loc Uninstaller.Confirm.TechnicalDetails}" Margin="0,14,0,0">
+                    <StackPanel Margin="0,8,0,0">
+                        <TextBlock Text="{Binding CommandText}" Style="{StaticResource MonoText}" TextWrapping="Wrap"
+                                   Visibility="{Binding CommandText, Converter={StaticResource NullToCollapsed}}" />
+                        <ItemsControl ItemsSource="{Binding Entries}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                   Margin="0,4,0,5" Visibility="{Binding Name, Converter={StaticResource NullToCollapsed}}" />
+                                        <ItemsControl ItemsSource="{Binding Technical}" ItemTemplate="{StaticResource ConfirmationField}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Expander>
             </StackPanel>
         </ScrollViewer>
-    </DockPanel>
+
+        <Border Grid.Row="1" Background="{DynamicResource SidebarBgBrush}" BorderBrush="{DynamicResource GridLineBrush}"
+                BorderThickness="0,1,0,0" Padding="24,14">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="CancelButton" Content="{loc:Loc UI.Cancel}" IsCancel="True" IsDefault="True"
+                        MinWidth="110" Margin="0,0,8,0" />
+                <Button x:Name="ConfirmButton" Content="{Binding ConfirmButtonText}" Style="{StaticResource PrimaryButton}"
+                        MinWidth="110" Click="OnConfirmClick" />
+            </StackPanel>
+        </Border>
+    </Grid>
 </Window>

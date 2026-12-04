@@ -50,9 +50,7 @@ public partial class MaintenanceViewModel : ViewModelBase
 
     public ObservableCollection<string> FixedDrives { get; } = new();
 
-    public ObservableCollection<string> LogLines { get; } = new();
-
-    public bool ShowLog => IsRunning || LogLines.Count > 0;
+    public ObservableCollection<MaintenanceLogLine> LogLines { get; } = new();
 
     public bool IsElevatedSession => MaintenanceService.IsCurrentProcessElevated();
 
@@ -60,15 +58,11 @@ public partial class MaintenanceViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(RunToolCommand))]
     [NotifyCanExecuteChangedFor(nameof(RunFullRepairCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
-    [NotifyPropertyChangedFor(nameof(ShowLog))]
     private bool _isRunning;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
-    [NotifyPropertyChangedFor(nameof(CancelLabel))]
     private bool _isCancelRequested;
-
-    public string CancelLabel => LocalizationService.Source(IsCancelRequested ? "Maintenance.Cancelling" : "UI.Cancel");
 
     /// <summary>Barra de progresso: percentual real reportado pela ferramenta, quando existir.</summary>
     [ObservableProperty]
@@ -105,11 +99,13 @@ public partial class MaintenanceViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunToolCommand))]
     [NotifyCanExecuteChangedFor(nameof(RunFullRepairCommand))]
+    [NotifyPropertyChangedFor(nameof(PackageOperationDisabledReason))]
     private bool _applicationUpdateRunning;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunToolCommand))]
     [NotifyCanExecuteChangedFor(nameof(RunFullRepairCommand))]
+    [NotifyPropertyChangedFor(nameof(PackageOperationDisabledReason))]
     private bool _applicationUninstallRunning;
 
     [ObservableProperty]
@@ -119,17 +115,52 @@ public partial class MaintenanceViewModel : ViewModelBase
     private string _currentOperation = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusPresentation))]
     private string _statusText = LocalizationService.Source("Message.NoMaintenanceOperationInProgress");
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusPresentation))]
+    private LocalizedMessages? _statusDiagnostic;
+
+    public object StatusPresentation => (object?)StatusDiagnostic ?? StatusText;
+
+    partial void OnStatusTextChanged(string value) => StatusDiagnostic = null;
+
+    private void SetDiagnosticStatus()
+    {
+        var status = SummaryDisplay.Status;
+        StatusText = status.Render(LocalizationService.SourceCulture);
+        StatusDiagnostic = status;
+    }
 
     internal Func<bool>? PackageChangesBlocked { get; set; }
     internal Func<string?>? PendingPackageChangeHint { get; set; }
+    internal Func<string?>? PackageActivityReason { get; set; }
     internal TryReserveOperation? TryReservePackageChange { get; set; }
+    internal WindowsServicingGate? ServicingGate { get; set; }
+    // A persisted receipt may belong to a delegated process still using DISM, so servicing diagnostics wait for its recovery.
+    internal Func<bool>? UncertainPackageChange { get; set; }
 
     public string? PendingRecoveryNotice => PendingPackageChangeHint?.Invoke();
+    public string? PackageOperationDisabledReason => PendingRecoveryNotice ?? PackageActivityReason?.Invoke() ??
+        (ApplicationUninstallRunning || ApplicationUpdateRunning || PackageChangesBlocked?.Invoke() == true
+            ? LocalizationService.Source("UpdateOperation.PackageConflict") : null) ?? ServicingBusyReason;
+
+    /// <summary>Why an SFC/DISM diagnostic cannot start now; application operations never appear here.</summary>
+    public string? ServicingOperationDisabledReason => (UncertainPackageChange?.Invoke() == true
+        ? PendingRecoveryNotice ?? LocalizationService.Source("Message.PackageAction.Pending") : null) ?? ServicingBusyReason;
+
+    private string? ServicingBusyReason => ServicingGate?.Owner is { } owner
+        ? LocalizationService.Source("Message.Servicing.Busy", owner) : null;
+
+    internal string? ToolDisabledReason(MaintenanceToolDef tool) => tool.SharesPackageChangeResources
+        ? PackageOperationDisabledReason : tool.UsesServicingStack ? ServicingOperationDisabledReason : null;
 
     internal void NotifyPackageChangeState()
     {
         OnPropertyChanged(nameof(PendingRecoveryNotice));
+        OnPropertyChanged(nameof(PackageOperationDisabledReason));
+        OnPropertyChanged(nameof(ServicingOperationDisabledReason));
         RunToolCommand.NotifyCanExecuteChanged();
         RunFullRepairCommand.NotifyCanExecuteChanged();
     }
@@ -138,7 +169,16 @@ public partial class MaintenanceViewModel : ViewModelBase
     {
         reservation = null;
         if (!conflicts || TryReservePackageChange is null || TryReservePackageChange(PackageChangeKind.Maintenance, target, out reservation)) return true;
-        StatusText = LocalizationService.Source("UpdateOperation.PackageConflict");
+        StatusText = PackageOperationDisabledReason ?? LocalizationService.Source(WinGetNative.WindowsInstallerBusy()
+            ? "Message.PackageAction.WindowsInstallerBusy" : "Message.Uninstaller.ReservationUnavailable");
+        return false;
+    }
+
+    private bool TryEnterServicing(bool needed, string owner, out IDisposable? lease)
+    {
+        lease = null;
+        if (!needed || ServicingGate is null || ServicingGate.TryEnter(owner, out lease)) return true;
+        StatusText = ServicingBusyReason ?? LocalizationService.Source("Message.Uninstaller.ReservationUnavailable");
         return false;
     }
 
@@ -156,41 +196,45 @@ public partial class MaintenanceViewModel : ViewModelBase
             return;
         }
 
-        if (!TryReserve(ConflictsWithPackageChanges(tool), tool.Key, out var reservation)) return;
+        // Servicing first: it persists nothing, so a refused package reservation leaves no receipt behind.
+        if (!TryEnterServicing(tool.UsesServicingStack, tool.DisplayName, out var servicing)) return;
+        using var servicingLease = servicing;
+        if (!TryReserve(tool.SharesPackageChangeResources, tool.Key, out var reservation)) return;
         using var packageLease = reservation;
         using var cancellation = new CancellationTokenSource();
         _cts = cancellation;
-
-        // Reparos só são encerrados quando a própria pessoa confirma o cancelamento; o processo
-        // terminado é sempre exatamente o que este aplicativo iniciou — direto na sessão elevada,
-        // ou pelo wrapper elevado por meio do sinal no pipe de controle.
-        _runningTool = tool;
-        _terminationTitle = tool.DisplayName;
-        BeginOperation(terminatesOnCancel: tool.UserCancellable);
-        _confirmsTermination = tool.ConfirmTermination;
-        StartCbsMonitor();
-        PackageConflictRunning = ConflictsWithPackageChanges(tool);
+        var drive = tool.Key == "chkdsk_scan" ? request.SelectedDrive : null;
+        StartSummary(tool.Key, drive is null ? tool.DisplayName : $"{tool.DisplayName} ({drive.ToUpperInvariant()}:)");
         IsRunning = true;
-        CurrentOperation = LocalizationService.Source("Message.Running0", tool.DisplayName);
-        StatusText = LocalizationService.Source("Message.Running0", tool.DisplayName);
-        AddLog(LocalizationService.Source("Message.0Started1HHMmSs", tool.DisplayName, DateTime.Now));
-        var arguments = tool.Key == "chkdsk_scan" ? $"{_selectedDrive}: {tool.Arguments}" : tool.Arguments;
-        AddLog(LocalizationService.Source("Message.MaintenanceCommandLine", tool.ExecutableName, arguments));
+        PackageConflictRunning = tool.SharesPackageChangeResources;
 
         try
         {
+            // Termination requires the existing authorization and targets only the owned process.
+            _runningTool = tool;
+            _terminationTitle = tool.DisplayName;
+            BeginOperation(terminatesOnCancel: tool.UserCancellable);
+            _confirmsTermination = tool.ConfirmTermination;
+            StartCbsMonitor();
+            CurrentOperation = LocalizationService.Source("Message.Running0", tool.DisplayName);
+            StatusText = CurrentOperation;
+            AddLog(LocalizationService.Source("Message.0Started1HHMmSs", tool.DisplayName, DateTime.Now));
+            var arguments = drive is null ? tool.Arguments : $"{drive}: {tool.Arguments}";
+            AddLog(LocalizationService.Source("Message.MaintenanceCommandLine", tool.ExecutableName, arguments));
+
             var outcome = await _maintenance.RunAsync(
                 tool,
-                tool.Key == "chkdsk_scan" ? _selectedDrive : null,
+                drive,
                 OnToolOutput,
-                cancellation.Token, reservation).ConfigureAwait(true);
+                cancellation.Token, reservation, AddNotice).ConfigureAwait(true);
 
             // Toda saída conclusivamente observada libera o recibo — inclusive falha e
             // cancelamento. O recibo só sobrevive quando o processo pode continuar vivo
             // (caso real de recuperação), e o banner resolve sozinho ao observar a saída.
             if (outcome.ExitObserved && reservation is not null)
                 await reservation.CompleteAsync();
-            StatusText = $"{tool.DisplayName}: {outcome.Message}";
+            FinishSummary(MaintenanceInterpreter.Interpret(outcome));
+            SetDiagnosticStatus();
 
             if (outcome.Status == MaintenanceStatus.Cancelled)
             {
@@ -203,13 +247,15 @@ public partial class MaintenanceViewModel : ViewModelBase
         }
         catch (OperationCanceledException)
         {
+            FinishSummary(new(MaintenanceFinding.Cancelled));
             StatusText = LocalizationService.Source("Message.0OperationCanceled", tool.DisplayName);
             AddLog(LocalizationService.Source("Message.0Canceled", tool.DisplayName));
         }
         catch (Exception ex)
         {
-            StatusText = $"{tool.DisplayName}: {ex.Message}";
-            AddLog(StatusText);
+            FinishSummary(new(MaintenanceFinding.Interrupted));
+            SetDiagnosticStatus();
+            AddLog($"{tool.DisplayName}: {ex.Message}");
         }
         finally
         {
@@ -217,13 +263,9 @@ public partial class MaintenanceViewModel : ViewModelBase
         }
     }
 
-    private static bool ConflictsWithPackageChanges(MaintenanceToolDef tool) =>
-        tool.Key is not ("sfc_verifyonly" or "dism_checkhealth" or "dism_scanhealth" or "flushdns");
+    private bool CanRunTool(MaintenanceToolDef? tool) => tool is not null && !IsRunning && ToolDisabledReason(tool) is null;
 
-    private bool CanRunTool(MaintenanceToolDef? tool) => tool is not null && !IsRunning && !ApplicationUninstallRunning &&
-        (!(ApplicationUpdateRunning || PackageChangesBlocked?.Invoke() == true) || !ConflictsWithPackageChanges(tool));
-
-    private bool CanRun() => !IsRunning && !ApplicationUpdateRunning && PackageChangesBlocked?.Invoke() != true && !ApplicationUninstallRunning;
+    private bool CanRun() => !IsRunning && PackageOperationDisabledReason is null;
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task RunFullRepairAsync()
@@ -251,52 +293,47 @@ public partial class MaintenanceViewModel : ViewModelBase
             return;
         }
 
+        if (!TryEnterServicing(true, LocalizationService.Source("Message.FullRepair"), out var servicing)) return;
+        using var servicingLease = servicing;
         if (!TryReserve(true, "dism_restorehealth / sfc_scannow", out var reservation)) return;
         using var packageLease = reservation;
         using var cancellation = new CancellationTokenSource();
         _cts = cancellation;
-        _runningTool = sfc;
-        _terminationTitle = LocalizationService.Source("Message.FullRepair");
-        BeginOperation(terminatesOnCancel: true);
-        _confirmsTermination = true;
+        StartSummary(MaintenanceSummary.FullRepairKey, null);
         PackageConflictRunning = IsRunning = true;
-        StatusText = LocalizationService.Source("Message.RunningFullRepairDISMRestoreHealthSFCScannow");
-        AddLog(LocalizationService.Source("Message.FullRepairStarted0HHMmSs", DateTime.Now));
 
         try
         {
-            var outcomes = await _maintenance.RunFullRepairAsync(OnToolOutput, cancellation.Token, reservation).ConfigureAwait(true);
+            _runningTool = sfc;
+            _terminationTitle = LocalizationService.Source("Message.FullRepair");
+            BeginOperation(terminatesOnCancel: true);
+            _confirmsTermination = true;
+            StatusText = LocalizationService.Source("Message.RunningFullRepairDISMRestoreHealthSFCScannow");
+            AddLog(LocalizationService.Source("Message.FullRepairStarted0HHMmSs", DateTime.Now));
+            var outcomes = await _maintenance.RunFullRepairAsync(OnToolOutput, cancellation.Token, reservation, AddNotice).ConfigureAwait(true);
             foreach (var outcome in outcomes)
             {
-                AddLog($"{outcome.Tool.DisplayName}: {outcome.Message}");
+                AddLog($"{outcome.Tool.DisplayName} · {outcome.Message}");
             }
 
             if (outcomes.All(o => o.ExitObserved) && reservation is not null)
                 await reservation.CompleteAsync();
-            var failed = outcomes.Count(o => o.Status == MaintenanceStatus.Failed);
-            var cancelled = outcomes.Any(o => o.Status == MaintenanceStatus.Cancelled);
-
-            StatusText = outcomes.Any(o => o.Status == MaintenanceStatus.Interrupted)
-                ? LocalizationService.Source("Message.ExternalProcessObservationEnded")
-                : cancelled
-                ? LocalizationService.Source("Message.FullRepairCanceled")
-                : failed == 0
-                    ? LocalizationService.Source("Message.FullRepairCompletedSuccessfullyDISMAndSFC")
-                    : outcomes.Count == 1
-                        ? LocalizationService.Source("Message.DISMFailedTheSFCStepWasSkipped")
-                        : LocalizationService.Source("Message.SFCFailedSeeTheLogForDetails");
+            Summary = MaintenanceInterpreter.FullRepair(outcomes);
+            SetDiagnosticStatus();
 
             AddLog(LocalizationService.Source("Message.FullRepairFinished0HHMmSs", DateTime.Now));
         }
         catch (OperationCanceledException)
         {
+            FinishSummary(new(MaintenanceFinding.Cancelled));
             StatusText = LocalizationService.Source("Message.FullRepairCanceled");
             AddLog(LocalizationService.Source("Message.FullRepairCanceled2"));
         }
         catch (Exception ex)
         {
-            StatusText = LocalizationService.Source("Message.CompleteRepairFailed", ex.Message);
-            AddLog(StatusText);
+            FinishSummary(new(MaintenanceFinding.Interrupted));
+            SetDiagnosticStatus();
+            AddLog(LocalizationService.Source("Message.CompleteRepairFailed", ex.Message));
         }
         finally
         {
@@ -307,11 +344,13 @@ public partial class MaintenanceViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanCancel))]
     private async Task CancelAsync()
     {
-        if (_cancelPromptRunning) return;
+        var active = _cts;
+        if (_cancelPromptRunning || active is null || !CanCancel()) return;
         // Encerrar um reparo é uma decisão da pessoa: o aviso explica que o reparo pode ficar
         // pela metade. Verificações somente leitura são interrompidas sem confirmação.
-        if (_confirmsTermination && CancelConfirmHandler is { } confirm)
+        if (_confirmsTermination)
         {
+            if (CancelConfirmHandler is not { } confirm) return;
             _cancelPromptRunning = true;
             try
             {
@@ -326,12 +365,14 @@ public partial class MaintenanceViewModel : ViewModelBase
             }
         }
 
+        if (!ReferenceEquals(active, _cts)) return;
         IsCancelRequested = true;
-        StatusText = LocalizationService.Source("Message.CancellationRequestedTheCurrentStepMayNeedTo");
-        AddLog(StatusText);
+        var notice = LocalizationService.Source("Message.CancellationRequestedTheCurrentStepMayNeedTo");
+        StatusText = notice;
+        AddLog(notice);
         _clock.Restart();
         UpdateOperationDetail();
-        _cts?.Cancel();
+        active.Cancel();
     }
 
     private void BeginOperation(bool terminatesOnCancel)
@@ -454,10 +495,12 @@ public partial class MaintenanceViewModel : ViewModelBase
             var received = DateTime.Now;
             _ui.Post(_ => LastActivityText = LocalizationService.Source("Maintenance.LastActivity", received), null);
         }
-        AddLog(line);
+        AddLog(line, native: true);
     }
 
-    private void AddLog(string line)
+    private void AddNotice(string line) => AddLog(line);
+
+    private void AddLog(string line, bool native = false)
     {
         _ui.Post(_ =>
         {
@@ -469,13 +512,11 @@ public partial class MaintenanceViewModel : ViewModelBase
                 ProgressDeterminate = true;
             }
 
-            LogLines.Add(line);
+            LogLines.Add(new(line, native));
             while (LogLines.Count > MaxLogLines)
             {
                 LogLines.RemoveAt(0);
             }
-
-            OnPropertyChanged(nameof(ShowLog));
         }, null);
     }
 }

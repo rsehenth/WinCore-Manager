@@ -1,0 +1,110 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using WinCoreManager.Localization;
+using WinCoreManager.Models;
+using static WinCoreManager.Models.MaintenanceFinding;
+
+namespace WinCoreManager.ViewModels;
+
+public partial class MaintenanceViewModel
+{
+    [ObservableProperty]
+    private int _resultTabIndex;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SummaryDisplay))]
+    private MaintenanceSummary _summary = new(null, null, new(Empty), []);
+
+    public MaintenanceSummaryDisplay SummaryDisplay => MaintenanceSummaryDisplay.Create(Summary);
+
+    private void StartSummary(string key, string? title) => Summary = new(key, title, new(Running), []);
+
+    private void FinishSummary(MaintenanceDiagnostic diagnostic) => Summary = Summary with { Diagnostic = diagnostic };
+}
+
+public sealed record MaintenanceLogLine(string Text, bool Native);
+
+public sealed record MaintenancePhaseDisplay(string Title, LocalizedMessages Status, LocalizedMessages Result,
+    LocalizedMessages? Recommendation)
+{
+    public bool HasRecommendation => Recommendation is not null;
+}
+
+public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages Status,
+    LocalizedMessages? Analysis, LocalizedMessages Result, LocalizedMessages? Recommendation,
+    IReadOnlyList<MaintenancePhaseDisplay> Phases)
+{
+    private const string Prefix = "Maintenance.Summary.";
+    public bool ShowDetails => Analysis is not null;
+
+    internal static MaintenanceSummaryDisplay Create(MaintenanceSummary summary)
+    {
+        var finding = summary.Diagnostic.Finding;
+        var isFullRepair = summary.ToolKey == MaintenanceSummary.FullRepairKey;
+        var title = isFullRepair ? LocalizationService.Source("UI.FullRepair") : summary.Title;
+        var introductory = finding is Empty or Running;
+        return new(title, State(summary.Diagnostic),
+            introductory ? null : Text($"Analysis.{summary.ToolKey}"),
+            isFullRepair && finding == Inconclusive ? Text("Result.FullInconclusive") : ResultText(summary.Diagnostic),
+            introductory ? null : Recommend(summary.Diagnostic, summary.ToolKey),
+            summary.Phases.Select(phase => new MaintenancePhaseDisplay(phase.Title,
+                phase.Started || phase.Diagnostic.Finding is NotRun or Interrupted
+                    ? State(phase.Diagnostic) : Text("Status.NotRun"),
+                phase.Diagnostic.Finding == Cancelled && !phase.Started
+                    ? Text("Result.CancelledBeforeStart") : ResultText(phase.Diagnostic),
+                phase.Diagnostic.Finding is DismRestored or DismClean or SfcClean or SfcRepaired
+                    ? null : Recommend(phase.Diagnostic, phase.ToolKey))).ToArray());
+    }
+
+    private static LocalizedMessages State(MaintenanceDiagnostic diagnostic) => Text("Status." + (diagnostic.RestartRequired
+        ? "Restart"
+        : diagnostic.Finding switch
+        {
+            Empty => "Empty",
+            Running => "Running",
+            NotRun => "NotRun",
+            Cancelled => "Cancelled",
+            Interrupted or Inconclusive => "Inconclusive",
+            SfcClean or DismClean or DiskClean => "Clean",
+            SfcViolations or DismRepairable or DiskProblems or DiskOfflineRepair => "Problems",
+            SfcRepaired or DismRestored or DiskRepaired => "Repaired",
+            SfcPartial or DismPartial or FullPartial => "Partial",
+            SfcUnrepaired or DismRepairPending or DismNotRepairable => "Unresolved",
+            DnsFlushed or FullCompleted => "Completed",
+            _ => "Failed",
+        }));
+
+    private static LocalizedMessages ResultText(MaintenanceDiagnostic diagnostic) => Text($"Result.{diagnostic.Finding}",
+        diagnostic.RestartRequired ? "Result.Restart" : null);
+
+    private static LocalizedMessages Recommend(MaintenanceDiagnostic diagnostic, string? toolKey)
+    {
+        var key = diagnostic.Finding switch
+        {
+            SfcClean or DismClean or DiskClean => "None",
+            SfcViolations or DismRestored => "RunSfc",
+            SfcRepaired or DiskRepaired or FullCompleted => "CheckSymptoms",
+            SfcPartial or SfcUnrepaired => "SfcUnrepaired",
+            DismRepairable when toolKey == "dism_checkhealth" => "RunScanHealth",
+            DismRepairable or DismRepairPending => "RunRestoreHealth",
+            DismNotRepairable => "SeekSupport",
+            DismSourceMissing => "DismSource",
+            DismPartial when diagnostic.SourceMissing => "DismSource",
+            DismPartial or DismRepairFailed => "DismLog",
+            DiskProblems or DiskOfflineRepair => "DiskAdditional",
+            DnsFlushed or DnsFailed => "DnsTest",
+            AccessDenied => "CheckAccess",
+            Cancelled => "RepeatWhenReady",
+            Interrupted => "CheckProcess",
+            FullPartial or FullFailed or Inconclusive when toolKey == MaintenanceSummary.FullRepairKey => "ReviewPhases",
+            NotRun => "AfterPreviousPhase",
+            _ => "CheckLog",
+        };
+        if (diagnostic.RestartRequired && key is "RunSfc" or "CheckLog")
+            return Text("Next.Restart");
+        return Text(diagnostic.RestartRequired ? "Next.Restart" : $"Next.{key}",
+            diagnostic.RestartRequired && key != "ReviewPhases" ? $"Next.{key}" : null);
+    }
+
+    private static LocalizedMessages Text(string key, string? extra = null) =>
+        extra is null ? new(Prefix + key) : new(Prefix + key, Prefix + extra);
+}

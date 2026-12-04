@@ -14,7 +14,7 @@ using WinCoreManager.Services.Hardware;
 namespace WinCoreManager.ViewModels;
 
 public sealed record BenchmarkComponentRow(string Id, string Name, string Score, double Fraction, string Delta, string Tone, string Detail,
-    string Relative = "", bool Measured = false, string ReferenceTip = "");
+    string Relative = "", bool Measured = false, string ReferenceTip = "", string ReferenceName = "");
 public sealed record BenchmarkValueRow(string Name, string Value, string Note = "", double Fraction = 0);
 public sealed record BenchmarkDiskRow(string Test, string Description, string Read, string Write, string Iops, string Latency,
     double ReadFraction = 0, double WriteFraction = 0);
@@ -84,11 +84,13 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         LocalizationService.Current.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName != nameof(LocalizationService.Culture)) return;
+            var size = SelectedSize?.Value;
+            OnPropertyChanged(nameof(SizeOptions));
+            SelectedSize = SizeOptions.FirstOrDefault(option => option.Value == size);
             RefreshOptions();
             Render();
         };
         Drives = [];
-        SizeOptions = DiskBenchmark.SizesMb.Select(s => new BenchmarkOption<int>(s, s >= 1024 ? $"{s / 1024} GB" : $"{s} MB")).ToArray();
         SelectedSize = SizeOptions[2];
         Render();
     }
@@ -119,7 +121,6 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyList<BenchmarkCoverageRow> _overviewCoverage = [];
     [ObservableProperty] private string _ratingText = "";
     [ObservableProperty] private string _provisionalNote = "";
-    public string ProvisionalTone => "Warning";
     [ObservableProperty] private string _lastRunText = "";
     [ObservableProperty] private string _comparisonText = "";
     [ObservableProperty] private IReadOnlyList<BenchmarkComponentRow> _components = [];
@@ -164,7 +165,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
 
     public ObservableCollection<DiskTarget> Drives { get; }
     [ObservableProperty] private DiskTarget? _selectedDrive;
-    public IReadOnlyList<BenchmarkOption<int>> SizeOptions { get; }
+    public IReadOnlyList<BenchmarkOption<int>> SizeOptions => DiskBenchmark.SizesMb.Select(size =>
+        new BenchmarkOption<int>(size, StorageSize.Format((long)size * StorageSize.Mebibyte, Culture))).ToArray();
     [ObservableProperty] private BenchmarkOption<int>? _selectedSize;
     [ObservableProperty] private string _diskNote = "";
 
@@ -246,8 +248,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         if (SelectedDrive is not { } d || SelectedSize is not { } s) { DiskNote = ""; return; }
         var required = DiskBenchmark.RequiredFree((long)s.Value << 20, d.Total);
         DiskNote = d.Free < required
-            ? L("Benchmark.Disk.NotEnough", d.Letter, N(required / 1073741824d, 1))
-            : L("Benchmark.Disk.WriteBudget", N(s.Value * 5 / 1024d, 1), d.Letter);
+            ? L("Benchmark.Disk.NotEnough", d.Letter, StorageSize.Gigabytes(required).ToString("N2", Culture))
+            : L("Benchmark.Disk.WriteBudget", StorageSize.Format((long)s.Value * StorageSize.Mebibyte * 5, Culture), d.Letter);
     }
 
     private BenchmarkHardwareSnapshot ReadHardware()
@@ -540,7 +542,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         if (s.GpuClock is { } gc) parts.Add(L("Benchmark.Telemetry.GpuClock", N(gc)));
         if (s.GpuLoad is { } gl) parts.Add(L("Benchmark.Telemetry.GpuLoad", N(gl)));
         if (s.GpuPower is { } gp) parts.Add(L("Benchmark.Telemetry.GpuPower", N(gp)));
-        if (s.GpuMemoryUsed is { } vram) parts.Add(L("Benchmark.Telemetry.Vram", N(vram / 1073741824d, 1)));
+        if (s.GpuMemoryUsed is { } vram) parts.Add(L("Benchmark.Telemetry.Vram", N(vram / StorageSize.Gigabyte, 2)));
         return parts.Count == 0 ? L("Benchmark.Telemetry.None") : string.Join("  ·  ", parts);
     }
 
@@ -652,7 +654,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
                 detail = L("Benchmark.Gpu.Software");
             return new BenchmarkComponentRow(c.Id, L(c.Key), N(value), value is { } v ? Math.Min(1, v / Scale) : 0,
                 before is null || value is null ? "" : Percent(value, before), Tone(value, before), detail,
-                OfReference(value), value is not null, ReferenceTip(c.Id, value, latest));
+                OfReference(value), value is not null, ReferenceTip(c.Id, value, latest), ReferenceName(c.Id));
         }).ToArray();
 
         HardwareRows = _hardware is not { } h ? [] :
@@ -706,14 +708,14 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     private string MemoryInventoryText(HardwareFingerprint hardware)
     {
         var bytes = _memoryProfile?.InstalledBytes ?? hardware.RamBytes;
-        var capacity = bytes > 0 ? $"{N(bytes / 1073741824d, 1)} GB" : "—";
+        var capacity = bytes > 0 ? StorageSize.Format(bytes, Culture) : "—";
         return string.Join(" · ", new[] { capacity, _memoryProfile?.Type,
             _memoryProfile?.Speed is { } speed ? $"{N(speed)} MT/s" : null }.Where(part => !string.IsNullOrEmpty(part)));
     }
 
     private static string DiskInventoryText(DiskTarget drive) =>
         string.Join(' ', new[] { drive.Letter, drive.Inventory?.Model, drive.Inventory?.Technology, drive.FileSystem,
-            $"{N(drive.Total / 1073741824d)} GB" }.Where(part => !string.IsNullOrEmpty(part)));
+            StorageSize.Format(drive.Total, Culture) }.Where(part => !string.IsNullOrEmpty(part)));
 
     private static string ComponentName(string id) => L(ComponentKeys.First(c => c.Id == id).Key);
 
@@ -849,7 +851,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             Bar(L("Benchmark.Memory.Write"), m.Write, r.Write),
             Bar(L("Benchmark.Memory.Copy"), m.Copy, r.Copy),
         ];
-        MemorySetup = L("Benchmark.Memory.SetupValue", m.SizeMb, m.Threads) + ". " + L("Benchmark.Component.Measured", Date(run.At));
+        MemorySetup = L("Benchmark.Memory.SetupValue", StorageSize.Format((long)m.SizeMb * StorageSize.Mebibyte, Culture), m.Threads) + ". " + L("Benchmark.Component.Measured", Date(run.At));
     }
 
     private void RenderDisk()
@@ -872,9 +874,9 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         [
             new(L("Benchmark.Disk.Score"), N(d.Score), "", OfReference(d.Score), Math.Min(1, (d.Score ?? 0) / Scale),
                 d.Score is > 0 ? ReferenceMark : 0),
-            new(L("Benchmark.Disk.Drive"), d.Drive, "", L("Benchmark.Disk.FileSize", d.SizeMb) + ". " +
+            new(L("Benchmark.Disk.Drive"), d.Drive, "", L("Benchmark.Disk.FileSize", StorageSize.Format((long)d.SizeMb * StorageSize.Mebibyte, Culture)) + ". " +
                 L("Benchmark.Component.Measured", Date(run.At))),
-            new(L("Benchmark.Disk.Written"), N(d.BytesWritten / 1048576d), "MB", L("Benchmark.Disk.WrittenNote")),
+            new(L("Benchmark.Disk.Written"), StorageSize.Megabytes(d.BytesWritten).ToString("N1", Culture), "MB", L("Benchmark.Disk.WrittenNote")),
         ];
     }
 

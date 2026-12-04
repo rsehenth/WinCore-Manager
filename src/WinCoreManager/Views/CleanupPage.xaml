@@ -53,19 +53,19 @@
                             <Image Source="{StaticResource Art.windows_volume}" Style="{StaticResource ArtIcon}" Width="48" Height="48" Margin="0,0,16,0" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{loc:Localized VolumeText}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
-                                <TextBlock Text="{loc:Localized CapacityText, BinarySizes=True}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                <TextBlock Text="{loc:Localized CapacityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                 <DockPanel Margin="0,8,0,0" Visibility="{Binding HasUsage, Converter={StaticResource BoolToVis}}">
                                     <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold" Margin="12,0,0,0">
                                         <Run Text="{Binding UsedPercent, StringFormat={}{0:0.0}, Mode=OneWay}" /><Run Text="%" />
                                     </TextBlock>
                                     <ProgressBar Height="10" Maximum="100" Value="{Binding UsedPercent, Mode=OneWay}" VerticalAlignment="Center"
-                                                 AutomationProperties.Name="{loc:Localized CapacityText, BinarySizes=True}" />
+                                                 AutomationProperties.Name="{loc:Localized CapacityText}" />
                                 </DockPanel>
                             </StackPanel>
                         </DockPanel>
                         <DockPanel VerticalAlignment="Center">
                             <Image Source="{StaticResource Art.cleanup_analysis}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="4,0,14,0" />
-                            <TextBlock Text="{loc:Localized EstimateText, BinarySizes=True}" TextWrapping="Wrap" FontWeight="SemiBold"
+                            <TextBlock Text="{loc:Localized EstimateText}" TextWrapping="Wrap" FontWeight="SemiBold"
                                        Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" />
                         </DockPanel>
                     </h:SplitPanel>
@@ -86,12 +86,12 @@
                                 <Button Content="{loc:Loc Cleanup.SelectAll}" Command="{Binding SetSelectionCommand}" CommandParameter="all" Margin="0,0,8,4" />
                                 <Button Content="{loc:Loc Cleanup.DeselectAll}" Command="{Binding SetSelectionCommand}" CommandParameter="none" Margin="0,0,8,4" />
                             </WrapPanel>
-                            <TextBlock Text="{loc:Localized Message, BinarySizes=True}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Text="{loc:Localized Message}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" />
                             <Expander Margin="0,6,0,0" Visibility="{Binding HasResultDetails, Converter={StaticResource BoolToVis}}">
                                 <Expander.Header>
                                     <TextBlock Text="{loc:Loc Cleanup.ResultDetails}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
                                 </Expander.Header>
-                                <TextBlock Text="{loc:Localized ResultDetails, BinarySizes=True}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                <TextBlock Text="{loc:Localized ResultDetails}" TextWrapping="Wrap" Margin="0,6,0,0" />
                             </Expander>
 
                             <ItemsControl x:Name="CleanupCategories" ItemsSource="{Binding Source={StaticResource GroupedCategories}}" IsEnabled="{Binding CanInteract}"
@@ -148,7 +148,7 @@
                                                         <WrapPanel Margin="2,6">
                                                             <TextBlock Text="{loc:Localized Name}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,10,0" />
                                                             <TextBlock Text="{loc:Localized ItemCount}" Style="{StaticResource CaptionText}" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                                            <TextBlock Text="{loc:Localized Size, BinarySizes=True}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"
+                                                            <TextBlock Text="{loc:Localized Size}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"
                                                                        Typography.NumeralAlignment="Tabular" Margin="0,0,8,0" />
                                                             <Border Style="{StaticResource WarningBadge}" Visibility="{Binding NeedsAttention, Converter={StaticResource BoolToVis}}">
                                                                 <TextBlock Text="{loc:Loc Cleanup.Attention}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource WarningBrush}" />
@@ -214,7 +214,7 @@
                                 <TextBlock Text="{loc:Loc Cleanup.RecycleDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                                 <TextBlock Text="{loc:Localized Recycle.Category.Availability}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                                 <WrapPanel Margin="0,4,0,4">
-                                    <TextBlock Text="{loc:Localized Recycle.Size, BinarySizes=True}" Margin="0,0,12,0" />
+                                    <TextBlock Text="{loc:Localized Recycle.Size}" Margin="0,0,12,0" />
                                     <TextBlock Text="{loc:Localized Recycle.ItemCount}" Style="{StaticResource CaptionText}" />
                                 </WrapPanel>
                                 <WrapPanel Margin="0,4,0,0">
@@ -254,9 +254,9 @@
                             </Rectangle>
                             <TextBlock Text="{loc:Loc Cleanup.EstimatedSelection}" Foreground="{DynamicResource OnCleanupMutedBrush}"
                                        TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" />
-                            <TextBlock Text="{loc:Localized SelectedSizeText, BinarySizes=True}" FontFamily="{StaticResource FontDisplay}" FontSize="32"
+                            <TextBlock Text="{loc:Localized SelectedSizeText}" FontFamily="{StaticResource FontDisplay}" FontSize="32"
                                        FontWeight="Bold" Foreground="{DynamicResource OnCleanupAccentBrush}" TextAlignment="Center" />
-                            <TextBlock Text="{loc:Localized SelectionText, BinarySizes=True}" TextWrapping="Wrap" TextAlignment="Center"
+                            <TextBlock Text="{loc:Localized SelectionText}" TextWrapping="Wrap" TextAlignment="Center"
                                        Foreground="{DynamicResource OnCleanupMutedBrush}" Margin="0,4,0,14" AutomationProperties.LiveSetting="Polite" />
                             <Button x:Name="CleanFilesButton" Content="{loc:Loc Message.CleanupSelected}" Command="{Binding EmptyCommand}"
                                     Style="{StaticResource PrimaryButton}" MinHeight="48" FontSize="15" />

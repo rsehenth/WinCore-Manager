@@ -219,6 +219,7 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
                 if (token.IsCancellationRequested || hold) break;
                 var control = lease.CreateAppInstallControl(AppCenterCatalog.ReceiptTarget(package));
                 ProcessRunResult? run = null;
+                var outcomeRecorded = false;
                 AppInstallState state;
                 string? installedVersion = null;
                 string? failureDetail = null;
@@ -240,6 +241,7 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
                             || lease.CanAdvance(run, control);
                         if (control.LaunchIntentPersisted) safe &= lease.RecordOutcome(run);
                         hold = !safe || WinGetAttemptDecision.RequiresRestart(run);
+                        outcomeRecorded = !hold;
                         state = run.Interrupted ? AppInstallState.Interrupted
                             : run.HasExitCode && WinGetAttemptDecision.RequiresRestart(run) ? AppInstallState.RestartRequired
                             : hold ? AppInstallState.Interrupted
@@ -261,13 +263,15 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested)
                 {
-                    hold = control.LaunchIntentPersisted;
+                    hold = control.LaunchIntentPersisted && !outcomeRecorded;
                     state = hold ? AppInstallState.Interrupted : AppInstallState.Cancelled;
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+                catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
                 {
-                    hold = control.LaunchIntentPersisted;
+                    hold = control.LaunchIntentPersisted && !outcomeRecorded;
                     state = hold ? AppInstallState.Interrupted : AppInstallState.Failed;
+                    if (outcomeRecorded && run is { StartFailed: false, HasExitCode: true, ExitCode: 0 })
+                        failureDetail = "Functional.AppError.InventoryNotConfirmed";
                 }
 
                 var entry = new AppInstallProgress(id, state,

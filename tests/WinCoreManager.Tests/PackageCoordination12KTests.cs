@@ -10,6 +10,40 @@ namespace WinCoreManager.Tests;
 public sealed class PackageCoordination12KTests
 {
     [Fact]
+    public Task Rc20_update_batch_owns_existing_receipt_lock_between_items() => WpfTestThread.Run(async () =>
+    {
+        var settings = new TestSettings();
+        var store = new WinGetInterruptionStore(settings.DataDirectory);
+        var contender = new WinGetInterruptionStore(settings.DataDirectory);
+        var service = new WinGetOperationFixture(2);
+        var preparations = 0;
+        var acquiredBetweenItems = false;
+        service.BeforePrepare = _ =>
+        {
+            if (++preparations == 2)
+            {
+                try
+                {
+                    using var competing = contender.BeginExternal(PackageChangeKind.Uninstall, "Fixture");
+                    acquiredBetweenItems = true;
+                    competing.ClearOwned();
+                }
+                catch (IOException) { }
+            }
+        };
+        service.Run = (_, control, _) =>
+        {
+            control.RootIdentity = new(int.MaxValue, 1);
+            return Task.FromResult(new ProcessRunResult { Observation = WinGetOperationFixture.Complete });
+        };
+        await RunQueueAsync(new UpdatesViewModel(service, new FakeHistoryService(), settings, store));
+        Assert.Equal(2, service.Launched.Count);
+        Assert.False(acquiredBetweenItems);
+        Assert.False(store.HasReceipt);
+        using var released = contender.AcquireLease();
+    });
+
+    [Fact]
     public Task QuietDelegateMustKeepReceiptAndStopSecondLaunch() => WpfTestThread.Run(async () =>
     {
         var settings = new TestSettings();

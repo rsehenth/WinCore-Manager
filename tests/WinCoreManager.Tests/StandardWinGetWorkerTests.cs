@@ -61,6 +61,37 @@ public sealed class StandardWinGetWorkerTests
         }
     }
 
+    [Fact]
+    public async Task Invalid_transport_data_before_dispatch_is_a_start_failure()
+    {
+        var start = new ProcessStartInfo(StandardWinGetWorker.AliasMarker);
+        start.ArgumentList.Add("--version");
+        var result = await StandardWinGetWorker.RunCoreAsync(start, null, default, null, false,
+            (_, _) => throw new System.IO.InvalidDataException());
+        Assert.True(result.StartFailed);
+        Assert.False(result.HasExitCode || result.Interrupted || result.Cancelled);
+    }
+
+    [Fact]
+    public async Task Invalid_transport_data_after_dispatch_is_an_interruption()
+    {
+        if (WindowsSessionCapabilities.IsAdministrator) return;
+        var start = new ProcessStartInfo(StandardWinGetWorker.AliasMarker);
+        start.ArgumentList.Add("--version");
+        Task<int>? worker = null;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var result = await StandardWinGetWorker.RunCoreAsync(start, null, timeout.Token, null, false, (_, command) =>
+        {
+            worker = StandardWinGetWorker.ServeAsync(command.Split(' '), (_, _, _, _, _) =>
+                Task.FromException<ProcessRunResult>(new System.IO.InvalidDataException()));
+            return Process.GetCurrentProcess();
+        });
+
+        Assert.Equal(1, await worker!.WaitAsync(timeout.Token));
+        Assert.True(result.Interrupted);
+        Assert.False(result.HasExitCode || result.StartFailed || result.Cancelled);
+    }
+
     [Theory]
     [InlineData("uninstall", "--all")]
     [InlineData("source", "reset")]

@@ -76,6 +76,16 @@ public sealed class MaintenanceToolDef
 
     public bool RequiresElevation { get; }
 
+    // Resource matrix (docs/rc20-correcao-concorrencia.md):
+    // - SFC and DISM open servicing sessions, so they exclude other servicing users (WindowsServicingGate).
+    // - Only repairs rewrite protected Windows components; an arbitrary installer or uninstaller may
+    //   replace shared components meanwhile, so repairs alone hold the package-change reservation.
+    // - CHKDSK /scan self-heals NTFS metadata online, which NTFS coordinates with live I/O, and Flush DNS
+    //   touches only the resolver cache: neither shares a resource with application operations.
+    public bool UsesServicingStack => Key.StartsWith("sfc_", StringComparison.Ordinal) || Key.StartsWith("dism_", StringComparison.Ordinal);
+
+    public bool SharesPackageChangeResources => Key is "sfc_scannow" or "dism_restorehealth";
+
     // Só verificações que não alteram o Windows podem ter o processo encerrado
     // automaticamente pelo cancelamento interno do sistema.
     internal bool SafeToTerminate => Key is "sfc_verifyonly" or "dism_checkhealth" or "dism_scanhealth";

@@ -593,7 +593,7 @@ public sealed class SelfUpdateTests
             CanCloseApp = () => true,
             ConfirmUpdate = _ => confirmed,
             LaunchHelper = (runner, version) => { launchedRunner = runner; launchedVersion = version; },
-            CloseForUpdate = () => closed = true,
+            CloseForUpdate = () => { closed = true; return Task.CompletedTask; },
         };
 
         await vm.CheckCommand.ExecuteAsync(null);
@@ -682,7 +682,7 @@ public sealed class SelfUpdateTests
                 CloseForUpdate = () =>
                 {
                     wasApplyingAtClose = vm!.IsApplying;
-                    window.Close();
+                    return window.CloseForUpdateAsync();
                 },
             };
             await vm.CheckCommand.ExecuteAsync(null);
