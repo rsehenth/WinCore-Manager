@@ -6,6 +6,7 @@ using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Functional;
+using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
 using Xunit;
@@ -170,6 +171,28 @@ public sealed class AppCenter2WorkflowTests : IDisposable
         Assert.Equal(cancel, receipt.Outcome?.Interrupted);
         Assert.Equal(!cancel, receipt.Outcome?.RestartRequired);
         if (cancel) Assert.True(fixture.StopObserved);
+    }
+
+    [Fact]
+    public Task Installed_application_icon_still_wins_over_the_local_logo() => WpfTestThread.Run(async () =>
+    {
+        var installed = new InstalledProgram
+        {
+            Name = "Signal", DisplayIconRegistration = Path.Combine(Environment.SystemDirectory, "cmd.exe") + ",0",
+        };
+        var model = new EssentialsViewModel(new EssentialNavigation(_ => false), new EssentialInstallationService(),
+            new AppCenter(new InstallerSim().Service, new TestHistory()), new AppKitStore(new FunctionalStateStore(_root)),
+            new AppCenterIcons(new FunctionalStateStore(Path.Combine(_root, "icons"))), new SignalInventory(installed));
+
+        var icon = await model.LoadAppIconAsync("signal", default);
+        Assert.NotNull(icon);
+        Assert.NotSame(EssentialApp.BundledArt("signal"), icon);
+    });
+
+    private sealed class SignalInventory(InstalledProgram program) : IProgramInventoryService
+    {
+        public Task<IReadOnlyList<InstalledProgram>> GetInstalledProgramsAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<InstalledProgram>>([program]);
     }
 
     [Fact]

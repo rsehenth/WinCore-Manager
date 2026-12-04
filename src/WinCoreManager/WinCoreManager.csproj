@@ -55,6 +55,7 @@
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\Nebula\*.png" />
     <Resource Include="Assets\Icons\*.png" />
+    <Resource Include="Assets\AppLogos\*.png" />
     <EmbeddedResource Include="Assets\AppCenter\vscodium.ico" />
     <None Update="ThirdParty\VSCodium.LICENSE.txt" TargetPath="Licencas\VSCodium.LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="Assets\Benchmark\gpu-bench.html" LogicalName="WinCoreManager.Benchmark.gpu-bench.html" />

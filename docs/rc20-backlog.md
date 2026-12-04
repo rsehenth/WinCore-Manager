@@ -10,6 +10,8 @@ Para Sensores, homologar com sessão elevada a temperatura da CPU e o TjMax, amp
 
 Para o Benchmark, homologar os quatro tooltips em outras máquinas, com Shift+Tab e leitor de tela. Os dois testes de `HomologacaoTests` que esperam o rótulo anterior da limpeza de temporários (“User temporary files”, sem “(Temp)”) falham desde a Etapa 1 e precisam ser atualizados ou investigados. [Etapa 8](rc20-etapa8.md)
 
+Da Etapa 8B ficam a decisão do proprietário, antes da publicação, sobre as restrições registradas de `signal`, `zen`, `telegram`, `inkscape`, `peazip` e `tor-browser`, o fornecimento das imagens corretas de `vc-redist`, `vc-aio` e `klite`, a revisão visual de `7zip` e `xna` e a conferência visual da Central de Apps pelo proprietário, os dois casos en-US de `Rc19_recovery_warning_renders_evidence_and_respects_package_blocks` (falham no `HEAD` anterior à etapa) e a retirada de quatro PNGs sem referência em `Assets/Icons`. [Etapa 8B](rc20-etapa8b.md) · [Logos](APPCENTER-ICONES-LOCAIS.md)
+
 ## Benchmark — estresse de memória RAM e discos
 
 **Arquivado temporariamente.** Destino em uma versão posterior, ainda sem versão ou data definida. O item fica fora dos critérios de publicação da RC.20. Durante a RC.20, preservar os modos existentes de estresse de CPU e GPU, a metodologia WCS-1 e as proteções vigentes.

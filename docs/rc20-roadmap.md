@@ -12,6 +12,7 @@ A RC.20 tem nove etapas ativas. A auditoria final e a homologação passam da an
 | 6 | Ordem das categorias, identificação de placa-mãe e chipset e exportação TXT em Meu Computador. [Registro](rc20-etapa6.md) |
 | 7 | Cores por condição térmica e alertas de temperatura mantidos durante a sessão na página Sensores. [Registro](rc20-etapa7.md) |
 | 8 | Tooltips acessíveis do Benchmark e retirada da faixa de pontuação provisória, com a correção complementar do foco em Sensores. Os testes de estresse de CPU e GPU, a metodologia WCS-1 e as proteções existentes permanecem vigentes. [Registro](rc20-etapa8.md) |
+| 8B | Complementação visual da Central de Apps: 40 logos locais incorporados. Complemento da Etapa 8, não é etapa principal. [Registro](rc20-etapa8b.md) |
 | 9 | Auditoria final e homologação consolidada, incluindo pendências das etapas anteriores. |
 
 Os novos testes de estresse de memória RAM e discos foram arquivados por decisão do proprietário para uma versão futura sem data definida. Sua ausência não impede a publicação da RC.20. [Backlog](rc20-backlog.md)

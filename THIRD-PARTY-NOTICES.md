@@ -64,6 +64,10 @@ The monitoring assemblies are distributed as unmodified, separately replaceable 
 - WinGet, SFC, DISM, CHKDSK and other Windows tools are not distributed.
 - The App Center can open publisher pages or install through WinGet, Windows servicing and verified publisher distribution. Installers and publisher icons retrieved on demand are outside the WinCore release archives. Their names and trademarks belong to their owners.
 
+## App Center local logos
+
+WinCore Manager is free software. The executable embeds 40 third-party logos, supplied by the project owner, used only to visually identify the applications the App Center offers through their own download sources. Names, trademarks, icons and logos belong to their respective owners. WinCore Manager claims no ownership of them and no affiliation with, sponsorship by or endorsement from their makers; its license grants no rights over them. Known provenance and recorded restrictions: [docs/APPCENTER-ICONES-LOCAIS.md](docs/APPCENTER-ICONES-LOCAIS.md).
+
 ## DiskScope — MIT
 
 Copyright (c) 2026 Syntaxo. WindowsSmart.cs adapts the read-only NVMe SMART

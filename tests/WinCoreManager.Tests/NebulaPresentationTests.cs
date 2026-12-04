@@ -50,12 +50,15 @@ public class NebulaPresentationTests
                 Assert.NotNull(Application.GetResourceStream(
                     new Uri($"pack://application:,,,/WinCoreManager;component/Assets/Nebula/{file}.png")));
             Assert.NotNull(Application.GetResourceStream(new Uri("pack://application:,,,/WinCoreManager;component/Assets/logo.png")));
-            // Cada PNG oficial tem uma chave Art.* que decodifica (59 = 53 de telas + 6 da Central de Apps).
+            // Cada PNG oficial tem uma chave Art.* que decodifica (95 = 53 de telas + 42 da Central de Apps).
             var icons = new ResourceDictionary
             { Source = new Uri("pack://application:,,,/WinCoreManager;component/Themes/Icons.xaml") };
             var art = icons.Keys.OfType<string>().Where(key => key.StartsWith("Art.", StringComparison.Ordinal)).ToList();
-            Assert.Equal(59, art.Count);
-            Assert.All(art, key => Assert.True(Assert.IsAssignableFrom<BitmapSource>(Application.Current.FindResource(key)).PixelWidth == 128, key));
+            Assert.Equal(95, art.Count);
+            // Os logos locais (Assets/AppLogos) têm 256 px; as demais artes seguem em 128 px.
+            var logos = AppCenterLocalLogoAssetsTests.LocalLogoIds.Select(id => "Art.app." + id).ToHashSet();
+            Assert.All(art, key => Assert.True(Assert.IsAssignableFrom<BitmapSource>(Application.Current.FindResource(key)).PixelWidth ==
+                (logos.Contains(key) ? 256 : 128), key));
         }
         finally { ThemeResources.Install(Application.Current.Resources, AppTheme.Light); }
         return Task.CompletedTask;
