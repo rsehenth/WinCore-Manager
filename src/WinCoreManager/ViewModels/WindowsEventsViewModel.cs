@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -61,13 +62,14 @@ public sealed class WindowsEventItem : ObservableObject
     };
     public string ImpactText => Loc[$"WindowsEvents.Impact.{Impact}"];
 
-    public string Title
+    public string Title => GetTitle(Loc.Culture);
+
+    internal string GetTitle(CultureInfo culture)
     {
-        get
-        {
-            var title = Entry("Title") ?? Loc.Format("WindowsEvents.Generic.Title", Severity, Provider, Id);
-            return Subject is null ? title : $"{title} — {Subject}";
-        }
+        string Text(string key) => LocalizationService.Resources.GetString(key, culture) ?? key;
+        var title = _info.Key is { } key ? Text($"WindowsEvents.Cat.{key}.Title")
+            : string.Format(culture, Text("WindowsEvents.Generic.Title"), Text(SeverityKey(Level)), Provider, Id);
+        return Subject is null ? title : $"{title} — {Subject}";
     }
     public string Explanation => Entry("What") ?? Loc["WindowsEvents.Generic.What"];
     public string Consequences => Entry("Impact") ?? Loc["WindowsEvents.Generic.Impact"];
@@ -224,18 +226,19 @@ public sealed partial class WindowsEventsViewModel : ObservableObject
         return Group(scope).Where(i => search.Length == 0 || i.Matches(search)).ToArray();
     }
 
-    /// <summary>Relatório com as mesmas ocorrências e filtros da janela; não consulta o Windows.</summary>
-    internal string CreateExportReport(DateTime exportedAt, System.Globalization.CultureInfo? culture = null)
+    /// <summary>Captura os filtros e os grupos exibidos antes de gerar o relatório em segundo plano.</summary>
+    internal Func<string> PrepareExportReport(DateTime exportedAt, CultureInfo culture)
     {
-        culture ??= LocalizationService.Current.Culture;
         string Label(string key) => LocalizationService.Resources.GetString(key, culture) ?? key;
-        var groups = MatchingGroups().Where(i => SeverityIndex == 0 || i.Level == SeverityIndex).ToArray();
+        var groups = Items.ToArray();
         var filters = new WindowsEventsExportFilters(
             Label(PeriodIndex switch { 0 => "WindowsEvents.ExportPeriod24h", 2 => "WindowsEvents.ExportPeriod30d", _ => "WindowsEvents.ExportPeriod7d" }),
             Label(SeverityIndex switch { 1 => "WindowsEvents.Critical", 2 => "WindowsEvents.Error", 3 => "WindowsEvents.Warning", _ => "WindowsEvents.AllLevels" }),
             Label(ChannelIndex switch { 1 => "WindowsEvents.ChannelSystem", 2 => "WindowsEvents.ChannelApplication", _ => "WindowsEvents.AllChannels" }),
             string.IsNullOrWhiteSpace(Search) ? Label("WindowsEvents.ExportNoSearch") : Search.Trim());
-        return WindowsEventsReport.Build(groups, filters, _result?.Unavailable ?? [], _result?.Limited ?? false,
+        var unavailable = _result?.Unavailable.ToArray() ?? [];
+        var limited = _result?.Limited ?? false;
+        return () => WindowsEventsReport.Build(groups, filters, unavailable, limited,
             GitHubReleases.InstalledVersion.ToString(), exportedAt, culture);
     }
 

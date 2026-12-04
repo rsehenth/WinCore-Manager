@@ -256,6 +256,7 @@ public sealed class BenchmarkOverviewTests : IDisposable
         var loc = LocalizationService.Current;
         var history = History();
         var vm = ViewModel(history);
+        Assert.NotNull(vm.EstimateSummary);
         Assert.Equal(loc["Dashboard.Carousel.Loading"], vm.EstimateSummary.Note);
         await vm.LoadCommand.ExecuteAsync(null);
 
@@ -264,6 +265,7 @@ public sealed class BenchmarkOverviewTests : IDisposable
         Assert.Equal(loc["Benchmark.Overview.EstimatedMethod"], vm.EstimateSummary.Method);
         Assert.Equal(loc["Benchmark.Overview.ConfidenceModerate"], vm.EstimateSummary.Detail);
         Assert.Equal(loc["Dashboard.Carousel.EstimateNote"], vm.EstimateSummary.Note);
+        Assert.NotNull(vm.MeasuredSummary);
         Assert.False(vm.MeasuredSummary.HasScore);
         Assert.Equal("—", vm.MeasuredSummary.Score);
         Assert.Equal(0, vm.MeasuredSummary.Fraction);

@@ -23,7 +23,11 @@ internal static class WindowsEventsReport
     internal static string Build(IReadOnlyList<WindowsEventItem> groups, WindowsEventsExportFilters filters,
         IReadOnlyList<string> unavailable, bool limited, string version, DateTime exportedAt, CultureInfo culture)
     {
-        var events = groups.SelectMany(group => group.Occurrences.Select(value => (Event: value, Title: group.Title)))
+        var events = groups.SelectMany(group =>
+            {
+                var title = group.GetTitle(culture);
+                return group.Occurrences.Select(value => (Event: value, Title: title));
+            })
             .OrderByDescending(candidate => candidate.Event.Time)
             .ThenByDescending(candidate => candidate.Event.RecordId ?? 0)
             .ToArray();

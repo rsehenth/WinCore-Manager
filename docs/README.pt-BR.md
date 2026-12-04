@@ -10,7 +10,7 @@
 
 O WinCore Manager reúne em uma só janela atualizações de aplicativos e drivers, reparo do sistema, desinstalação, inicialização, limpeza, configurações do Windows e informações de hardware. Ele primeiro lê, mostra o que encontrou e pede confirmação antes de mudar qualquer coisa. É escrito em C# com WPF sobre o .NET 10.
 
-**Situação: versão candidata, não uma versão estável.** O pré-lançamento publicado mais recente é a [v1.0.0-rc.17](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.17). Este código-fonte prepara a 1.0.0-rc.18, ainda não publicada. Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
+**Situação: versão candidata.** O pré-lançamento publicado mais recente é a [v1.0.0-rc.18](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.18). Este código-fonte prepara a [v1.0.0-rc.19](releases/v1.0.0-rc.19.md). Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
 
 **Conteúdo:** [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Instalação](#instalação-portátil), [Requisitos](#requisitos-de-sistema), [Segurança](#segurança-e-permissões), [Atualização do app](#atualização-do-wincore-manager), [Idiomas e temas](#idiomas-e-temas), [Limitações](#limitações-conhecidas), [Compilação](#compilação-a-partir-do-código-fonte), [Licença](#licença), [Autor](#autor)
 
@@ -165,7 +165,7 @@ Versões até `0.2.0-rc.5` exigem uma migração manual, feita uma única vez.
 - Operações que alteram o sistema pedem confirmação. Políticas do Windows ainda podem bloqueá-las.
 - Em uma sessão de administrador, o WinGet roda na sua conta padrão da área de trabalho quando o Windows consegue fornecê-la e, caso contrário, no contexto elevado.
 - O serviço opcional **SensorHost**, destinado às temperaturas de CPU e placa-mãe sem elevar o aplicativo, não pode ser instalado nesta versão: a configuração exige uma assinatura Authenticode de produção.
-- São duas assinaturas diferentes. A **P-256** é a assinatura do próprio WinCore, usada pelo aplicativo para autenticar os pacotes de atualização. A **Authenticode** é a assinatura de editor do Windows. Nenhuma das duas está nos binários publicados até agora.
+- A assinatura **P-256** autentica os pacotes de atualização do WinCore. A v1.0.0-rc.18 inclui uma assinatura P-256 para o ZIP portátil. A **Authenticode** identifica o editor para o Windows. Os binários publicados ainda não têm Authenticode.
 - Não há conta nem telemetria. O aplicativo usa a rede para verificar a própria atualização (o que pode ser desativado), WinGet, buscas de drivers no Windows Update, ícones de aplicativos e os links que você abrir.
 
 | Dados | Local |
@@ -185,8 +185,8 @@ Relate vulnerabilidades conforme a [política de segurança](../SECURITY.md).
 - Com os requisitos atendidos, o tamanho, o SHA-256, a assinatura e o manifesto do ZIP são verificados, os arquivos atuais recebem backup e são substituídos, e o aplicativo reinicia. Uma atualização que falha é revertida, inclusive quando a versão nova não abre a janela principal, e `Recovery\WinCoreManager.Recover.exe` trata as interrompidas ([guia de recuperação](../tasks/RECUPERACAO-RECOVERY.md)). Suas configurações e a pasta `Data\` são preservadas. Antes de ser usado, o recuperador é conferido com uma declaração assinada pelo editor.
 - **A 1.0.0-rc.14 publicada não instala atualizações sozinha.** Ela detecta versões novas, e **Baixar ZIP**, nas Configurações, salva o pacote na pasta que você escolheu, com o progresso real do download e botão de cancelar. A instalação é feita por você, extraindo o arquivo. Em uma sessão de administrador, o botão de download não é oferecido.
 - O tamanho e o SHA-256 desse download são conferidos com os metadados informados pelo GitHub. É uma verificação de integridade, não uma assinatura do editor: ela não prova quem compilou o arquivo.
-- Ainda não existe release pública assinada com P-256. O gate de publicação aceita publicação assinada somente com versão coerente com a tag (`X.Y.Z` ou `X.Y.Z-rc.N`) e exige a identidade P-256 de produção e a impressão digital aprovada.
-- As futuras versões autenticadas trarão a chave pública P-256 no aplicativo e ZIPs e manifestos assinados. Depois de uma primeira migração manual para uma dessas compilações, as versões seguintes poderão ser instaladas de dentro do aplicativo, mediante confirmação.
+- O gate de publicação exige uma versão que corresponda à tag (`X.Y.Z` ou `X.Y.Z-rc.N`), a identidade P-256 de produção e a impressão digital aprovada.
+- Para sair de uma versão sem a chave incorporada, migre manualmente para uma versão autenticada e verificada. A partir daí, você pode instalar atualizações assinadas compatíveis pelo aplicativo, mediante confirmação.
 
 ## Idiomas e temas
 

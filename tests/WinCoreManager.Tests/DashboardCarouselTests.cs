@@ -22,11 +22,15 @@ namespace WinCoreManager.Tests;
 public sealed partial class StartupPresentationTests
 {
     [Theory]
-    [InlineData("pt-BR", AppTheme.Dark, 1280)]
-    [InlineData("pt-BR", AppTheme.Light, 1280)]
-    [InlineData("en-US", AppTheme.Dark, 1280)]
-    [InlineData("en-US", AppTheme.Light, 840)]
-    public Task Dashboard_carousel_is_manual_keeps_its_size_and_never_runs_a_benchmark(string language, AppTheme theme, int width) =>
+    [InlineData("pt-BR", AppTheme.Dark, false)]
+    [InlineData("pt-BR", AppTheme.Light, false)]
+    [InlineData("en-US", AppTheme.Dark, false)]
+    [InlineData("en-US", AppTheme.Light, false)]
+    [InlineData("pt-BR", AppTheme.Dark, true)]
+    [InlineData("pt-BR", AppTheme.Light, true)]
+    [InlineData("en-US", AppTheme.Dark, true)]
+    [InlineData("en-US", AppTheme.Light, true)]
+    public Task Dashboard_carousel_is_manual_keeps_its_size_and_never_runs_a_benchmark(string language, AppTheme theme, bool minimumSize) =>
         WpfTestThread.Run(async () =>
         {
             var locale = LocalizationService.Current;
@@ -51,7 +55,13 @@ public sealed partial class StartupPresentationTests
                 NetworkFactory = () => throw new InvalidOperationException("The carousel must work offline."),
             };
             var vm = screens.CreateMain(benchmark: benchmark);
-            var window = new MainWindow(vm) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0, Width = width, Height = 900 };
+            var window = new MainWindow(vm) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+            if (minimumSize)
+            {
+                window.Width = window.MinWidth;
+                window.Height = window.MinHeight;
+            }
+            var capturePrefix = $"{language}-{theme}-{(minimumSize ? "minimo" : "padrao")}";
             try
             {
                 window.Show();
@@ -76,7 +86,7 @@ public sealed partial class StartupPresentationTests
                     Assert.Equal(Cursors.Hand, button.Cursor);
                     Assert.NotEmpty(AutomationProperties.GetName(button));
                 }
-                await Shot(card, $"{language}-{theme}-1-tempo-real");
+                await Shot(card, $"{capturePrefix}-1-tempo-real");
 
                 Press(next);
                 await Settle(window);
@@ -87,7 +97,7 @@ public sealed partial class StartupPresentationTests
                 Assert.False(sensors.IsVisible);
                 Assert.True(open.IsVisible);
                 Assert.Contains(Descendants<TextBlock>(card), text => text.IsVisible && text.Text == locale["Benchmark.Overview.EstimatedMethod"]);
-                await Shot(card, $"{language}-{theme}-2-estimativa");
+                await Shot(card, $"{capturePrefix}-2-estimativa");
 
                 Press(next);
                 await Settle(window);
@@ -95,7 +105,7 @@ public sealed partial class StartupPresentationTests
                 Assert.Equal(size, card.RenderSize);
                 Assert.Contains(Descendants<TextBlock>(card), text => text.IsVisible && text.Text == locale["Dashboard.Carousel.NoMeasurement"]);
                 Assert.DoesNotContain(Descendants<TextBlock>(card), text => text.IsVisible && text.Text == locale["Benchmark.Overview.EstimatedMethod"]);
-                await Shot(card, $"{language}-{theme}-3-sem-medicao");
+                await Shot(card, $"{capturePrefix}-3-sem-medicao");
 
                 // Um benchmark concluído passa pelo histórico e por Render(); aqui, resultado fictício pelo mesmo caminho.
                 var parts = new BenchmarkRun
@@ -113,8 +123,8 @@ public sealed partial class StartupPresentationTests
                 await Settle(window);
                 Assert.Equal(size, card.RenderSize);
                 Assert.Contains(Descendants<TextBlock>(card), text => text.IsVisible && text.Text == 1724.ToString("N0", locale.Culture));
-                await Shot(card, $"{language}-{theme}-3-ultimo-benchmark");
-                await Shot((FrameworkElement)window.Content, $"{language}-{theme}-painel");
+                await Shot(card, $"{capturePrefix}-3-ultimo-benchmark");
+                await Shot((FrameworkElement)window.Content, $"{capturePrefix}-painel");
 
                 Press(next);
                 await Settle(window);

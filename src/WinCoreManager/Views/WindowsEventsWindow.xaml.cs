@@ -73,7 +73,8 @@ public partial class WindowsEventsWindow : Window
         {
             ActionStatus.Text = LocalizationService.Current["WindowsEvents.Exporting"];
             var culture = LocalizationService.Current.Culture;
-            var content = await Task.Run(() => model.CreateExportReport(exportedAt, culture));
+            var buildReport = model.PrepareExportReport(exportedAt, culture);
+            var content = await Task.Run(buildReport);
             await WindowsEventsReport.WriteAsync(dialog.FileName, content);
             ActionStatus.Text = LocalizationService.Current.Format("WindowsEvents.ExportSaved", dialog.FileName);
         }

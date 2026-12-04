@@ -32,7 +32,7 @@ public class WindowsEventsExportTests
             Crash("alpha.exe", now.AddMinutes(-50), "second message", 32),
             new WindowsEvent("System", "Microsoft-Windows-Kernel-Power", 41, 1, now.AddHours(-2), "power message"));
 
-        var report = model.CreateExportReport(now, Portuguese);
+        var report = model.PrepareExportReport(now, Portuguese)();
 
         Assert.Contains("Total de eventos: 3", report);
         Assert.Contains("Grupos: 2", report);
@@ -56,16 +56,16 @@ public class WindowsEventsExportTests
             Crash("week.exe", now.AddDays(-3), "within week"),
             Crash("old.exe", now.AddDays(-10), "older than week"));
 
-        Assert.Contains("within week", model.CreateExportReport(now, Portuguese));
-        Assert.DoesNotContain("older than week", model.CreateExportReport(now, Portuguese));
+        Assert.Contains("within week", model.PrepareExportReport(now, Portuguese)());
+        Assert.DoesNotContain("older than week", model.PrepareExportReport(now, Portuguese)());
 
         model.PeriodIndex = 0;
-        var day = model.CreateExportReport(now, Portuguese);
+        var day = model.PrepareExportReport(now, Portuguese)();
         Assert.Contains("recent", day);
         Assert.DoesNotContain("within week", day);
 
         model.PeriodIndex = 2;
-        Assert.Contains("older than week", model.CreateExportReport(now, Portuguese));
+        Assert.Contains("older than week", model.PrepareExportReport(now, Portuguese)());
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class WindowsEventsExportTests
         model.SeverityIndex = 2;
         model.ChannelIndex = 1;
         model.Search = "needle";
-        var report = model.CreateExportReport(now, Portuguese);
+        var report = model.PrepareExportReport(now, Portuguese)();
 
         Assert.Contains("Total de eventos: 1", report);
         Assert.Contains("needle system", report);
@@ -98,7 +98,7 @@ public class WindowsEventsExportTests
         var now = DateTime.Now;
         const string message = "Ação concluída — çãõ\r\nCaminho: C:\\Pasta\\Arquivo.txt\r\nFim.";
         var model = View(new WindowsEvent("Application", "Vendor", 7, 2, now, message));
-        var report = model.CreateExportReport(now, Portuguese);
+        var report = model.PrepareExportReport(now, Portuguese)();
         Assert.Contains(message, report);
     }
 
@@ -107,7 +107,7 @@ public class WindowsEventsExportTests
     {
         var now = DateTime.Now;
         var model = View(new WindowsEvent("Application", "Vendor", 7, 2, now, ""));
-        var report = model.CreateExportReport(now, Portuguese);
+        var report = model.PrepareExportReport(now, Portuguese)();
         Assert.Contains("Mensagem original:", report);
         Assert.Contains("(sem mensagem registrada)", report);
     }
@@ -118,7 +118,7 @@ public class WindowsEventsExportTests
         var model = new WindowsEventsViewModel();
         model.SetResult(new WindowsEventsResult(new[] { Crash("alpha.exe", DateTime.Now, "message") },
             new[] { "System" }, true));
-        var report = model.CreateExportReport(DateTime.Now, Portuguese);
+        var report = model.PrepareExportReport(DateTime.Now, Portuguese)();
         Assert.Contains("Canais inacessíveis: System.", report);
         Assert.Contains("500", report);
         Assert.DoesNotContain("Nenhuma limitação informada", report);
@@ -128,7 +128,7 @@ public class WindowsEventsExportTests
     public void Empty_export_states_there_are_no_matching_events()
     {
         var model = View();
-        var report = model.CreateExportReport(DateTime.Now, Portuguese);
+        var report = model.PrepareExportReport(DateTime.Now, Portuguese)();
         Assert.Contains("Total de eventos: 0", report);
         Assert.Contains("Nenhum evento corresponde aos filtros.", report);
         Assert.DoesNotContain("EVENTO 0001", report);
@@ -161,7 +161,7 @@ public class WindowsEventsExportTests
     {
         var now = DateTime.Now;
         var model = View(new WindowsEvent("Application", "Vendor", 7, 2, now, "Ação — acentuação e símbolos: ① ✓"));
-        var report = model.CreateExportReport(now, Portuguese);
+        var report = model.PrepareExportReport(now, Portuguese)();
         var path = Path.Combine(Path.GetTempPath(), $"wincore-events-{Guid.NewGuid():N}.txt");
         try
         {
@@ -187,10 +187,51 @@ public class WindowsEventsExportTests
     public void English_language_produces_an_english_report()
     {
         var model = View(Crash("alpha.exe", DateTime.Now, "message"));
-        var report = model.CreateExportReport(DateTime.Now, English);
+        var report = model.PrepareExportReport(DateTime.Now, English)();
         Assert.Contains("WINCORE MANAGER — EVENT REPORT", report);
         Assert.Contains("Total events: 1", report);
         Assert.Contains("Original message:", report);
         Assert.Contains("Application", report);
+    }
+
+    [Fact]
+    public void Event_interpretation_uses_the_report_language()
+    {
+        var loc = LocalizationService.Current;
+        var previous = loc.CultureName;
+        try
+        {
+            loc.Apply(LocalizationService.Portuguese);
+            var now = DateTime.Now;
+            var model = View(new WindowsEvent("Application", "Vendor", 7, 2, now, "message"));
+            var displayedTitle = model.Items[0].Title;
+            var report = model.PrepareExportReport(now, English)();
+
+            Assert.DoesNotContain(displayedTitle, report);
+            loc.Apply(LocalizationService.English);
+            Assert.Contains(model.Items[0].Title, report);
+        }
+        finally
+        {
+            loc.Apply(previous);
+        }
+    }
+
+    [Fact]
+    public void Report_keeps_the_visible_selection_when_filters_change_during_the_save()
+    {
+        var now = DateTime.Now;
+        var model = View(
+            Crash("alpha.exe", now, "first message"),
+            Crash("beta.exe", now, "second message"));
+        model.Search = "alpha";
+        var buildReport = model.PrepareExportReport(now, English);
+
+        model.Search = "beta";
+        var report = buildReport();
+
+        Assert.Contains("first message", report);
+        Assert.DoesNotContain("second message", report);
+        Assert.Contains("Search: alpha", report);
     }
 }
