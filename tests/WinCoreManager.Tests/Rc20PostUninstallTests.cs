@@ -219,9 +219,10 @@ public sealed class Rc20PostUninstallTests : IDisposable
         });
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public Task Review_opens_only_if_an_item_still_exists(bool disappears) => WpfTestThread.Run(async () =>
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public Task Review_opens_only_if_an_item_still_exists(bool disappears, bool movedWhileReviewing) => WpfTestThread.Run(async () =>
     {
         Directory.CreateDirectory(Location);
         var scanner = Scanner();
@@ -236,7 +237,11 @@ public sealed class Rc20PostUninstallTests : IDisposable
             new UninstallBatchRunner(planner, new FakeUninstallExecutor(), _history), analysis)
         { ConfirmHandler = _ => Task.FromResult(true) };
         var reviews = new List<PostUninstallReview>();
-        model.ShowPostUninstallReview = reviews.Add;
+        model.ShowPostUninstallReview = review =>
+        {
+            reviews.Add(review);
+            if (movedWhileReviewing) Directory.Delete(Location);
+        };
         await model.LoadCommand.ExecuteAsync(null);
         model.AllSelected = true;
         await model.UninstallSelectedCommand.ExecuteAsync(null);
@@ -251,7 +256,11 @@ public sealed class Rc20PostUninstallTests : IDisposable
             Assert.False(preview.CanReview);
             Assert.Equal("Uninstaller.Residue.Changed", preview.Review.Limitation);
         }
-        else Assert.Single(Assert.Single(reviews).Items);
+        else
+        {
+            Assert.Single(Assert.Single(reviews).Items);
+            Assert.Equal(!movedWhileReviewing, preview.CanReview);
+        }
     });
 
     private sealed class ScriptedAnalysis : IResidueAnalysisService, IPostUninstallResidues
@@ -308,7 +317,9 @@ public sealed class Rc20PostUninstallTests : IDisposable
             Assert.Equal(0, validations);
         }
         await model.CleanupSelectedCommand.ExecuteAsync(null);
-        Assert.Single(quarantine.Entries);
+        var moved = Assert.Single(quarantine.Entries);
+        Assert.Equal(moved.Id, Assert.Single(model.QuarantineEntries).Entry.Id);
+        Assert.True(model.HasQuarantineEntries);
         Assert.Equal(HistoryType.ResidueCleanup, Assert.Single(_history.Records).Type);
         Assert.False(store.HasReceipt);
 

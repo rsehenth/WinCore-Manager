@@ -709,7 +709,7 @@ public partial class ResidueScanViewModel : ViewModelBase
 
             // A autorização vale para uma única execução: nova limpeza exige nova seleção.
             SelectAllEligible = false;
-            if (_postUninstallValidation is null) await RefreshQuarantineAsync().ConfigureAwait(true);
+            await RefreshQuarantineAsync().ConfigureAwait(true);
             OnPropertyChanged(nameof(SummaryText));
         }
     }
@@ -957,6 +957,21 @@ public partial class ResidueScanViewModel : ViewModelBase
     }
 
     private bool CanCancel() => IsScanning || IsCleaning;
+
+    internal async Task LoadRecoveryAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            if (_remover is WindowsRecycleRemover recycle)
+            {
+                var restored = await Task.Run(() => recycle.RecoverPendingStaging());
+                if (restored > 0) AppendLog(LocalizationService.Source("Message.ItemRestoredToItsOriginalLocation"));
+            }
+            await RefreshQuarantineAsync();
+        }
+        finally { IsBusy = false; }
+    }
 
     public async Task RefreshQuarantineAsync()
     {

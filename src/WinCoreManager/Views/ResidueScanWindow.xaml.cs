@@ -133,8 +133,8 @@ public partial class ResidueScanWindow : Window
             ResultTabs.SelectedIndex = 1;
         _viewModel.ShowRegistryTab(ResultTabs.SelectedIndex == 1);
         _viewModel.AttachFilter(System.Windows.Data.CollectionViewSource.GetDefaultView(_viewModel.Rows));
-        if (_viewModel.IsPostUninstallReview) return;
-        await _viewModel.RefreshQuarantineAsync();
-        _viewModel.ScanCommand.Execute(null);
+        await _viewModel.LoadRecoveryAsync();
+        if (IsLoaded && !_viewModel.IsPostUninstallReview)
+            _viewModel.ScanCommand.Execute(null);
     }
 }

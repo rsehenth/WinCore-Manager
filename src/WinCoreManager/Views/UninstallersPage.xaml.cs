@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using WinCoreManager.Models;
+using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Views;
@@ -37,13 +38,15 @@ public partial class UninstallersPage : UserControl
             _viewModel.LogEntries.CollectionChanged += OnLogChanged;
             _viewModel.ConfirmHandler = RequestConfirmation;
             _viewModel.ShowResidueScanHandler = ShowResidueScan;
-            _viewModel.ShowPostUninstallReview = review =>
-            {
-                if (Window.GetWindow(this) is { } owner && _viewModel is { } model)
-                    ResidueScanWindow.ShowPostUninstall(owner, review, model);
-            };
+            _viewModel.ShowPostUninstallReview = ShowPostUninstallReview;
             _viewModel.LoadCommand.Execute(null);
         }
+    }
+
+    private void ShowPostUninstallReview(PostUninstallReview review)
+    {
+        if (Window.GetWindow(this) is { } owner && _viewModel is { } model)
+            ResidueScanWindow.ShowPostUninstall(owner, review, model);
     }
 
     private void OnOptionalApps(object sender, RoutedEventArgs e)
@@ -169,7 +172,9 @@ public partial class UninstallersPage : UserControl
         if (_viewModel is not null)
         {
             _viewModel.LogEntries.CollectionChanged -= OnLogChanged;
-            _viewModel.ShowPostUninstallReview = null;
+            if (_viewModel.ConfirmHandler == RequestConfirmation) _viewModel.ConfirmHandler = null;
+            if (_viewModel.ShowResidueScanHandler == ShowResidueScan) _viewModel.ShowResidueScanHandler = null;
+            if (_viewModel.ShowPostUninstallReview == ShowPostUninstallReview) _viewModel.ShowPostUninstallReview = null;
             _viewModel = null;
         }
     }

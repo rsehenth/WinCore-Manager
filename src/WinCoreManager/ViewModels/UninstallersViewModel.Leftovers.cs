@@ -125,6 +125,24 @@ public partial class UninstallersViewModel
 
         row.Update(current);
         show(current);
+
+        _uninstallCts = cancellation;
+        IsUninstalling = true;
+        try
+        {
+            var remaining = await InspectPostUninstallAsync(current.Target, cancellation.Token);
+            if (cancellation.IsCancellationRequested) return;
+            remaining = current.Intersect(remaining);
+            if (remaining.Items.Count == 0)
+                remaining = remaining with { Limitation = remaining.Limitation ?? "Uninstaller.Residue.Changed" };
+            row.Update(remaining);
+        }
+        finally
+        {
+            _uninstallCts = null;
+            IsUninstalling = false;
+            CurrentOperation = string.Empty;
+        }
     }
 
     internal async Task<PostUninstallReview> RevalidatePostUninstallAsync(PostUninstallTarget target, CancellationToken token) =>
