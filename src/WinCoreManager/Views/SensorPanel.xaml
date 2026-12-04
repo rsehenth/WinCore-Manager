@@ -19,13 +19,13 @@
         <Style x:Key="ThermalValue" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
             <Setter Property="FontWeight" Value="SemiBold" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding ThermalState.Level}" Value="Low">
+                <DataTrigger Binding="{Binding Reading.ThermalState.Level}" Value="Low">
                     <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding ThermalState.Level}" Value="Elevated">
+                <DataTrigger Binding="{Binding Reading.ThermalState.Level}" Value="Elevated">
                     <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding ThermalState.Level}" Value="Critical">
+                <DataTrigger Binding="{Binding Reading.ThermalState.Level}" Value="Critical">
                     <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                 </DataTrigger>
             </Style.Triggers>
