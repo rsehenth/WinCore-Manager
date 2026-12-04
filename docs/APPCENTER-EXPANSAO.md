@@ -104,7 +104,7 @@ dos bytes (a URL pode usar outra extensão). Imagens inválidas seguem para o fa
 | Freebuff | `freebuff` | Incorporada — freebuff.png | Marca Freebuff | Sim | — |
 | Command Code | `commandcode` | Remota — commandcode.ai | Marca Command Code | Após o Atualizar | — |
 | Qoder | `qoder` | Remota — CDN oficial (img.alicdn.com) | Marca Qoder (Alibaba) | Após o Atualizar | — |
-| Visual Studio Code | `vscode` | Remota — repositório oficial microsoft/vscode | Licença MIT do projeto cobre o repositório; marca Microsoft | Após o Atualizar | — |
+| Visual Studio Code | `vscode` | — | Ícone remoto retirado | Não | O recurso do repositório é de Code - OSS. [Marca Visual Studio Code](https://code.visualstudio.com/brand) |
 | Google Chrome | `chrome` | Remota — google.com/chrome | Marca Chrome (Google) | Após o Atualizar | — |
 | Mozilla Firefox | `firefox` | Remota — mozilla.org | Marca Firefox (Mozilla); política de marca aplicável à identificação | Após o Atualizar | — |
 | Brave Browser | `brave` | Remota — brave.com | Marca Brave | Após o Atualizar | — |
@@ -153,12 +153,13 @@ dos bytes (a URL pode usar outra extensão). Imagens inválidas seguem para o fa
 A sonda `AppCenterIconCoverageProbeTests` usa o catálogo e as fontes reais. A medição anterior
 registrou **65 de 72** pelo critério de origem, excluindo duas marcas corporativas da Microsoft.
 A revisão de identidade também identificou favicons do editor em `vc-aio` e `adwcleaner` e o
-ícone do player incluído no pacote em `klite`. Essas cinco fontes remotas foram retiradas.
+ícone do player incluído no pacote em `klite`. O ícone do repositório Code - OSS também não
+corresponde ao Visual Studio Code distribuído pela Microsoft. As seis fontes foram retiradas.
 
-- **62 de 72 (86,11%)** têm ícone de produto ou da família oficial na instalação limpa
+- **61 de 72 (84,72%)** têm ícone de produto ou da família oficial na instalação limpa
   após a primeira atualização manual. A contagem inclui o VSCodium incorporado e exclui
   marcas genéricas de editor, componentes e fallbacks vetoriais.
-- **62 de 72** continuaram resolvendo após reiniciar em um segundo processo sem cliente HTTP.
+- **61 de 72** continuaram resolvendo após reiniciar em um segundo processo sem cliente HTTP.
   A persistência foi verificada com um diretório de cache isolado.
 - **1 de 72** é resolvido pelo carregador de ícones em instalação limpa offline, antes da
   primeira atualização e sem cache (VSCodium).

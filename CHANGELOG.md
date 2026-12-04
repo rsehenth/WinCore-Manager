@@ -4,7 +4,7 @@
 
 ### Added
 
-- App Center lists 72 applications in collapsible categories with per-category counts. After a manual refresh, 62 entries have product or product-family icons available offline. Availability and installation use the existing review and confirmation flow. [#14](https://github.com/rsehenth/WinCore-Manager/pull/14)
+- App Center lists 72 applications in collapsible categories with per-category counts. After a manual refresh, 61 entries have product or product-family icons available offline. Availability and installation use the existing review and confirmation flow. [#14](https://github.com/rsehenth/WinCore-Manager/pull/14)
 - The Dashboard shows recent Windows alerts. Maintenance lists Windows events in read-only mode, with filters, grouped occurrences and access to the original messages. [#13](https://github.com/rsehenth/WinCore-Manager/pull/13)
 - The Windows Apps uninstaller inventories built-in Windows apps and applies scope-specific eligibility, protection and confirmation checks before removal. [#18](https://github.com/rsehenth/WinCore-Manager/pull/18)
 - Privacy & Security groups the privacy options and their history. The compact Services tab inventories 16 services. Up to 15 support reversible startup-type changes and start, stop or restart, subject to individual restrictions, dependencies, permissions and external policy. Windows Biometric Service is protected. [#15](https://github.com/rsehenth/WinCore-Manager/pull/15)
@@ -32,7 +32,7 @@
 ### Known limitations
 
 - Real Windows validation of privacy changes, service startup changes and service run controls is required before publication. [Validation matrix](docs/rc18-privacy-services.md#homologação-obrigatória-antes-da-publicação)
-- Ten App Center entries lack a verified product or product-family logo on clean installations. [Coverage and sources](docs/APPCENTER-EXPANSAO.md#cobertura-medida)
+- Eleven App Center entries lack a verified product or product-family logo on clean installations. [Coverage and sources](docs/APPCENTER-EXPANSAO.md#cobertura-medida)
 - Scores that include the processor are labeled provisional in the interface, history and exports.
 - GPU temperature, clock, power and VRAM are read only on NVIDIA (NVML). Without a reliable temperature reading, graphics stress is blocked. WebGL2 scoring remains available on compatible AMD and Intel adapters, pending real-hardware validation.
 - Processor reference values are provisional. The .NET kernels differ from StellarHub's CPython kernels, so processor points are not comparable to the StellarHub Score. The first empirical collection covered one machine. Full validation on the required hardware matrix remains pending.

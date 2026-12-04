@@ -37,7 +37,6 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
         ["desktop11"] = "https://dotnet.microsoft.com/favicon.ico",
         ["framework35"] = "https://dotnet.microsoft.com/favicon.ico",
         ["git"] = "https://git-scm.com/images/logos/downloads/Git-Icon-1788C.png",
-        ["vscode"] = "https://raw.githubusercontent.com/microsoft/vscode/main/resources/win32/code.ico",
         ["nodejs"] = "https://nodejs.org/static/images/favicons/favicon.png",
         ["windirstat"] = "https://windirstat.net/favicon.ico",
         ["winrar"] = "https://www.win-rar.com/favicon.ico",

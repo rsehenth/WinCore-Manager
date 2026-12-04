@@ -16,7 +16,7 @@ public sealed class AppCenterIconSourcesTests
     // Ver docs/APPCENTER-EXPANSAO.md. Estes aplicativos usam o ícone de uma instalação
     // identificada, um recurso incorporado (VSCodium) ou o fallback vetorial.
     private static readonly string[] DocumentedFallbacks =
-        ["adwcleaner", "directx", "epic", "github-cli", "klite", "signal", "tor-browser", "vc-aio", "vc-redist", "vscodium", "xna"];
+        ["adwcleaner", "directx", "epic", "github-cli", "klite", "signal", "tor-browser", "vc-aio", "vc-redist", "vscode", "vscodium", "xna"];
 
     [Fact]
     public void Catalog_ids_without_official_source_are_exactly_the_documented_fallbacks()
@@ -47,11 +47,11 @@ public sealed class AppCenterIconSourcesTests
     }
 
     [Fact]
-    public void Product_and_family_icons_cover_62_of_the_72_catalog_apps()
+    public void Product_and_family_icons_cover_61_of_the_72_catalog_apps()
     {
         var real = AppCenterIcons.OfficialSources.Keys.Append("vscodium").Distinct(StringComparer.Ordinal).Count();
         Assert.Equal(72, EssentialAppCatalog.Apps.Count);
-        Assert.Equal(62, real);
+        Assert.Equal(61, real);
     }
 
     [Fact]

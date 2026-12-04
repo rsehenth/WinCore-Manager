@@ -31,7 +31,7 @@ public sealed class AppCenterIconCoverageProbeTests
             var reopened = new AppCenterIcons(new FunctionalStateStore(root));
             var (report, real) = await Measure(reopened, deadline.Token);
             File.WriteAllText(Path.Combine(Path.GetTempPath(), "wincore-appcenter-icon-coverage-clean.tsv"), report.ToString());
-            Assert.True(real >= 62, $"esperava ≥62 de 72 ícones de produto/família após reabrir o cache; obtive {real}");
+            Assert.True(real >= 61, $"esperava ≥61 de 72 ícones de produto/família após reabrir o cache; obtive {real}");
         }
         finally
         {
@@ -98,7 +98,7 @@ public sealed class AppCenterIconCoverageProbeTests
                     .Append(app.Id).Append('\t').Append(app.ProductName).AppendLine();
             }
             File.WriteAllText(Path.Combine(Path.GetTempPath(), "wincore-appcenter-icon-coverage-installed.tsv"), report.ToString());
-            Assert.True(real >= 62, $"esperava ≥62 de 72 resoluções com apps instalados; obtive {real}");
+            Assert.True(real >= 61, $"esperava ≥61 de 72 resoluções com apps instalados; obtive {real}");
         }
         finally
         {
