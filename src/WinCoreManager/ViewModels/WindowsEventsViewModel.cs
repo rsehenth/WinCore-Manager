@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
 using WinCoreManager.Services;
+using WinCoreManager.Services.SelfUpdate;
 
 namespace WinCoreManager.ViewModels;
 
@@ -15,16 +16,21 @@ public sealed class WindowsEventItem : ObservableObject
     private readonly WindowsEvent _event;
     private readonly EventInterpretation _info;
     private readonly string[] _messages;
+    private readonly WindowsEvent[] _occurrences;
 
     internal WindowsEventItem(WindowsEvent value) : this(value, WindowsEventCatalog.Interpret(value), 1, value.Time) { }
-    internal WindowsEventItem(WindowsEvent latest, EventInterpretation info, int count, DateTime first, string[]? messages = null)
+    internal WindowsEventItem(WindowsEvent latest, EventInterpretation info, int count, DateTime first,
+        string[]? messages = null, WindowsEvent[]? occurrences = null)
     {
         _messages = messages ?? [latest.Message];
+        _occurrences = occurrences ?? [latest];
         _event = latest;
         _info = info;
         Count = count;
         FirstTime = first;
     }
+
+    internal IReadOnlyList<WindowsEvent> Occurrences => _occurrences;
 
     private static LocalizationService Loc => LocalizationService.Current;
     private string? Entry(string part) => _info.Key is null ? null : Loc[$"WindowsEvents.Cat.{_info.Key}.{part}"];
@@ -140,6 +146,7 @@ public sealed partial class WindowsEventsViewModel : ObservableObject
     [ObservableProperty] private int _errorCount;
     [ObservableProperty] private int _warningCount;
     [ObservableProperty] private WindowsEventItem? _selected;
+    [ObservableProperty] private bool _isExporting;
 
     public WindowsEventsViewModel() : this(new WindowsEventsService().ReadAsync) { }
     internal WindowsEventsViewModel(Func<Task<WindowsEventsResult>> readEvents)
@@ -159,6 +166,11 @@ public sealed partial class WindowsEventsViewModel : ObservableObject
     }
 
     internal bool HasResult => _result is not null;
+
+    public bool HasEvents => Items.Count > 0;
+    public bool CanExport => HasEvents && !IsExporting;
+
+    partial void OnIsExportingChanged(bool value) => OnPropertyChanged(nameof(CanExport));
 
     partial void OnSeverityIndexChanged(int value) => Apply();
     partial void OnPeriodIndexChanged(int value) => Apply();
@@ -198,18 +210,39 @@ public sealed partial class WindowsEventsViewModel : ObservableObject
         {
             var latest = g.MaxBy(x => x.Event.Time);
             return new WindowsEventItem(latest.Event, latest.Info, g.Count(), g.Min(x => x.Event.Time),
-                g.Select(x => x.Event.Message).Distinct().ToArray());
+                g.Select(x => x.Event.Message).Distinct().ToArray(), g.Select(x => x.Event).ToArray());
         });
 
-    private void Apply()
+    /// <summary>Grupos que passam por período, canal e pesquisa; a gravidade é aplicada por quem exibe ou exporta.</summary>
+    private WindowsEventItem[] MatchingGroups()
     {
-        if (_result is null) return;
         var days = PeriodIndex switch { 0 => 1, 2 => 30, _ => 7 };
         var cutoff = DateTime.Now.AddDays(-days);
         var channel = ChannelIndex switch { 1 => "System", 2 => "Application", _ => null };
         var search = Search?.Trim() ?? "";
         var scope = _entries.Where(x => x.Event.Time >= cutoff && (channel is null || x.Event.Channel == channel));
-        var matching = Group(scope).Where(i => search.Length == 0 || i.Matches(search)).ToArray();
+        return Group(scope).Where(i => search.Length == 0 || i.Matches(search)).ToArray();
+    }
+
+    /// <summary>Relatório com as mesmas ocorrências e filtros da janela; não consulta o Windows.</summary>
+    internal string CreateExportReport(DateTime exportedAt, System.Globalization.CultureInfo? culture = null)
+    {
+        culture ??= LocalizationService.Current.Culture;
+        string Label(string key) => LocalizationService.Resources.GetString(key, culture) ?? key;
+        var groups = MatchingGroups().Where(i => SeverityIndex == 0 || i.Level == SeverityIndex).ToArray();
+        var filters = new WindowsEventsExportFilters(
+            Label(PeriodIndex switch { 0 => "WindowsEvents.ExportPeriod24h", 2 => "WindowsEvents.ExportPeriod30d", _ => "WindowsEvents.ExportPeriod7d" }),
+            Label(SeverityIndex switch { 1 => "WindowsEvents.Critical", 2 => "WindowsEvents.Error", 3 => "WindowsEvents.Warning", _ => "WindowsEvents.AllLevels" }),
+            Label(ChannelIndex switch { 1 => "WindowsEvents.ChannelSystem", 2 => "WindowsEvents.ChannelApplication", _ => "WindowsEvents.AllChannels" }),
+            string.IsNullOrWhiteSpace(Search) ? Label("WindowsEvents.ExportNoSearch") : Search.Trim());
+        return WindowsEventsReport.Build(groups, filters, _result?.Unavailable ?? [], _result?.Limited ?? false,
+            GitHubReleases.InstalledVersion.ToString(), exportedAt, culture);
+    }
+
+    private void Apply()
+    {
+        if (_result is null) return;
+        var matching = MatchingGroups();
 
         CriticalCount = matching.Where(i => i.Level == 1).Sum(i => i.Count);
         ErrorCount = matching.Where(i => i.Level == 2).Sum(i => i.Count);
@@ -237,6 +270,8 @@ public sealed partial class WindowsEventsViewModel : ObservableObject
 
     private void UpdateStatus()
     {
+        OnPropertyChanged(nameof(HasEvents));
+        OnPropertyChanged(nameof(CanExport));
         var loc = LocalizationService.Current;
         if (IsLoading) { Status = SummaryStatus = loc["WindowsEvents.Loading"]; return; }
         if (_result is null) { Status = SummaryStatus = ""; return; }

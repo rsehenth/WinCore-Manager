@@ -6504,4 +6504,38 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Privacy.Summary.Managed" xml:space="preserve"><value>Managed externally.</value></data>
   <data name="Privacy.Summary.Blocked" xml:space="preserve"><value>Change unavailable; see details.</value></data>
   <data name="Privacy.TechnicalValue" xml:space="preserve"><value>Local policy value: {0}</value></data>
+  <data name="WindowsEvents.Save" xml:space="preserve"><value>Save log (.txt)</value></data>
+  <data name="WindowsEvents.Exporting" xml:space="preserve"><value>Exporting…</value></data>
+  <data name="WindowsEvents.ExportSaved" xml:space="preserve"><value>Report saved to {0}</value></data>
+  <data name="WindowsEvents.ExportFailed" xml:space="preserve"><value>Could not save the report: {0}</value></data>
+  <data name="WindowsEvents.ExportFilter" xml:space="preserve"><value>Text files (*.txt)|*.txt|All files (*.*)|*.*</value></data>
+  <data name="WindowsEvents.ExportPrivacy" xml:space="preserve"><value>Events may contain user names, file paths and other information about the computer. Review the report before sharing it.</value></data>
+  <data name="WindowsEvents.ExportTitle" xml:space="preserve"><value>WINCORE MANAGER — EVENT REPORT</value></data>
+  <data name="WindowsEvents.ExportDate" xml:space="preserve"><value>Exported on: {0}</value></data>
+  <data name="WindowsEvents.ExportVersion" xml:space="preserve"><value>WinCore Manager version: {0}</value></data>
+  <data name="WindowsEvents.ExportPeriod" xml:space="preserve"><value>Period: {0}</value></data>
+  <data name="WindowsEvents.ExportSeverity" xml:space="preserve"><value>Severity: {0}</value></data>
+  <data name="WindowsEvents.ExportChannel" xml:space="preserve"><value>Channel: {0}</value></data>
+  <data name="WindowsEvents.ExportSearch" xml:space="preserve"><value>Search: {0}</value></data>
+  <data name="WindowsEvents.ExportNoSearch" xml:space="preserve"><value>None</value></data>
+  <data name="WindowsEvents.ExportTotal" xml:space="preserve"><value>Total events: {0}</value></data>
+  <data name="WindowsEvents.ExportGroups" xml:space="preserve"><value>Groups: {0}</value></data>
+  <data name="WindowsEvents.ExportLimitations" xml:space="preserve"><value>Collection limitations: {0}</value></data>
+  <data name="WindowsEvents.ExportNoLimitations" xml:space="preserve"><value>No limitation reported by the collection.</value></data>
+  <data name="WindowsEvents.ExportUnavailable" xml:space="preserve"><value>Inaccessible channels: {0}.</value></data>
+  <data name="WindowsEvents.ExportSummary" xml:space="preserve"><value>SUMMARY</value></data>
+  <data name="WindowsEvents.ExportBySeverity" xml:space="preserve"><value>By severity:</value></data>
+  <data name="WindowsEvents.ExportByChannel" xml:space="preserve"><value>By channel:</value></data>
+  <data name="WindowsEvents.ExportEvent" xml:space="preserve"><value>EVENT {0}</value></data>
+  <data name="WindowsEvents.ExportWhen" xml:space="preserve"><value>Date and time: {0}</value></data>
+  <data name="WindowsEvents.ExportProvider" xml:space="preserve"><value>Provider: {0}</value></data>
+  <data name="WindowsEvents.ExportEventId" xml:space="preserve"><value>ID: {0}</value></data>
+  <data name="WindowsEvents.ExportRecordId" xml:space="preserve"><value>Record identifier: {0}</value></data>
+  <data name="WindowsEvents.ExportInterpretation" xml:space="preserve"><value>Interpretation:</value></data>
+  <data name="WindowsEvents.ExportOriginalMessage" xml:space="preserve"><value>Original message:</value></data>
+  <data name="WindowsEvents.ExportNoMessage" xml:space="preserve"><value>(no message recorded)</value></data>
+  <data name="WindowsEvents.ExportNoEvents" xml:space="preserve"><value>No event matches the filters.</value></data>
+  <data name="WindowsEvents.ExportPeriod24h" xml:space="preserve"><value>Last 24 hours</value></data>
+  <data name="WindowsEvents.ExportPeriod7d" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="WindowsEvents.ExportPeriod30d" xml:space="preserve"><value>Last 30 days</value></data>
 </root>

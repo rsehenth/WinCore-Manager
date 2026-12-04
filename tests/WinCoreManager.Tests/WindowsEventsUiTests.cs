@@ -91,6 +91,10 @@ public sealed partial class StartupPresentationTests
                 Assert.Equal(key, Assert.IsType<WindowsEventItem>(rows.SelectedItem).GroupKey);
                 Assert.Equal(3, ((WindowsEventItem)rows.SelectedItem).Count);
                 Assert.Equal("1", Assert.IsType<TextBlock>(modal.FindName("CriticalCountText")).Text);
+                var save = Assert.IsType<Button>(modal.FindName("SaveButton"));
+                Assert.True(save.IsEnabled);
+                Assert.Equal(LocalizationService.Current["WindowsEvents.Save"],
+                    Assert.IsType<TextBlock>(((StackPanel)save.Content).Children[1]).Text);
                 var message = Assert.IsType<TextBox>(modal.FindName("OriginalMessage"));
                 Assert.True(message.IsReadOnly);
                 Assert.Contains("ExemploEditor.exe", message.Text);
@@ -106,6 +110,7 @@ public sealed partial class StartupPresentationTests
                 await Idle(modal);
                 Assert.Empty(rows.Items);
                 Assert.False(Assert.IsType<Button>(modal.FindName("CopyButton")).IsEnabled);
+                Assert.False(save.IsEnabled);
                 Assert.Equal(6, events.Items.Count);
                 Assert.Same(vm.Maintenance, vm.CurrentViewModel);
                 modal.Close();

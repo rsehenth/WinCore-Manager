@@ -6504,4 +6504,38 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Privacy.Summary.Managed" xml:space="preserve"><value>Gerenciado externamente.</value></data>
   <data name="Privacy.Summary.Blocked" xml:space="preserve"><value>Alteração indisponível; consulte os detalhes.</value></data>
   <data name="Privacy.TechnicalValue" xml:space="preserve"><value>Valor local da política: {0}</value></data>
+  <data name="WindowsEvents.Save" xml:space="preserve"><value>Salvar log (.txt)</value></data>
+  <data name="WindowsEvents.Exporting" xml:space="preserve"><value>Exportando…</value></data>
+  <data name="WindowsEvents.ExportSaved" xml:space="preserve"><value>Relatório salvo em {0}</value></data>
+  <data name="WindowsEvents.ExportFailed" xml:space="preserve"><value>Não foi possível salvar o relatório: {0}</value></data>
+  <data name="WindowsEvents.ExportFilter" xml:space="preserve"><value>Arquivos de texto (*.txt)|*.txt|Todos os arquivos (*.*)|*.*</value></data>
+  <data name="WindowsEvents.ExportPrivacy" xml:space="preserve"><value>Os eventos podem conter nomes de usuários, caminhos de arquivos e outras informações do computador. Revise o relatório antes de compartilhá-lo.</value></data>
+  <data name="WindowsEvents.ExportTitle" xml:space="preserve"><value>WINCORE MANAGER — RELATÓRIO DE EVENTOS</value></data>
+  <data name="WindowsEvents.ExportDate" xml:space="preserve"><value>Exportado em: {0}</value></data>
+  <data name="WindowsEvents.ExportVersion" xml:space="preserve"><value>Versão do WinCore Manager: {0}</value></data>
+  <data name="WindowsEvents.ExportPeriod" xml:space="preserve"><value>Período: {0}</value></data>
+  <data name="WindowsEvents.ExportSeverity" xml:space="preserve"><value>Gravidade: {0}</value></data>
+  <data name="WindowsEvents.ExportChannel" xml:space="preserve"><value>Canal: {0}</value></data>
+  <data name="WindowsEvents.ExportSearch" xml:space="preserve"><value>Pesquisa: {0}</value></data>
+  <data name="WindowsEvents.ExportNoSearch" xml:space="preserve"><value>Nenhuma</value></data>
+  <data name="WindowsEvents.ExportTotal" xml:space="preserve"><value>Total de eventos: {0}</value></data>
+  <data name="WindowsEvents.ExportGroups" xml:space="preserve"><value>Grupos: {0}</value></data>
+  <data name="WindowsEvents.ExportLimitations" xml:space="preserve"><value>Limitações da coleta: {0}</value></data>
+  <data name="WindowsEvents.ExportNoLimitations" xml:space="preserve"><value>Nenhuma limitação informada pela coleta.</value></data>
+  <data name="WindowsEvents.ExportUnavailable" xml:space="preserve"><value>Canais inacessíveis: {0}.</value></data>
+  <data name="WindowsEvents.ExportSummary" xml:space="preserve"><value>RESUMO</value></data>
+  <data name="WindowsEvents.ExportBySeverity" xml:space="preserve"><value>Por gravidade:</value></data>
+  <data name="WindowsEvents.ExportByChannel" xml:space="preserve"><value>Por canal:</value></data>
+  <data name="WindowsEvents.ExportEvent" xml:space="preserve"><value>EVENTO {0}</value></data>
+  <data name="WindowsEvents.ExportWhen" xml:space="preserve"><value>Data e hora: {0}</value></data>
+  <data name="WindowsEvents.ExportProvider" xml:space="preserve"><value>Provedor: {0}</value></data>
+  <data name="WindowsEvents.ExportEventId" xml:space="preserve"><value>ID: {0}</value></data>
+  <data name="WindowsEvents.ExportRecordId" xml:space="preserve"><value>Identificador do registro: {0}</value></data>
+  <data name="WindowsEvents.ExportInterpretation" xml:space="preserve"><value>Interpretação:</value></data>
+  <data name="WindowsEvents.ExportOriginalMessage" xml:space="preserve"><value>Mensagem original:</value></data>
+  <data name="WindowsEvents.ExportNoMessage" xml:space="preserve"><value>(sem mensagem registrada)</value></data>
+  <data name="WindowsEvents.ExportNoEvents" xml:space="preserve"><value>Nenhum evento corresponde aos filtros.</value></data>
+  <data name="WindowsEvents.ExportPeriod24h" xml:space="preserve"><value>Últimas 24 horas</value></data>
+  <data name="WindowsEvents.ExportPeriod7d" xml:space="preserve"><value>Últimos 7 dias</value></data>
+  <data name="WindowsEvents.ExportPeriod30d" xml:space="preserve"><value>Últimos 30 dias</value></data>
 </root>

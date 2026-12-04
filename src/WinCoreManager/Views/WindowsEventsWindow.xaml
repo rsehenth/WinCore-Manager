@@ -246,9 +246,20 @@
         <DockPanel Grid.Row="4" Margin="0,12,0,0">
             <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="{loc:Loc UI.Close}" IsCancel="True" Margin="8,0,0,0" />
             <Button DockPanel.Dock="Right" Content="{loc:Loc WindowsEvents.Open}" Command="{Binding OpenViewerCommand}" Margin="8,0,0,0" />
-            <Button x:Name="CopyButton" DockPanel.Dock="Right" Content="{loc:Loc WindowsEvents.Copy}" Click="OnCopy" />
-            <TextBlock x:Name="CopyStatus" Style="{StaticResource CaptionText}" VerticalAlignment="Center" TextWrapping="Wrap"
-                       AutomationProperties.LiveSetting="Polite" />
+            <Button x:Name="SaveButton" DockPanel.Dock="Right" IsEnabled="{Binding CanExport}" Click="OnSave"
+                    AutomationProperties.Name="{loc:Loc WindowsEvents.Save}" Margin="8,0,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE74E;" Style="{StaticResource IconText}" FontSize="14" Margin="0,0,8,0" />
+                    <TextBlock Text="{loc:Loc WindowsEvents.Save}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="CopyButton" DockPanel.Dock="Right" Content="{loc:Loc WindowsEvents.Copy}" Click="OnCopy" Margin="8,0,0,0" />
+            <StackPanel VerticalAlignment="Center" Margin="0,0,4,0">
+                <TextBlock x:Name="ActionStatus" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{loc:Loc WindowsEvents.ExportPrivacy}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                           Margin="0,2,0,0" />
+            </StackPanel>
         </DockPanel>
     </Grid>
 </Window>
