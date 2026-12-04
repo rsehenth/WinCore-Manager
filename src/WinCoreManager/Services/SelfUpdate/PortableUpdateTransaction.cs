@@ -316,7 +316,8 @@ internal sealed class PortableUpdateTransaction(string root, string work)
                 else
                 {
                     restore.Add(name);
-                    swapBytes = Math.Max(swapBytes, new FileInfo(PortablePackage.PayloadPath(Backup, name)).Length);
+                    // Restored copies stay on disk and the displaced originals are retained in work.
+                    swapBytes = checked(swapBytes + new FileInfo(PortablePackage.PayloadPath(Backup, name)).Length);
                 }
             }
         }

@@ -108,7 +108,14 @@ public sealed class PortableRecoveryTests
         var error = Assert.Throws<UpdateException>(() => fixture.Transaction.RollbackAuthenticated(fixture.PublicKey,
             requireSpace: needed =>
             {
-                Assert.True(needed > 0);
+                var changed = Directory.GetFiles(fixture.Transaction.Backup).Select(backup =>
+                {
+                    var live = Path.Combine(fixture.Root, Path.GetFileName(backup));
+                    return File.Exists(live) && File.ReadAllBytes(live).SequenceEqual(File.ReadAllBytes(backup))
+                        ? 0 : new FileInfo(backup).Length;
+                }).ToArray();
+                Assert.True(changed.Count(size => size > 0) > 1);
+                Assert.Equal(changed.Sum(), needed);
                 throw new UpdateException(UpdateState.InsufficientSpace);
             }));
 
