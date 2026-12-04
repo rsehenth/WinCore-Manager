@@ -65,6 +65,10 @@ public partial class MainWindow : Window
                         (target is { } mode ? loc[$"Privacy.ServiceStart.{mode}"] : loc["Privacy.Services.RestoreOriginal"]),
                     loc[$"Privacy.Service.{service.Name}.Effect"], loc["Privacy.Services.ConfirmNote"]),
                 target is null ? "Common.Undo" : "Privacy.Services.Apply");
+            privacy.ConfirmServiceControl = (service, action) => LocalizedDialog.Confirm(this,
+                $"{loc[$"Privacy.Service.{service.Name}.Name"]} ({service.Name})", string.Join(Environment.NewLine + Environment.NewLine,
+                    loc[$"Privacy.ServiceControlConfirm.{action}"], loc[$"Privacy.Service.{service.Name}.Effect"], loc["Privacy.Services.ControlNote"]),
+                $"Privacy.ServiceControl.{action}");
         }
         if (viewModel.Drivers is { } drivers)
         {

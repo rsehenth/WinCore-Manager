@@ -48,52 +48,44 @@ O formato de backup v1 foi mantido e é compatível com backups existentes. Ele 
 
 ## Serviços
 
-O inventário dos 16 serviços consulta o Service Control Manager. Os serviços Xbox continuam individualizados, e o estado de execução é mostrado separado do tipo de inicialização (automática, automática atrasada, manual, desabilitada).
+O catálogo consulta **16 serviços** no Service Control Manager (SCM). **15 são potencialmente gerenciáveis**, conforme as condições abaixo. O estado de execução (em execução, parado, em transição ou indisponível) aparece separado do tipo de inicialização (Automática, Automática atrasada, Manual ou Desabilitada). A lista compacta tem busca, filtros e detalhes por serviço.
 
-| Classificação | Serviços |
-|---|---|
-| Gerenciável (quando comprovado) | RetailDemo, MapsBroker |
-| Protegido | RemoteRegistry, WbioSrvc |
-| Dependência crítica | dmwappushservice, Spooler, WSearch |
-| Segurança não comprovada | DiagTrack, WerSvc, SysMain, XboxGipSvc, XblAuthManager, XblGameSave, XboxNetApiSvc, lfsvc, PhoneSvc |
+| Serviço | Tipos de inicialização possíveis | Restrições específicas |
+|---|---|---|
+| DiagTrack, dmwappushservice, RetailDemo, MapsBroker, SysMain, XboxGipSvc, XblAuthManager, XblGameSave, XboxNetApiSvc, lfsvc, PhoneSvc | Automática, Automática atrasada, Manual, Desabilitada | Serviços Win32 hospedados pelo `svchost.exe` do System32, com grupo `-k`. Os quatro serviços Xbox são tratados individualmente. |
+| RemoteRegistry | Manual, Desabilitada | O WinCore pode parar o serviço quando permitido. Iniciar e reiniciar ficam indisponíveis. |
+| WerSvc | Automática, Automática atrasada, Manual | Desabilitar fica indisponível. |
+| Spooler | Automática, Automática atrasada, Manual, Desabilitada | Executável esperado `spoolsv.exe`. Com uso por impressora física ou de rede, ou quando o uso é incerto, Manual, Desabilitada e Parar ficam indisponíveis. Reiniciar pode ser oferecido se as demais condições permitirem. |
+| WSearch | Automática, Automática atrasada, Manual, Desabilitada | Executável esperado `SearchIndexer.exe`. As restrições gerais de dependência se aplicam. |
+| WbioSrvc | Somente leitura | Serviço de biometria protegido para preservar a entrada por rosto ou digital. |
 
-RetailDemo e MapsBroker só ficam gerenciáveis quando todas estas condições são confirmadas na leitura:
+O WinCore verifica a existência, a identidade Win32, a imagem esperada em System32, o tipo de inicialização e os dependentes no SCM. Tipos fora do conjunto suportado ficam protegidos. Sem evidência sobre dependentes, a gestão é bloqueada. Dependentes conhecidos impedem Desabilitar, Parar e Reiniciar. O modo já em uso é omitido das opções. Domínio, Entra ID, MDM ou a configuração do serviço na GPO local bloqueiam a operação. Autoridade desconhecida, modelo de segurança ilegível ou linha de serviço não interpretável também bloqueiam. O acesso ao SCM e os direitos da ação são verificados pelo Windows. A interface oferece solicitar elevação quando necessário.
 
-- o serviço existe;
-- é um serviço Win32 hospedado em `%SystemRoot%\System32\svchost.exe -k …`;
-- não tem dependentes (falha em `EnumDependentServices` → dependência crítica);
-- o tipo de inicialização é automático, manual ou desabilitado;
-- a autoridade é local (organização → gerenciado externamente; desconhecida → segurança não comprovada);
-- o modelo de segurança da GPO local (`%SystemRoot%\System32\GroupPolicy\Machine\Microsoft\Windows NT\SecEdit\GptTmpl.inf`, seção `[Service General Setting]`) não configura o serviço (configura → gerenciado externamente; arquivo ilegível ou linha não interpretável → segurança não comprovada);
-- o direito `SERVICE_CHANGE_CONFIG` é concedido (negado → requer administrador).
+**Iniciar** aparece para um serviço parado cuja política admite Automática e cujo tipo atual permite execução. **Parar** exige serviço em execução, ausência comprovada de dependentes e ausência de uso detectado pelo módulo. **Reiniciar** exige as condições de partida e ausência comprovada de dependentes. O SCM ainda pode recusar qualquer ação. O WinCore pede confirmação, relê o estado e a configuração e verifica o estado final. Reiniciar só tenta a partida após confirmar a parada. O histórico registra o resultado, inclusive quando a ação fica sem confirmação. Esses controles alteram apenas o estado de execução e são transitórios.
 
-O alvo pode ser **Manual** ou **Desabilitada**. A alteração usa `ChangeServiceConfigW` com `SERVICE_NO_CHANGE` em todos os campos, exceto o tipo de inicialização. O serviço não é parado nem iniciado, e o sinalizador de início atrasado é preservado.
+Na troca de inicialização, o WinCore confirma com o usuário, adquire o bloqueio do repositório de backups e relê a configuração e o backup. Registra tipo, binário, modo e sinalizador de atraso antes de gravar. A alteração só abrange a inicialização. Em Manual ou Desabilitada o sinalizador de atraso é preservado. O resultado é confirmado por releitura e vai ao histórico como `service-<nome>`.
 
-Fluxo: leitura → confirmação humana → bloqueio interno + releitura (configuração e backup idênticos aos confirmados) → backup (tipo, binário, inicialização e atraso anteriores) → gravação condicional → releitura → resultado. O registro vai ao histórico como `service-<nome>`.
-
-A política local de serviços é verificada na leitura, de novo na revalidação logo antes da gravação e também antes da restauração. Se ela surgir depois da alteração, a restauração é bloqueada e o backup é preservado.
-
-A restauração exige identidade igual à do backup (tipo e binário) e o tipo de inicialização ainda igual ao gravado pelo WinCore. Ela recupera inicialização e atraso exatamente. Se o serviço tiver sido removido, substituído ou reconfigurado, o resultado é conflito e o backup é preservado. Se o serviço já estiver no estado original, o backup apenas é descartado.
+A restauração revalida a identidade, o modo gravado e, quando aplicável, o sinalizador de atraso. Também revalida a autoridade local, a GPO e as permissões antes de escrever. Ela repõe o modo original e seu atraso quando aplicável. Remoção, substituição ou reconfiguração externa geram conflito e preservam o backup. Se a identidade e a configuração já corresponderem ao estado original, só o backup é descartado. Os backups anteriores continuam legíveis.
 
 ## Limites conhecidos
 
-- Nem o Registro nem o SCM oferecem comparar-e-trocar atômico. O WinCore relê imediatamente antes de gravar e verifica depois, mas um processo externo ainda pode agir entre a releitura e a gravação. Nesse caso o resultado aparece como não confirmado ou conflito, nunca como sucesso.
+- Nem o Registro nem o SCM oferecem comparar-e-trocar atômico. O WinCore relê imediatamente antes de gravar e verifica depois, mas um processo externo ainda pode agir entre a releitura e a gravação. O WinCore informa conflito ou estado não confirmado quando detecta divergência. A janela entre leitura e gravação não é eliminada.
 - O bloqueio interno do WinCore não impede alterações de outros processos.
-- A GPO local é verificada (ver acima). Já um modelo de segurança aplicado manualmente com `secedit /configure` fica gravado apenas no banco `secedit.sdb`, que exige elevação e exportação para ser lido, e não é detectado. Esse caso continua coberto pela verificação posterior e pela restauração condicional.
+- A GPO local é verificada (ver acima). Já um modelo de segurança aplicado manualmente com `secedit /configure` fica gravado apenas no banco `secedit.sdb`, que exige elevação e exportação para ser lido, e não é detectado. A verificação posterior e a restauração condicional conferem os valores observados e não identificam sua origem nesse cenário.
 - As preferências de usuário (exceto a frequência de feedback) não são lidas. Com isso, o estado efetivo sem política aparece como “vale a preferência do usuário”.
 
 Referências: https://learn.microsoft.com/en-us/windows/win32/api/lmjoin/nf-lmjoin-netgetjoininformation ; https://learn.microsoft.com/en-us/windows/win32/api/lmjoin/nf-lmjoin-netgetaadjoininformation ; https://learn.microsoft.com/en-us/windows/win32/api/mdmregistration/nf-mdmregistration-isdeviceregisteredwithmanagement ; https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-controlpolicyconflict ; https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-changeserviceconfigw
 
 ## Homologação obrigatória antes da publicação
 
-Nesta entrega, as gravações e restaurações reais **não foram executadas em nenhum Windows real**. Por decisão do proprietário, nenhum serviço, política ou permissão foi alterado durante o desenvolvimento. Os fluxos foram validados com provedores simulados, e a plataforma real foi consultada apenas em leitura.
+A auditoria de desenvolvimento validou os fluxos com provedores simulados e usou a plataforma real para consultas em leitura. Gravações em políticas, mudanças e restaurações de inicialização e controles de execução ainda precisam de homologação real.
 
-Antes de publicar qualquer pacote com estas funções, é obrigatório homologá-las em ambiente isolado e descartável (VM com snapshot, sem dados do proprietário), elevado, em pelo menos Windows 10 22H2 e Windows 11 Pro e Enterprise:
+Use VMs descartáveis com snapshot, sem dados do proprietário, em Windows 10 22H2 e Windows 11, com edições Pro e Enterprise conforme a opção:
 
-1. Aplicar e restaurar cada uma das sete opções de privacidade. Conferir o valor no Registro, o backup em `%ProgramFiles%\WinCoreManager.PrivacyBackups` e o resultado na interface.
-2. Aplicar Manual e Desabilitada em RetailDemo e MapsBroker e restaurar. Conferir com `sc qc` que a inicialização e o início atrasado (MapsBroker, `AUTO_START (DELAYED)`) voltam exatamente, e com `sc query` que o serviço não foi parado nem iniciado.
-3. Conflitos: alterar a opção ou o serviço por fora (`reg add`, `sc config`) entre a aplicação e a restauração e confirmar que o resultado é conflito, sem sobrescrita e com o backup preservado.
-4. Gerenciamento: repetir em VM com GPO local de serviços (`gpedit` → Configurações de segurança → Serviços do sistema), em VM com política MDM simulada em `PolicyManager\current\device` e, se possível, em VM ingressada em domínio. Confirmar o bloqueio com o motivo correto.
-5. Registrar as evidências (capturas, saídas de `reg query` e `sc qc`, backups e histórico) junto com o pacote candidato.
+1. Aplicar e restaurar as sete opções de privacidade elegíveis. Conferir o Registro, o backup em `%ProgramFiles%\WinCoreManager.PrivacyBackups` e o histórico.
+2. Cobrir os 15 serviços elegíveis que existirem na matriz. Validar os modos permitidos, a restauração, inclusive de Automática atrasada, e a ausência de efeito imediato no estado de execução. Conferir com `sc qc` e `sc query`.
+3. Validar Iniciar, Parar e Reiniciar onde estiverem disponíveis, inclusive recusa pelo SCM e resultado sem confirmação. Conferir as restrições de RemoteRegistry, WerSvc, Spooler e dependentes, e a proteção de WbioSrvc.
+4. Confirmar a recusa sem direitos, com GPO local e sob gerenciamento externo. Validar conflitos quando outra origem modifica o Registro ou o SCM após o backup. Confirmar que a restauração preserva o backup em conflito.
+5. Registrar as evidências do Windows, os backups e o histórico junto ao candidato.
 
-Sem essa homologação, o pacote não deve ser publicado, mesmo com o CI aprovado.
+A publicação depende dessa homologação, mesmo com o CI aprovado.

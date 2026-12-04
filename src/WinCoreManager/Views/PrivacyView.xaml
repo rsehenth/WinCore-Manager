@@ -18,51 +18,48 @@
                         <ItemsControl ItemsSource="{Binding Settings}" KeyboardNavigation.TabNavigation="Continue">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="0,12">
-                                        <h:SplitPanel Breakpoint="600" Ratio="0.56">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                                <TextBlock Text="{Binding Consequence}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
-                                                           Margin="0,4,0,0" />
-                                                <TextBlock Text="{Binding UnavailableReason}" Style="{StaticResource OptionalCaptionText}"
-                                                           Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" />
-                                            </StackPanel>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Observed}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                                <TextBlock Text="{Binding Origin}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                                <TextBlock Text="{Binding Preference}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                                <TextBlock Text="{Binding Authority}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                                <TextBlock Text="{Binding Evidence}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                                <TextBlock Text="{Binding PolicyLabel}" />
-                                                <WrapPanel>
-                                                    <ContentControl Content="{Binding State}" Focusable="False" Margin="0,0,6,6"
-                                                                    ContentTemplate="{StaticResource StatusBadge}" />
-                                                    <TextBlock Text="{Binding Scope}" Style="{StaticResource CaptionText}" Margin="0,0,0,6" />
-                                                </WrapPanel>
+                                    <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="0,10">
+                                        <StackPanel>
+                                            <h:SplitPanel Breakpoint="600" Ratio="0.65">
                                                 <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                    <TextBlock Text="{Binding ShortReason}" Style="{StaticResource OptionalCaptionText}"
+                                                               Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                </StackPanel>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding RestrictionSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4" />
                                                     <c:ConfirmedSwitch Content="{Binding SwitchLabel}" Style="{StaticResource ToggleSwitch}"
                                                                        IsChecked="{Binding IsRestricted, Mode=OneWay}"
                                                                        AutomationProperties.Name="{Binding SwitchLabel}"
                                                                        AutomationProperties.HelpText="{Binding Name}"
                                                                        Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                       CommandParameter="{Binding}"
-                                                                       Visibility="{Binding ShowSwitch, Converter={StaticResource Show}}">
+                                                                       CommandParameter="{Binding}">
                                                         <c:ConfirmedSwitch.ContentTemplate>
-                                                            <DataTemplate>
-                                                                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
-                                                            </DataTemplate>
+                                                            <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" /></DataTemplate>
                                                         </c:ConfirmedSwitch.ContentTemplate>
                                                     </c:ConfirmedSwitch>
                                                     <Button Content="{loc:Loc Common.Undo}" Style="{StaticResource GhostButton}"
-                                                            HorizontalAlignment="Left"
-                                                            AutomationProperties.HelpText="{Binding Name}"
+                                                            HorizontalAlignment="Left" AutomationProperties.HelpText="{Binding Name}"
                                                             Command="{Binding DataContext.UndoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                            CommandParameter="{Binding}"
-                                                            Visibility="{Binding ShowUndo, Converter={StaticResource Show}}" />
+                                                            CommandParameter="{Binding}" Visibility="{Binding ShowUndo, Converter={StaticResource Show}}" />
                                                 </StackPanel>
-                                            </StackPanel>
-                                        </h:SplitPanel>
+                                            </h:SplitPanel>
+                                            <Expander Header="{loc:Loc Privacy.TechnicalDetails}" Margin="0,6,0,0">
+                                                <StackPanel Margin="0,6,0,0">
+                                                    <TextBlock Text="{Binding Consequence}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Observed}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Origin}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Preference}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Authority}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Evidence}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding PolicyValueText}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Scope}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding UnavailableReason}" TextWrapping="Wrap" />
+                                                    <ContentControl Content="{Binding State}" Focusable="False" ContentTemplate="{StaticResource StatusBadge}" HorizontalAlignment="Left" />
+                                                </StackPanel>
+                                            </Expander>
+                                        </StackPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -269,47 +266,108 @@
                                       AutomationProperties.Name="{loc:Loc Privacy.Services.FilterStart}" />
                             <ComboBox ItemsSource="{Binding ServiceManagementFilters}" SelectedIndex="{Binding ServiceManagementFilter}" MinWidth="190" Margin="0,0,8,6"
                                       AutomationProperties.Name="{loc:Loc Privacy.Services.FilterManagement}" />
+                            <Button Content="{loc:Loc Privacy.Services.OpenWindows}" Style="{StaticResource GhostButton}" Margin="0,0,0,6"
+                                    Command="{Binding OpenWindowsServicesCommand}" />
                         </WrapPanel>
+                        <TextBlock Text="{Binding ServicesOpenError}" Foreground="{DynamicResource WarningBrush}" Style="{StaticResource OptionalCaptionText}"
+                                   TextWrapping="Wrap" Margin="0,0,0,8" />
                         <TextBlock Text="{loc:Loc Privacy.Services.Empty}" Visibility="{Binding NoServices, Converter={StaticResource Show}}" Margin="0,8" TextWrapping="Wrap" />
-                        <ItemsControl ItemsSource="{Binding Services}" KeyboardNavigation.TabNavigation="Continue">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource CardBorder}" Padding="16" Margin="0,0,0,8">
-                                        <h:SplitPanel Breakpoint="600" Ratio="0.56">
-                                            <StackPanel>
-                                                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"><Run Text="{Binding Name, Mode=OneWay}"/><Run Text=" — "/><Run Text="{Binding TechnicalName, Mode=OneWay}"/></TextBlock>
-                                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                                <TextBlock Text="{Binding Effect}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                                <TextBlock Text="{Binding ReadOnlyReason}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap"
-                                                           Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" />
-                                                <TextBlock Text="{Binding ChangedNote}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                            </StackPanel>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding State}" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Start}" TextWrapping="Wrap" Margin="0,0,0,6" />
-                                                <ContentControl Content="{Binding Management}" Focusable="False" HorizontalAlignment="Left" Margin="0,0,0,6"
-                                                                ContentTemplate="{StaticResource StatusBadge}" />
-                                                <WrapPanel Visibility="{Binding ShowApply, Converter={StaticResource Show}}">
-                                                    <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget, Mode=TwoWay}"
-                                                              DisplayMemberPath="Label" MinWidth="170" Margin="0,0,8,6"
-                                                              AutomationProperties.Name="{loc:Loc Privacy.Services.TargetLabel}"
-                                                              AutomationProperties.HelpText="{Binding Name}" />
-                                                    <Button Content="{loc:Loc Privacy.Services.Apply}" Margin="0,0,0,6"
-                                                            AutomationProperties.HelpText="{Binding Name}"
-                                                            Command="{Binding DataContext.ApplyServiceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                            CommandParameter="{Binding}" />
-                                                </WrapPanel>
-                                                <Button Content="{loc:Loc Privacy.Services.RestoreOriginal}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
-                                                        AutomationProperties.HelpText="{Binding Name}"
-                                                        Command="{Binding DataContext.RestoreServiceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding}"
-                                                        Visibility="{Binding ShowRestore, Converter={StaticResource Show}}" />
-                                            </StackPanel>
-                                        </h:SplitPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <!-- Lista compacta: cada linha resume o serviço; o restante fica em Detalhes. As células têm largura fixa
+                             para alinhar as colunas e quebram linha quando a janela é estreita. -->
+                        <Border Style="{StaticResource CardBorder}" Padding="0" Visibility="{Binding NoServices, Converter={StaticResource Hide}}">
+                            <StackPanel>
+                                <Border Background="{DynamicResource TableHeaderBrush}" Padding="16,8" CornerRadius="13,13,0,0">
+                                    <h:SplitPanel Breakpoint="920" SecondWidth="682">
+                                        <TextBlock Text="{loc:Loc Privacy.Services.ColumnService}" Style="{StaticResource CaptionText}" />
+                                        <WrapPanel>
+                                            <TextBlock Text="{loc:Loc Privacy.Services.ColumnState}" Style="{StaticResource CaptionText}" Width="96" />
+                                            <TextBlock Text="{loc:Loc Privacy.Services.ColumnStart}" Style="{StaticResource CaptionText}" Width="136" />
+                                            <TextBlock Text="{loc:Loc Privacy.Services.ColumnProtection}" Style="{StaticResource CaptionText}" Width="148" />
+                                            <TextBlock Text="{loc:Loc Privacy.Services.ColumnAction}" Style="{StaticResource CaptionText}" Width="266" />
+                                            <Border Width="36" /> <!-- coluna do botão Detalhes: mantém a quebra igual à das linhas -->
+                                        </WrapPanel>
+                                    </h:SplitPanel>
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding Services}" KeyboardNavigation.TabNavigation="Continue">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="16,8">
+                                                <StackPanel>
+                                                    <h:SplitPanel Breakpoint="920" SecondWidth="682">
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                            <TextBlock Text="{Binding TechnicalName}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                        <WrapPanel VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding StateShort}" Width="96" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                                       AutomationProperties.Name="{Binding State}" />
+                                                            <TextBlock Text="{Binding StartShort}" Width="136" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                                       AutomationProperties.Name="{Binding Start}" />
+                                                            <ContentControl Content="{Binding Protection}" Focusable="False" Width="148" HorizontalContentAlignment="Left"
+                                                                            VerticalAlignment="Center" ContentTemplate="{StaticResource StatusBadge}" />
+                                                            <StackPanel Orientation="Horizontal" Width="266" VerticalAlignment="Center">
+                                                                <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget, Mode=TwoWay}"
+                                                                          DisplayMemberPath="Label" Width="184" Margin="0,0,6,0"
+                                                                          Visibility="{Binding ShowApply, Converter={StaticResource Show}}"
+                                                                          AutomationProperties.Name="{loc:Loc Privacy.Services.TargetLabel}"
+                                                                          AutomationProperties.HelpText="{Binding Name}" />
+                                                                <Button Content="{loc:Loc Privacy.Services.ApplyShort}" MinHeight="30" Padding="10,0"
+                                                                        Visibility="{Binding ShowApply, Converter={StaticResource Show}}"
+                                                                        AutomationProperties.Name="{loc:Loc Privacy.Services.Apply}"
+                                                                        AutomationProperties.HelpText="{Binding Name}"
+                                                                        Command="{Binding DataContext.ApplyServiceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                        CommandParameter="{Binding}" />
+                                                            </StackPanel>
+                                                            <ToggleButton x:Name="DetailsToggle" IsChecked="{Binding IsExpanded, Mode=TwoWay}" Width="36" Height="30"
+                                                                          VerticalAlignment="Center" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRing}"
+                                                                          ToolTip="{loc:Loc Privacy.Services.Details}" AutomationProperties.Name="{loc:Loc Privacy.Services.Details}"
+                                                                          AutomationProperties.HelpText="{Binding Name}">
+                                                                <ToggleButton.Template>
+                                                                    <ControlTemplate TargetType="ToggleButton">
+                                                                        <Border x:Name="bg" Background="Transparent" CornerRadius="{StaticResource RadiusSm}">
+                                                                            <TextBlock x:Name="chevron" Text="&#xE70D;" Style="{StaticResource IconText}" FontSize="12"
+                                                                                       HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                        </Border>
+                                                                        <ControlTemplate.Triggers>
+                                                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="{DynamicResource HoverLayerBrush}" /></Trigger>
+                                                                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="chevron" Property="Text" Value="&#xE70E;" /></Trigger>
+                                                                        </ControlTemplate.Triggers>
+                                                                    </ControlTemplate>
+                                                                </ToggleButton.Template>
+                                                            </ToggleButton>
+                                                        </WrapPanel>
+                                                    </h:SplitPanel>
+                                                    <StackPanel Margin="0,8,0,4" MaxWidth="760" HorizontalAlignment="Left"
+                                                                Visibility="{Binding IsChecked, ElementName=DetailsToggle, Converter={StaticResource Show}}">
+                                                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding Effect}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                        <TextBlock Text="{Binding Limit}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                        <TextBlock Text="{Binding ReadOnlyReason}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" />
+                                                        <TextBlock Text="{Binding ChangedNote}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                        <WrapPanel Margin="0,8,0,0">
+                                                            <Button Content="{loc:Loc Privacy.ServiceControl.Start}" Margin="0,0,8,0" AutomationProperties.HelpText="{Binding Name}"
+                                                                    Command="{Binding DataContext.StartServiceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    CommandParameter="{Binding}" Visibility="{Binding CanStart, Converter={StaticResource Show}}" />
+                                                            <Button Content="{loc:Loc Privacy.ServiceControl.Stop}" Margin="0,0,8,0" AutomationProperties.HelpText="{Binding Name}"
+                                                                    Command="{Binding DataContext.StopServiceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    CommandParameter="{Binding}" Visibility="{Binding CanStop, Converter={StaticResource Show}}" />
+                                                            <Button Content="{loc:Loc Privacy.ServiceControl.Restart}" Margin="0,0,8,0" AutomationProperties.HelpText="{Binding Name}"
+                                                                    Command="{Binding DataContext.RestartServiceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    CommandParameter="{Binding}" Visibility="{Binding CanRestart, Converter={StaticResource Show}}" />
+                                                            <Button Content="{loc:Loc Privacy.Services.RestoreOriginal}" Style="{StaticResource GhostButton}"
+                                                                    AutomationProperties.HelpText="{Binding Name}"
+                                                                    Command="{Binding DataContext.RestoreServiceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    CommandParameter="{Binding}" Visibility="{Binding ShowRestore, Converter={StaticResource Show}}" />
+                                                        </WrapPanel>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

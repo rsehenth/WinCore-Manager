@@ -113,6 +113,18 @@ public sealed partial class FunctionalRc4OperationsTests
                 Assert.Contains(Visuals<TextBlock>(appView), text => text.Text == LocalizationService.Current.Format("AppHub.SelectedCount", 0));
                 Render(appView);
 
+                var windowState = window.WindowState;
+                window.WindowState = WindowState.Normal;
+                window.Width = window.MinWidth;
+                window.Height = window.MinHeight;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                var catalogScroll = Assert.IsType<ScrollViewer>(appView.FindName("CardScroller"));
+                Assert.True(catalogScroll.ViewportHeight >= 100, $"Catalog viewport: {catalogScroll.ViewportHeight:F1} DIP");
+                window.Width = width;
+                window.Height = 690;
+                window.WindowState = windowState;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+
                 await Visit(model.Startup, () => model.Startup.RefreshCommand.ExecutionTask);
                 var startup = Assert.Single(Visuals<StartupPage>(window));
                 var grid = Assert.IsType<DataGrid>(startup.FindName("StartupGrid"));
@@ -145,8 +157,16 @@ public sealed partial class FunctionalRc4OperationsTests
                         var bounds = label.TransformToAncestor(toggle).TransformBounds(new Rect(label.RenderSize));
                         Assert.True(bounds.Right <= toggle.ActualWidth + 1 && bounds.Bottom <= toggle.ActualHeight + 1);
                     }
+                    var details = Visuals<Expander>(privacyView).Where(expander => expander.IsVisible && expander.DataContext is PrivacySetting).ToArray();
+                    Assert.Equal(tab == 1 ? 5 : 2, details.Length);
+                    Assert.All(details, expander => Assert.False(expander.IsExpanded));
+                    Assert.All(details, expander => Assert.Equal(LocalizationService.Current["Privacy.TechnicalDetails"], expander.Header));
+                    details[0].IsExpanded = true;
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    Assert.Contains(Visuals<TextBlock>(details[0]), text => text.IsVisible && text.Text == ((PrivacySetting)details[0].DataContext).Observed);
+                    details[0].IsExpanded = false;
                     Render(privacyView);
-                    if (tab == 1) CapturePrivacy("settings");
+                    CapturePrivacy(tab == 1 ? "settings" : "data");
                 }
                 // Serviços: só os gerenciáveis comprovados exibem seletor e ação; os demais explicam o bloqueio.
                 Assert.Equal(16, privacy.ServicesRead.Count);
@@ -157,12 +177,26 @@ public sealed partial class FunctionalRc4OperationsTests
                 CapturePrivacy("services");
                 Assert.Contains(Visuals<TextBlock>(privacyView), text =>
                     text.IsVisible && text.Text == LocalizationService.Current["Privacy.Services.ReadOnly"]);
+                // Lista compacta: textos extensos só aparecem em Detalhes.
+                Assert.DoesNotContain(Visuals<TextBlock>(privacyView), text => text.IsVisible &&
+                    text.Text == LocalizationService.Current["Privacy.Service.WbioSrvc.ReadOnlyReason"]);
+                var toggles = Visuals<System.Windows.Controls.Primitives.ToggleButton>(privacyView)
+                    .Where(toggle => toggle.IsVisible && toggle.Name == "DetailsToggle").ToArray();
+                Assert.Equal(16, toggles.Length);
+                toggles.Single(toggle => ((PrivacyServiceRow)toggle.DataContext).TechnicalName == "WbioSrvc").IsChecked = true;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Assert.Contains(Visuals<TextBlock>(privacyView), text => text.IsVisible &&
-                    text.Text == LocalizationService.Current["Privacy.Service.DiagTrack.ReadOnlyReason"]);
-                Assert.Equal(2, Visuals<Button>(privacyView).Count(button => button.IsVisible &&
-                    Equals(button.Content, LocalizationService.Current["Privacy.Services.Apply"])));
+                    text.Text == LocalizationService.Current["Privacy.Service.WbioSrvc.ReadOnlyReason"]);
+                toggles.Single(toggle => ((PrivacyServiceRow)toggle.DataContext).TechnicalName == "WbioSrvc").BringIntoView();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                CapturePrivacy("services-details");
+                toggles.Single(toggle => ((PrivacyServiceRow)toggle.DataContext).TechnicalName == "WbioSrvc").IsChecked = false;
+                Assert.Contains(Visuals<Button>(privacyView), button => button.IsVisible &&
+                    Equals(button.Content, LocalizationService.Current["Privacy.Services.OpenWindows"]));
+                Assert.Equal(15, Visuals<Button>(privacyView).Count(button => button.IsVisible &&
+                    Equals(button.Content, LocalizationService.Current["Privacy.Services.ApplyShort"])));
                 Assert.All(Visuals<Button>(privacyView).Where(button => button.IsVisible &&
-                    Equals(button.Content, LocalizationService.Current["Privacy.Services.Apply"])), button => Assert.True(button.IsEnabled));
+                    Equals(button.Content, LocalizationService.Current["Privacy.Services.ApplyShort"])), button => Assert.True(button.IsEnabled));
                 Assert.DoesNotContain(Visuals<Button>(privacyView), button => button.IsVisible &&
                     Equals(button.Content, LocalizationService.Current["Privacy.Services.RestoreOriginal"]));
                 Assert.DoesNotContain(Visuals<WinCoreManager.Components.ConfirmedSwitch>(privacyView), toggle => toggle.IsVisible);

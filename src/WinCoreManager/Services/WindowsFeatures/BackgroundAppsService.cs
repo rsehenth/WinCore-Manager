@@ -190,7 +190,6 @@ public sealed class BackgroundAppsService(
             var packaged = await ReadPackagedAsync(token);
             var running = TryRead(() => platform.ReadRunningState(), BackgroundRunningState.Empty);
             var programs = await ReadProgramsAsync(token);
-            var startup = programs is null ? null : await ReadStartupAsync(token);
 
             List<BackgroundAppInfo> apps = [];
             List<string> status = [];
@@ -205,13 +204,13 @@ public sealed class BackgroundAppsService(
                     .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
                 foreach (var row in packaged)
                 {
-                    if (row.Family.Length == 0 || row.FullName.Length == 0 || !IsAppPackage(row)) continue;
+                    if (!IsEligibleBackgroundApp(row) || packaged.Count(item => string.Equals(item.Family, row.Family, StringComparison.OrdinalIgnoreCase)) != 1) continue;
                     var match = byFamily?.GetValueOrDefault(row.Family);
                     var state = StateFor(row, policy, policyFailed);
                     apps.Add(new()
                     {
-                        Name = match?.Name ?? PackagedProgramName.Read(row.InstallLocation, row.FullName) ?? TechnicalName(row.Family),
-                        Publisher = match?.Publisher is { Length: > 0 } publisher ? publisher : FormatPublisher(row.Publisher),
+                        Name = OptionalWindowsApps.Find(row.Family)!.DisplayName,
+                        Publisher = FormatPublisher(row.Publisher),
                         Family = row.Family,
                         FullName = row.FullName,
                         InstallLocation = row.InstallLocation,
@@ -229,35 +228,6 @@ public sealed class BackgroundAppsService(
                             && (policy.ManagedEnvironment == BackgroundManagedEnvironment.Unknown ||
                                 policy.LetAppsRunInBackground is not 0 && policy.MdmLetAppsRunInBackground is not 0)
                             ? "Message.BackgroundRestrictedByManagedEnvironment" : null,
-                    });
-                }
-            }
-
-            if (programs is not null)
-            {
-                foreach (var program in programs.Where(IsDesktopProgram))
-                {
-                    var category = ProgramClassifier.Evaluate(program).Category;
-                    if (category is ProgramCategory.SystemComponent or ProgramCategory.SharedDependency) continue;
-                    var runningNow = RunningEvidence(program, running.Processes);
-                    var startupEntry = MatchedStartup(program, startup);
-                    // Relevância dinâmica: categoria de segundo plano, processo do próprio
-                    // programa em execução agora ou entrada de inicialização habilitada.
-                    if (category is not ProgramCategory.BackgroundApplication &&
-                        !runningNow && startupEntry is not { Status: StartupStatus.Enabled })
-                    {
-                        continue;
-                    }
-                    apps.Add(new()
-                    {
-                        Name = program.Name,
-                        Publisher = program.Publisher,
-                        InstallLocation = program.InstallLocation,
-                        IsPackaged = false,
-                        State = BackgroundAppState.NotManageable,
-                        IsRunning = runningNow,
-                        HasStartupEntry = startupEntry is not null,
-                        Program = program,
                     });
                 }
             }
@@ -334,7 +304,7 @@ public sealed class BackgroundAppsService(
             if (packages is null || changes.Any(change =>
                 packages.Count(row => string.Equals(row.Family, change.Family, StringComparison.OrdinalIgnoreCase)) != 1 ||
                 !packages.Any(row => string.Equals(row.Family, change.Family, StringComparison.OrdinalIgnoreCase) &&
-                    IsAppPackage(row) && string.IsNullOrEmpty(row.Protection))))
+                    IsAppPackage(row) && string.IsNullOrEmpty(row.Protection) && (undo || IsEligibleBackgroundApp(row)))))
                 return Uncertain(LocalizationService.Source("Message.TheSettingOrOptionChangedSinceTheLast"), changes.Count);
             if (ManagedControl(currentPolicy.ManagedEnvironment) &&
                 currentPolicy.LetAppsRunInBackground is not 0 && currentPolicy.MdmLetAppsRunInBackground is not 0)
@@ -502,6 +472,21 @@ public sealed class BackgroundAppsService(
             or BackgroundManagedEnvironment.EntraJoined
             or BackgroundManagedEnvironment.MdmManaged
             or BackgroundManagedEnvironment.Unknown;
+
+    private static readonly HashSet<string> BackgroundAppFamilies = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Microsoft.WindowsCamera_8wekyb3d8bbwe", "Microsoft.WindowsCalculator_8wekyb3d8bbwe",
+        "Microsoft.BingWeather_8wekyb3d8bbwe", "Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe",
+        "Microsoft.Windows.Photos_8wekyb3d8bbwe", "Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe",
+        "Microsoft.WindowsMaps_8wekyb3d8bbwe", "Microsoft.Paint_8wekyb3d8bbwe",
+        "Microsoft.BingNews_8wekyb3d8bbwe",
+    };
+
+    private static bool IsEligibleBackgroundApp(PackagedBackgroundApp row) =>
+        BackgroundAppFamilies.Contains(row.Family) && OptionalWindowsApps.Find(row.Family) is not null &&
+        OptionalWindowsApps.MatchesFullName(row.Family, row.FullName) &&
+        string.Equals(row.Publisher, "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US", StringComparison.OrdinalIgnoreCase) &&
+        string.IsNullOrEmpty(row.Protection);
 
     /// <summary>Programas desktop tradicionais: a relevância é avaliada por evidência
     /// (categoria, processo ou inicialização), não apenas pela categoria.</summary>

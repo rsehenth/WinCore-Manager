@@ -28,16 +28,15 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
     private static readonly IReadOnlyDictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         // Ícones apenas de domínios oficiais de cada editor, com cache persistente de 7 dias e
-        // cache negativo: nenhuma imagem é baixada arbitrariamente a cada abertura.
+        // cache negativo: nenhuma imagem é baixada arbitrariamente a cada abertura. O download
+        // remoto acontece somente no Atualizar iniciado pelo usuário; abrir e navegar continuam
+        // offline (embutidos, cache e ícone da instalação). URLs sem redirecionamento (o cliente
+        // não segue 3xx) e sempre PNG/ICO até 192 KB.
         ["desktop8"] = "https://dotnet.microsoft.com/favicon.ico",
         ["desktop10"] = "https://dotnet.microsoft.com/favicon.ico",
         ["desktop11"] = "https://dotnet.microsoft.com/favicon.ico",
-        ["vc-redist"] = "https://learn.microsoft.com/favicon.ico",
-        ["directx"] = "https://www.microsoft.com/favicon.ico",
         ["framework35"] = "https://dotnet.microsoft.com/favicon.ico",
-        ["klite"] = "https://www.codecguide.com/mpc_logo.png",
         ["git"] = "https://git-scm.com/images/logos/downloads/Git-Icon-1788C.png",
-        ["vscode"] = "https://raw.githubusercontent.com/microsoft/vscode/main/resources/win32/code.ico",
         ["nodejs"] = "https://nodejs.org/static/images/favicons/favicon.png",
         ["windirstat"] = "https://windirstat.net/favicon.ico",
         ["winrar"] = "https://www.win-rar.com/favicon.ico",
@@ -54,21 +53,68 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
         ["recordly"] = "https://raw.githubusercontent.com/webadderallorg/Recordly/5c705051908abbf1cd639535421640607afe6cb7/icons/icons/png/128x128.png",
         ["nextgenup"] = "https://raw.githubusercontent.com/riponcm/nextgenUp/a0d370eeab147f065a23e25ca70e644e11564dc0/src-tauri/icons/128x128.png",
         ["arroxy"] = "https://raw.githubusercontent.com/antonio-orionus/Arroxy/6df64a067f063c53a25c8deaca02e1345ffb1f87/flatpak/icons/128x128.png",
-        ["vc-aio"] = "https://www.techpowerup.com/favicon.ico",
         ["nvidia"] = "https://www.nvidia.com/favicon.ico",
         ["amd"] = "https://avatars.githubusercontent.com/u/430818?v=4&s=64",
         ["orca"] = "https://orca.dev/favicon.ico?favicon.0b_4r1oldigkv.ico",
         ["freebuff"] = "https://freebuff.com/favicon/favicon-32x32.ico?v=2026-11-15",
+        ["aspnet10"] = "https://dotnet.microsoft.com/favicon.ico",
+
+        // Navegadores — páginas e CDNs oficiais de cada editor.
+        ["chrome"] = "https://www.google.com/chrome/static/images/favicons/favicon-96x96.png",
+        ["firefox"] = "https://www.mozilla.org/media/img/favicons/firefox/favicon-196x196.png",
+        ["brave"] = "https://brave.com/favicon.ico",
+        ["edge"] = "https://edgecdn-embza6g8cacagcbn.z01.azurefd.net/welcome/static/favicon.png",
+        ["vivaldi"] = "https://vivaldi.com/favicon.ico",
+        ["opera"] = "https://cdn-production-opera-website.operacdn.com/staticfiles/assets/images/favicon/opera/apple-touch-icon-180x180.91bbceaeaa8a.png",
+        ["opera-gx"] = "https://cdn-production-opera-website.operacdn.com/staticfiles/assets/gx/images/welcomeGx/favicon/apple-touch-icon-180x180.16b2fb5b1ecc.png",
+        ["librewolf"] = "https://librewolf.net/favicon.ico",
+        ["zen"] = "https://zen-browser.app/favicon.ico",
+        ["webview2"] = "https://edgecdn-embza6g8cacagcbn.z01.azurefd.net/welcome/static/favicon.png",
+
+        // Comunicação — domínios oficiais de cada editor. O WhatsApp publica WebP no favicon;
+        // o logo quadrado oficial vem dos metadados da Microsoft Store (9NKSQGP7F2NH).
+        ["discord"] = "https://discord.com/assets/favicon.ico",
+        ["telegram"] = "https://telegram.org/favicon.ico",
+        ["whatsapp"] = "https://store-images.s-microsoft.com/image/apps.8453.13655054093851568.4a371b72-2ce8-4bdb-9d83-be49894d3fa0.7f3687b9-847d-4f86-bb5c-c73259e2b38e",
+        ["slack"] = "https://a.slack-edge.com/cebaa/img/ico/favicon.ico",
+        ["teams"] = "https://teams.public.onecdn.static.microsoft/hashed/favicon/prod/favicon-f1722d9.ico",
+        ["zoom"] = "https://zoom.us/favicon.ico",
+        ["thunderbird"] = "https://www.thunderbird.net/favicon.ico",
+        ["viber"] = "https://www.viber.com/favicon.ico",
+        ["teamspeak"] = "https://www.teamspeak.com/user/themes/teamspeak/images/favicon.png",
+
+        // Mídia, criação, jogos e utilitários — domínios oficiais de cada editor.
+        ["obs"] = "https://obsproject.com/favicon-96x96.png",
+        ["mediahuman"] = "https://www.mediahuman.com/favicon.ico",
+        ["inkscape"] = "https://media.inkscape.org/static/images/inkscape-favicon.png",
+        ["steam"] = "https://store.steampowered.com/favicon.ico",
+        ["battlenet"] = "https://d2zsxgsqjmrnrw.cloudfront.net/images/favicon.a35b26348be122183b7c649c89179e9c8bd08f22.ico",
+        ["gog"] = "https://www.gog.com/favicon.ico",
+        ["ubisoft"] = "https://www.ubisoft.com/favicon.ico",
+        ["ea"] = "https://www.ea.com/_next/static/media/favicon.3156aee2.ico",
+        ["xbox"] = "https://www.xbox.com/favicon.ico",
+        ["uv"] = "https://docs.astral.sh/uv/assets/favicon.ico",
+        ["notepad-plus-plus"] = "https://notepad-plus-plus.org/favicon.ico",
+        ["postman"] = "https://www.postman.com/_mk-www-next/icons/android-chrome-192x192.png",
+        ["virtualbox"] = "https://www.virtualbox.org/graphics/vbox_logo2_gradient.png",
+        ["7zip"] = "https://www.7-zip.org/favicon.ico",
+        ["peazip"] = "https://peazip.github.io/favicon.ico",
     };
 
     private sealed record IconCache(DateTimeOffset ReadAt, int Width, int Height, byte[] Pixels);
     private sealed record Entry(DateTimeOffset Expires, BitmapSource? Source);
     private static readonly ConcurrentDictionary<(bool Package, string Path, string ApplicationId), Entry> LocalCache = new();
     private static readonly SemaphoreSlim LocalLoads = new(4);
-    private readonly HttpClient _client = client ?? DefaultClient;
+    private readonly HttpClient? _client = client;
     private readonly ConcurrentDictionary<string, Entry> _cache = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _downloads = new(4);
+    private readonly SemaphoreSlim _persistence = new(1);
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _iconGates = new(StringComparer.Ordinal);
+
+    // Produção: cliente compartilhado habilita a busca remota no Atualizar. Sem cliente
+    // (testes e modos restritos) a instância é somente-offline e nunca abre conexão.
+    internal static AppCenterIcons CreateOnline(FunctionalStateStore store) => new(store, DefaultClient);
+    internal static IReadOnlyDictionary<string, string> OfficialSources => Sources;
 
     // Cadeia de exibição única — port de icons.py get_icon/_candidates ampliada: catálogo →
     // DisplayIcon/registro → ícone do produto MSI → executável do próprio programa (raiz e
@@ -150,7 +196,7 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
                 if (stream is null || stream.Length > MaximumBytes) return null;
                 using var data = new MemoryStream();
                 stream.CopyTo(data);
-                return Decode(data.ToArray(), ico: true);
+                return Decode(data.ToArray());
             }, token).ConfigureAwait(false);
             if (icon is not null) _cache[id] = new(DateTimeOffset.MaxValue, icon);
             return icon;
@@ -158,13 +204,26 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
         if (!Sources.ContainsKey(id)) return null;
         if (_cache.TryGetValue(id, out var existing) && existing.Expires > DateTimeOffset.UtcNow) return existing.Source;
         var saved = await Task.Run(() => ReadSaved(id, DateTimeOffset.UtcNow), token).ConfigureAwait(false);
-        _cache[id] = new(DateTimeOffset.UtcNow.Add(saved is null ? TimeSpan.FromMinutes(15) : TimeSpan.FromDays(7)), saved);
+        // An offline cache miss must leave the first manual refresh free to download the icon.
+        if (saved is not null) _cache[id] = new(DateTimeOffset.UtcNow.AddDays(7), saved);
         return saved;
+    }
+
+    // Atualizar (ação do usuário): baixa e valida os ícones oficiais que ainda não estão em
+    // cache — até 4 em paralelo, orçamento total de 2 minutos e cache negativo de 15 minutos
+    // para fontes que falharem. Abrir e navegar na Central continuam sem baixar nada.
+    internal async Task CacheAllAsync(CancellationToken token)
+    {
+        if (_client is null) return;
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
+        budget.CancelAfter(TimeSpan.FromMinutes(2));
+        try { await Task.WhenAll(Sources.Keys.Select(id => ReadAsync(id, budget.Token))).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
     }
 
     internal async Task<BitmapSource?> ReadAsync(string id, CancellationToken token)
     {
-        if (!Sources.TryGetValue(id, out var url)) return null;
+        if (_client is null || !Sources.TryGetValue(id, out var url)) return null;
         if (_cache.TryGetValue(id, out var existing) && existing.Expires > DateTimeOffset.UtcNow) return existing.Source;
         var gate = _iconGates.GetOrAdd(id, static _ => new(1));
         await gate.WaitAsync(token).ConfigureAwait(false);
@@ -197,7 +256,7 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
                     body.Write(buffer, 0, count);
                 }
                 var bytes = body.ToArray();
-                var image = await Task.Run(() => Decode(bytes, new Uri(url).AbsolutePath.EndsWith(".ico", StringComparison.OrdinalIgnoreCase)), token);
+                var image = await Task.Run(() => Decode(bytes), token);
                 if (image is not null)
                 {
                     try { await Task.Run(() => Save(id, now, image), token); }
@@ -224,8 +283,15 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
         var stride = icon.PixelWidth * 4;
         var pixels = new byte[stride * icon.PixelHeight];
         icon.CopyPixels(pixels, stride, 0);
-        using var held = store.Lock();
-        store.Save(id, new IconCache(now, icon.PixelWidth, icon.PixelHeight, pixels), replace: true);
+        // A gravação usa lock exclusivo do diretório de estado: em paralelo (4 downloads),
+        // as gravações precisam ser serializadas ou disputam o lock e falham.
+        _persistence.Wait();
+        try
+        {
+            using var held = store.Lock();
+            store.Save(id, new IconCache(now, icon.PixelWidth, icon.PixelHeight, pixels), replace: true);
+        }
+        finally { _persistence.Release(); }
     }
 
     private BitmapSource? ReadSaved(string id, DateTimeOffset now)
@@ -243,9 +309,13 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
         catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidDataException) { return null; }
     }
 
-    private static BitmapSource? Decode(byte[] bytes, bool ico)
+    // Alguns editores publicam PNG em URL .ico (WhatsApp) e vice-versa: o formato é escolhido
+    // pela assinatura validada dos bytes, nunca pela extensão da URL.
+    private static BitmapSource? Decode(byte[] bytes)
     {
-        if (!ValidHeader(bytes, ico)) return null;
+        var png = ValidHeader(bytes, ico: false);
+        var ico = !png && ValidHeader(bytes, ico: true);
+        if (!png && !ico) return null;
         try
         {
             using var stream = new MemoryStream(bytes, writable: false);

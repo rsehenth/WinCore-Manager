@@ -11,17 +11,17 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid Margin="{StaticResource PagePadding}">
+    <Grid x:Name="PageLayout" Margin="{StaticResource PagePadding}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.central_apps_main}" Margin="0,0,0,12">
+        <HeaderedContentControl x:Name="PageHeading" Style="{StaticResource PageHeader}" Tag="{StaticResource Art.central_apps_main}" Margin="0,0,0,12">
             <HeaderedContentControl.Header>
                 <StackPanel>
                     <TextBlock Text="{loc:Loc Message.Essentials}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding Subtitle}" TextWrapping="Wrap" Style="{StaticResource PageSubtitleText}" Margin="0,2,0,0" />
+                    <TextBlock x:Name="PageDescription" Text="{Binding Subtitle}" TextWrapping="Wrap" Style="{StaticResource PageSubtitleText}" Margin="0,2,0,0" />
                 </StackPanel>
             </HeaderedContentControl.Header>
             <WrapPanel>

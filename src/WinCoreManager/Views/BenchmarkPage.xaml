@@ -290,18 +290,18 @@
                                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                         <TextBlock Text="{Binding ScoreText}" Style="{StaticResource Metric}" FontSize="44" HorizontalAlignment="Center"
                                                    AutomationProperties.Name="{Binding ScoreText}" />
-                                        <TextBlock Text="{loc:Loc Benchmark.Methodology}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{Binding ScoreMethod}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" />
                                     </StackPanel>
                                 </Grid>
                                 <StackPanel>
-                                    <TextBlock Text="{loc:Loc Benchmark.ScoreName}" Style="{StaticResource PanelHeading}" FontSize="20" />
+                                    <TextBlock Text="{Binding ScoreTitle}" Style="{StaticResource PanelHeading}" FontSize="20" TextWrapping="Wrap" />
                                     <Border Style="{StaticResource AccentBadge}" HorizontalAlignment="Left" Margin="0,0,0,8" Padding="10,4"
                                             Visibility="{Binding RatingText, Converter={StaticResource HasText}}">
                                         <TextBlock Text="{Binding RatingText}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                     </Border>
                                     <TextBlock Text="{Binding ScoreCaption}" TextWrapping="Wrap" />
-                                    <!-- Cobertura: o que de fato foi medido (glifo + texto, nunca só cor) -->
-                                    <ItemsControl ItemsSource="{Binding Components}" Margin="0,8,0,0" Focusable="False">
+                                    <TextBlock Text="{Binding ConfidenceText}" Style="{StaticResource OptionalCaptionText}" Margin="0,6,0,0" />
+                                    <ItemsControl ItemsSource="{Binding OverviewCoverage}" Margin="0,8,0,0" Focusable="False">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
@@ -311,14 +311,12 @@
                                                     <TextBlock x:Name="Glyph" Text="&#xE73E;" Style="{StaticResource IconText}" FontSize="12"
                                                                Margin="0,0,6,0" Foreground="{DynamicResource SuccessBrush}" />
                                                     <TextBlock Text="{Binding Name}" Style="{StaticResource CaptionText}" />
-                                                    <TextBlock x:Name="Missing" Text="{loc:Loc Benchmark.Coverage.Missing}" Style="{StaticResource CaptionText}"
-                                                               Margin="5,0,0,0" Visibility="Collapsed" />
+                                                    <TextBlock Text="{Binding Status}" Style="{StaticResource OptionalCaptionText}" Margin="5,0,0,0" />
                                                 </StackPanel>
                                                 <DataTemplate.Triggers>
-                                                    <DataTrigger Binding="{Binding Measured}" Value="False">
+                                                    <DataTrigger Binding="{Binding Covered}" Value="False">
                                                         <Setter TargetName="Glyph" Property="Text" Value="&#xE738;" />
                                                         <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-                                                        <Setter TargetName="Missing" Property="Visibility" Value="Visible" />
                                                     </DataTrigger>
                                                 </DataTemplate.Triggers>
                                             </DataTemplate>
@@ -336,7 +334,7 @@
                                     <TextBlock Text="{Binding LastRunText}" Style="{StaticResource OptionalCaptionText}" Margin="0,8,0,0" />
                                     <TextBlock Text="{Binding ComparisonText}" Style="{StaticResource OptionalCaptionText}" Margin="0,2,0,0" />
                                     <Button Style="{StaticResource PrimaryButton}" Content="{loc:Loc Benchmark.RunFull}" Margin="0,12,0,0"
-                                            MinHeight="40" Padding="22,8" Command="{Binding RunFullCommand}" IsEnabled="{Binding IsIdle}"
+                                            MinHeight="40" Padding="22,8" Command="{Binding RunFullCommand}" IsEnabled="{Binding CanStartMeasurement}"
                                             HorizontalAlignment="Left" />
                                     <TextBlock Text="{loc:Loc Benchmark.RunFullNote}" Style="{StaticResource Caption}" Margin="0,6,0,0" />
                                 </StackPanel>
@@ -355,7 +353,7 @@
                                                     Margin="0,10,0,0" AutomationProperties.HelpText="{Binding Name}"
                                                     Command="{Binding DataContext.RunComponentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding Id}"
-                                                    IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                    IsEnabled="{Binding DataContext.CanStartMeasurement, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                             <StackPanel>
                                                 <DockPanel>
                                                     <Path x:Name="Icon" DockPanel.Dock="Left" Data="{StaticResource Icon.Cpu}" Style="{StaticResource LineIcon}"
@@ -697,7 +695,7 @@
                                     <Button Content="{loc:Loc Benchmark.RunDisk}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                                             Command="{Binding RunDiskCommand}" IsEnabled="{Binding IsIdle}" />
                                     <Button Content="{loc:Loc Benchmark.Disk.Refresh}" Style="{StaticResource GhostButton}"
-                                            Command="{Binding RefreshDrivesCommand}" IsEnabled="{Binding IsIdle}" />
+                                            Command="{Binding RefreshDrivesCommand}" IsEnabled="{Binding CanStartMeasurement}" />
                                 </WrapPanel>
                             </StackPanel>
                         </Border>

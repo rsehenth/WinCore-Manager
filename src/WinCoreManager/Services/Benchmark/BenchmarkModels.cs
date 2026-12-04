@@ -35,7 +35,10 @@ public sealed record DiskTestResult(double? Read, double? Write, int? ReadIops, 
     double? ReadLatencyUs, double? WriteLatencyUs);
 
 public sealed record DiskResult(string Drive, int SizeMb, IReadOnlyDictionary<string, DiskTestResult> Tests, int? Score,
-    double Seconds, long BytesWritten);
+    double Seconds, long BytesWritten)
+{
+    public string? TargetFingerprint { get; init; }
+}
 
 public sealed record GpuResult(double? Fill, double? Geometry, int? Score, string Renderer, string Resolution,
     bool Software, string? AdapterWarning, double Seconds);
@@ -69,7 +72,10 @@ public sealed record StressResult(StressTarget Target, StressIntensity Intensity
 }
 
 public sealed record HardwareFingerprint(string Cpu, int Cores, int Threads, bool Hybrid, ulong RamBytes, string Gpu,
-    string Os);
+    string Os)
+{
+    public string? RamConfiguration { get; init; }
+}
 
 /// <summary>Um registro do histórico. Exatamente um bloco de resultado (ou vários, no caso Full) é preenchido.</summary>
 public sealed record BenchmarkRun

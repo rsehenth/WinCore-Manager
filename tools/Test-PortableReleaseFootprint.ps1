@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)] [string] $Package,
     [string] $Baseline,
-    [long] $MaximumBytes = 85MB
+    [long] $MaximumBytes = 85MB,
+    [switch] $RequireWebView2
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,6 +35,14 @@ try {
         'Recovery/WinCoreManager.Recover.exe', 'WinCoreManager.package.sha256', 'settings.json',
         'en-US/WinCoreManager.resources.dll', 'Licencas/THIRD-PARTY-NOTICES.md', 'Licencas/DiskScope.LICENSE.txt'
     )
+    if ($RequireWebView2) {
+        $required += @('WebView2Loader.dll', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Wpf.dll')
+        foreach ($name in $entries.Keys) {
+            if ($name -match '^WinCoreManager/(?:Microsoft\.Web\.WebView2\..*\.xml|runtimes/.+/WebView2Loader\.dll)$') {
+                throw "Unexpected SDK-only WebView2 file: $name."
+            }
+        }
+    }
     foreach ($name in $required) {
         if (!$entries.ContainsKey("WinCoreManager/$name")) { throw "Required portable file missing: $name." }
     }

@@ -5758,7 +5758,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Somente leitura: nenhum arquivo é excluído automaticamente.</value></data>
   <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analisar espaço</value></data>
   <data name="Privacy.TabServices" xml:space="preserve"><value>Serviços</value></data>
-  <data name="Privacy.Services.ReadOnly" xml:space="preserve"><value>Somente Demonstração para lojas e Mapas baixados podem ter a inicialização alterada, com confirmação, backup e restauração. A alteração não para nem inicia o serviço agora. Os demais são somente leitura. Serviços manuais podem ficar parados normalmente.</value></data>
+  <data name="Privacy.Services.ReadOnly" xml:space="preserve"><value>Altere a inicialização dos serviços opcionais com confirmação, backup e restauração. Antes de gravar, o WinCore confere identidade, dependentes, impressoras, autoridade e políticas; depois, relê o resultado. Alterar a inicialização não para nem inicia o serviço; para isso, abra Detalhes.</value></data>
   <data name="Privacy.Services.FilterLabel" xml:space="preserve"><value>Filtrar serviços</value></data>
   <data name="Privacy.Services.Filter.All" xml:space="preserve"><value>Todos</value></data>
   <data name="Privacy.Services.Filter.Running" xml:space="preserve"><value>Em execução</value></data>
@@ -5780,8 +5780,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Privacy.ServiceStart.Unknown" xml:space="preserve"><value>Inicialização: desconhecida</value></data>
   <data name="Privacy.Service.DiagTrack.Name" xml:space="preserve"><value>Telemetria do Windows</value></data>
   <data name="Privacy.Service.DiagTrack.Description" xml:space="preserve"><value>Diagnósticos e experiências conectadas; desativar pode afetar diagnósticos e recursos relacionados.</value></data>
-  <data name="Privacy.Service.dmwappushservice.Name" xml:space="preserve"><value>Mensagens de telemetria</value></data>
-  <data name="Privacy.Service.dmwappushservice.Description" xml:space="preserve"><value>Roteia mensagens WAP Push e dados de diagnóstico.</value></data>
+  <data name="Privacy.Service.dmwappushservice.Name" xml:space="preserve"><value>Mensagens WAP Push</value></data>
+  <data name="Privacy.Service.dmwappushservice.Description" xml:space="preserve"><value>Roteia mensagens WAP Push usadas pelo gerenciamento de dispositivos (Intune/MDM).</value></data>
   <data name="Privacy.Service.RetailDemo.Name" xml:space="preserve"><value>Demonstração para lojas</value></data>
   <data name="Privacy.Service.RetailDemo.Description" xml:space="preserve"><value>Usado em computadores configurados para demonstração.</value></data>
   <data name="Privacy.Service.MapsBroker.Name" xml:space="preserve"><value>Mapas baixados</value></data>
@@ -5879,42 +5879,16 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="WindowsEvents.24h" xml:space="preserve"><value>24 horas</value></data>
   <data name="WindowsEvents.7d" xml:space="preserve"><value>7 dias</value></data>
   <data name="WindowsEvents.30d" xml:space="preserve"><value>30 dias</value></data>
-  <data name="WindowsEvents.Search" xml:space="preserve"><value>Pesquisar descrição, origem ou ID</value></data>
+  <data name="WindowsEvents.Search" xml:space="preserve"><value>Pesquisar</value></data>
   <data name="WindowsEvents.Open" xml:space="preserve"><value>Abrir Visualizador de Eventos</value></data>
   <data name="WindowsEvents.Loading" xml:space="preserve"><value>Carregando eventos…</value></data>
   <data name="WindowsEvents.Unavailable" xml:space="preserve"><value>Não foi possível acessar os canais:</value></data>
   <data name="WindowsEvents.Limited" xml:space="preserve"><value>Exibindo até 500 eventos por canal; resultados e frequências podem estar incompletos.</value></data>
   <data name="WindowsEvents.Empty" xml:space="preserve"><value>Nenhum aviso encontrado para os filtros atuais.</value></data>
   <data name="WindowsEvents.SummaryEmpty" xml:space="preserve"><value>Nenhum aviso relevante encontrado nos últimos sete dias.</value></data>
-  <data name="WindowsEvents.RecordedEvent" xml:space="preserve"><value>Evento registrado pelo Windows</value></data>
-  <data name="WindowsEvents.UnexpectedShutdown" xml:space="preserve"><value>Desligamento inesperado</value></data>
-  <data name="WindowsEvents.KernelPowerExplanation" xml:space="preserve"><value>O Windows registrou um desligamento inesperado. Este evento não identifica a causa e, sozinho, não comprova defeito de hardware ou da fonte.</value></data>
-  <data name="WindowsEvents.GeneralExplanation" xml:space="preserve"><value>O Windows registrou este evento. Consulte a mensagem original para obter contexto; o ID isolado não determina a causa.</value></data>
-  <data name="WindowsEvents.Details" xml:space="preserve"><value>Detalhes técnicos</value></data>
-  <data name="WindowsEvents.Frequency" xml:space="preserve"><value>Ocorrências</value></data>
   <data name="WindowsEvents.Original" xml:space="preserve"><value>Mensagem original</value></data>
   <data name="WindowsEvents.OpenFailed" xml:space="preserve"><value>Não foi possível abrir o Visualizador de Eventos.</value></data>
-  <data name="WindowsEvents.ServiceTitle" xml:space="preserve"><value>Encerramento de serviço registrado</value></data>
-  <data name="WindowsEvents.ServiceExplanation" xml:space="preserve"><value>O Windows registrou o encerramento inesperado de um serviço. A mensagem original identifica o serviço e os detalhes registrados; a causa exige investigação.</value></data>
-  <data name="WindowsEvents.FirewallTitle" xml:space="preserve"><value>Evento do Firewall do Windows</value></data>
-  <data name="WindowsEvents.FirewallExplanation" xml:space="preserve"><value>O Windows registrou uma alteração de regra do Firewall. Consulte a mensagem original para identificar a regra e o contexto; o evento isolado não indica ataque.</value></data>
-  <data name="WindowsEvents.DisplayLimited" xml:space="preserve"><value>Exibindo os 100 resultados mais recentes. Use os filtros para refinar.</value></data>
-  <data name="Privacy.Service.DiagTrack.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: pode afetar diagnósticos e experiências conectadas; dependências e recuperação não foram validadas.</value></data>
-  <data name="Privacy.Service.dmwappushservice.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: mensagens e gerenciamento podem depender deste serviço; recuperação não validada.</value></data>
-  <data name="Privacy.Service.RetailDemo.ReadOnlyReason" xml:space="preserve"><value>A alteração só é liberada quando identidade, dependências, autoridade e permissões forem confirmadas.</value></data>
-  <data name="Privacy.Service.MapsBroker.ReadOnlyReason" xml:space="preserve"><value>A alteração só é liberada quando identidade, dependências, autoridade e permissões forem confirmadas.</value></data>
-  <data name="Privacy.Service.RemoteRegistry.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: políticas e administração remota podem depender deste serviço; recuperação não validada.</value></data>
-  <data name="Privacy.Service.WerSvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: relatórios de falhas podem ser afetados; recuperação não validada.</value></data>
-  <data name="Privacy.Service.Spooler.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: a impressão e serviços dependentes podem ser afetados; recuperação não validada.</value></data>
-  <data name="Privacy.Service.SysMain.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: carregamento de aplicativos e dependências podem ser afetados; recuperação não validada.</value></data>
-  <data name="Privacy.Service.WSearch.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: a indexação e aplicativos dependentes podem ser afetados; recuperação não validada.</value></data>
-  <data name="Privacy.Service.XboxGipSvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: acessórios Xbox podem ser afetados; recuperação não validada.</value></data>
-  <data name="Privacy.Service.XblAuthManager.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: autenticação Xbox pode ser afetada; recuperação não validada.</value></data>
-  <data name="Privacy.Service.XblGameSave.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: sincronização de salvamentos pode ser afetada; recuperação não validada.</value></data>
-  <data name="Privacy.Service.XboxNetApiSvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: conectividade Xbox pode ser afetada; recuperação não validada.</value></data>
-  <data name="Privacy.Service.lfsvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: acesso à localização pode ser afetado; recuperação não validada.</value></data>
-  <data name="Privacy.Service.PhoneSvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: integração telefônica pode ser afetada; recuperação não validada.</value></data>
-  <data name="Privacy.Service.WbioSrvc.ReadOnlyReason" xml:space="preserve"><value>Somente leitura: biometria e entrada no Windows podem ser afetadas; recuperação não validada.</value></data>
+  <data name="Privacy.Service.WbioSrvc.ReadOnlyReason" xml:space="preserve"><value>Protegido: desativar a biometria pode impedir a entrada por rosto ou digital (Windows Hello), e o WinCore não consegue comprovar que ninguém neste PC a usa. Se precisar alterá-lo, use os Serviços do Windows.</value></data>
   <data name="Privacy.Preference.FeedbackAlways" xml:space="preserve"><value>Preferência de feedback: sempre</value></data>
   <data name="Privacy.Preference.FeedbackDaily" xml:space="preserve"><value>Preferência de feedback: uma vez por dia</value></data>
   <data name="Privacy.Preference.FeedbackWeekly" xml:space="preserve"><value>Preferência de feedback: uma vez por semana</value></data>
@@ -5945,6 +5919,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Privacy.Services.Filter.Manageable" xml:space="preserve"><value>Gerenciáveis</value></data>
   <data name="Privacy.Services.Filter.ReadOnly" xml:space="preserve"><value>Somente leitura</value></data>
   <data name="Privacy.Services.TargetLabel" xml:space="preserve"><value>Nova inicialização</value></data>
+  <data name="Privacy.Services.ApplyShort" xml:space="preserve"><value>Aplicar</value></data>
   <data name="Privacy.Services.Apply" xml:space="preserve"><value>Aplicar inicialização</value></data>
   <data name="Privacy.Services.RestoreOriginal" xml:space="preserve"><value>Restaurar inicialização original</value></data>
   <data name="Privacy.Services.ConfirmNote" xml:space="preserve"><value>O WinCore salva a configuração atual, confere de novo o serviço antes de gravar e relê o resultado. O serviço não é parado nem iniciado agora.</value></data>
@@ -5964,7 +5939,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Privacy.ServiceReason.Manageable" xml:space="preserve"><value>Alteração disponível com confirmação.</value></data>
   <data name="Privacy.ServiceReason.RequiresAdministrator" xml:space="preserve"><value>Abra o WinCore como administrador para alterar a inicialização deste serviço.</value></data>
   <data name="Privacy.ServiceReason.Protected" xml:space="preserve"><value>Somente leitura: o tipo de inicialização atual não é um dos que o WinCore altera.</value></data>
-  <data name="Privacy.ServiceReason.CriticalDependency" xml:space="preserve"><value>Somente leitura: outros serviços dependem deste ou os dependentes não puderam ser verificados.</value></data>
+  <data name="Privacy.ServiceReason.CriticalDependency" xml:space="preserve"><value>Somente leitura: não foi possível verificar os serviços dependentes.</value></data>
   <data name="Privacy.ServiceReason.ExternallyManaged" xml:space="preserve"><value>Somente leitura: o dispositivo está em domínio, Entra ID ou MDM, que podem configurar serviços.</value></data>
   <data name="Privacy.ServiceReason.Unproven" xml:space="preserve"><value>Somente leitura: a identidade do serviço, a autoridade de gerenciamento ou o backup não puderam ser confirmados.</value></data>
   <data name="Privacy.ServiceReason.Unavailable" xml:space="preserve"><value>Serviço ausente nesta versão do Windows ou sem acesso para consulta.</value></data>
@@ -5975,6 +5950,45 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Privacy.ServiceResult.Unavailable" xml:space="preserve"><value>Alteração indisponível para este serviço nesta sessão.</value></data>
   <data name="Privacy.ServiceResult.Failed" xml:space="preserve"><value>Falha ao consultar ou alterar o serviço. Nada foi gravado.</value></data>
   <data name="Privacy.ServiceResult.Unconfirmed" xml:space="preserve"><value>Gravação sem confirmação. O backup foi preservado; atualize a leitura.</value></data>
+  <data name="Privacy.Service.DiagTrack.Effect" xml:space="preserve"><value>Consequência: o serviço deixa de coletar e enviar diagnósticos. A política de dados de diagnóstico não muda, e recursos que dependem dela podem ser afetados.</value></data>
+  <data name="Privacy.Service.dmwappushservice.Effect" xml:space="preserve"><value>Consequência: o registro e a sincronização com gerenciamento de dispositivos (Intune/MDM) podem falhar. Dispositivos gerenciados por organização já ficam bloqueados.</value></data>
+  <data name="Privacy.Service.RemoteRegistry.Effect" xml:space="preserve"><value>Consequência: outros computadores deixam de editar o Registro deste PC. O WinCore nunca o configura para iniciar sozinho, porque isso abre acesso remoto.</value></data>
+  <data name="Privacy.Service.WerSvc.Effect" xml:space="preserve"><value>Consequência: relatórios de falhas podem deixar de ser enviados. A Microsoft recomenda não desabilitá-lo, por isso só são oferecidas as inicializações automática e manual.</value></data>
+  <data name="Privacy.Service.Spooler.Effect" xml:space="preserve"><value>Consequência: sem o spooler nada imprime, nem para PDF. Com impressoras instaladas, ele continua iniciando automaticamente.</value></data>
+  <data name="Privacy.Service.SysMain.Effect" xml:space="preserve"><value>Consequência: o Windows deixa de pré-carregar os aplicativos mais usados. Em SSD rápido, a diferença costuma ser pequena.</value></data>
+  <data name="Privacy.Service.WSearch.Effect" xml:space="preserve"><value>Consequência: pesquisas de arquivos no Iniciar e no Explorador ficam mais lentas. Ele não é desabilitado porque Pastas de Trabalho e o compartilhamento do Windows Media Player dependem dele.</value></data>
+  <data name="Privacy.Service.XboxGipSvc.Effect" xml:space="preserve"><value>Consequência: controles e acessórios Xbox e a Game Bar podem parar de funcionar.</value></data>
+  <data name="Privacy.Service.XblAuthManager.Effect" xml:space="preserve"><value>Consequência: a entrada no Xbox Live em jogos e no app Xbox pode falhar. Ele não é desabilitado porque Salvamentos Xbox depende dele.</value></data>
+  <data name="Privacy.Service.XblGameSave.Effect" xml:space="preserve"><value>Consequência: salvamentos de jogos deixam de sincronizar com o Xbox Live.</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.Effect" xml:space="preserve"><value>Consequência: o multijogador e o bate-papo online de jogos Xbox podem falhar.</value></data>
+  <data name="Privacy.Service.lfsvc.Effect" xml:space="preserve"><value>Consequência: aplicativos e o Encontrar meu dispositivo deixam de saber a localização do PC.</value></data>
+  <data name="Privacy.Service.PhoneSvc.Effect" xml:space="preserve"><value>Consequência: chamadas por aplicativos de VoIP e pelo celular conectado podem deixar de funcionar.</value></data>
+  <data name="Privacy.ServiceControl.Start" xml:space="preserve"><value>Iniciar</value></data>
+  <data name="Privacy.ServiceControl.Stop" xml:space="preserve"><value>Parar</value></data>
+  <data name="Privacy.ServiceControl.Restart" xml:space="preserve"><value>Reiniciar</value></data>
+  <data name="Privacy.ServiceControlConfirm.Start" xml:space="preserve"><value>Iniciar o serviço agora. A inicialização configurada não muda.</value></data>
+  <data name="Privacy.ServiceControlConfirm.Stop" xml:space="preserve"><value>Parar o serviço agora. O Windows ou um aplicativo podem iniciá-lo de novo quando precisarem; a inicialização configurada não muda.</value></data>
+  <data name="Privacy.ServiceControlConfirm.Restart" xml:space="preserve"><value>Parar e iniciar o serviço de novo. A inicialização configurada não muda.</value></data>
+  <data name="Privacy.ServiceControlResult.Applied" xml:space="preserve"><value>Estado do serviço alterado e verificado.</value></data>
+  <data name="Privacy.ServiceControlResult.Unconfirmed" xml:space="preserve"><value>O Windows não confirmou o novo estado a tempo. Atualize a leitura.</value></data>
+  <data name="Privacy.Services.ControlNote" xml:space="preserve"><value>O WinCore confere de novo o estado e a configuração do serviço antes de agir e relê o resultado. A configuração não é alterada, por isso não há backup.</value></data>
+  <data name="Privacy.Services.Protection.Limited" xml:space="preserve"><value>Gerenciável com limites</value></data>
+  <data name="Privacy.Services.Details" xml:space="preserve"><value>Detalhes</value></data>
+  <data name="Privacy.Services.OpenWindows" xml:space="preserve"><value>Abrir Serviços do Windows</value></data>
+  <data name="Privacy.Services.OpenWindowsFailed" xml:space="preserve"><value>Não foi possível abrir os Serviços do Windows.</value></data>
+  <data name="Privacy.Services.LimitDependents" xml:space="preserve"><value>Desabilitar não é oferecido: outros serviços dependem deste.</value></data>
+  <data name="Privacy.Services.LimitPrinters" xml:space="preserve"><value>Manual e desabilitada não são oferecidas: há impressoras instaladas ou elas não puderam ser verificadas.</value></data>
+  <data name="Privacy.Services.LimitPolicy" xml:space="preserve"><value>Alguns tipos de inicialização não são oferecidos para este serviço; a consequência abaixo explica por quê.</value></data>
+  <data name="Privacy.Services.ColumnService" xml:space="preserve"><value>Serviço</value></data>
+  <data name="Privacy.Services.ColumnState" xml:space="preserve"><value>Estado</value></data>
+  <data name="Privacy.Services.ColumnStart" xml:space="preserve"><value>Inicialização</value></data>
+  <data name="Privacy.Services.ColumnProtection" xml:space="preserve"><value>Proteção</value></data>
+  <data name="Privacy.Services.ColumnAction" xml:space="preserve"><value>Nova inicialização</value></data>
+  <data name="Privacy.ServiceRun.Running" xml:space="preserve"><value>Em execução</value></data>
+  <data name="Privacy.ServiceRun.Stopped" xml:space="preserve"><value>Parado</value></data>
+  <data name="Privacy.ServiceRun.Pending" xml:space="preserve"><value>Pendente</value></data>
+  <data name="Privacy.ServiceRun.Unavailable" xml:space="preserve"><value>Indisponível</value></data>
+  <data name="Privacy.ServiceTarget.Unknown" xml:space="preserve"><value>Desconhecida</value></data>
   <data name="Privacy.Service.RetailDemo.Effect" xml:space="preserve"><value>Consequência: o modo de demonstração para lojas deixa de iniciar. Computadores comuns não usam esse modo.</value></data>
   <data name="Privacy.Service.MapsBroker.Effect" xml:space="preserve"><value>Consequência: mapas offline deixam de ser baixados e atualizados automaticamente pelo Windows.</value></data>
   <data name="Benchmark.Title" xml:space="preserve"><value>Benchmark</value></data>
@@ -6017,6 +6031,21 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.TrendTitle" xml:space="preserve"><value>Evolução da pontuação</value></data>
   <data name="Benchmark.Overview.NoScore" xml:space="preserve"><value>Ainda não há resultado. Execute o benchmark completo para obter o WinCore Score.</value></data>
   <data name="Benchmark.Overview.Complete" xml:space="preserve"><value>Todos os componentes foram medidos.</value></data>
+  <data name="Benchmark.Overview.MeasuredOn" xml:space="preserve"><value>Benchmark completo (unidade {0}).</value></data>
+  <data name="Benchmark.Overview.ComposedTitle" xml:space="preserve"><value>Composição de medições individuais</value></data>
+  <data name="Benchmark.Overview.Composed" xml:space="preserve"><value>Resultado de quatro testes individuais compatíveis (armazenamento na unidade {0}).</value></data>
+  <data name="Benchmark.Overview.EstimatedTitle" xml:space="preserve"><value>Pontuação estimada</value></data>
+  <data name="Benchmark.Overview.EstimatedMethod" xml:space="preserve"><value>Índice de hardware v1</value></data>
+  <data name="Benchmark.Overview.Estimated" xml:space="preserve"><value>Estimativa baseada no hardware identificado. Execute o benchmark completo para obter uma medição real.</value></data>
+  <data name="Benchmark.Overview.EstimatedSources" xml:space="preserve"><value>A estimativa usa o Blender Open Data para processador e gráficos ({0}) e especificações de memória e armazenamento quando disponíveis.</value></data>
+  <data name="Benchmark.Overview.EstimatedRequired" xml:space="preserve"><value>A estimativa geral requer referências de desempenho para o processador e o adaptador gráfico principal.</value></data>
+  <data name="Benchmark.Overview.ConfidenceModerate" xml:space="preserve"><value>Confiança moderada · referências para 4 de 4 componentes</value></data>
+  <data name="Benchmark.Overview.ConfidenceLimited" xml:space="preserve"><value>Confiança limitada · cobertura parcial do hardware</value></data>
+  <data name="Benchmark.Overview.UnavailableTitle" xml:space="preserve"><value>Pontuação indisponível</value></data>
+  <data name="Benchmark.Overview.Unavailable" xml:space="preserve"><value>Dados insuficientes para exibir uma pontuação geral. Execute o benchmark completo para medir o desempenho.</value></data>
+  <data name="Benchmark.Overview.LegacyDisk" xml:space="preserve"><value>Medições antigas sem identificação da unidade continuam disponíveis no histórico.</value></data>
+  <data name="Benchmark.Coverage.Reference" xml:space="preserve"><value>· Com referência</value></data>
+  <data name="Benchmark.Coverage.Unavailable" xml:space="preserve"><value>· Sem referência</value></data>
   <data name="Benchmark.Overview.Partial" xml:space="preserve"><value>Pontuação parcial: {0} não foi medido.</value></data>
   <data name="Benchmark.Overview.LastRun" xml:space="preserve"><value>Último benchmark completo: {0} ({1} s)</value></data>
   <data name="Benchmark.Overview.FirstRun" xml:space="preserve"><value>Este é o primeiro resultado completo nesta metodologia.</value></data>
@@ -6322,4 +6351,145 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.History.DeleteConfirm" xml:space="preserve"><value>Excluir o registro “{0}” de {1}? Não é possível desfazer.</value></data>
   <data name="Benchmark.Reference.Share" xml:space="preserve"><value>{0}% da referência</value></data>
   <data name="Benchmark.Reference.Legend" xml:space="preserve"><value>A marca no anel e nas barras é a referência: 1.000 pontos.</value></data>
+  <data name="WindowsEvents.Information" xml:space="preserve"><value>Informação</value></data>
+  <data name="WindowsEvents.Impact.Serious" xml:space="preserve"><value>Atenção elevada</value></data>
+  <data name="WindowsEvents.Impact.Attention" xml:space="preserve"><value>Atenção</value></data>
+  <data name="WindowsEvents.Impact.Informational" xml:space="preserve"><value>Informativo</value></data>
+  <data name="WindowsEvents.Classification" xml:space="preserve"><value>WinCore: {0} · Windows: {1}</value></data>
+  <data name="WindowsEvents.CountOne" xml:space="preserve"><value>{0} ocorrência</value></data>
+  <data name="WindowsEvents.CountMany" xml:space="preserve"><value>{0} ocorrências</value></data>
+  <data name="WindowsEvents.PeriodSummary" xml:space="preserve"><value>Ocorrências: {0} · Grupos: {1} · Período: {2} (amostra coletada)</value></data>
+  <data name="WindowsEvents.CriticalCount" xml:space="preserve"><value>Críticos</value></data>
+  <data name="WindowsEvents.ErrorCount" xml:space="preserve"><value>Erros</value></data>
+  <data name="WindowsEvents.WarningCount" xml:space="preserve"><value>Avisos</value></data>
+  <data name="WindowsEvents.Channel" xml:space="preserve"><value>Canal</value></data>
+  <data name="WindowsEvents.AllChannels" xml:space="preserve"><value>Todos</value></data>
+  <data name="WindowsEvents.Sort" xml:space="preserve"><value>Ordenar por</value></data>
+  <data name="WindowsEvents.SortDate" xml:space="preserve"><value>Data</value></data>
+  <data name="WindowsEvents.SortSeverity" xml:space="preserve"><value>Gravidade</value></data>
+  <data name="WindowsEvents.SortCount" xml:space="preserve"><value>Ocorrências</value></data>
+  <data name="WindowsEvents.SearchHint" xml:space="preserve"><value>Descrição, aplicativo, origem ou ID</value></data>
+  <data name="WindowsEvents.List" xml:space="preserve"><value>Lista de eventos</value></data>
+  <data name="WindowsEvents.Details" xml:space="preserve"><value>Detalhes do evento</value></data>
+  <data name="WindowsEvents.NoSelection" xml:space="preserve"><value>Selecione um evento para ver os detalhes.</value></data>
+  <data name="WindowsEvents.WinCoreRating" xml:space="preserve"><value>Classificação do WinCore</value></data>
+  <data name="WindowsEvents.OriginalSeverity" xml:space="preserve"><value>Gravidade original</value></data>
+  <data name="WindowsEvents.WhatHappened" xml:space="preserve"><value>O que aconteceu</value></data>
+  <data name="WindowsEvents.Consequences" xml:space="preserve"><value>Possíveis consequências</value></data>
+  <data name="WindowsEvents.Guidance" xml:space="preserve"><value>Orientação sugerida</value></data>
+  <data name="WindowsEvents.Component" xml:space="preserve"><value>Componente afetado</value></data>
+  <data name="WindowsEvents.RecordedData" xml:space="preserve"><value>Dados registrados</value></data>
+  <data name="WindowsEvents.First" xml:space="preserve"><value>Primeira ocorrência na amostra</value></data>
+  <data name="WindowsEvents.Last" xml:space="preserve"><value>Última ocorrência na amostra</value></data>
+  <data name="WindowsEvents.Occurrences" xml:space="preserve"><value>Ocorrências na amostra</value></data>
+  <data name="WindowsEvents.Provider" xml:space="preserve"><value>Provedor</value></data>
+  <data name="WindowsEvents.EventId" xml:space="preserve"><value>ID do evento</value></data>
+  <data name="WindowsEvents.Copy" xml:space="preserve"><value>Copiar detalhes</value></data>
+  <data name="WindowsEvents.Copied" xml:space="preserve"><value>Detalhes copiados.</value></data>
+  <data name="WindowsEvents.CopyFailed" xml:space="preserve"><value>A área de transferência está ocupada. Tente novamente.</value></data>
+  <data name="WindowsEvents.Fact.Module" xml:space="preserve"><value>Módulo com falha</value></data>
+  <data name="WindowsEvents.Fact.ExceptionCode" xml:space="preserve"><value>Código de exceção</value></data>
+  <data name="WindowsEvents.Fact.Dependency" xml:space="preserve"><value>Dependência</value></data>
+  <data name="WindowsEvents.Fact.ErrorCode" xml:space="preserve"><value>Código de erro</value></data>
+  <data name="WindowsEvents.Generic.Title" xml:space="preserve"><value>{0} registrado por {1} (ID {2})</value></data>
+  <data name="WindowsEvents.Generic.What" xml:space="preserve"><value>O Windows registrou este evento. O WinCore não tem uma interpretação confiável para ele; a mensagem original traz o que foi informado.</value></data>
+  <data name="WindowsEvents.Generic.Impact" xml:space="preserve"><value>Não é possível indicar consequências apenas com este registro.</value></data>
+  <data name="WindowsEvents.Cat.KernelPower.Title" xml:space="preserve"><value>Reinício sem desligamento correto</value></data>
+  <data name="WindowsEvents.Cat.KernelPower.What" xml:space="preserve"><value>O Windows reiniciou sem ter sido desligado corretamente antes. O evento registra o fato, não a causa; falha de energia, travamento, tela azul ou defeito de hardware são possibilidades.</value></data>
+  <data name="WindowsEvents.Cat.KernelPower.Impact" xml:space="preserve"><value>Trabalho não salvo pode ter sido perdido.</value></data>
+  <data name="WindowsEvents.Cat.KernelPower.Guidance" xml:space="preserve"><value>Veja se há tela azul, queda de energia ou botão de energia pressionado no mesmo horário. Se repetir, verifique fonte, memória, temperatura e overclock.</value></data>
+  <data name="WindowsEvents.Cat.AppCrash.Title" xml:space="preserve"><value>Aplicativo encerrado por falha</value></data>
+  <data name="WindowsEvents.Cat.AppCrash.What" xml:space="preserve"><value>Um aplicativo parou de funcionar e foi encerrado.</value></data>
+  <data name="WindowsEvents.Cat.AppCrash.Impact" xml:space="preserve"><value>O problema é do aplicativo indicado; isoladamente não significa falha grave do computador.</value></data>
+  <data name="WindowsEvents.Cat.AppCrash.Guidance" xml:space="preserve"><value>Se repetir, atualize ou repare o aplicativo e confira o módulo registrado.</value></data>
+  <data name="WindowsEvents.Cat.AppHang.Title" xml:space="preserve"><value>Aplicativo parou de responder</value></data>
+  <data name="WindowsEvents.Cat.AppHang.What" xml:space="preserve"><value>Um aplicativo deixou de responder ao Windows e foi encerrado ou ficou travado.</value></data>
+  <data name="WindowsEvents.Cat.AppHang.Impact" xml:space="preserve"><value>Trabalho não salvo nesse aplicativo pode ter sido perdido.</value></data>
+  <data name="WindowsEvents.Cat.AppHang.Guidance" xml:space="preserve"><value>Se repetir, atualize ou repare o aplicativo.</value></data>
+  <data name="WindowsEvents.Cat.DotNetCrash.Title" xml:space="preserve"><value>Aplicativo .NET encerrado por exceção</value></data>
+  <data name="WindowsEvents.Cat.DotNetCrash.What" xml:space="preserve"><value>Um aplicativo que usa .NET foi encerrado por um erro não tratado.</value></data>
+  <data name="WindowsEvents.Cat.DotNetCrash.Impact" xml:space="preserve"><value>Afeta o aplicativo indicado; não indica, sozinho, problema no computador.</value></data>
+  <data name="WindowsEvents.Cat.DotNetCrash.Guidance" xml:space="preserve"><value>Se repetir, atualize ou reinstale o aplicativo e envie a mensagem original ao fabricante.</value></data>
+  <data name="WindowsEvents.Cat.ServiceStartFailed.Title" xml:space="preserve"><value>Serviço não iniciou</value></data>
+  <data name="WindowsEvents.Cat.ServiceStartFailed.What" xml:space="preserve"><value>O Windows tentou iniciar um serviço e não conseguiu.</value></data>
+  <data name="WindowsEvents.Cat.ServiceStartFailed.Impact" xml:space="preserve"><value>Funções que dependem desse serviço podem ficar indisponíveis.</value></data>
+  <data name="WindowsEvents.Cat.ServiceStartFailed.Guidance" xml:space="preserve"><value>Verifique se o problema se repete e consulte a mensagem original e os eventos próximos no mesmo horário.</value></data>
+  <data name="WindowsEvents.Cat.ServiceDependency.Title" xml:space="preserve"><value>Serviço bloqueado por dependência</value></data>
+  <data name="WindowsEvents.Cat.ServiceDependency.What" xml:space="preserve"><value>Um serviço não iniciou porque outro serviço do qual depende falhou.</value></data>
+  <data name="WindowsEvents.Cat.ServiceDependency.Impact" xml:space="preserve"><value>Funções ligadas a esses serviços podem ficar indisponíveis.</value></data>
+  <data name="WindowsEvents.Cat.ServiceDependency.Guidance" xml:space="preserve"><value>Comece pela dependência registrada e pelo evento dela.</value></data>
+  <data name="WindowsEvents.Cat.ServiceTimeout.Title" xml:space="preserve"><value>Serviço demorou demais para responder</value></data>
+  <data name="WindowsEvents.Cat.ServiceTimeout.What" xml:space="preserve"><value>O Windows esgotou o tempo de espera enquanto um serviço se conectava.</value></data>
+  <data name="WindowsEvents.Cat.ServiceTimeout.Impact" xml:space="preserve"><value>O serviço pode não ter iniciado.</value></data>
+  <data name="WindowsEvents.Cat.ServiceTimeout.Guidance" xml:space="preserve"><value>Verifique se o problema se repete e consulte a mensagem original e os eventos próximos no mesmo horário.</value></data>
+  <data name="WindowsEvents.Cat.ServiceError.Title" xml:space="preserve"><value>Serviço encerrado com erro</value></data>
+  <data name="WindowsEvents.Cat.ServiceError.What" xml:space="preserve"><value>Um serviço do Windows foi encerrado informando um erro.</value></data>
+  <data name="WindowsEvents.Cat.ServiceError.Impact" xml:space="preserve"><value>Funções que dependem desse serviço podem ficar indisponíveis.</value></data>
+  <data name="WindowsEvents.Cat.ServiceError.Guidance" xml:space="preserve"><value>Verifique se o problema se repete e consulte a mensagem original e os eventos próximos no mesmo horário.</value></data>
+  <data name="WindowsEvents.Cat.ServiceStopped.Title" xml:space="preserve"><value>Serviço encerrado inesperadamente</value></data>
+  <data name="WindowsEvents.Cat.ServiceStopped.What" xml:space="preserve"><value>Um serviço do Windows parou sem ter sido solicitado. A causa não é informada por este evento.</value></data>
+  <data name="WindowsEvents.Cat.ServiceStopped.Impact" xml:space="preserve"><value>O Windows pode reiniciá-lo; até lá, funções dependentes podem falhar.</value></data>
+  <data name="WindowsEvents.Cat.ServiceStopped.Guidance" xml:space="preserve"><value>Verifique se o problema se repete e consulte a mensagem original e os eventos próximos no mesmo horário.</value></data>
+  <data name="WindowsEvents.Cat.FirewallRule.Title" xml:space="preserve"><value>Regra adicionada ao Firewall</value></data>
+  <data name="WindowsEvents.Cat.FirewallRule.What" xml:space="preserve"><value>Uma regra foi adicionada ao Firewall do Windows.</value></data>
+  <data name="WindowsEvents.Cat.FirewallRule.Impact" xml:space="preserve"><value>É comum em instalações de programas; o evento isolado não indica ataque.</value></data>
+  <data name="WindowsEvents.Cat.FirewallRule.Guidance" xml:space="preserve"><value>Se não reconhecer a regra, confira nas configurações do Firewall qual programa a criou.</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyDeleted.Title" xml:space="preserve"><value>Cópias de sombra excluídas</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyDeleted.What" xml:space="preserve"><value>O Windows excluiu cópias de sombra de um volume.</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyDeleted.Impact" xml:space="preserve"><value>Pontos de restauração ou versões anteriores desse volume podem não estar mais disponíveis.</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyDeleted.Guidance" xml:space="preserve"><value>Confira o espaço livre e o limite reservado às cópias de sombra.</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyAborted.Title" xml:space="preserve"><value>Cópia de sombra interrompida</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyAborted.What" xml:space="preserve"><value>O Windows interrompeu as cópias de sombra de um volume por falta de espaço de armazenamento para elas.</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyAborted.Impact" xml:space="preserve"><value>Backups e pontos de restauração desse volume podem ficar incompletos.</value></data>
+  <data name="WindowsEvents.Cat.ShadowCopyAborted.Guidance" xml:space="preserve"><value>Confira o espaço livre e o limite reservado às cópias de sombra.</value></data>
+  <data name="WindowsEvents.Cat.HardwareCorrected.Title" xml:space="preserve"><value>Erro de hardware corrigido</value></data>
+  <data name="WindowsEvents.Cat.HardwareCorrected.What" xml:space="preserve"><value>O Windows detectou um erro de hardware e conseguiu corrigi-lo.</value></data>
+  <data name="WindowsEvents.Cat.HardwareCorrected.Impact" xml:space="preserve"><value>Ocorrências isoladas podem não ter efeito; repetições frequentes merecem investigação.</value></data>
+  <data name="WindowsEvents.Cat.HardwareCorrected.Guidance" xml:space="preserve"><value>Se repetir, verifique atualizações de BIOS e drivers e observe o componente citado na mensagem original.</value></data>
+  <data name="WindowsEvents.Cat.HardwareFatal.Title" xml:space="preserve"><value>Erro de hardware não corrigido</value></data>
+  <data name="WindowsEvents.Cat.HardwareFatal.What" xml:space="preserve"><value>O Windows registrou um erro fatal de hardware.</value></data>
+  <data name="WindowsEvents.Cat.HardwareFatal.Impact" xml:space="preserve"><value>Pode causar travamentos, reinícios ou perda de dados.</value></data>
+  <data name="WindowsEvents.Cat.HardwareFatal.Guidance" xml:space="preserve"><value>Faça backup do que for importante e verifique o componente citado; considere suporte técnico.</value></data>
+  <data name="WindowsEvents.Cat.UpdateFailed.Title" xml:space="preserve"><value>Falha ao instalar atualização</value></data>
+  <data name="WindowsEvents.Cat.UpdateFailed.What" xml:space="preserve"><value>O Windows Update não conseguiu instalar uma atualização.</value></data>
+  <data name="WindowsEvents.Cat.UpdateFailed.Impact" xml:space="preserve"><value>A atualização indicada permanece pendente.</value></data>
+  <data name="WindowsEvents.Cat.UpdateFailed.Guidance" xml:space="preserve"><value>Tente novamente em Windows Update; se persistir, pesquise o código de erro registrado.</value></data>
+  <data name="WindowsEvents.Cat.DiskBadBlock.Title" xml:space="preserve"><value>Bloco defeituoso no disco</value></data>
+  <data name="WindowsEvents.Cat.DiskBadBlock.What" xml:space="preserve"><value>O Windows registrou um bloco defeituoso em um dispositivo de armazenamento.</value></data>
+  <data name="WindowsEvents.Cat.DiskBadBlock.Impact" xml:space="preserve"><value>Arquivos podem ficar ilegíveis; há risco de perda de dados.</value></data>
+  <data name="WindowsEvents.Cat.DiskBadBlock.Guidance" xml:space="preserve"><value>Faça backup agora e verifique a saúde do disco.</value></data>
+  <data name="WindowsEvents.Cat.DiskController.Title" xml:space="preserve"><value>Erro do controlador de disco</value></data>
+  <data name="WindowsEvents.Cat.DiskController.What" xml:space="preserve"><value>O driver de disco registrou um erro do controlador.</value></data>
+  <data name="WindowsEvents.Cat.DiskController.Impact" xml:space="preserve"><value>Leituras e gravações podem falhar ou ficar lentas.</value></data>
+  <data name="WindowsEvents.Cat.DiskController.Guidance" xml:space="preserve"><value>Faça backup e confira cabos, conexões, drivers e a saúde do disco.</value></data>
+  <data name="WindowsEvents.Cat.DiskPaging.Title" xml:space="preserve"><value>Erro de disco durante paginação</value></data>
+  <data name="WindowsEvents.Cat.DiskPaging.What" xml:space="preserve"><value>O Windows registrou um erro no disco durante uma operação de paginação.</value></data>
+  <data name="WindowsEvents.Cat.DiskPaging.Impact" xml:space="preserve"><value>Pode indicar problema no disco, cabo, conexão ou driver.</value></data>
+  <data name="WindowsEvents.Cat.DiskPaging.Guidance" xml:space="preserve"><value>Faça backup e verifique a saúde do disco.</value></data>
+  <data name="WindowsEvents.Cat.DiskRetry.Title" xml:space="preserve"><value>Operação de disco repetida</value></data>
+  <data name="WindowsEvents.Cat.DiskRetry.What" xml:space="preserve"><value>Uma operação de armazenamento demorou demais e precisou ser repetida.</value></data>
+  <data name="WindowsEvents.Cat.DiskRetry.Impact" xml:space="preserve"><value>Pode causar travamentos curtos; repetições sugerem problema de armazenamento, conexão ou driver.</value></data>
+  <data name="WindowsEvents.Cat.DiskRetry.Guidance" xml:space="preserve"><value>Se repetir, verifique a saúde do disco, as conexões e os drivers.</value></data>
+  <data name="WindowsEvents.Cat.NtfsCorrupt.Title" xml:space="preserve"><value>Corrupção no sistema de arquivos</value></data>
+  <data name="WindowsEvents.Cat.NtfsCorrupt.What" xml:space="preserve"><value>O Windows detectou que a estrutura do sistema de arquivos de um volume está corrompida.</value></data>
+  <data name="WindowsEvents.Cat.NtfsCorrupt.Impact" xml:space="preserve"><value>Arquivos podem ficar inacessíveis ou ser perdidos.</value></data>
+  <data name="WindowsEvents.Cat.NtfsCorrupt.Guidance" xml:space="preserve"><value>Faça backup antes de agir; a orientação da Microsoft é executar a verificação de disco (chkdsk) no volume afetado.</value></data>
+  <data name="WindowsEvents.Cat.StorageReset.Title" xml:space="preserve"><value>Dispositivo de armazenamento reiniciado</value></data>
+  <data name="WindowsEvents.Cat.StorageReset.What" xml:space="preserve"><value>O Windows precisou enviar uma reinicialização a um dispositivo de armazenamento que não respondeu a tempo.</value></data>
+  <data name="WindowsEvents.Cat.StorageReset.Impact" xml:space="preserve"><value>Pode causar travamentos temporários.</value></data>
+  <data name="WindowsEvents.Cat.StorageReset.Guidance" xml:space="preserve"><value>Se repetir, verifique drivers, firmware, conexões e a saúde do disco.</value></data>
+  <data name="WindowsEvents.Cat.VbScriptDeprecation.Title" xml:space="preserve"><value>Uso de VBScript (em descontinuação)</value></data>
+  <data name="WindowsEvents.Cat.VbScriptDeprecation.What" xml:space="preserve"><value>Um processo usou o VBScript, componente que a Microsoft está descontinuando no Windows.</value></data>
+  <data name="WindowsEvents.Cat.VbScriptDeprecation.Impact" xml:space="preserve"><value>Não indica defeito agora; o que depende de VBScript pode parar de funcionar em versões futuras.</value></data>
+  <data name="WindowsEvents.Cat.VbScriptDeprecation.Guidance" xml:space="preserve"><value>Identifique o programa na mensagem original e procure uma versão que não dependa de VBScript.</value></data>
+  <data name="WindowsEvents.ChannelSystem" xml:space="preserve"><value>System</value></data>
+  <data name="WindowsEvents.ChannelApplication" xml:space="preserve"><value>Application</value></data>
+  <data name="Privacy.TechnicalDetails" xml:space="preserve"><value>Detalhes técnicos</value></data>
+  <data name="Privacy.Summary.Unknown" xml:space="preserve"><value>Estado da restrição desconhecido</value></data>
+  <data name="Privacy.Summary.Applied" xml:space="preserve"><value>Restrição por política aplicada</value></data>
+  <data name="Privacy.Summary.NotApplied" xml:space="preserve"><value>Restrição por política não aplicada</value></data>
+  <data name="Privacy.Summary.Admin" xml:space="preserve"><value>Requer administrador.</value></data>
+  <data name="Privacy.Summary.Managed" xml:space="preserve"><value>Gerenciado externamente.</value></data>
+  <data name="Privacy.Summary.Blocked" xml:space="preserve"><value>Alteração indisponível; consulte os detalhes.</value></data>
+  <data name="Privacy.TechnicalValue" xml:space="preserve"><value>Valor local da política: {0}</value></data>
 </root>

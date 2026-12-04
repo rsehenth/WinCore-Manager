@@ -105,7 +105,9 @@ public class PrivacyServiceInventoryTests
         {
             Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.Service.{name}.Name")));
             Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.Service.{name}.Description")));
-            Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.Service.{name}.ReadOnlyReason")));
+            // Gerenciáveis explicam o efeito; os bloqueados por natureza, o motivo.
+            var detail = PrivacyServiceInventory.Manageable.Contains(name) ? "Effect" : "ReadOnlyReason";
+            Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.Service.{name}.{detail}")), $"{name}.{detail}");
         }
         foreach (ServiceRunState state in Enum.GetValues<ServiceRunState>())
             Assert.False(string.IsNullOrWhiteSpace(resources.GetString($"Privacy.ServiceState.{state}")));

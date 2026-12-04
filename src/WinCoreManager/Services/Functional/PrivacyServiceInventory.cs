@@ -10,6 +10,7 @@ public enum ServiceRunState { Running, Stopped, Pending, Unavailable }
 public enum ServiceStartMode { Automatic, AutomaticDelayed, Manual, Disabled, Unknown }
 public enum ServiceManagement { Manageable, RequiresAdministrator, Protected, CriticalDependency, ExternallyManaged, Unproven, Unavailable }
 public enum ServiceChangeStatus { Applied, Restored, Cancelled, Conflict, Unavailable, Failed, Unconfirmed }
+public enum ServiceControl { Start, Stop, Restart }
 
 public sealed record ServiceReading(string Name, ServiceRunState State, ServiceStartMode StartMode)
 {
@@ -17,7 +18,15 @@ public sealed record ServiceReading(string Name, ServiceRunState State, ServiceS
     /// <summary>Há backup do WinCore para este serviço.</summary>
     public bool Changed { get; init; }
     public bool CanRestore { get; init; }
+    /// <summary>Inicializações que podem ser gravadas agora, já descontados dependentes, uso e o modo atual.</summary>
+    public IReadOnlyList<ServiceStartMode> Targets { get; init; } = [];
+    public IReadOnlyList<ServiceControl> Controls { get; init; } = [];
+    public bool? HasDependents { get; init; }
+    public bool? InUse { get; init; }
 }
+
+/// <summary>Imagem que identifica o serviço e inicializações que o WinCore pode gravar nele.</summary>
+internal sealed record ServicePolicy(string Name, string Image, ServiceStartMode[] Targets);
 
 /// <summary>Configuração do SCM que identifica o serviço e o que o WinCore altera.</summary>
 internal sealed record ServiceSnapshot(uint ServiceType, string BinaryPath, uint StartType, bool Delayed, bool? HasDependents);
@@ -33,17 +42,44 @@ internal interface IServiceInventoryPlatform
     bool? LocalServicePolicy(string name) => null;
     /// <summary>Muda só o tipo de inicialização se a configuração atual ainda for <paramref name="expected"/>.</summary>
     bool CompareExchangeStart(string name, ServiceSnapshot expected, uint startType, bool delayed) => false;
+    /// <summary>true = algo instalado precisa do serviço em execução automática; null = não verificado.</summary>
+    bool? InUse(string name) => null;
+    /// <summary>Inicia, para ou reinicia se a configuração ainda for <paramref name="expected"/>; false = nada foi feito.</summary>
+    bool Control(string name, ServiceSnapshot expected, ServiceControl action) => false;
 }
 
 internal sealed class PrivacyServiceInventory(IServiceInventoryPlatform platform, FunctionalStateStore? store = null)
 {
     internal static readonly string[] Catalog = ["DiagTrack", "dmwappushservice", "RetailDemo", "MapsBroker", "RemoteRegistry", "WerSvc", "Spooler", "SysMain", "WSearch", "XboxGipSvc", "XblAuthManager", "XblGameSave", "XboxNetApiSvc", "lfsvc", "PhoneSvc", "WbioSrvc"];
-    // Únicos serviços cuja inicialização pode ser alterada: sem dependentes, hospedados no svchost do
-    // sistema e cuja desativação só afeta o modo de demonstração e os mapas offline.
-    internal static readonly string[] Manageable = ["RetailDemo", "MapsBroker"];
+    private const string Svchost = "svchost.exe";
+    private static readonly ServiceStartMode[] AnyMode = [ServiceStartMode.Automatic, ServiceStartMode.AutomaticDelayed, ServiceStartMode.Manual, ServiceStartMode.Disabled];
+    // Decisões por serviço (guia da Microsoft para desativar serviços do sistema, Windows Server 2016+):
+    // RemoteRegistry nunca volta a iniciar sozinho pelo WinCore (acesso remoto ao Registro);
+    // WerSvc não é desabilitado ("Do not disable"); WbioSrvc fica fora: desativá-lo pode impedir a entrada
+    // por rosto ou digital e o WinCore não comprova que ninguém a usa. Dependentes e impressoras são verificados na leitura.
+    internal static readonly ServicePolicy[] Policies =
+    [
+        new("DiagTrack", Svchost, AnyMode),
+        new("dmwappushservice", Svchost, AnyMode),
+        new("RetailDemo", Svchost, AnyMode),
+        new("MapsBroker", Svchost, AnyMode),
+        new("RemoteRegistry", Svchost, [ServiceStartMode.Manual, ServiceStartMode.Disabled]),
+        new("WerSvc", Svchost, [ServiceStartMode.Automatic, ServiceStartMode.AutomaticDelayed, ServiceStartMode.Manual]),
+        new("Spooler", "spoolsv.exe", AnyMode),
+        new("SysMain", Svchost, AnyMode),
+        new("WSearch", "SearchIndexer.exe", AnyMode),
+        new("XboxGipSvc", Svchost, AnyMode),
+        new("XblAuthManager", Svchost, AnyMode),
+        new("XblGameSave", Svchost, AnyMode),
+        new("XboxNetApiSvc", Svchost, AnyMode),
+        new("lfsvc", Svchost, AnyMode),
+        new("PhoneSvc", Svchost, AnyMode),
+    ];
+    internal static readonly string[] Manageable = Policies.Select(policy => policy.Name).ToArray();
     private const uint Auto = 2, Demand = 3, Off = 4;
 
-    private sealed record Backup(int Version, string Name, uint ServiceType, string BinaryPath, uint BeforeStart, bool BeforeDelayed, uint AfterStart);
+    // AfterDelayed ausente nos backups anteriores equivale a false: eles só registravam manual ou desabilitado.
+    private sealed record Backup(int Version, string Name, uint ServiceType, string BinaryPath, uint BeforeStart, bool BeforeDelayed, uint AfterStart, bool AfterDelayed = false);
 
     internal Task<IReadOnlyList<ServiceReading>> ReadAsync(CancellationToken token) => Task.Run<IReadOnlyList<ServiceReading>>(() =>
         Catalog.Select(name => { token.ThrowIfCancellationRequested(); return Evaluate(name); }).ToArray(), token);
@@ -52,34 +88,64 @@ internal sealed class PrivacyServiceInventory(IServiceInventoryPlatform platform
     {
         var reading = platform.Read(name);
         if (!Manageable.Contains(name))
-            return reading with { Management = reading.State == ServiceRunState.Unavailable ? ServiceManagement.Unavailable : Fixed(name) };
+            return reading with { Management = reading.State == ServiceRunState.Unavailable ? ServiceManagement.Unavailable : ServiceManagement.Protected };
         try
         {
             var snapshot = platform.Query(name);
             var backup = ReadBackup(name);
+            var management = reading.State == ServiceRunState.Unavailable ? ServiceManagement.Unavailable : Classify(name, snapshot);
+            var inUse = management == ServiceManagement.Manageable ? platform.InUse(name) : null;
             return reading with
             {
-                Management = reading.State == ServiceRunState.Unavailable ? ServiceManagement.Unavailable : Classify(name, snapshot),
+                Management = management,
                 Changed = backup is not null,
                 CanRestore = backup is not null && (snapshot is not null && Restored(snapshot, backup) || Check(name, null, snapshot, backup) is null),
+                Targets = management == ServiceManagement.Manageable && backup is null ? Targets(name, snapshot!, inUse) : [],
+                Controls = management == ServiceManagement.Manageable ? Controls(name, reading.State, snapshot!, inUse) : [],
+                HasDependents = snapshot?.HasDependents,
+                InUse = inUse,
             };
         }
         catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidDataException)
         { return reading with { Management = ServiceManagement.Unproven }; }
     }
 
-    private static ServiceManagement Fixed(string name) => name switch
+    private static ServicePolicy Policy(string name) => Policies.Single(policy => policy.Name == name);
+
+    private static ServiceStartMode Mode(ServiceSnapshot snapshot) => snapshot.StartType switch
     {
-        "RemoteRegistry" or "WbioSrvc" => ServiceManagement.Protected,
-        "dmwappushservice" or "Spooler" or "WSearch" => ServiceManagement.CriticalDependency,
-        _ => ServiceManagement.Unproven,
+        Auto => snapshot.Delayed ? ServiceStartMode.AutomaticDelayed : ServiceStartMode.Automatic,
+        Demand => ServiceStartMode.Manual,
+        Off => ServiceStartMode.Disabled,
+        _ => ServiceStartMode.Unknown,
     };
+
+    // Desabilitar com dependentes impede que eles iniciem; sem início automático, impressoras instaladas param de imprimir.
+    private static ServiceStartMode[] Targets(string name, ServiceSnapshot snapshot, bool? inUse) => Policy(name).Targets
+        .Where(mode => mode != Mode(snapshot)
+            && !(mode == ServiceStartMode.Disabled && snapshot.HasDependents != false)
+            && !(mode is ServiceStartMode.Manual or ServiceStartMode.Disabled && inUse != false))
+        .ToArray();
+
+    // Iniciar só quando a política aceitaria o serviço em execução automática; parar só sem dependentes.
+    // Em uso (impressoras), parar deixaria de imprimir; reiniciar continua disponível, pois o serviço volta.
+    private static ServiceControl[] Controls(string name, ServiceRunState state, ServiceSnapshot snapshot, bool? inUse)
+    {
+        var canStart = Policy(name).Targets.Contains(ServiceStartMode.Automatic) && snapshot.StartType != Off;
+        var canHalt = snapshot.HasDependents == false;
+        if (state == ServiceRunState.Stopped) return canStart ? [ServiceControl.Start] : [];
+        if (state != ServiceRunState.Running || !canHalt) return [];
+        var controls = new List<ServiceControl>();
+        if (inUse == false) controls.Add(ServiceControl.Stop);
+        if (canStart) controls.Add(ServiceControl.Restart);
+        return [.. controls];
+    }
 
     private ServiceManagement Classify(string name, ServiceSnapshot? snapshot)
     {
         if (snapshot is null) return ServiceManagement.Unavailable;
-        if (!IsSystemSvchost(snapshot)) return ServiceManagement.Unproven;
-        if (snapshot.HasDependents != false) return ServiceManagement.CriticalDependency;
+        if (!HasExpectedImage(name, snapshot)) return ServiceManagement.Unproven;
+        if (snapshot.HasDependents is null) return ServiceManagement.CriticalDependency;
         if (snapshot.StartType is not (Auto or Demand or Off)) return ServiceManagement.Protected;
         var authority = platform.ReadAuthority();
         if (authority == ManagementAuthority.Organization) return ServiceManagement.ExternallyManaged;
@@ -97,17 +163,22 @@ internal sealed class PrivacyServiceInventory(IServiceInventoryPlatform platform
         };
     }
 
-    // Identidade: serviço Win32 hospedado no svchost.exe de System32, não um binário substituto.
-    internal static bool IsSystemSvchost(ServiceSnapshot snapshot) =>
-        (snapshot.ServiceType & 0x30) != 0 &&
-        Environment.ExpandEnvironmentVariables(snapshot.BinaryPath.Trim().Replace("\"", ""))
-            .StartsWith(Path.Combine(Environment.SystemDirectory, "svchost.exe") + " -k ", StringComparison.OrdinalIgnoreCase);
+    // Identidade: serviço Win32 executando a imagem esperada de System32 (svchost só com um grupo -k), não um substituto.
+    internal static bool HasExpectedImage(string name, ServiceSnapshot snapshot)
+    {
+        if ((snapshot.ServiceType & 0x30) == 0) return false;
+        var image = Path.Combine(Environment.SystemDirectory, Policy(name).Image);
+        var path = Environment.ExpandEnvironmentVariables(snapshot.BinaryPath.Trim().Replace("\"", ""));
+        return Policy(name).Image == Svchost
+            ? path.StartsWith(image + " -k ", StringComparison.OrdinalIgnoreCase)
+            : path.Equals(image, StringComparison.OrdinalIgnoreCase) || path.StartsWith(image + " ", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>target null = restaurar o tipo de inicialização salvo antes da alteração do WinCore.</summary>
     internal async Task<ServiceChangeStatus> ChangeAsync(string name, ServiceStartMode? target,
         Func<ServiceReading, ServiceStartMode?, bool> confirm, CancellationToken token)
     {
-        if (store is null || !Manageable.Contains(name) || target is not (null or ServiceStartMode.Manual or ServiceStartMode.Disabled))
+        if (store is null || !Manageable.Contains(name) || target == ServiceStartMode.Unknown)
             return ServiceChangeStatus.Unavailable;
         if (token.IsCancellationRequested) return ServiceChangeStatus.Cancelled;
         ServiceSnapshot? snapshot;
@@ -125,6 +196,39 @@ internal sealed class PrivacyServiceInventory(IServiceInventoryPlatform platform
         if (Check(name, target, snapshot, backup) is { } blocked) return blocked;
         if (token.IsCancellationRequested || !confirm(reading, target)) return ServiceChangeStatus.Cancelled;
         return await Task.Run(() => Commit(name, target, snapshot!, backup), CancellationToken.None);
+    }
+
+    /// <summary>Inicia, para ou reinicia sem alterar a configuração; não há backup porque o estado de execução é transitório.</summary>
+    internal async Task<ServiceChangeStatus> ControlAsync(string name, ServiceControl action,
+        Func<ServiceReading, ServiceControl, bool> confirm, CancellationToken token)
+    {
+        if (!Manageable.Contains(name)) return ServiceChangeStatus.Unavailable;
+        if (token.IsCancellationRequested) return ServiceChangeStatus.Cancelled;
+        ServiceReading reading;
+        ServiceSnapshot? snapshot;
+        try { (reading, snapshot) = await Task.Run(() => (Evaluate(name), platform.Query(name)), token); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return ServiceChangeStatus.Cancelled; }
+        catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidDataException) { return ServiceChangeStatus.Failed; }
+        // Evaluate engole falhas de leitura como Unproven; a releitura da configuração precisa ter sucesso.
+        if (snapshot is null || !reading.Controls.Contains(action)) return ServiceChangeStatus.Unavailable;
+        if (token.IsCancellationRequested || !confirm(reading, action)) return ServiceChangeStatus.Cancelled;
+        return await Task.Run(() =>
+        {
+            var attempted = false;
+            try
+            {
+                // Revalidação após a confirmação: estado e configuração precisam ser os que o usuário viu.
+                var current = Evaluate(name);
+                if (platform.Query(name) != snapshot || current.State != reading.State) return ServiceChangeStatus.Conflict;
+                if (!current.Controls.Contains(action)) return ServiceChangeStatus.Unavailable;
+                attempted = true;
+                if (!platform.Control(name, snapshot, action)) return ServiceChangeStatus.Conflict;
+                var expected = action == ServiceControl.Stop ? ServiceRunState.Stopped : ServiceRunState.Running;
+                return platform.Read(name).State == expected ? ServiceChangeStatus.Applied : ServiceChangeStatus.Unconfirmed;
+            }
+            catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidDataException)
+            { return attempted ? ServiceChangeStatus.Unconfirmed : ServiceChangeStatus.Failed; }
+        }, CancellationToken.None);
     }
 
     private ServiceChangeStatus Commit(string name, ServiceStartMode? target, ServiceSnapshot expected, Backup? expectedBackup)
@@ -157,17 +261,23 @@ internal sealed class PrivacyServiceInventory(IServiceInventoryPlatform platform
                 return !exchanged && restored == snapshot ? ServiceChangeStatus.Conflict : ServiceChangeStatus.Unconfirmed;
             }
 
-            var code = target == ServiceStartMode.Disabled ? Off : Demand;
-            store.Save(name, new Backup(1, name, snapshot.ServiceType, snapshot.BinaryPath, snapshot.StartType, snapshot.Delayed, code));
+            var (code, delayed) = target switch
+            {
+                ServiceStartMode.Automatic => (Auto, false),
+                ServiceStartMode.AutomaticDelayed => (Auto, true),
+                ServiceStartMode.Manual => (Demand, snapshot.Delayed),
+                _ => (Off, snapshot.Delayed),
+            };
+            store.Save(name, new Backup(1, name, snapshot.ServiceType, snapshot.BinaryPath, snapshot.StartType, snapshot.Delayed, code, delayed));
             journalled = true;
             // false = a releitura dentro da plataforma divergiu e nada foi gravado.
-            if (!platform.CompareExchangeStart(name, snapshot, code, snapshot.Delayed))
+            if (!platform.CompareExchangeStart(name, snapshot, code, delayed))
             {
                 store.Delete(name);
                 return ServiceChangeStatus.Conflict;
             }
             var after = platform.Query(name);
-            return after is not null && SameIdentity(after, snapshot) && after.StartType == code
+            return after is not null && SameIdentity(after, snapshot) && Mode(after) == target
                 ? ServiceChangeStatus.Applied : ServiceChangeStatus.Unconfirmed;
         }
         catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidDataException)
@@ -181,15 +291,16 @@ internal sealed class PrivacyServiceInventory(IServiceInventoryPlatform platform
         {
             if (backup is null) return ServiceChangeStatus.Unavailable;
             // Removido, substituído ou reconfigurado por outra origem: preservar o backup e não sobrescrever.
-            if (!SameIdentity(snapshot, backup) || snapshot.StartType != backup.AfterStart) return ServiceChangeStatus.Conflict;
-            if (!IsSystemSvchost(snapshot) || platform.ReadAuthority() != ManagementAuthority.Local ||
+            if (!SameIdentity(snapshot, backup) || snapshot.StartType != backup.AfterStart ||
+                backup.AfterStart == Auto && snapshot.Delayed != backup.AfterDelayed) return ServiceChangeStatus.Conflict;
+            if (!HasExpectedImage(name, snapshot) || platform.ReadAuthority() != ManagementAuthority.Local ||
                 platform.LocalServicePolicy(name) != false || platform.ChangeAccess(name) != OperationAccess.Available)
                 return ServiceChangeStatus.Unavailable;
             return null;
         }
         if (backup is not null) return ServiceChangeStatus.Conflict;
         if (Classify(name, snapshot) != ServiceManagement.Manageable) return ServiceChangeStatus.Unavailable;
-        return snapshot.StartType == (target == ServiceStartMode.Disabled ? Off : Demand) ? ServiceChangeStatus.Unavailable : null;
+        return Targets(name, snapshot, platform.InUse(name)).Contains(target.Value) ? null : ServiceChangeStatus.Unavailable;
     }
 
     private static bool SameIdentity(ServiceSnapshot a, ServiceSnapshot b) =>
@@ -205,7 +316,7 @@ internal sealed class PrivacyServiceInventory(IServiceInventoryPlatform platform
     {
         var backup = store?.Read<Backup>(name);
         if (backup is not null && (backup.Version != 1 || backup.Name != name || backup.BeforeStart is not (Auto or Demand or Off) ||
-            backup.AfterStart is not (Demand or Off) || string.IsNullOrWhiteSpace(backup.BinaryPath)))
+            backup.AfterStart is not (Auto or Demand or Off) || string.IsNullOrWhiteSpace(backup.BinaryPath)))
             throw new InvalidDataException("Invalid service backup.");
         return backup;
     }
@@ -213,7 +324,76 @@ internal sealed class PrivacyServiceInventory(IServiceInventoryPlatform platform
 
 internal sealed class WindowsServiceInventory : IServiceInventoryPlatform
 {
-    private const uint QueryConfig = 0x0001, ChangeConfig = 0x0002, QueryStatus = 0x0004, EnumerateDependents = 0x0008, NoChange = 0xFFFFFFFF;
+    private const uint QueryConfig = 0x0001, ChangeConfig = 0x0002, QueryStatus = 0x0004, EnumerateDependents = 0x0008,
+        StartRight = 0x0010, StopRight = 0x0020, NoChange = 0xFFFFFFFF;
+    private static readonly TimeSpan ControlTimeout = TimeSpan.FromSeconds(30);
+
+    // Impressoras com porta física ou de rede: sem o spooler automático elas deixam de imprimir.
+    public bool? InUse(string name)
+    {
+        if (name != "Spooler") return false;
+        try
+        {
+            using var queues = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Print\Printers");
+            using var connections = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Printers\Connections");
+            if (connections?.SubKeyCount > 0) return true;
+            foreach (var queue in queues?.GetSubKeyNames() ?? [])
+            {
+                using var key = queues!.OpenSubKey(queue);
+                if (IsPhysicalPrinterPort(key?.GetValue("Port") as string ?? "")) return true;
+            }
+            return false;
+        }
+        catch (Exception ex) when (StartupErrors.Expected(ex)) { return null; }
+    }
+
+    // shortcut: portas virtuais são reconhecidas pelo formato "NOME:" (PORTPROMPT:, nul:, FOXIT_PDF:); uma porta
+    // desconhecida conta como física, o que só bloqueia mais. Trocar por EnumPorts/monitor se surgir falso positivo.
+    internal static bool IsPhysicalPrinterPort(string port)
+    {
+        var value = port.Trim();
+        if (!value.EndsWith(':')) return true;
+        return value.StartsWith("LPT", StringComparison.OrdinalIgnoreCase) || value.StartsWith("COM", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public bool Control(string name, ServiceSnapshot expected, ServiceControl action)
+    {
+        if (!PrivacyServiceInventory.Manageable.Contains(name, StringComparer.Ordinal)) return false;
+        using var manager = OpenSCManager(null, null, 1);
+        if (manager.IsInvalid) return false;
+        using var service = OpenService(manager, name, QueryConfig | QueryStatus | EnumerateDependents | StartRight | StopRight);
+        if (service.IsInvalid || Config(service) != expected) return false;
+        if (action != ServiceControl.Start)
+        {
+            var status = new ServiceStatus();
+            // 1062 = ERROR_SERVICE_NOT_ACTIVE: já parado. 1051 (dependentes em execução) sobe como falha.
+            if (!ControlService(service, 1, ref status) && Marshal.GetLastWin32Error() is var stopError && stopError != 1062)
+                throw new Win32Exception(stopError);
+            // 1053 = ERROR_SERVICE_REQUEST_TIMEOUT: sem parada comprovada, reiniciar não pode ser dado como feito.
+            if (!WaitFor(service, 1)) throw new Win32Exception(1053);
+        }
+        if (action != ServiceControl.Stop)
+        {
+            // 1056 = ERROR_SERVICE_ALREADY_RUNNING.
+            if (!StartService(service, 0, IntPtr.Zero) && Marshal.GetLastWin32Error() is var startError && startError != 1056)
+                throw new Win32Exception(startError);
+            WaitFor(service, 4);
+        }
+        return true;
+    }
+
+    private static bool WaitFor(ServiceHandle service, uint state)
+    {
+        var deadline = DateTime.UtcNow + ControlTimeout;
+        var status = new ServiceStatusProcess();
+        while (QueryServiceStatusEx(service, 0, ref status, Marshal.SizeOf<ServiceStatusProcess>(), out _))
+        {
+            if (status.CurrentState == state) return true;
+            if (DateTime.UtcNow > deadline) return false;
+            Thread.Sleep(250);
+        }
+        return false;
+    }
 
     public ManagementAuthority ReadAuthority() => WindowsManagementAuthority.Read();
 
@@ -284,8 +464,8 @@ internal sealed class WindowsServiceInventory : IServiceInventoryPlatform
         if (!PrivacyServiceInventory.Manageable.Contains(name, StringComparer.Ordinal)) return OperationAccess.Unsupported;
         using var manager = OpenSCManager(null, null, 1);
         if (manager.IsInvalid) return OperationAccess.Unsupported;
-        // Abrir com SERVICE_CHANGE_CONFIG só verifica o direito efetivo; nada é alterado.
-        using var service = OpenService(manager, name, QueryConfig | ChangeConfig);
+        // Abrir com os direitos de configurar, iniciar e parar só verifica o acesso efetivo; nada é alterado.
+        using var service = OpenService(manager, name, QueryConfig | ChangeConfig | StartRight | StopRight);
         if (!service.IsInvalid) return OperationAccess.Available;
         return Marshal.GetLastWin32Error() == 5 && !Environment.IsPrivilegedProcess ? OperationAccess.RequiresElevation : OperationAccess.Unsupported;
     }
@@ -332,6 +512,9 @@ internal sealed class WindowsServiceInventory : IServiceInventoryPlatform
     [StructLayout(LayoutKind.Sequential)] private struct ServiceConfig { public uint ServiceType, StartType, ErrorControl; public IntPtr BinaryPathName, LoadOrderGroup; public uint TagId; public IntPtr Dependencies, ServiceStartName, DisplayName; }
     [StructLayout(LayoutKind.Sequential)] private struct ServiceStatusProcess { public uint ServiceType, CurrentState, ControlsAccepted, Win32ExitCode, ServiceSpecificExitCode, CheckPoint, WaitHint, ProcessId, ServiceFlags; }
     [StructLayout(LayoutKind.Sequential)] private struct DelayedInfo { public int Delayed; }
+    [StructLayout(LayoutKind.Sequential)] private struct ServiceStatus { public uint ServiceType, CurrentState, ControlsAccepted, Win32ExitCode, ServiceSpecificExitCode, CheckPoint, WaitHint; }
+    [DllImport("advapi32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool ControlService(ServiceHandle service, uint control, ref ServiceStatus status);
+    [DllImport("advapi32.dll", EntryPoint = "StartServiceW", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool StartService(ServiceHandle service, uint count, IntPtr arguments);
     private sealed class ServiceHandle : SafeHandleZeroOrMinusOneIsInvalid { private ServiceHandle() : base(true) { } protected override bool ReleaseHandle() => CloseServiceHandle(handle); }
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern ServiceHandle OpenSCManager(string? machine, string? database, uint access);
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern ServiceHandle OpenService(ServiceHandle manager, string name, uint access);

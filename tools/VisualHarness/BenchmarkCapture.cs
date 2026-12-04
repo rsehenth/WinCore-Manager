@@ -11,7 +11,7 @@ using WinCoreManager.Views;
 
 namespace VisualHarness;
 
-// --benchmark true [--theme Dark|Light] [--language pt-BR|en-US] [--size 1280x820] [--scale 1] [--states false]
+// --benchmark true [--overview-only] [--theme Dark|Light] [--language pt-BR|en-US] [--size 1280x820] [--scale 1] [--states false]
 // Evidência visual das oito abas com dados FICTÍCIOS, gravados só na pasta isolada da captura.
 // Nenhum benchmark, teste de estresse ou acesso à rede é executado: os estados "em andamento" são apenas propriedades.
 internal static partial class Program
@@ -36,10 +36,16 @@ internal static partial class Program
         var type = typeof(BenchmarkViewModel);
         var cores = Enumerable.Range(0, 14).Select(i => new PhysicalCore((byte)(i < 6 ? 1 : 0), i < 6,
             i < 6 ? [new(0, (byte)(i * 2)), new(0, (byte)(i * 2 + 1))] : [new(0, (byte)(i + 6))])).ToArray();
-        var hardware = new HardwareFingerprint("Processador de exemplo 14C/20T", 14, 20, true, 32UL << 30,
-            "Placa gráfica de exemplo 12 GB", "Windows 11 Pro 25H2 (26200)");
-        type.GetField("_hardware", Hidden)!.SetValue(bench, hardware);
-        type.GetField("_topology", Hidden)!.SetValue(bench, cores);
+        var hardware = new HardwareFingerprint("13th Gen Intel(R) Core(TM) i5-13600K", 14, 20, true, 32UL << 30,
+            "NVIDIA GeForce RTX 4060", "Windows 11 Pro 25H2 (26200)") { RamConfiguration = "fixture DDR5" };
+        var snapshot = new BenchmarkHardwareSnapshot(hardware, cores, hardware.Gpu, new(32UL << 30, "DDR5", 5600, "fixture DDR5"));
+        bench.ReadHardwareSnapshot = () => snapshot;
+        bench.ReadDriveSnapshot = () =>
+        [
+            new DiskTarget("C:", "Sistema", "NTFS", 1000L << 30, 412L << 30, true)
+                { Inventory = new("Samsung SSD 990 PRO 1TB", "NVMe", "fixture-volume", "fixture-system-disk") },
+            new DiskTarget("D:", "Dados", "NTFS", 2000L << 30, 1310L << 30, false),
+        ];
         bench.Telemetry = new FixtureTelemetry(null);
         var page = vm.NavItems.Single(item => item.ViewModel is BenchmarkViewModel);
         var states = Args.GetValueOrDefault("states", "true") != "false";
@@ -51,12 +57,6 @@ internal static partial class Program
             page.IsSelected = true;
             await Settle(700);
             if (bench.LoadCommand.ExecutionTask is { } load) await load;
-            bench.Drives.Clear();
-            bench.Drives.Add(new DiskTarget("C:", "Sistema", "NTFS", 1000L << 30, 412L << 30, true));
-            bench.Drives.Add(new DiskTarget("D:", "Dados", "NTFS", 2000L << 30, 1310L << 30, false));
-            bench.SelectedDrive = bench.Drives[0];
-            type.GetMethod("Render", Hidden)!.Invoke(bench, null);
-            await Settle(900);
         }
 
         async Task Tab(int index, string state, bool full = true)
@@ -73,12 +73,40 @@ internal static partial class Program
         }
 
         await Open();
+        var history = new BenchmarkHistory(historyPath);
+        if (Args.ContainsKey("overview-only"))
+        {
+            await Tab(0, "estimada", full: false);
+            bench.SelectedDrive = bench.Drives[1];
+            await Tab(0, "estimada-parcial", full: false);
+            const string unknownGpu = "Unlisted graphics adapter";
+            bench.ReadHardwareSnapshot = () => snapshot with
+            {
+                Fingerprint = hardware with { Gpu = unknownGpu, RamConfiguration = null }, MainGpu = unknownGpu, Memory = null,
+            };
+            await bench.LoadCommand.ExecuteAsync(null);
+            await Tab(0, "indisponivel", full: false);
+
+            bench.ReadHardwareSnapshot = () => snapshot;
+            bench.SelectedDrive = bench.Drives[0];
+            var run = FixtureRuns(hardware).Last();
+            history.Save(run with { Kind = BenchmarkKind.Cpu, Score = run.Cpu?.Score, Gpu = null, Memory = null, Disk = null });
+            history.Save(run with { Kind = BenchmarkKind.Gpu, Score = run.Gpu?.Score, Cpu = null, Memory = null, Disk = null, Provisional = false });
+            history.Save(run with { Kind = BenchmarkKind.Memory, Score = run.Memory?.Score, Cpu = null, Gpu = null, Disk = null, Provisional = false });
+            history.Save(run with { Kind = BenchmarkKind.Disk, Score = run.Disk?.Score, Cpu = null, Gpu = null, Memory = null, Provisional = false });
+            await bench.LoadCommand.ExecuteAsync(null);
+            await Tab(0, "composicao", full: false);
+            history.Save(run);
+            await bench.LoadCommand.ExecuteAsync(null);
+            await Tab(0, "completo", full: false);
+            return;
+        }
+
         if (states)
         {
             for (var i = 0; i < 8; i++) await Tab(i, "vazio", full: false);
         }
 
-        var history = new BenchmarkHistory(historyPath);
         foreach (var run in FixtureRuns(hardware)) history.Save(run);
         await Open();
         for (var i = 0; i < 8; i++) await Tab(i, "dados");
@@ -162,9 +190,9 @@ internal static partial class Program
             ["seq_q1"] = new(3910 * k, 4620 * k, 3729, 4406, 267, 226),
             ["rnd_q32"] = new(742 * k, 611 * k, 181152, 149170, 176, 214),
             ["rnd_q1"] = new(71.3 * k, 214 * k, 17407, 52246, 57.2, 18.9),
-        }, (int)(1388 * k), 118, 5L << 30);
+        }, (int)(1388 * k), 118, 5L << 30) { TargetFingerprint = "fixture-system-disk" };
 
-        GpuResult Gpu(double k) => new(231 * k, 604 * k, (int)(1594 * k), "Placa gráfica de exemplo (Direct3D11)", "1920×1080",
+        GpuResult Gpu(double k) => new(231 * k, 604 * k, (int)(1594 * k), hardware.Gpu, GpuBenchmark.Resolution,
             false, null, 34);
 
         var index = 0;

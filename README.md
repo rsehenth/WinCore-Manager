@@ -10,7 +10,7 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 
 WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings and hardware information into a single window. It reads first, shows what it found and asks for confirmation before it changes anything. It is written in C# with WPF on .NET 10.
 
-**Status: release candidate, not a stable release.** The latest published pre-release is [v1.0.0-rc.16](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.16). This source tree prepares 1.0.0-rc.17, which is not yet published and includes further functional and visual changes. Read [Known limitations](#known-limitations) before using it.
+**Status: release candidate, not a stable release.** The latest published pre-release is [v1.0.0-rc.17](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.17). This source tree prepares the unpublished 1.0.0-rc.18. Read [Known limitations](#known-limitations) before using it.
 
 **Contents:** [Screenshots](#screenshots), [Features](#features), [Installation](#portable-installation), [Requirements](#system-requirements), [Security](#security-and-permissions), [App updates](#updating-wincore-manager), [Languages and themes](#languages-and-themes), [Limitations](#known-limitations), [Build](#build-from-source), [License](#license), [Author](#author)
 

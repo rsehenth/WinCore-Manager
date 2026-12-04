@@ -40,6 +40,7 @@ public sealed partial class PrivacyViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyList<HistoryRecord> _historyRows = [];
     [ObservableProperty] private PrivacyChangeStatus? _lastChange;
     [ObservableProperty] private ServiceChangeStatus? _lastServiceChange;
+    [ObservableProperty] private bool _lastServiceWasControl;
     [ObservableProperty] private bool _isChanging;
     [ObservableProperty] private string? _error;
     [ObservableProperty] private bool _historyRead;
@@ -98,7 +99,10 @@ public sealed partial class PrivacyViewModel : ViewModelBase
         finally { IsChanging = false; }
     }
 
+    /// <summary>Confirmação humana para iniciar, parar ou reiniciar.</summary>
+    public Func<ServiceReading, ServiceControl, bool>? ConfirmServiceControl { get; set; }
     internal bool CanChangeServices => _services is not null && ConfirmServiceChange is not null;
+    internal bool CanControlServices => _services is not null && ConfirmServiceControl is not null;
 
     [RelayCommand]
     private Task ChangeServiceAsync(ServiceChangeRequest request) => ChangeServiceCoreAsync(request.Name, request.Target);
@@ -106,18 +110,31 @@ public sealed partial class PrivacyViewModel : ViewModelBase
     [RelayCommand]
     private Task RestoreServiceAsync(string name) => ChangeServiceCoreAsync(name, null);
 
-    private async Task ChangeServiceCoreAsync(string name, ServiceStartMode? target)
+    [RelayCommand]
+    private Task ControlServiceAsync(ServiceControlRequest request) => ConfirmServiceControl is { } confirm
+        ? RunServiceAsync(request.Name, () => _services!.ControlAsync(request.Name, request.Action, confirm, CancellationToken.None),
+            row => $"Privacy.ServiceState.{row.State}", control: true)
+        : Task.CompletedTask;
+
+    private Task ChangeServiceCoreAsync(string name, ServiceStartMode? target) => ConfirmServiceChange is { } confirm
+        ? RunServiceAsync(name, () => _services!.ChangeAsync(name, target, confirm, CancellationToken.None),
+            row => $"Privacy.ServiceStart.{row.StartMode}", control: false)
+        : Task.CompletedTask;
+
+    /// <param name="describe">Chave do texto gravado no histórico como "de" e "para".</param>
+    private async Task RunServiceAsync(string name, Func<Task<ServiceChangeStatus>> operation, Func<ServiceReading, string> describe, bool control)
     {
-        if (IsChanging || RefreshCommand.IsRunning || _services is null || ConfirmServiceChange is not { } confirm) return;
+        if (IsChanging || RefreshCommand.IsRunning || _services is null) return;
         var previous = ServicesRead.FirstOrDefault(row => row.Name == name);
         if (previous is null) return;
         IsChanging = true;
         Error = null;
         LastChange = null;
         LastServiceChange = null;
+        LastServiceWasControl = control;
         try
         {
-            LastServiceChange = await _services.ChangeAsync(name, target, confirm, CancellationToken.None);
+            LastServiceChange = await operation();
             try { ServicesRead = await _services.ReadAsync(CancellationToken.None); }
             catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidOperationException)
             {
@@ -125,7 +142,7 @@ public sealed partial class PrivacyViewModel : ViewModelBase
                 Error = "PrivacyReadFailed";
             }
             if (LastServiceChange != ServiceChangeStatus.Cancelled && _history is not null)
-                await RecordServiceChangeAsync(previous, ServicesRead.FirstOrDefault(row => row.Name == name), LastServiceChange.Value);
+                await RecordServiceChangeAsync(previous, ServicesRead.FirstOrDefault(row => row.Name == name), LastServiceChange.Value, describe);
             await ReadHistoryAsync();
         }
         catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidOperationException)
@@ -133,7 +150,7 @@ public sealed partial class PrivacyViewModel : ViewModelBase
         finally { IsChanging = false; }
     }
 
-    private async Task RecordServiceChangeAsync(ServiceReading before, ServiceReading? after, ServiceChangeStatus status)
+    private async Task RecordServiceChangeAsync(ServiceReading before, ServiceReading? after, ServiceChangeStatus status, Func<ServiceReading, string> describe)
     {
         try
         {
@@ -142,9 +159,9 @@ public sealed partial class PrivacyViewModel : ViewModelBase
                 Type = HistoryType.Privacy,
                 Target = ServiceHistoryPrefix + before.Name,
                 Details = LocalizationService.Source($"Privacy.Service.{before.Name}.Name"),
-                VersionFrom = LocalizationService.Source($"Privacy.ServiceStart.{before.StartMode}"),
-                VersionTo = after is null ? "" : LocalizationService.Source($"Privacy.ServiceStart.{after.StartMode}"),
-                Message = LocalizationService.Source($"Privacy.ServiceResult.{status}"),
+                VersionFrom = LocalizationService.Source(describe(before)),
+                VersionTo = after is null ? "" : LocalizationService.Source(describe(after)),
+                Message = LocalizationService.Source(ServiceResultKey(status, LastServiceWasControl)),
                 Status = status switch
                 {
                     ServiceChangeStatus.Applied or ServiceChangeStatus.Restored => HistoryStatus.Success,
@@ -159,6 +176,11 @@ public sealed partial class PrivacyViewModel : ViewModelBase
     }
 
     internal const string ServiceHistoryPrefix = "service-";
+
+    // Aplicado e não confirmado falam de inicialização e backup; iniciar/parar têm texto próprio.
+    internal static string ServiceResultKey(ServiceChangeStatus status, bool control) =>
+        control && status is ServiceChangeStatus.Applied or ServiceChangeStatus.Unconfirmed
+            ? $"Privacy.ServiceControlResult.{status}" : $"Privacy.ServiceResult.{status}";
 
     private async Task RecordChangeAsync(string id, PrivacyPolicyState before, PrivacyPolicyState? after, PrivacyChangeStatus status)
     {
@@ -199,6 +221,7 @@ public sealed partial class PrivacyViewModel : ViewModelBase
 }
 
 public sealed record ServiceChangeRequest(string Name, ServiceStartMode Target);
+public sealed record ServiceControlRequest(string Name, ServiceControl Action);
 
 public sealed partial class DriversViewModel : ViewModelBase
 {

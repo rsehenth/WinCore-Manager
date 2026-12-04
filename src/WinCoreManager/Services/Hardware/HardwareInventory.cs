@@ -79,6 +79,7 @@ public sealed record HardwareDevice(string Id, HardwareKind Kind, string Name, I
     IReadOnlyList<HardwareDevice>? Children = null)
 {
     internal bool LocalizeName { get; init; }
+    internal string? StorageIdentity { get; init; }
 }
 
 public sealed record HardwareSection(string Title, string Summary, IReadOnlyList<HardwareDevice> Devices,

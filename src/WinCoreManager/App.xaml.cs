@@ -270,7 +270,7 @@ public partial class App : Application
                 ? new EssentialsViewModel(navigation, detection, new AppCenter(winGet, sp.GetRequiredService<IHistoryService>(),
                     new CuratedAppInstallation(detection)),
                     new AppKitStore(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppKits"))),
-                    new AppCenterIcons(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppIconCache"))),
+                    AppCenterIcons.CreateOnline(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppIconCache"))),
                     sp.GetRequiredService<IProgramInventoryService>())
                 : new EssentialsViewModel(navigation, detection);
         });
@@ -283,7 +283,11 @@ public partial class App : Application
         services.AddSingleton(sp => new BenchmarkViewModel(
             new BenchmarkHistory(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "benchmarks.json")),
             () => sp.GetRequiredService<IGraphicsAdapters>().Read(CancellationToken.None)
-                .Select(adapter => (adapter.Name ?? "", adapter.DedicatedBytes)).ToArray()));
+                .Select(adapter => (adapter.Name ?? "", adapter.DedicatedBytes)).ToArray())
+        {
+            ReadMemoryInventory = () => sp.GetRequiredService<IRamProvider>().Read(CancellationToken.None),
+            ReadStorageInventory = () => sp.GetRequiredService<IStorageProvider>().Read(CancellationToken.None),
+        });
         services.AddSingleton<MainViewModel>();
 
         services.AddSingleton<MainWindow>();

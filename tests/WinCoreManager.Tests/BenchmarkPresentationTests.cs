@@ -6,6 +6,7 @@ using WinCoreManager.ViewModels;
 namespace WinCoreManager.Tests;
 
 /// <summary>Apresentação do Benchmark. Nenhum teste de desempenho ou de estresse é executado aqui.</summary>
+[Collection(DriverLocalizationCollection.Name)]
 public sealed class BenchmarkPresentationTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "wincore-bench-ui", Guid.NewGuid().ToString("N"));
