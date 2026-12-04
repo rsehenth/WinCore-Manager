@@ -105,7 +105,7 @@ internal static class StandardWinGetWorker
                 DiagnosticTrace.Operation("winget.standard-context", ex, dispatched ? "launch may have occurred" : "no WinGet request");
             return new()
             {
-                StartFailed = !dispatched, Cancelled = !dispatched && token.IsCancellationRequested,
+                StartFailed = !dispatched && !token.IsCancellationRequested, Cancelled = !dispatched && token.IsCancellationRequested,
                 Interrupted = dispatched, HasExitCode = false,
                 StartErrorCode = (ex as Win32Exception)?.NativeErrorCode,
                 StartError = LocalizationService.Source(dispatched ? "UpdateOperation.PendingEvidence" : "UpdateOperation.StandardUserContextUnavailable"),
@@ -276,7 +276,7 @@ internal static class StandardWinGetWorker
     private static ProcessRunResult Failure(string key) => new()
         { StartFailed = true, HasExitCode = false, StartError = LocalizationService.Source(key) };
 
-    private static bool IsTransportError(Exception ex) => ex is IOException or UnauthorizedAccessException or
+    private static bool IsTransportError(Exception ex) => ex is IOException or InvalidDataException or UnauthorizedAccessException or
         Win32Exception or InvalidOperationException or ArgumentException or OperationCanceledException or JsonException;
 
     private static string PipeName(Guid id) => $"WinCore.Manager.WinGet.{id:N}";

@@ -42,7 +42,7 @@ public partial class UpdatesViewModel
     public bool HasSuspendedQueue => SuspendedUpdateCount > 0;
 
     public bool ShowResumeUpdates => HasSuspendedQueue && !IsUpdating && !IsCheckingInterruption &&
-        !IsPreparingResume && !HasExternalReservation && PendingPackageChangeHint is null && !UninstallRunning && !MaintenanceRunning;
+        !IsPreparingResume && !HasExternalReservation && !HasInterruptedUpdate && PendingPackageChangeHint is null && !UninstallRunning && !MaintenanceRunning;
 
     private bool CanResumeUpdates() => ShowResumeUpdates && !IsScanning;
 

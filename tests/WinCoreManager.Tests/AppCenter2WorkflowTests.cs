@@ -1,4 +1,6 @@
 using System.IO;
+using System.Net;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -46,9 +48,50 @@ public sealed class AppCenter2WorkflowTests : IDisposable
         Assert.DoesNotContain(installer.Calls, args => args[0] == "install");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Invalid_curated_install_data_preserves_the_receipt_only_after_launch_intent(bool launchIntent)
+    {
+        var native = new CuratedFixture { FailWithInvalidData = true, PersistIntentBeforeFailure = launchIntent };
+        var history = new TestHistory();
+        var store = new WinGetInterruptionStore(_root);
+        var appCenter = new AppCenter(new InstallerSim { MissingSource = "winget" }.Service, history, native);
+
+        var report = await appCenter.RunAsync(["stirling"], _ => true, Reserve(store), _ => { }, default);
+
+        Assert.Equal(launchIntent ? AppInstallState.Interrupted : AppInstallState.Failed, Assert.Single(report.Results).State);
+        Assert.Equal(launchIntent ? HistoryStatus.Interrupted : HistoryStatus.Failure, Assert.Single(history.Records).Status);
+        Assert.Equal(launchIntent, store.HasReceipt);
+    }
+
+    [Fact]
+    public async Task An_unavailable_curated_download_never_persists_launch_intent()
+    {
+        if (!System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.Equals(System.Runtime.InteropServices.Architecture.X64))
+            return;
+        using var client = new HttpClient(new UnavailableCuratedDownload());
+        var installer = new CuratedAppInstallation(new EssentialInstallationService(), client);
+        var control = new WinGetProcessControl();
+        control.PersistLaunchIntent = () => throw new InvalidOperationException("The installer must not launch.");
+
+        var result = await installer.InstallAsync(CuratedAppInstallation.OfficialStirling(), (_, _) => { }, control, default);
+        Assert.True(result.StartFailed);
+        Assert.False(result.Interrupted || result.Cancelled || result.HasExitCode);
+        Assert.Equal("AppHub.InstallDownloadFailed", result.StartError);
+    }
+
+    private sealed class UnavailableCuratedDownload : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+    }
+
     private sealed class CuratedFixture : ICuratedAppInstallation
     {
         internal List<string> Executed { get; } = [];
+        internal bool FailWithInvalidData { get; init; }
+        internal bool PersistIntentBeforeFailure { get; init; }
         public bool CanUse(WinGetPackage package) => CuratedAppInstallation.IsIdentity(package.Id, package.Source);
         public Task<EssentialDetection> DetectAsync(WinGetPackage package, CancellationToken token) =>
             Task.FromResult(Executed.Contains(package.Source) ? new EssentialDetection(EssentialState.Installed, package.AvailableVersion)
@@ -56,6 +99,11 @@ public sealed class AppCenter2WorkflowTests : IDisposable
         public Task<ProcessRunResult> InstallAsync(WinGetPackage package, Action<string, double?> stage,
             WinGetProcessControl control, CancellationToken token)
         {
+            if (FailWithInvalidData)
+            {
+                if (PersistIntentBeforeFailure) control.PersistLaunchIntent?.Invoke();
+                throw new InvalidDataException();
+            }
             control.PersistLaunchIntent?.Invoke();
             control.RootIdentity = new(424242, DateTime.UtcNow.ToFileTimeUtc());
             Executed.Add(package.Source);
@@ -219,6 +267,33 @@ public sealed class AppCenter2WorkflowTests : IDisposable
         await model.RefreshAppCenterCommand.ExecuteAsync(null);
         Assert.True(model.AppCenterChecked);
         Assert.Contains(fixture.Calls, args => args[0] == "list");
+    });
+
+    [Fact]
+    public Task Language_change_after_a_window_closes_stays_on_each_models_dispatcher() => WpfTestThread.Run(async () =>
+    {
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        EssentialsViewModel Create() => new(new EssentialNavigation(_ => false), new EssentialInstallationService(),
+            new AppCenter(new SearchSim(), new TestHistory()), new AppKitStore(new FunctionalStateStore(_root)),
+            new AppCenterIcons(new FunctionalStateStore(Path.Combine(_root, "icons"))));
+
+        var previous = Create();
+        var priorView = new AppHubView { DataContext = previous.AppHub };
+        var priorWindow = new Window { Content = priorView, Opacity = 0, ShowActivated = false, ShowInTaskbar = false };
+        priorWindow.Show();
+        priorWindow.Close();
+
+        var current = Create();
+        var notified = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        previous.AppHub!.InstallCommand.CanExecuteChanged += (_, _) => dispatcher.VerifyAccess();
+        current.AppHub!.InstallCommand.CanExecuteChanged += (_, _) =>
+        {
+            dispatcher.VerifyAccess();
+            notified.TrySetResult();
+        };
+        await Task.Run(() => LocalizationService.Current.Apply("en-US"));
+        await notified.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        GC.KeepAlive(priorView);
     });
 
     [Fact]

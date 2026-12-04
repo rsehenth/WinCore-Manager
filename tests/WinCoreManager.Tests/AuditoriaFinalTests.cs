@@ -32,8 +32,14 @@ public class AuditoriaFinalTests
             if (package.Id != "Fixture.2") return;
             snapshot = new TestSettings();
             Directory.CreateDirectory(snapshot.DataDirectory);
+            var batchLock = Path.Combine(settings.DataDirectory, "winget-update.json.lock");
+            var locked = Assert.Throws<IOException>(() => File.OpenRead(batchLock));
+            Assert.Equal(32, locked.HResult & 0xFFFF); // ERROR_SHARING_VIOLATION
             foreach (var file in Directory.GetFiles(settings.DataDirectory))
+            {
+                if (string.Equals(file, batchLock, StringComparison.OrdinalIgnoreCase)) continue;
                 File.Copy(file, Path.Combine(snapshot.DataDirectory, Path.GetFileName(file)));
+            }
         };
         var vm = new UpdatesViewModel(service, new FakeHistoryService(), settings, store);
         await vm.RefreshCommand.ExecuteAsync(null);

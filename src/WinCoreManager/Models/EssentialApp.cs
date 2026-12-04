@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using WinCoreManager.Localization;
@@ -17,8 +18,20 @@ public sealed record EssentialApp(string Id, string ProductName, AppCategory Cat
     public string NoteLabel => LocalizationService.Current[$"Essentials.Note.{Note}"];
     public string OpenLabel => LocalizationService.Current.Format("Essentials.OpenNamed", Name);
     public ImageSource? Art => BundledArt(Id);
-    internal static BitmapSource? BundledArt(string id) =>
-        System.Windows.Application.Current?.TryFindResource("Art.app." + id) as BitmapSource;
+    internal static BitmapSource? BundledArt(string id)
+    {
+        try
+        {
+            var bitmap = System.Windows.Application.Current?.TryFindResource("Art.app." + id) as BitmapSource;
+            return bitmap is { PixelWidth: > 0, PixelHeight: > 0 } ? bitmap : null;
+        }
+        catch (Exception error) when (error is IOException or FormatException or NotSupportedException
+            or System.Windows.Markup.XamlParseException)
+        {
+            Services.DiagnosticTrace.Operation("app-center.bundled-art", error, "using icon fallback");
+            return null;
+        }
+    }
     public string Glyph => Category switch
     {
         AppCategory.Drivers => "\uE950",

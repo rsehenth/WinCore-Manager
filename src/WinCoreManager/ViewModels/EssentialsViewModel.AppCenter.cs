@@ -140,7 +140,7 @@ public partial class EssentialsViewModel
             // Fonte remota permitida, somente no Atualizar iniciado pelo usuário: busca os ícones
             // oficiais que faltam no cache (domínios dos próprios editores) antes de detectar os
             // instalados; abrir e navegar na Central permanecem offline.
-            if (_icons is not null) await _icons.CacheAllAsync(token).ConfigureAwait(false);
+            if (_icons is not null) await _icons.CacheAllAsync(token, id => EssentialApp.BundledArt(id) is not null);
             _states = await _installation.DetectAsync(token);
             _catalogStates = InstallationAvailabilityReason is "WinGetUnavailable" or "WinGetUserContextUnavailable"
                 ? new Dictionary<string, EssentialDetection>() : await _appCenter.DetectAsync(token);

@@ -212,12 +212,13 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
     // Atualizar (ação do usuário): baixa e valida os ícones oficiais que ainda não estão em
     // cache — até 4 em paralelo, orçamento total de 2 minutos e cache negativo de 15 minutos
     // para fontes que falharem. Abrir e navegar na Central continuam sem baixar nada.
-    internal async Task CacheAllAsync(CancellationToken token)
+    internal async Task CacheAllAsync(CancellationToken token, Func<string, bool>? hasBundledArt = null)
     {
         if (_client is null) return;
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
         budget.CancelAfter(TimeSpan.FromMinutes(2));
-        try { await Task.WhenAll(Sources.Keys.Select(id => ReadAsync(id, budget.Token))).ConfigureAwait(false); }
+        var ids = Sources.Keys.Where(id => hasBundledArt?.Invoke(id) != true).ToArray();
+        try { await Task.WhenAll(ids.Select(id => ReadAsync(id, budget.Token))).ConfigureAwait(false); }
         catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
     }
 

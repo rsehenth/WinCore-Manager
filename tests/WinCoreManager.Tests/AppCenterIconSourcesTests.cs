@@ -106,6 +106,31 @@ public sealed class AppCenterIconSourcesTests
     }
 
     [Fact]
+    public Task Refresh_only_downloads_remote_icons_without_readable_bundled_art() => WpfTestThread.Run(async () =>
+    {
+        var root = Directory.CreateTempSubdirectory("WinCore.IconSources.").FullName;
+        try
+        {
+            using var handler = new IconHandler(HttpStatusCode.OK, Png64());
+            using var http = new HttpClient(handler);
+            var icons = new AppCenterIcons(new FunctionalStateStore(root), http);
+            var bundled = EssentialAppCatalog.Apps.Where(app => EssentialApp.BundledArt(app.Id) is not null)
+                .Select(app => app.Id).ToHashSet(StringComparer.Ordinal);
+            Assert.Equal(42, bundled.Count);
+            Assert.NotNull(await icons.ReadOfflineAsync("vscodium", default));
+            Assert.Equal(34, AppCenterIcons.OfficialSources.Keys.Count(bundled.Contains));
+
+            await icons.CacheAllAsync(default, id => EssentialApp.BundledArt(id) is not null);
+
+            Assert.Equal(26, handler.Requests);
+            foreach (var id in AppCenterIcons.OfficialSources.Keys.Where(id => !bundled.Contains(id)))
+                Assert.NotNull(await icons.ReadOfflineAsync(id, default));
+            Assert.Equal(26, handler.Requests);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    });
+
+    [Fact]
     public async Task Offline_instance_never_downloads_during_refresh_or_navigation()
     {
         var root = Path.Combine(Path.GetTempPath(), "WinCore.IconSources." + Guid.NewGuid().ToString("N"));

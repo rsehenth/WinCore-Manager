@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
@@ -20,6 +21,8 @@ public sealed record EssentialAppCard(EssentialApp App, string Name, string Desc
 
 public partial class EssentialsViewModel : ViewModelBase
 {
+    private readonly Dispatcher? _presentationDispatcher =
+        SynchronizationContext.Current is DispatcherSynchronizationContext ? Dispatcher.CurrentDispatcher : null;
     private readonly IEssentialNavigation _navigation;
     private readonly IEssentialInstallationService _installation;
     private IReadOnlyDictionary<string, EssentialDetection> _states = new Dictionary<string, EssentialDetection>();
@@ -53,7 +56,13 @@ public partial class EssentialsViewModel : ViewModelBase
     partial void OnSearchTextChanged(string value) => UpdateResults();
     partial void OnCategoryChanged(AppCategory value) => UpdateResults();
 
-    private void OnLanguageChanged(object? sender, PropertyChangedEventArgs args) => UpdateResults();
+    private void OnLanguageChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (_presentationDispatcher is not { } dispatcher || dispatcher.CheckAccess())
+            UpdateResults();
+        else if (!dispatcher.HasShutdownStarted)
+            _ = dispatcher.InvokeAsync(UpdateResults);
+    }
 
     private void UpdateResults()
     {

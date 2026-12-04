@@ -21,7 +21,7 @@ internal interface ICuratedAppInstallation
         WinGetProcessControl control, CancellationToken token);
 }
 
-internal sealed class CuratedAppInstallation(IEssentialInstallationService localInventory) : ICuratedAppInstallation
+internal sealed class CuratedAppInstallation(IEssentialInstallationService localInventory, HttpClient? downloadClient = null) : ICuratedAppInstallation
 {
     internal const string FeatureSource = "windows-feature", OfficialSource = "official";
     internal const string FeatureId = "NetFx3", StirlingId = "StirlingTools.StirlingPDF";
@@ -117,9 +117,10 @@ internal sealed class CuratedAppInstallation(IEssentialInstallationService local
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
+            if (control.LaunchIntentPersisted) return new() { Interrupted = true, HasExitCode = false };
             return Failure("AppHub.InstallDownloadFailed");
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or Win32Exception)
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or Win32Exception)
         {
             DiagnosticTrace.Operation("app-center.curated", ex, "installer stopped before verification or launch");
             if (control.LaunchIntentPersisted) return new() { Interrupted = true, HasExitCode = false };
@@ -190,7 +191,7 @@ internal sealed class CuratedAppInstallation(IEssentialInstallationService local
         }
     }
 
-    private static async Task DownloadStirlingAsync(string path, Action<string, double?> stage, CancellationToken token)
+    private async Task DownloadStirlingAsync(string path, Action<string, double?> stage, CancellationToken token)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromMinutes(12));
@@ -198,7 +199,7 @@ internal sealed class CuratedAppInstallation(IEssentialInstallationService local
         stage("UpdateOperation.Downloading", null);
         for (var hop = 0; hop < 4; hop++)
         {
-            using var response = await Downloads.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
+            using var response = await (downloadClient ?? Downloads).GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
             if ((int)response.StatusCode is >= 300 and < 400 && response.Headers.Location is { } redirect)
             {
                 uri = new(uri, redirect);
