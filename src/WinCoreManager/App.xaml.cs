@@ -395,9 +395,6 @@ public partial class App : Application
                 "WinCore Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
-        var advanced = Services.GetRequiredService<AdvancedSensorsViewModel>();
-        _ = Dispatcher.InvokeAsync(() => CanContinueStartup ? advanced.CheckCommand.ExecuteAsync(null) : Task.CompletedTask,
-            DispatcherPriority.ApplicationIdle);
         DiagnosticTrace.SetStage("startup.dashboard");
         _ = Dispatcher.InvokeAsync(FinishStartupAsync, DispatcherPriority.Background);
     }
@@ -427,6 +424,12 @@ public partial class App : Application
         _startupReady = true;
         EndSplash();
         ConfirmUpdateSession();
+
+        // The optional sensor check can adopt a pre-existing installation and write a preference.
+        // Keep that operation out of the splash interval so its close guard cannot strand the window.
+        _ = Dispatcher.InvokeAsync(() => CanContinueStartup
+            ? Services.GetRequiredService<AdvancedSensorsViewModel>().CheckCommand.ExecuteAsync(null)
+            : Task.CompletedTask, DispatcherPriority.ApplicationIdle);
     }
 
     /// <summary>Revela a janela principal assim que a interface está pronta e encerra a splash.</summary>

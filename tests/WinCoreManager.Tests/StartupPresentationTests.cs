@@ -407,6 +407,8 @@ public sealed partial class StartupPresentationTests
             vm.Updates.AllSelected = true;
             run = vm.Updates.UpdateSelectedCommand.ExecuteAsync(null);
             await WinGetCancellationTests.WaitUntilAsync(() => vm.Updates.OperationLastMessage.Length > 0);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            window.UpdateLayout();
             var page = Assert.Single(Descendants<UpdatesPage>(window));
             var cancel = Assert.IsType<Button>(page.FindName("StopAllUpdatesButton"));
             Assert.Equal(language == "pt-BR" ? "Parar todas as atualizações" : "Stop all updates", cancel.Content);

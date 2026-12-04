@@ -618,7 +618,20 @@ public sealed class PortableRecoveryTests
         public void Dispose()
         {
             _key.Dispose();
-            Directory.Delete(Scratch, recursive: true);
+            // SQLite and the portable transaction have released all of the fixture's handles.
+            // The filesystem can briefly hold a sidecar while its deletion is being finalized.
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    Directory.Delete(Scratch, recursive: true);
+                    break;
+                }
+                catch (IOException error) when (attempt < 3 && (error.HResult & 0xFFFF) is 32 or 33)
+                {
+                    Thread.Sleep(50);
+                }
+            }
         }
     }
 }
