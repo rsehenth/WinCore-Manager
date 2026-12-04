@@ -2,9 +2,11 @@
 
 ## Etapa 1 — Otimização de desempenho
 
-- [ ] Medir a base oficial e comparar as alterações em Release. Registrar memória, alocações, GC, CPU, I/O, handles, threads, abertura, primeira apresentação, responsividade, auxiliares e ciclos de navegação.
-- [ ] Rastrear inicialização, escopo de serviços e ViewModels, trabalho sem consumidores, consultas duplicadas, caches, recursos WPF, processamento na Dispatcher e retenção após navegação. Confirmar hipóteses com cenários repetíveis antes de manter mudanças.
-- [ ] Executar regressões direcionadas, builds Release de solução e VisualHarness com `-warnaserror` e smoke portátil isolado. Registrar evidências, ganhos, limites e hipóteses arquivadas.
+- [x] Medir a base oficial e comparar memória, alocações, GC, CPU, I/O, handles, threads, abertura, primeira apresentação, responsividade, auxiliares e ciclos de navegação em Release.
+- [x] Eliminar a segunda consulta ao histórico no retorno ao Painel e limitar a resolução decodificada dos 40 logos empacotados.
+- [x] Executar regressões direcionadas e builds Release da solução e de VisualHarness com `-warnaserror`. Registrar evidências, ganhos, limites e hipóteses arquivadas. [Relatório da Etapa 1](rc21-etapa1.md)
+- O smoke portátil isolado acompanha a reconstrução do candidato com o SHA final e fica registrado nas evidências da entrega.
+- Acompanhar o p95 de quadro no percurso completo. O teste focado da Central de Apps não reproduziu a piora do percurso completo. O candidato de alocações na Limpeza foi arquivado após aumento de latência da Dispatcher.
 - Preservar WCS-1, monitoramento térmico em uso, inventário, concorrência por operação e recurso, `WindowsServicingGate`, `BatchLease`, recibos, resultado incerto, quarentena, restauração, SQLite, histórico, P-256, pinning SPKI, F2, S4, rollback autenticado, segurança de Temp, privacidade, splash, encerramento, acessibilidade e localização. Manter a independência entre Manutenção e Desinstalador.
 
 ## Etapa 2 — Atualizador em modo administrador

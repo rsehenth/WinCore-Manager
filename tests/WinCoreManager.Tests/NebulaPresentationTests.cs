@@ -55,10 +55,9 @@ public class NebulaPresentationTests
             { Source = new Uri("pack://application:,,,/WinCoreManager;component/Themes/Icons.xaml") };
             var art = icons.Keys.OfType<string>().Where(key => key.StartsWith("Art.", StringComparison.Ordinal)).ToList();
             Assert.Equal(95, art.Count);
-            // Os logos locais (Assets/AppLogos) têm 256 px; as demais artes seguem em 128 px.
-            var logos = AppCenterLocalLogoAssetsTests.LocalLogoIds.Select(id => "Art.app." + id).ToHashSet();
-            Assert.All(art, key => Assert.True(Assert.IsAssignableFrom<BitmapSource>(Application.Current.FindResource(key)).PixelWidth ==
-                (logos.Contains(key) ? 256 : 128), key));
+            // A arte das duas skins é decodificada em 128 px, inclusive os logos com PNG de 256 px.
+            Assert.All(art, key => Assert.True(Assert.IsAssignableFrom<BitmapSource>(Application.Current.FindResource(key))
+                is { PixelWidth: 128, PixelHeight: 128 }, key));
         }
         finally { ThemeResources.Install(Application.Current.Resources, AppTheme.Light); }
         return Task.CompletedTask;

@@ -269,11 +269,8 @@ public partial class MainViewModel : ObservableObject
         DiagnosticTrace.SetStage($"view.{item.ViewModel.GetType().Name}");
         CurrentViewModel = item.ViewModel;
 
-        if (item.ViewModel is DashboardViewModel dashboard)
-        {
-            dashboard.Refresh();
-        }
-        else if (item.ViewModel is HistoryViewModel history)
+        // DashboardPage.Loaded refreshes the dashboard when navigation presents it.
+        if (item.ViewModel is HistoryViewModel history)
         {
             history.Reload();
         }

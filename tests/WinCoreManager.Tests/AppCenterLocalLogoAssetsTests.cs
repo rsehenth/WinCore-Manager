@@ -115,7 +115,8 @@ public sealed class AppCenterLocalLogoAssetsTests
 
                 var art = Assert.IsType<BitmapImage>(EssentialApp.BundledArt(id));
                 Assert.Equal(uri, art.UriSource);
-                Assert.True(art is { PixelWidth: 256, PixelHeight: 256 }, id);
+                // O recurso mantém o PNG original para o pacote e decodifica a resolução usada nos cartões.
+                Assert.True(art is { PixelWidth: 128, PixelHeight: 128 }, id);
                 Assert.Same(art, await model.LoadAppIconAsync(id, default));
                 // A cadeia da Central pode consultar a arte fora da thread de interface.
                 Assert.True(await Task.Run(() => EssentialApp.BundledArt(id) is { IsFrozen: true }), id);

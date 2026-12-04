@@ -12,4 +12,4 @@ A RC.21 parte da tag oficial `v1.0.0-rc.20`, commit `ef817d17ff228d847b1006c7a82
 | 6. Bandeja e hibernação lógica | Recolher a janela ao minimizar e reduzir o trabalho enquanto estiver na bandeja. | Restaurar a janela existente e encerrar efetivamente pelo X ou por Sair, preservando operações ativas e colaborações entre processos. |
 | 7. Validação final | Consolidar regressões integradas, suíte completa, builds e comparação de desempenho. | Concluir validação técnica antes da homologação manual pelo proprietário. |
 
-O [backlog](rc21-backlog.md) detalha os critérios. O escopo desta sessão abrange a preparação e a Etapa 1. As Etapas 2 a 7 ficam planejadas.
+A preparação e a Etapa 1 entregam a consulta única ao retornar ao Painel e a decodificação dos logos na resolução usada pela interface. A comparação em Release e o candidato de Limpeza arquivado constam no relatório. As Etapas 2 a 7 ficam planejadas. [Backlog](rc21-backlog.md) · [Relatório da Etapa 1](rc21-etapa1.md)

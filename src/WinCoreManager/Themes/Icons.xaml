@@ -86,46 +86,46 @@
     <BitmapImage x:Key="Art.startup_enabled" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/startup_enabled.png" />
     <BitmapImage x:Key="Art.startup_disabled" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/startup_disabled.png" />
     <!-- Central de Apps: Art.app.<id do catálogo> substitui o favicon baixado. -->
-    <BitmapImage x:Key="Art.app.7zip" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/7zip.png" />
-    <BitmapImage x:Key="Art.app.adwcleaner" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/adwcleaner.png" />
-    <BitmapImage x:Key="Art.app.amd" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/amd.png" />
-    <BitmapImage x:Key="Art.app.aspnet10" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/aspnet10.png" />
-    <BitmapImage x:Key="Art.app.brave" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/brave.png" />
-    <BitmapImage x:Key="Art.app.directx" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/directx.png" />
-    <BitmapImage x:Key="Art.app.ea" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/ea.png" />
-    <BitmapImage x:Key="Art.app.epic" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/epic.png" />
-    <BitmapImage x:Key="Art.app.firefox" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/firefox.png" />
+    <BitmapImage x:Key="Art.app.7zip" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/7zip.png" />
+    <BitmapImage x:Key="Art.app.adwcleaner" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/adwcleaner.png" />
+    <BitmapImage x:Key="Art.app.amd" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/amd.png" />
+    <BitmapImage x:Key="Art.app.aspnet10" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/aspnet10.png" />
+    <BitmapImage x:Key="Art.app.brave" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/brave.png" />
+    <BitmapImage x:Key="Art.app.directx" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/directx.png" />
+    <BitmapImage x:Key="Art.app.ea" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/ea.png" />
+    <BitmapImage x:Key="Art.app.epic" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/epic.png" />
+    <BitmapImage x:Key="Art.app.firefox" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/firefox.png" />
     <BitmapImage x:Key="Art.app.framework35" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/dotnet_framework_35.png" />
-    <BitmapImage x:Key="Art.app.freebuff" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/freebuff.png" />
-    <BitmapImage x:Key="Art.app.github-cli" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/github-cli.png" />
-    <BitmapImage x:Key="Art.app.gog" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/gog.png" />
-    <BitmapImage x:Key="Art.app.inkscape" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/inkscape.png" />
-    <BitmapImage x:Key="Art.app.java" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/java.png" />
-    <BitmapImage x:Key="Art.app.librewolf" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/librewolf.png" />
-    <BitmapImage x:Key="Art.app.mediahuman" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/mediahuman.png" />
-    <BitmapImage x:Key="Art.app.misterdownload" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/misterdownload.png" />
-    <BitmapImage x:Key="Art.app.notepad-plus-plus" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/notepad-plus-plus.png" />
-    <BitmapImage x:Key="Art.app.opera" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/opera.png" />
-    <BitmapImage x:Key="Art.app.peazip" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/peazip.png" />
-    <BitmapImage x:Key="Art.app.postman" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/postman.png" />
-    <BitmapImage x:Key="Art.app.signal" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/signal.png" />
-    <BitmapImage x:Key="Art.app.slack" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/slack.png" />
+    <BitmapImage x:Key="Art.app.freebuff" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/freebuff.png" />
+    <BitmapImage x:Key="Art.app.github-cli" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/github-cli.png" />
+    <BitmapImage x:Key="Art.app.gog" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/gog.png" />
+    <BitmapImage x:Key="Art.app.inkscape" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/inkscape.png" />
+    <BitmapImage x:Key="Art.app.java" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/java.png" />
+    <BitmapImage x:Key="Art.app.librewolf" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/librewolf.png" />
+    <BitmapImage x:Key="Art.app.mediahuman" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/mediahuman.png" />
+    <BitmapImage x:Key="Art.app.misterdownload" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/misterdownload.png" />
+    <BitmapImage x:Key="Art.app.notepad-plus-plus" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/notepad-plus-plus.png" />
+    <BitmapImage x:Key="Art.app.opera" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/opera.png" />
+    <BitmapImage x:Key="Art.app.peazip" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/peazip.png" />
+    <BitmapImage x:Key="Art.app.postman" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/postman.png" />
+    <BitmapImage x:Key="Art.app.signal" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/signal.png" />
+    <BitmapImage x:Key="Art.app.slack" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/slack.png" />
     <BitmapImage x:Key="Art.app.stirling" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/stirling_pdf.png" />
-    <BitmapImage x:Key="Art.app.teams" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/teams.png" />
-    <BitmapImage x:Key="Art.app.teamspeak" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/teamspeak.png" />
-    <BitmapImage x:Key="Art.app.telegram" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/telegram.png" />
-    <BitmapImage x:Key="Art.app.thunderbird" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/thunderbird.png" />
-    <BitmapImage x:Key="Art.app.tor-browser" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/tor-browser.png" />
-    <BitmapImage x:Key="Art.app.tracedraw" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/tracedraw.png" />
-    <BitmapImage x:Key="Art.app.ubisoft" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/ubisoft.png" />
-    <BitmapImage x:Key="Art.app.uv" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/uv.png" />
-    <BitmapImage x:Key="Art.app.viber" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/viber.png" />
-    <BitmapImage x:Key="Art.app.virtualbox" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/virtualbox.png" />
-    <BitmapImage x:Key="Art.app.vivaldi" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/vivaldi.png" />
-    <BitmapImage x:Key="Art.app.vscode" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/vscode.png" />
-    <BitmapImage x:Key="Art.app.whatsapp" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/whatsapp.png" />
-    <BitmapImage x:Key="Art.app.xbox" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/xbox.png" />
-    <BitmapImage x:Key="Art.app.xna" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/xna.png" />
-    <BitmapImage x:Key="Art.app.zen" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/zen.png" />
-    <BitmapImage x:Key="Art.app.zoom" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/zoom.png" />
+    <BitmapImage x:Key="Art.app.teams" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/teams.png" />
+    <BitmapImage x:Key="Art.app.teamspeak" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/teamspeak.png" />
+    <BitmapImage x:Key="Art.app.telegram" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/telegram.png" />
+    <BitmapImage x:Key="Art.app.thunderbird" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/thunderbird.png" />
+    <BitmapImage x:Key="Art.app.tor-browser" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/tor-browser.png" />
+    <BitmapImage x:Key="Art.app.tracedraw" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/tracedraw.png" />
+    <BitmapImage x:Key="Art.app.ubisoft" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/ubisoft.png" />
+    <BitmapImage x:Key="Art.app.uv" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/uv.png" />
+    <BitmapImage x:Key="Art.app.viber" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/viber.png" />
+    <BitmapImage x:Key="Art.app.virtualbox" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/virtualbox.png" />
+    <BitmapImage x:Key="Art.app.vivaldi" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/vivaldi.png" />
+    <BitmapImage x:Key="Art.app.vscode" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/vscode.png" />
+    <BitmapImage x:Key="Art.app.whatsapp" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/whatsapp.png" />
+    <BitmapImage x:Key="Art.app.xbox" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/xbox.png" />
+    <BitmapImage x:Key="Art.app.xna" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/xna.png" />
+    <BitmapImage x:Key="Art.app.zen" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/zen.png" />
+    <BitmapImage x:Key="Art.app.zoom" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/zoom.png" />
 </ResourceDictionary>
