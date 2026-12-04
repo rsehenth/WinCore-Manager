@@ -54,6 +54,15 @@
                                             <Setter Property="ToolTip" Value="{loc:Localized DataContext.PackageOperationDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}, NullText={x:Null}}" />
                                             <Setter Property="AutomationProperties.HelpText" Value="{loc:Localized DataContext.PackageOperationDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                         </MultiDataTrigger>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsEnabled, RelativeSource={RelativeSource Self}}" Value="False" />
+                                                <Condition Binding="{Binding UsesServicingStack}" Value="True" />
+                                                <Condition Binding="{Binding SharesPackageChangeResources}" Value="False" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="ToolTip" Value="{loc:Localized DataContext.ServicingOperationDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}, NullText={x:Null}}" />
+                                            <Setter Property="AutomationProperties.HelpText" Value="{loc:Localized DataContext.ServicingOperationDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                        </MultiDataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Button.Style>

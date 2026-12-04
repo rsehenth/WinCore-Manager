@@ -16,6 +16,9 @@ internal sealed class PackageChangeReservation : IDisposable
 
     internal WinGetProcessControl Control { get; private set; }
 
+    /// <summary>Another resource held for exactly as long as this reservation (the servicing gate).</summary>
+    internal IDisposable? Companion { get; set; }
+
     private WinGetProcessControl CreateControl() => new()
     {
         PersistRoot = _receipt.RememberRoot,
@@ -69,6 +72,7 @@ internal sealed class PackageChangeReservation : IDisposable
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         _receipt.Dispose();
+        Companion?.Dispose();
         _released();
     }
 }

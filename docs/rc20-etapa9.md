@@ -43,4 +43,8 @@ A homologação do proprietário deve cobrir a transição portátil autenticada
 
 O backlog registra as observações informativas mantidas para versões futuras. O material técnico da 9B está em `D:\Testes\WinCoreManager-Evidence\1.0.0-rc.20-etapa9b\`, com `revisao-achados.md`, `matriz-resolucao.md`, `correcoes.md`, os TRX e os logs. Os relatórios da 9A permanecem no diretório original.
 
+## Correção pós-homologação
+
+Na homologação manual, SFC VerifyOnly impediu a desinstalação do Unity. A causa era a classificação de todas as ferramentas de Manutenção, exceto o Flush DNS, como alteração de pacotes. Isso ocorria na reserva persistente e nos sinais `MaintenanceRunning`. A correção define a compatibilidade por operação e recurso. Somente os reparos usam a reserva de pacotes. Os diagnósticos SFC e DISM usam um gate de servicing compartilhado apenas com a instalação do .NET 3.5 e a remoção de apps oficiais do Windows. CHKDSK /scan e Flush DNS não usam reservas. As proteções da 9B foram mantidas. [Correção de concorrência](rc20-correcao-concorrencia.md)
+
 **Conclusão** — Apto tecnicamente para homologação manual. A autorização de publicação depende do proprietário após a homologação.

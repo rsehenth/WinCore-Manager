@@ -357,9 +357,8 @@ public sealed partial class StartupPresentationTests
 
     private sealed class ConcurrentModules : IProgramInventoryService, IUninstallExecutor
     {
-        private static readonly string[] Operations = ["maintenance", "uninstall", "uninstall scan", "update", "update scan"];
+        private static readonly string[] Operations = ["maintenance", "uninstall", "uninstall scan", "update", "update scan", "residue scan"];
         private static readonly InstalledProgram Msi = UninstallerSelectionTests.SyntheticMsi("RC20 Editor");
-        private static readonly MaintenanceToolDef Dns = MaintenanceService.Tools.Single(tool => tool.Key == "flushdns");
         private readonly Dictionary<string, HeldOperation> _gates = Operations.ToDictionary(key => key, _ => new HeldOperation());
         private bool _holdInventory;
 
@@ -387,6 +386,28 @@ public sealed partial class StartupPresentationTests
         public HistoryService History { get; }
         private WinGetOperationFixture WinGet { get; }
 
+        // Etapa 3 used only Flush DNS here, the one tool that never reserved anything, which hid the SFC/DISM/CHKDSK block.
+        public string MaintenanceTool { get; set; } = "flushdns";
+        public MaintenanceToolDef Tool(string key) => MaintenanceService.Tools.Single(tool => tool.Key == key);
+
+        // A repair that reserves packages advances only after its root identity is persisted, as in production.
+        public void OwnMaintenanceProcess()
+        {
+            PackageChangeReservation? reservation = null;
+            var reserve = Main.Maintenance.TryReservePackageChange!;
+            Main.Maintenance.TryReservePackageChange = (PackageChangeKind kind, string target, out PackageChangeReservation? lease) =>
+            {
+                var allowed = reserve(kind, target, out lease);
+                reservation = lease;
+                return allowed;
+            };
+            Maintenance.ExecutorOverride = (_, _, token) =>
+            {
+                if (reservation is not null) reservation.Control.RootIdentity = new(int.MaxValue, 1);
+                return _gates["maintenance"].RunAsync(token);
+            };
+        }
+
         public static async Task<ConcurrentModules> CreateAsync()
         {
             var fixture = new ConcurrentModules();
@@ -402,7 +423,7 @@ public sealed partial class StartupPresentationTests
 
         public void Navigate(string operation)
         {
-            var target = operation.StartsWith("uninstall", StringComparison.Ordinal) ? (ViewModelBase)Main.Uninstallers
+            var target = operation.StartsWith("uninstall", StringComparison.Ordinal) || operation == "residue scan" ? (ViewModelBase)Main.Uninstallers
                 : operation.StartsWith("update", StringComparison.Ordinal) ? Main.Updates : Main.Maintenance;
             Main.NavItems.Single(item => ReferenceEquals(item.ViewModel, target)).IsSelected = true;
             Assert.Same(target, Main.CurrentViewModel);
@@ -413,7 +434,7 @@ public sealed partial class StartupPresentationTests
             Navigate(operation);
             switch (operation)
             {
-                case "maintenance": return Main.Maintenance.RunToolCommand.ExecuteAsync(Dns);
+                case "maintenance": return Main.Maintenance.RunToolCommand.ExecuteAsync(Tool(MaintenanceTool));
                 case "uninstall": return Main.Uninstallers.UninstallSelectedCommand.ExecuteAsync(null);
                 case "update": return Main.Updates.UpdateSelectedCommand.ExecuteAsync(null);
                 case "uninstall scan":
@@ -422,6 +443,10 @@ public sealed partial class StartupPresentationTests
                 case "update scan":
                     WinGet.ObserveListUpdates = async token => { await _gates["update scan"].RunAsync(token); };
                     return Main.Updates.RefreshCommand.ExecuteAsync(null);
+                case "residue scan":
+                    Main.Uninstallers.SelectedRow = Main.Uninstallers.Catalog.First();
+                    Main.Uninstallers.ShowResidueScanHandler = async _ => await _gates["residue scan"].RunAsync(CancellationToken.None);
+                    return Main.Uninstallers.OpenResidueScanCommand.ExecuteAsync(null);
                 default: throw new ArgumentException(operation);
             }
         }
@@ -433,6 +458,7 @@ public sealed partial class StartupPresentationTests
             "update" => Main.Updates.IsUpdating,
             "uninstall scan" => Main.Uninstallers.IsScanning,
             "update scan" => Main.Updates.IsScanning,
+            "residue scan" => Entered(operation) && !_gates[operation].Release.Task.IsCompleted,
             _ => throw new ArgumentException(operation),
         };
 

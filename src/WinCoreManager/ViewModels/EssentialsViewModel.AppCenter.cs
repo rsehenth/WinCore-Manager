@@ -22,6 +22,7 @@ public partial class EssentialsViewModel
     private IReadOnlyList<InstalledProgram>? _iconInventory;
     private DateTimeOffset _iconInventoryReadAt;
     internal TryReserveOperation? TryReservePackageChange { get; set; }
+    internal WindowsServicingGate? ServicingGate { get; set; }
     private IReadOnlyDictionary<string, EssentialDetection> _catalogStates = new Dictionary<string, EssentialDetection>();
     internal Func<bool>? AppChangesBlocked { get; set; }
     internal Func<bool>? HasPackageRecovery { get; set; }
@@ -162,6 +163,17 @@ public partial class EssentialsViewModel
         AppCenterError = null;
         LastInstallReport = null;
         var selection = SelectedAppIds.ToArray();
+        var reserve = TryReservePackageChange;
+        // Only the .NET Framework 3.5 feature runs DISM; every other App Center install leaves SFC/DISM alone.
+        if (ServicingGate is { } gate && selection.Contains("framework35"))
+        {
+            if (gate.Owner is not null)
+            {
+                AppCenterError = "ServicingBusy";
+                return;
+            }
+            reserve = gate.Around(reserve, CuratedAppInstallation.Feature().Name);
+        }
         var progress = new Progress<AppInstallProgress>(item =>
         {
             var previous = InstallationProgress.FirstOrDefault(existing => existing.AppId == item.AppId);
@@ -176,7 +188,7 @@ public partial class EssentialsViewModel
             {
                 IsValidatingApps = false;
                 return ConfirmInstallation(packages);
-            }, TryReservePackageChange, ((IProgress<AppInstallProgress>)progress).Report, token);
+            }, reserve, ((IProgress<AppInstallProgress>)progress).Report, token);
             LastInstallReport = report;
             InstallationProgress = report.Results;
             var installed = report.Results.Where(item => item.State is AppInstallState.Installed or AppInstallState.AlreadyInstalled);

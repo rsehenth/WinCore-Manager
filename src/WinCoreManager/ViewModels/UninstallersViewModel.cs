@@ -451,11 +451,12 @@ public partial class UninstallersViewModel : ViewModelBase
         }
         foreach (var plan in plans) plan.ConsentGranted = true;
         PackageChangeReservation? reservation = null;
-        if (TryReservePackageChange is not null && !TryReservePackageChange(PackageChangeKind.Uninstall,
+        var reserve = ReserveFor(plans, request.Title, TryReservePackageChange);
+        if (reserve is not null && !reserve(PackageChangeKind.Uninstall,
             plans.Count == 1 ? plans[0].Program.Name : request.Title, out reservation))
         {
             NotifyPackageChangeState();
-            AppendLog(UninstallSelectedDisabledReason ?? ReservationUnavailableReason());
+            AppendLog(UninstallSelectedDisabledReason ?? ServicingBusyReason ?? ReservationUnavailableReason());
             return;
         }
         using var packageLease = reservation;
@@ -564,6 +565,15 @@ public partial class UninstallersViewModel : ViewModelBase
     internal Func<string?>? PackageActivityReason { get; set; }
     internal Action? NavigateToPackageRecovery { get; set; }
     internal TryReserveOperation? TryReservePackageChange { get; set; }
+    internal WindowsServicingGate? ServicingGate { get; set; }
+
+    private string? ServicingBusyReason => ServicingGate?.Owner is { } owner
+        ? LocalizationService.Source("Message.Servicing.Busy", owner) : null;
+
+    // Official Windows app removal may query or remove provisioned packages through DISM; other uninstallers never do.
+    internal TryReserveOperation? ReserveFor(IEnumerable<UninstallPlan> plans, string owner, TryReserveOperation? reserve) =>
+        reserve is not null && ServicingGate is { } gate && plans.Any(plan => plan.Method == UninstallMethod.CurrentUserAppx)
+            ? gate.Around(reserve, owner) : reserve;
 
     public string? PendingRecoveryNotice => PendingPackageChangeHint?.Invoke();
 

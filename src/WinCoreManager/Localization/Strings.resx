@@ -3976,7 +3976,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="UpdateOperation.RecoveryDelegateUnverified" xml:space="preserve"><value>A identidade ou o encerramento de um processo instalador delegado não pôde ser verificado. Confira o instalador e reconsulte. Se persistir, abra Etapas e detalhes para buscar suporte.</value></data>
   <data name="Message.PackageAction.Pending" xml:space="preserve"><value>Uma operação pendente bloqueia alterações de pacotes.</value></data>
   <data name="Message.PackageAction.OpenUpdates" xml:space="preserve"><value>Abra Atualizações para revisar a pendência.</value></data>
-  <data name="Message.PackageAction.Maintenance" xml:space="preserve"><value>Aguarde a conclusão da operação de manutenção.</value></data>
+  <data name="Message.PackageAction.Maintenance" xml:space="preserve"><value>Um reparo do Windows (SFC /scannow ou DISM /RestoreHealth) está em andamento e altera componentes protegidos do sistema. Desinstalações, atualizações e instalações de aplicativos voltam a ficar disponíveis quando o reparo terminar.</value></data>
+  <data name="Message.Servicing.Busy" xml:space="preserve"><value>{0} está usando o mecanismo de manutenção do Windows (CBS/DISM). Esta ação também usa esse mecanismo e fica disponível quando a operação terminar.</value></data>
   <data name="Message.PackageAction.UninstallRunning" xml:space="preserve"><value>Uma desinstalação está em andamento. Aguarde a liberação dos recursos de instalação.</value></data>
   <data name="Message.PackageAction.InstallRunning" xml:space="preserve"><value>Uma instalação está em andamento. Aguarde a liberação dos recursos de instalação.</value></data>
   <data name="Message.PackageAction.WindowsInstallerBusy" xml:space="preserve"><value>Outra operação está utilizando o Windows Installer.</value></data>
@@ -5197,6 +5198,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Functional.AppFilter.Selected" xml:space="preserve"><value>Selecionados</value></data>
   <data name="Functional.AppFilter.OfficialLinks" xml:space="preserve"><value>Links de instalação manual</value></data>
   <data name="Functional.AppError.RefreshFailed" xml:space="preserve"><value>Não foi possível ler o catálogo, os kits ou o histórico.</value></data>
+  <data name="Functional.AppError.ServicingBusy" xml:space="preserve"><value>O .NET Framework 3.5 é instalado pelo DISM, que está em uso por uma verificação ou reparo do Windows ou pela remoção de apps do Windows. Tente novamente quando essa operação terminar.</value></data>
   <data name="Functional.AppError.InstallationFailed" xml:space="preserve"><value>Não foi possível concluir a fila. Consulte Atualizações se houver recuperação pendente.</value></data>
   <data name="Functional.AppError.KitSaveFailed" xml:space="preserve"><value>Não foi possível salvar o kit. Verifique o nome e o limite de 32 kits.</value></data>
   <data name="Functional.AppError.KitDeleteFailed" xml:space="preserve"><value>Não foi possível excluir o kit.</value></data>

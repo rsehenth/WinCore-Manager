@@ -462,7 +462,11 @@ public sealed partial class StartupPresentationTests
             }
 
             Assert.True(vm.Maintenance.RunToolCommand.CanExecute(vm.Maintenance.Tools.Single(tool => tool.Key == "flushdns")));
-            Assert.False(vm.Maintenance.RunToolCommand.CanExecute(vm.Maintenance.Tools.Single(tool => tool.Key == "dism_checkhealth")));
+            // RC.20 concurrency fix: a WinGet update never opens a servicing session, so DISM CheckHealth stays
+            // available; only repairs, which can conflict with what the installer replaces, remain blocked.
+            Assert.True(vm.Maintenance.RunToolCommand.CanExecute(vm.Maintenance.Tools.Single(tool => tool.Key == "dism_checkhealth")));
+            Assert.False(vm.Maintenance.RunToolCommand.CanExecute(vm.Maintenance.Tools.Single(tool => tool.Key == "dism_restorehealth")));
+            Assert.False(vm.Maintenance.RunToolCommand.CanExecute(vm.Maintenance.Tools.Single(tool => tool.Key == "sfc_scannow")));
             Assert.False(vm.Maintenance.RunFullRepairCommand.CanExecute(null));
             window.ChooseUpdateCloseAction = choices => { Assert.Contains("UpdateOperation.CancelQueue", choices); return null; };
             window.Close();

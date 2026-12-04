@@ -38,7 +38,9 @@ internal static partial class Program
         var uninstall = vm.Uninstallers;
         var updates = vm.Updates;
         var dns = MaintenanceService.Tools.Single(tool => tool.Key == "flushdns");
-        var scan = MaintenanceService.Tools.Single(tool => tool.Key == "dism_scanhealth");
+        // Homologation scenario: a verification is compatible with app changes; only a repair conflicts.
+        var verify = MaintenanceService.Tools.Single(tool => tool.Key == "sfc_verifyonly");
+        var repair = MaintenanceService.Tools.Single(tool => tool.Key == "sfc_scannow");
         var active = new List<Task>();
 
         async Task NavigateAsync(ViewModelBase page)
@@ -108,7 +110,8 @@ internal static partial class Program
             Capture("04-uninstall-updates-conflict");
             await NavigateAsync(maintenance);
             RecordButton(maintenance.RunFullRepairCommand, false, "Message.PackageAction.UninstallRunning");
-            RecordButton(maintenance.RunToolCommand, false, "Message.PackageAction.UninstallRunning", scan);
+            RecordButton(maintenance.RunToolCommand, false, "Message.PackageAction.UninstallRunning", repair);
+            RecordButton(maintenance.RunToolCommand, true, parameter: verify);
             RecordButton(maintenance.RunToolCommand, true, parameter: dns);
             Capture("05-uninstall-maintenance-available");
             FindButton(maintenance.RunToolCommand, dns).BringIntoView();
@@ -146,22 +149,16 @@ internal static partial class Program
 
             await NavigateAsync(maintenance);
             maintenance.ConfirmHandler = _ => Task.FromResult(true);
-            var originalReserve = maintenance.TryReservePackageChange!;
-            maintenance.TryReservePackageChange = (PackageChangeKind kind, string target, out PackageChangeReservation? lease) =>
-            {
-                var allowed = originalReserve(kind, target, out lease);
-                fixture.MaintenanceControl = lease?.Control;
-                return allowed;
-            };
-            active.Add(maintenance.RunToolCommand.ExecuteAsync(scan));
+            active.Add(maintenance.RunToolCommand.ExecuteAsync(verify));
             await fixture.Servicing.Started.Task.WaitAsync(TimeSpan.FromSeconds(8));
             await NavigateAsync(uninstall);
+            uninstall.AllSelected = true;
             RecordButton(uninstall.RefreshCommand, true);
-            RecordButton(uninstall.UninstallSelectedCommand, false, "Message.PackageAction.Maintenance");
-            Capture("09-servicing-uninstall-inventory");
+            RecordButton(uninstall.UninstallSelectedCommand, true);
+            Capture("09-sfc-verifyonly-uninstall-available");
             await NavigateAsync(updates);
             RecordButton(updates.RefreshCommand, true);
-            Capture("10-servicing-updates-inventory");
+            Capture("10-sfc-verifyonly-updates-inventory");
             fixture.Servicing.Finish.TrySetResult();
             await active[^1];
 
@@ -196,7 +193,6 @@ internal static partial class Program
         public Rc20Gate Servicing { get; } = new();
         public Rc20Gate Uninstall { get; } = new();
         public Rc20Gate Update { get; } = new();
-        public WinGetProcessControl? MaintenanceControl { get; set; }
         public string? ExecutablePath => null;
         public WinGetAvailability LastDetection => new() { IsInstalled = true, Version = "1.12.0" };
         public Task<WinGetAvailability> DetectAsync(CancellationToken cancellationToken = default) => Task.FromResult(LastDetection);
@@ -234,11 +230,7 @@ internal static partial class Program
         public async Task<ProcessRunResult> MaintainAsync(string executable, string arguments, CancellationToken token)
         {
             Rc20Gate gate;
-            if (arguments == "/Online /Cleanup-Image /ScanHealth")
-            {
-                MaintenanceControl!.RootIdentity = new(int.MaxValue, 2);
-                gate = Servicing;
-            }
+            if (arguments == "/verifyonly") gate = Servicing;
             else if (arguments == "/flushdns") gate = ++_maintenanceStarts == 1 ? FirstMaintenance : SecondMaintenance;
             else throw new InvalidOperationException("Unexpected maintenance fixture command.");
             await gate.WaitAsync(token);

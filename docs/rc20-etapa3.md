@@ -8,6 +8,8 @@ O `MainViewModel` mantém as instâncias dos ViewModels durante a navegação. A
 
 Manutenção, Desinstalador e Atualizações mantêm seus próprios tokens, progresso e resultados. A consulta de atualizações executa a listagem WinGet sem selecionar um pacote para execução. O inventário é uma fotografia e pode refletir alterações concorrentes. Antes de executar, o Desinstalador e o WinGet continuam usando suas revalidações e políticas de lançamento. O cancelamento de observação ou da fila não certifica a saída de um processo. A recuperação de recibos compartilhados continua acessível em Atualizações, inclusive quando o recibo nasceu em outra página. Os detalhes operacionais e os registros de histórico continuam associados ao módulo de origem. [Documentação do WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/upgrade)
 
+> **Revisão pós-homologação.** A matriz abaixo foi substituída. A homologação mostrou que SFC VerifyOnly bloqueava a desinstalação do Unity. DISM, SFC e CHKDSK ocupavam a reserva de pacotes, e o fixture desta etapa usava apenas o Flush DNS. Agora somente os reparos ocupam essa reserva. Diagnósticos SFC/DISM usam o gate de servicing, e CHKDSK /scan não usa reservas. [Correção de concorrência](rc20-correcao-concorrencia.md)
+
 ## Matriz efetiva
 
 | Operação ativa | Inventário do Desinstalador | Busca de Atualizações | Flush DNS | DISM/SFC, CHKDSK e Reparo Completo | Instalação, atualização ou remoção de pacote |

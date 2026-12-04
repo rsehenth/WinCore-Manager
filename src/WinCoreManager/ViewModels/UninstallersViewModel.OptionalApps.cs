@@ -67,11 +67,13 @@ public partial class UninstallersViewModel
             plan.ConsentGranted = true;
 
         token.ThrowIfCancellationRequested();
+        reserve = ReserveFor(plans, request.Title, reserve)!;
         if (!CanStartWindowsAppRemoval || !reserve(PackageChangeKind.Uninstall, request.Title, out var lease) || lease is null)
         {
             progress(new UninstallExecutionResult { Program = programs[0], Outcome = UninstallOutcome.NotExecutable,
                 Message = PendingRecoveryNotice ?? PackageActivityReason?.Invoke() ??
-                    (MaintenanceRunning ? LocalizationService.Source("Message.PackageAction.Maintenance") : ReservationUnavailableReason()) });
+                    (MaintenanceRunning ? LocalizationService.Source("Message.PackageAction.Maintenance") : null) ??
+                    ServicingBusyReason ?? ReservationUnavailableReason() });
             return null;
         }
 

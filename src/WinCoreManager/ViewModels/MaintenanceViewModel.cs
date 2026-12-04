@@ -137,16 +137,30 @@ public partial class MaintenanceViewModel : ViewModelBase
     internal Func<string?>? PendingPackageChangeHint { get; set; }
     internal Func<string?>? PackageActivityReason { get; set; }
     internal TryReserveOperation? TryReservePackageChange { get; set; }
+    internal WindowsServicingGate? ServicingGate { get; set; }
+    // A persisted receipt may belong to a delegated process still using DISM, so servicing diagnostics wait for its recovery.
+    internal Func<bool>? UncertainPackageChange { get; set; }
 
     public string? PendingRecoveryNotice => PendingPackageChangeHint?.Invoke();
     public string? PackageOperationDisabledReason => PendingRecoveryNotice ?? PackageActivityReason?.Invoke() ??
         (ApplicationUninstallRunning || ApplicationUpdateRunning || PackageChangesBlocked?.Invoke() == true
-            ? LocalizationService.Source("UpdateOperation.PackageConflict") : null);
+            ? LocalizationService.Source("UpdateOperation.PackageConflict") : null) ?? ServicingBusyReason;
+
+    /// <summary>Why an SFC/DISM diagnostic cannot start now; application operations never appear here.</summary>
+    public string? ServicingOperationDisabledReason => (UncertainPackageChange?.Invoke() == true
+        ? PendingRecoveryNotice ?? LocalizationService.Source("Message.PackageAction.Pending") : null) ?? ServicingBusyReason;
+
+    private string? ServicingBusyReason => ServicingGate?.Owner is { } owner
+        ? LocalizationService.Source("Message.Servicing.Busy", owner) : null;
+
+    internal string? ToolDisabledReason(MaintenanceToolDef tool) => tool.SharesPackageChangeResources
+        ? PackageOperationDisabledReason : tool.UsesServicingStack ? ServicingOperationDisabledReason : null;
 
     internal void NotifyPackageChangeState()
     {
         OnPropertyChanged(nameof(PendingRecoveryNotice));
         OnPropertyChanged(nameof(PackageOperationDisabledReason));
+        OnPropertyChanged(nameof(ServicingOperationDisabledReason));
         RunToolCommand.NotifyCanExecuteChanged();
         RunFullRepairCommand.NotifyCanExecuteChanged();
     }
@@ -157,6 +171,14 @@ public partial class MaintenanceViewModel : ViewModelBase
         if (!conflicts || TryReservePackageChange is null || TryReservePackageChange(PackageChangeKind.Maintenance, target, out reservation)) return true;
         StatusText = PackageOperationDisabledReason ?? LocalizationService.Source(WinGetNative.WindowsInstallerBusy()
             ? "Message.PackageAction.WindowsInstallerBusy" : "Message.Uninstaller.ReservationUnavailable");
+        return false;
+    }
+
+    private bool TryEnterServicing(bool needed, string owner, out IDisposable? lease)
+    {
+        lease = null;
+        if (!needed || ServicingGate is null || ServicingGate.TryEnter(owner, out lease)) return true;
+        StatusText = ServicingBusyReason ?? LocalizationService.Source("Message.Uninstaller.ReservationUnavailable");
         return false;
     }
 
@@ -174,6 +196,9 @@ public partial class MaintenanceViewModel : ViewModelBase
             return;
         }
 
+        // Servicing first: it persists nothing, so a refused package reservation leaves no receipt behind.
+        if (!TryEnterServicing(tool.UsesServicingStack, tool.DisplayName, out var servicing)) return;
+        using var servicingLease = servicing;
         if (!TryReserve(tool.SharesPackageChangeResources, tool.Key, out var reservation)) return;
         using var packageLease = reservation;
         using var cancellation = new CancellationTokenSource();
@@ -238,8 +263,7 @@ public partial class MaintenanceViewModel : ViewModelBase
         }
     }
 
-    private bool CanRunTool(MaintenanceToolDef? tool) => tool is not null && !IsRunning &&
-        (!tool.SharesPackageChangeResources || PackageOperationDisabledReason is null);
+    private bool CanRunTool(MaintenanceToolDef? tool) => tool is not null && !IsRunning && ToolDisabledReason(tool) is null;
 
     private bool CanRun() => !IsRunning && PackageOperationDisabledReason is null;
 
@@ -269,6 +293,8 @@ public partial class MaintenanceViewModel : ViewModelBase
             return;
         }
 
+        if (!TryEnterServicing(true, LocalizationService.Source("Message.FullRepair"), out var servicing)) return;
+        using var servicingLease = servicing;
         if (!TryReserve(true, "dism_restorehealth / sfc_scannow", out var reservation)) return;
         using var packageLease = reservation;
         using var cancellation = new CancellationTokenSource();

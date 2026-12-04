@@ -19,6 +19,7 @@ public partial class MainViewModel : ObservableObject
     public DashboardViewModel Dashboard { get; }
     public UpdatesViewModel Updates { get; }
     public MaintenanceViewModel Maintenance { get; }
+    internal WindowsServicingGate ServicingGate { get; } = new();
     public UninstallersViewModel Uninstallers { get; }
     public StartupViewModel Startup { get; }
     public CleanupViewModel Cleanup { get; }
@@ -129,6 +130,15 @@ public partial class MainViewModel : ObservableObject
         Essentials.OpenAppPackageRecovery = Uninstallers.NavigateToPackageRecovery = () => OnNavigateRequested(Updates);
         Essentials.TryReservePackageChange = Uninstallers.TryReservePackageChange =
             Maintenance.TryReservePackageChange = Updates.TryReservePackageChange;
+        // Operation-level compatibility: SFC/DISM share only the servicing stack with the few app
+        // operations that call DISM; everything else coexists (docs/rc20-correcao-concorrencia.md).
+        Essentials.ServicingGate = Uninstallers.ServicingGate = Maintenance.ServicingGate = ServicingGate;
+        Maintenance.UncertainPackageChange = () => Updates.HasInterruptedUpdate;
+        ServicingGate.Changed += () =>
+        {
+            Maintenance.NotifyPackageChangeState();
+            Essentials.AppHub?.UpdateAvailability();
+        };
         Uninstallers.ApplicationBusy = Updates.PackageChangesBlockedNow;
         Maintenance.ApplicationUpdateRunning = Updates.PackageChangesBlockedNow;
         Dashboard.NavigateRequested += OnNavigateRequested;

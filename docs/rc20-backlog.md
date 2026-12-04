@@ -12,6 +12,8 @@ Para o Benchmark, homologar os quatro tooltips em outras máquinas, com Shift+Ta
 
 Da Etapa 8B ficam a decisão do proprietário, antes da publicação, sobre as restrições registradas de `signal`, `zen`, `telegram`, `inkscape`, `peazip` e `tor-browser`, o fornecimento das imagens corretas de `vc-redist`, `vc-aio` e `klite`, a revisão visual de `7zip` e `xna` e a conferência visual da Central de Apps pelo proprietário. [Etapa 8B](rc20-etapa8b.md) · [Logos](APPCENTER-ICONES-LOCAIS.md)
 
+Para a correção de concorrência, homologar SFC VerifyOnly com uma desinstalação real compatível nas duas ordens. Confirmar também a recusa do .NET 3.5 e dos apps do Windows durante diagnósticos SFC/DISM, e CHKDSK /scan com instaladores ativos. [Correção de concorrência](rc20-correcao-concorrencia.md)
+
 ## Observações técnicas da Etapa 9
 
 - Avaliar o custo de decodificação dos logos após a conferência da densidade nos tamanhos de tela suportados (INFO-001).
