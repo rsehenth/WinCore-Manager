@@ -188,7 +188,12 @@ internal static partial class Program
         if (Args.ContainsKey("disk-space"))
         {
             items.Single(item => item.ViewModel is CleanupViewModel).IsSelected = true;
-            await CaptureDiskSpace(window, outDir, tag, scale);
+            if (Args.TryGetValue("disk-real", out var folder))
+                await CaptureRealDiskSpace(window, folder, outDir, tag, scale);
+            else if (Args.ContainsKey("rc20-disk-space"))
+                await CaptureRc20DiskSpace(window, outDir, tag, scale);
+            else
+                await CaptureDiskSpace(window, outDir, tag, scale);
             return;
         }
         if (Args.ContainsKey("background-fixture") || Args.ContainsKey("background-readonly") || Args.ContainsKey("background-probe"))

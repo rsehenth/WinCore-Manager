@@ -4354,6 +4354,13 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="DiskSpace.Coverage" xml:space="preserve"><value>Cobertura parcial · {0:N0} pastas inacessíveis · {1:N0} pontos de nova análise ignorados · {2:N0} arquivos sem alocação · {3:N0} sem identidade confirmada.</value></data>
   <data name="DiskSpace.Measurement" xml:space="preserve"><value>Os totais da análise podem diferir do uso do volume. {0:N0} hard links adicionais ignorados.</value></data>
   <data name="DiskSpace.Map" xml:space="preserve"><value>Mapa de espaço</value></data>
+  <data name="DiskSpace.MapLargest" xml:space="preserve"><value>Maior</value></data>
+  <data name="DiskSpace.MapSmallest" xml:space="preserve"><value>Menor</value></data>
+  <data name="DiskSpace.MapScale" xml:space="preserve"><value>Escala de tamanho relativo dos itens nesta pasta, do maior ao menor.</value></data>
+  <data name="DiskSpace.EtaLabel" xml:space="preserve"><value>Tempo restante estimado</value></data>
+  <data name="DiskSpace.EtaCalculating" xml:space="preserve"><value>Calculando estimativa...</value></data>
+  <data name="DiskSpace.EtaUnavailable" xml:space="preserve"><value>Estimativa indisponível</value></data>
+  <data name="DiskSpace.EtaHelp" xml:space="preserve"><value>A estimativa usa o trabalho restante conhecido e a velocidade recente da análise.</value></data>
   <data name="DiskSpace.MapEmpty" xml:space="preserve"><value>Sem tamanho lógico contabilizado nesta pasta.</value></data>
   <data name="DiskSpace.FoldersKey" xml:space="preserve"><value>Pastas</value></data>
   <data name="DiskSpace.FilesKey" xml:space="preserve"><value>Arquivos do ranking</value></data>

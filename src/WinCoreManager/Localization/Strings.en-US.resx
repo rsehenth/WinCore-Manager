@@ -4354,6 +4354,13 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="DiskSpace.Coverage" xml:space="preserve"><value>Partial coverage · {0:N0} inaccessible folders · {1:N0} reparse points skipped · {2:N0} files without allocation · {3:N0} without confirmed IDs.</value></data>
   <data name="DiskSpace.Measurement" xml:space="preserve"><value>Scan totals can differ from volume usage. {0:N0} additional hard links skipped.</value></data>
   <data name="DiskSpace.Map" xml:space="preserve"><value>Space map</value></data>
+  <data name="DiskSpace.MapLargest" xml:space="preserve"><value>Largest</value></data>
+  <data name="DiskSpace.MapSmallest" xml:space="preserve"><value>Smallest</value></data>
+  <data name="DiskSpace.MapScale" xml:space="preserve"><value>Relative size of items in this folder, from largest to smallest.</value></data>
+  <data name="DiskSpace.EtaLabel" xml:space="preserve"><value>Estimated time remaining</value></data>
+  <data name="DiskSpace.EtaCalculating" xml:space="preserve"><value>Calculating estimate...</value></data>
+  <data name="DiskSpace.EtaUnavailable" xml:space="preserve"><value>Estimate unavailable</value></data>
+  <data name="DiskSpace.EtaHelp" xml:space="preserve"><value>The estimate uses known remaining work and the recent scan rate.</value></data>
   <data name="DiskSpace.MapEmpty" xml:space="preserve"><value>No logical bytes counted in this folder.</value></data>
   <data name="DiskSpace.FoldersKey" xml:space="preserve"><value>Folders</value></data>
   <data name="DiskSpace.FilesKey" xml:space="preserve"><value>Ranked files</value></data>

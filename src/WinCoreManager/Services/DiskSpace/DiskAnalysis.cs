@@ -8,7 +8,10 @@ internal sealed record DiskScanTarget(DiskVolume Volume, string? Folder = null);
 internal sealed record DiskAnalysisOptions(IReadOnlyList<DiskScanTarget> Targets, bool Accelerated, bool FindDuplicates, bool AllLocalDrives = false);
 internal sealed record DiskAnalysisProgress(DiskScanTarget Target, int TargetNumber, int TargetCount,
     long Files, long Folders, long Bytes, TimeSpan Elapsed, IReadOnlyList<DiskPreviewEntry> PreviewFiles,
-    IReadOnlyList<DiskPreviewEntry> PreviewFolders, int? HashChecked = null, int? HashTotal = null);
+    IReadOnlyList<DiskPreviewEntry> PreviewFolders, int? HashChecked = null, int? HashTotal = null)
+{
+    public DiskEtaWork? EtaWork { get; init; }
+}
 internal sealed record DiskAnalysisResult(IReadOnlyList<DiskScanResult> Volumes, IReadOnlyList<DiskScanTarget> Unavailable,
     bool Accelerated, DuplicateScanResult? Duplicates, TimeSpan Duration);
 
@@ -37,7 +40,10 @@ internal sealed class DiskAnalysis
                 {
                     report(new(target, i + 1, options.Targets.Count, files + state.Files, folders + state.Directories,
                         bytes + state.LogicalBytes, clock.Elapsed, Merge(topFiles, state.PreviewFiles),
-                        Merge(topFolders, state.PreviewFolders)));
+                        Merge(topFolders, state.PreviewFolders))
+                    {
+                        EtaWork = i == options.Targets.Count - 1 && duplicates is null ? state.EtaWork : null
+                    });
                 }, duplicates is null ? null : file => duplicates.Add(target.Volume, file), token);
                 results.Add(result);
                 files += result.Progress.Files;
@@ -52,9 +58,9 @@ internal sealed class DiskAnalysis
             }
         }
 
-        var reviewed = results.Count > 0 ? duplicates?.Find((checkedCount, total) =>
+        var reviewed = results.Count > 0 ? duplicates?.Find((checkedCount, total, work) =>
             report(new(options.Targets[^1], options.Targets.Count, options.Targets.Count, files, folders, bytes,
-                clock.Elapsed, topFiles, topFolders, checkedCount, total)), token) : null;
+                clock.Elapsed, topFiles, topFolders, checkedCount, total) { EtaWork = work }), token) : null;
         return new(results, unavailable, options.Accelerated, reviewed, clock.Elapsed);
     }
 

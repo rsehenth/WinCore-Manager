@@ -63,6 +63,7 @@ internal sealed record DiskScanProgress(
     public IReadOnlyList<DiskPreviewEntry> PreviewFiles { get; init; } = [];
     public IReadOnlyList<DiskPreviewEntry> PreviewFolders { get; init; } = [];
     public long OmittedFolders { get; init; }
+    public DiskEtaWork? EtaWork { get; init; }
     public bool Partial => OmittedFolders > 0 || Inaccessible > 0 || SkippedReparse > 0 || MissingAllocation > 0 || MissingIdentity > 0;
 }
 

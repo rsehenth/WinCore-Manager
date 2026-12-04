@@ -7,6 +7,9 @@
         Background="{DynamicResource WindowBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" Loaded="OnLoaded" SizeChanged="OnWindowResized">
     <Window.Resources>
+        <Geometry x:Key="MapFolderIcon">M1,3 H5 L7,5 H13 V12 H1 Z</Geometry>
+        <Geometry x:Key="MapFileIcon">M3,1 H9 L13,5 V13 H3 Z M9,1 V5 H13</Geometry>
+        <Geometry x:Key="MapOtherIcon">M1,6 h1 v1 H1 Z M6,6 h1 v1 H6 Z M11,6 h1 v1 h-1 Z</Geometry>
         <DataTemplate x:Key="DiskPreviewRow">
             <DockPanel Margin="0,4">
                 <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Margin="8,0,0,0" FontWeight="SemiBold" />
@@ -89,12 +92,12 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Margin="0,0,0,12">
-            <TextBlock Text="{loc:Loc DiskSpace.Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
-            <TextBlock Text="{loc:Loc DiskSpace.Intro}" Style="{StaticResource PageSubtitleText}" Margin="0,3,0,0" TextWrapping="Wrap" />
+        <StackPanel x:Name="HeadingPanel" Margin="0,0,0,12">
+            <TextBlock x:Name="HeadingText" Text="{loc:Loc DiskSpace.Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
+            <TextBlock x:Name="IntroText" Text="{loc:Loc DiskSpace.Intro}" Style="{StaticResource PageSubtitleText}" Margin="0,3,0,0" TextWrapping="Wrap" />
         </StackPanel>
 
-        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,8">
+        <Border x:Name="AnalysisControls" Grid.Row="1" Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,8">
             <StackPanel>
                 <WrapPanel>
                     <Label x:Name="VolumeLabel" Content="{loc:Loc DiskSpace.Drive}" Target="{Binding ElementName=VolumePicker}" Padding="0"
@@ -141,7 +144,7 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Margin="0,0,0,5">
+                <Grid x:Name="Breadcrumb" Margin="0,0,0,5">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -173,7 +176,8 @@
                                             </StackPanel>
                                             <StackPanel Margin="0,0,6,0">
                                                 <TextBlock Text="{loc:Loc DiskSpace.UsedShort}" ToolTip="{loc:Loc DiskSpace.Used}" Style="{StaticResource MetricLabel}" />
-                                                <TextBlock x:Name="UsedText" Style="{StaticResource MetricValue}" />
+                                                <TextBlock x:Name="UsedText" Style="{StaticResource MetricValue}"
+                                                           Foreground="{DynamicResource DiskUsedValueBrush}" />
                                             </StackPanel>
                                             <StackPanel>
                                                 <TextBlock Text="{loc:Loc DiskSpace.Free}" Style="{StaticResource MetricLabel}" />
@@ -195,17 +199,12 @@
                                 </Border>
                                 <StackPanel x:Name="MapPanel" Grid.Column="1" Margin="12,0,0,0">
                                 <TextBlock Text="{loc:Loc DiskSpace.Map}" Style="{StaticResource CardTitleText}" Margin="0,0,0,5" />
-                                <WrapPanel Margin="0,0,0,5">
-                                    <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource AccentSubtleBrush}"
-                                            BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1" Margin="0,0,5,0" />
-                                    <TextBlock Text="{loc:Loc DiskSpace.FoldersKey}" Style="{StaticResource CaptionText}" Margin="0,0,12,0" />
-                                    <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource SuccessSubtleBrush}"
-                                            BorderBrush="{DynamicResource SuccessBrush}" BorderThickness="1" Margin="0,0,5,0" />
-                                    <TextBlock Text="{loc:Loc DiskSpace.FilesKey}" Style="{StaticResource CaptionText}" Margin="0,0,12,0" />
-                                    <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource ButtonBgBrush}"
-                                            BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" Margin="0,0,5,0" />
-                                    <TextBlock Text="{loc:Loc DiskSpace.Other}" Style="{StaticResource CaptionText}" />
-                                </WrapPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,5" ToolTip="{loc:Loc DiskSpace.MapScale}"
+                                            AutomationProperties.Name="{loc:Loc DiskSpace.MapScale}">
+                                    <TextBlock Text="{loc:Loc DiskSpace.MapLargest}" Style="{StaticResource CaptionText}" Margin="0,0,6,0" />
+                                    <StackPanel x:Name="MapLegend" Orientation="Horizontal" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:Loc DiskSpace.MapSmallest}" Style="{StaticResource CaptionText}" Margin="4,0,0,0" />
+                                </StackPanel>
                                 <Border Background="{DynamicResource InsetBgBrush}" BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="1" CornerRadius="5" Padding="3">
                                     <Grid x:Name="MapViewport" Height="235" ClipToBounds="True">
@@ -404,7 +403,7 @@
                         </Grid>
                     </TabItem>
                 </TabControl>
-                <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource GridLineBrush}" Padding="0,5,0,0" Margin="0,6,0,0">
+                <Border x:Name="SelectionBar" Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource GridLineBrush}" Padding="0,5,0,0" Margin="0,6,0,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -430,10 +429,14 @@
                 <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                     <TextBlock x:Name="StatusText" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock x:Name="EtaText" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Visibility="Collapsed"
+                               ToolTip="{loc:Loc DiskSpace.EtaHelp}">
+                        <Run Text="{loc:Loc DiskSpace.EtaLabel}" FontWeight="SemiBold" /><Run Text=" · " /><Run x:Name="EtaValue" />
+                    </TextBlock>
                     <ProgressBar x:Name="ScanProgress" Height="5" Margin="0,4,0,0" IsIndeterminate="True" Visibility="Collapsed"
                                  AutomationProperties.Name="{loc:Loc DiskSpace.Title}" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="CancelButton" Content="{loc:Loc DiskSpace.Cancel}" Click="OnCancel" Margin="0,0,6,0" />
                     <Button Content="{loc:Loc DiskSpace.Close}" Click="OnClose" />
                 </StackPanel>
