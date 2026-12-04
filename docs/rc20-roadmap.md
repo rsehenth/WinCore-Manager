@@ -13,12 +13,12 @@ A RC.20 tem nove etapas ativas. A auditoria final e a homologação passam da an
 | 7 | Cores por condição térmica e alertas de temperatura mantidos durante a sessão na página Sensores. [Registro](rc20-etapa7.md) |
 | 8 | Tooltips acessíveis do Benchmark e retirada da faixa de pontuação provisória, com a correção complementar do foco em Sensores. Os testes de estresse de CPU e GPU, a metodologia WCS-1 e as proteções existentes permanecem vigentes. [Registro](rc20-etapa8.md) |
 | 8B | Complementação visual da Central de Apps: 40 logos locais incorporados. Complemento da Etapa 8, não é etapa principal. [Registro](rc20-etapa8b.md) |
-| 9 | Auditoria final e homologação consolidada, incluindo pendências das etapas anteriores. |
+| 9 | Auditoria 9A, revisão independente 9B e homologação consolidada pelo proprietário. [Registro](rc20-etapa9.md) |
 
 Os novos testes de estresse de memória RAM e discos foram arquivados por decisão do proprietário para uma versão futura sem data definida. Sua ausência não impede a publicação da RC.20. [Backlog](rc20-backlog.md)
 
 A Etapa 9 inclui a homologação real do Resumo de Manutenção, do Desinstalador e da revisão de resíduos, além da cobertura do inventário de hardware em outras plataformas. A localização de *Falha* na linha de log do Desinstalador foi validada na Etapa 5. [Etapa 4](rc20-etapa4.md) · [Etapa 5](rc20-etapa5.md) · [Etapa 6](rc20-etapa6.md)
 
-Da Etapa 7 ficam para a Etapa 9 a coleta elevada da temperatura da CPU, a conferência dos alertas no aplicativo real e a falha preexistente de um teste da fila do WinGet. [Etapa 7](rc20-etapa7.md)
+Da Etapa 7 ficam para a Etapa 9 a coleta elevada da temperatura da CPU, a conferência dos alertas no aplicativo real. [Etapa 7](rc20-etapa7.md)
 
-Da Etapa 8 ficam para a Etapa 9 a homologação física dos tooltips em outras máquinas e com tecnologia assistiva, o Shift+Tab e a atualização dos dois testes de `HomologacaoTests` cujo rótulo esperado ficou para trás na Etapa 1. A correção complementar do foco em Sensores está registrada na Etapa 7. [Etapa 8](rc20-etapa8.md)
+Da Etapa 8 ficam para a Etapa 9 a homologação física dos tooltips em outras máquinas e com tecnologia assistiva, e o Shift+Tab. A correção complementar do foco em Sensores está registrada na Etapa 7. [Etapa 8](rc20-etapa8.md)

@@ -2,15 +2,21 @@
 
 ## Homologação da RC.20
 
-A Etapa 9 reúne as pendências de homologação em máquinas reais. A Etapa 5 registra as verificações do Desinstalador e de Serviços com fixtures, os limites da verificação de resíduos e a correção do log em EN-US. [Etapa 5](rc20-etapa5.md) · [Roadmap](rc20-roadmap.md)
+A Etapa 9 reúne as pendências de homologação em máquinas reais. A Etapa 5 registra as verificações do Desinstalador e de Serviços com fixtures, os limites da verificação de resíduos e a correção do log em EN-US. [Etapa 5](rc20-etapa5.md) · [Roadmap](rc20-roadmap.md) · [Etapa 9](rc20-etapa9.md)
 
 Para Meu Computador, ampliar a amostragem em notebooks, AMD, máquinas virtuais e plataformas integradas. A Etapa 6 registra a coleta na ASRock Z690 Pro RS e os testes com fixtures. Revisões físicas dependem do valor que o fabricante publica no SMBIOS. [Etapa 6](rc20-etapa6.md)
 
-Para Sensores, homologar com sessão elevada a temperatura da CPU e o TjMax, ampliar a amostragem (AMD, notebooks, várias GPUs) e conferir o tooltip com mouse. Hotspot, VRAM e GPUs AMD e Intel não têm provedor de temperatura. O teste `Queue_tail_survives_an_abrupt_exit_between_two_attempts_and_resumes_after_review` falha desde antes da Etapa 7, e a exceção de encerramento durante a tela de abertura segue registrada. O foco das linhas dos cartões foi corrigido na Etapa 8 e ainda precisa de conferência no aplicativo real. [Etapa 8](rc20-etapa8.md) · [Etapa 7](rc20-etapa7.md) · [Etapa 6](rc20-etapa6.md)
+Para Sensores, homologar com sessão elevada a temperatura da CPU e o TjMax, ampliar a amostragem (AMD, notebooks, várias GPUs) e conferir o tooltip com mouse. Hotspot, VRAM e GPUs AMD e Intel não têm provedor de temperatura. O foco das linhas dos cartões foi corrigido na Etapa 8 e ainda precisa de conferência no aplicativo real. [Etapa 8](rc20-etapa8.md) · [Etapa 7](rc20-etapa7.md) · [Etapa 6](rc20-etapa6.md)
 
-Para o Benchmark, homologar os quatro tooltips em outras máquinas, com Shift+Tab e leitor de tela. Os dois testes de `HomologacaoTests` que esperam o rótulo anterior da limpeza de temporários (“User temporary files”, sem “(Temp)”) falham desde a Etapa 1 e precisam ser atualizados ou investigados. [Etapa 8](rc20-etapa8.md)
+Para o Benchmark, homologar os quatro tooltips em outras máquinas, com Shift+Tab e leitor de tela. [Etapa 8](rc20-etapa8.md)
 
-Da Etapa 8B ficam a decisão do proprietário, antes da publicação, sobre as restrições registradas de `signal`, `zen`, `telegram`, `inkscape`, `peazip` e `tor-browser`, o fornecimento das imagens corretas de `vc-redist`, `vc-aio` e `klite`, a revisão visual de `7zip` e `xna` e a conferência visual da Central de Apps pelo proprietário, os dois casos en-US de `Rc19_recovery_warning_renders_evidence_and_respects_package_blocks` (falham no `HEAD` anterior à etapa) e a retirada de quatro PNGs sem referência em `Assets/Icons`. [Etapa 8B](rc20-etapa8b.md) · [Logos](APPCENTER-ICONES-LOCAIS.md)
+Da Etapa 8B ficam a decisão do proprietário, antes da publicação, sobre as restrições registradas de `signal`, `zen`, `telegram`, `inkscape`, `peazip` e `tor-browser`, o fornecimento das imagens corretas de `vc-redist`, `vc-aio` e `klite`, a revisão visual de `7zip` e `xna` e a conferência visual da Central de Apps pelo proprietário. [Etapa 8B](rc20-etapa8b.md) · [Logos](APPCENTER-ICONES-LOCAIS.md)
+
+## Observações técnicas da Etapa 9
+
+- Avaliar o custo de decodificação dos logos após a conferência da densidade nos tamanhos de tela suportados (INFO-001).
+- Localizar na visualização em EN-US os rótulos de Temp gravados antes de “(Temp)”, preservando os registros de origem (INFO-002).
+- Medir o prazo da conexão WMI inicial nas plataformas de homologação. O limite já aplicado à enumeração atua depois da conexão (INFO-003).
 
 ## Benchmark — estresse de memória RAM e discos
 
