@@ -8,6 +8,13 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/WinCoreManager;component/Themes/FeatureStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="AppHubSelectableCard" TargetType="CheckBox" BasedOn="{StaticResource SelectableCard}">
+                <Style.Triggers>
+                    <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Cursor" Value="Arrow" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -27,14 +34,42 @@
             <WrapPanel>
                 <Button Content="{loc:Loc Common.Cancel}" Command="{Binding CancelRefreshCommand}" Margin="0,0,8,0"
                         Visibility="{Binding IsLoading, Converter={StaticResource Show}}" />
-                <Button Content="{loc:Loc AppHub.Check}" Command="{Binding RefreshCommand}" />
+                <Grid>
+                    <Button x:Name="CheckInstalledButton" Command="{Binding RefreshCommand}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                <Setter Property="AutomationProperties.Name" Value="{loc:Loc AppHub.Check}" />
+                                <Style.Triggers>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter Property="Cursor" Value="Arrow" />
+                                    </Trigger>
+                                    <DataTrigger Binding="{Binding IsLoading}" Value="True">
+                                        <Setter Property="AutomationProperties.Name" Value="{loc:Loc AppHub.Checking}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Grid Width="25" Margin="0,0,8,0">
+                                <Path Data="{StaticResource Icon.Update}" Style="{StaticResource LineIcon}" Width="16" Height="16"
+                                      Visibility="{Binding IsLoading, Converter={StaticResource Hide}}" />
+                            </Grid>
+                            <TextBlock Text="{loc:Loc AppHub.Check}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <ProgressBar x:Name="CheckInstalledProgress" IsIndeterminate="True" c:WinCoreLoader.Variant="Small"
+                                 Width="25" Margin="{Binding Padding, ElementName=CheckInstalledButton}"
+                                 HorizontalAlignment="Left" VerticalAlignment="Center"
+                                 IsHitTestVisible="False" AutomationProperties.Name="{loc:Loc AppHub.Checking}"
+                                 Visibility="{Binding IsLoading, Converter={StaticResource Show}}" />
+                </Grid>
             </WrapPanel>
         </HeaderedContentControl>
 
         <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}">
             <!-- ───── Catálogo ───── -->
             <TabItem Header="{loc:Loc AppHub.TabCatalog}">
-                <Grid>
+                <Grid Cursor="Arrow">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition x:Name="CategoryColumn" Width="186" />
                         <ColumnDefinition Width="*" />
@@ -48,7 +83,7 @@
 
                     <StackPanel Grid.ColumnSpan="2" Margin="0,0,0,6">
                     <WrapPanel>
-                        <c:SearchField Width="240" Margin="0,0,8,6" Placeholder="{Binding SearchPlaceholder}"
+                        <c:SearchField Width="240" Margin="0,0,8,6" Placeholder="{Binding SearchPlaceholder}" Cursor="IBeam"
                                        Query="{Binding SearchText, Mode=TwoWay}" />
                         <ComboBox MinWidth="108" Margin="0,0,8,6" ItemsSource="{Binding SearchModes}"
                                   SelectedValuePath="Exact" SelectedValue="{Binding ExactIdSearch}" DisplayMemberPath="Label"
@@ -71,7 +106,7 @@
                             Visibility="{Binding IsEditingKit, Converter={StaticResource Show}}">
                         <WrapPanel>
                             <TextBlock Text="{Binding EditingKitText}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBox Width="168" Margin="0,0,8,0" Text="{Binding KitName, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox Width="168" Margin="0,0,8,0" Text="{Binding KitName, UpdateSourceTrigger=PropertyChanged}" Cursor="IBeam"
                                      MaxLength="64" AutomationProperties.Name="{loc:Loc AppHub.KitName}" />
                             <Button Content="{loc:Loc AppHub.SaveChanges}" Command="{Binding SaveKitCommand}" Margin="0,0,8,0" />
                             <Button Content="{loc:Loc Common.Cancel}" Command="{Binding EndKitEditCommand}" Style="{StaticResource GhostButton}" />
@@ -198,7 +233,7 @@
                                                                 <RowDefinition Height="*" />
                                                                 <RowDefinition Height="Auto" />
                                                             </Grid.RowDefinitions>
-                                                            <CheckBox Style="{StaticResource SelectableCard}"
+                                                            <CheckBox Style="{StaticResource AppHubSelectableCard}"
                                                                       IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                                                       IsEnabled="{Binding CanSelect, Mode=OneWay}"
                                                                       AutomationProperties.Name="{Binding Name}"
@@ -298,7 +333,7 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <Grid Margin="0,0,3,6">
-                                        <CheckBox Style="{StaticResource SelectableCard}" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                        <CheckBox Style="{StaticResource AppHubSelectableCard}" IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                                   IsEnabled="{Binding CanSelect}" AutomationProperties.Name="{Binding Name}"
                                                   AutomationProperties.HelpText="{Binding IdentityText}">
                                             <DockPanel Margin="0,0,20,0">
@@ -362,7 +397,7 @@
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Content="{loc:Loc AppHub.SaveKit}" Command="{Binding SaveKitCommand}"
                                             Padding="10,0" Margin="8,0,0,0" />
-                                    <TextBox Text="{Binding KitName, UpdateSourceTrigger=PropertyChanged}" MaxLength="64"
+                                    <TextBox Text="{Binding KitName, UpdateSourceTrigger=PropertyChanged}" MaxLength="64" Cursor="IBeam"
                                              AutomationProperties.Name="{loc:Loc AppHub.KitName}" />
                                 </DockPanel>
                             </StackPanel>
@@ -412,14 +447,14 @@
 
             <!-- ───── Kits ───── -->
             <TabItem Header="{loc:Loc AppHub.TabKits}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
                     <StackPanel>
                         <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource DangerTextBrush}"
                                    Visibility="{Binding Error, Converter={StaticResource HasText}}" />
                         <TextBlock Text="{loc:Loc AppHub.KitsNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                                    Margin="0,0,0,12" />
                         <WrapPanel Margin="0,0,0,12">
-                            <TextBox Width="224" Margin="0,0,8,0" Text="{Binding KitName, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox Width="224" Margin="0,0,8,0" Text="{Binding KitName, UpdateSourceTrigger=PropertyChanged}" Cursor="IBeam"
                                      MaxLength="64" AutomationProperties.Name="{loc:Loc AppHub.KitName}" />
                             <Button Content="{loc:Loc AppHub.SaveKit}" Command="{Binding SaveKitCommand}" />
                         </WrapPanel>
@@ -487,7 +522,7 @@
 
             <!-- ───── Fila ───── -->
             <TabItem Header="{loc:Loc AppHub.TabQueue}">
-                <DockPanel>
+                <DockPanel Cursor="Arrow">
                     <Button DockPanel.Dock="Top" Content="{loc:Loc Functional.OpenUpdates}" Command="{Binding OpenPackageRecoveryCommand}"
                             HorizontalAlignment="Left" Margin="0,0,0,6" Visibility="{Binding ShowPackageRecovery, Converter={StaticResource Show}}" />
                     <TextBlock DockPanel.Dock="Top" Text="{Binding QueueMessage}" TextWrapping="Wrap" Margin="0,0,0,8"
@@ -553,7 +588,7 @@
 
             <!-- ───── Histórico ───── -->
             <TabItem Header="{loc:Loc AppHub.TabHistory}">
-                <Grid>
+                <Grid Cursor="Arrow">
                     <HeaderedContentControl Style="{StaticResource EmptyPanel}" Tag="{StaticResource Icon.History}"
                                             Header="{loc:Loc AppHub.HistoryEmpty}" VerticalAlignment="Top"
                                             Visibility="{Binding IsHistoryEmpty, Converter={StaticResource Show}}" />

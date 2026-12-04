@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.SelfUpdate;
 
@@ -16,6 +17,7 @@ public partial class AboutViewModel : ViewModelBase
     public string AppVersion { get; }
     public string Platform => $"Windows · {RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()}";
     public string RepositoryText => $"github.com/{GitHubReleases.OfficialRepository}";
+    public int RecommendedAppCount => EssentialAppCatalog.Apps.Count;
     public string? BuildChannel => GitHubReleases.IsPublishedBuild ? LocalizationService.Source("About.Published")
         : AppVersion.Contains("-rc.", StringComparison.Ordinal) ? null : LocalizationService.Source("About.Development");
     public string AuthorName => "Lucas Sehnem";

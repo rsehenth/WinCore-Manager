@@ -3599,9 +3599,6 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="UI.WinCoreManagerBringsWindowsToolsTogetherInOne" xml:space="preserve">
     <value>Em vez de abrir uma ferramenta diferente para cada tarefa, você faz tudo aqui. O WinCore Manager usa os recursos que o próprio Windows já oferece, mostra o que vai fazer antes de qualquer mudança e só age quando você confirma.</value>
   </data>
-  <data name="UI.WinCoreManagerRunsOnlyApprovedCommandsWithFixed" xml:space="preserve">
-    <value>Seguro por desenho: só executa comandos de uma lista permitida, com argumentos fixos; nunca reinicia o Windows sozinho; e não coleta nem envia dados pessoais. O histórico fica no seu computador.</value>
-  </data>
   <data name="UI.WinGetAndSecurity" xml:space="preserve">
     <value>WinGet e segurança</value>
   </data>
@@ -4281,13 +4278,25 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="About.Published" xml:space="preserve"><value>Versão publicada</value></data>
   <data name="About.Development" xml:space="preserve"><value>Compilação de desenvolvimento</value></data>
   <data name="About.FeatureDashboard" xml:space="preserve"><value>Painel</value></data>
-  <data name="About.FeatureDashboardDetails" xml:space="preserve"><value>Resumo do sistema e das operações recentes.</value></data>
+  <data name="About.FeatureDashboardDetails" xml:space="preserve"><value>Acompanha o desempenho em tempo real, a saúde dos discos e os avisos recentes do Windows.</value></data>
   <data name="About.FeatureEssentials" xml:space="preserve"><value>Central de Apps</value></data>
-  <data name="About.FeatureEssentialsDetails" xml:space="preserve"><value>Detecta instalações registradas e abre as páginas oficiais.</value></data>
+  <data name="About.FeatureEssentialsDetails" xml:space="preserve"><value>Reúne {0} apps recomendados por categoria, pesquisa no WinGet, kits, instalação supervisionada, fila e histórico.</value></data>
   <data name="About.FeatureSettings" xml:space="preserve"><value>Configurações</value></data>
-  <data name="About.FeatureSettingsDetails" xml:space="preserve"><value>Define idioma, tema, armazenamento e retenção do Histórico.</value></data>
+  <data name="About.FeatureSettingsDetails" xml:space="preserve"><value>Permite escolher tema, idioma, local dos dados e tempo de retenção do histórico.</value></data>
   <data name="About.FeatureUpdater" xml:space="preserve"><value>Atualização do WinCore</value></data>
-  <data name="About.FeatureUpdaterDetails" xml:space="preserve"><value>Consulta releases estáveis do GitHub. A instalação requer pacote portátil autenticado.</value></data>
+  <data name="About.FeatureUpdaterDetails" xml:space="preserve"><value>Consulta versões no GitHub oficial. A instalação integrada exige uma compilação compatível e um pacote portátil autenticado por assinatura P-256.</value></data>
+  <data name="About.FeatureUpdatesDetails" xml:space="preserve"><value>Encontra atualizações de aplicativos pelo WinGet. Você pode revisar a fila, instalar e acompanhar o resultado.</value></data>
+  <data name="About.FeatureDriversDetails" xml:space="preserve"><value>Consulta o Windows Update, permite revisar e instalar drivers elegíveis e exportar cópias de segurança.</value></data>
+  <data name="About.FeatureMaintenanceDetails" xml:space="preserve"><value>Reúne diagnósticos e reparos do Windows, limpeza do cache DNS e consulta a eventos com exportação em TXT.</value></data>
+  <data name="About.FeatureUninstallerDetails" xml:space="preserve"><value>Permite revisar e remover programas e apps opcionais do Windows elegíveis, além de identificar possíveis resíduos.</value></data>
+  <data name="About.FeatureStartupDetails" xml:space="preserve"><value>Mostra o que inicia com o Windows. Você pode desativar e reativar entradas elegíveis.</value></data>
+  <data name="About.FeatureCleanupDetails" xml:space="preserve"><value>Analisa temporários, caches e outras categorias. Mostra uma prévia antes de confirmar a limpeza.</value></data>
+  <data name="About.FeatureTweaksDetails" xml:space="preserve"><value>Ajusta opções de energia e do Windows, incluindo permissões de apps nativos elegíveis em segundo plano.</value></data>
+  <data name="About.FeaturePrivacyDetails" xml:space="preserve"><value>Mostra o estado da proteção, oferece ajustes de privacidade reversíveis e permite gerenciar serviços elegíveis com confirmação e histórico.</value></data>
+  <data name="About.FeatureComputerDetails" xml:space="preserve"><value>Mostra informações detalhadas sobre hardware, armazenamento e sistema operacional.</value></data>
+  <data name="About.FeatureBenchmarkDetails" xml:space="preserve"><value>Testa processador, gráficos, memória, discos e rede. Inclui WinCore Score, estimativa de hardware, teste de estresse supervisionado e histórico.</value></data>
+  <data name="About.FeatureHistoryDetails" xml:space="preserve"><value>Registra as operações e seus resultados no computador.</value></data>
+  <data name="About.OperationsNotice" xml:space="preserve"><value>Revise e confirme as operações supervisionadas. Algumas ações exigem privilégios de administrador. O histórico fica neste computador. A assinatura P-256 cobre o pacote portátil e seus manifestos. Os executáveis podem ser distribuídos sem assinatura Authenticode.</value></data>
   <data name="UpdatesDiagnostics.CopyDiagnosis" xml:space="preserve"><value>Copiar diagnóstico</value></data>
   <data name="UpdatesDiagnostics.CopyLog" xml:space="preserve"><value>Copiar log completo</value></data>
   <data name="UpdatesDiagnostics.Copied" xml:space="preserve"><value>Log copiado</value></data>
@@ -4907,9 +4916,9 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Sensors.GpuUsage" xml:space="preserve"><value>Utilização do motor gráfico mais ocupado</value></data>
   <data name="Sensors.GpuUsageMissing" xml:space="preserve"><value>O Windows não apresentou um contador de utilização associado a esta GPU.</value></data>
   <data name="About.FeatureAdvanced" xml:space="preserve"><value>Análise Avançada de Espaço</value></data>
-  <data name="About.FeatureAdvancedDetails" xml:space="preserve"><value>Prévia em tempo real, ranking, mapa de espaço e revisão de arquivos duplicados.</value></data>
+  <data name="About.FeatureAdvancedDetails" xml:space="preserve"><value>Classifica pastas e arquivos por tamanho, mapeia o espaço ocupado e identifica possíveis duplicados.</value></data>
   <data name="About.FeatureSensors" xml:space="preserve"><value>Sensores</value></data>
-  <data name="About.FeatureSensorsDetails" xml:space="preserve"><value>Telemetria do Windows e dos drivers, com integração SMART do DiskScope para NVMe.</value></data>
+  <data name="About.FeatureSensorsDetails" xml:space="preserve"><value>Acompanha telemetria, temperaturas e saúde dos discos conforme os dados disponíveis.</value></data>
   <data name="DiskSpace.Rerun" xml:space="preserve"><value>Repetir análise</value></data>
   <data name="Sensors.AvailableCount" xml:space="preserve"><value>Componentes com leituras: {0:N0}</value></data>
   <data name="Sensors.NoticeCount" xml:space="preserve"><value>Avisos: {0:N0}</value></data>
@@ -5067,6 +5076,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Common.Control" xml:space="preserve"><value>Controle</value></data>
   <data name="AppHub.Title" xml:space="preserve"><value>Central de Apps</value></data>
   <data name="AppHub.Check" xml:space="preserve"><value>Verificar instalados</value></data>
+  <data name="AppHub.Checking" xml:space="preserve"><value>Verificando instalados?</value></data>
   <data name="AppHub.TabCatalog" xml:space="preserve"><value>Catálogo</value></data>
   <data name="AppHub.TabKits" xml:space="preserve"><value>Kits</value></data>
   <data name="AppHub.TabQueue" xml:space="preserve"><value>Fila</value></data>

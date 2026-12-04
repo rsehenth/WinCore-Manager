@@ -3599,9 +3599,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UI.WinCoreManagerBringsWindowsToolsTogetherInOne" xml:space="preserve">
     <value>WinCore Manager brings Windows tools together in one app. It previews the changes it will make and waits for your confirmation before applying them.</value>
   </data>
-  <data name="UI.WinCoreManagerRunsOnlyApprovedCommandsWithFixed" xml:space="preserve">
-    <value>WinCore Manager runs only approved commands with fixed arguments. It never restarts Windows automatically. Operation history stays on this computer. The app does not collect or send personal data.</value>
-  </data>
   <data name="UI.WinGetAndSecurity" xml:space="preserve">
     <value>WinGet and security</value>
   </data>
@@ -4281,13 +4278,25 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="About.Published" xml:space="preserve"><value>Published build</value></data>
   <data name="About.Development" xml:space="preserve"><value>Development build</value></data>
   <data name="About.FeatureDashboard" xml:space="preserve"><value>Dashboard</value></data>
-  <data name="About.FeatureDashboardDetails" xml:space="preserve"><value>System and recent operation overview.</value></data>
+  <data name="About.FeatureDashboardDetails" xml:space="preserve"><value>Tracks live performance, drive health, and recent Windows alerts.</value></data>
   <data name="About.FeatureEssentials" xml:space="preserve"><value>App Center</value></data>
-  <data name="About.FeatureEssentialsDetails" xml:space="preserve"><value>Detects registered installations and opens official pages.</value></data>
+  <data name="About.FeatureEssentialsDetails" xml:space="preserve"><value>Offers {0} recommended apps by category, WinGet search, kits, supervised installation, a queue, and history.</value></data>
   <data name="About.FeatureSettings" xml:space="preserve"><value>Settings</value></data>
-  <data name="About.FeatureSettingsDetails" xml:space="preserve"><value>Set language, theme, storage, and history retention.</value></data>
+  <data name="About.FeatureSettingsDetails" xml:space="preserve"><value>Lets you choose the theme, language, data location, and history retention.</value></data>
   <data name="About.FeatureUpdater" xml:space="preserve"><value>WinCore updates</value></data>
-  <data name="About.FeatureUpdaterDetails" xml:space="preserve"><value>Checks stable GitHub releases. Installation requires an authenticated portable package.</value></data>
+  <data name="About.FeatureUpdaterDetails" xml:space="preserve"><value>Checks the official GitHub repository for releases. In-app installation requires a compatible build and a portable package authenticated with a P-256 signature.</value></data>
+  <data name="About.FeatureUpdatesDetails" xml:space="preserve"><value>Finds app updates through WinGet. You can review the queue, install updates, and track the results.</value></data>
+  <data name="About.FeatureDriversDetails" xml:space="preserve"><value>Checks Windows Update, lets you review and install eligible drivers, and exports driver backups.</value></data>
+  <data name="About.FeatureMaintenanceDetails" xml:space="preserve"><value>Runs Windows diagnostics and repairs, clears the DNS cache, and shows Windows events with TXT export.</value></data>
+  <data name="About.FeatureUninstallerDetails" xml:space="preserve"><value>Lets you review and remove programs and eligible optional Windows apps, and look for leftovers.</value></data>
+  <data name="About.FeatureStartupDetails" xml:space="preserve"><value>Shows what starts with Windows. You can disable and re-enable eligible entries.</value></data>
+  <data name="About.FeatureCleanupDetails" xml:space="preserve"><value>Scans temporary files, caches, and other categories. Shows a preview before you confirm cleanup.</value></data>
+  <data name="About.FeatureTweaksDetails" xml:space="preserve"><value>Adjusts power and Windows settings, including background permissions for eligible built-in apps.</value></data>
+  <data name="About.FeaturePrivacyDetails" xml:space="preserve"><value>Shows protection status, offers reversible privacy settings, and lets you manage eligible services with confirmation and history.</value></data>
+  <data name="About.FeatureComputerDetails" xml:space="preserve"><value>Shows detailed hardware, storage, and operating system information.</value></data>
+  <data name="About.FeatureBenchmarkDetails" xml:space="preserve"><value>Tests CPU, graphics, memory, storage, and network. Includes WinCore Score, hardware estimates, supervised stress tests, and history.</value></data>
+  <data name="About.FeatureHistoryDetails" xml:space="preserve"><value>Keeps a local record of operations and their results.</value></data>
+  <data name="About.OperationsNotice" xml:space="preserve"><value>Review and confirm supervised operations. Some actions require administrator privileges. History stays on this computer. The P-256 signature covers the portable package and its manifests. Executables may be distributed without an Authenticode signature.</value></data>
   <data name="UpdatesDiagnostics.CopyDiagnosis" xml:space="preserve"><value>Copy diagnosis</value></data>
   <data name="UpdatesDiagnostics.CopyLog" xml:space="preserve"><value>Copy full log</value></data>
   <data name="UpdatesDiagnostics.Copied" xml:space="preserve"><value>Log copied</value></data>
@@ -4907,9 +4916,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Sensors.GpuUsage" xml:space="preserve"><value>Busiest GPU engine utilization</value></data>
   <data name="Sensors.GpuUsageMissing" xml:space="preserve"><value>Windows did not expose a utilization counter associated with this GPU.</value></data>
   <data name="About.FeatureAdvanced" xml:space="preserve"><value>Advanced Space Analysis</value></data>
-  <data name="About.FeatureAdvancedDetails" xml:space="preserve"><value>Live previews, rankings, a space map, and duplicate file review.</value></data>
+  <data name="About.FeatureAdvancedDetails" xml:space="preserve"><value>Ranks folders and files by size, maps disk usage, and identifies potential duplicates.</value></data>
   <data name="About.FeatureSensors" xml:space="preserve"><value>Sensors</value></data>
-  <data name="About.FeatureSensorsDetails" xml:space="preserve"><value>Windows and driver telemetry with DiskScope-based NVMe SMART readings.</value></data>
+  <data name="About.FeatureSensorsDetails" xml:space="preserve"><value>Tracks telemetry, temperatures, and drive health as readings are available.</value></data>
   <data name="DiskSpace.Rerun" xml:space="preserve"><value>Run again</value></data>
   <data name="Sensors.AvailableCount" xml:space="preserve"><value>Components with readings: {0:N0}</value></data>
   <data name="Sensors.NoticeCount" xml:space="preserve"><value>Notices: {0:N0}</value></data>
@@ -5067,6 +5076,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Common.Control" xml:space="preserve"><value>Control</value></data>
   <data name="AppHub.Title" xml:space="preserve"><value>App Hub</value></data>
   <data name="AppHub.Check" xml:space="preserve"><value>Check installed</value></data>
+  <data name="AppHub.Checking" xml:space="preserve"><value>Checking installed apps?</value></data>
   <data name="AppHub.TabCatalog" xml:space="preserve"><value>Catalog</value></data>
   <data name="AppHub.TabKits" xml:space="preserve"><value>Kits</value></data>
   <data name="AppHub.TabQueue" xml:space="preserve"><value>Queue</value></data>
