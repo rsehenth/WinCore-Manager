@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -24,6 +25,13 @@ public partial class BenchmarkPage : UserControl
     /// <summary>Bytes em GB, na cultura do aplicativo.</summary>
     public static IValueConverter Gigabytes { get; } = new GigabyteConverter();
 
+    private Window? _tooltipWindow;
+    private ToolTip? _activeTip;
+    private ToolTip? _pinnedTip;
+    private BenchmarkViewModel? _model;
+    private Func<string, string, string, bool>? _confirm;
+    private Func<bool>? _confirmFull;
+
     public BenchmarkPage()
     {
         InitializeComponent();
@@ -46,17 +54,41 @@ public partial class BenchmarkPage : UserControl
         Unloaded += (_, _) => readiness.Stop();
         Loaded += (_, _) =>
         {
+            _tooltipWindow = Window.GetWindow(this);
+            if (_tooltipWindow is { } window)
+            {
+                window.AddHandler(PreviewKeyDownEvent, new KeyEventHandler(OnTooltipKeyDown), true);
+                window.PreviewMouseDown += OnTooltipMouseDown;
+                window.Deactivated += OnTooltipWindowDeactivated;
+            }
+            PropertyChangedEventManager.AddHandler(LocalizationService.Current, OnTooltipLanguageChanged, nameof(LocalizationService.Culture));
             if (DataContext is not BenchmarkViewModel vm) return;
+            _model = vm;
             GpuHost.DataFolder = vm.WebViewFolder;
             vm.GpuHost = GpuHost;
-            vm.Confirm = (title, message, accept) => LocalizedDialog.Confirm(Window.GetWindow(this), title, message, accept);
+            vm.Confirm = _confirm = (title, message, accept) => LocalizedDialog.Confirm(Window.GetWindow(this), title, message, accept);
             vm.PickSavePath = PickSavePath;
-            vm.ConfirmFull = () => new BenchmarkConfirmDialog(Window.GetWindow(this), vm.SelectedDrive?.Letter).ShowDialog() == true;
+            vm.ConfirmFull = _confirmFull = () => new BenchmarkConfirmDialog(Window.GetWindow(this), vm.SelectedDrive?.Letter).ShowDialog() == true;
             if (vm.LoadCommand.CanExecute(null)) vm.LoadCommand.Execute(null);
         };
         Unloaded += (_, _) =>
         {
-            if (DataContext is not BenchmarkViewModel vm) return;
+            CloseReferenceTip();
+            PropertyChangedEventManager.RemoveHandler(LocalizationService.Current, OnTooltipLanguageChanged, nameof(LocalizationService.Culture));
+            if (_tooltipWindow is { } window)
+            {
+                window.RemoveHandler(PreviewKeyDownEvent, new KeyEventHandler(OnTooltipKeyDown));
+                window.PreviewMouseDown -= OnTooltipMouseDown;
+                window.Deactivated -= OnTooltipWindowDeactivated;
+                _tooltipWindow = null;
+            }
+            if (_model is not { } vm) return;
+            _model = null;
+            if (vm.Confirm == _confirm) vm.Confirm = null;
+            if (vm.PickSavePath == PickSavePath) vm.PickSavePath = null;
+            if (vm.ConfirmFull == _confirmFull) vm.ConfirmFull = null;
+            _confirm = null;
+            _confirmFull = null;
             // o host gráfico sai junto com a página: um teste de GPU em andamento é interrompido e seus recursos liberados
             if (ReferenceEquals(vm.GpuHost, GpuHost)) vm.GpuHost = null;
             GpuHost.Release();
@@ -67,9 +99,61 @@ public partial class BenchmarkPage : UserControl
     private void ToggleReferenceTip(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { ToolTip: ToolTip tip } button) return;
+        if (ReferenceEquals(_pinnedTip, tip) && tip.IsOpen)
+        {
+            CloseReferenceTip();
+            return;
+        }
+        if (_activeTip != tip) CloseReferenceTip();
+        _activeTip = _pinnedTip = tip;
         tip.PlacementTarget = button;
-        tip.IsOpen = !tip.IsOpen;
+        tip.IsOpen = true;
     }
+
+    private void OnReferenceTipOpened(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ToolTip tip || _activeTip == tip) return;
+        CloseReferenceTip();
+        _activeTip = tip;
+    }
+
+    private void OnReferenceTipClosed(object sender, RoutedEventArgs e)
+    {
+        if (ReferenceEquals(sender, _activeTip)) _activeTip = _pinnedTip = null;
+    }
+
+    private void CloseReferenceTip()
+    {
+        var tip = _activeTip;
+        _activeTip = _pinnedTip = null;
+        if (tip is not null) tip.IsOpen = false;
+    }
+
+    private void OnTooltipKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || _activeTip is null) return;
+        CloseReferenceTip();
+        e.Handled = true;
+    }
+
+    private void OnTooltipMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_activeTip?.PlacementTarget is Button button && !button.IsMouseOver)
+            CloseReferenceTip();
+    }
+
+    private void OnReferenceFocusLost(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (ReferenceEquals(_activeTip?.PlacementTarget, sender)) CloseReferenceTip();
+    }
+
+    private void OnReferenceVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is false && ReferenceEquals(_activeTip?.PlacementTarget, sender)) CloseReferenceTip();
+    }
+
+    private void OnTooltipLanguageChanged(object? sender, PropertyChangedEventArgs e) => CloseReferenceTip();
+    private void OnTooltipWindowDeactivated(object? sender, EventArgs e) => CloseReferenceTip();
 
     /// <summary>Enter não aciona um botão que não é o padrão da janela; aqui ele abre o mesmo texto.</summary>
     private void ToggleReferenceTipByKey(object sender, KeyEventArgs e)

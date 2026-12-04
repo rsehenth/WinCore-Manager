@@ -33,9 +33,12 @@ public sealed partial class BenchmarkViewModel
     {
         if (score is not > 0) return "";
         var share = N(score / 10d);
-        var meaning = score > 1000
-            ? L("Benchmark.Tip.Above", share, N(score / 1000d, 2))
-            : L("Benchmark.Tip.Below", share);
+        var meaning = score switch
+        {
+            > 1000 => L("Benchmark.Tip.Above", share, N(score / 1000d, 2)),
+            1000 => L("Benchmark.Tip.Equal", share),
+            _ => L("Benchmark.Tip.Below", share),
+        };
         var memory = BenchmarkScoring.MemoryRef;
         var disk = BenchmarkScoring.DiskRef;
         var gpu = BenchmarkScoring.GpuRef;

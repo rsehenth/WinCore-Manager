@@ -6622,6 +6622,7 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Benchmark.FullConfirm.Start" xml:space="preserve"><value>Start benchmark</value></data>
   <data name="Benchmark.Tip.Title" xml:space="preserve"><value>{0}: score relative to the WCS-1 methodology reference.</value></data>
   <data name="Benchmark.Tip.Above" xml:space="preserve"><value>The result is above the reference: about {0}% of it, roughly {1} times. This does not mean every application will be {1} times faster.</value></data>
+  <data name="Benchmark.Tip.Equal" xml:space="preserve"><value>The result matches {0}% of the WCS-1 reference.</value></data>
   <data name="Benchmark.Tip.Below" xml:space="preserve"><value>The result is below the reference: about {0}% of it. This does not mean every application will run at a speed proportional to that value.</value></data>
   <data name="Benchmark.Tip.ReferenceMeaning" xml:space="preserve"><value>The 1,000-point reference is the value estimated for a mid-range 2023 desktop, inherited from the StellarHub project. Twice the measured performance is worth twice the points, and every 10 points equal 1% of the reference.</value></data>
   <data name="Benchmark.Tip.Name.cpu" xml:space="preserve"><value>About the processor score</value></data>

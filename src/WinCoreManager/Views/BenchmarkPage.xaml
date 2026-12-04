@@ -408,7 +408,8 @@
                                                             ToolTipService.ShowsToolTipOnKeyboardFocus="True"
                                                             AutomationProperties.Name="{Binding ReferenceName}"
                                                             AutomationProperties.HelpText="{Binding ReferenceTip}"
-                                                            Click="ToggleReferenceTip" KeyDown="ToggleReferenceTipByKey">
+                                                            Click="ToggleReferenceTip" KeyDown="ToggleReferenceTipByKey"
+                                                            LostKeyboardFocus="OnReferenceFocusLost" IsVisibleChanged="OnReferenceVisibilityChanged">
                                                         <TextBlock Text="&#xE946;" Style="{StaticResource IconText}" FontSize="13"
                                                                    Foreground="{DynamicResource AccentTextBrush}" />
                                                         <Button.ToolTip>
@@ -416,7 +417,7 @@
                                                               O texto vem do botão pelo PlacementTarget: o tooltip não herda o DataContext
                                                               da linha, então nunca abre vazio por falta de contexto.
                                                             -->
-                                                            <ToolTip Placement="Bottom">
+                                                            <ToolTip Placement="Bottom" Opened="OnReferenceTipOpened" Closed="OnReferenceTipClosed">
                                                                 <TextBlock TextWrapping="Wrap" MaxWidth="320" FontFamily="{StaticResource FontUi}"
                                                                            Text="{Binding PlacementTarget.DataContext.ReferenceTip,
                                                                                   RelativeSource={RelativeSource AncestorType=ToolTip}}" />

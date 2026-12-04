@@ -6622,6 +6622,7 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="Benchmark.FullConfirm.Start" xml:space="preserve"><value>Iniciar benchmark</value></data>
   <data name="Benchmark.Tip.Title" xml:space="preserve"><value>{0}: pontuação em relação à referência da metodologia WCS-1.</value></data>
   <data name="Benchmark.Tip.Above" xml:space="preserve"><value>O resultado ficou acima da referência: aproximadamente {0}% dela, cerca de {1} vezes. Isso não significa que todos os aplicativos serão {1} vezes mais rápidos.</value></data>
+  <data name="Benchmark.Tip.Equal" xml:space="preserve"><value>O resultado equivale a {0}% da referência WCS-1.</value></data>
   <data name="Benchmark.Tip.Below" xml:space="preserve"><value>O resultado ficou abaixo da referência: aproximadamente {0}% dela. Isso não significa que todos os aplicativos terão velocidade proporcional a esse valor.</value></data>
   <data name="Benchmark.Tip.ReferenceMeaning" xml:space="preserve"><value>A referência de 1.000 pontos é o valor estimado para um desktop intermediário de 2023, herdado do projeto StellarHub. O dobro do desempenho medido vale o dobro dos pontos, e cada 10 pontos correspondem a 1% da referência.</value></data>
   <data name="Benchmark.Tip.Name.cpu" xml:space="preserve"><value>Informação sobre a pontuação do processador</value></data>

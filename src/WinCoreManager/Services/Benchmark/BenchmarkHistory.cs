@@ -96,7 +96,11 @@ public sealed class BenchmarkHistory(string path)
         var file = new HistoryFile(1, runs.OrderByDescending(r => r.At).Take(MaxRuns).ToArray());
         try
         {
-            File.WriteAllText(temp, JsonSerializer.Serialize(file, Json), new UTF8Encoding(false));
+            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(stream, file, Json);
+                stream.Flush(flushToDisk: true);
+            }
             File.Move(temp, Path, overwrite: true);
         }
         catch

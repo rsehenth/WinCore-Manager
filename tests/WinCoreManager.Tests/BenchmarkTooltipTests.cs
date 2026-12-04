@@ -188,6 +188,39 @@ public sealed class BenchmarkTooltipTests : IDisposable
             finally { window.Close(); }
         });
 
+    [Theory]
+    [InlineData("pt-BR")]
+    [InlineData("en-US")]
+    public Task Exactly_one_thousand_is_equivalent_to_the_reference(string culture) => WpfTestThread.Run(() =>
+    {
+        LocalizationService.Current.Apply(culture);
+        Assert.Contains(BenchmarkViewModel.L("Benchmark.Tip.Equal", BenchmarkViewModel.N(100)),
+            BenchmarkViewModel.ReferenceTip(Memory, 1000, null));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Opening_another_tip_and_changing_language_close_the_current_tip() => WpfTestThread.Run(async () =>
+    {
+        var vm = Create();
+        var page = new BenchmarkPage { DataContext = vm };
+        var window = await Render(vm, page, 1280, 820);
+        try
+        {
+            var icons = InfoIcons(page);
+            var first = (ToolTip)icons[0].ToolTip;
+            var second = (ToolTip)icons[1].ToolTip;
+            icons[0].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.True(first.IsOpen);
+            icons[1].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.False(first.IsOpen);
+            Assert.True(second.IsOpen);
+            LocalizationService.Current.Apply("en-US");
+            Assert.False(second.IsOpen);
+        }
+        finally { window.Close(); }
+    });
+
     [Fact]
     public Task Below_the_reference_does_not_claim_proportional_speed() => WpfTestThread.Run(() =>
     {
