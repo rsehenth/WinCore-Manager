@@ -12,6 +12,16 @@
         <h:NullToCollapsedConverter x:Key="NullToCollapsed" />
         <h:ResourceKeyConverter x:Key="IconByKey" />
 
+        <Style x:Key="SummaryLabel" TargetType="TextBlock" BasedOn="{StaticResource LabelText}">
+            <Setter Property="Margin" Value="0,12,0,3" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="AutomationProperties.HeadingLevel" Value="Level3" />
+        </Style>
+        <Style x:Key="SummaryBody" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+
         <DataTemplate x:Key="ToolCardTemplate">
             <Border Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
                 <Grid>
@@ -54,7 +64,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1320">
 
             <StackPanel Margin="0,0,0,18">
@@ -131,10 +141,20 @@
                         </StackPanel>
                         <Button Grid.Column="1"
                                 x:Name="CancelButton"
-                                Content="{loc:Localized CancelLabel}"
                                 VerticalAlignment="Center"
                                 Command="{Binding CancelCommand}"
-                                Margin="16,0,0,0" />
+                                Margin="16,0,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Setter Property="Content" Value="{loc:Loc UI.Cancel}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCancelRequested}" Value="True">
+                                            <Setter Property="Content" Value="{loc:Loc Maintenance.Cancelling}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                     </Grid>
                     <ProgressBar Margin="0,12,0,0"
                                  IsIndeterminate="{Binding ProgressIndeterminate}"
@@ -146,32 +166,98 @@
                 </StackPanel>
             </Border>
 
-            <!-- Log -->
-            <Border Style="{StaticResource CardBorder}"
-                    Padding="0"
-                    Margin="0,0,0,16"
-                    Height="190"
-                    Visibility="{Binding ShowLog, Converter={StaticResource BoolToVis}}">
-                <DockPanel>
-                    <Border DockPanel.Dock="Top"
-                            BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="0,0,0,1"
-                            Padding="16,0"
-                            Height="32">
-                        <TextBlock Text="{loc:Loc UI.Log}" Style="{StaticResource LabelText}" VerticalAlignment="Center" />
-                    </Border>
-                    <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" Padding="16,10">
-                        <ItemsControl ItemsSource="{Binding LogLines}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{loc:Localized .}"
-                                               Style="{StaticResource MonoText}"
-                                               TextWrapping="Wrap" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </DockPanel>
+            <Border Style="{StaticResource CardBorder}" Padding="12,6,12,0" Margin="0,0,0,16">
+                <TabControl x:Name="ResultTabs" SelectedIndex="{Binding ResultTabIndex, Mode=TwoWay}" Padding="0">
+                    <TabItem x:Name="LogTab" Header="{loc:Loc UI.Log}">
+                        <Grid>
+                            <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" Padding="4,10"
+                                          MaxHeight="166" Loaded="LogScroll_OnLoaded" AutomationProperties.Name="{loc:Loc UI.Log}">
+                                <ItemsControl x:Name="LogItems" ItemsSource="{Binding LogLines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock TextWrapping="Wrap">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource MonoText}">
+                                                        <Setter Property="Text" Value="{loc:Localized Text}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Native}" Value="True">
+                                                                <Setter Property="Text" Value="{Binding Text}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <TextBlock Text="{loc:Loc Maintenance.Summary.LogEmpty}" TextWrapping="Wrap" Margin="4,12,4,14">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasItems, ElementName=LogItems}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </TabItem>
+                    <TabItem x:Name="SummaryTab" Header="{loc:Loc Maintenance.Summary.Tab}">
+                        <StackPanel x:Name="SummaryPanel" DataContext="{Binding SummaryDisplay}" Margin="4,12,4,16">
+                            <TextBlock Text="{loc:Localized Title}" Style="{StaticResource SectionText}" TextWrapping="Wrap"
+                                       Visibility="{Binding Title, Converter={StaticResource NullToCollapsed}}"
+                                       AutomationProperties.HeadingLevel="Level2" />
+                            <TextBlock x:Name="SummaryStatus" Text="{loc:Localized Status}" Style="{StaticResource SummaryBody}"
+                                       FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+                            <StackPanel Visibility="{Binding ShowDetails, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{loc:Loc Maintenance.Summary.AnalysisLabel}" Style="{StaticResource SummaryLabel}" />
+                                <TextBlock Text="{loc:Localized Analysis}" Style="{StaticResource SummaryBody}" />
+                                <TextBlock Text="{loc:Loc Maintenance.Summary.ResultLabel}" Style="{StaticResource SummaryLabel}" />
+                            </StackPanel>
+                            <TextBlock x:Name="SummaryResult" Text="{loc:Localized Result}" Style="{StaticResource SummaryBody}" Margin="0,2,0,0" />
+                            <ItemsControl x:Name="SummaryPhases" ItemsSource="{Binding Phases}">
+                                <ItemsControl.Style>
+                                    <Style TargetType="ItemsControl">
+                                        <Style.Triggers>
+                                            <Trigger Property="HasItems" Value="False">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ItemsControl.Style>
+                                <ItemsControl.Template>
+                                    <ControlTemplate TargetType="ItemsControl">
+                                        <StackPanel>
+                                            <TextBlock Text="{loc:Loc Maintenance.Summary.PhasesLabel}" Style="{StaticResource SummaryLabel}" />
+                                            <ItemsPresenter />
+                                        </StackPanel>
+                                    </ControlTemplate>
+                                </ItemsControl.Template>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                                                Margin="0,6,0,0" Padding="0,8,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="{loc:Localized Title}" Style="{StaticResource SummaryBody}" FontWeight="SemiBold"
+                                                           AutomationProperties.HeadingLevel="Level4" />
+                                                <TextBlock Text="{loc:Localized Status}" Style="{StaticResource SummaryBody}" Margin="0,2,0,0" />
+                                                <TextBlock Text="{loc:Localized Result}" Style="{StaticResource SummaryBody}" Margin="0,2,0,0" />
+                                                <TextBlock Text="{loc:Localized Recommendation}" Style="{StaticResource SummaryBody}" Margin="0,2,0,0"
+                                                           Visibility="{Binding HasRecommendation, Converter={StaticResource BoolToVis}}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Visibility="{Binding ShowDetails, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{loc:Loc Maintenance.Summary.RecommendationLabel}" Style="{StaticResource SummaryLabel}" />
+                                <TextBlock x:Name="SummaryRecommendation" Text="{loc:Localized Recommendation}" Style="{StaticResource SummaryBody}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </TabItem>
+                </TabControl>
             </Border>
 
             <!-- Ferramentas individuais -->

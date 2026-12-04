@@ -218,6 +218,44 @@ public sealed partial class StartupPresentationTests
     });
 
     [Fact]
+    public Task Rc20_summary_reports_confirmed_restart_without_advancing_the_repair() => WpfTestThread.Run(async () =>
+    {
+        var fixture = await ConcurrentModules.CreateAsync();
+        var maintenance = fixture.Main.Maintenance;
+        PackageChangeReservation? reservation = null;
+        var reserve = maintenance.TryReservePackageChange!;
+        maintenance.TryReservePackageChange = (PackageChangeKind kind, string target, out PackageChangeReservation? lease) =>
+        {
+            var allowed = reserve(kind, target, out lease);
+            reservation = lease;
+            return allowed;
+        };
+        var calls = 0;
+        fixture.Maintenance.ExecutorOverride = (_, _, _) =>
+        {
+            ++calls;
+            reservation!.Control.RootIdentity = new(int.MaxValue, 1);
+            return Task.FromResult(new ProcessRunResult
+            {
+                ExitCode = 3010,
+                Observation = new(ControlledProcessState.Exited, DelegatedProcessState.Possible),
+                Output = ["The restore operation completed successfully."],
+            });
+        };
+
+        await maintenance.RunFullRepairCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, calls);
+        Assert.True(maintenance.Summary.Diagnostic.RestartRequired);
+        Assert.Collection(maintenance.Summary.Phases,
+            phase => Assert.Equal(MaintenanceFinding.DismRestored, phase.Diagnostic.Finding),
+            phase => Assert.Equal(MaintenanceFinding.NotRun, phase.Diagnostic.Finding));
+        var record = Assert.Single(await fixture.History.RecentAsync(10));
+        Assert.Equal(HistoryStatus.Interrupted, record.Status);
+        Assert.Equal(3010, record.ExitCode);
+    });
+
+    [Fact]
     public async Task Rc20_history_writes_concurrently_without_mixing_modules()
     {
         var history = new HistoryService(new TestSettings());

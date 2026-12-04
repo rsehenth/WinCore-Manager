@@ -80,4 +80,6 @@ public partial class MaintenancePage : UserControl
             LogScroll.ScrollToEnd();
         }
     }
+
+    private void LogScroll_OnLoaded(object sender, RoutedEventArgs e) => LogScroll.ScrollToEnd();
 }

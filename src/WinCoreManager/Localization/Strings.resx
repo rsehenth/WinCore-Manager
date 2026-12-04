@@ -6624,4 +6624,85 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="Dashboard.Carousel.MeasuredAt" xml:space="preserve"><value>Medido em {0}</value></data>
   <data name="Dashboard.Carousel.LatestComponent" xml:space="preserve"><value>Medição mais recente da composição: {0}</value></data>
   <data name="Dashboard.Carousel.Provisional" xml:space="preserve"><value>Pontuação provisória</value></data>
+  <data name="Maintenance.Summary.Tab" xml:space="preserve"><value>Resumo</value></data>
+  <data name="Maintenance.Summary.AnalysisLabel" xml:space="preserve"><value>Análise realizada</value></data>
+  <data name="Maintenance.Summary.ResultLabel" xml:space="preserve"><value>Resultado</value></data>
+  <data name="Maintenance.Summary.RecommendationLabel" xml:space="preserve"><value>Recomendação</value></data>
+  <data name="Maintenance.Summary.PhasesLabel" xml:space="preserve"><value>Fases do reparo</value></data>
+  <data name="Maintenance.Summary.LogEmpty" xml:space="preserve"><value>O registro aparecerá aqui quando uma operação for iniciada.</value></data>
+  <data name="Maintenance.Summary.FullFinished" xml:space="preserve"><value>As fases do Reparo Completo terminaram. Consulte o Resumo para ver o que o Windows informou.</value></data>
+  <data name="Maintenance.Summary.Status.Empty" xml:space="preserve"><value>Nenhuma operação realizada</value></data>
+  <data name="Maintenance.Summary.Status.Running" xml:space="preserve"><value>Operação em andamento</value></data>
+  <data name="Maintenance.Summary.Status.NotRun" xml:space="preserve"><value>Não executada</value></data>
+  <data name="Maintenance.Summary.Status.Cancelled" xml:space="preserve"><value>Cancelada</value></data>
+  <data name="Maintenance.Summary.Status.Inconclusive" xml:space="preserve"><value>Resultado inconclusivo</value></data>
+  <data name="Maintenance.Summary.Status.Clean" xml:space="preserve"><value>Sem problemas identificados</value></data>
+  <data name="Maintenance.Summary.Status.Problems" xml:space="preserve"><value>Problemas identificados</value></data>
+  <data name="Maintenance.Summary.Status.Repaired" xml:space="preserve"><value>Reparação concluída</value></data>
+  <data name="Maintenance.Summary.Status.Partial" xml:space="preserve"><value>Reparação parcial</value></data>
+  <data name="Maintenance.Summary.Status.Unresolved" xml:space="preserve"><value>Problemas pendentes</value></data>
+  <data name="Maintenance.Summary.Status.Completed" xml:space="preserve"><value>Concluída</value></data>
+  <data name="Maintenance.Summary.Status.Failed" xml:space="preserve"><value>Falha</value></data>
+  <data name="Maintenance.Summary.Status.Restart" xml:space="preserve"><value>Reinicialização necessária</value></data>
+  <data name="Maintenance.Summary.Analysis.sfc_verifyonly" xml:space="preserve"><value>O SFC foi solicitado a verificar a integridade dos arquivos protegidos do Windows. Esse modo apenas verifica.</value></data>
+  <data name="Maintenance.Summary.Analysis.sfc_scannow" xml:space="preserve"><value>O SFC foi solicitado a verificar os arquivos protegidos do Windows e reparar os arquivos danificados que pudesse restaurar.</value></data>
+  <data name="Maintenance.Summary.Analysis.dism_checkhealth" xml:space="preserve"><value>O DISM foi solicitado a consultar rapidamente se o Windows já registrou corrupção no repositório de componentes.</value></data>
+  <data name="Maintenance.Summary.Analysis.dism_scanhealth" xml:space="preserve"><value>O DISM foi solicitado a examinar o repositório de componentes do Windows em busca de corrupção.</value></data>
+  <data name="Maintenance.Summary.Analysis.dism_restorehealth" xml:space="preserve"><value>O DISM foi solicitado a verificar o repositório de componentes do Windows e tentar reparar os danos encontrados.</value></data>
+  <data name="Maintenance.Summary.Analysis.chkdsk_scan" xml:space="preserve"><value>O CHKDSK /scan foi solicitado a verificar o sistema de arquivos NTFS do volume enquanto ele estava on-line. A operação avalia o sistema de arquivos.</value></data>
+  <data name="Maintenance.Summary.Analysis.flushdns" xml:space="preserve"><value>O ipconfig foi solicitado a limpar o cache local de resolução de nomes DNS do Windows.</value></data>
+  <data name="Maintenance.Summary.Analysis.full_repair" xml:space="preserve"><value>O DISM tenta restaurar o repositório de componentes. Quando essa etapa termina com êxito, o SFC verifica os arquivos protegidos e tenta repará-los.</value></data>
+  <data name="Maintenance.Summary.Result.Empty" xml:space="preserve"><value>Execute uma ferramenta de Manutenção para ver aqui o resultado interpretado.</value></data>
+  <data name="Maintenance.Summary.Result.Running" xml:space="preserve"><value>O resumo será apresentado após o término da operação. Acompanhe a atividade na aba Registro.</value></data>
+  <data name="Maintenance.Summary.Result.NotRun" xml:space="preserve"><value>A operação terminou antes de iniciar esta fase.</value></data>
+  <data name="Maintenance.Summary.Result.StartFailed" xml:space="preserve"><value>Não foi possível iniciar a ferramenta. A verificação ou reparação não produziu um resultado.</value></data>
+  <data name="Maintenance.Summary.Result.Interrupted" xml:space="preserve"><value>O WinCore perdeu a confirmação do término do processo. As informações disponíveis não permitem avaliar o estado verificado.</value></data>
+  <data name="Maintenance.Summary.Result.Cancelled" xml:space="preserve"><value>A operação foi cancelada. A saída disponível não basta para concluir a verificação ou confirmar reparações.</value></data>
+  <data name="Maintenance.Summary.Result.CancelledBeforeStart" xml:space="preserve"><value>A operação foi cancelada antes de iniciar esta fase.</value></data>
+  <data name="Maintenance.Summary.Result.Inconclusive" xml:space="preserve"><value>As evidências disponíveis são insuficientes ou divergentes. O resultado da verificação ou reparação não pôde ser confirmado.</value></data>
+  <data name="Maintenance.Summary.Result.AccessDenied" xml:space="preserve"><value>O Windows informou falta de acesso ou de permissão para executar a operação.</value></data>
+  <data name="Maintenance.Summary.Result.SfcClean" xml:space="preserve"><value>O SFC não encontrou violações de integridade nos arquivos protegidos que verificou.</value></data>
+  <data name="Maintenance.Summary.Result.SfcViolations" xml:space="preserve"><value>O SFC identificou violações de integridade nos arquivos protegidos. A saída confirma a detecção.</value></data>
+  <data name="Maintenance.Summary.Result.SfcRepaired" xml:space="preserve"><value>O SFC encontrou arquivos protegidos corrompidos e informou que os reparou.</value></data>
+  <data name="Maintenance.Summary.Result.SfcUnrepaired" xml:space="preserve"><value>O SFC encontrou arquivos corrompidos que não conseguiu reparar. A saída disponível não identifica quais outros arquivos foram reparados.</value></data>
+  <data name="Maintenance.Summary.Result.SfcPartial" xml:space="preserve"><value>O SFC informou que reparou apenas parte dos arquivos corrompidos. Ainda há arquivos a reparar.</value></data>
+  <data name="Maintenance.Summary.Result.SfcOperationFailed" xml:space="preserve"><value>O SFC informou que não pôde executar ou concluir a verificação solicitada.</value></data>
+  <data name="Maintenance.Summary.Result.DismClean" xml:space="preserve"><value>O DISM não relatou corrupção no repositório de componentes no escopo dessa operação.</value></data>
+  <data name="Maintenance.Summary.Result.DismRepairable" xml:space="preserve"><value>O Windows informou que o repositório de componentes tem problemas que podem ser reparados.</value></data>
+  <data name="Maintenance.Summary.Result.DismNotRepairable" xml:space="preserve"><value>O DISM informou que a imagem do Windows está em um estado que ele não consegue reparar.</value></data>
+  <data name="Maintenance.Summary.Result.DismRestored" xml:space="preserve"><value>O DISM confirmou a conclusão da restauração do repositório. A mensagem de conclusão não informa quais componentes precisaram de reparo.</value></data>
+  <data name="Maintenance.Summary.Result.DismRepairPending" xml:space="preserve"><value>O DISM identificou um repositório reparável. A conclusão da restauração não foi confirmada.</value></data>
+  <data name="Maintenance.Summary.Result.DismPartial" xml:space="preserve"><value>A saída do DISM confirmou que parte dos danos detectados foi reparada e que parte permanece.</value></data>
+  <data name="Maintenance.Summary.Result.DismRepairFailed" xml:space="preserve"><value>O DISM informou que a restauração do repositório de componentes não foi concluída.</value></data>
+  <data name="Maintenance.Summary.Result.DismSourceMissing" xml:space="preserve"><value>O DISM não conseguiu encontrar ou obter os arquivos de origem necessários para a reparação.</value></data>
+  <data name="Maintenance.Summary.Result.DismInvalidArguments" xml:space="preserve"><value>O DISM rejeitou os parâmetros da operação (erro 87). A análise não foi concluída.</value></data>
+  <data name="Maintenance.Summary.Result.DiskClean" xml:space="preserve"><value>O CHKDSK não identificou problemas no sistema de arquivos durante a verificação on-line. A condição física do disco fica fora do alcance deste resultado.</value></data>
+  <data name="Maintenance.Summary.Result.DiskRepaired" xml:space="preserve"><value>O CHKDSK detectou erros e confirmou correções no sistema de arquivos.</value></data>
+  <data name="Maintenance.Summary.Result.DiskProblems" xml:space="preserve"><value>O CHKDSK encontrou problemas no sistema de arquivos. A saída não confirma que eles foram corrigidos.</value></data>
+  <data name="Maintenance.Summary.Result.DiskOfflineRepair" xml:space="preserve"><value>O CHKDSK indicou problemas que exigem uma ação adicional sobre o volume.</value></data>
+  <data name="Maintenance.Summary.Result.DnsFlushed" xml:space="preserve"><value>O Windows confirmou a limpeza do cache local do resolvedor DNS. O comando limpa entradas armazenadas no computador.</value></data>
+  <data name="Maintenance.Summary.Result.DnsFailed" xml:space="preserve"><value>O Windows informou que não conseguiu limpar o cache local do resolvedor DNS.</value></data>
+  <data name="Maintenance.Summary.Result.FullCompleted" xml:space="preserve"><value>O DISM e o SFC apresentaram resultados conclusivos. As fases abaixo mostram o que foi verificado e o que o Windows informou sobre reparos.</value></data>
+  <data name="Maintenance.Summary.Result.FullPartial" xml:space="preserve"><value>Parte do Reparo Completo foi confirmada. Consulte as fases para saber o que foi concluído e o que ainda precisa de atenção.</value></data>
+  <data name="Maintenance.Summary.Result.FullFailed" xml:space="preserve"><value>O Reparo Completo não atingiu o resultado esperado. Consulte o resultado de cada fase.</value></data>
+  <data name="Maintenance.Summary.Result.FullInconclusive" xml:space="preserve"><value>As fases fornecem evidências insuficientes para concluir o resultado do Reparo Completo. Os resultados confirmados aparecem abaixo.</value></data>
+  <data name="Maintenance.Summary.Result.Restart" xml:space="preserve"><value>O Windows indicou que precisa ser reiniciado.</value></data>
+  <data name="Maintenance.Summary.Next.None" xml:space="preserve"><value>O resultado desta verificação não indica necessidade de reparo.</value></data>
+  <data name="Maintenance.Summary.Next.RunSfc" xml:space="preserve"><value>Use SFC Scannow se precisar reparar ou verificar os arquivos protegidos do Windows.</value></data>
+  <data name="Maintenance.Summary.Next.RunScanHealth" xml:space="preserve"><value>Execute DISM ScanHealth para uma investigação mais detalhada. O resultado pode indicar DISM RestoreHealth.</value></data>
+  <data name="Maintenance.Summary.Next.RunRestoreHealth" xml:space="preserve"><value>Considere executar DISM RestoreHealth para tratar a corrupção identificada.</value></data>
+  <data name="Maintenance.Summary.Next.DismSource" xml:space="preserve"><value>Consulte o Registro. Verifique se o Windows Update está acessível ou peça orientação para usar uma origem de reparo compatível com a instalação do Windows.</value></data>
+  <data name="Maintenance.Summary.Next.DismLog" xml:space="preserve"><value>Consulte o Registro e o log do DISM para identificar a causa antes de tentar reparar novamente.</value></data>
+  <data name="Maintenance.Summary.Next.SfcUnrepaired" xml:space="preserve"><value>Consulte o Registro e o CBS.log para identificar os arquivos pendentes. Se o repositório de componentes ainda não foi analisado, considere DISM ScanHealth.</value></data>
+  <data name="Maintenance.Summary.Next.CheckSymptoms" xml:space="preserve"><value>Verifique se o problema que motivou a operação persiste.</value></data>
+  <data name="Maintenance.Summary.Next.SeekSupport" xml:space="preserve"><value>Guarde o Registro e procure suporte do Windows para avaliar as opções de recuperação.</value></data>
+  <data name="Maintenance.Summary.Next.DiskAdditional" xml:space="preserve"><value>Salve uma cópia dos dados importantes e confira no Registro qual ação o CHKDSK indicou para o volume.</value></data>
+  <data name="Maintenance.Summary.Next.DnsTest" xml:space="preserve"><value>Teste novamente o acesso ao endereço afetado. Se a falha continuar, investigue a conexão e as configurações de DNS.</value></data>
+  <data name="Maintenance.Summary.Next.CheckAccess" xml:space="preserve"><value>Verifique as permissões, a elevação solicitada e, para o CHKDSK, se o volume está disponível.</value></data>
+  <data name="Maintenance.Summary.Next.RepeatWhenReady" xml:space="preserve"><value>Se ainda precisar do resultado, inicie a operação novamente quando puder deixá-la terminar.</value></data>
+  <data name="Maintenance.Summary.Next.CheckProcess" xml:space="preserve"><value>Verifique se o processo ainda está ativo no Windows e consulte o Registro antes de tentar novamente.</value></data>
+  <data name="Maintenance.Summary.Next.CheckLog" xml:space="preserve"><value>Consulte o Registro para conferir a mensagem e o código informados pela ferramenta antes de decidir a próxima ação.</value></data>
+  <data name="Maintenance.Summary.Next.ReviewPhases" xml:space="preserve"><value>Siga a orientação da fase que ficou pendente antes de decidir se deve repetir o Reparo Completo.</value></data>
+  <data name="Maintenance.Summary.Next.AfterPreviousPhase" xml:space="preserve"><value>Resolva a condição indicada pela fase anterior antes de tentar esta fase.</value></data>
+  <data name="Maintenance.Summary.Next.Restart" xml:space="preserve"><value>Salve seu trabalho e reinicie o Windows quando puder. Depois, verifique se ainda é necessário continuar o diagnóstico.</value></data>
 </root>

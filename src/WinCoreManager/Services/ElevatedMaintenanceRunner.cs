@@ -161,6 +161,7 @@ internal static class ElevatedMaintenanceRunner
                 observed.DelegateActive ? DelegatedProcessState.KnownActive : DelegatedProcessState.Possible),
             Output = output,
             Errors = errors,
+            OutputIncomplete = !childCompleted,
             DurationMs = stopwatch.ElapsedMilliseconds,
         };
     }
@@ -283,12 +284,8 @@ internal static class ElevatedMaintenanceRunner
                 completed = true;
                 continue;
             }
-            if (!string.IsNullOrWhiteSpace(line))
-            {
-                var text = line.TrimEnd();
-                lines.Add(text);
-                onOutputLine?.Invoke(text);
-            }
+            lines.Add(line);
+            onOutputLine?.Invoke(line);
         }
         return completed;
     }

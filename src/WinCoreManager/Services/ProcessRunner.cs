@@ -28,6 +28,8 @@ public sealed class ProcessRunResult
 
     public List<string> Errors { get; init; } = new();
 
+    internal bool OutputIncomplete { get; init; }
+
     public long DurationMs { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore]
@@ -80,13 +82,13 @@ public static partial class ProcessRunner
             // Ferramentas como DISM usam \r para progresso na mesma "linha".
             foreach (var part in line.Replace("\r", "\n").Split('\n'))
             {
-                var trimmed = part.TrimEnd();
+                var text = observation == ProcessObservationPolicy.Maintenance ? part : part.TrimEnd();
                 lock (locker)
                 {
-                    target.Add(trimmed);
+                    target.Add(text);
                 }
 
-                callback?.Invoke(trimmed);
+                callback?.Invoke(text);
             }
         }
 
@@ -141,16 +143,19 @@ public static partial class ProcessRunner
             settleInstallerWork: observation == ProcessObservationPolicy.Uninstall).ConfigureAwait(false);
 
         drain.CancelAfter(TimeSpan.FromSeconds(3));
+        var outputIncomplete = false;
         try
         {
             await reads.ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (drain.IsCancellationRequested)
         {
+            outputIncomplete = true;
             errors.Add(LocalizationService.Source("Message.ProcessOutputDrainTimeout"));
         }
         catch (IOException ex)
         {
+            outputIncomplete = true;
             errors.Add(ex.Message);
         }
         if (!observed.Exited)
@@ -168,6 +173,7 @@ public static partial class ProcessRunner
             Cancelled = observed.Exited && observed.TerminationRequested,
             Output = output,
             Errors = errors,
+            OutputIncomplete = outputIncomplete,
             DurationMs = stopwatch.ElapsedMilliseconds,
         };
     }

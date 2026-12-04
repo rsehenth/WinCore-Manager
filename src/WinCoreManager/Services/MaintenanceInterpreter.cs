@@ -1,0 +1,252 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+using WinCoreManager.Models;
+using static WinCoreManager.Models.MaintenanceFinding;
+
+namespace WinCoreManager.Services;
+
+internal static partial class MaintenanceInterpreter
+{
+    private const int RebootRequired = 3010;
+    private const uint AccessDeniedHResult = 0x80070005;
+    private const uint SourceMissingHResult = 0x800F081F;
+    private const uint SourceDownloadHResult = 0x800F0906;
+    private const uint ImageUnserviceableHResult = 0x800F0830;
+    private static readonly string[] FullRepairTools = ["dism_restorehealth", "sfc_scannow"];
+
+    public static MaintenanceDiagnostic Interpret(MaintenanceOutcome outcome)
+    {
+        if (outcome.Status == MaintenanceStatus.Cancelled)
+            return new(Cancelled);
+        // The reservation can require recovery after a confirmed reboot result. Reading that
+        // result here must never advance the repair or release the reservation.
+        var observedRestart = outcome.Tool.Key == "dism_restorehealth" && outcome.ExitCode == RebootRequired &&
+            outcome.Process is { HasExitCode: true, Cancelled: false, Interrupted: false, StartFailed: false,
+                Observation.IsConclusive: true };
+        if (outcome.Status == MaintenanceStatus.Interrupted && !observedRestart)
+            return new(Interrupted);
+        if (outcome.Process is null || outcome.Process.StartFailed)
+            return new(outcome.Process?.StartErrorCode is 5 or 740 ? AccessDenied : StartFailed);
+        if (outcome.ExitCode is not int code)
+            return new(Inconclusive);
+        if (outcome.Process.OutputIncomplete)
+            return new(Inconclusive, outcome.Tool.Key == "dism_restorehealth" && code == RebootRequired);
+
+        var evidence = new Evidence(outcome.Process);
+        return outcome.Tool.Key switch
+        {
+            "sfc_verifyonly" => Sfc(evidence, code, repair: false),
+            "sfc_scannow" => Sfc(evidence, code, repair: true),
+            "dism_checkhealth" or "dism_scanhealth" => Dism(evidence, code, repair: false),
+            "dism_restorehealth" => Dism(evidence, code, repair: true),
+            "chkdsk_scan" when OnlineScanArguments().IsMatch(outcome.Arguments ?? "") => Disk(evidence, code),
+            "flushdns" => Dns(evidence, code),
+            _ => new(Inconclusive),
+        };
+    }
+
+    public static MaintenanceSummary FullRepair(IReadOnlyList<MaintenanceOutcome> outcomes)
+    {
+        var phases = FullRepairTools.Select(key =>
+        {
+            var tool = MaintenanceService.Tools.Single(tool => tool.Key == key);
+            var outcome = outcomes.FirstOrDefault(result => result.Tool.Key == key);
+            return new MaintenancePhase(key, tool.DisplayName, outcome is null ? new(NotRun) : Interpret(outcome),
+                outcome?.Process is { StartFailed: false });
+        }).ToArray();
+
+        var dism = phases[0].Diagnostic;
+        var sfc = phases[1].Diagnostic;
+        var finding = (dism.Finding, sfc.Finding) switch
+        {
+            (DismRestored or DismClean, SfcRepaired or SfcClean) => FullCompleted,
+            (Cancelled, _) or (_, Cancelled) => Cancelled,
+            (Interrupted, _) or (_, Interrupted) => Interrupted,
+            (Inconclusive, _) or (_, Inconclusive) => Inconclusive,
+            (DismRestored or DismClean or DismPartial, _) or (_, SfcRepaired or SfcPartial) => FullPartial,
+            _ => FullFailed,
+        };
+        return new(MaintenanceSummary.FullRepairKey, null,
+            new(finding, dism.RestartRequired || sfc.RestartRequired), phases);
+    }
+
+    private static MaintenanceDiagnostic Sfc(Evidence evidence, int code, bool repair)
+    {
+        var clean = evidence.Has("windows resource protection did not find any integrity violations",
+            "a protecao de recursos do windows nao encontrou nenhuma violacao de integridade");
+        var violations = evidence.Has("windows resource protection found integrity violations",
+            "a protecao de recursos do windows encontrou violacoes de integridade");
+        var repaired = evidence.Has("windows resource protection found corrupt files and successfully repaired them",
+            "a protecao de recursos do windows encontrou arquivos corrompidos e os reparou com exito",
+            "a protecao de recursos do windows encontrou arquivos corrompidos e os reparou com sucesso");
+        var unrepaired = evidence.Has("windows resource protection found corrupt files but was unable to fix some of them",
+            "a protecao de recursos do windows encontrou arquivos corrompidos, mas nao conseguiu corrigir alguns deles",
+            "a protecao de recursos do windows encontrou arquivos corrompidos, mas nao pode corrigir alguns deles");
+        var partial = evidence.Has("windows resource protection found corrupt files and successfully repaired some of them",
+            "a protecao de recursos do windows encontrou arquivos corrompidos e reparou alguns deles");
+        var restart = evidence.Has("there is a system repair pending which requires reboot to complete",
+            "ha um reparo de sistema pendente que requer a reinicializacao para ser concluido",
+            "ha um reparo do sistema pendente que requer reinicializacao para ser concluido",
+            "ha um reparo de sistema pendente que requer uma reinicializacao para ser concluido");
+        var failed = evidence.Has("windows resource protection could not perform the requested operation",
+            "a protecao de recursos do windows nao pode executar a operacao solicitada",
+            "a protecao de recursos do windows nao conseguiu executar a operacao solicitada",
+            "windows resource protection could not start the repair service",
+            "a protecao de recursos do windows nao pode iniciar o servico de reparo");
+        var finding = Resolve(
+            (clean, SfcClean), (violations && !(unrepaired || partial), SfcViolations),
+            (repaired, SfcRepaired), (unrepaired && !partial, SfcUnrepaired),
+            (partial, SfcPartial), (failed || restart, SfcOperationFailed));
+        if ((!repair && finding is SfcRepaired or SfcPartial or SfcUnrepaired) ||
+            (finding is SfcClean or SfcRepaired && code != 0) ||
+            (finding is SfcViolations or SfcUnrepaired or SfcPartial && code is not (0 or 1)))
+            finding = Inconclusive;
+        return new(finding, restart);
+    }
+
+    private static MaintenanceDiagnostic Dism(Evidence evidence, int code, bool repair)
+    {
+        var clean = evidence.Has("no component store corruption detected",
+            "nenhuma corrupcao do repositorio de componentes detectada",
+            "nenhuma corrupcao detectada no repositorio de componentes",
+            "nenhuma corrupcao do armazenamento de componentes detectada");
+        var repairable = evidence.Has("the component store is repairable",
+            "o repositorio de componentes pode ser reparado", "o armazenamento de componentes e reparavel",
+            "o armazenamento de componentes pode ser reparado", "o repositorio de componentes e reparavel");
+        var notRepairable = evidence.HasError(code, ImageUnserviceableHResult) ||
+            evidence.Has("the component store cannot be repaired", "the component store is not repairable",
+                "o repositorio de componentes nao pode ser reparado", "o armazenamento de componentes nao pode ser reparado");
+        var restored = evidence.Has("the restore operation completed successfully",
+            "a operacao de restauracao foi concluida com exito", "a operacao de restauracao foi concluida com sucesso");
+        var sourceMissing = evidence.HasError(code, SourceMissingHResult, SourceDownloadHResult) ||
+            evidence.Has("the source files could not be found", "the source files could not be downloaded",
+                "nao foi possivel localizar os arquivos de origem", "os arquivos de origem nao puderam ser encontrados",
+                "nao foi possivel encontrar os arquivos de origem", "nao foi possivel baixar os arquivos de origem");
+        var restart = repair && (code == RebootRequired ||
+            evidence.Has("a restart is required to complete the operation", "restart windows to complete this operation",
+                "e necessario reiniciar para concluir a operacao", "reinicie o windows para concluir esta operacao"));
+        var failed = evidence.Has("the restore operation failed", "a operacao de restauracao falhou",
+            "nao foi possivel concluir a operacao de restauracao");
+        var access = code is 5 or 740 || evidence.HasError(code, AccessDeniedHResult);
+        var badArguments = code == 87;
+        var partial = repair && evidence.HasPartialDismCounts();
+        var finding = Resolve(
+            (clean, DismClean), (repairable && !partial, repair ? DismRepairPending : DismRepairable), (notRepairable, DismNotRepairable),
+            (restored && repair && !clean, DismRestored), (sourceMissing && !partial, DismSourceMissing), (partial, DismPartial),
+            (access, AccessDenied), (badArguments, DismInvalidArguments),
+            (failed && repair && !(sourceMissing || partial || notRepairable || access || badArguments), DismRepairFailed));
+        if ((finding is DismClean or DismRepairable or DismRestored or DismRepairPending && code != 0 && !(repair && code == RebootRequired)) ||
+            (!repair && restored))
+            finding = Inconclusive;
+        return new(finding, restart, finding == DismPartial && sourceMissing);
+    }
+
+    private static MaintenanceDiagnostic Disk(Evidence evidence, int code)
+    {
+        var clean = evidence.Has("windows has scanned the file system and found no problems",
+            "o windows examinou o sistema de arquivos e nao encontrou problemas",
+            "o windows verificou o sistema de arquivos e nao encontrou problemas",
+            "o windows verificou o sistema de arquivos e nao encontrou nenhum problema");
+        var changes = evidence.Has("windows has made corrections to the file system",
+            "o windows fez correcoes no sistema de arquivos", "o windows realizou correcoes no sistema de arquivos");
+        var problems = evidence.Has("windows found problems with the file system",
+            "o windows encontrou problemas no sistema de arquivos");
+        var offline = evidence.Has("windows has found problems that must be fixed offline",
+            "o windows encontrou problemas que devem ser corrigidos offline",
+            "o windows encontrou problemas que precisam ser corrigidos offline",
+            "please run chkdsk /spotfix", "please run \"chkdsk /spotfix\"", "please run chkdsk /f to fix",
+            "please run chkdsk /scan to find the problems and queue them for repair",
+            "execute chkdsk /spotfix", "execute chkdsk /f para corrigir");
+        var access = evidence.Has("cannot open volume for direct access", "cannot lock current drive",
+            "access denied as you do not have sufficient privileges", "nao e possivel abrir o volume para acesso direto",
+            "nao e possivel bloquear a unidade atual", "acesso negado porque voce nao tem privilegios suficientes");
+        var finding = Resolve((clean, DiskClean), (changes, DiskRepaired), (problems && !offline && !changes, DiskProblems),
+            (offline, DiskOfflineRepair), (access, AccessDenied));
+        if ((finding == DiskClean && code != 0) || (finding == DiskRepaired && code != 1) ||
+            (finding is DiskProblems or DiskOfflineRepair && code is not (2 or 3)))
+            finding = Inconclusive;
+        return new(finding);
+    }
+
+    private static MaintenanceDiagnostic Dns(Evidence evidence, int code)
+    {
+        var flushed = evidence.Has("successfully flushed the dns resolver cache", "liberacao do cache do dns resolver bem-sucedida",
+            "cache de resolucao de dns liberado com exito", "cache do resolvedor dns liberado com exito",
+            "cache do resolvedor de dns liberado com exito", "cache de resolucao dns esvaziado com exito",
+            "liberacao bem-sucedida do cache do dns resolver");
+        var failed = evidence.Has("could not flush the dns resolver cache", "nao foi possivel liberar o cache do dns resolver",
+            "nao foi possivel liberar o cache do resolvedor dns", "nao foi possivel limpar o cache de resolucao dns");
+        return new(Resolve((flushed, code == 0 ? DnsFlushed : Inconclusive), (failed, DnsFailed)));
+    }
+
+    private static MaintenanceFinding Resolve(params (bool Matches, MaintenanceFinding Finding)[] candidates)
+    {
+        var finding = Inconclusive;
+        var matched = false;
+        foreach (var candidate in candidates)
+        {
+            if (!candidate.Matches) continue;
+            if (matched) return Inconclusive;
+            finding = candidate.Finding;
+            matched = true;
+        }
+        return finding;
+    }
+
+    private sealed class Evidence(ProcessRunResult process)
+    {
+        private readonly string[] _streams = [Normalize(string.Join('\n', process.Output)), Normalize(string.Join('\n', process.Errors))];
+
+        public bool Has(params string[] phrases)
+        {
+            return phrases.Any(phrase => _streams.Any(stream => Regex.IsMatch(stream,
+                @"(?<![\p{L}\p{N}])" + Regex.Escape(phrase) + @"(?![\p{L}\p{N}])",
+                RegexOptions.CultureInvariant)));
+        }
+
+        public bool HasError(int exitCode, params uint[] codes) => codes.Any(code =>
+            unchecked((uint)exitCode) == code || _streams.Any(stream => ErrorCode().Matches(stream)
+                .Any(match => uint.TryParse(match.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture,
+                    out var reported) && reported == code)));
+
+        public bool HasPartialDismCounts()
+        {
+            return _streams.Any(stream =>
+            {
+                var detected = CorruptionDetected().Matches(stream);
+                var repaired = CorruptionRepaired().Matches(stream);
+                return detected.Count == 1 && repaired.Count == 1 &&
+                    int.TryParse(detected[0].Groups[1].Value, CultureInfo.InvariantCulture, out var total) &&
+                    int.TryParse(repaired[0].Groups[1].Value, CultureInfo.InvariantCulture, out var fixedCount) &&
+                    fixedCount > 0 && fixedCount < total;
+            });
+        }
+
+        private static string Normalize(string text)
+        {
+            var builder = new StringBuilder(text.Length);
+            foreach (var character in text.Replace("\0", "").Replace("\uFEFF", "").Normalize(NormalizationForm.FormD))
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
+                    builder.Append(char.ToLowerInvariant(character));
+            }
+            return Whitespaces().Replace(builder.ToString(), " ");
+        }
+    }
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Whitespaces();
+
+    [GeneratedRegex(@"^[A-Z]:\s+/scan$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex OnlineScanArguments();
+
+    [GeneratedRegex(@"(?:total detected corruption|total de corrupcoes detectadas):\s*([0-9]+)\b")]
+    private static partial Regex CorruptionDetected();
+
+    [GeneratedRegex(@"(?:total repaired corruption|total de corrupcoes reparadas):\s*([0-9]+)\b")]
+    private static partial Regex CorruptionRepaired();
+
+    [GeneratedRegex(@"\b(?:error|erro)\s*:\s*0x([0-9a-f]{8})\b")]
+    private static partial Regex ErrorCode();
+}

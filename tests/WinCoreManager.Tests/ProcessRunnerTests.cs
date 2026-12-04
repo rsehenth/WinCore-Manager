@@ -63,7 +63,7 @@ public class ProcessRunnerTests
     }
 
     [Fact]
-    public async Task Canal_de_manutencao_captura_as_duas_saidas_sem_elevacao()
+    public async Task Canal_de_manutencao_preserva_as_duas_saidas_sem_elevacao()
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var result = await ElevatedMaintenanceRunner.RunCoreAsync(
@@ -73,8 +73,9 @@ public class ProcessRunnerTests
 
         Assert.False(result.StartFailed, result.StartError);
         Assert.True(result.ExitCode == 7, $"Código {result.ExitCode}. {result.FullOutput}");
-        Assert.Contains("saida", result.Output);
-        Assert.Contains("erro", result.Output);
+        Assert.False(result.OutputIncomplete);
+        Assert.Contains("saida ", result.Output);
+        Assert.Contains("erro  ", result.Output);
     }
 
     [Fact]
