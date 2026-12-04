@@ -42,6 +42,18 @@ public class SplashTests
         Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Uncloak_never_recreates_a_handle_after_early_close(bool handleCreated) => WpfTestThread.Run(() =>
+    {
+        var window = new Window { ShowActivated = false, ShowInTaskbar = false };
+        if (handleCreated) _ = new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
+        window.Close();
+        Assert.False(WinCoreManager.Helpers.WindowEffects.SetCloaked(window, false));
+        return Task.CompletedTask;
+    });
+
     private static SplashWindow Create(AppTheme theme = AppTheme.Dark, bool highContrast = false) =>
         new(theme, "tagline", "1.2.3", "first", highContrast) { ShowActivated = false, Opacity = 0 };
 

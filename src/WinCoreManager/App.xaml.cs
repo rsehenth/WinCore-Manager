@@ -28,6 +28,9 @@ public partial class App : Application
     private readonly Action<IServiceCollection>? _configureServices;
     private SplashHost? _splash;
     private Window? _cloaked;
+    private bool _shuttingDown;
+    private bool _startupReady;
+    private bool CanContinueStartup => !_shuttingDown && !Dispatcher.HasShutdownStarted;
     // F2: set only for the instance the update helper launched; cleared once it confirms or abandons the session.
     private UpdateReadiness.Session? _updateSession;
     private string? _updateJob;
@@ -325,6 +328,8 @@ public partial class App : Application
         DiagnosticTrace.SetStage("startup.main-window");
         var mainWindow = Services.GetRequiredService<MainWindow>();
         MainWindow = mainWindow;
+        mainWindow.ShutdownStarted += StopStartup;
+        mainWindow.Closed += (_, _) => StopStartup();
         if (handoff is not null)
         {
             if (!AdministratorRestart.Accept(handoff) || !AcquireInstance() || !AcquirePortableLease())
@@ -339,11 +344,13 @@ public partial class App : Application
                 // e só oferece remoção para itens que o próprio pipeline classificar como elegíveis.
                 _ = Dispatcher.InvokeAsync(async () =>
                 {
+                    if (!CanContinueStartup) return;
                     try
                     {
                         var programs = await Services.GetRequiredService<IProgramInventoryService>()
                             .GetInstalledProgramsAsync(CancellationToken.None);
-                        ResidueScanWindow.Show(mainWindow, residueSelection.ToProgram(), programs.ToList());
+                        if (CanContinueStartup)
+                            ResidueScanWindow.Show(mainWindow, residueSelection.ToProgram(), programs.ToList());
                     }
                     catch (Exception error)
                     {
@@ -362,7 +369,8 @@ public partial class App : Application
         mainWindow.Show();
         if (handoff?.DriverSelection is { } driverSelection &&
             ((MainViewModel)mainWindow.DataContext).Drivers is { } driverPage)
-            _ = Dispatcher.InvokeAsync(() => driverPage.ResumeInstallAsync(driverSelection), DispatcherPriority.ApplicationIdle);
+            _ = Dispatcher.InvokeAsync(() => CanContinueStartup ? driverPage.ResumeInstallAsync(driverSelection) : Task.CompletedTask,
+                DispatcherPriority.ApplicationIdle);
         var selfUpdate = ((MainViewModel)mainWindow.DataContext).Settings.SelfUpdate;
         var previousVersion = e.Args switch
         {
@@ -376,7 +384,10 @@ public partial class App : Application
         {
             selfUpdate.NotifyUpdatedFrom(updatedFrom);
         }
-        _ = Dispatcher.InvokeAsync(selfUpdate.CheckOnStartupIfEnabled, DispatcherPriority.ApplicationIdle);
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (CanContinueStartup) selfUpdate.CheckOnStartupIfEnabled();
+        }, DispatcherPriority.ApplicationIdle);
         if (Services.GetRequiredService<ISettingsService>() is SettingsService { LoadProblem: { } problem })
         {
             EndSplash();
@@ -385,27 +396,43 @@ public partial class App : Application
         }
 
         var advanced = Services.GetRequiredService<AdvancedSensorsViewModel>();
-        _ = Dispatcher.InvokeAsync(() => advanced.CheckCommand.ExecuteAsync(null), DispatcherPriority.ApplicationIdle);
+        _ = Dispatcher.InvokeAsync(() => CanContinueStartup ? advanced.CheckCommand.ExecuteAsync(null) : Task.CompletedTask,
+            DispatcherPriority.ApplicationIdle);
         DiagnosticTrace.SetStage("startup.dashboard");
-        var initialization = InitializeDashboardAsync();
-        if (_splash is { } splash)
+        _ = Dispatcher.InvokeAsync(FinishStartupAsync, DispatcherPriority.Background);
+    }
+
+    private async Task FinishStartupAsync()
+    {
+        if (!CanContinueStartup) return;
+        try
         {
-            _ = Dispatcher.InvokeAsync(async () =>
-            {
-                try { await splash.WaitUntilReadyAsync(initialization); }
-                catch (Exception error) when (error is not OutOfMemoryException)
-                {
-                    DiagnosticTrace.Operation("startup.dashboard", error, "opening without dashboard initialization");
-                }
-                if (ReferenceEquals(_splash, splash)) EndSplash();
-            }, DispatcherPriority.Background);
+            var initialization = InitializeDashboardAsync();
+            await (_splash is { } splash ? splash.WaitUntilReadyAsync(initialization) : initialization);
         }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            DiagnosticTrace.Operation("startup.dashboard", error, "dashboard initialization failed");
+            if (!CanContinueStartup) return;
+            if (_updateSession is not null)
+            {
+                StopStartup();
+                Shutdown(1);
+                return;
+            }
+            EndSplash();
+            return;
+        }
+        if (!CanContinueStartup) return;
+        _startupReady = true;
+        EndSplash();
+        ConfirmUpdateSession();
     }
 
     /// <summary>Revela a janela principal assim que a interface está pronta e encerra a splash.</summary>
     private void EndSplash()
     {
-        if (_splash is not { } splash) return;
+        if (!CanContinueStartup || _splash is not { } splash) return;
         _splash = null;
         RevealMainWindow(splash);
         DiagnosticTrace.SetStage("ready");
@@ -416,17 +443,20 @@ public partial class App : Application
         if (_cloaked is not { } window)
         {
             splash.Close();
-            ConfirmUpdateSession();
             return;
         }
 
-        _cloaked = null;
-        splash.Report(LocalizationService.Current["Splash.Ready"]);
-        splash.BringToFront();
-        WindowEffects.SetCloaked(window, false);
-        window.Activate();
-        splash.Close();
-        ConfirmUpdateSession();
+        try
+        {
+            splash.Report(LocalizationService.Current["Splash.Ready"]);
+            splash.BringToFront();
+            if (WindowEffects.SetCloaked(window, false))
+            {
+                _cloaked = null;
+                window.Activate();
+            }
+        }
+        finally { splash.Close(); }
     }
 
     // F2: admits this provisional instance only for the single pending job whose helper serves the session pipe.
@@ -459,10 +489,18 @@ public partial class App : Application
         if (_updateSession is null) return;
         _ = Dispatcher.InvokeAsync(async () =>
         {
-            if (_updateSession is not { } session) return;
-            _updateSession = null;
-            var committed = MainWindow is { IsVisible: true, IsLoaded: true } && await session.ConfirmAsync(TimeSpan.FromSeconds(30));
-            session.Dispose();
+            if (!CanContinueStartup || !_startupReady || _updateSession is not { } session) return;
+            bool committed;
+            try
+            {
+                committed = MainWindow is { IsVisible: true, IsLoaded: true } && _cloaked is null &&
+                    await session.ConfirmAsync(TimeSpan.FromSeconds(30));
+            }
+            finally
+            {
+                if (ReferenceEquals(_updateSession, session)) AbandonUpdateSession();
+            }
+            if (!CanContinueStartup) return;
             if (!committed && !UpdateCommittedOnDisk())
             {
                 // Unconfirmed: the helper is stopping this instance and restoring the previous version.
@@ -482,28 +520,48 @@ public partial class App : Application
     // The helper releases the lease right after acknowledging; take it over before an update or recovery can.
     private async Task AdoptPortableLeaseAsync()
     {
-        for (var attempt = 0; attempt < 100 && _portableLease is null; attempt++)
+        for (var attempt = 0; attempt < 100 && _portableLease is null && CanContinueStartup; attempt++)
         {
             try { _portableLease = PortableUpdateLease.TryAcquire(PortableFileSystem.ResolveRoot(AppContext.BaseDirectory)); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException) { break; }
             if (_portableLease is null) await Task.Delay(100);
         }
-        if (_portableLease is null && !AcquirePortableLease()) Shutdown(1);
+        if (CanContinueStartup && _portableLease is null && !AcquirePortableLease()) Shutdown(1);
     }
 
     private void AbandonUpdateSession()
     {
-        _updateSession?.Dispose();
+        var session = _updateSession;
         _updateSession = null;
+        session?.Dispose();
+    }
+
+    private void StopStartup()
+    {
+        _shuttingDown = true;
+        _cloaked = null;
+        var splash = _splash;
+        _splash = null;
+        try { AbandonUpdateSession(); }
+        finally { splash?.Close(); }
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
-        EndSplash();
-        SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
-        _portableLease?.Dispose();
-        _instanceLease?.Dispose();
-        base.OnExit(e);
+        try { StopStartup(); }
+        finally
+        {
+            SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
+            DispatcherUnhandledException -= OnDispatcherUnhandledException;
+            AppDomain.CurrentDomain.UnhandledException -= OnDomainUnhandledException;
+            TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
+            try { _portableLease?.Dispose(); }
+            finally
+            {
+                try { _instanceLease?.Dispose(); }
+                finally { base.OnExit(e); }
+            }
+        }
     }
 
     private bool AcquireInstance()
@@ -652,6 +710,7 @@ public partial class App : Application
     private async Task InitializeDashboardAsync()
     {
         await ApplyRetentionAsync();
+        if (!CanContinueStartup) return;
         var viewModel = Services.GetRequiredService<MainViewModel>();
         if (viewModel.CurrentViewModel == viewModel.Dashboard)
         {

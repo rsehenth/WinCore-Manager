@@ -15,7 +15,7 @@ public partial class MainWindow : Window
     public static readonly DependencyProperty IsUpdateBannerCompactProperty = IsUpdateBannerCompactPropertyKey.DependencyProperty;
     public bool IsUpdateBannerCompact => (bool)GetValue(IsUpdateBannerCompactProperty);
 
-    internal bool CanCloseForUpdate => OperationsIdle && DataContext is MainViewModel viewModel &&
+    internal bool CanCloseForUpdate => _shutdownCleanup is null && OperationsIdle && DataContext is MainViewModel viewModel &&
         !viewModel.Updates.PackageChangesBlockedNow;
 
     private bool OperationsIdle => DataContext is MainViewModel viewModel &&
@@ -30,6 +30,8 @@ public partial class MainWindow : Window
         !viewModel.Startup.ChangeCommand.IsRunning && !viewModel.Cleanup.EmptyCommand.IsRunning && !viewModel.Cleanup.EmptyNativeCommand.IsRunning &&
         viewModel.Settings.Advanced?.IsBusy != true &&
         !viewModel.Tweaks.ApplyCommand.IsRunning && !viewModel.Tweaks.UndoCommand.IsRunning &&
+        viewModel.Tweaks.BackgroundApps?.ApplyCommand.IsRunning != true &&
+        viewModel.Tweaks.BackgroundApps?.RestoreCommand.IsRunning != true && viewModel.Benchmark?.IsBusy != true &&
         !viewModel.Settings.ClearHistoryCommand.IsRunning && !viewModel.Essentials.InstallSelectedAppsCommand.IsRunning &&
         viewModel.Privacy?.IsChanging != true && viewModel.WindowsApps?.IsRemoving != true &&
         viewModel.Drivers?.BackupCommand.IsRunning != true && viewModel.Drivers?.InstallCommand.IsRunning != true;
@@ -38,6 +40,9 @@ public partial class MainWindow : Window
         && DataContext is MainViewModel viewModel && !viewModel.Settings.SelfUpdate.IsApplying;
 
     internal Func<IReadOnlyList<string>, string?>? ChooseUpdateCloseAction { get; set; }
+    internal Func<bool>? ConfirmObservationClose { get; set; }
+    internal event Action? ShutdownStarted;
+    private Task? _shutdownCleanup;
     private bool _askingAboutClose;
     private bool _restartingAsAdministrator;
 
@@ -112,12 +117,10 @@ public partial class MainWindow : Window
         viewModel.PropertyChanged += OnNavigationChanged;
         Deactivated += (_, _) => viewModel.Sensors.SetActive(false);
         StateChanged += (_, _) => UpdateSensors();
-        Closed += async (_, _) =>
+        Closed += (_, _) =>
         {
             viewModel.PropertyChanged -= OnNavigationChanged;
-            // nenhum teste continua depois da janela: cancela e espera o motor encerrar threads e arquivos temporários
-            if (viewModel.Benchmark is { } benchmark) await benchmark.ShutdownAsync();
-            await viewModel.Sensors.CloseAsync();
+            _shutdownCleanup ??= StopMonitoringAsync(viewModel);
         };
 
         // Em janelas baixas a navegação rola: o destino ativo nunca fica escondido atrás do rodapé.
@@ -145,7 +148,22 @@ public partial class MainWindow : Window
         Closing += async (_, e) =>
         {
             if (_restartingAsAdministrator) { e.Cancel = true; return; }
-            if (CanCloseNormally) return;
+            if (_shutdownCleanup is { } cleanup)
+            {
+                e.Cancel = !cleanup.IsCompleted;
+                return;
+            }
+            if (CanCloseNormally)
+            {
+                ShutdownStarted?.Invoke();
+                _shutdownCleanup = StopMonitoringAsync(viewModel);
+                if (_shutdownCleanup.IsCompleted) return;
+                e.Cancel = true;
+                IsEnabled = false;
+                await _shutdownCleanup;
+                await Dispatcher.InvokeAsync(Close);
+                return;
+            }
             e.Cancel = true;
             if (_askingAboutClose) return;
             _askingAboutClose = true;
@@ -157,16 +175,19 @@ public partial class MainWindow : Window
                 {
                     var maintenance = viewModel.Maintenance;
                     var uninstallers = viewModel.Uninstallers;
-                    var pending = maintenance.IsRunning
-                        ? (maintenance.RunFullRepairCommand.ExecutionTask is { IsCompleted: false } repair ? repair :
-                            maintenance.RunToolCommand.ExecutionTask)
-                        : uninstallers.UninstallSelectedCommand.ExecutionTask;
-                    if (pending is not null && LocalizedDialog.Confirm(this, Title,
-                            LocalizationService.Source("Message.CloseAfterObservationWarning"), "Message.CloseAfterObservation"))
+                    Task?[] pending = [maintenance.RunFullRepairCommand.ExecutionTask,
+                        maintenance.RunToolCommand.ExecutionTask, uninstallers.UninstallSelectedCommand.ExecutionTask];
+                    var active = pending.OfType<Task>().Where(task => !task.IsCompleted).ToArray();
+                    if (active.Length > 0 && (ConfirmObservationClose?.Invoke() ?? LocalizedDialog.Confirm(this, Title,
+                            LocalizationService.Source("Message.CloseAfterObservationWarning"), "Message.CloseAfterObservation")))
                     {
                         if (maintenance.IsRunning && maintenance.CancelCommand.CanExecute(null)) maintenance.CancelCommand.Execute(null);
                         if (uninstallers.IsUninstalling && uninstallers.CancelUninstallCommand.CanExecute(null)) uninstallers.CancelUninstallCommand.Execute(null);
-                        await pending;
+                        try { await Task.WhenAll(active); }
+                        catch (Exception error) when (error is not OutOfMemoryException)
+                        {
+                            DiagnosticTrace.Operation("shutdown.observation", error, "an observed operation ended with an error");
+                        }
                         if (CanCloseNormally) await Dispatcher.InvokeAsync(Close);
                     }
                     return;
@@ -208,6 +229,19 @@ public partial class MainWindow : Window
         };
     }
 
+    private static async Task StopMonitoringAsync(MainViewModel viewModel)
+    {
+        try
+        {
+            await Task.WhenAll(viewModel.Benchmark?.ShutdownAsync() ?? Task.CompletedTask,
+                viewModel.Sensors.CloseAsync()).WaitAsync(TimeSpan.FromSeconds(15));
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            DiagnosticTrace.Operation("shutdown.monitoring", error, "monitoring shutdown could not complete");
+        }
+    }
+
     private async Task RestartAsAdministratorAsync(MainViewModel viewModel, IReadOnlyList<DriverIdentity>? selection = null,
         bool skipConfirmation = false)
     {
@@ -229,7 +263,7 @@ public partial class MainWindow : Window
             selection is null ? viewModel.AdministratorReturnPage : AdministratorPage.Drivers, CanRestart, selection); }
         finally { IsEnabled = true; _restartingAsAdministrator = false; }
 
-        if (result == AdministratorRestartResult.Transferred) Application.Current.Shutdown();
+        if (result == AdministratorRestartResult.Transferred) Close();
         else if (result == AdministratorRestartResult.Failed)
             LocalizedDialog.Inform(this, loc["Administrator.Required"], loc["Administrator.RestartFailed"]);
     }

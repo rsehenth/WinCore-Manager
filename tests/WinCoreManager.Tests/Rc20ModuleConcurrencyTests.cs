@@ -51,6 +51,37 @@ public sealed partial class StartupPresentationTests
         });
 
     [Fact]
+    public Task Rc20_close_waits_for_both_observed_operations() => WpfTestThread.Run(async () =>
+    {
+        var fixture = await ConcurrentModules.CreateAsync();
+        var window = fixture.Window;
+        window.ConfirmObservationClose = () => true;
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.Closed += (_, _) => closed.TrySetResult();
+        var maintenance = fixture.Start("maintenance");
+        var uninstall = fixture.Start("uninstall");
+        try
+        {
+            await Task.WhenAll(fixture.WaitForAsync("maintenance"), fixture.WaitForAsync("uninstall"));
+            window.Close();
+            Assert.False(closed.Task.IsCompleted);
+            fixture.Release("maintenance");
+            await maintenance;
+            await System.Windows.Threading.Dispatcher.Yield();
+            Assert.False(closed.Task.IsCompleted);
+            fixture.Release("uninstall");
+            await uninstall;
+            await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        finally
+        {
+            fixture.ReleaseAll();
+            await Task.WhenAll(maintenance, uninstall);
+            if (!closed.Task.IsCompleted) window.Close();
+        }
+    });
+
+    [Fact]
     public Task Rc20_three_modules_cancel_independently_and_persist_failure_and_success() => WpfTestThread.Run(async () =>
     {
         var fixture = await ConcurrentModules.CreateAsync();
@@ -247,6 +278,7 @@ public sealed partial class StartupPresentationTests
 
         Assert.Equal(1, calls);
         Assert.True(maintenance.Summary.Diagnostic.RestartRequired);
+        Assert.Equal(maintenance.SummaryDisplay.Status.Keys, Assert.IsType<LocalizedMessages>(maintenance.StatusPresentation).Keys);
         Assert.Collection(maintenance.Summary.Phases,
             phase => Assert.Equal(MaintenanceFinding.DismRestored, phase.Diagnostic.Finding),
             phase => Assert.Equal(MaintenanceFinding.NotRun, phase.Diagnostic.Finding));
