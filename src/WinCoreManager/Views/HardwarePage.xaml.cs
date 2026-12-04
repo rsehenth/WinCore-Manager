@@ -1,7 +1,9 @@
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using Microsoft.Win32;
 using WinCoreManager.Localization;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.ViewModels;
@@ -32,6 +34,41 @@ public sealed class HardwareIconConverter : IValueConverter
 public partial class HardwarePage : UserControl
 {
     public HardwarePage() => InitializeComponent();
+
+    private void OnHeaderSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.WidthChanged) return;
+        var compact = e.NewSize.Width < 680;
+        Grid.SetColumnSpan(HardwareHeading, compact ? 2 : 1);
+        Grid.SetRow(HardwareActions, compact ? 1 : 0);
+        Grid.SetColumn(HardwareActions, compact ? 0 : 1);
+        Grid.SetColumnSpan(HardwareActions, compact ? 2 : 1);
+        HardwareActions.Margin = compact ? new Thickness(0, 8, 0, 0) : new Thickness(14, 0, 0, 0);
+    }
+
+    private async void OnSaveReport(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is HardwareViewModel vm)
+            await vm.ExportAsync(PickReportPath);
+    }
+
+    internal static SaveFileDialog CreateReportDialog(string filename, string filter) => new()
+    {
+        FileName = filename,
+        Filter = filter,
+        DefaultExt = ".txt",
+        AddExtension = true,
+        OverwritePrompt = true,
+        CheckPathExists = true
+    };
+
+    private HardwareReportTarget? PickReportPath(string filename, string filter)
+    {
+        var dialog = CreateReportDialog(filename, filter);
+        var overwrite = false;
+        dialog.FileOk += (_, _) => overwrite = File.Exists(dialog.FileName);
+        return dialog.ShowDialog(Window.GetWindow(this)) == true ? new(dialog.FileName, overwrite) : null;
+    }
 
     private void OnOpenSensors(object sender, RoutedEventArgs e)
     {

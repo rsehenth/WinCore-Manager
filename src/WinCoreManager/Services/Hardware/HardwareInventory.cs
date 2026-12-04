@@ -102,7 +102,7 @@ internal sealed class HardwareInventory(
     public Task<IReadOnlyList<HardwareSection>> ReadAsync(CancellationToken token) => Task.Run<IReadOnlyList<HardwareSection>>(() =>
     {
         var sections = new List<HardwareSection>();
-        foreach (var provider in new IInventoryProvider[] { windows, cpu, gpu, ram, disks, board })
+        foreach (var provider in new IInventoryProvider[] { windows, cpu, board, gpu, ram, disks })
         {
             token.ThrowIfCancellationRequested();
             sections.Add(provider.Read(token));

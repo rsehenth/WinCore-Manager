@@ -233,6 +233,9 @@ internal static partial class PresentationText
                 !key.StartsWith("ResidueAdvanced.", StringComparison.Ordinal) &&
                 !key.StartsWith("Functional.", StringComparison.Ordinal) &&
                 !key.StartsWith("Optional.", StringComparison.Ordinal) &&
+                !key.StartsWith("Hardware.Chipset", StringComparison.Ordinal) &&
+                key is not ("Hardware.Motherboard" or "Hardware.Firmware" or "Hardware.ReportSaved" or
+                    "Hardware.ReportAccessDenied" or "Hardware.ReportWriteFailed") &&
                 !key.StartsWith("Uninstaller.", StringComparison.Ordinal) &&
                 !key.StartsWith("Updater.", StringComparison.Ordinal) &&
                 !key.StartsWith("Dashboard.", StringComparison.Ordinal) &&

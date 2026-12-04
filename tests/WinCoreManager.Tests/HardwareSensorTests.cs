@@ -238,7 +238,7 @@ public sealed class HardwareSensorTests
             .Select(import => import.EntryPoint).ToArray();
         string[] approved =
         [
-            "GetFirmwareType", "GetPhysicallyInstalledSystemMemory", "GlobalMemoryStatusEx", "CreateDXGIFactory1",
+            "GetFirmwareType", "GetSystemFirmwareTable", "GetPhysicallyInstalledSystemMemory", "GlobalMemoryStatusEx", "CreateDXGIFactory1",
             "EnumDisplayDevicesW", "EnumDisplaySettingsW", "GetSystemTimes", "GetActiveProcessorGroupCount",
             "GetActiveProcessorCount", "CallNtPowerInformation", "LoadLibraryExW", "CreateFileW", "DeviceIoControl",
             "CreateEventW", "WaitForSingleObject", "GetOverlappedResult", "CancelIoEx"

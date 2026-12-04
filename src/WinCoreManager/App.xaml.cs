@@ -232,6 +232,7 @@ public partial class App : Application
         services.AddSingleton<WindowsOsProvider>();
         services.AddSingleton<IOperatingSystemProvider>(provider => provider.GetRequiredService<WindowsOsProvider>());
         services.AddSingleton<IWindowsActivationService, WindowsActivationService>();
+        services.AddSingleton<ISmbiosReader, WindowsSmbios>();
         services.AddSingleton<IBoardProvider, WindowsBoardProvider>();
         services.AddSingleton<ICpuProvider, WindowsCpuProvider>();
         services.AddSingleton<IGpuProvider, WindowsGpuProvider>();

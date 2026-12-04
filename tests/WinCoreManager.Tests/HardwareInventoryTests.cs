@@ -316,9 +316,9 @@ public sealed class HardwareInventoryTests
         var wmi = new TestHardwareWmi();
         wmi.Add("Win32_BaseBoard", R(("Manufacturer", "Default string"), ("Product", "To Be Filled By O.E.M."), ("SerialNumber", "SERIAL-INTERNO")));
         wmi.Add("Win32_BIOS", R(("SMBIOSBIOSVersion", "1.7.5"), ("ReleaseDate", "20240523100000.000000+000")));
-        var result = new WindowsBoardProvider(wmi).Read(default);
+        var result = new WindowsBoardProvider(wmi, new TestSmbios(new(ReadingState.NoReading))).Read(default);
         Assert.Null(Field(result.Devices[0], "Modelo").Value);
-        Assert.Equal(ReadingState.Unsupported, Field(result.Devices[0], "Chipset").State);
+        Assert.Equal(ReadingState.NoReading, Field(result.Devices[0], "Chipset").State);
         Assert.Equal("1.7.5", Field(result.Devices[1], "Versão do firmware").Value);
         Assert.DoesNotContain("SERIAL-INTERNO", JsonSerializer.Serialize(result));
         Assert.All(wmi.Requests, q => Assert.DoesNotContain("SerialNumber", q.Columns));

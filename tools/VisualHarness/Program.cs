@@ -48,6 +48,8 @@ internal static partial class Program
         if (Args.ContainsKey("drivers-readonly")) return ProbeDriversValidation(Args["out"]);
         if (Args.ContainsKey("appcenter-curated")) return ProbeCuratedAppCenter(Args["out"]);
         if (Args.ContainsKey("rc20-temp-probe")) return ProbeUserTemp(Args["out"]);
+        if (Args.ContainsKey("rc20-hardware-readonly"))
+            return ProbeRc20HardwareAsync(Args["out"]).GetAwaiter().GetResult();
         if (Args.ContainsKey("appcenter-2")) Args["out"] = Path.GetFullPath(Args["out"]);
         var app = new App(services =>
         {
@@ -81,6 +83,7 @@ internal static partial class Program
             if (Args.ContainsKey("rc20-concurrency")) ConfigureRc20Concurrency(services);
             if (Args.ContainsKey("rc20-maintenance-summary")) ConfigureRc20MaintenanceSummary(services);
             if (Args.ContainsKey("rc20-uninstaller")) ConfigureRc20Uninstaller(services);
+            if (Args.ContainsKey("rc20-hardware")) ConfigureRc20Hardware(services);
             if (Args.ContainsKey("activation-fixture"))
             {
                 services.AddSingleton<IWindowsActivationService, FixtureActivation>();
@@ -146,6 +149,12 @@ internal static partial class Program
         if (Args.ContainsKey("rc20-uninstaller"))
         {
             await CaptureRc20UninstallerAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc20-hardware"))
+        {
+            await CaptureRc20HardwareAsync(window, vm, outDir, tag, scale);
             return;
         }
 

@@ -156,35 +156,6 @@ internal sealed class WindowsOsProvider(IHardwareWmi wmi, ILicensingProvider lic
     }
 }
 
-internal sealed class WindowsBoardProvider(IHardwareWmi wmi) : IBoardProvider
-{
-    public HardwareSection Read(CancellationToken token)
-    {
-        const string boardSource = "WMI Win32_BaseBoard · SMBIOS";
-        const string biosSource = "WMI Win32_BIOS · SMBIOS";
-        var time = DateTimeOffset.Now;
-        var boards = wmi.Read(HardwareWmi.Cim, "Win32_BaseBoard", "Manufacturer,Product,Version", token);
-        var firmwares = wmi.Read(HardwareWmi.Cim, "Win32_BIOS", "Manufacturer,SMBIOSBIOSVersion,ReleaseDate", token);
-        var devices = new List<HardwareDevice>();
-        foreach (var board in boards.Rows)
-        {
-            var model = board.Text("Product");
-            devices.Add(new InventoryDevice($"board/{devices.Count}", HardwareKind.Board, model ?? LocalizationService.Source("Message.MotherboardModelUnavailable"), time, model is null)
-                .Add(LocalizationService.Source("Message.Manufacturer"), board.Text("Manufacturer"), boardSource).Add(LocalizationService.Source("Message.Model"), model, boardSource)
-                .Add(LocalizationService.Source("Message.BoardVersion"), board.Text("Version"), boardSource)
-                .Add(LocalizationService.Source("Message.Chipset"), null, LocalizationService.Source("Message.ChipsetIdentificationUnavailable"), absent: ReadingState.Unsupported).Build());
-        }
-        foreach (var bios in firmwares.Rows)
-        {
-            devices.Add(new InventoryDevice($"firmware/{devices.Count}", HardwareKind.Board, "Firmware BIOS/UEFI", time)
-                .Add(LocalizationService.Source("Message.Manufacturer"), bios.Text("Manufacturer"), biosSource)
-                .Add(LocalizationService.Source("Message.FirmwareVersion"), bios.Text("SMBIOSBIOSVersion"), biosSource)
-                .Add(LocalizationService.Source("Message.FirmwareDate"), bios.Date("ReleaseDate"), biosSource).Build());
-        }
-        return InventoryText.Section(LocalizationService.Source("Message.MotherboardAndFirmware"), devices, boards.State);
-    }
-}
-
 internal sealed class WindowsCpuProvider(IHardwareWmi wmi) : ICpuProvider
 {
     internal const string Columns = "Manufacturer,Name,Architecture,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed,CurrentClockSpeed,L2CacheSize,L3CacheSize,ProcessorId";

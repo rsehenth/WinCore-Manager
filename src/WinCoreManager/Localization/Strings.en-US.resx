@@ -5667,6 +5667,28 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Hardware.ByCategory" xml:space="preserve"><value>By category</value></data>
   <data name="Hardware.FullList" xml:space="preserve"><value>Full list</value></data>
   <data name="Hardware.Motherboard" xml:space="preserve"><value>Motherboard</value></data>
+  <data name="Hardware.SaveReport" xml:space="preserve"><value>Save hardware information (.txt)</value></data>
+  <data name="Hardware.ReportHint" xml:space="preserve"><value>Choose where to save the current inventory as a TXT file. The report omits personal and unique identifiers.</value></data>
+  <data name="Hardware.ReportFilter" xml:space="preserve"><value>Text file (*.txt)|*.txt</value></data>
+  <data name="Hardware.ReportSaved" xml:space="preserve"><value>Hardware information saved.</value></data>
+  <data name="Hardware.ReportAccessDenied" xml:space="preserve"><value>Access denied while saving. Choose another location.</value></data>
+  <data name="Hardware.ReportWriteFailed" xml:space="preserve"><value>Could not write the hardware information to the selected location.</value></data>
+  <data name="Hardware.ReportTitle" xml:space="preserve"><value>WinCore Manager — Hardware information</value></data>
+  <data name="Hardware.ReportVersion" xml:space="preserve"><value>WinCore Manager version: {0}</value></data>
+  <data name="Hardware.ReportUnits" xml:space="preserve"><value>Capacities are calculated from bytes in decimal units (1 MB = 1,000,000 bytes, 1 GB = 1,000,000,000 bytes). Advertised nominal capacity may differ.</value></data>
+  <data name="Hardware.ReportCpu" xml:space="preserve"><value>Processor {0}</value></data>
+  <data name="Hardware.ReportGpu" xml:space="preserve"><value>Graphics card {0}</value></data>
+  <data name="Hardware.ReportDrive" xml:space="preserve"><value>Drive {0}</value></data>
+  <data name="Hardware.ReportDisplay" xml:space="preserve"><value>Display {0}</value></data>
+  <data name="Hardware.ReportInterface" xml:space="preserve"><value>Interface</value></data>
+  <data name="Hardware.ReportDriveFirmware" xml:space="preserve"><value>Drive firmware</value></data>
+  <data name="Hardware.ReportDriver" xml:space="preserve"><value>Driver</value></data>
+  <data name="Hardware.ChipsetPartial" xml:space="preserve"><value>PCI enumeration was incomplete.</value></data>
+  <data name="Hardware.ChipsetAmbiguous" xml:space="preserve"><value>The inventory does not identify a single unambiguous chipset.</value></data>
+  <data name="Hardware.ChipsetUnidentified" xml:space="preserve"><value>The present PCI devices do not confirm a known chipset.</value></data>
+  <data name="Hardware.ChipsetIntelOnPackage" xml:space="preserve"><value>Intel 600 Series PCH (on-package)</value></data>
+  <data name="Hardware.ChipsetAmdPromontory21" xml:space="preserve"><value>AMD Promontory 21 (chipset family)</value></data>
+  <data name="Hardware.ChipsetAmd300" xml:space="preserve"><value>AMD 300 Series (chipset family)</value></data>
   <data name="Hardware.Firmware" xml:space="preserve"><value>BIOS/UEFI</value></data>
   <data name="Hardware.CopySection" xml:space="preserve"><value>Copy section</value></data>
   <data name="Hardware.Copied" xml:space="preserve"><value>Section copied.</value></data>
