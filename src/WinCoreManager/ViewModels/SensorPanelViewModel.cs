@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using WinCoreManager.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -85,6 +86,18 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
         nameof(CpuTemperatureExplanation), nameof(MonitoringStatus), nameof(MonitoringDescription), nameof(CanRestartForSensors),
         nameof(CpuThermalLevel), nameof(CpuThermalLabel), nameof(CpuAlert))]
     private IReadOnlyList<SensorGroup> _groups = [];
+    /// <summary>
+    /// Mesmos cartões e linhas entre amostras: os controles não são recriados, então o foco por teclado e o tooltip
+    /// continuam no elemento em que estavam. Só a leitura de cada linha muda.
+    /// </summary>
+    public ObservableCollection<SensorGroupRow> Rows { get; } = [];
+
+    partial void OnGroupsChanged(IReadOnlyList<SensorGroup> value) => SensorGroupRow.Reconcile(Rows, value);
+
+    /// <summary>Linha ainda exibida; usada pela página para devolver o foco depois de uma atualização.</summary>
+    internal bool Contains(SensorRow row) =>
+        Rows.Any(group => group.Readings.Contains(row) || group.CpuCoreReadings.Contains(row) || group.TechnicalReadings.Contains(row));
+
     [ObservableProperty] private IReadOnlyList<SensorNotice> _notices = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HostSampleTime), nameof(HasHostSample), nameof(CanRestartForSensors),
         nameof(MonitoringStatus), nameof(MonitoringDescription))]

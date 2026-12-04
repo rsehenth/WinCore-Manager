@@ -65,9 +65,21 @@ Os sensores adicionais de NVMe ficam neutros porque o limite composto não se ap
 ## Acessibilidade
 
 - Ícones com nome e texto de ajuda acessíveis; o cursor não muda, pois não são clicáveis.
-- O resumo da CPU e a lista de alertas são elementos estáveis, focáveis por teclado e com tooltip. As linhas dos cartões de sensores são recriadas a cada amostra (comportamento anterior), por isso o ícone nelas atende ao mouse e a leitores de tela, não ao foco por Tab.
+- O resumo da CPU, a lista de alertas e as linhas dos cartões de sensores são elementos estáveis, focáveis por teclado e com tooltip. A correção complementar da Etapa 8 mantém as linhas entre amostras e o foco onde estava.
 - Contraste medido sobre o fundo do cartão: Dark de 7,64 a 15,94:1; Light de 6,39 a 16,54:1. Em alto contraste as cores seguem o sistema e o texto da condição permanece.
 - O tooltip do valor de temperatura passou a mostrar a condição; a origem e o horário da amostra passaram para o tooltip do rótulo.
+
+## Correção complementar da Etapa 8 — foco nas linhas dos cartões
+
+As linhas dos cartões eram recriadas a cada amostra: `Groups` era uma lista imutável substituída a cada leitura, e cada `DataTemplate` (com o ícone focável) nascia e morria junto. Por isso o foco do teclado não se mantinha.
+
+A correção é só de apresentação. `SensorPanelViewModel` continua recebendo a mesma amostra do `SensorScheduler` e a mesma classificação de `ThermalSession`; em paralelo, publica `Rows`, uma coleção de `SensorGroupRow`/`SensorRow` que é **atualizada no lugar** (mesmo padrão já usado em `ThermalAlert`): a linha é localizada pela identidade do sensor (identificador do componente, rótulo e unidade, com a ocorrência para rótulos repetidos) e apenas `Reading` muda. Grupos e linhas que deixam de existir saem, os que chegam entram, e a ordem acompanha a amostra. O `ItemsControl` não recria os controles das linhas que continuam.
+
+Preservados: identidade dos sensores, frequência de atualização, classificação térmica, alertas da sessão com pico e horário, tooltips, tema, idioma, responsividade, ciclo de vida do agendador e as proteções do `SensorHost`. A coleta não é pausada e nenhum foco do sistema operacional é forçado.
+
+O ícone de alerta da linha passou a ser parada de Tab (`Focusable` e `KeyboardNavigation.IsTabStop`), o que só é seguro porque o controle não é mais recriado. Quando o sensor desaparece, o foco vai para o próximo ícone de alerta visível na mesma ordem do teclado e, sem nenhum, para o botão de pausa — sempre com a janela em primeiro plano; com a janela inativa, o foco não é movido.
+
+Testes direcionados em `SensorFocusTests`: mesmo sensor mantém a mesma linha, o mesmo cartão e o mesmo ícone entre 94 °C, 96 °C e 55 °C, com o texto do tooltip acompanhando a condição; o foco permanece no ícone durante atualizações sucessivas; e, com o sensor removido, o foco vai para o alerta restante. As asserções de foco só rodam quando a janela de teste recebe o foco de teclado; a preservação estrutural é verificada sempre.
 
 ## Fontes técnicas
 
@@ -104,6 +116,7 @@ Evidências em `D:\Testes\WinCoreManager-Evidence\1.0.0-rc.20-etapa7` (`capturas
 | Verificação | Resultado |
 | --- | --- |
 | Direcionados, Release | 64 aprovados. `etapa7-direcionados.trx`. |
+| Correção complementar do foco, Release (Etapa 8) | `SensorFocusTests`: 3 aprovados. |
 | Regressões relacionadas, Release, em série | 596 aprovados e 1 falha em 597. `etapa7-regressoes.trx`; classes em `classes-regressao.txt`. |
 | Falha restante | `Queue_tail_survives_an_abrupt_exit_between_two_attempts_and_resumes_after_review` (fila do WinGet). Reproduzida de forma idêntica no commit da Etapa 6, e43ac4: `baseline-e443ac4-fila.log`. Fora do escopo, pendente para a Etapa 9. |
 | Builds do aplicativo, VisualHarness e testes, `-warnaserror` | Zero avisos e zero erros. |

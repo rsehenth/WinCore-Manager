@@ -48,47 +48,48 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TextBlock Text="{loc:Localized Label}" Style="{StaticResource CaptionText}" FontSize="13" TextWrapping="Wrap" ToolTip="{loc:Localized SampleSource}"
+                <TextBlock Text="{loc:Localized Reading.Label}" Style="{StaticResource CaptionText}" FontSize="13" TextWrapping="Wrap" ToolTip="{loc:Localized Reading.SampleSource}"
                            VerticalAlignment="Center" Margin="0,0,12,0" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <TextBlock AutomationProperties.Name="{loc:Localized ThermalState.Tip}" ToolTip="{loc:Localized ThermalState.Tip}">
+                        <TextBlock Focusable="True" KeyboardNavigation.IsTabStop="True"
+                                   AutomationProperties.Name="{loc:Localized Reading.ThermalState.Tip}" ToolTip="{loc:Localized Reading.ThermalState.Tip}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource ThermalIcon}">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ThermalState.HasAlert}" Value="True">
+                                        <DataTrigger Binding="{Binding Reading.ThermalState.HasAlert}" Value="True">
                                             <Setter Property="Visibility" Value="Visible" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding ThermalState.Level}" Value="Critical">
+                                        <DataTrigger Binding="{Binding Reading.ThermalState.Level}" Value="Critical">
                                             <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock Text="{loc:Localized .}" TextWrapping="Wrap" TextAlignment="Right"
-                                   Typography.NumeralAlignment="Tabular" AutomationProperties.HelpText="{loc:Localized ThermalState.Tip}">
+                        <TextBlock Text="{loc:Localized Reading}" TextWrapping="Wrap" TextAlignment="Right"
+                                   Typography.NumeralAlignment="Tabular" AutomationProperties.HelpText="{loc:Localized Reading.ThermalState.Tip}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource ThermalValue}">
-                                    <Setter Property="ToolTip" Value="{loc:Localized ThermalState.Tip}" />
+                                    <Setter Property="ToolTip" Value="{loc:Localized Reading.ThermalState.Tip}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ThermalState}" Value="{x:Null}">
-                                            <Setter Property="ToolTip" Value="{loc:Localized SampleSource}" />
+                                        <DataTrigger Binding="{Binding Reading.ThermalState}" Value="{x:Null}">
+                                            <Setter Property="ToolTip" Value="{loc:Localized Reading.SampleSource}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
                     </StackPanel>
-                    <TextBlock Text="{loc:Localized ThermalState.Label}" Style="{StaticResource HideWhenEmpty}" FontSize="12"
+                    <TextBlock Text="{loc:Localized Reading.ThermalState.Label}" Style="{StaticResource HideWhenEmpty}" FontSize="12"
                                HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="210" />
                 </StackPanel>
-                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding SampleSource}" TextWrapping="Wrap"
+                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Reading.SampleSource}" TextWrapping="Wrap"
                            Style="{StaticResource CaptionText}"
                            Visibility="{Binding DataContext.ShowDetails, RelativeSource={RelativeSource AncestorType=UserControl},
                                                 Converter={StaticResource SensorVisibility}}" />
-                <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{loc:Localized Reason}" TextWrapping="Wrap">
+                <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{loc:Localized Reading.Reason}" TextWrapping="Wrap">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -103,13 +104,13 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
-                <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Maximum="100" Value="{Binding Percentage, TargetNullValue=0, Mode=OneWay}"
+                <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Maximum="100" Value="{Binding Reading.Percentage, TargetNullValue=0, Mode=OneWay}"
                              Height="4" Margin="0,5,0,0" HorizontalAlignment="Stretch"
-                             IsTabStop="False" AutomationProperties.Name="{loc:Localized Label}">
+                             IsTabStop="False" AutomationProperties.Name="{loc:Localized Reading.Label}">
                     <ProgressBar.Style>
                         <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding Percentage}" Value="{x:Null}">
+                                <DataTrigger Binding="{Binding Reading.Percentage}" Value="{x:Null}">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -260,7 +261,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-                <ItemsControl x:Name="SensorGroups" ItemsSource="{Binding Groups}" Margin="0,0,-10,0" Focusable="False">
+                <ItemsControl x:Name="SensorGroups" ItemsSource="{Binding Rows}" Margin="0,0,-10,0" Focusable="False">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <h:TileGrid MinItemWidth="360" />
