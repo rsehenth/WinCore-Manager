@@ -448,9 +448,9 @@ public partial class UpdatesViewModel
         if (HasInterruptedUpdate)
         {
             if (decision.PendingReason == WinGetPendingReason.Active)
-                RecoveryHeading = L("UpdateOperation.RecoveryHeadingRunning");
+                RecoveryHeading = new("UpdateOperation.RecoveryHeadingRunning");
             else if (decision.Status == WinGetAttemptStatus.Failed)
-                RecoveryHeading = L("UpdateOperation.RecoveryHeadingFailed");
+                RecoveryHeading = new("UpdateOperation.RecoveryHeadingFailed");
             InterruptionTarget = receipt is null ? string.Empty : RecoveryTarget(package.Name, package.Id);
             InterruptionDetails = string.Empty;
             SetInterruptionNote(WinGetAttemptDecision.RecoveryNote(decision.PendingReason));

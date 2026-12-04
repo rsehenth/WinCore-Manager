@@ -72,7 +72,7 @@
                     <HeaderedContentControl.Header>
                         <StackPanel>
                             <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" />
-                            <TextBlock Text="{loc:Localized StatusText}" Style="{StaticResource PageSubtitleText}" Margin="0,2,0,0" />
+                            <TextBlock Text="{loc:Localized StatusPresentation}" Style="{StaticResource PageSubtitleText}" Margin="0,2,0,0" />
                         </StackPanel>
                     </HeaderedContentControl.Header>
                 </HeaderedContentControl>

@@ -178,7 +178,7 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
                     result.Skipped, result.Failed, recovered)
                 : LocalizationService.Source("Cleanup.Result", result.Removed, result.Skipped, result.Failed, recovered);
             if (result.Cancelled)
-                message += " " + LocalizationService.Source(selection.Any(item => item.Folders > 0)
+                message += "\n" + LocalizationService.Source(selection.Any(item => item.Folders > 0)
                     ? "Cleanup.RemainingItems" : "Cleanup.Remaining", result.Remaining);
             var status = result.Cancelled ? HistoryStatus.Cancelled
                 : result.Skipped == 0 && result.Failed == 0 ? HistoryStatus.Success : HistoryStatus.Failure;

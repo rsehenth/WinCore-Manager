@@ -115,7 +115,23 @@ public partial class MaintenanceViewModel : ViewModelBase
     private string _currentOperation = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusPresentation))]
     private string _statusText = LocalizationService.Source("Message.NoMaintenanceOperationInProgress");
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusPresentation))]
+    private LocalizedMessages? _statusDiagnostic;
+
+    public object StatusPresentation => (object?)StatusDiagnostic ?? StatusText;
+
+    partial void OnStatusTextChanged(string value) => StatusDiagnostic = null;
+
+    private void SetDiagnosticStatus()
+    {
+        var status = SummaryDisplay.Status;
+        StatusText = status.Render(LocalizationService.SourceCulture);
+        StatusDiagnostic = status;
+    }
 
     internal Func<bool>? PackageChangesBlocked { get; set; }
     internal Func<string?>? PendingPackageChangeHint { get; set; }
@@ -193,7 +209,7 @@ public partial class MaintenanceViewModel : ViewModelBase
             if (outcome.ExitObserved && reservation is not null)
                 await reservation.CompleteAsync();
             FinishSummary(MaintenanceInterpreter.Interpret(outcome));
-            StatusText = $"{tool.DisplayName} · {outcome.Message}";
+            SetDiagnosticStatus();
 
             if (outcome.Status == MaintenanceStatus.Cancelled)
             {
@@ -213,8 +229,8 @@ public partial class MaintenanceViewModel : ViewModelBase
         catch (Exception ex)
         {
             FinishSummary(new(MaintenanceFinding.Interrupted));
-            StatusText = $"{tool.DisplayName}: {ex.Message}";
-            AddLog(StatusText);
+            SetDiagnosticStatus();
+            AddLog($"{tool.DisplayName}: {ex.Message}");
         }
         finally
         {
@@ -277,18 +293,7 @@ public partial class MaintenanceViewModel : ViewModelBase
             if (outcomes.All(o => o.ExitObserved) && reservation is not null)
                 await reservation.CompleteAsync();
             Summary = MaintenanceInterpreter.FullRepair(outcomes);
-            var failed = outcomes.Count(o => o.Status == MaintenanceStatus.Failed);
-            var cancelled = outcomes.Any(o => o.Status == MaintenanceStatus.Cancelled);
-
-            StatusText = outcomes.Any(o => o.Status == MaintenanceStatus.Interrupted)
-                ? LocalizationService.Source("Message.ExternalProcessObservationEnded")
-                : cancelled
-                ? LocalizationService.Source("Message.FullRepairCanceled")
-                : failed == 0
-                    ? LocalizationService.Source("Maintenance.Summary.FullFinished")
-                    : outcomes.Count == 1
-                        ? LocalizationService.Source("Message.DISMFailedTheSFCStepWasSkipped")
-                        : LocalizationService.Source("Message.SFCFailedSeeTheLogForDetails");
+            SetDiagnosticStatus();
 
             AddLog(LocalizationService.Source("Message.FullRepairFinished0HHMmSs", DateTime.Now));
         }
@@ -301,8 +306,8 @@ public partial class MaintenanceViewModel : ViewModelBase
         catch (Exception ex)
         {
             FinishSummary(new(MaintenanceFinding.Interrupted));
-            StatusText = LocalizationService.Source("Message.CompleteRepairFailed", ex.Message);
-            AddLog(StatusText);
+            SetDiagnosticStatus();
+            AddLog(LocalizationService.Source("Message.CompleteRepairFailed", ex.Message));
         }
         finally
         {
@@ -336,8 +341,9 @@ public partial class MaintenanceViewModel : ViewModelBase
 
         if (!ReferenceEquals(active, _cts)) return;
         IsCancelRequested = true;
-        StatusText = LocalizationService.Source("Message.CancellationRequestedTheCurrentStepMayNeedTo");
-        AddLog(StatusText);
+        var notice = LocalizationService.Source("Message.CancellationRequestedTheCurrentStepMayNeedTo");
+        StatusText = notice;
+        AddLog(notice);
         _clock.Restart();
         UpdateOperationDetail();
         active.Cancel();

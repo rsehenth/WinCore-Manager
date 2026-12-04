@@ -79,6 +79,21 @@ public class ProcessRunnerTests
     }
 
     [Fact]
+    public async Task Maintenance_reports_incomplete_output_when_a_child_holds_the_stream_open()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        var result = await ElevatedMaintenanceRunner.RunCoreAsync(
+            Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            "/d /c echo observed & start \"\" /b ping.exe -n 7 127.0.0.1",
+            CancellationToken.None, elevate: false);
+
+        Assert.True(result.HasExitCode);
+        Assert.Equal(ControlledProcessState.Exited, result.Observation.ControlledProcesses);
+        Assert.True(result.OutputIncomplete);
+        Assert.Contains(result.Output, line => line.StartsWith("observed", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Cancelamento_encerra_o_processo_e_marca_resultado()
     {
         var psi = new ProcessStartInfo

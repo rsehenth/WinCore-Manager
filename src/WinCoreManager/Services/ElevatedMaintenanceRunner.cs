@@ -98,6 +98,7 @@ internal static class ElevatedMaintenanceRunner
             {
                 Cancelled = ex.NativeErrorCode == 1223,
                 StartFailed = true,
+                StartErrorCode = ex.NativeErrorCode,
                 StartError = ex.NativeErrorCode == 1223 ? LocalizationService.Source("Message.AdministratorApprovalWasCanceled") : ex.Message,
                 DurationMs = stopwatch.ElapsedMilliseconds,
             };
@@ -115,15 +116,18 @@ internal static class ElevatedMaintenanceRunner
         await using var cancellationSignal = new CancellationSignal(controlPipe, process.Id, cancellationToken);
         var output = new List<string>();
         var capture = ReadOutputAsync(pipe, process.Id, output, onOutputLine, completionMarker, captureDeadline.Token);
-        var diagnostic = startInfo.RedirectStandardError ? process.StandardError.ReadToEndAsync(captureDeadline.Token) : null;
+        var diagnosticLines = new List<string>();
+        var diagnostic = startInfo.RedirectStandardError
+            ? ReadDiagnosticAsync(process.StandardError, diagnosticLines, captureDeadline.Token) : null;
         var observed = await ProcessRunner.ObserveExitAsync(process, observation ?? ProcessObservationPolicy.Maintenance,
             cancellationToken, control: control).ConfigureAwait(false);
         captureDeadline.CancelAfter(TimeSpan.FromSeconds(3));
         var errors = new List<string>();
         var childCompleted = false;
+        var outputComplete = false;
         try
         {
-            childCompleted = await capture.ConfigureAwait(false);
+            (childCompleted, outputComplete) = await capture.ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or OperationCanceledException)
         {
@@ -134,12 +138,14 @@ internal static class ElevatedMaintenanceRunner
         {
             try
             {
-                if (await diagnostic.ConfigureAwait(false) is { Length: > 0 } detail) errors.Add(detail);
+                await diagnostic.ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is OperationCanceledException or IOException)
             {
+                outputComplete = false;
                 errors.Add(LocalizationService.Source("Message.CouldNotReadOutputFromTheAdministratorMaintenance"));
             }
+            errors.AddRange(diagnosticLines);
         }
 
         if (!observed.Exited) errors.Add(LocalizationService.Source("Message.ExternalProcessObservationEnded"));
@@ -161,7 +167,7 @@ internal static class ElevatedMaintenanceRunner
                 observed.DelegateActive ? DelegatedProcessState.KnownActive : DelegatedProcessState.Possible),
             Output = output,
             Errors = errors,
-            OutputIncomplete = !childCompleted,
+            OutputIncomplete = !outputComplete,
             DurationMs = stopwatch.ElapsedMilliseconds,
         };
     }
@@ -261,7 +267,15 @@ internal static class ElevatedMaintenanceRunner
         }
     }
 
-    private static async Task<bool> ReadOutputAsync(NamedPipeServerStream pipe, int processId, List<string> lines,
+    private static async Task ReadDiagnosticAsync(StreamReader reader, List<string> lines, CancellationToken token)
+    {
+        while (await reader.ReadLineAsync(token).ConfigureAwait(false) is { } line)
+            lines.Add(line);
+    }
+
+    private const string DrainedSuffix = "-drained";
+
+    private static async Task<(bool Completed, bool Drained)> ReadOutputAsync(NamedPipeServerStream pipe, int processId, List<string> lines,
         Action<string>? onOutputLine, string completionMarker, CancellationToken cancellationToken)
     {
         while (true)
@@ -276,18 +290,16 @@ internal static class ElevatedMaintenanceRunner
         }
 
         using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
-        var completed = false;
+        var drainedMarker = completionMarker + DrainedSuffix;
         while (await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false) is { } line)
         {
-            if (string.Equals(line, completionMarker, StringComparison.Ordinal))
-            {
-                completed = true;
-                continue;
-            }
+            // The authenticated wrapper emits exactly one terminal marker, after the tool exits.
+            if (string.Equals(line, drainedMarker, StringComparison.Ordinal)) return (true, true);
+            if (string.Equals(line, completionMarker, StringComparison.Ordinal)) return (true, false);
             lines.Add(line);
             onOutputLine?.Invoke(line);
         }
-        return completed;
+        return (false, false);
     }
 
     private static string BuildCommand(string pipeName, string completionMarker, string executablePath, string arguments, int codePage)
@@ -330,9 +342,10 @@ internal static class ElevatedMaintenanceRunner
                         $stderr = $child.StandardError.ReadLineAsync()
                         $cancel = $ctlReader.ReadLineAsync()
                         $drain = $null
-                        while (($null -ne $stdout) -or ($null -ne $stderr) -or ($null -ne $cancel)) {
+                        while ((-not $child.HasExited) -or ($null -ne $stdout) -or ($null -ne $stderr)) {
                             [Threading.Tasks.Task[]]$pending = @($stdout, $stderr, $cancel) -ne $null
-                            [void][Threading.Tasks.Task]::WaitAny($pending, 100)
+                            if ($pending.Length -gt 0) { [void][Threading.Tasks.Task]::WaitAny($pending, 100) }
+                            else { Start-Sleep -Milliseconds 100 }
                             if (($null -ne $stdout) -and $stdout.IsCompleted) {
                                 $line = $stdout.GetAwaiter().GetResult()
                                 if ($null -eq $line) { $stdout = $null }
@@ -356,7 +369,11 @@ internal static class ElevatedMaintenanceRunner
                             }
                         }
                         $child.WaitForExit()
-                        $writer.WriteLine({{Literal(completionMarker)}})
+                        if (($null -eq $stdout) -and ($null -eq $stderr)) {
+                            $writer.WriteLine({{Literal(completionMarker + DrainedSuffix)}})
+                        } else {
+                            $writer.WriteLine({{Literal(completionMarker)}})
+                        }
                         exit $child.ExitCode
                     } finally {
                         $child.Dispose()

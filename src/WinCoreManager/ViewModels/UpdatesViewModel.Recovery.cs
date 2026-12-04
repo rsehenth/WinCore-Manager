@@ -22,7 +22,7 @@ public partial class UpdatesViewModel
     private string _interruptionTarget = string.Empty;
     [ObservableProperty] private string _interruptionState = string.Empty;
     [ObservableProperty] private string _interruptionDetails = string.Empty;
-    [ObservableProperty] private string _recoveryHeading = L("UpdateOperation.RecoveryHeadingInconclusive");
+    [ObservableProperty] private LocalizedMessages _recoveryHeading = new("UpdateOperation.RecoveryHeadingInconclusive");
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsWarningDismissalAvailable))]
     [NotifyPropertyChangedFor(nameof(WarningDismissalGuidance))]
@@ -194,7 +194,7 @@ public partial class UpdatesViewModel
                 receipt.Outcome is { RootExited: true, Interrupted: false, CancellationConfirmed: false, ExitCode: int exitCode } &&
                 exitCode != 0 && !WingetExitCodes.IsCancelled(exitCode) && !WingetExitCodes.InstallationInProgress(exitCode) &&
                 (!WingetExitCodes.RequiresReboot(exitCode) || WingetExitCodes.FailedBeforeRestart(exitCode));
-            RecoveryHeading = L(failed ? "UpdateOperation.RecoveryHeadingFailed" : "UpdateOperation.RecoveryHeadingInconclusive");
+            RecoveryHeading = new(failed ? "UpdateOperation.RecoveryHeadingFailed" : "UpdateOperation.RecoveryHeadingInconclusive");
             if (dismissWarning && receipt.IsUnreadable)
             {
                 SetInterruptionNote("UpdateOperation.DismissUnreadableReceipt");
@@ -313,7 +313,7 @@ public partial class UpdatesViewModel
 
     private void ResetRecoveryPresentation()
     {
-        RecoveryHeading = L("UpdateOperation.RecoveryHeadingInconclusive");
+        RecoveryHeading = new("UpdateOperation.RecoveryHeadingInconclusive");
         WarningDismissalBlockReason = null;
     }
 
@@ -322,7 +322,7 @@ public partial class UpdatesViewModel
         _presentedReview = review;
         ObservedVersionForReview = displayedVersion;
         if (review.Verified)
-            RecoveryHeading = L("UpdateOperation.RecoveryHeadingVerified");
+            RecoveryHeading = new("UpdateOperation.RecoveryHeadingVerified");
         var next = review.Verified ? "UpdateOperation.VerifiedRecoveryReviewNext"
             : !IsWarningDismissalAvailable || kind is not (PackageChangeKind.WinGet or PackageChangeKind.AppInstall)
                 ? "UpdateOperation.RecoveryReviewNext"
@@ -362,7 +362,7 @@ public partial class UpdatesViewModel
             _ => "UpdateOperation.RecoveryDelegateUnverified",
         };
         SetInterruptionNote(reason);
-        RecoveryHeading = L(activity.Root == PackageProcessState.Active || activity.Delegates == PackageProcessState.Active
+        RecoveryHeading = new(activity.Root == PackageProcessState.Active || activity.Delegates == PackageProcessState.Active
             ? "UpdateOperation.RecoveryHeadingRunning"
             : "UpdateOperation.RecoveryHeadingInconclusive");
         if (receipt.Kind != PackageChangeKind.Maintenance)
