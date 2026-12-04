@@ -13,13 +13,10 @@ namespace WinCoreManager.Tests;
 // fallback documentado. Cobrir um novo app sem fonte oficial é decisão explícita, nunca acidental.
 public sealed class AppCenterIconSourcesTests
 {
-    // Sem logotipo real alcançável — ver docs/APPCENTER-EXPANSAO.md: vc-redist, directx e xna
-    // são runtimes da Microsoft sem marca de produto publicada; epic e tor-browser só servem o
-    // ícone via redirecionamento/bloqueio incompatíveis com o cliente; signal e github-cli não
-    // têm variante oficial legível nos dois temas. Todos resolvem pelo ícone da instalação
-    // identificada ou pelo fallback vetorial.
+    // Ver docs/APPCENTER-EXPANSAO.md. Estes aplicativos usam o ícone de uma instalação
+    // identificada, um recurso incorporado (VSCodium) ou o fallback vetorial.
     private static readonly string[] DocumentedFallbacks =
-        ["epic", "github-cli", "signal", "tor-browser", "vscodium", "xna"];
+        ["adwcleaner", "directx", "epic", "github-cli", "klite", "signal", "tor-browser", "vc-aio", "vc-redist", "vscodium", "xna"];
 
     [Fact]
     public void Catalog_ids_without_official_source_are_exactly_the_documented_fallbacks()
@@ -50,14 +47,11 @@ public sealed class AppCenterIconSourcesTests
     }
 
     [Fact]
-    public void Real_logos_cover_at_least_65_of_the_72_catalog_apps()
+    public void Product_and_family_icons_cover_62_of_the_72_catalog_apps()
     {
-        // vscodium é incorporado e autorizado (MIT documentado); vc-redist e directx só têm a
-        // marca genérica do editor no domínio oficial e não contam como logotipo real.
-        var real = AppCenterIcons.OfficialSources.Keys
-            .Except((string[])["vc-redist", "directx"], StringComparer.Ordinal).Append("vscodium").Count();
+        var real = AppCenterIcons.OfficialSources.Keys.Append("vscodium").Distinct(StringComparer.Ordinal).Count();
         Assert.Equal(72, EssentialAppCatalog.Apps.Count);
-        Assert.True(real >= 65, $"esperava ≥65 logos reais; obtive {real}");
+        Assert.Equal(62, real);
     }
 
     [Fact]
@@ -70,11 +64,14 @@ public sealed class AppCenterIconSourcesTests
             using var http = new HttpClient(handler);
             var store = new FunctionalStateStore(root);
             var icons = new AppCenterIcons(store, http);
+            foreach (var id in AppCenterIcons.OfficialSources.Keys)
+                Assert.Null(await icons.ReadOfflineAsync(id, default));
+            Assert.Equal(0, handler.Requests);
             await icons.CacheAllAsync(default);
             Assert.Equal(AppCenterIcons.OfficialSources.Count, handler.Requests);
 
             // Reabrir a Central (nova instância, cache persistido) não abre conexão alguma.
-            var offline = new AppCenterIcons(store);
+            var offline = new AppCenterIcons(new FunctionalStateStore(root), http);
             foreach (var app in EssentialAppCatalog.Apps.Where(app => AppCenterIcons.OfficialSources.ContainsKey(app.Id)))
                 Assert.NotNull(await offline.ReadOfflineAsync(app.Id, default));
             Assert.Equal(AppCenterIcons.OfficialSources.Count, handler.Requests);
@@ -139,6 +136,31 @@ public sealed class AppCenterIconSourcesTests
             var icon = await icons.ReadAsync("whatsapp", default);
             Assert.NotNull(icon);
             Assert.Equal(64, icon!.PixelWidth);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Invalid_or_oversized_icons_are_not_persisted(bool oversized)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "WinCore.IconSources." + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var body = oversized ? new byte[192 * 1024 + 1] : Png64()[..24];
+            using var handler = new IconHandler(HttpStatusCode.OK, body);
+            using var http = new HttpClient(handler);
+            var icons = new AppCenterIcons(new FunctionalStateStore(root), http);
+            Assert.Null(await icons.ReadAsync("whatsapp", default));
+            Assert.Null(await icons.ReadAsync("whatsapp", default));
+            Assert.Equal(1, handler.Requests);
+            var reopened = new AppCenterIcons(new FunctionalStateStore(root));
+            Assert.Null(await reopened.ReadOfflineAsync("whatsapp", default));
+            Assert.False(File.Exists(Path.Combine(root, "whatsapp.json")));
         }
         finally
         {

@@ -62,27 +62,29 @@ A cadeia de resolução, na ordem de prioridade:
 4. **Fonte remota permitida** — apenas no comando **Atualizar**, iniciado pelo usuário: baixa os
    ícones que faltam em até 4 requisições paralelas com orçamento de 2 minutos, somente de
    domínios oficiais de cada editor, sem seguir redirecionamentos, validando cabeçalho PNG/ICO
-   e tamanho (≤ 192 KiB). Cache negativo de 15 minutos para fontes que falharem.
+   e tamanho (até 192 KiB na transferência e 1.024 × 1.024 px na origem). Cada requisição
+   tem prazo de 12 segundos. O cache negativo de 15 minutos se aplica a falhas remotas.
 5. **Fallback vetorial** — símbolo da categoria ou iniciais; nunca um ícone genérico fabricado.
 
-Abrir e navegar na Central continuam sem baixar nada: os downloads de ícones acontecem apenas
-no Atualizar e depois vivem no cache. O formato é escolhido pela assinatura validada dos bytes,
-não pela extensão da URL (o WhatsApp publica WebP no favicon — a fonte oficial usada é outra).
+Abrir e navegar na Central não baixa ícones. Uma leitura offline sem cache deixa o item elegível
+para download na primeira atualização manual. Depois da atualização, o cache persistido atende
+a navegação offline, inclusive após reiniciar o WinCore. O formato é escolhido pela assinatura
+dos bytes (a URL pode usar outra extensão). Imagens inválidas seguem para o fallback.
 
 ### Inventário dos 72 aplicativos
 
 | Aplicativo | Identificador | Origem do ícone | Condição de uso | Offline | Fallback |
 |---|---|---|---|---|---|
-| Microsoft Visual C++ Redistributable | `vc-redist` | Remota — learn.microsoft.com (marca do editor) | Marca corporativa da Microsoft; não há logo de produto publicado | Após o Atualizar | Marca do editor não conta como logo real |
-| Visual C++ Redistributable All-in-One | `vc-aio` | Remota — techpowerup.com | Marca do editor (TechPowerUp), ferramenta própria | Após o Atualizar | — |
-| DirectX End-User Runtime Web Installer | `directx` | Remota — microsoft.com (marca do editor) | Marca corporativa da Microsoft; sem logo de produto publicado | Após o Atualizar | Marca do editor não conta como logo real |
+| Microsoft Visual C++ Redistributable | `vc-redist` | — | Sem logo de produto confirmado | Não | Marca corporativa retirada da fonte remota |
+| Visual C++ Redistributable All-in-One | `vc-aio` | — | Sem logo de produto confirmado | Não | Favicon do editor retirado da fonte remota |
+| DirectX End-User Runtime Web Installer | `directx` | — | Sem logo de produto confirmado | Não | Marca corporativa retirada da fonte remota |
 | .NET Framework 3.5 | `framework35` | Incorporada — dotnet_framework_35.png | Marca .NET da Microsoft | Sim | — |
 | .NET Desktop Runtime 8 | `desktop8` | Remota — dotnet.microsoft.com | Marca .NET da Microsoft | Após o Atualizar | — |
 | .NET Desktop Runtime 10 | `desktop10` | Remota — dotnet.microsoft.com | Marca .NET da Microsoft | Após o Atualizar | — |
 | .NET Desktop Runtime 11 | `desktop11` | Remota — dotnet.microsoft.com | Marca .NET da Microsoft | Após o Atualizar | — |
 | Drivers NVIDIA | `nvidia` | Remota — nvidia.com | Marca NVIDIA | Após o Atualizar | — |
 | Drivers AMD | `amd` | Incorporada — amd_drivers.png | Marca AMD | Sim | — |
-| K-Lite Codec Pack Mega | `klite` | Remota — codecguide.com | Marca KLCP | Após o Atualizar | — |
+| K-Lite Codec Pack Mega | `klite` | — | Sem logo do pacote confirmado | Não | O ícone anterior pertence ao player incluído no pacote |
 | Java | `java` | Remota — java.com (16 px) | Marca Java/Oracle | Após o Atualizar | — |
 | WinRAR | `winrar` | Remota — win-rar.com | Marca win.rar GmbH | Após o Atualizar | — |
 | Stirling PDF | `stirling` | Incorporada — stirling_pdf.png | Projeto oficial | Sim | — |
@@ -141,51 +143,47 @@ não pela extensão da URL (o WhatsApp publica WebP no favicon — a fonte ofici
 | Oracle VM VirtualBox | `virtualbox` | Remota — virtualbox.org | Marca VirtualBox (Oracle) | Após o Atualizar | — |
 | 7-Zip | `7zip` | Remota — 7-zip.org (16 px) | Marca 7-Zip (Igor Pavlov); único recurso no domínio oficial | Após o Atualizar | — |
 | PeaZip | `peazip` | Remota — peazip.github.io (16 px) | Marca PeaZip (Giorgio Tani); carregamento por fonte autorizada (o próprio editor), sem redistribuição | Após o Atualizar | — |
-| Malwarebytes AdwCleaner | `adwcleaner` | Remota — malwarebytes.com | Marca Malwarebytes | Após o Atualizar | — |
+| Malwarebytes AdwCleaner | `adwcleaner` | — | Sem logo de produto confirmado | Não | Favicon do editor retirado da fonte remota |
 | Microsoft XNA Framework Redistributable 4.0 Refresh | `xna` | — | Marca desativada; página oficial sem ícone ou og:image | Ícone da instalação | Vetorial quando não instalado |
 | Microsoft Edge WebView2 Runtime | `webview2` | Remota — CDN oficial da página do produto (edgecdn…azurefd.net) | A página oficial do produto usa a marca Edge (o runtime é o WebView2 do Edge) | Após o Atualizar | — |
 | Microsoft ASP.NET Core Runtime 10 | `aspnet10` | Remota — dotnet.microsoft.com | Marca .NET da Microsoft (plataforma do produto) | Após o Atualizar | — |
 
 ### Cobertura medida
 
-`WINCORE_PROBE_FUNCTIONAL_READS=1 dotnet test tests\WinCoreManager.Tests --filter FullyQualifiedName~AppCenterIconCoverageProbe`
-mede a cobertura real contra a rede e o inventário local e grava TSVs em `%TEMP%`:
+A sonda `AppCenterIconCoverageProbeTests` usa o catálogo e as fontes reais. A medição anterior
+registrou **65 de 72** pelo critério de origem, excluindo duas marcas corporativas da Microsoft.
+A revisão de identidade também identificou favicons do editor em `vc-aio` e `adwcleaner` e o
+ícone do player incluído no pacote em `klite`. Essas cinco fontes remotas foram retiradas.
 
-- **Instalação limpa com rede (após um Atualizar): 65 de 72 (90,28%)** com logo real de produto.
-- **Ambiente com aplicativos instalados: 65 de 72 (90,28%)** — os ícones das instalações
-  identificadas (96 px nesta máquina) substituem os remotos para os apps presentes, e os
-  remotos cobrem o restante.
-- **Instalação limpa offline e sem cache: 1 de 72** (apenas o VSCodium incorporado) — o resto
-  permanece no fallback vetorial, sem nenhuma conexão, como exigido pela navegação offline.
+- **62 de 72 (86,11%)** têm ícone de produto ou da família oficial na instalação limpa
+  após a primeira atualização manual. A contagem inclui o VSCodium incorporado e exclui
+  marcas genéricas de editor, componentes e fallbacks vetoriais.
+- **62 de 72** continuaram resolvendo após reiniciar em um segundo processo sem cliente HTTP.
+  A persistência foi verificada com um diretório de cache isolado.
+- **1 de 72** é resolvido pelo carregador de ícones em instalação limpa offline, antes da
+  primeira atualização e sem cache (VSCodium).
+- Uma instalação identificada pode oferecer sua imagem local. A sonda com inventário
+  confirma a resolução da imagem, sem contar automaticamente todas as imagens locais como logos.
 
-### Casos sem logo real, documentados individualmente
+### Alternativas avaliadas para os sete itens da medição anterior
 
-Os 7 aplicativos restantes têm restrições verificáveis, não suposições:
+1. **`vc-redist`, `directx` e `xna`** usam fallback para instalação limpa. As páginas dos
+   runtimes atuais oferecem a marca corporativa, e não foi localizada uma fonte licenciada para
+   o logo específico de cada runtime, inclusive o XNA legado. [Diretrizes da Microsoft](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks)
+2. **`epic`** tem materiais oficiais para divulgação de jogos na loja. A revisão não
+   confirmou uma versão do logo do Launcher permitida para uso neste catálogo. [Diretrizes da Epic Games Store](https://dev.epicgames.com/docs/epic-games-store/get-started/brand-guidelines-overview)
+3. **`tor-browser`** tem um pacote oficial do ícone. A política de marca exige conferir a
+   permissão aplicável ao uso em um catálogo de terceiros. Nenhuma autorização para este uso
+   foi confirmada. [Ícones oficiais](https://styleguide.torproject.org/brand-assets/), [política de marca](https://www.torproject.org/about/trademark/)
+4. **`signal`** tem ativos oficiais. As diretrizes não cobrem claramente a adoção da marca
+   no catálogo do WinCore. [Diretrizes do Signal](https://signal.org/brand/)
+5. **`github-cli`** usa a marca GitHub na página oficial. A revisão não confirmou um logo
+   específico de produto para usar nos dois temas. [GitHub CLI](https://cli.github.com/), [diretrizes do GitHub](https://brand.github.com/foundations/logo)
 
-1. **`vc-redist`** — a Microsoft não publica logo do produto; as páginas oficiais só oferecem a
-   marca corporativa (verificada: favicon de learn.microsoft.com e visualstudio.microsoft.com é
-   o quadrado genérico da Microsoft). A Central mantém a marca do editor, que não é contabilizada.
-2. **`directx`** — mesmo caso: favicon do devblogs DirectX é a marca corporativa; o og:image da
-   página é JPG de 1200 px, formato fora da validação PNG/ICO.
-3. **`xna`** — marca desativada desde 2013; a página oficial de download não tem ícone nem og:image.
-4. **`epic`** — store.epicgames.com responde 204/403 ao cliente do WinCore; dev.epicgames.com e
-   unrealengine.com redirecionam (308); o único asset oficial de marca no CDN (cdn2.unrealengine.com)
-   tem 1200 × 1200, acima do limite de 1024 px da validação.
-5. **`tor-browser`** — todos os favicons do site oficial respondem 302 → download.torproject.org,
-   incompatível com o cliente sem redirecionamentos.
-6. **`signal`** — o logo exige permissão escrita do titular (signal.org/legal); o favicon oficial é
-   branco translúcido (ilegível no tema Claro) e o apple-touch-icon é um quadrado branco vazio.
-7. **`github-cli`** — as marcas oficiais (github.com e githubassets) são o octocat em cor única:
-   preto (invisível no tema Escuro) ou branco (invisível no tema Claro).
+A meta de 69 de 72 ficou em aberto para decisão do proprietário. Ícones remotos ficam no
+cache local, com validade de sete dias após a gravação. Nenhuma imagem dos sete candidatos foi
+incorporada. A política do titular de cada marca continua aplicável à exibição no catálogo.
 
-Nos casos 4 a 7 o ícone real da instalação identificada cobre o aplicativo quando ele está
-presente na máquina; sem instalação, o fallback vetorial é aplicado.
-
-Os ícones buscados em rede não são redistribuídos: ficam apenas no cache local de dados do
-usuário, com validade de 7 dias, e cada entrada aponta para o domínio oficial do próprio editor.
-A licença genérica de um repositório não comprova autorização de uso de marca — por isso nada
-de marca de terceiros é incorporado ao executável além do VSCodium (MIT documentado) e das
-artes próprias já auditadas (`Art.app.*`).
 
 ## Revisão do catálogo
 

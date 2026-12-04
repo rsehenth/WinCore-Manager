@@ -35,10 +35,7 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
         ["desktop8"] = "https://dotnet.microsoft.com/favicon.ico",
         ["desktop10"] = "https://dotnet.microsoft.com/favicon.ico",
         ["desktop11"] = "https://dotnet.microsoft.com/favicon.ico",
-        ["vc-redist"] = "https://learn.microsoft.com/favicon.ico",
-        ["directx"] = "https://www.microsoft.com/favicon.ico",
         ["framework35"] = "https://dotnet.microsoft.com/favicon.ico",
-        ["klite"] = "https://www.codecguide.com/mpc_logo.png",
         ["git"] = "https://git-scm.com/images/logos/downloads/Git-Icon-1788C.png",
         ["vscode"] = "https://raw.githubusercontent.com/microsoft/vscode/main/resources/win32/code.ico",
         ["nodejs"] = "https://nodejs.org/static/images/favicons/favicon.png",
@@ -57,7 +54,6 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
         ["recordly"] = "https://raw.githubusercontent.com/webadderallorg/Recordly/5c705051908abbf1cd639535421640607afe6cb7/icons/icons/png/128x128.png",
         ["nextgenup"] = "https://raw.githubusercontent.com/riponcm/nextgenUp/a0d370eeab147f065a23e25ca70e644e11564dc0/src-tauri/icons/128x128.png",
         ["arroxy"] = "https://raw.githubusercontent.com/antonio-orionus/Arroxy/6df64a067f063c53a25c8deaca02e1345ffb1f87/flatpak/icons/128x128.png",
-        ["vc-aio"] = "https://www.techpowerup.com/favicon.ico",
         ["nvidia"] = "https://www.nvidia.com/favicon.ico",
         ["amd"] = "https://avatars.githubusercontent.com/u/430818?v=4&s=64",
         ["orca"] = "https://orca.dev/favicon.ico?favicon.0b_4r1oldigkv.ico",
@@ -104,7 +100,6 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
         ["virtualbox"] = "https://www.virtualbox.org/graphics/vbox_logo2_gradient.png",
         ["7zip"] = "https://www.7-zip.org/favicon.ico",
         ["peazip"] = "https://peazip.github.io/favicon.ico",
-        ["adwcleaner"] = "https://www.malwarebytes.com/favicon.ico",
     };
 
     private sealed record IconCache(DateTimeOffset ReadAt, int Width, int Height, byte[] Pixels);
@@ -210,7 +205,8 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
         if (!Sources.ContainsKey(id)) return null;
         if (_cache.TryGetValue(id, out var existing) && existing.Expires > DateTimeOffset.UtcNow) return existing.Source;
         var saved = await Task.Run(() => ReadSaved(id, DateTimeOffset.UtcNow), token).ConfigureAwait(false);
-        _cache[id] = new(DateTimeOffset.UtcNow.Add(saved is null ? TimeSpan.FromMinutes(15) : TimeSpan.FromDays(7)), saved);
+        // An offline cache miss must leave the first manual refresh free to download the icon.
+        if (saved is not null) _cache[id] = new(DateTimeOffset.UtcNow.AddDays(7), saved);
         return saved;
     }
 

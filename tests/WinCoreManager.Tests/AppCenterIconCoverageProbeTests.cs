@@ -25,10 +25,13 @@ public sealed class AppCenterIconCoverageProbeTests
         try
         {
             var icons = AppCenterIcons.CreateOnline(new FunctionalStateStore(root));
+            foreach (var app in EssentialAppCatalog.Apps)
+                await icons.ReadOfflineAsync(app.Id, deadline.Token);
             await icons.CacheAllAsync(deadline.Token);
-            var (report, real) = await Measure(icons, deadline.Token, reportInstalled: false);
+            var reopened = new AppCenterIcons(new FunctionalStateStore(root));
+            var (report, real) = await Measure(reopened, deadline.Token);
             File.WriteAllText(Path.Combine(Path.GetTempPath(), "wincore-appcenter-icon-coverage-clean.tsv"), report.ToString());
-            Assert.True(real >= 65, $"esperava ≥65 de 72 logos reais em instalação limpa com rede; obtive {real}");
+            Assert.True(real >= 62, $"esperava ≥62 de 72 ícones de produto/família após reabrir o cache; obtive {real}");
         }
         finally
         {
@@ -87,16 +90,15 @@ public sealed class AppCenterIconCoverageProbeTests
                 {
                     icon = await icons.ReadOfflineAsync(app.Id, deadline.Token);
                     origin = icon is null ? "fallback"
-                        : app.Id is "vc-redist" or "directx" ? "generico-editor"
                         : app.Id == "vscodium" ? "incorporado" : "remoto-oficial";
                 }
-                if (icon is not null && origin is not "generico-editor" and not "fallback") real++;
+                if (icon is not null) real++;
                 report.Append(icon is null ? "fallback" : "icone").Append('\t').Append(origin).Append('\t')
                     .Append(icon is null ? "" : $"{icon.PixelWidth}x{icon.PixelHeight}").Append('\t')
                     .Append(app.Id).Append('\t').Append(app.ProductName).AppendLine();
             }
             File.WriteAllText(Path.Combine(Path.GetTempPath(), "wincore-appcenter-icon-coverage-installed.tsv"), report.ToString());
-            Assert.True(real >= 65, $"esperava ≥65 de 72 logos reais com apps instalados; obtive {real}");
+            Assert.True(real >= 62, $"esperava ≥62 de 72 resoluções com apps instalados; obtive {real}");
         }
         finally
         {
@@ -104,8 +106,7 @@ public sealed class AppCenterIconCoverageProbeTests
         }
     }
 
-    private static async Task<(StringBuilder Report, int Real)> Measure(AppCenterIcons icons, CancellationToken token,
-        bool reportInstalled)
+    private static async Task<(StringBuilder Report, int Real)> Measure(AppCenterIcons icons, CancellationToken token)
     {
         var report = new StringBuilder("estado\torigem\ticone\tid\tnome").AppendLine();
         var real = 0;
@@ -114,9 +115,8 @@ public sealed class AppCenterIconCoverageProbeTests
             token.ThrowIfCancellationRequested();
             var icon = await icons.ReadOfflineAsync(app.Id, token);
             var origin = icon is null ? "fallback"
-                : app.Id is "vc-redist" or "directx" ? "generico-editor"
                 : app.Id == "vscodium" ? "incorporado" : "remoto-oficial";
-            if (icon is not null && origin is not "generico-editor" and not "fallback") real++;
+            if (icon is not null) real++;
             report.Append(icon is null ? "fallback" : "icone").Append('\t').Append(origin).Append('\t')
                 .Append(icon is null ? "" : $"{icon.PixelWidth}x{icon.PixelHeight}").Append('\t')
                 .Append(app.Id).Append('\t').Append(app.ProductName).AppendLine();

@@ -113,6 +113,18 @@ public sealed partial class FunctionalRc4OperationsTests
                 Assert.Contains(Visuals<TextBlock>(appView), text => text.Text == LocalizationService.Current.Format("AppHub.SelectedCount", 0));
                 Render(appView);
 
+                var windowState = window.WindowState;
+                window.WindowState = WindowState.Normal;
+                window.Width = window.MinWidth;
+                window.Height = window.MinHeight;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                var catalogScroll = Assert.IsType<ScrollViewer>(appView.FindName("CardScroller"));
+                Assert.True(catalogScroll.ViewportHeight >= 100, $"Catalog viewport: {catalogScroll.ViewportHeight:F1} DIP");
+                window.Width = width;
+                window.Height = 690;
+                window.WindowState = windowState;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+
                 await Visit(model.Startup, () => model.Startup.RefreshCommand.ExecutionTask);
                 var startup = Assert.Single(Visuals<StartupPage>(window));
                 var grid = Assert.IsType<DataGrid>(startup.FindName("StartupGrid"));

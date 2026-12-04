@@ -140,18 +140,19 @@ public sealed class AdministratorRestartTests
     public async Task An_unrelated_pipe_client_cannot_take_over_the_application()
     {
         var handoff = NewHandoff();
-        var starting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var timeout = TimeSpan.FromSeconds(5);
+        using var impostor = new NamedPipeClientStream(".", handoff.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+        using var deadline = new CancellationTokenSource(timeout);
+        var connected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var consideredClosing = false;
         var request = AdministratorRestart.RunHandoffAsync(handoff, () =>
         {
-            var peer = StartPeer(handoff, "hold");
-            starting.SetResult();
-            return peer;
-        }, () => consideredClosing = true, TimeSpan.FromSeconds(5));
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await starting.Task.WaitAsync(deadline.Token);
-        using var impostor = new NamedPipeClientStream(".", handoff.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
-        await impostor.ConnectAsync(deadline.Token);
+            // The server already exists. Connect before starting the short-lived fixture.
+            impostor.Connect((int)timeout.TotalMilliseconds);
+            connected.SetResult();
+            return StartPeer(handoff, "hold");
+        }, () => consideredClosing = true, timeout);
+        await connected.Task.WaitAsync(deadline.Token);
         var read = 0;
         try
         {
