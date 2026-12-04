@@ -1,4 +1,5 @@
 using WinCoreManager.Models;
+using WinCoreManager.Localization;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Uninstaller;
 
@@ -73,6 +74,44 @@ public class UninstallBatchRunnerTests : IDisposable
 
     private static UninstallBatchRunner CreateRunner(FakeUninstallExecutor executor, FakeHistoryService history)
         => new(new UninstallPlanner(), executor, history);
+
+    [Theory]
+    [InlineData("pt-BR", "Falha")]
+    [InlineData("en-US", "Failed")]
+    public Task Composed_log_localizes_own_outcome_and_keeps_original_technical_output(string language, string failure) =>
+        WpfTestThread.Run(async () =>
+        {
+            var loc = LocalizationService.Current;
+            var previous = loc.CultureName;
+            loc.Apply(language);
+            try
+            {
+                var history = new FakeHistoryService();
+                var runner = new UninstallBatchRunner(new UninstallPlanner(), new NativeLogFixture(), history);
+                var text = new List<string>();
+                var native = new List<string>();
+                await runner.RunAsync([CreateProgram("Orchard")], text.Add, null, default, false, null,
+                    onTechnicalOutput: native.Add);
+                Assert.Contains($"'Orchard': {failure}. fixture", text);
+                Assert.Equal(["Falha", "  Falha técnica externa  ", ""], native);
+                Assert.Equal("fixture", Assert.Single(history.Records).Message);
+            }
+            finally { loc.Apply(previous); }
+        });
+
+    private sealed class NativeLogFixture : IUninstallExecutor
+    {
+        public Task<UninstallExecutionResult> ExecuteAsync(UninstallPlan plan, Action<string>? write, CancellationToken token)
+        {
+            write?.Invoke("Falha");
+            write?.Invoke("  Falha técnica externa  ");
+            write?.Invoke("");
+            return Task.FromResult(new UninstallExecutionResult
+            {
+                Program = plan.Program, Outcome = UninstallOutcome.Failure, Message = "fixture",
+            });
+        }
+    }
 
     [Fact]
     public async Task ExecucaoEstritamenteSequencialNaOrdemDaLista()

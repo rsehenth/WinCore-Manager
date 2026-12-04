@@ -46,7 +46,20 @@ public partial class ResidueScanWindow : Window
     /// </summary>
     public static void Show(Window owner, InstalledProgram program, IReadOnlyList<InstalledProgram> allPrograms)
     {
-        var viewModel = new ResidueScanViewModel(
+        ShowModel(owner, CreateModel(program, allPrograms));
+    }
+
+    internal static void ShowPostUninstall(Window owner, PostUninstallReview review, UninstallersViewModel uninstaller)
+    {
+        if (review.Items.Count == 0) return;
+        var viewModel = CreateModel(review.Target.Program, []);
+        viewModel.InitializePostUninstallReview(review,
+            token => uninstaller.RevalidatePostUninstallAsync(review.Target, token), uninstaller.TryReservePackageChange);
+        ShowModel(owner, viewModel);
+    }
+
+    private static ResidueScanViewModel CreateModel(InstalledProgram program, IReadOnlyList<InstalledProgram> allPrograms) =>
+        new(
             program,
             allPrograms,
             App.Services.GetRequiredService<IResidueAnalysisService>(),
@@ -56,10 +69,18 @@ public partial class ResidueScanWindow : Window
             pathRules: App.Services.GetRequiredService<ResiduePathRules>(),
             recycleRemover: App.Services.GetRequiredService<IResidueRecycleRemover>());
 
+    private static void ShowModel(Window owner, ResidueScanViewModel viewModel)
+    {
         var window = new ResidueScanWindow(viewModel)
         {
             Owner = owner,
         };
+        if (viewModel.IsPostUninstallReview)
+        {
+            window.MaxWidth = window.Width = Math.Min(window.MaxWidth, owner.ActualWidth);
+            window.MinHeight = Math.Min(window.MinHeight, owner.ActualHeight);
+            window.MaxHeight = window.Height = Math.Min(window.MaxHeight, owner.ActualHeight);
+        }
         viewModel.ConfirmHandler = request => Task.FromResult(ShowConfirmation(window, request));
         viewModel.AskOverwriteHandler = entry => Task.FromResult(AskOverwrite(window, entry));
         viewModel.OpenLocationHandler = path => Task.FromResult(AskOpenLocation(window, path));
@@ -103,12 +124,16 @@ public partial class ResidueScanWindow : Window
         var grid = ResultTabs.SelectedIndex == 1 ? RegistryResults : FileResults;
         ResultDetails.DataContext = grid?.SelectedItem as ResidueItemRow;
         ResultDetails.IsExpanded = ResultDetails.DataContext is not null;
+        ResultDetails.Visibility = ResultDetails.IsExpanded ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        if (_viewModel.IsPostUninstallReview && _viewModel.FileCount == 0 && _viewModel.RegistryCount > 0)
+            ResultTabs.SelectedIndex = 1;
         _viewModel.ShowRegistryTab(ResultTabs.SelectedIndex == 1);
         _viewModel.AttachFilter(System.Windows.Data.CollectionViewSource.GetDefaultView(_viewModel.Rows));
+        if (_viewModel.IsPostUninstallReview) return;
         await _viewModel.RefreshQuarantineAsync();
         _viewModel.ScanCommand.Execute(null);
     }

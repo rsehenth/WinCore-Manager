@@ -70,7 +70,7 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
         ExecuteAsync(plan, onOutputLine, cancellationToken, null);
 
     internal async Task<UninstallExecutionResult> ExecuteAsync(UninstallPlan plan, Action<string>? onOutputLine,
-        CancellationToken cancellationToken, PackageChangeReservation? reservation)
+        CancellationToken cancellationToken, PackageChangeReservation? reservation, Action<string>? onTechnicalOutput = null)
     {
         var machine = MachineUninstallPolicy.IsMachine(plan.Program);
         var policy = ProgramClassifier.Evaluate(plan.Program).Policy;
@@ -147,7 +147,8 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
                     needsStandardToken).ConfigureAwait(false);
             }
             else
-                result = await ProcessRunner.RunObservedAsync(startInfo, onOutputLine, onOutputLine, cancellationToken,
+                result = await ProcessRunner.RunObservedAsync(startInfo, onTechnicalOutput ?? onOutputLine,
+                    onTechnicalOutput ?? onOutputLine, cancellationToken,
                     terminateOnCancellation: false, observation: ProcessObservationPolicy.Uninstall,
                     onStarted: OnStarted, control: control).ConfigureAwait(false);
         }
@@ -171,23 +172,6 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
                     : refused ? LocalizationService.Source("Message.AdministratorApprovalWasCanceled")
                     : LocalizationService.Source("Message.CouldNotStartTheUninstaller0", result.StartError),
             };
-        }
-
-        // Inno and NSIS hand the work to a second-phase copy that can linger (or hang with no window) after it
-        // removed the registration. Root exit 0 plus the entry gone is the uninstall's own completion evidence, so a
-        // process still open after the settle window is reported instead of holding every package change.
-        var lingering = false;
-        if (plan.Method == UninstallMethod.Executable && !cancellationToken.IsCancellationRequested && control?.RootIdentity is not null &&
-            result is { HasExitCode: true, ExitCode: 0, Observation: { ControlledProcesses: ControlledProcessState.Exited,
-                Delegation: DelegatedProcessState.KnownActive } } && !WinGetNative.WindowsInstallerBusy() && EntryRemoved(plan))
-        {
-            lingering = true;
-            result = new ProcessRunResult
-            {
-                ExitCode = 0, HasExitCode = true, DurationMs = result.DurationMs, Output = result.Output, Errors = result.Errors,
-                Observation = new(ControlledProcessState.Exited, DelegatedProcessState.Possible),
-            };
-            onOutputLine?.Invoke(LocalizationService.Source("Message.Uninstaller.Lingering", plan.Program.Name));
         }
 
         var outcomePersisted = reservation?.RecordUninstallOutcome(result) ?? true;
@@ -227,7 +211,7 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
             Outcome = outcome,
             ExitCode = result.ExitCode,
             DurationMs = result.DurationMs,
-            Message = lingering ? $"{message} {LocalizationService.Source("Message.Uninstaller.Lingering", plan.Program.Name)}" : message,
+            Message = message,
         };
     }
 
@@ -280,12 +264,6 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
             Message = LocalizationService.Source($"Functional.AppxResult.{status}"),
             TechnicalDetails = $"{LocalizationService.Source($"Functional.AppxScope.{plan.AppxScope}")} {details[..Math.Min(details.Length, 3000)]}".TrimEnd(),
         };
-    }
-
-    private bool EntryRemoved(UninstallPlan plan)
-    {
-        try { return _entryExists(plan.Program) == false; }
-        catch (Exception ex) when (MachineUninstallPolicy.IsValidationError(ex)) { return false; }
     }
 
     private bool IsPrivilegedSession => _fixture?.IsPrivileged ?? WindowsSessionCapabilities.IsAdministrator;
@@ -482,7 +460,7 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
     internal async Task<UninstallBatchReport> RunAsync(IReadOnlyList<InstalledProgram> programs, Action<string>? onLog,
         Action<UninstallExecutionResult>? onItemCompleted, CancellationToken cancellationToken, bool reviewConfirmed,
         PackageChangeReservation? reservation, IReadOnlyList<UninstallPlan>? confirmedPlans = null,
-        Action<InstalledProgram>? onItemStarted = null)
+        Action<InstalledProgram>? onItemStarted = null, Action<string>? onTechnicalOutput = null)
     {
         var results = new List<UninstallExecutionResult>(programs.Count);
         var cancelledByUser = false;
@@ -540,8 +518,8 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
                         plan.ReviewConfirmed = classification.Policy == RemovalPolicy.RequiresReview && reviewConfirmed;
                         onLog?.Invoke(LocalizationService.Source("Message.Uninstalling0", program.Name));
                         result = executor is ProcessUninstallExecutor processExecutor
-                            ? await processExecutor.ExecuteAsync(plan, onLog, cancellationToken, reservation).ConfigureAwait(true)
-                            : await executor.ExecuteAsync(plan, onLog, cancellationToken).ConfigureAwait(true);
+                            ? await processExecutor.ExecuteAsync(plan, onLog, cancellationToken, reservation, onTechnicalOutput).ConfigureAwait(true)
+                            : await executor.ExecuteAsync(plan, onTechnicalOutput ?? onLog, cancellationToken).ConfigureAwait(true);
                     }
                 }
             }
@@ -557,7 +535,9 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
             }
 
             results.Add(result);
-            onLog?.Invoke($"'{program.Name}': {result.OutcomeLabel}. {result.Message}".TrimEnd());
+            var loc = LocalizationService.Current;
+            var message = PresentationText.Translate(result.Message, loc.Culture);
+            onLog?.Invoke($"'{program.Name}': {loc[result.OutcomeLabelKey]}. {message}".TrimEnd());
             onItemCompleted?.Invoke(result);
             await RecordHistoryAsync(result).ConfigureAwait(true);
 

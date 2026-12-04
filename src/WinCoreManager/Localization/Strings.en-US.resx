@@ -4170,10 +4170,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.Uninstaller.ImageChanged" xml:space="preserve"><value>The executable changed after confirmation was prepared. Refresh the inventory and review the app again.</value></data>
   <data name="Message.Uninstaller.AwaitingUac" xml:space="preserve"><value>Waiting for Windows authorization to uninstall {0}.</value></data>
   <data name="Message.Uninstaller.Running" xml:space="preserve"><value>The {0} uninstaller is running. If it opens a window, finish it to continue.</value></data>
-  <data name="Message.Uninstaller.Lingering" xml:space="preserve"><value>{0} left the registry. An uninstaller process is still open, but it does not block other operations.</value></data>
   <data name="Message.Residue.ExactNameUserData" xml:space="preserve"><value>User data folder with the exact name of the removed app. Content verified, no links.</value></data>
-  <data name="Message.Uninstaller.OfferResidueTitle" xml:space="preserve"><value>Search for leftovers</value></data>
-  <data name="Message.Uninstaller.OfferResidue" xml:space="preserve"><value>{0} was uninstalled. Search for files and keys left behind? The list appears before anything is removed.</value></data>
   <data name="Message.Uninstaller.UacWarning" xml:space="preserve"><value>Windows may request User Account Control (UAC) approval for each app installed for all users.</value></data>
   <data name="Message.Uninstaller.InventoryUnverified" xml:space="preserve"><value>The uninstaller for {0} finished, but the registry check could not confirm removal.</value></data>
   <data name="Uninstaller.ScopeMachine" xml:space="preserve"><value>Installed for all users</value></data>
@@ -5386,7 +5383,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.AppxReason.Scope" xml:space="preserve"><value>Removal has not been approved for this scope.</value></data>
   <data name="Functional.AppxSelected" xml:space="preserve"><value>Selected: {0}</value></data>
   <data name="Functional.AppxCurrentProgress" xml:space="preserve"><value>{0} of {1} processed · Removing {2}</value></data>
-  <data name="Functional.AppxInstallNote" xml:space="preserve"><value>Legacy apps installed as Windows features are managed in Optional Features. OneDrive has a separate option in Uninstaller.</value></data>
+  <data name="Functional.AppxInstallNote" xml:space="preserve"><value>Legacy apps installed as Windows features are managed in Optional Features.</value></data>
   <data name="Optional.Name.Microsoft.WindowsCalculator" xml:space="preserve"><value>Calculator</value></data>
   <data name="Optional.Name.Microsoft.WindowsNotepad" xml:space="preserve"><value>Notepad</value></data>
   <data name="Optional.Name.MicrosoftCorporationII.QuickAssist" xml:space="preserve"><value>Quick Assist</value></data>
@@ -5431,7 +5428,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.AppxComponents" xml:space="preserve"><value>Windows components</value></data>
   <data name="Functional.AppxApplication" xml:space="preserve"><value>Windows app</value></data>
   <data name="Functional.OpenUpdates" xml:space="preserve"><value>Open Updates</value></data>
-  <data name="Functional.OneDrive" xml:space="preserve"><value>OneDrive</value></data>
   <data name="Functional.SelectionAlreadyInstalled" xml:space="preserve"><value>All selected apps are already installed. You can save the selection as a kit.</value></data>
   <data name="Advanced.WelcomeTitle" xml:space="preserve"><value>Welcome to WinCore Manager</value></data>
   <data name="Advanced.WelcomeMessage" xml:space="preserve"><value>SensorHost extends CPU and motherboard monitoring. You can start with the readings available now and revisit setup later.</value></data>
@@ -6705,4 +6701,43 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Maintenance.Summary.Next.ReviewPhases" xml:space="preserve"><value>Follow the guidance for the unresolved phase before deciding whether to repeat Full Repair.</value></data>
   <data name="Maintenance.Summary.Next.AfterPreviousPhase" xml:space="preserve"><value>Address the condition reported by the preceding phase before attempting this phase.</value></data>
   <data name="Maintenance.Summary.Next.Restart" xml:space="preserve"><value>Save your work and restart Windows when convenient. Then check whether further diagnosis is needed.</value></data>
+  <data name="Uninstaller.Confirm.Publisher" xml:space="preserve"><value>Publisher</value></data>
+  <data name="Uninstaller.Confirm.Type" xml:space="preserve"><value>Installation type</value></data>
+  <data name="Uninstaller.Confirm.Availability" xml:space="preserve"><value>Availability</value></data>
+  <data name="Uninstaller.Confirm.Method" xml:space="preserve"><value>Uninstall method</value></data>
+  <data name="Uninstaller.Confirm.Command" xml:space="preserve"><value>Effective command</value></data>
+  <data name="Uninstaller.Confirm.Arguments" xml:space="preserve"><value>Arguments</value></data>
+  <data name="Uninstaller.Confirm.ProductCode" xml:space="preserve"><value>MSI product GUID</value></data>
+  <data name="Uninstaller.Confirm.RegistryKey" xml:space="preserve"><value>Registry key</value></data>
+  <data name="Uninstaller.Confirm.RegistryView" xml:space="preserve"><value>Registry view architecture</value></data>
+  <data name="Uninstaller.Confirm.Location" xml:space="preserve"><value>Installation location</value></data>
+  <data name="Uninstaller.Confirm.Source" xml:space="preserve"><value>Installation source</value></data>
+  <data name="Uninstaller.Confirm.Package" xml:space="preserve"><value>Package identity</value></data>
+  <data name="Uninstaller.Confirm.ApprovedTargets" xml:space="preserve"><value>Approved packages</value></data>
+  <data name="Uninstaller.Confirm.Elevation" xml:space="preserve"><value>Administrative elevation</value></data>
+  <data name="Uninstaller.Confirm.ElevationRequired" xml:space="preserve"><value>Requires an elevated session or Windows approval.</value></data>
+  <data name="Uninstaller.Confirm.UserSession" xml:space="preserve"><value>Runs in the user session.</value></data>
+  <data name="Uninstaller.Confirm.TechnicalDetails" xml:space="preserve"><value>Technical details</value></data>
+  <data name="Uninstaller.Confirm.OfficialEffects" xml:space="preserve"><value>The official uninstaller will run. The app and its data may be removed from your computer.</value></data>
+  <data name="Uninstaller.Log.Pending" xml:space="preserve"><value>Pending</value></data>
+  <data name="Uninstaller.Residue.Found" xml:space="preserve"><value>{0} was uninstalled. We found {1} possible leftover item(s) to review.</value></data>
+  <data name="Uninstaller.Residue.None" xml:space="preserve"><value>{0} was uninstalled. No eligible leftovers were found in the locations checked.</value></data>
+  <data name="Uninstaller.Residue.Incomplete" xml:space="preserve"><value>The leftover check for {0} was incomplete. {1}</value></data>
+  <data name="Uninstaller.Residue.Review" xml:space="preserve"><value>Review leftovers</value></data>
+  <data name="Uninstaller.Residue.ReviewTip" xml:space="preserve"><value>Check the items again and choose which ones to remove.</value></data>
+  <data name="Uninstaller.Residue.Analyzing" xml:space="preserve"><value>Checking for possible leftovers from {0}…</value></data>
+  <data name="Uninstaller.Residue.Limit" xml:space="preserve"><value>The check reached its time or work limit.</value></data>
+  <data name="Uninstaller.Residue.Metadata" xml:space="preserve"><value>Installation details are missing for some of the locations to check.</value></data>
+  <data name="Uninstaller.Residue.ReadError" xml:space="preserve"><value>Some locations could not be read or safely verified.</value></data>
+  <data name="Uninstaller.Residue.Identity" xml:space="preserve"><value>A location changed identity during the check.</value></data>
+  <data name="Uninstaller.Residue.Changed" xml:space="preserve"><value>The identified items changed or no longer exist.</value></data>
+  <data name="Uninstaller.Residue.InstallationUnverified" xml:space="preserve"><value>The app may still be installed or another Windows Installer change is running.</value></data>
+  <data name="Uninstaller.Residue.Reboot" xml:space="preserve"><value>Restart Windows to confirm the final uninstall state.</value></data>
+  <data name="Uninstaller.Residue.Observation" xml:space="preserve"><value>The uninstall processes have yet to be confirmed as closed.</value></data>
+  <data name="Uninstaller.Residue.Canceled" xml:space="preserve"><value>The check was canceled.</value></data>
+  <data name="Uninstaller.Residue.EmptyInstallFolder" xml:space="preserve"><value>The registered installation folder is empty after uninstall.</value></data>
+  <data name="Uninstaller.Residue.RegisteredExecutable" xml:space="preserve"><value>The app executable was identified by its registration before uninstall and verified again.</value></data>
+  <data name="Uninstaller.Residue.RegistryEvidence" xml:space="preserve"><value>Individual key containing metadata for the removed installation.</value></data>
+  <data name="Uninstaller.Residue.ReservationUnavailable" xml:space="preserve"><value>Cleanup is unavailable while another package operation or recovery is pending.</value></data>
+  <data name="Uninstaller.Residue.ReservationPending" xml:space="preserve"><value>The package reservation needs review in Updates.</value></data>
 </root>

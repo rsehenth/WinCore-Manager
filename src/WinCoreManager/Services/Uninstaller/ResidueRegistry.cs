@@ -14,6 +14,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Models;
+using WinCoreManager.Services.Startup;
 
 namespace WinCoreManager.Services.Uninstaller;
 
@@ -36,6 +37,10 @@ public interface IResidueRegistryReader : IDisposable
 
     /// <summary>Leitura estrita para backup: tipos e dados sem expansão. Lança InvalidOperationException se algo não puder ser lido.</summary>
     RegistryKeyContents ReadKeyStrict(ResidueRegistryHive hive, string subKeyPath, bool is64BitView);
+
+    /// <summary>Consulta estrita de uma folha pequena usada na verificação pós-desinstalação.</summary>
+    RegistryKeyContents? ReadSmallLeaf(ResidueRegistryHive hive, string subKeyPath, bool is64BitView) =>
+        KeyExists(hive, subKeyPath, is64BitView) ? ReadKeyStrict(hive, subKeyPath, is64BitView) : null;
 }
 
 public sealed record RegistryRawValue(string Name, RegistryValueKind Kind, object Data);
@@ -45,7 +50,10 @@ internal sealed record NativeRegistryValue(byte[] Bytes)
     public static int GetTypeCode(RegistryValueKind kind) => kind == RegistryValueKind.None ? 0 : (int)kind;
 }
 
-public sealed record RegistryKeyContents(IReadOnlyList<RegistryRawValue> Values, IReadOnlyList<string> SubKeyNames, bool IsSymbolicLink);
+public sealed record RegistryKeyContents(IReadOnlyList<RegistryRawValue> Values, IReadOnlyList<string> SubKeyNames, bool IsSymbolicLink)
+{
+    internal long? LastWrite { get; init; }
+}
 
 /// <summary>Escrita mínima e controlada: exclusão de uma chave vazia e recriação para recuperação.</summary>
 public interface IResidueRegistryWriter
@@ -187,11 +195,54 @@ public sealed class WindowsResidueRegistry : IResidueRegistryReader, IResidueReg
         }
     }
 
-    internal static RegistryRawValue ReadNativeValue(SafeRegistryHandle key, string name)
+    public RegistryKeyContents? ReadSmallLeaf(ResidueRegistryHive hive, string subKeyPath, bool is64BitView)
     {
-        const int MaxValueBytes = 1024 * 1024;
+        // Verify each ancestor without following a registry link. An absent key is different from access denied.
+        var prefix = "";
+        foreach (var part in subKeyPath.Split('\\'))
+        {
+            prefix = prefix.Length == 0 ? part : $@"{prefix}\{part}";
+            var link = ProbeRegistryLink(hive, prefix, is64BitView, allowMissing: true);
+            if (link is null) return null;
+            if (link == true) return new RegistryKeyContents([], [], true);
+        }
+
+        using var root = RegistryKey.OpenBaseKey(hive == ResidueRegistryHive.LocalMachine
+            ? RegistryHive.LocalMachine : RegistryHive.CurrentUser, is64BitView ? RegistryView.Registry64 : RegistryView.Registry32);
+        using var key = root.OpenSubKey(subKeyPath, writable: false);
+        if (key is null) return null;
+        var rootPath = hive == ResidueRegistryHive.LocalMachine
+            ? @"\REGISTRY\MACHINE" : $@"\REGISTRY\USER\{WindowsSessionCapabilities.CurrentUserSid()}";
+        if (!WindowsStartupRunRegistry.MatchesPath(key.Handle, rootPath, subKeyPath))
+            throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Identity"));
+        var write = QueryLeafInfo(key.Handle, out var subKeys, out var valueCount);
+        if (subKeys > 0) return new RegistryKeyContents([], ["*"], false);
+        if (valueCount > 16) throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
+        var names = key.GetValueNames();
+        if (names.Length > 16) throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
+        var values = names.Select(name => ReadNativeValue(key.Handle, name, 4096)).ToArray();
+        if (QueryLeafInfo(key.Handle, out subKeys, out valueCount) != write || subKeys != 0 || valueCount != values.Length)
+            throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Identity"));
+        return new RegistryKeyContents(values, [], false) { LastWrite = write };
+    }
+
+    internal static long QueryLeafInfo(SafeRegistryHandle key, out uint subKeys, out uint values)
+    {
+        var result = RegQueryInfoKeyW(key, 0, 0, 0, out subKeys, 0, 0, out values, 0, 0, 0, out var lastWrite);
+        if (result != 0) throw new System.ComponentModel.Win32Exception(result);
+        return lastWrite;
+    }
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("advapi32.dll", ExactSpelling = true)]
+    private static extern int RegQueryInfoKeyW(SafeRegistryHandle key, nint className, nint classLength,
+        nint reserved, out uint subKeys, nint maxSubKeyLength, nint maxClassLength, out uint values,
+        nint maxValueNameLength, nint maxValueLength, nint securityDescriptorLength, out long lastWrite);
+
+    internal static RegistryRawValue ReadNativeValue(SafeRegistryHandle key, string name, int maxValueBytes = 1024 * 1024)
+    {
         var size = 0;
-        if (RegQueryValueExW(key, name, 0, out var type, null, ref size) != 0 || size is < 0 or > MaxValueBytes)
+        if (RegQueryValueExW(key, name, 0, out var type, null, ref size) != 0 || size < 0 || size > maxValueBytes)
         {
             throw new InvalidOperationException(LocalizationService.Source("Message.CouldNotReadValue0", name));
         }
@@ -214,7 +265,10 @@ public sealed class WindowsResidueRegistry : IResidueRegistryReader, IResidueReg
     }
 
     // RegistryKey segue links ao abrir; REG_OPTION_OPEN_LINK inspeciona o próprio nó.
-    internal static bool IsSymbolicLink(ResidueRegistryHive hive, string subKeyPath, bool is64BitView)
+    internal static bool IsSymbolicLink(ResidueRegistryHive hive, string subKeyPath, bool is64BitView) =>
+        ProbeRegistryLink(hive, subKeyPath, is64BitView, allowMissing: false) == true;
+
+    private static bool? ProbeRegistryLink(ResidueRegistryHive hive, string subKeyPath, bool is64BitView, bool allowMissing)
     {
         const int RegOptionOpenLink = 0x8;
         const int KeyQueryValue = 0x1;
@@ -228,14 +282,17 @@ public sealed class WindowsResidueRegistry : IResidueRegistryReader, IResidueReg
         var opened = RegOpenKeyExW(baseHive, subKeyPath, RegOptionOpenLink, access, out var handle);
         using (handle)
         {
+            if (allowMissing && opened is 2 or 3) return null;
             if (opened != 0)
             {
                 throw new InvalidOperationException(LocalizationService.Source("Message.CouldNotVerify0Error1", subKeyPath, opened));
             }
 
             var size = 0;
-            return RegQueryValueExW(handle, "SymbolicLinkValue", 0, out var type, null, ref size) == 0
-                   && type == RegLink;
+            var queried = RegQueryValueExW(handle, "SymbolicLinkValue", 0, out var type, null, ref size);
+            if (allowMissing && queried is not (0 or 2))
+                throw new InvalidOperationException(LocalizationService.Source("Message.CouldNotVerify0Error1", subKeyPath, queried));
+            return queried == 0 && type == RegLink;
         }
     }
 

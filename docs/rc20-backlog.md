@@ -1,5 +1,9 @@
 # Backlog de versões futuras
 
+## Homologação da RC.20
+
+A Etapa 9 reúne as pendências de homologação em máquinas reais. A Etapa 5 registra as verificações do Desinstalador e de Serviços com fixtures, os limites da verificação de resíduos e a correção do log em EN-US. [Etapa 5](rc20-etapa5.md) · [Roadmap](rc20-roadmap.md)
+
 ## Benchmark — estresse de memória RAM e discos
 
 **Arquivado temporariamente.** Destino em uma versão posterior, ainda sem versão ou data definida. O item fica fora dos critérios de publicação da RC.20. Durante a RC.20, preservar os modos existentes de estresse de CPU e GPU, a metodologia WCS-1 e as proteções vigentes.

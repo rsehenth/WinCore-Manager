@@ -308,15 +308,11 @@ public class MachineUninstallTests
         });
 
     [Fact]
-    public Task Lingering_second_phase_after_the_entry_left_completes_and_offers_leftovers() => WpfTestThread.Run(async () =>
+    public Task Lingering_second_phase_preserves_receipt_and_blocks_leftover_review() => WpfTestThread.Run(async () =>
     {
         // Auslogics (Inno): unins000 exited 0 and removed the entry while _iu*.tmp stayed open with no window.
         using var lab = new Lab(behavior: "delegated") { SettleWindow = TimeSpan.FromMilliseconds(500) };
         var model = await lab.LoadAsync();
-        var offered = new List<string>();
-        var scanned = new List<InstalledProgram>();
-        model.OfferResidueScanHandler = name => { offered.Add(name); return true; };
-        model.ShowResidueScanHandler = program => { scanned.Add(program); return Task.CompletedTask; };
         model.AllSelected = true;
         model.ConfirmHandler = _ => Task.FromResult(true);
         var run = model.UninstallSelectedCommand.ExecuteAsync(null);
@@ -324,14 +320,16 @@ public class MachineUninstallTests
         {
             await run.WaitAsync(TimeSpan.FromSeconds(15));
             var record = Assert.Single(lab.History.Records);
-            Assert.Equal(HistoryStatus.Success, record.Status);
-            Assert.Contains(LocalizationService.Source("Message.Uninstaller.Lingering", lab.Product.Name), record.Message);
-            Assert.False(lab.Store.HasReceipt);
+            Assert.Equal(HistoryStatus.Interrupted, record.Status);
+            Assert.True(lab.Store.HasReceipt);
+            using var receipt = lab.Store.Open();
+            Assert.Equal(DelegatedProcessState.KnownActive, receipt.Outcome?.Delegation);
             Assert.True(lab.TryGetStartedProcessId(out var pid));
             using var child = Process.GetProcessById(pid);
             Assert.False(child.HasExited); // reported, never killed
-            Assert.Equal(new[] { lab.Product.Name }, offered);
-            Assert.Equal(new[] { lab.Product }, scanned);
+            var residue = Assert.Single(model.PostUninstallResults);
+            Assert.False(residue.CanReview);
+            Assert.Equal("Uninstaller.Residue.Observation", residue.Review.Limitation);
             Assert.Contains(LocalizationService.Source("Message.Uninstaller.Running", lab.Product.Name), model.LogLines);
         }
         finally
@@ -343,27 +341,25 @@ public class MachineUninstallTests
     });
 
     [Fact]
-    public Task Failed_or_declined_leftover_offer_opens_nothing() => WpfTestThread.Run(async () =>
+    public Task Failed_uninstall_and_unverified_leftover_analysis_open_nothing() => WpfTestThread.Run(async () =>
     {
         using var lab = new Lab(behavior: "failure");
         var model = await lab.LoadAsync();
-        var offered = 0;
         var scanned = 0;
-        model.OfferResidueScanHandler = _ => { offered++; return true; };
-        model.ShowResidueScanHandler = _ => { scanned++; return Task.CompletedTask; };
+        model.ShowPostUninstallReview = _ => scanned++;
         model.AllSelected = true;
         model.ConfirmHandler = _ => Task.FromResult(true);
         await model.UninstallSelectedCommand.ExecuteAsync(null);
-        Assert.Equal(0, offered + scanned);
+        Assert.Empty(model.PostUninstallResults);
 
         using var removed = new Lab();
         var accepted = await removed.LoadAsync();
-        accepted.OfferResidueScanHandler = _ => false;
-        accepted.ShowResidueScanHandler = _ => { scanned++; return Task.CompletedTask; };
+        accepted.ShowPostUninstallReview = _ => scanned++;
         accepted.AllSelected = true;
         accepted.ConfirmHandler = _ => Task.FromResult(true);
         await accepted.UninstallSelectedCommand.ExecuteAsync(null);
         Assert.Equal(HistoryStatus.Success, Assert.Single(removed.History.Records).Status);
+        Assert.False(Assert.Single(accepted.PostUninstallResults).CanReview);
         Assert.Equal(0, scanned);
     });
 

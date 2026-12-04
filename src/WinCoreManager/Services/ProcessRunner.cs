@@ -82,7 +82,8 @@ public static partial class ProcessRunner
             // Ferramentas como DISM usam \r para progresso na mesma "linha".
             foreach (var part in line.Replace("\r", "\n").Split('\n'))
             {
-                var text = observation == ProcessObservationPolicy.Maintenance ? part : part.TrimEnd();
+                var text = observation == ProcessObservationPolicy.Maintenance || observation == ProcessObservationPolicy.Uninstall
+                    ? part : part.TrimEnd();
                 lock (locker)
                 {
                     target.Add(text);

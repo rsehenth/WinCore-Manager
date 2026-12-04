@@ -18,7 +18,8 @@ internal sealed record ResidueFileInspection(
     bool HasExecutable,
     bool HasReparsePoint,
     bool HasHardLinks,
-    long TotalBytes);
+    long TotalBytes,
+    int EntryCount);
 
 internal readonly record struct CleanupFileIdentity(
     uint Volume, ulong FileId, long Creation, long LastWrite, long Change, long Length, long Allocated);
@@ -316,7 +317,7 @@ internal static class ResidueFileGuard
         lines.Sort(StringComparer.Ordinal);
         var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', lines))));
         return new ResidueFileInspection(
-            $"{identity}:{lines.Count}:{total}:{digest}", isDirectory, complete, hasExecutable, hasReparse, hasHardLinks, total);
+            $"{identity}:{lines.Count}:{total}:{digest}", isDirectory, complete, hasExecutable, hasReparse, hasHardLinks, total, lines.Count);
     }
 
     /// <summary>Renomeia pelo handle, sem substituir e sem cópia entre volumes.</summary>

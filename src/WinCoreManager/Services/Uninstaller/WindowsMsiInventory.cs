@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
+using WinCoreManager.Localization;
 using WinCoreManager.Models;
 
 namespace WinCoreManager.Services.Uninstaller;
@@ -14,7 +15,7 @@ internal static class WindowsMsiInventory
     private static readonly uint[] Contexts = [Machine, UnmanagedUser, ManagedUser];
 
     internal static IReadOnlyList<InstalledProgram> IncludeMissing(IReadOnlyList<InstalledProgram> registry,
-        CancellationToken token)
+        CancellationToken token, bool strict = false)
     {
         var contextByCode = new Dictionary<Guid, uint>();
         var result = registry.Select(item =>
@@ -34,12 +35,15 @@ internal static class WindowsMsiInventory
         for (uint index = 0; ; index++)
         {
             token.ThrowIfCancellationRequested();
+            if (strict && index >= 8192)
+                throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
             product.Clear();
             var error = MsiEnumProductsEx(null, null, ManagedUser | UnmanagedUser | Machine, index, product,
                 out var context, IntPtr.Zero, IntPtr.Zero);
             if (error == NoMoreItems) break;
             if (error != 0)
             {
+                if (strict) throw new Win32Exception((int)error);
                 DiagnosticTrace.Operation("uninstall.inventory.msi", new Win32Exception((int)error), "registry inventory retained");
                 break;
             }
@@ -102,6 +106,10 @@ internal static class WindowsMsiInventory
         }
         return null;
     }
+
+    internal static string? ReadInstallLocation(Guid code, uint context) =>
+        code != Guid.Empty && Contexts.Contains(context)
+            ? ReadProperty(code.ToString("B"), context, "InstallLocation").Value : null;
 
     private static (uint Error, string? Value) ReadProperty(string code, uint context, string property)
     {

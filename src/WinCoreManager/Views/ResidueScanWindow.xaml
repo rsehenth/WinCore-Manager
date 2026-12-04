@@ -4,7 +4,7 @@
              xmlns:loc="clr-namespace:WinCoreManager.Localization"
         Language="{Binding Language, Source={x:Static loc:LocalizationService.Current}}"
         xmlns:helpers="clr-namespace:WinCoreManager.Helpers"
-        Title="{loc:Loc UI.AdvancedLeftoverCleanup}"
+        Title="{loc:Localized Title}"
         Width="980"
         Height="700"
         MinWidth="400"
@@ -20,6 +20,7 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <helpers:InverseBooleanConverter x:Key="InverseBool" />
+        <helpers:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis" />
         <helpers:NullToCollapsedConverter x:Key="NullToCollapsed" />
         <Style x:Key="ResidueTab" TargetType="TabItem">
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
@@ -97,6 +98,7 @@
                       MinWidth="170"
                       Margin="0,0,8,0"
                       VerticalAlignment="Center"
+                      Visibility="{Binding IsPostUninstallReview, Converter={StaticResource InverseBoolToVis}}"
                       AutomationProperties.Name="{loc:Loc UI.FilterByConfidence}"
                       ItemsSource="{Binding ConfidenceOptions}"
                       ItemTemplate="{StaticResource LocalizedStringTemplate}"
@@ -125,6 +127,7 @@
                     Style="{StaticResource PrimaryButton}"
                     VerticalAlignment="Center"
                     Command="{Binding RemoveResidueCommand}"
+                    Visibility="{Binding IsPostUninstallReview, Converter={StaticResource InverseBoolToVis}}"
                     CommandParameter="{Binding SelectedResidueRow}"
                     AutomationProperties.Name="{loc:Loc ResidueAdvanced.Supervised.RemoveButton}"
                     ToolTip="{loc:Loc ResidueAdvanced.Supervised.RemoveButtonToolTip}">
@@ -138,7 +141,7 @@
         <!-- Lista de resíduos -->
         <DockPanel Grid.Row="2">
             <Expander x:Name="ResultDetails" DockPanel.Dock="Bottom" Margin="0,6,0,0"
-                      Header="{loc:Loc ResidueAdvanced.Details}" Visibility="{Binding Location, Converter={StaticResource NullToCollapsed}}">
+                      Header="{loc:Loc ResidueAdvanced.Details}" Visibility="Collapsed">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="112" Padding="8,4">
                     <StackPanel>
                         <TextBlock Text="{Binding Location}" Style="{StaticResource MonoText}" TextWrapping="Wrap" />

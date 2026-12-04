@@ -523,6 +523,7 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
                 OptionalAppState.Available, new InstalledProgram
                 {
                     Name = row.Name, Publisher = row.Publisher, DisplayVersion = row.Version,
+                    InstallLocation = row.InstallLocation ?? string.Empty,
                     Origin = row.FullName, Kind = ProgramKind.StoreApp, OptionalPackageFamily = row.Family,
                     OptionalPackageFullName = row.FullName,
                 })).ToArray();

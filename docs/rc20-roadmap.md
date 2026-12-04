@@ -8,12 +8,12 @@ A RC.20 tem nove etapas ativas. A auditoria final e a homologação passam da an
 | 2 | Análise Avançada de Espaço com tempo restante, escala cromática do mapa e destaque do indicador Usado. [Registro](rc20-etapa2.md) |
 | 3 | Independência e concorrência entre Manutenção, Desinstalador e Atualizações. [Registro](rc20-etapa3.md) |
 | 4 | Aba Resumo da Manutenção com interpretação dos resultados e recomendações em PT-BR e EN-US. [Registro](rc20-etapa4.md) |
-| 5 | Ajustes no Desinstalador, incluindo o hiperlink OneDrive, a confirmação e a identificação de resíduos. |
-| 6 | Remoção da opção Biometria. |
-| 7 | Melhorias em Meu Computador e alertas de temperatura. |
+| 5 | Confirmação e verificação de resíduos no Desinstalador, retirada do atalho OneDrive e da opção Biometria e localização do log. [Registro](rc20-etapa5.md) |
+| 6 | Melhorias em Meu Computador. |
+| 7 | Sensores e alertas de temperatura. |
 | 8 | Correções de UX do Benchmark. Os testes de estresse de CPU e GPU, a metodologia WCS-1 e as proteções existentes permanecem vigentes. |
 | 9 | Auditoria final e homologação consolidada, incluindo pendências das etapas anteriores. |
 
 Os novos testes de estresse de memória RAM e discos foram arquivados por decisão do proprietário para uma versão futura sem data definida. Sua ausência não impede a publicação da RC.20. [Backlog](rc20-backlog.md)
 
-A Etapa 9 inclui a homologação real do Resumo de Manutenção e a pendência de localização de `Falha` na linha de log do Desinstalador em EN-US. [Etapa 4](rc20-etapa4.md)
+A Etapa 9 inclui a homologação real do Resumo de Manutenção, do Desinstalador e da revisão de resíduos. A localização de `Falha` na linha de log do Desinstalador foi validada na Etapa 5. [Etapa 4](rc20-etapa4.md) · [Etapa 5](rc20-etapa5.md)

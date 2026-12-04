@@ -80,6 +80,7 @@ internal static partial class Program
             if (Args.ContainsKey("readme")) ConfigureReadmeCapture(services);
             if (Args.ContainsKey("rc20-concurrency")) ConfigureRc20Concurrency(services);
             if (Args.ContainsKey("rc20-maintenance-summary")) ConfigureRc20MaintenanceSummary(services);
+            if (Args.ContainsKey("rc20-uninstaller")) ConfigureRc20Uninstaller(services);
             if (Args.ContainsKey("activation-fixture"))
             {
                 services.AddSingleton<IWindowsActivationService, FixtureActivation>();
@@ -139,6 +140,12 @@ internal static partial class Program
         if (Args.ContainsKey("rc20-maintenance-summary"))
         {
             await CaptureRc20MaintenanceSummaryAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc20-uninstaller"))
+        {
+            await CaptureRc20UninstallerAsync(window, vm, outDir, tag, scale);
             return;
         }
 

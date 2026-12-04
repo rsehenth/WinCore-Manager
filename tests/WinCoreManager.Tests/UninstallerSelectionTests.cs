@@ -127,8 +127,6 @@ public class UninstallerSelectionTests
             Background = (Brush)Application.Current.FindResource("WindowBgBrush"),
         };
         var tag = $"{language}-{theme}-{scale * 100:0}";
-        var offers = new List<string>();
-        var offerDeadline = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             window.Show();
@@ -205,12 +203,10 @@ public class UninstallerSelectionTests
             Assert.Equal(2, model.SelectedCount);
 
             var approved = ReadDialogAsync(accept: true);
-            offerDeadline.Restart();
-            DeclineLeftoverOffers();
             await model.UninstallSelectedCommand.ExecuteAsync(null);
             Assert.Equal(expected, await approved);
-            // The real page asks once per removed app, after the batch, and declining opens no leftover window.
-            Assert.Equal(expected, offers.Order());
+            Assert.Equal(2, model.PostUninstallResults.Count);
+            Assert.All(model.PostUninstallResults, result => Assert.False(result.CanReview));
             Assert.DoesNotContain(Application.Current.Windows.OfType<ResidueScanWindow>(), item => item.IsVisible);
             Assert.Equal(expected, executor.Launched.Order());
             Assert.Equal(2, history.Records.Count);
@@ -226,27 +222,23 @@ public class UninstallerSelectionTests
             ThemeResources.Install(Application.Current.Resources, AppTheme.Dark);
         }
 
-        void DeclineLeftoverOffers() => Dispatcher.CurrentDispatcher.InvokeAsync(() =>
-        {
-            if (Application.Current.Windows.OfType<LocalizedDialog>().FirstOrDefault(item => item.IsVisible) is { } dialog)
-            {
-                dialog.UpdateLayout();
-                offers.Add(new[] { Auslogics, second.Name }.Single(name =>
-                    Descendants<TextBlock>(dialog).Any(text => text.Text.Contains(name, StringComparison.Ordinal))));
-                if (offers.Count == 1) Capture((FrameworkElement)dialog.Content, $"{tag}-oferta-residuos", scale);
-                dialog.DialogResult = false;
-            }
-            if (offers.Count < 2 && offerDeadline.Elapsed < TimeSpan.FromSeconds(20)) DeclineLeftoverOffers();
-        }, DispatcherPriority.ApplicationIdle);
-
         Task<string[]> ReadDialogAsync(bool accept, string? screenshot = null) => Dispatcher.CurrentDispatcher.InvokeAsync(() =>
         {
             var dialog = Application.Current.Windows.OfType<UninstallConfirmDialog>().Single();
             try
             {
                 dialog.UpdateLayout();
-                var names = Descendants<TextBlock>(dialog).Where(text => text.IsVisible &&
-                    (text.Text == Auslogics || text.Text == second.Name)).Select(text => text.Text).Order().ToArray();
+                var request = Assert.IsType<UninstallConfirmationRequest>(dialog.DataContext);
+                var names = request.Programs.Select(program => program.Name).Order().ToArray();
+                var details = Assert.IsType<Expander>(dialog.FindName("TechnicalDetails"));
+                Assert.False(details.IsExpanded);
+                Assert.Equal(LocalizationService.Current["Uninstaller.Confirm.TechnicalDetails"], details.Header);
+                var expand = Assert.IsAssignableFrom<IExpandCollapseProvider>(
+                    new ExpanderAutomationPeer(details).GetPattern(PatternInterface.ExpandCollapse));
+                expand.Expand();
+                Assert.True(details.IsExpanded);
+                expand.Collapse();
+                Assert.False(details.IsExpanded);
                 var confirm = Assert.IsType<Button>(dialog.FindName("ConfirmButton"));
                 Assert.Equal(language == "en-US" ? "Uninstall" : "Desinstalar", confirm.Content);
                 if (screenshot is not null)
