@@ -47,6 +47,26 @@ public partial class DashboardViewModel
     [RelayCommand]
     private void OpenPage(string page) => OpenPageRequested?.Invoke(page);
 
+    // Carrossel manual do card de desempenho: 0 = tempo real, 1 = estimativa, 2 = último benchmark.
+    public BenchmarkViewModel? Benchmark { get; internal set; }
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PerformancePageText))] private int _performancePage;
+
+    public string PerformancePageText => $"{PerformancePage + 1}/3";
+
+    [RelayCommand]
+    private void PreviousPerformance() => PerformancePage = (PerformancePage + 2) % 3;
+
+    [RelayCommand]
+    private void NextPerformance() => PerformancePage = (PerformancePage + 1) % 3;
+
+    // Só leitura local (histórico, hardware e volumes), uma vez; nenhum teste é iniciado.
+    partial void OnPerformancePageChanged(int value)
+    {
+        if (value > 0 && Benchmark is { IsLoaded: false } benchmark && benchmark.LoadCommand.CanExecute(null))
+            benchmark.LoadCommand.Execute(null);
+    }
+
     private void UpdateGauges()
     {
         var groups = Sensors?.Groups ?? [];

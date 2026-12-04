@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media.Animation;
 using WinCoreManager.Localization;
 using WinCoreManager.ViewModels;
 
@@ -18,6 +19,10 @@ public partial class DashboardPage : UserControl
             dashboard.EnsureInventory();
         };
     }
+
+    // O comando troca a visualização logo após o clique; a animação já começa sobre o conteúdo novo.
+    private void FadePerformance(object sender, RoutedEventArgs e) => PerformanceViews.BeginAnimation(OpacityProperty,
+        SystemParameters.ClientAreaAnimation ? new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) : null);
 
     private void OpenActivationRepository(object sender, RoutedEventArgs e)
     {

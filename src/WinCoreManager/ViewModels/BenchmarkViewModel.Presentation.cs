@@ -10,6 +10,13 @@ public sealed record BenchmarkKernelRow(string Name, string Single, string Multi
 public sealed record BenchmarkCore(string Name, string Value, string Threads, double Fraction);
 public sealed record BenchmarkCompareRow(string Name, string Current, string Previous, string Delta, string Tone);
 
+/// <summary>Um medidor do carrossel do Painel: ou a estimativa ou uma medição, nunca as duas.</summary>
+public sealed record BenchmarkGaugeSummary(bool HasScore, string Score, double Fraction, string Title, string Method,
+    string Rating, string Detail, string Note, string Hint = "")
+{
+    public double Reference => 1000 / BenchmarkViewModel.Scale;
+}
+
 // Somente apresentação: nada aqui mede, pontua ou decide quando um teste pode rodar.
 public sealed partial class BenchmarkViewModel
 {

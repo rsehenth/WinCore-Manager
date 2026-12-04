@@ -6597,4 +6597,14 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Benchmark.Tip.Limit.memory" xml:space="preserve"><value>Compare only with other WCS-1 results.</value></data>
   <data name="Benchmark.Tip.Limit.disk" xml:space="preserve"><value>Compare only with WCS-1 results on the same drive with the same file size.</value></data>
   <data name="Benchmark.Tip.Provisional" xml:space="preserve"><value>The processor reference is provisional.</value></data>
+  <data name="Dashboard.Carousel.HardwareScore" xml:space="preserve"><value>Hardware score</value></data>
+  <data name="Dashboard.Carousel.LastBenchmark" xml:space="preserve"><value>Last benchmark</value></data>
+  <data name="Dashboard.Carousel.Previous" xml:space="preserve"><value>Previous view</value></data>
+  <data name="Dashboard.Carousel.Next" xml:space="preserve"><value>Next view</value></data>
+  <data name="Dashboard.Carousel.Loading" xml:space="preserve"><value>Reading Benchmark data…</value></data>
+  <data name="Dashboard.Carousel.EstimateNote" xml:space="preserve"><value>Estimated from the detected hardware; not a measurement.</value></data>
+  <data name="Dashboard.Carousel.NoMeasurement" xml:space="preserve"><value>There is no benchmark compatible with this PC yet. Measure performance on the Benchmark page.</value></data>
+  <data name="Dashboard.Carousel.MeasuredAt" xml:space="preserve"><value>Measured on {0}</value></data>
+  <data name="Dashboard.Carousel.LatestComponent" xml:space="preserve"><value>Latest measurement in the composition: {0}</value></data>
+  <data name="Dashboard.Carousel.Provisional" xml:space="preserve"><value>Provisional score</value></data>
 </root>

@@ -6597,4 +6597,14 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="Benchmark.Tip.Limit.memory" xml:space="preserve"><value>Compare somente com outros resultados WCS-1.</value></data>
   <data name="Benchmark.Tip.Limit.disk" xml:space="preserve"><value>Compare somente com resultados WCS-1 na mesma unidade e com o mesmo tamanho de arquivo.</value></data>
   <data name="Benchmark.Tip.Provisional" xml:space="preserve"><value>A referência do processador é provisória.</value></data>
+  <data name="Dashboard.Carousel.HardwareScore" xml:space="preserve"><value>Pontuação do hardware</value></data>
+  <data name="Dashboard.Carousel.LastBenchmark" xml:space="preserve"><value>Último benchmark</value></data>
+  <data name="Dashboard.Carousel.Previous" xml:space="preserve"><value>Visualização anterior</value></data>
+  <data name="Dashboard.Carousel.Next" xml:space="preserve"><value>Próxima visualização</value></data>
+  <data name="Dashboard.Carousel.Loading" xml:space="preserve"><value>Lendo os dados do Benchmark…</value></data>
+  <data name="Dashboard.Carousel.EstimateNote" xml:space="preserve"><value>Estimativa pelo hardware identificado; não é uma medição.</value></data>
+  <data name="Dashboard.Carousel.NoMeasurement" xml:space="preserve"><value>Ainda não há benchmark compatível com este PC. Meça o desempenho na página Benchmark.</value></data>
+  <data name="Dashboard.Carousel.MeasuredAt" xml:space="preserve"><value>Medido em {0}</value></data>
+  <data name="Dashboard.Carousel.LatestComponent" xml:space="preserve"><value>Medição mais recente da composição: {0}</value></data>
+  <data name="Dashboard.Carousel.Provisional" xml:space="preserve"><value>Pontuação provisória</value></data>
 </root>
