@@ -1,0 +1,17 @@
+# Roadmap da RC.20
+
+A RC.20 tem nove etapas ativas. A auditoria final e a homologação passam da antiga Etapa 10 para a Etapa 9. As Etapas 1 e 2 estão aprovadas para continuidade.
+
+| Etapa | Escopo |
+| --- | --- |
+| 1 | Limpeza de temporários do usuário e unidades decimais. [Registro](rc20-etapa1.md) |
+| 2 | Análise Avançada de Espaço com tempo restante, escala cromática do mapa e destaque do indicador Usado. [Registro](rc20-etapa2.md) |
+| 3 | Independência e concorrência entre Manutenção, Desinstalador e Atualizações. [Registro](rc20-etapa3.md) |
+| 4 | Aba Resumo da Manutenção. |
+| 5 | Ajustes no Desinstalador, incluindo o hiperlink OneDrive, a confirmação e a identificação de resíduos. |
+| 6 | Remoção da opção Biometria. |
+| 7 | Melhorias em Meu Computador e alertas de temperatura. |
+| 8 | Correções de UX do Benchmark. Os testes de estresse de CPU e GPU, a metodologia WCS-1 e as proteções existentes permanecem vigentes. |
+| 9 | Auditoria final e homologação consolidada, incluindo pendências das etapas anteriores. |
+
+Os novos testes de estresse de memória RAM e discos foram arquivados por decisão do proprietário para uma versão futura sem data definida. Sua ausência não impede a publicação da RC.20. [Backlog](rc20-backlog.md)

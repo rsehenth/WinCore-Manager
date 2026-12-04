@@ -67,6 +67,7 @@ public partial class UpdatesViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(RefreshDisabledReason))]
     [NotifyPropertyChangedFor(nameof(UpdateSelectedDisabledReason))]
     [NotifyPropertyChangedFor(nameof(BlocksPackageChanges))]
+    [NotifyPropertyChangedFor(nameof(PackageActivityReason))]
     [NotifyPropertyChangedFor(nameof(IsBusy))]
     [NotifyPropertyChangedFor(nameof(CanSelectVisible))]
     [NotifyPropertyChangedFor(nameof(ShowEmptyState))]
@@ -198,7 +199,7 @@ public partial class UpdatesViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync()
     {
-        await DetectAndScanAsync(preserveSelection: true).ConfigureAwait(true);
+        if (CanRefresh()) await DetectAndScanAsync(preserveSelection: true).ConfigureAwait(true);
     }
 
     private bool CanRefresh() => RefreshDisabledReason is null;
@@ -251,33 +252,27 @@ public partial class UpdatesViewModel : ViewModelBase
             !VisibleSelectableRows.Where(row => row.IsSelected).SequenceEqual(selected))
             return;
 
-        if (HasSuspendedQueue && !TryConsumeSuspendedQueue())
-        {
-            RefreshInterruptionState();
-            StatusText = L("UpdateOperation.SuspendedQueueUnavailable");
-            return;
-        }
         await RunBatchAsync(selected);
     }
 
     private async Task RunBatchAsync(IReadOnlyList<UpdateItemRow> selected)
     {
-        if (selected.Count == 0)
+        if (selected.Count == 0 || !TryReserveUpdateBatch(out var batchLease))
         {
+            return;
+        }
+
+        using var packageBatch = batchLease;
+        if (HasSuspendedQueue && !TryConsumeSuspendedQueue(packageBatch))
+        {
+            RefreshInterruptionState();
+            StatusText = L("UpdateOperation.SuspendedQueueUnavailable");
             return;
         }
 
         using var cancellation = new CancellationTokenSource();
         _updateCts = cancellation;
         var ct = cancellation.Token;
-
-        SetSuspendedQueue([]);
-        IsCancelRequested = false;
-        PrepareBatchPanel(selected.Count);
-        Results.Clear();
-        PendingBatch = selected.Select(row => row.Package).ToArray();
-
-        AppendLog(LocalizationService.Source("Message.UpdateStartedSelectedApps0", selected.Count));
 
         var successes = 0;
         var failures = 0;
@@ -288,8 +283,14 @@ public partial class UpdatesViewModel : ViewModelBase
         Guid? handoffReceiptId = null;
         try
         {
-            StatusText = L("Message.Updating");
             IsUpdating = true;
+            SetSuspendedQueue([]);
+            IsCancelRequested = false;
+            PrepareBatchPanel(selected.Count);
+            Results.Clear();
+            PendingBatch = selected.Select(row => row.Package).ToArray();
+            AppendLog(LocalizationService.Source("Message.UpdateStartedSelectedApps0", selected.Count));
+            StatusText = L("Message.Updating");
             for (var index = 0; index < selected.Count; index++)
             {
                 if (ct.IsCancellationRequested) break;
@@ -314,7 +315,7 @@ public partial class UpdatesViewModel : ViewModelBase
                 if (_winGet is IControlledWinGetService controlled)
                 {
                     (result, installedVersion, decision, historyHandled) =
-                        await RunControlledItemAsync(controlled, row, operation, PendingBatch, itemCancellation.Token);
+                        await RunControlledItemAsync(controlled, row, operation, PendingBatch, packageBatch, itemCancellation.Token);
                     handoffReceiptId = operation.ReceiptId ?? handoffReceiptId;
                 }
                 else
@@ -383,32 +384,39 @@ public partial class UpdatesViewModel : ViewModelBase
         }
         finally
         {
-            _updateCts = null;
-            EndOperationMonitoring();
-            CurrentOperation = string.Empty;
-            var remaining = selected.Count - processed;
-            PendingBatch = selected.Skip(processed).Select(row => row.Package).ToArray();
-            var needsReview = OperationInterrupted || HasInterruptedUpdate;
-            if ((ct.IsCancellationRequested || needsReview) && OperationStatus != L("UpdateOperation.RestartPending"))
-                OperationStatus = LocalizationService.Source(needsReview ? "UpdateOperation.QueueNeedsReview" : "UpdateOperation.QueueStopped");
-            if (!ct.IsCancellationRequested && HasInterruptedUpdate)
-                SaveSuspendedQueue(suspendedReceiptId, selected.Skip(processed).Select(row => row.Package).ToArray());
-            else if (handoffReceiptId is { } handoff)
+            try
             {
-                // The batch ended in this session without suspending: drop the crash checkpoint it handed over.
-                try { _interruptionStore?.ConsumeSuspendedQueue(handoff); }
-                catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
-                { AppendLog(L("UpdateOperation.SuspendedQueueUnavailable")); }
+                EndOperationMonitoring();
+                CurrentOperation = string.Empty;
+                var remaining = selected.Count - processed;
+                PendingBatch = selected.Skip(processed).Select(row => row.Package).ToArray();
+                var needsReview = OperationInterrupted || HasInterruptedUpdate;
+                if ((ct.IsCancellationRequested || needsReview) && OperationStatus != L("UpdateOperation.RestartPending"))
+                    OperationStatus = LocalizationService.Source(needsReview ? "UpdateOperation.QueueNeedsReview" : "UpdateOperation.QueueStopped");
+                if (!ct.IsCancellationRequested && HasInterruptedUpdate)
+                    SaveSuspendedQueue(suspendedReceiptId, PendingBatch.ToArray(), packageBatch);
+                else if (handoffReceiptId is { } handoff)
+                {
+                    // The batch ended in this session without suspending: drop its crash checkpoint.
+                    try { _interruptionStore?.ConsumeSuspendedQueue(handoff, packageBatch); }
+                    catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+                    { AppendLog(L("UpdateOperation.SuspendedQueueUnavailable")); }
+                }
+                RemainingUpdates = remaining;
+                var summary = LocalizationService.Source("UpdateOperation.BatchTotals", successes, failures, cancelled, inconclusive, remaining);
+                BatchSummary = summary;
+                AppendLog(summary);
+                StatusText = summary;
             }
-            RemainingUpdates = remaining;
-            var summary = LocalizationService.Source("UpdateOperation.BatchTotals", successes, failures, cancelled, inconclusive, remaining);
-            BatchSummary = summary;
-            AppendLog(summary);
-            StatusText = summary;
-            IsUpdating = false;
-            RefreshInterruptionState();
-            _closeCompletion?.TrySetResult();
-            _closeCompletion = null;
+            finally
+            {
+                _updateCts = null;
+                packageBatch?.Dispose();
+                IsUpdating = false;
+                RefreshInterruptionState();
+                _closeCompletion?.TrySetResult();
+                _closeCompletion = null;
+            }
         }
     }
 
@@ -419,8 +427,12 @@ public partial class UpdatesViewModel : ViewModelBase
         get
         {
             if (PendingPackageChangeHint is { } pending) return pending;
+            if (HasInterruptedUpdate) return L("UpdateOperation.PackageConflict");
             if (MaintenanceRunning) return L("Message.PackageAction.Maintenance");
-            if (IsBusy || IsCheckingInterruption || IsPreparingResume || UninstallRunning) return L("Message.PackageAction.Busy");
+            if (IsBusy || IsCheckingInterruption || IsPreparingResume) return L("Message.PackageAction.Busy");
+            if (UninstallRunning) return L("Message.PackageAction.UninstallRunning");
+            if (PackageActivityReason is { } active) return active;
+            if (HasExternalReservation) return L("UpdateOperation.PackageConflict");
             if (ScanFailed) return L("Message.PackageAction.InventoryUnavailable");
             return SelectedCount == 0 ? L("Message.PackageAction.NoSelection") : null;
         }

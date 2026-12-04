@@ -29,13 +29,14 @@ public sealed class LocalizedExtension(string path) : MarkupExtension
     public string NullText { get; set; } = "";
     public bool LegacySizes { get; set; }
     public IValueConverter? Converter { get; set; }
+    public RelativeSource? RelativeSource { get; set; }
     public bool Translate { get; set; } = true;
 
     public override object ProvideValue(IServiceProvider serviceProvider)
     {
         var binding = new MultiBinding { Mode = BindingMode.OneWay, Converter = PresentationConverter.Instance };
         binding.ConverterParameter = (FormatKey, NumberFormat, Translate, NullText, LegacySizes, Converter);
-        binding.Bindings.Add(new Binding(path) { Mode = BindingMode.OneWay });
+        binding.Bindings.Add(new Binding(path) { Mode = BindingMode.OneWay, RelativeSource = RelativeSource });
         binding.Bindings.Add(new Binding(nameof(LocalizationService.Culture))
         {
             Source = LocalizationService.Current,

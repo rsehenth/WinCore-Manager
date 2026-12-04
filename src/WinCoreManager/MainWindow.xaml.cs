@@ -16,13 +16,15 @@ public partial class MainWindow : Window
     public bool IsUpdateBannerCompact => (bool)GetValue(IsUpdateBannerCompactProperty);
 
     internal bool CanCloseForUpdate => OperationsIdle && DataContext is MainViewModel viewModel &&
-        !viewModel.Updates.HasInterruptedUpdate;
+        !viewModel.Updates.PackageChangesBlockedNow;
 
     private bool OperationsIdle => DataContext is MainViewModel viewModel &&
-        OtherOperationsIdle(viewModel) && !viewModel.Updates.IsBusy && !viewModel.Updates.IsCheckingInterruption;
+        OtherOperationsIdle(viewModel) && !viewModel.Updates.IsBusy && !viewModel.Updates.IsCheckingInterruption &&
+        !viewModel.Updates.IsPreparingResume;
 
     private static bool OtherOperationsIdle(MainViewModel viewModel) =>
-        !viewModel.Maintenance.IsRunning && !viewModel.Uninstallers.IsRunning && LocalWritesIdle(viewModel);
+        !viewModel.Maintenance.IsRunning && !viewModel.Uninstallers.IsRunning &&
+        !viewModel.Updates.HasExternalReservation && LocalWritesIdle(viewModel);
 
     private static bool LocalWritesIdle(MainViewModel viewModel) =>
         !viewModel.Startup.ChangeCommand.IsRunning && !viewModel.Cleanup.EmptyCommand.IsRunning && !viewModel.Cleanup.EmptyNativeCommand.IsRunning &&
@@ -47,6 +49,8 @@ public partial class MainWindow : Window
         viewModel.Settings.RequestAdministratorRestartFromDashboard = () => RestartAsAdministratorAsync(viewModel, skipConfirmation: true);
         viewModel.Sensors.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
         viewModel.Startup.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
+        viewModel.Maintenance.CancelConfirmHandler ??= (title, message) => Task.FromResult(
+            LocalizedDialog.Confirm(this, title, message, "Maintenance.CancelTerminate"));
         var loc = LocalizationService.Current;
         viewModel.Essentials.ConfirmInstallation = packages => LocalizedDialog.Confirm(this, loc["Functional.AppConfirmTitle"],
             loc["Functional.AppConfirm"] + Environment.NewLine + Environment.NewLine +

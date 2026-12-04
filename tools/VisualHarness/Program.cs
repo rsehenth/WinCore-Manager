@@ -78,6 +78,7 @@ internal static partial class Program
             if (Args.ContainsKey("nebula") || Args.ContainsKey("rc20-cleanup")) ConfigureNebula(services);
             if (Args.ContainsKey("advanced-nebula")) ConfigureAdvancedCapture(services);
             if (Args.ContainsKey("readme")) ConfigureReadmeCapture(services);
+            if (Args.ContainsKey("rc20-concurrency")) ConfigureRc20Concurrency(services);
             if (Args.ContainsKey("activation-fixture"))
             {
                 services.AddSingleton<IWindowsActivationService, FixtureActivation>();
@@ -127,6 +128,12 @@ internal static partial class Program
         window.MinWidth = 0; window.MinHeight = 0;
         window.Width = double.Parse(size[0]); window.Height = double.Parse(size[1]);
         await Settle(300);
+
+        if (Args.ContainsKey("rc20-concurrency"))
+        {
+            await CaptureRc20ConcurrencyAsync(window, vm, outDir, tag, scale);
+            return;
+        }
 
         if (Args.ContainsKey("driver-download"))
         {

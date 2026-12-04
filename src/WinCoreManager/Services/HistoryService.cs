@@ -28,6 +28,7 @@ public sealed class HistoryService : IHistoryService
     private const string UtcTimestamp = "(strftime('%Y-%m-%dT%H:%M:%S', substr(timestamp, 1, 19) || substr(timestamp, 28)) || substr(timestamp, 20, 8))";
     private readonly string _databasePath;
     private readonly object _schemaGate = new();
+    private readonly SemaphoreSlim _writeGate = new(1, 1);
     private bool _schemaChecked;
 
     public HistoryService(ISettingsService settingsService)
@@ -35,7 +36,7 @@ public sealed class HistoryService : IHistoryService
         _databasePath = settingsService.HistoryDatabasePath;
     }
 
-    public Task AddAsync(HistoryRecord record) => Task.Run(() =>
+    public Task AddAsync(HistoryRecord record) => WriteAsync(() =>
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
@@ -54,7 +55,7 @@ public sealed class HistoryService : IHistoryService
         command.Parameters.AddWithValue("@duration_ms", record.DurationMs ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("@version_from", record.VersionFrom);
         command.Parameters.AddWithValue("@version_to", record.VersionTo);
-        command.ExecuteNonQuery();
+        return command.ExecuteNonQuery();
     });
 
     public Task<IReadOnlyList<HistoryRecord>> QueryAsync(HistoryFilter filter) => Task.Run<IReadOnlyList<HistoryRecord>>(() =>
@@ -114,7 +115,7 @@ public sealed class HistoryService : IHistoryService
     public Task<IReadOnlyList<HistoryRecord>> RecentAsync(int count) =>
         QueryAsync(new HistoryFilter { Limit = Math.Clamp(count, 1, 100) });
 
-    public Task<int> ClearAsync() => Task.Run(() =>
+    public Task<int> ClearAsync() => WriteAsync(() =>
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
@@ -122,7 +123,7 @@ public sealed class HistoryService : IHistoryService
         return command.ExecuteNonQuery();
     });
 
-    public Task<int> DeleteOlderThanAsync(DateTimeOffset cutoff) => Task.Run(() =>
+    public Task<int> DeleteOlderThanAsync(DateTimeOffset cutoff) => WriteAsync(() =>
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
@@ -130,6 +131,15 @@ public sealed class HistoryService : IHistoryService
         command.Parameters.AddWithValue("@cutoff", cutoff.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffffff", CultureInfo.InvariantCulture));
         return command.ExecuteNonQuery();
     });
+
+    // SQLite allows one writer. A burst of independent modules should wait asynchronously
+    // for this connection's turn instead of parking many threads in SQLite's busy timeout.
+    private async Task<int> WriteAsync(Func<int> write)
+    {
+        await _writeGate.WaitAsync().ConfigureAwait(false);
+        try { return await Task.Run(write).ConfigureAwait(false); }
+        finally { _writeGate.Release(); }
+    }
 
     private SqliteConnection OpenConnection()
     {

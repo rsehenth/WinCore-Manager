@@ -3977,6 +3977,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.PackageAction.Pending" xml:space="preserve"><value>A pending operation is blocking package changes.</value></data>
   <data name="Message.PackageAction.OpenUpdates" xml:space="preserve"><value>Open Updates to review the pending operation.</value></data>
   <data name="Message.PackageAction.Maintenance" xml:space="preserve"><value>Wait for the maintenance operation to finish.</value></data>
+  <data name="Message.PackageAction.UninstallRunning" xml:space="preserve"><value>An uninstall is in progress. Wait for it to release the installation resources.</value></data>
+  <data name="Message.PackageAction.InstallRunning" xml:space="preserve"><value>An installation is in progress. Wait for it to release the installation resources.</value></data>
+  <data name="Message.PackageAction.WindowsInstallerBusy" xml:space="preserve"><value>Another operation is using Windows Installer.</value></data>
   <data name="Message.PackageAction.Busy" xml:space="preserve"><value>Wait for the current operation to finish.</value></data>
   <data name="Message.PackageAction.InventoryUnavailable" xml:space="preserve"><value>The inventory is unavailable. Refresh the list to try again.</value></data>
   <data name="Message.PackageAction.NoSelection" xml:space="preserve"><value>Select an eligible item in the list.</value></data>

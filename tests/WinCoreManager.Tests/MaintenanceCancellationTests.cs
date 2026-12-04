@@ -130,6 +130,33 @@ public class MaintenanceCancellationTests
     });
 
     [Fact]
+    public Task Rc20_repair_cannot_be_terminated_without_a_confirmation_handler() => WpfTestThread.Run(async () =>
+    {
+        var service = new MaintenanceService(new HistoryService(new TestSettings()));
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finish = new TaskCompletionSource<ProcessRunResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.ExecutorOverride = (_, _, token) =>
+        {
+            started.SetResult(token);
+            return finish.Task;
+        };
+        var model = new MaintenanceViewModel(service) { ConfirmHandler = _ => Task.FromResult(true) };
+        var run = model.RunToolCommand.ExecuteAsync(MaintenanceService.Tools.Single(tool => tool.Key == "sfc_scannow"));
+        try
+        {
+            var token = await started.Task;
+            await model.CancelCommand.ExecuteAsync(null);
+            Assert.False(token.IsCancellationRequested);
+            Assert.True(model.IsRunning);
+        }
+        finally
+        {
+            finish.TrySetResult(new ProcessRunResult());
+            await run;
+        }
+    });
+
+    [Fact]
     public Task Recibo_de_manutencao_permanece_enquanto_a_saida_nao_e_conclusiva() => WpfTestThread.Run(async () =>
     {
         var settings = new TestSettings();

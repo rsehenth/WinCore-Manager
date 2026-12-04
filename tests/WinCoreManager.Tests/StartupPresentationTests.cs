@@ -459,7 +459,8 @@ public sealed partial class StartupPresentationTests
                 }
             }
 
-            Assert.True(vm.Maintenance.RunToolCommand.CanExecute(vm.Maintenance.Tools.First(tool => tool.Key == "dism_checkhealth")));
+            Assert.True(vm.Maintenance.RunToolCommand.CanExecute(vm.Maintenance.Tools.Single(tool => tool.Key == "flushdns")));
+            Assert.False(vm.Maintenance.RunToolCommand.CanExecute(vm.Maintenance.Tools.Single(tool => tool.Key == "dism_checkhealth")));
             Assert.False(vm.Maintenance.RunFullRepairCommand.CanExecute(null));
             window.ChooseUpdateCloseAction = choices => { Assert.Contains("UpdateOperation.CancelQueue", choices); return null; };
             window.Close();
@@ -652,7 +653,7 @@ public sealed partial class StartupPresentationTests
             IProgramInventoryService? inventory = null, EssentialsViewModel? essentials = null,
             PrivacyViewModel? privacy = null, DriversViewModel? drivers = null,
             Func<UninstallersViewModel, WindowsAppsViewModel>? windowsApps = null, IUninstallExecutor? executor = null,
-            SettingsViewModel? viewSettings = null, BenchmarkViewModel? benchmark = null)
+            SettingsViewModel? viewSettings = null, BenchmarkViewModel? benchmark = null, MaintenanceService? maintenanceService = null)
         {
             history ??= new FakeHistoryService();
             var winGet = service ?? new OfflineWinGet();
@@ -660,7 +661,7 @@ public sealed partial class StartupPresentationTests
                 new UpdatesViewModel(winGet, history, Settings, WinGetOperationTests.ReviewStore(Settings, () => Boot));
             // WPF navigation tests must never read the runner's real event logs.
             var events = new WindowsEventsViewModel(() => Task.FromResult(EventsResult));
-            var maintenance = new MaintenanceViewModel(new MaintenanceService(history), events);
+            var maintenance = new MaintenanceViewModel(maintenanceService ?? new MaintenanceService(history), events);
             var historyPage = new HistoryViewModel(history);
             var essentialNavigation = new EssentialNavigation(_ => true);
             var activation = new WindowsActivationViewModel(new TestWindowsActivationService(), essentialNavigation);

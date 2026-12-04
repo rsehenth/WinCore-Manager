@@ -141,6 +141,8 @@ public partial class UninstallersViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(UninstallSelectedCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenWindowsInstalledAppsCommand))]
     [NotifyPropertyChangedFor(nameof(UninstallSelectedDisabledReason))]
+    [NotifyPropertyChangedFor(nameof(CanOpenManualResidue))]
+    [NotifyCanExecuteChangedFor(nameof(OpenResidueScanCommand))]
     private bool _maintenanceRunning;
 
     [ObservableProperty]
@@ -172,7 +174,7 @@ public partial class UninstallersViewModel : ViewModelBase
     public bool IsRunning => IsScanning || IsUninstalling;
 
     public bool IsBusy => IsRunning;
-    public bool CanOpenManualResidue => !IsBusy && !ApplicationBusy;
+    public bool CanOpenManualResidue => !IsBusy && !ApplicationBusy && !MaintenanceRunning;
 
     public bool HasRows => Catalog.Count > 0;
 
@@ -349,7 +351,7 @@ public partial class UninstallersViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync()
     {
-        await ScanAsync().ConfigureAwait(true);
+        if (CanRefresh()) await ScanAsync().ConfigureAwait(true);
     }
 
     private bool CanRefresh() => !IsBusy;
@@ -465,7 +467,7 @@ public partial class UninstallersViewModel : ViewModelBase
             plans.Count == 1 ? plans[0].Program.Name : request.Title, out reservation))
         {
             NotifyPackageChangeState();
-            AppendLog(UninstallSelectedDisabledReason ?? LocalizationService.Source("Message.Uninstaller.ReservationUnavailable"));
+            AppendLog(UninstallSelectedDisabledReason ?? ReservationUnavailableReason());
             return [];
         }
         using var packageLease = reservation;
@@ -577,6 +579,9 @@ public partial class UninstallersViewModel : ViewModelBase
         OpenWindowsInstalledAppsCommand.NotifyCanExecuteChanged();
     }
 
+    private static string ReservationUnavailableReason() => LocalizationService.Source(WinGetNative.WindowsInstallerBusy()
+        ? "Message.PackageAction.WindowsInstallerBusy" : "Message.Uninstaller.ReservationUnavailable");
+
     private bool CanUninstallSelected() => UninstallSelectedDisabledReason is null;
 
     public string? UninstallSelectedDisabledReason
@@ -674,10 +679,10 @@ public partial class UninstallersViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanAnalyzeResidues))]
+    [RelayCommand(CanExecute = nameof(CanOpenSelectedResidueScan))]
     private async Task OpenResidueScanAsync()
     {
-        if (SelectedRow is null || ShowResidueScanHandler is null)
+        if (SelectedRow is null || !CanOpenManualResidue || ShowResidueScanHandler is null)
         {
             return;
         }
@@ -686,7 +691,8 @@ public partial class UninstallersViewModel : ViewModelBase
         await ShowResidueScanHandler(SelectedRow.Program).ConfigureAwait(true);
     }
 
-    private bool CanAnalyzeResidues() => SelectedRow is not null && CanOpenManualResidue;
+    private bool CanAnalyzeResidues() => SelectedRow is not null && !IsBusy;
+    private bool CanOpenSelectedResidueScan() => SelectedRow is not null && CanOpenManualResidue;
 
     private void Post(Action action)
     {

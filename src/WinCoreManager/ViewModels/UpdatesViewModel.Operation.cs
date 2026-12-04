@@ -19,11 +19,17 @@ public partial class UpdatesViewModel
     private DispatcherTimer? _operationTimer;
     private TaskCompletionSource? _closeCompletion;
     private bool _unpersistedInterruption;
+    private PackageChangeKind? _reservedExternalChange;
     internal Func<WinGetPackage, CancellationToken, Task<string?>>? ChooseUpdateLocation { get; set; }
     internal Func<string, string, bool>? ConfirmUnknownBattleNetUpdate { get; set; }
     internal Func<WinGetPackage, string, string?>? ChooseBattleNetUpdateLocation { get; set; }
 
     internal bool PackageChangesBlockedNow => BlocksPackageChanges || _interruptionStore?.HasReceipt == true;
+    internal bool HasExternalReservation => _reservedExternalChange is not null;
+    internal string? PackageActivityReason => IsUpdating ? L("Message.Uninstaller.UpdateRunning")
+        : IsCheckingInterruption ? L("Message.Uninstaller.RecoveryRunning")
+        : _reservedExternalChange == PackageChangeKind.AppInstall ? L("Message.PackageAction.InstallRunning")
+        : null;
 
     /// <summary>O aviso pode estar ocultado pela pessoa ("Ignorar aviso") enquanto o bloqueio real permanece.</summary>
     private bool _warningSuppressed;
@@ -74,10 +80,13 @@ public partial class UpdatesViewModel
             return false;
         }
         if (_interruptionStore is null) return true;
+        if (WinGetNative.WindowsInstallerBusy()) return false;
         try
         {
             var receipt = _interruptionStore.BeginExternal(kind, target);
-            reservation = new PackageChangeReservation(receipt, RefreshInterruptionState);
+            reservation = new PackageChangeReservation(receipt, OnExternalReservationReleased);
+            _reservedExternalChange = kind;
+            NotifyExternalReservationChanged();
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -88,9 +97,56 @@ public partial class UpdatesViewModel
         return false;
     }
 
+    private void OnExternalReservationReleased()
+    {
+        _reservedExternalChange = null;
+        RefreshInterruptionState();
+        NotifyExternalReservationChanged();
+    }
+
+    private void NotifyExternalReservationChanged()
+    {
+        OnPropertyChanged(nameof(BlocksPackageChanges));
+        OnPropertyChanged(nameof(PackageActivityReason));
+        OnPropertyChanged(nameof(UpdateSelectedDisabledReason));
+        OnPropertyChanged(nameof(ShowResumeUpdates));
+        UpdateSelectedCommand.NotifyCanExecuteChanged();
+        ResumeUpdatesCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool TryReserveUpdateBatch(out WinGetInterruptionStore.BatchLease? batch)
+    {
+        batch = null;
+        if (PackageChangesBlockedNow)
+        {
+            RefreshInterruptionState();
+            StatusText = UpdateSelectedDisabledReason ?? L("UpdateOperation.PackageConflict");
+            return false;
+        }
+
+        if (_interruptionStore is not null && WinGetNative.WindowsInstallerBusy())
+        {
+            StatusText = L("Message.PackageAction.WindowsInstallerBusy");
+            return false;
+        }
+
+        try
+        {
+            batch = _interruptionStore?.BeginBatch();
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            RefreshInterruptionState();
+            StatusText = PendingPackageChangeHint ?? L("Message.Uninstaller.ReservationUnavailable");
+            AppendLog(LocalizationService.Source("UpdateOperation.ReceiptError", ex.Message));
+            return false;
+        }
+    }
+
     internal void RefreshInterruptionState()
     {
-        if (IsUpdating || IsCheckingInterruption || UninstallRunning || MaintenanceRunning) return;
+        if (IsUpdating || IsCheckingInterruption || HasExternalReservation || UninstallRunning || MaintenanceRunning) return;
         var hasReceipt = _unpersistedInterruption || _interruptionStore?.HasReceipt == true;
         if (hasReceipt && !HasInterruptedUpdate)
             SetInterruptionNote("UpdateOperation.RecoveryReview");
@@ -161,6 +217,7 @@ public partial class UpdatesViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(BlocksPackageChanges))]
+    [NotifyPropertyChangedFor(nameof(PackageActivityReason))]
     [NotifyPropertyChangedFor(nameof(PackageChangeBlockReason))]
     [NotifyPropertyChangedFor(nameof(PendingPackageChangeHint))]
     [NotifyPropertyChangedFor(nameof(RecoveryActionDisabledReason))]
@@ -176,6 +233,7 @@ public partial class UpdatesViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(BlocksPackageChanges))]
+    [NotifyPropertyChangedFor(nameof(PackageActivityReason))]
     [NotifyPropertyChangedFor(nameof(UpdateSelectedDisabledReason))]
     [NotifyPropertyChangedFor(nameof(RecoveryActionDisabledReason))]
     [NotifyPropertyChangedFor(nameof(RecoveryCompletion))]
@@ -187,7 +245,7 @@ public partial class UpdatesViewModel
     [NotifyCanExecuteChangedFor(nameof(DismissWarningCommand))]
     private bool _isCheckingInterruption;
 
-    public bool BlocksPackageChanges => IsUpdating || HasInterruptedUpdate || IsCheckingInterruption;
+    public bool BlocksPackageChanges => IsUpdating || HasInterruptedUpdate || IsCheckingInterruption || _reservedExternalChange is not null;
     internal bool CanCloseWithoutWaiting => _operation?.Control.State == WinGetControlState.NeedsDecision && _interruptionStore is not null;
     internal bool CanCancelQueueForClose => IsUpdating && CanCancelUpdate();
     internal bool CanForceForClose => CanForceUpdate();
@@ -281,7 +339,7 @@ public partial class UpdatesViewModel
 
     private async Task<(ProcessRunResult Result, string? InstalledVersion, WinGetAttemptDecision Decision, bool HistoryHandled)> RunControlledItemAsync(
         IControlledWinGetService controlled, UpdateItemRow row, UpdateOperation operation,
-        IReadOnlyList<WinGetPackage> pending, CancellationToken token)
+        IReadOnlyList<WinGetPackage> pending, WinGetInterruptionStore.BatchLease? batch, CancellationToken token)
     {
         var package = row.Package;
         WinGetInterruptionStore.Receipt? receipt = null;
@@ -301,9 +359,9 @@ public partial class UpdatesViewModel
                 AppendLog(preflightNote);
                 operation.Control.PreflightNote = null;
             }
-            if (_interruptionStore is not null)
+            if (_interruptionStore is not null && batch is not null)
             {
-                receipt = await Task.Run(() => _interruptionStore.BeginPrepared(package));
+                receipt = await Task.Run(() => _interruptionStore.BeginPrepared(package, batch));
                 operation.ReceiptId = receipt.OperationId;
                 receipt.Bind(operation.Control);
                 try { await Task.Run(() => _interruptionStore.SaveSuspendedQueue(receipt, pending.ToArray())); }

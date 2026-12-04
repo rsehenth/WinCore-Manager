@@ -150,7 +150,8 @@ public sealed class MaintenanceService
                 return [dismOutcome];
             }
 
-            var sfcOutcome = await RunStepAsync(sfc, null, onOutputLine, cancellationToken, reservation).ConfigureAwait(false);
+            var sfcOutcome = await RunStepAsync(sfc, null, onOutputLine, cancellationToken, reservation,
+                subsequentStep: true).ConfigureAwait(false);
             return [dismOutcome, sfcOutcome];
         }
         finally
@@ -162,13 +163,14 @@ public sealed class MaintenanceService
 
     private async Task<MaintenanceOutcome> RunStepAsync(
         MaintenanceToolDef tool, string? driveLetter, Action<string>? onOutputLine, CancellationToken cancellationToken,
-        PackageChangeReservation? reservation)
+        PackageChangeReservation? reservation, bool subsequentStep = false)
     {
         var arguments = tool.Arguments;
         MaintenanceOutcome outcome;
         if (tool.Key == "chkdsk_scan" && !IsValidDriveLetter(driveLetter))
         {
             outcome = Rejected(tool, LocalizationService.Source("Message.InvalidDriveSelectAnAvailableFixedNTFSDrive"));
+            outcome.ExitObserved = true; // Validation rejected the request before any process could start.
         }
         else
         {
@@ -178,9 +180,12 @@ public sealed class MaintenanceService
             }
 
             ProcessRunResult result;
+            var stepPrepared = false;
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                reservation?.PrepareMaintenanceStep(subsequentStep);
+                stepPrepared = true;
                 StatusChanged?.Invoke(MaintenanceStatus.Running, tool.DisplayName);
                 result = await ExecuteAsync(tool, arguments, onOutputLine, cancellationToken, reservation?.Control).ConfigureAwait(false);
             }
@@ -196,7 +201,10 @@ public sealed class MaintenanceService
 
             // Fixed Windows maintenance commands have a synchronous tool-result contract.
             // A surviving observed descendant or an unverified launch overrides that result.
-            var canAdvance = reservation is not null && reservation.CanAdvance(result);
+            var canAdvance = reservation is not null && (reservation.CanAdvance(result) ||
+                !stepPrepared && result is { StartFailed: true, Cancelled: true });
+            if (stepPrepared && !canAdvance && reservation is not null)
+                reservation.RecordOutcome(result);
             if (canAdvance)
             {
                 outcome = MapOutcome(tool, result);

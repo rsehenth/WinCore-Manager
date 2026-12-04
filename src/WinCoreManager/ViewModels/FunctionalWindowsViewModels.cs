@@ -457,7 +457,7 @@ public sealed partial class WindowsAppsViewModel : ViewModelBase
         _uninstallers.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName is nameof(UninstallersViewModel.IsBusy) or nameof(UninstallersViewModel.ApplicationBusy)
-                or nameof(UninstallersViewModel.PendingRecoveryNotice))
+                or nameof(UninstallersViewModel.MaintenanceRunning) or nameof(UninstallersViewModel.PendingRecoveryNotice))
                 OnPropertyChanged(nameof(CanRemoveNow));
         };
     }

@@ -1,0 +1,15 @@
+# Backlog de versões futuras
+
+## Benchmark — estresse de memória RAM e discos
+
+**Arquivado temporariamente.** Destino em uma versão posterior, ainda sem versão ou data definida. O item fica fora dos critérios de publicação da RC.20. Durante a RC.20, preservar os modos existentes de estresse de CPU e GPU, a metodologia WCS-1 e as proteções vigentes.
+
+O item arquivado é a implementação de testes de **estresse** para RAM e discos, com escopo próprio de carga sustentada e verificação de estabilidade. As medições de desempenho de memória e de disco já existentes continuam regidas pelo contrato documentado do Benchmark. [Contrato existente](BENCHMARK.md)
+
+### Requisitos para retomar
+
+- **RAM:** alocação com limites explícitos, margem de memória para preservar a responsividade do Windows e validação do conteúdo gravado e relido. Registrar erros de consistência, memória testada, duração e motivo de parada.
+- **Discos:** seleção explícita de unidade, arquivo descartável próprio em volume elegível, limite de espaço e de escrita, reserva de espaço livre e verificação de integridade das leituras. Proteger arquivos do usuário e impedir acesso destrutivo ao dispositivo bruto. Excluir a área de teste com segurança após conclusão, falha ou cancelamento e tratar resíduos de interrupção.
+- **Ciclo de vida:** execução iniciada pelo usuário, parâmetros e estimativa de impacto visíveis, tempo máximo, progresso, cancelamento, liberação de recursos, registro de falhas e resultado próprio no histórico. A política de sensores deve falhar de forma segura quando as leituras exigidas pela modalidade ficarem indisponíveis.
+- **Compatibilidade:** preservar WCS-1, os resultados históricos e os modos de CPU/GPU. Delimitar quais cargas podem coexistir pelas dependências de memória, disco, alimentação e temperatura.
+- **Validação futura:** usar fixtures limitadas para erros, cancelamento e recuperação e reservar a validação física para hardware autorizado. A versão de implementação deve recuperar e confirmar a especificação técnica original antes de fixar limites numéricos, métricas e critérios de aceite.

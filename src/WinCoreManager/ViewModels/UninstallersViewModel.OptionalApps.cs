@@ -8,8 +8,9 @@ namespace WinCoreManager.ViewModels;
 public partial class UninstallersViewModel
 {
     internal WindowsAppsViewModel? WindowsApps { get; set; }
-    internal bool CanManageOptionalApps => !IsBusy && !ApplicationBusy;
-    internal bool CanStartWindowsAppRemoval => CanManageOptionalApps && PackageChangesBlocked?.Invoke() != true
+    internal bool CanManageOptionalApps => !IsBusy;
+    internal bool CanStartWindowsAppRemoval => CanManageOptionalApps && !ApplicationBusy && !MaintenanceRunning
+        && PackageChangesBlocked?.Invoke() != true
         && TryReservePackageChange is not null;
 
     internal async Task<UninstallBatchReport?> RemoveOptionalAppsAsync(IReadOnlyList<OptionalApp> apps,
@@ -66,16 +67,26 @@ public partial class UninstallersViewModel
         if (!CanStartWindowsAppRemoval || !reserve(PackageChangeKind.Uninstall, request.Title, out var lease) || lease is null)
         {
             progress(new UninstallExecutionResult { Program = programs[0], Outcome = UninstallOutcome.NotExecutable,
-                Message = LocalizationService.Source("Message.Uninstaller.ReservationUnavailable") });
+                Message = PendingRecoveryNotice ?? PackageActivityReason?.Invoke() ??
+                    (MaintenanceRunning ? LocalizationService.Source("Message.PackageAction.Maintenance") : ReservationUnavailableReason()) });
             return null;
         }
 
         UninstallBatchReport report;
-        using (lease)
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
+        _uninstallCts = cancellation;
+        try
         {
-            report = await _batch.RunAsync(programs, null, progress, token, programs.Length == 1, lease, plans, onItemStarted);
+            IsUninstalling = true;
+            report = await _batch.RunAsync(programs, null, progress, cancellation.Token, programs.Length == 1, lease, plans, onItemStarted);
             if (report.Results.All(result => result.Outcome != UninstallOutcome.Interrupted))
                 await lease.CompleteAsync();
+        }
+        finally
+        {
+            _uninstallCts = null;
+            IsUninstalling = false;
+            lease.Dispose();
         }
 
         if (report.Results.All(result => result.Outcome != UninstallOutcome.Interrupted))

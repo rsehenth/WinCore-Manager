@@ -76,6 +76,10 @@ public sealed class MaintenanceToolDef
 
     public bool RequiresElevation { get; }
 
+    // Even read-only DISM and SFC depend on the Windows servicing stack. An online
+    // CHKDSK can repair metadata on an installer target whose volume is unknown.
+    public bool SharesPackageChangeResources => Key != "flushdns";
+
     // Só verificações que não alteram o Windows podem ter o processo encerrado
     // automaticamente pelo cancelamento interno do sistema.
     internal bool SafeToTerminate => Key is "sfc_verifyonly" or "dism_checkhealth" or "dism_scanhealth";

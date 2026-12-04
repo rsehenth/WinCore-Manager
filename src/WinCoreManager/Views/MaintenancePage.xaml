@@ -30,9 +30,24 @@
                                    Margin="0,3,0,8" />
                         <Button Content="{loc:Localized ActionLabel}" HorizontalAlignment="Left"
                                 AutomationProperties.Name="{loc:Localized DisplayName}"
-                                AutomationProperties.HelpText="{loc:Localized DisplayCommand, FormatKey=Common.Command}"
                                 Command="{Binding DataContext.RunToolCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}" />
+                                CommandParameter="{Binding}" ToolTipService.ShowOnDisabled="True">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Setter Property="AutomationProperties.HelpText" Value="{loc:Localized DisplayCommand, FormatKey=Common.Command}" />
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsEnabled, RelativeSource={RelativeSource Self}}" Value="False" />
+                                                <Condition Binding="{Binding SharesPackageChangeResources}" Value="True" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="ToolTip" Value="{loc:Localized DataContext.PackageOperationDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}, NullText={x:Null}}" />
+                                            <Setter Property="AutomationProperties.HelpText" Value="{loc:Localized DataContext.PackageOperationDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -88,8 +103,8 @@
                             Content="{loc:Loc UI.StartFullRepair}"
                             Style="{StaticResource PrimaryButton}"
                             Command="{Binding RunFullRepairCommand}"
-                            ToolTip="{loc:Localized PendingRecoveryNotice, NullText={x:Null}}"
-                            AutomationProperties.HelpText="{loc:Localized PendingRecoveryNotice}"
+                            ToolTip="{loc:Localized PackageOperationDisabledReason, NullText={x:Null}}"
+                            AutomationProperties.HelpText="{loc:Localized PackageOperationDisabledReason}"
                             ToolTipService.ShowOnDisabled="True"
                             Margin="16,0,0,0"
                             VerticalAlignment="Center" />

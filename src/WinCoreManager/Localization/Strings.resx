@@ -3977,6 +3977,9 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.PackageAction.Pending" xml:space="preserve"><value>Uma operação pendente bloqueia alterações de pacotes.</value></data>
   <data name="Message.PackageAction.OpenUpdates" xml:space="preserve"><value>Abra Atualizações para revisar a pendência.</value></data>
   <data name="Message.PackageAction.Maintenance" xml:space="preserve"><value>Aguarde a conclusão da operação de manutenção.</value></data>
+  <data name="Message.PackageAction.UninstallRunning" xml:space="preserve"><value>Uma desinstalação está em andamento. Aguarde a liberação dos recursos de instalação.</value></data>
+  <data name="Message.PackageAction.InstallRunning" xml:space="preserve"><value>Uma instalação está em andamento. Aguarde a liberação dos recursos de instalação.</value></data>
+  <data name="Message.PackageAction.WindowsInstallerBusy" xml:space="preserve"><value>Outra operação está utilizando o Windows Installer.</value></data>
   <data name="Message.PackageAction.Busy" xml:space="preserve"><value>Aguarde a conclusão da operação em andamento.</value></data>
   <data name="Message.PackageAction.InventoryUnavailable" xml:space="preserve"><value>O inventário está indisponível. Atualize a lista para tentar novamente.</value></data>
   <data name="Message.PackageAction.NoSelection" xml:space="preserve"><value>Marque um item elegível na lista.</value></data>
