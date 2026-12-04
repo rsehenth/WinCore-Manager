@@ -1,6 +1,22 @@
 # Changelog
 
-## 1.0.0-rc.19 - Unreleased
+## 1.0.0-rc.20 - Unreleased
+
+### Added and changed
+
+- Clean user Temp files, present decimal GB and MB, and improve Advanced Space Analysis with a storage map and conditional remaining-time estimates.
+- Apply concurrency rules per operation and resource, allowing compatible Maintenance diagnostics and app operations while protecting repairs and servicing conflicts. Manual confirmation remains pending.
+- Add interpreted Maintenance summaries; improve Uninstaller confirmation, leftover review, quarantine, restoration and recovery; refine Services presentation.
+- Improve hardware, motherboard, chipset and firmware inventory; export My Computer to TXT; add thermal classification and session alerts.
+- Improve accessibility, focus and Benchmark tooltips; simplify calibration presentation; integrate 40 local App Center logos. WCS-1 and the authenticated updater remain unchanged.
+
+### Fixed
+
+- Address stability, startup, localization, recovery and resource-management issues, including the four P1 audit findings.
+
+See the [bilingual release notes](docs/releases/v1.0.0-rc.20.md) for validation and known limitations.
+
+## 1.0.0-rc.19 - pre-release
 
 ### Added
 
