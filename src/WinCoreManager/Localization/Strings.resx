@@ -6762,4 +6762,22 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="Uninstaller.Residue.RegistryEvidence" xml:space="preserve"><value>Chave individual com metadados da instalação removida.</value></data>
   <data name="Uninstaller.Residue.ReservationUnavailable" xml:space="preserve"><value>A limpeza está indisponível enquanto houver outra operação ou uma recuperação de pacotes pendente.</value></data>
   <data name="Uninstaller.Residue.ReservationPending" xml:space="preserve"><value>A reserva de pacotes precisa de revisão em Atualizações.</value></data>
+  <data name="Sensors.Thermal.Low" xml:space="preserve"><value>Temperatura muito baixa</value></data>
+  <data name="Sensors.Thermal.Normal" xml:space="preserve"><value>Temperatura normal</value></data>
+  <data name="Sensors.Thermal.Elevated" xml:space="preserve"><value>Atenção: temperatura elevada</value></data>
+  <data name="Sensors.Thermal.Critical" xml:space="preserve"><value>Temperatura muito elevada</value></data>
+  <data name="Sensors.Thermal.Unclassified" xml:space="preserve"><value>Classificação térmica indisponível para esta leitura.</value></data>
+  <data name="Sensors.Thermal.NowCritical" xml:space="preserve"><value>Uma condição térmica muito elevada está sendo detectada agora neste componente.</value></data>
+  <data name="Sensors.Thermal.Past" xml:space="preserve"><value>Uma temperatura elevada foi detectada anteriormente nesta sessão.</value></data>
+  <data name="Sensors.Thermal.Section" xml:space="preserve"><value>Alertas de temperatura desta sessão</value></data>
+  <data name="Sensors.Thermal.Notice" xml:space="preserve"><value>Alertas preventivos do WinCore: não indicam, por si sós, dano ou falha, nem substituem os limites do fabricante. Permanecem até o aplicativo ser encerrado.</value></data>
+  <data name="Sensors.Thermal.Peak" xml:space="preserve"><value>Temperatura máxima registrada: {0:0.##} °C</value></data>
+  <data name="Sensors.Thermal.PeakAt" xml:space="preserve"><value>Pico registrado às {0:T}</value></data>
+  <data name="Sensors.Thermal.Current" xml:space="preserve"><value>Temperatura atual: {0:0.##} °C</value></data>
+  <data name="Sensors.Thermal.CurrentMissing" xml:space="preserve"><value>Temperatura atual: sem leitura</value></data>
+  <data name="Sensors.Thermal.Sensors" xml:space="preserve"><value>Sensores: {0}</value></data>
+  <data name="Sensors.Thermal.CpuLabel" xml:space="preserve"><value>Temperatura da CPU:</value></data>
+  <data name="Sensors.Thermal.Guide.Cpu" xml:space="preserve"><value>A temperatura do processador atingiu um nível muito elevado. Recomendamos reduzir a carga, encerrando com segurança os programas mais pesados, e verificar se a temperatura diminui. Se permanecer muito elevada, desligue normalmente o computador e verifique a ventilação, os coolers, o acúmulo de poeira e a pasta térmica. Procure suporte técnico se necessário.</value></data>
+  <data name="Sensors.Thermal.Guide.Gpu" xml:space="preserve"><value>A temperatura da placa de vídeo atingiu um nível muito elevado. Reduza a carga gráfica, fechando com segurança jogos ou programas pesados, e verifique se a temperatura diminui. Se permanecer muito elevada, desligue normalmente o computador e verifique a ventilação do gabinete, as ventoinhas da placa de vídeo e o acúmulo de poeira. Procure suporte técnico se necessário.</value></data>
+  <data name="Sensors.Thermal.Guide.Storage" xml:space="preserve"><value>A temperatura da unidade de armazenamento atingiu um nível muito elevado. Interrompa com segurança cópias e outras atividades intensas de disco, mantenha um backup dos dados importantes e verifique se a temperatura diminui. Se permanecer muito elevada, desligue normalmente o computador e verifique a ventilação ao redor da unidade e o dissipador, quando houver. Procure suporte técnico se necessário.</value></data>
 </root>

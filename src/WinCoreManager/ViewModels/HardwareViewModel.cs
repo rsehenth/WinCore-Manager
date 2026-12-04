@@ -13,11 +13,15 @@ public sealed partial class HardwareViewModel : ViewModelBase
     private readonly ISensorScheduler _scheduler;
     private readonly ISettingsService? _settings;
 
-    public HardwareViewModel(IHardwareInventory inventory, ISensorScheduler scheduler, ISettingsService? settings = null)
+    private readonly ThermalSession? _thermal;
+
+    public HardwareViewModel(IHardwareInventory inventory, ISensorScheduler scheduler, ISettingsService? settings = null,
+        ThermalSession? thermal = null)
     {
         _inventory = inventory;
         _scheduler = scheduler;
         _settings = settings;
+        _thermal = thermal;
         _showFullList = settings?.Settings.HardwareFullList == true;
         Title = LocalizationService.Source("Message.MyComputer");
     }
@@ -79,7 +83,7 @@ public sealed partial class HardwareViewModel : ViewModelBase
         }
     }
 
-    public SensorPanelViewModel CreateSensorPanel() => new(_scheduler);
+    public SensorPanelViewModel CreateSensorPanel() => new(_scheduler, _thermal);
 
     internal async Task ExportAsync(Func<string, string, HardwareReportTarget?> pickDestination)
     {

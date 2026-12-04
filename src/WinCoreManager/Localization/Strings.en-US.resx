@@ -6762,4 +6762,22 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Uninstaller.Residue.RegistryEvidence" xml:space="preserve"><value>Individual key containing metadata for the removed installation.</value></data>
   <data name="Uninstaller.Residue.ReservationUnavailable" xml:space="preserve"><value>Cleanup is unavailable while another package operation or recovery is pending.</value></data>
   <data name="Uninstaller.Residue.ReservationPending" xml:space="preserve"><value>The package reservation needs review in Updates.</value></data>
+  <data name="Sensors.Thermal.Low" xml:space="preserve"><value>Very low temperature</value></data>
+  <data name="Sensors.Thermal.Normal" xml:space="preserve"><value>Normal temperature</value></data>
+  <data name="Sensors.Thermal.Elevated" xml:space="preserve"><value>Caution: elevated temperature</value></data>
+  <data name="Sensors.Thermal.Critical" xml:space="preserve"><value>Very high temperature</value></data>
+  <data name="Sensors.Thermal.Unclassified" xml:space="preserve"><value>Thermal classification isn't available for this reading.</value></data>
+  <data name="Sensors.Thermal.NowCritical" xml:space="preserve"><value>A very high thermal condition is being detected on this component right now.</value></data>
+  <data name="Sensors.Thermal.Past" xml:space="preserve"><value>A high temperature was detected earlier in this session.</value></data>
+  <data name="Sensors.Thermal.Section" xml:space="preserve"><value>Temperature alerts in this session</value></data>
+  <data name="Sensors.Thermal.Notice" xml:space="preserve"><value>WinCore preventive alerts: on their own they don't mean damage or failure, and they don't replace the manufacturer's limits. They stay until the app is closed.</value></data>
+  <data name="Sensors.Thermal.Peak" xml:space="preserve"><value>Highest recorded temperature: {0:0.##} °C</value></data>
+  <data name="Sensors.Thermal.PeakAt" xml:space="preserve"><value>Peak recorded at {0:T}</value></data>
+  <data name="Sensors.Thermal.Current" xml:space="preserve"><value>Current temperature: {0:0.##} °C</value></data>
+  <data name="Sensors.Thermal.CurrentMissing" xml:space="preserve"><value>Current temperature: no reading</value></data>
+  <data name="Sensors.Thermal.Sensors" xml:space="preserve"><value>Sensors: {0}</value></data>
+  <data name="Sensors.Thermal.CpuLabel" xml:space="preserve"><value>CPU temperature:</value></data>
+  <data name="Sensors.Thermal.Guide.Cpu" xml:space="preserve"><value>The processor temperature reached a very high level. We recommend reducing the load by safely closing the heaviest programs, then checking whether the temperature drops. If it stays very high, shut the computer down normally and check airflow, coolers, dust buildup and the thermal paste. Contact technical support if needed.</value></data>
+  <data name="Sensors.Thermal.Guide.Gpu" xml:space="preserve"><value>The graphics card temperature reached a very high level. Reduce the graphics load by safely closing games or heavy programs, then check whether the temperature drops. If it stays very high, shut the computer down normally and check case airflow, the graphics card fans and dust buildup. Contact technical support if needed.</value></data>
+  <data name="Sensors.Thermal.Guide.Storage" xml:space="preserve"><value>The storage drive temperature reached a very high level. Safely stop file copies and other heavy disk activity, keep a backup of important data, and check whether the temperature drops. If it stays very high, shut the computer down normally and check airflow around the drive and its heatsink, if it has one. Contact technical support if needed.</value></data>
 </root>

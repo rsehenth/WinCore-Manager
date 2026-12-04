@@ -15,6 +15,27 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+        <!-- Cor do valor = condição atual; o texto ao lado repete a mesma informação. -->
+        <Style x:Key="ThermalValue" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ThermalState.Level}" Value="Low">
+                    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ThermalState.Level}" Value="Elevated">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ThermalState.Level}" Value="Critical">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ThermalIcon" TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+            <Setter Property="Text" Value="&#xE7BA;" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        </Style>
         <DataTemplate x:Key="SensorReadingTemplate">
             <Grid Margin="0,5">
                 <Grid.ColumnDefinitions>
@@ -27,10 +48,42 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TextBlock Text="{loc:Localized Label}" Style="{StaticResource CaptionText}" FontSize="13" TextWrapping="Wrap"
+                <TextBlock Text="{loc:Localized Label}" Style="{StaticResource CaptionText}" FontSize="13" TextWrapping="Wrap" ToolTip="{loc:Localized SampleSource}"
                            VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Grid.Column="1" Text="{loc:Localized .}" FontWeight="SemiBold" TextWrapping="Wrap"
-                           TextAlignment="Right" Typography.NumeralAlignment="Tabular" ToolTip="{loc:Localized SampleSource}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <TextBlock AutomationProperties.Name="{loc:Localized ThermalState.Tip}" ToolTip="{loc:Localized ThermalState.Tip}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource ThermalIcon}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ThermalState.HasAlert}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ThermalState.Level}" Value="Critical">
+                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{loc:Localized .}" TextWrapping="Wrap" TextAlignment="Right"
+                                   Typography.NumeralAlignment="Tabular" AutomationProperties.HelpText="{loc:Localized ThermalState.Tip}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource ThermalValue}">
+                                    <Setter Property="ToolTip" Value="{loc:Localized ThermalState.Tip}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ThermalState}" Value="{x:Null}">
+                                            <Setter Property="ToolTip" Value="{loc:Localized SampleSource}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                    <TextBlock Text="{loc:Localized ThermalState.Label}" Style="{StaticResource HideWhenEmpty}" FontSize="12"
+                               HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="210" />
+                </StackPanel>
                 <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding SampleSource}" TextWrapping="Wrap"
                            Style="{StaticResource CaptionText}"
                            Visibility="{Binding DataContext.ShowDetails, RelativeSource={RelativeSource AncestorType=UserControl},
@@ -86,7 +139,43 @@
                     <TextBlock Text="{loc:Loc Sensors.Simple.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
                     <TextBlock Text="{loc:Localized MonitoringStatus, FormatKey=Sensors.Simple.Status}" FontWeight="SemiBold" Margin="0,4,0,0" />
                     <TextBlock Text="{loc:Localized MonitoringDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                    <TextBlock Text="{loc:Localized CpuTemperatureText, FormatKey=Sensors.Simple.Cpu}" FontWeight="SemiBold" Margin="0,10,0,0" />
+                    <WrapPanel Margin="0,10,0,0">
+                        <TextBlock Focusable="True" AutomationProperties.Name="{loc:Localized CpuAlert.Component}"
+                                   AutomationProperties.HelpText="{loc:Localized CpuAlert.Help}" ToolTip="{loc:Localized CpuAlert.Help}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource ThermalIcon}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CpuAlert}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding CpuAlert.ActiveNow}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{loc:Loc Sensors.Thermal.CpuLabel}" FontWeight="SemiBold" Margin="0,0,5,0" />
+                        <TextBlock x:Name="CpuTemperatureValue" Text="{loc:Localized CpuTemperatureText}" Margin="0,0,10,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CpuThermalLevel}" Value="Low">
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding CpuThermalLevel}" Value="Elevated">
+                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding CpuThermalLevel}" Value="Critical">
+                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{loc:Localized CpuThermalLabel}" Style="{StaticResource HideWhenEmpty}" />
+                    </WrapPanel>
                     <TextBlock Text="{loc:Localized CpuTemperatureExplanation}" Style="{StaticResource HideWhenEmpty}"
                                TextWrapping="Wrap" Margin="0,3,0,0" />
                     <Button Content="{loc:Loc Administrator.Restart}" Command="{Binding RestartAsAdministratorCommand}"
@@ -104,6 +193,73 @@
         </StackPanel>
         <ScrollViewer x:Name="SensorScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
+                <!-- Alertas da sessão: lista estável (não é recriada a cada leitura), alcançável por teclado. -->
+                <StackPanel x:Name="ThermalAlertSection" Margin="0,0,0,2"
+                            Visibility="{Binding HasItems, ElementName=ThermalAlertList, Converter={StaticResource SensorVisibility}}">
+                    <TextBlock Text="{loc:Loc Sensors.Thermal.Section}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap"
+                               AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="{loc:Loc Sensors.Thermal.Notice}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
+                    <ItemsControl x:Name="ThermalAlertList" ItemsSource="{Binding ThermalAlerts}" Margin="0,0,-10,0" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <h:TileGrid MinItemWidth="360" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,10,10" Padding="18,14" VerticalAlignment="Top">
+                                    <Border.Style>
+                                        <Style TargetType="Border" BasedOn="{StaticResource CardBorder}">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ActiveNow}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource DangerTextBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <TextBlock Focusable="True" VerticalAlignment="Top" Margin="0,2,8,0"
+                                                       AutomationProperties.Name="{loc:Localized Component}"
+                                                       AutomationProperties.HelpText="{loc:Localized Help}" ToolTip="{loc:Localized Help}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource ThermalIcon}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding ActiveNow}" Value="True">
+                                                                <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Text="{loc:Localized Component}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        </DockPanel>
+                                        <TextBlock Text="{loc:Localized Status}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                        <TextBlock Text="{loc:Localized Peak, FormatKey=Sensors.Thermal.Peak}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                        <TextBlock Text="{loc:Localized PeakAt, FormatKey=Sensors.Thermal.PeakAt}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{loc:Localized Current, FormatKey=Sensors.Thermal.Current}" TextWrapping="Wrap"
+                                                   Visibility="{Binding HasCurrent, Converter={StaticResource SensorVisibility}}" />
+                                        <TextBlock Text="{loc:Loc Sensors.Thermal.CurrentMissing}" TextWrapping="Wrap">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasCurrent}" Value="False">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Text="{loc:Localized SensorNames, FormatKey=Sensors.Thermal.Sensors}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{loc:Localized Guidance}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
                 <ItemsControl x:Name="SensorGroups" ItemsSource="{Binding Groups}" Margin="0,0,-10,0" Focusable="False">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>

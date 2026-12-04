@@ -10,9 +10,12 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
 {
     private readonly ISensorScheduler scheduler;
 
-    public SensorPanelViewModel(ISensorScheduler scheduler)
+    private readonly ThermalSession _thermal;
+
+    public SensorPanelViewModel(ISensorScheduler scheduler, ThermalSession? thermal = null)
     {
         this.scheduler = scheduler;
+        _thermal = thermal ?? new();
         Title = LocalizationService.Source("UI.Sensors");
     }
 
@@ -25,6 +28,10 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
         .SelectMany(group => group.Readings).FirstOrDefault(reading => reading.State == ReadingState.Available && reading.Unit == "°C" &&
             reading.Value is double number && number is >= -30 and <= 125 &&
             reading.Source is CpuTemperatureSensors.Source or HostTemperatures.Source);
+    public IReadOnlyList<ThermalAlert> ThermalAlerts => _thermal.Alerts;
+    public ThermalAlert? CpuAlert => _thermal.Alerts.FirstOrDefault(alert => alert.Part == ThermalPart.Cpu);
+    public ThermalLevel CpuThermalLevel => CpuTemperature?.ThermalState?.Level ?? ThermalLevel.Unknown;
+    public LocalizedMessages CpuThermalLabel => CpuTemperature?.ThermalState?.Label ?? new("");
     public string CpuTemperatureText => CpuTemperature?.Display ?? LocalizationService.Source("Sensors.Simple.Unavailable");
     public string CpuTemperatureExplanation => CpuTemperature is not null ? "" : LocalizationService.Source("Sensors.Simple.CpuUnavailable");
     public string MonitoringStatus => LocalizationService.Source(CpuTemperature is not null ? "Sensors.Simple.Active" :
@@ -75,7 +82,8 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
     private Task _running = Task.CompletedTask;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(AvailableComponentCount), nameof(CpuTemperatureText),
-        nameof(CpuTemperatureExplanation), nameof(MonitoringStatus), nameof(MonitoringDescription), nameof(CanRestartForSensors))]
+        nameof(CpuTemperatureExplanation), nameof(MonitoringStatus), nameof(MonitoringDescription), nameof(CanRestartForSensors),
+        nameof(CpuThermalLevel), nameof(CpuThermalLabel), nameof(CpuAlert))]
     private IReadOnlyList<SensorGroup> _groups = [];
     [ObservableProperty] private IReadOnlyList<SensorNotice> _notices = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HostSampleTime), nameof(HasHostSample), nameof(CanRestartForSensors),
@@ -116,6 +124,7 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
         {
             _monitor?.Cancel();
             Host = null;
+            _thermal.Interrupt();
             Groups = Groups.Where(g => !g.Id.StartsWith("board/temperature", StringComparison.Ordinal)
                 && !g.Readings.Concat(g.CpuCoreReadings).Any(r => r.Source == HostTemperatures.Source)).ToArray();
             Status = _pausedByUser ? LocalizationService.Source("Message.MonitoringPaused") : LocalizationService.Source("Message.MonitoringPausedWhileTheWindowIsInactive");
@@ -140,7 +149,7 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
             {
                 if (token.IsCancellationRequested) break;
                 SnapshotAt = snapshot.UpdatedAt;
-                Groups = snapshot.Groups;
+                Groups = _thermal.Annotate(snapshot.Groups, snapshot.UpdatedAt);
                 Notices = snapshot.Notices;
                 Host = snapshot.Host;
                 LastUpdate = LocalizationService.Source("Message.LastUpdated0HHMmSs", snapshot.UpdatedAt.ToLocalTime());

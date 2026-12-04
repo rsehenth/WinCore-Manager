@@ -49,9 +49,12 @@ internal sealed class CpuTemperatureSensors(Func<ICpuTemperatureSession> open) :
     private SensorGroup Render(CpuPackageSample package)
     {
         var id = $"cpu/temperature{package.Id}";
-        var main = Reading(id, "CPU Package", package.Package, ReadingState.NoReading, "Sensors.CpuPackageUnavailable");
+        HardwareReading Classified(string label, float? celsius) =>
+            Reading(id, label, celsius, ReadingState.NoReading, "Sensors.CpuPackageUnavailable")
+                with { Thermal = ThermalPolicy.Cpu(id, label, package.TjMax) };
+        var main = Classified("CPU Package", package.Package);
         var cores = package.Cores
-            .Select(core => Reading(id, core.Name, core.Celsius, ReadingState.NoReading, "Sensors.CpuPackageUnavailable"))
+            .Select(core => Classified(core.Name, core.Celsius))
             .Where(reading => reading.State == ReadingState.Available).ToArray();
         return new(id, Category + " · " + package.Name, [main])
         {
@@ -76,7 +79,8 @@ internal sealed class CpuTemperatureSensors(Func<ICpuTemperatureSession> open) :
     }
 }
 
-internal sealed record CpuPackageSample(string Id, string Name, float? Package, IReadOnlyList<(string Name, float? Celsius)> Cores);
+internal sealed record CpuPackageSample(string Id, string Name, float? Package, IReadOnlyList<(string Name, float? Celsius)> Cores,
+    float? TjMax = null);
 
 internal interface ICpuTemperatureSession : IDisposable
 {
@@ -132,7 +136,11 @@ internal sealed partial class LibreCpuTemperatureSession : ICpuTemperatureSessio
             var packages = temperatures.Where(sensor => sensor.Name == "CPU Package").ToArray();
             var cores = temperatures.Where(sensor => IsCoreTemperatureName(sensor.Name))
                 .Select(sensor => (sensor.Name, sensor.Value)).ToArray();
-            result.Add(new(id, package.Name, packages is [var sensor] ? sensor.Value : null, cores));
+            // Limite de junção que o LHM lê do próprio processador; o menor entre os núcleos é o conservador.
+            var tjMax = temperatures.SelectMany(sensor => sensor.Parameters)
+                .Where(parameter => parameter.Name.StartsWith("TjMax", StringComparison.Ordinal))
+                .Select(parameter => (float?)parameter.Value).Min();
+            result.Add(new(id, package.Name, packages is [var sensor] ? sensor.Value : null, cores, tjMax));
         }
         return result;
     }

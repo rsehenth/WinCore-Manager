@@ -14,6 +14,8 @@ public sealed record HardwareReading(string ComponentId, string Label, object? V
     public string? DisplayOverride { get; init; }
     public string? Reason { get; init; }
     internal bool LocalizeValue { get; init; }
+    public ThermalSensor? Thermal { get; init; }
+    public ThermalState? ThermalState { get; init; }
     public string Display => Render(LocalizationService.Current.Culture);
 
     internal string Render(CultureInfo culture) => DisplayOverride is { } display

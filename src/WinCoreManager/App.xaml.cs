@@ -241,6 +241,7 @@ public partial class App : Application
         services.AddSingleton<IStorageProvider>(sp => sp.GetRequiredService<WindowsStorageProvider>());
         services.AddSingleton<IDiskHealthProbe, WindowsSmart>();
         services.AddSingleton<DiskHealthService>();
+        services.AddSingleton<ThermalSession>();
         services.AddSingleton<DiskHealthViewModel>();
         services.AddSingleton<IComplementaryProvider, WindowsComplementaryProvider>();
         services.AddSingleton<IHardwareInventory, HardwareInventory>();

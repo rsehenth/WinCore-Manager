@@ -47,6 +47,7 @@ internal static partial class Program
         if (Args.ContainsKey("uninstall-readonly")) return ProbeUninstallValidation(Args["out"]);
         if (Args.ContainsKey("drivers-readonly")) return ProbeDriversValidation(Args["out"]);
         if (Args.ContainsKey("appcenter-curated")) return ProbeCuratedAppCenter(Args["out"]);
+        if (Args.ContainsKey("rc20-sensors-readonly")) return ProbeRc20Sensors(Args["out"]);
         if (Args.ContainsKey("rc20-temp-probe")) return ProbeUserTemp(Args["out"]);
         if (Args.ContainsKey("rc20-hardware-readonly"))
             return ProbeRc20HardwareAsync(Args["out"]).GetAwaiter().GetResult();
@@ -84,6 +85,7 @@ internal static partial class Program
             if (Args.ContainsKey("rc20-maintenance-summary")) ConfigureRc20MaintenanceSummary(services);
             if (Args.ContainsKey("rc20-uninstaller")) ConfigureRc20Uninstaller(services);
             if (Args.ContainsKey("rc20-hardware")) ConfigureRc20Hardware(services);
+            if (Args.ContainsKey("rc20-sensors")) ConfigureRc20Sensors(services);
             if (Args.ContainsKey("activation-fixture"))
             {
                 services.AddSingleton<IWindowsActivationService, FixtureActivation>();
@@ -155,6 +157,12 @@ internal static partial class Program
         if (Args.ContainsKey("rc20-hardware"))
         {
             await CaptureRc20HardwareAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc20-sensors"))
+        {
+            await CaptureRc20SensorsAsync(window, vm, outDir, tag, scale);
             return;
         }
 

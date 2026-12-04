@@ -5,7 +5,11 @@ using Microsoft.Win32.SafeHandles;
 
 namespace WinCoreManager.Services.Hardware;
 
-internal sealed record DiskTemperatureResult(ReadingState State, IReadOnlyList<(ushort Index, short Celsius)> Values);
+internal sealed record DiskTemperatureResult(ReadingState State, IReadOnlyList<(ushort Index, short Celsius)> Values)
+{
+    public int? WarningLimit { get; init; }
+    public int? CriticalLimit { get; init; }
+}
 internal interface IDiskTemperatures { DiskTemperatureResult Read(uint number, string? privateSerial); }
 
 internal sealed unsafe class WindowsDiskTemperatures : IDiskTemperatures
@@ -76,7 +80,12 @@ internal sealed unsafe class WindowsDiskTemperatures : IDiskTemperatures
             if (ValidTemperature(value)) values.Add((index, value));
         }
         var unique = values.GroupBy(value => value.Index).Where(group => group.Count() == 1).Select(group => group.Single()).ToArray();
-        return new(unique.Length > 0 ? ReadingState.Available : ReadingState.NoReading, unique);
+        // STORAGE_TEMPERATURE_DATA_DESCRIPTOR: CriticalTemperature no byte 8, WarningTemperature no byte 10.
+        return new(unique.Length > 0 ? ReadingState.Available : ReadingState.NoReading, unique)
+        {
+            CriticalLimit = BinaryPrimitives.ReadInt16LittleEndian(buffer[8..]),
+            WarningLimit = BinaryPrimitives.ReadInt16LittleEndian(buffer[10..])
+        };
     }
 
     internal static ReadingState Query(SafeFileHandle disk, uint property, Span<byte> buffer, out int length)

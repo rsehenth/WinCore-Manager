@@ -5,7 +5,7 @@ using WinCoreManager.Services.Hardware;
 
 namespace WinCoreManager.ViewModels;
 
-internal sealed partial class DiskHealthViewModel(DiskHealthService service) : ObservableObject
+internal sealed partial class DiskHealthViewModel(DiskHealthService service, ThermalSession? thermal = null) : ObservableObject
 {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Subtitle))]
@@ -33,7 +33,7 @@ internal sealed partial class DiskHealthViewModel(DiskHealthService service) : O
         try
         {
             var report = await service.ReadAsync(refresh);
-            Disks = report.Disks.Select(disk => new DiskHealthRow(disk)).ToArray();
+            Disks = report.Disks.Select(disk => new DiskHealthRow(disk) { ThermalState = Classify(disk) }).ToArray();
             Status = Disks.Count != 0 ? null : report.State == ReadingState.NoReading
                 ? LocalizationService.Source("DiskHealth.Empty") : HardwareReading.StateLabel(report.State);
         }
@@ -41,6 +41,18 @@ internal sealed partial class DiskHealthViewModel(DiskHealthService service) : O
         {
             Status = LocalizationService.Source("DiskHealth.Timeout");
         }
+    }
+}
+
+internal sealed partial class DiskHealthViewModel
+{
+    private ThermalState? Classify(PhysicalDiskHealth disk)
+    {
+        if (thermal is null || disk.Thermal is not { } sensor || disk.Sample is not { Celsius: { } celsius, CollectedAt: { } at })
+            return null;
+        var reading = HardwareReading.Create(sensor.ComponentKey, LocalizationService.Source("Message.Temperature"),
+            (double)celsius, disk.Sample.TemperatureSource ?? disk.Sample.Source, at, "°C") with { Thermal = sensor };
+        return thermal.Observe(reading, disk.Device.Name, DateTimeOffset.Now);
     }
 }
 
@@ -71,6 +83,7 @@ internal sealed class DiskHealthRow(PhysicalDiskHealth disk)
     public bool IsMechanical => TypeLabel == "HDD";
     public bool ShowsWear => !IsMechanical;
     public bool HasTemperature => Sample.Celsius.HasValue;
+    public ThermalState? ThermalState { get; init; }
     public bool HasNoTemperature => !HasTemperature;
     public bool HasRemaining => Sample.RemainingLife.HasValue;
     public bool HasNoRemaining => !HasRemaining;

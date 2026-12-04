@@ -68,11 +68,16 @@ internal sealed class StorageSensors(IHardwareWmi wmi, IDiskTemperatures tempera
             var sampleTime = sample?.CollectedAt ?? time;
             var native = sample?.NativeTemperature ?? (localDevice ? temperatures.Read(number, serial)
                 : new DiskTemperatureResult(ReadingState.Unsupported, []));
+            // Os limites do dispositivo e do tipo de mídia valem para a temperatura composta; sensores extras ficam neutros.
+            var thermal = ThermalPolicy.Disk(serial, number,
+                bus == 17 || physical?.UInt("MediaType") == 4 ? StorageMedia.Ssd : mechanical ? StorageMedia.Hdd : StorageMedia.Unknown,
+                native);
             foreach (var (index, celsius) in native.Values)
-                fields.Add(HardwareReading.Create(id, LocalizationService.Source("Message.TemperatureSensor0", index), (double)celsius, WindowsDiskTemperatures.Source, sampleTime, "°C"));
+                fields.Add(HardwareReading.Create(id, LocalizationService.Source("Message.TemperatureSensor0", index), (double)celsius, WindowsDiskTemperatures.Source, sampleTime, "°C")
+                    with { Thermal = index == 0 ? thermal : null });
             if (native.Values.Count == 0 && sample?.Celsius is { } composite)
                 fields.Add(HardwareReading.Create(id, temperatureLabel, (double)composite,
-                    sample.TemperatureSource ?? sample.Source, sampleTime, "°C"));
+                    sample.TemperatureSource ?? sample.Source, sampleTime, "°C") with { Thermal = thermal });
             if (sample is { Health: not DiskHealthState.Unknown })
                 fields.Add(HardwareReading.Create(id, LocalizationService.Source(bus == 17 ? "Sensors.NvmeHealth" : "DiskHealth.SmartLabel"),
                     ConditionLabel(sample.Health), sample.Source, sampleTime) with { LocalizeValue = true });
@@ -120,7 +125,8 @@ internal sealed class StorageSensors(IHardwareWmi wmi, IDiskTemperatures tempera
                 {
                     var value = row.Number(key);
                     if (!value.HasValue) return;
-                    fields.Add(HardwareReading.Create(id, label, (double)value.Value, CounterSource, time, unit));
+                    fields.Add(HardwareReading.Create(id, label, (double)value.Value, CounterSource, time, unit)
+                        with { Thermal = unit == "°C" ? thermal : null });
                 }
             }
             if (bus == 17 && sample is not null)
@@ -151,7 +157,8 @@ internal sealed class StorageSensors(IHardwareWmi wmi, IDiskTemperatures tempera
             var condition = (DiskHealthState)Math.Max((int)(sample?.Health ?? DiskHealthState.Unknown),
                 disk.UInt("HealthStatus") switch { 0 => 1, 1 => 2, 2 => 3, _ => 0 });
             if (fields.Count == 0)
-                fields.Add(HardwareReading.Create(id, LocalizationService.Source("Message.Temperature"), null, "", time, absent: native.State));
+                fields.Add(HardwareReading.Create(id, LocalizationService.Source("Message.Temperature"), null, "", time, "°C", native.State)
+                    with { Thermal = thermal });
             groups.Add(new(id, name, fields) { Condition = condition.ToString(), ConditionLabel = ConditionLabel(condition) });
             if (fields.All(field => field.Unit != "°C"))
                 notices.Add(new(name, sample?.TemperatureState ?? (native.State == ReadingState.Available ? ReadingState.NoReading : native.State),

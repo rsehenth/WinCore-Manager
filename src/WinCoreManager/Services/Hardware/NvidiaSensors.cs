@@ -117,10 +117,16 @@ internal sealed unsafe class NvidiaSensors(IGraphicsAdapters graphics) : ISensor
             var name = canMatch ? matches[0].Name ?? entry.Name : entry.Name;
             name ??= LocalizationService.Source("Message.NvidiaAdapter");
             if (!canMatch) name += $" · NVML {entry.Index + 1}";
-            devices.Add(new(entry.Handle, id, name, canMatch));
+            devices.Add(new(entry.Handle, id, name, canMatch, ThermalPolicy.Gpu(id, "core",
+                Threshold(entry.Handle, 3), Threshold(entry.Handle, 1)))); // GPU_MAX, SLOWDOWN
         }
         _devices = devices;
     }
+
+    // Somente leitura; driver ou GPU sem o limite deixam o alerta no valor padrão da política.
+    private int? Threshold(nint device, uint type) =>
+        Export<Selector>("nvmlDeviceGetTemperatureThreshold") is { } read && read(device, type, out var value) == 0 &&
+        value <= 150 ? (int)value : null;
 
     private List<HardwareReading> ReadGpu(Gpu gpu, DateTimeOffset time)
     {
@@ -131,6 +137,7 @@ internal sealed unsafe class NvidiaSensors(IGraphicsAdapters graphics) : ISensor
             var result = temperature(gpu.Handle, 0, out var value);
             // NVML_ERROR_NOT_SUPPORTED omits the sensor entirely.
             Add(LocalizationService.Source("Message.GPUTemperature"), result, value, "°C");
+            if (readings.Count > 0) readings[^1] = readings[^1] with { Thermal = gpu.Thermal };
         }
         var utilization = Export<ReadUtilization>("nvmlDeviceGetUtilizationRates");
         if (utilization is not null)
@@ -216,7 +223,7 @@ internal sealed unsafe class NvidiaSensors(IGraphicsAdapters graphics) : ISensor
         }
     }
 
-    private sealed record Gpu(nint Handle, string Id, string Name, bool MatchedInventory);
+    private sealed record Gpu(nint Handle, string Id, string Name, bool MatchedInventory, ThermalSensor Thermal);
     [StructLayout(LayoutKind.Sequential)]
     private struct NvmlPci
     {

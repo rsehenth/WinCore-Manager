@@ -6,6 +6,8 @@ A Etapa 9 reúne as pendências de homologação em máquinas reais. A Etapa 5 r
 
 Para Meu Computador, ampliar a amostragem em notebooks, AMD, máquinas virtuais e plataformas integradas. A Etapa 6 registra a coleta na ASRock Z690 Pro RS e os testes com fixtures. Revisões físicas dependem do valor que o fabricante publica no SMBIOS. [Etapa 6](rc20-etapa6.md)
 
+Para Sensores, homologar com sessão elevada a temperatura da CPU e o TjMax, ampliar a amostragem (AMD, notebooks, várias GPUs) e conferir o tooltip com mouse. Hotspot, VRAM e GPUs AMD e Intel não têm provedor de temperatura. O teste `Queue_tail_survives_an_abrupt_exit_between_two_attempts_and_resumes_after_review` falha desde antes da Etapa 7, e a exceção de encerramento durante a tela de abertura segue registrada. [Etapa 7](rc20-etapa7.md) · [Etapa 6](rc20-etapa6.md)
+
 ## Benchmark — estresse de memória RAM e discos
 
 **Arquivado temporariamente.** Destino em uma versão posterior, ainda sem versão ou data definida. O item fica fora dos critérios de publicação da RC.20. Durante a RC.20, preservar os modos existentes de estresse de CPU e GPU, a metodologia WCS-1 e as proteções vigentes.

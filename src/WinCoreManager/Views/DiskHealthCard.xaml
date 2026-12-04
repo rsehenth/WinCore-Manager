@@ -219,8 +219,43 @@
                                     Margin="16,0,0,0" Padding="16,0,0,0" MinWidth="112">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc DiskHealth.Metric.Temperature}" Style="{StaticResource FieldLabelText}" />
-                                    <TextBlock Text="{Binding Temperature}" Style="{StaticResource ReadingValue}"
-                                               Visibility="{Binding HasTemperature, Converter={StaticResource BoolToVis}}" />
+                                    <StackPanel Orientation="Horizontal" Visibility="{Binding HasTemperature, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="&#xE7BA;" Margin="0,0,6,0" AutomationProperties.Name="{loc:Localized ThermalState.Tip}"
+                                                   ToolTip="{loc:Localized ThermalState.Tip}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+                                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ThermalState.HasAlert}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding ThermalState.Level}" Value="Critical">
+                                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Temperature}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource ReadingValue}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ThermalState.Level}" Value="Low">
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding ThermalState.Level}" Value="Elevated">
+                                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding ThermalState.Level}" Value="Critical">
+                                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <TextBlock Text="{loc:Localized ThermalState.Label}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" />
                                     <TextBlock Text="{loc:Localized Temperature}" Style="{StaticResource MissingValue}"
                                                Visibility="{Binding HasNoTemperature, Converter={StaticResource BoolToVis}}" />
                                 </StackPanel>
