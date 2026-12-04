@@ -127,7 +127,11 @@ public partial class UpdatesViewModel
         }
 
         EnsureInterruptionPolling();
-        if (value) RecoveryFeedback = string.Empty;
+        if (value)
+        {
+            ResetRecoveryPresentation();
+            RecoveryFeedback = string.Empty;
+        }
         if (!value && OperationStatus == LocalizationService.Source("UpdateOperation.QueueNeedsReview"))
         {
             OperationStatus = LocalizationService.Source(HasSuspendedQueue ? "UpdateOperation.QueueReadyToResume" : "UpdateOperation.QueueReviewResolved");

@@ -4023,7 +4023,18 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.RecoveryBootMissing" xml:space="preserve"><value>Pending confirmation</value></data>
   <data name="UpdateOperation.VerifyCompletionNow" xml:space="preserve"><value>Verify completion now</value></data>
   <data name="UpdateOperation.RecoveryNotChecked" xml:space="preserve"><value>Waiting for the process and restart checks to clear</value></data>
-  <data name="UpdateOperation.RecoveryBlockedActions" xml:space="preserve"><value>Updates, uninstalls, and conflicting repairs are blocked. You can still browse the app and view your lists.</value></data>
+  <data name="UpdateOperation.RecoveryBlockedActions" xml:space="preserve"><value>This pending issue pauses the queue and blocks conflicting operations.</value></data>
+  <data name="UpdateOperation.RecoveryHeadingInconclusive" xml:space="preserve"><value>Outcome inconclusive</value></data>
+  <data name="UpdateOperation.RecoveryHeadingRunning" xml:space="preserve"><value>Operation still running</value></data>
+  <data name="UpdateOperation.RecoveryHeadingFailed" xml:space="preserve"><value>Confirmed failure</value></data>
+  <data name="UpdateOperation.RecoveryHeadingVerified" xml:space="preserve"><value>Completion verified</value></data>
+  <data name="UpdateOperation.RecoveryVerifyHelp" xml:space="preserve"><value>Checks the processes again and looks for the installed version when available.</value></data>
+  <data name="UpdateOperation.RecoveryDetailsHelp" xml:space="preserve"><value>Shows the recorded stage and technical details of the attempt.</value></data>
+  <data name="UpdateOperation.RecoveryReviewAction" xml:space="preserve"><value>Review result</value></data>
+  <data name="UpdateOperation.RecoveryReviewHelp" xml:space="preserve"><value>Shows what was verified and asks you to confirm before closing the pending operation.</value></data>
+  <data name="UpdateOperation.RecoveryDismissHelp" xml:space="preserve"><value>Checks whether the warning can be dismissed. Conflicting operations stay blocked while activity may still be running.</value></data>
+  <data name="UpdateOperation.RecoveryDismissGuidance" xml:space="preserve"><value>Use Dismiss warning to resume permitted operations after the checks and your confirmation.</value></data>
+  <data name="UpdateOperation.RecoveryAppReviewNext" xml:space="preserve"><value>Check the version or installer logs. If needed, update or reinstall manually after clearing this issue.</value></data>
   <data name="UpdateOperation.RecoveryUninstallBlocked" xml:space="preserve"><value>Uninstall selected is blocked by the pending operation.</value></data>
   <data name="UpdateOperation.RecoveryMaintenanceBlocked" xml:space="preserve"><value>Repairs that could conflict with the pending operation are blocked. Compatible diagnostic tools are still available.</value></data>
   <data name="UpdateOperation.OpenRecovery" xml:space="preserve"><value>Open recovery in Updates</value></data>
@@ -5563,7 +5574,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Updater.Simple.Current" xml:space="preserve"><value>WinCore Manager is up to date.</value></data>
   <data name="Updater.Simple.Available" xml:space="preserve"><value>A new update is available.</value></data>
   <data name="Updater.Simple.Checking" xml:space="preserve"><value>Checking for updates…</value></data>
-  <data name="Updater.Simple.Downloading" xml:space="preserve"><value>Downloading ZIP…</value></data>
+  <data name="Updater.Simple.Downloading" xml:space="preserve"><value>Updating...</value></data>
+  <data name="Updater.Simple.Updating" xml:space="preserve"><value>Updating</value></data>
   <data name="Updater.Simple.Preparing" xml:space="preserve"><value>Preparing update…</value></data>
   <data name="Updater.Simple.Updated" xml:space="preserve"><value>WinCore Manager updated successfully.</value></data>
   <data name="Updater.Simple.StandardRequired" xml:space="preserve"><value>Open WinCore Manager in standard mode to update.</value></data>

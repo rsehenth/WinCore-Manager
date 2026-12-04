@@ -4023,7 +4023,18 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="UpdateOperation.RecoveryBootMissing" xml:space="preserve"><value>Ainda não confirmado</value></data>
   <data name="UpdateOperation.VerifyCompletionNow" xml:space="preserve"><value>Verificar conclusão agora</value></data>
   <data name="UpdateOperation.RecoveryNotChecked" xml:space="preserve"><value>Aguardando a liberação das verificações de processos e reinício</value></data>
-  <data name="UpdateOperation.RecoveryBlockedActions" xml:space="preserve"><value>Atualizações, desinstalações e reparos conflitantes estão bloqueados. Você pode consultar as listas e continuar navegando.</value></data>
+  <data name="UpdateOperation.RecoveryBlockedActions" xml:space="preserve"><value>A pendência pausa a fila e bloqueia operações conflitantes.</value></data>
+  <data name="UpdateOperation.RecoveryHeadingInconclusive" xml:space="preserve"><value>Resultado inconclusivo</value></data>
+  <data name="UpdateOperation.RecoveryHeadingRunning" xml:space="preserve"><value>Operação ainda em andamento</value></data>
+  <data name="UpdateOperation.RecoveryHeadingFailed" xml:space="preserve"><value>Falha confirmada</value></data>
+  <data name="UpdateOperation.RecoveryHeadingVerified" xml:space="preserve"><value>Conclusão verificada</value></data>
+  <data name="UpdateOperation.RecoveryVerifyHelp" xml:space="preserve"><value>Verifica novamente os processos e, quando disponível, a versão instalada.</value></data>
+  <data name="UpdateOperation.RecoveryDetailsHelp" xml:space="preserve"><value>Mostra a etapa registrada e os detalhes técnicos da tentativa.</value></data>
+  <data name="UpdateOperation.RecoveryReviewAction" xml:space="preserve"><value>Revisar resultado</value></data>
+  <data name="UpdateOperation.RecoveryReviewHelp" xml:space="preserve"><value>Mostra o que foi verificado e pede confirmação antes de encerrar a pendência.</value></data>
+  <data name="UpdateOperation.RecoveryDismissHelp" xml:space="preserve"><value>Verifica se o aviso pode ser dispensado. As operações conflitantes continuam bloqueadas enquanto houver atividade possível.</value></data>
+  <data name="UpdateOperation.RecoveryDismissGuidance" xml:space="preserve"><value>Use Ignorar aviso para voltar às operações permitidas após verificar e confirmar.</value></data>
+  <data name="UpdateOperation.RecoveryAppReviewNext" xml:space="preserve"><value>Confira a versão ou os registros do instalador. Se preciso, atualize ou reinstale manualmente após encerrar a pendência.</value></data>
   <data name="UpdateOperation.RecoveryUninstallBlocked" xml:space="preserve"><value>Desinstalar selecionados está bloqueado pela operação pendente.</value></data>
   <data name="UpdateOperation.RecoveryMaintenanceBlocked" xml:space="preserve"><value>Reparos que podem conflitar com a operação pendente estão bloqueados. As ferramentas de diagnóstico compatíveis continuam disponíveis.</value></data>
   <data name="UpdateOperation.OpenRecovery" xml:space="preserve"><value>Abrir recuperação em Atualizações</value></data>
@@ -5563,7 +5574,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Updater.Simple.Current" xml:space="preserve"><value>Seu WinCore Manager está atualizado.</value></data>
   <data name="Updater.Simple.Available" xml:space="preserve"><value>Uma nova atualização está disponível.</value></data>
   <data name="Updater.Simple.Checking" xml:space="preserve"><value>Verificando atualizações…</value></data>
-  <data name="Updater.Simple.Downloading" xml:space="preserve"><value>Baixando ZIP…</value></data>
+  <data name="Updater.Simple.Downloading" xml:space="preserve"><value>Atualizando...</value></data>
+  <data name="Updater.Simple.Updating" xml:space="preserve"><value>Atualizando</value></data>
   <data name="Updater.Simple.Preparing" xml:space="preserve"><value>Preparando atualização…</value></data>
   <data name="Updater.Simple.Updated" xml:space="preserve"><value>WinCore Manager atualizado com sucesso.</value></data>
   <data name="Updater.Simple.StandardRequired" xml:space="preserve"><value>Abra o WinCore Manager no modo padrão para atualizar.</value></data>

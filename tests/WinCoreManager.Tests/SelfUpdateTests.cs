@@ -5,7 +5,14 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Threading;
 using Microsoft.Data.Sqlite;
+using WinCoreManager.Components;
+using WinCoreManager.Localization;
+using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.ViewModels;
@@ -20,6 +27,115 @@ public sealed class SelfUpdateTests
     private static readonly UpdateVersion Installed = ParseVersion("0.9.0");
     private static readonly byte[] Asset = [10, 20, 30];
     private static readonly string Digest = Convert.ToHexString(SHA256.HashData(Asset));
+
+    [Theory]
+    [InlineData("pt-BR", AppTheme.Dark, true, "cancel")]
+    [InlineData("pt-BR", AppTheme.Dark, false, "finish")]
+    [InlineData("en-US", AppTheme.Light, true, "fail")]
+    [InlineData("en-US", AppTheme.Light, false, "cancel")]
+    [InlineData("pt-BR", AppTheme.Light, true, "finish")]
+    [InlineData("pt-BR", AppTheme.Light, false, "finish")]
+    [InlineData("en-US", AppTheme.Dark, true, "fail")]
+    [InlineData("en-US", AppTheme.Dark, false, "finish")]
+    public Task Rc19_banner_labels_progress_and_loader_follow_update_state(
+        string language, AppTheme theme, bool minimumSize, string outcome) => WpfTestThread.Run(async () =>
+    {
+        LocalizationService.Current.Apply(language);
+        ThemeResources.Install(Application.Current.Resources, theme);
+        using var temp = new Temp();
+        using var body = new PausedDownload(outcome == "fail" ? [30, 20, 10] : Asset);
+        using var client = new HttpClient(new Handler((request, _) =>
+        {
+            var content = request.RequestUri!.AbsolutePath switch
+            {
+                $"/repos/{Repository}" => (HttpContent)new StringContent(Identity(RepositoryId)),
+                $"/repos/{Repository}/releases" => new StringContent("[" + Release("v0.10.0") + "]"),
+                $"/{Repository}/releases/download/v0.10.0/{AssetName}" => new StreamContent(body),
+                _ => throw new InvalidOperationException(request.RequestUri.AbsoluteUri),
+            };
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        }));
+        var settings = new TestSettings();
+        var updater = new SelfUpdateViewModel(settings, Releases(client), Installed, temp.Path, isLegacySetup: _ => false)
+        {
+            PickSavePath = _ => Path.Combine(temp.Path, "manual.zip"),
+        };
+        var main = StartupPresentationTests.CreateFixtureMain(new SettingsViewModel(
+            settings, new FakeHistoryService(), new StartupPresentationTests.OfflineWinGet(), null, null, updater));
+        var window = new MainWindow(main) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+        if (minimumSize)
+        {
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+        }
+        Task? download = null;
+        try
+        {
+            updater.NotifyUpdatedFrom(ParseVersion("0.8.0"));
+            window.Show();
+            var banner = Assert.IsType<Border>(window.FindName("SelfUpdateBanner"));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var dismiss = StartupPresentationTests.Descendants<Button>(banner)
+                .Single(button => button.Command == updater.DismissBannerCommand);
+            Assert.Equal(language == "en-US" ? "Close" : "Fechar", dismiss.Content);
+            var completion = language == "en-US" ? "WinCore Manager was updated successfully." : "WinCore Manager atualizado com sucesso.";
+            Assert.Contains(StartupPresentationTests.Descendants<TextBlock>(banner),
+                text => text.IsVisible && text.Text == completion);
+            dismiss.Command.Execute(null);
+            Assert.False(banner.IsVisible);
+
+            await updater.CheckCommand.ExecuteAsync(null);
+            Assert.True(banner.IsVisible && updater.HasOffer);
+            Assert.Equal(language == "en-US" ? "Not now" : "Agora não", dismiss.Content);
+            var states = new List<UpdateState>();
+            var progressReported = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            updater.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(SelfUpdateViewModel.State)) states.Add(updater.State);
+                if (e.PropertyName == nameof(SelfUpdateViewModel.Progress) && updater.Progress > 0)
+                    progressReported.TrySetResult();
+            };
+            download = updater.DownloadCommand.ExecuteAsync(null);
+            await progressReported.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var progress = Assert.Single(StartupPresentationTests.Descendants<ProgressBar>(banner));
+            Assert.True(progress.IsVisible);
+            Assert.False(progress.IsIndeterminate);
+            Assert.True(progress.ActualWidth >= 120);
+            Assert.Equal(1d / Asset.Length, progress.Value);
+            var loader = Assert.Single(StartupPresentationTests.Descendants<WinCoreLoader>(banner), item => item.IsVisible);
+            Assert.True(loader.IsVisible);
+            Assert.Equal(SystemParameters.ClientAreaAnimation, loader.IsAnimating);
+            var status = Assert.Single(StartupPresentationTests.Descendants<TextBlock>(banner),
+                text => text.Name == "Downloading");
+            Assert.Equal(language == "en-US" ? "Updating..." : "Atualizando...", AutomationProperties.GetName(status));
+
+            if (outcome == "cancel") updater.CancelCommand.Execute(null);
+            else body.Resume();
+            await download;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.Equal(outcome switch
+            {
+                "cancel" => UpdateState.Canceled,
+                "fail" => UpdateState.VerificationFailed,
+                _ => UpdateState.Downloaded,
+            }, updater.State);
+            if (outcome != "cancel") Assert.Contains(UpdateState.Verifying, states);
+            Assert.False(progress.IsVisible || loader.IsVisible || loader.IsAnimating);
+            Assert.Contains(StartupPresentationTests.Descendants<TextBlock>(banner),
+                text => text.IsVisible && text.Text == PresentationText.Translate(updater.SimpleStatusText, LocalizationService.Current.Culture));
+        }
+        finally
+        {
+            if (download is { IsCompleted: false })
+            {
+                updater.CancelCommand.Execute(null);
+                await download;
+            }
+            window.Close();
+            ThemeResources.Install(Application.Current.Resources, AppTheme.Dark);
+        }
+    });
 
     [Theory]
     [InlineData("v0.10.0", "0.9.0", 1)]
@@ -1264,6 +1380,20 @@ public sealed class SelfUpdateTests
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             respond(request, cancellationToken);
+    }
+
+    private sealed class PausedDownload(byte[] bytes) : MemoryStream(bytes)
+    {
+        private readonly TaskCompletionSource _resume = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Resume() => _resume.TrySetResult();
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (Position == 0) return await base.ReadAsync(buffer[..1], cancellationToken);
+            await _resume.Task.WaitAsync(cancellationToken);
+            return await base.ReadAsync(buffer, cancellationToken);
+        }
     }
 
     private sealed class InlineProgress(Action callback) : IProgress<double>

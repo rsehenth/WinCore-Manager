@@ -22,6 +22,11 @@ public partial class UpdatesViewModel
     private string _interruptionTarget = string.Empty;
     [ObservableProperty] private string _interruptionState = string.Empty;
     [ObservableProperty] private string _interruptionDetails = string.Empty;
+    [ObservableProperty] private string _recoveryHeading = L("UpdateOperation.RecoveryHeadingInconclusive");
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsWarningDismissalAvailable))]
+    [NotifyPropertyChangedFor(nameof(WarningDismissalGuidance))]
+    private string? _warningDismissalBlockReason;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RecoveryActionStatus))]
     [NotifyPropertyChangedFor(nameof(RecoveryCompletion))]
@@ -30,6 +35,10 @@ public partial class UpdatesViewModel
 
     public string RecoveryActionStatus => RecoveryFeedback.Length > 0 ? RecoveryFeedback : InterruptionNote;
     public string RecoveryCompletion => HasInterruptedUpdate || IsCheckingInterruption ? string.Empty : RecoveryFeedback;
+    public bool IsWarningDismissalAvailable => WarningDismissalBlockReason is null;
+    public string WarningDismissalGuidance => IsWarningDismissalAvailable && ShowInterruptionReview
+        ? L("UpdateOperation.RecoveryDismissGuidance")
+        : string.Empty;
     public string? PackageChangeBlockReason => PendingPackageChangeHint is { } pending ? Localize(pending) : null;
 
     internal string? PendingPackageChangeHint => _warningSuppressed ? null : HasInterruptedUpdate ||
@@ -105,10 +114,12 @@ public partial class UpdatesViewModel
             if (!_interruptionStore!.HasReceipt)
             {
                 SetInterruptionNote("UpdateOperation.RecoveryIdentity");
+                WarningDismissalBlockReason = InterruptionNote;
                 return;
             }
 
             using var receipt = await Task.Run(_interruptionStore.OpenForReview);
+            WarningDismissalBlockReason = receipt.IsUnreadable ? L("UpdateOperation.DismissUnreadableReceipt") : null;
             InterruptionTarget = RecoveryTarget(receipt.Package?.Name, receipt.Target);
             InterruptionState = L($"UpdateOperation.RecoveryStage{(receipt.IsUnreadable ? "Unreadable" : receipt.Stage)}");
             if (reviewedVersion is not null && presented is not null && presented.Fingerprint != receipt.Fingerprint)
@@ -179,6 +190,11 @@ public partial class UpdatesViewModel
                 }
                 return;
             }
+            var failed = !receipt.IsUnreadable && receipt.Kind is PackageChangeKind.WinGet or PackageChangeKind.AppInstall &&
+                receipt.Outcome is { RootExited: true, Interrupted: false, CancellationConfirmed: false, ExitCode: int exitCode } &&
+                exitCode != 0 && !WingetExitCodes.IsCancelled(exitCode) && !WingetExitCodes.InstallationInProgress(exitCode) &&
+                (!WingetExitCodes.RequiresReboot(exitCode) || WingetExitCodes.FailedBeforeRestart(exitCode));
+            RecoveryHeading = L(failed ? "UpdateOperation.RecoveryHeadingFailed" : "UpdateOperation.RecoveryHeadingInconclusive");
             if (dismissWarning && receipt.IsUnreadable)
             {
                 SetInterruptionNote("UpdateOperation.DismissUnreadableReceipt");
@@ -187,6 +203,7 @@ public partial class UpdatesViewModel
             if (!PackageChangeReview.IsUsableBoot(boot))
             {
                 SetInterruptionNote("UpdateOperation.RecoveryBootUnavailable");
+                WarningDismissalBlockReason = InterruptionNote;
                 return;
             }
             if (!restarted && !sameSessionReview)
@@ -196,6 +213,7 @@ public partial class UpdatesViewModel
                 SetInterruptionNote(receipt.Outcome is { RestartRequired: true } ||
                     receipt.Outcome?.ExitCode is int exit && WingetExitCodes.RequiresReboot(exit)
                         ? "UpdateOperation.RecoveryInstallerRestart" : "UpdateOperation.RecoveryRestart");
+                WarningDismissalBlockReason = InterruptionNote;
                 return;
             }
             RecoveryFeedback = L("UpdateOperation.RecoveryCheckingInventory");
@@ -204,6 +222,7 @@ public partial class UpdatesViewModel
             if (!inventory.Ready)
             {
                 SetInterruptionNote("UpdateOperation.RecoveryInventory", SafeReceiptLabel(receipt.Target));
+                WarningDismissalBlockReason = InterruptionNote;
                 return;
             }
             if (!await CheckReceiptAsync(receipt)) return;
@@ -220,7 +239,7 @@ public partial class UpdatesViewModel
                 declined = !ConfirmWarningDismissal(T("UpdateOperation.DismissWarningConfirm", T(inventory.Label, displayedVersion)));
                 if (declined)
                 {
-                    PresentReview(review, displayedVersion);
+                    PresentReview(review, displayedVersion, receipt.Kind);
                     return;
                 }
                 if (await RecheckActivityAsync())
@@ -228,7 +247,7 @@ public partial class UpdatesViewModel
             }
             else if (presented != review || !string.Equals(displayedVersion, reviewedVersion, StringComparison.Ordinal))
             {
-                PresentReview(review, displayedVersion);
+                PresentReview(review, displayedVersion, receipt.Kind);
                 return;
             }
 
@@ -253,6 +272,7 @@ public partial class UpdatesViewModel
                 if (SetActivityBlockNote(receipt, activity, release)) return true;
                 if (restarted || PackageChangeReview.CanReviewWithoutRestart(receipt, boot, activity, release)) return false;
                 SetInterruptionNote("UpdateOperation.RecoveryEvidenceIncomplete");
+                WarningDismissalBlockReason = InterruptionNote;
                 return true;
             }
         }
@@ -291,11 +311,22 @@ public partial class UpdatesViewModel
         return DetectAndScanAsync(preserveSelection: true);
     }
 
-    private void PresentReview(PackageChangeReview review, string displayedVersion)
+    private void ResetRecoveryPresentation()
+    {
+        RecoveryHeading = L("UpdateOperation.RecoveryHeadingInconclusive");
+        WarningDismissalBlockReason = null;
+    }
+
+    private void PresentReview(PackageChangeReview review, string displayedVersion, PackageChangeKind kind)
     {
         _presentedReview = review;
         ObservedVersionForReview = displayedVersion;
-        var next = review.Verified ? "UpdateOperation.VerifiedRecoveryReviewNext" : "UpdateOperation.RecoveryReviewNext";
+        if (review.Verified)
+            RecoveryHeading = L("UpdateOperation.RecoveryHeadingVerified");
+        var next = review.Verified ? "UpdateOperation.VerifiedRecoveryReviewNext"
+            : !IsWarningDismissalAvailable || kind is not (PackageChangeKind.WinGet or PackageChangeKind.AppInstall)
+                ? "UpdateOperation.RecoveryReviewNext"
+                : "UpdateOperation.RecoveryAppReviewNext";
         InterruptionNote = $"{L(next)}\n{L(review.InventoryState, displayedVersion)}";
     }
 
@@ -331,6 +362,11 @@ public partial class UpdatesViewModel
             _ => "UpdateOperation.RecoveryDelegateUnverified",
         };
         SetInterruptionNote(reason);
+        RecoveryHeading = L(activity.Root == PackageProcessState.Active || activity.Delegates == PackageProcessState.Active
+            ? "UpdateOperation.RecoveryHeadingRunning"
+            : "UpdateOperation.RecoveryHeadingInconclusive");
+        if (receipt.Kind != PackageChangeKind.Maintenance)
+            WarningDismissalBlockReason = InterruptionNote;
         return true;
     }
 

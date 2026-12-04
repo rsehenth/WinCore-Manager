@@ -151,6 +151,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     public string BannerTitleText => HasOffer
         ? LocalizationService.Source("Updater.BannerAvailable", AvailableVersion)
         : LocalizationService.Source("Updater.Title");
+    public LocalizedMessages BannerDismissText => new(State == UpdateState.Updated && !HasOffer ? "UI.Close" : "Updater.Later");
 
     public bool SupportsAutomaticInstall => _offer is { HasSignature: true } offer && offer.Version.CompareTo(_installed) > 0 &&
         RuntimeInformation.ProcessArchitecture == Architecture.X64 &&
@@ -170,6 +171,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(SimpleStatusText));
+                OnPropertyChanged(nameof(BannerDismissText));
                 OnPropertyChanged(nameof(IsDownloading));
                 OnPropertyChanged(nameof(IsApplying));
             }
@@ -465,6 +467,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         OnPropertyChanged(nameof(HasManualOffer));
         OnPropertyChanged(nameof(ShowBanner));
         OnPropertyChanged(nameof(BannerTitleText));
+        OnPropertyChanged(nameof(BannerDismissText));
         OnPropertyChanged(nameof(ReleaseDate));
         OnPropertyChanged(nameof(HasReleaseNotes));
         OnPropertyChanged(nameof(HasReleasePage));

@@ -27,6 +27,82 @@ public sealed partial class StartupPresentationTests
     };
 
     [Theory]
+    [InlineData("pt-BR", AppTheme.Dark, true, "running", "RecoveryHeadingRunning")]
+    [InlineData("pt-BR", AppTheme.Dark, false, "inconclusive", "RecoveryHeadingInconclusive")]
+    [InlineData("pt-BR", AppTheme.Light, true, "inconclusive", "RecoveryHeadingInconclusive")]
+    [InlineData("en-US", AppTheme.Light, true, "inconclusive", "RecoveryHeadingInconclusive")]
+    [InlineData("en-US", AppTheme.Light, false, "running", "RecoveryHeadingRunning")]
+    [InlineData("pt-BR", AppTheme.Light, false, "failed", "RecoveryHeadingFailed")]
+    [InlineData("en-US", AppTheme.Dark, true, "failed", "RecoveryHeadingFailed")]
+    [InlineData("en-US", AppTheme.Dark, false, "inconclusive", "RecoveryHeadingInconclusive")]
+    public Task Rc19_recovery_warning_renders_evidence_and_respects_package_blocks(
+        string language, AppTheme theme, bool minimumSize, string scenario, string heading) => WpfTestThread.Run(async () =>
+    {
+        var locale = LocalizationService.Current;
+        locale.Apply(language);
+        ThemeResources.Install(Application.Current.Resources, theme);
+        var fixture = new ScreenFixture { Boot = WinGetOperationTests.BootBefore };
+        var store = WinGetOperationTests.ReviewStore(fixture.Settings, () => fixture.Boot);
+        var winget = new WinGetOperationFixture(0) { Packages = [Docker14A], Version = _ => "1.0" };
+        var history = new FakeHistoryService();
+        using (var process = Process.GetCurrentProcess())
+        using (var receipt = store.Begin(BattleNet14A))
+        {
+            var running = new WinGetProcessIdentity((uint)process.Id, process.StartTime.ToUniversalTime().ToFileTimeUtc());
+            receipt.RememberRoot(scenario == "running" ? running : new(int.MaxValue, 1));
+            if (scenario == "failed")
+                receipt.RecordOutcome(new ProcessRunResult
+                {
+                    ExitCode = 1603, HasExitCode = true,
+                    Observation = new(ControlledProcessState.Exited, DelegatedProcessState.CompletionVerified),
+                });
+        }
+        if (scenario != "running") fixture.Boot = WinGetOperationTests.BootAfter;
+        var main = fixture.CreateMain(winget, history);
+        main.NavItems.Single(item => item.ViewModel == main.Updates).IsSelected = true;
+        var window = new MainWindow(main) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+        if (minimumSize)
+        {
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+        }
+        try
+        {
+            window.Show();
+            await main.Updates.LoadCommand.ExecutionTask!;
+            await main.Updates.RecheckInterruptionAsync();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var page = Assert.Single(Descendants<UpdatesPage>(window));
+            var panel = Assert.IsType<Border>(page.FindName("UpdateInterruptionPanel"));
+            var dismiss = Assert.IsType<Button>(page.FindName("DismissWarningButton"));
+            var verify = Assert.IsType<Button>(page.FindName("VerifyCompletionButton"));
+            var title = Assert.IsType<TextBlock>(page.FindName("RecoveryHeadingText"));
+            var guidance = Assert.IsType<TextBlock>(page.FindName("WarningDismissalGuidanceText"));
+            Assert.Equal(locale[$"UpdateOperation.{heading}"], title.Text);
+            Assert.Equal(window.FindResource("WarningBrush"), dismiss.BorderBrush);
+            Assert.True(panel.IsVisible && verify.IsEnabled);
+            Assert.Equal(scenario != "running", dismiss.IsEnabled);
+            Assert.Equal(dismiss.IsEnabled, guidance.IsVisible);
+            Assert.NotEmpty(AutomationProperties.GetHelpText(dismiss));
+            var bounds = dismiss.TransformToVisual(page).TransformBounds(new Rect(dismiss.RenderSize));
+            Assert.True(bounds.Right <= page.ActualWidth && bounds.Bottom <= page.ActualHeight);
+            var search = Assert.IsType<TextBox>(page.FindName("SearchBox"));
+            var searchBounds = search.TransformToVisual(page).TransformBounds(new Rect(search.RenderSize));
+            Assert.True(searchBounds.Bottom <= page.ActualHeight);
+            main.Updates.AllSelected = true;
+            Assert.False(main.Updates.UpdateSelectedCommand.CanExecute(null));
+            Assert.True(store.HasReceipt);
+            Assert.Empty(history.Records);
+            Assert.Empty(winget.Launched);
+        }
+        finally
+        {
+            window.Close();
+            ThemeResources.Install(Application.Current.Resources, AppTheme.Dark);
+        }
+    });
+
+    [Theory]
     [InlineData("pt-BR", AppTheme.Light, false)]
     [InlineData("en-US", AppTheme.Light, true)]
     [InlineData("pt-BR", AppTheme.Dark, true)]
