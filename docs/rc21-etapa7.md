@@ -8,6 +8,7 @@ O [relatório de execução](<D:/Testes/WinCoreManager-Evidence/1.0.0-rc.21-etap
 
 - O teste de recursos WPF contava 42 entradas da Central. O catálogo atual fornece 44 logos locais e o recurso anterior do Stirling PDF, além dos 53 recursos de tela. O teste usa a lista de logos já validada e verifica os dois formatos retangulares sem exigir distorção para 128 × 128 pixels.
 - A busca localizada por runtimes verifica os dez resultados atuais, incluindo o All-in-One e excluindo o Visual C++ individual. O nome próprio do WinPE passou a vir do recurso bilíngue exigido pela auditoria de literais em XAML.
+- Os resultados do lançamento nativo usam referências explícitas às chaves de tradução. As exportações de hardware são verificadas contra a versão real do assembly. O teste de opacidade isola o estímulo de rolagem do ponteiro do desktop.
 - A captura intermitente de Sensores podia aceitar qualquer avanço de timestamp e o monitoramento podia parar na perda de primeiro plano. O VisualHarness mantém seu provedor sintético ativo durante a captura e espera a fase solicitada com o mesmo limite de tentativas. O ciclo de vida do aplicativo continua coberto por verificações independentes.
 - O aviso do Diagnóstico de Memória informa, nos dois idiomas, que a janela do Windows pode sobreviver às reservas e que o operador deve aguardar o fim das operações críticas antes de reiniciar.
 
@@ -17,7 +18,7 @@ As reservas vigoram enquanto a observação está ativa, até dois minutos, saí
 
 ## ScrollBarFade e Graphify
 
-- O Git local e as referências anunciadas por `origin` confirmam a RC.19 oficial em `3d4dc6e2882c67e9dcc50c0c605a3bd41e40a4ad`. O commit `8d871e4a9c8b73cf1fcaa6f637567ae2205bff92` introduziu o componente e a chamada de carregamento que aciona 500 ms de espera mais 600 ms de fade. O mesmo blob está nas versões oficiais verificadas RC.16, RC.17, RC.19 e RC.20. O arquivo está ausente na tag RC.14 examinada.
+- O Git local e as referências anunciadas por `origin` confirmam a RC.19 oficial em `3d4dc6e2882c67e9dcc50c0c605a3bd41e40a4ad`. O commit `8d871e4a9c8b73cf1fcaa6f637567ae2205bff92` introduziu o componente e a chamada de carregamento que aciona 500 ms de espera mais 600 ms de fade. O mesmo blob está nas versões oficiais verificadas RC.16, RC.17, RC.18, RC.19 e RC.20. O arquivo está ausente na tag RC.14 examinada.
 - A RC.19 portanto já tinha o código capaz de provocar o comportamento. A reprodução experimental veio da Etapa 4B em outras revisões. O commit `6a4dd8f78168c40e27624ed55adc898a1beb006b` corrigiu a inicialização, preservou animações por interação e limpou os relógios. As Etapas 5 e 6 preservaram a implementação e seus testes.
 - A região sinalizada pelo Graphify em `MemoryBenchmark.cs` coincide com o desreferenciamento de ponteiro em C# `unsafe` na linha 173. A extração é parcial e a validação de compilação usa Roslyn. A rotina permanece preservada.
 

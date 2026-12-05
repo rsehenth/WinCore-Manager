@@ -52,7 +52,14 @@ public partial class MaintenanceViewModel
         try
         {
             var (status, process) = NativeLauncher.Launch(executable);
-            var message = LocalizationService.Source("Maintenance.Native.Status." + status);
+            var message = LocalizationService.Source(status switch
+            {
+                NativeLaunchStatus.Opened => "Maintenance.Native.Status.Opened",
+                NativeLaunchStatus.Missing => "Maintenance.Native.Status.Missing",
+                NativeLaunchStatus.Denied => "Maintenance.Native.Status.Denied",
+                NativeLaunchStatus.Cancelled => "Maintenance.Native.Status.Cancelled",
+                _ => "Maintenance.Native.Status.Failed",
+            });
             StatusText = message;
             AddLog($"{name}: {message}");
             FinishSummary(new(status switch

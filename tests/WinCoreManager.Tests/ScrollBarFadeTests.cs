@@ -12,7 +12,11 @@ public sealed class ScrollBarFadeTests
     {
         var bar = new ScrollBar { Orientation = Orientation.Vertical, Maximum = 100, Height = 200, Width = 12 };
         ScrollBarFade.SetEnabled(bar, true);
-        var window = new Window { Content = bar, Width = 120, Height = 260, ShowInTaskbar = false, ShowActivated = false };
+        // A barra recebe apenas o estímulo programático do teste, mesmo com o ponteiro sobre a janela.
+        var window = new Window
+        {
+            Content = bar, Width = 120, Height = 260, ShowInTaskbar = false, ShowActivated = false, IsHitTestVisible = false,
+        };
         window.Show();
         return (window, bar);
     }
@@ -40,7 +44,7 @@ public sealed class ScrollBarFadeTests
         try
         {
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            bar.Value = 40; // pulso: cheia, 900 ms parada (BeginTime, sem relógio ativo), 600 ms até o repouso
+            bar.Value = 40; // pulso: cheia, 900 ms parada (BeginTime, sem relógio ativo), 500 ms até o repouso
             await Task.Delay(120);
             Assert.Equal(1, bar.Opacity, 3);
             await Task.Delay(500);
