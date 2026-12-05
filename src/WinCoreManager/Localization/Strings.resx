@@ -6812,6 +6812,7 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="Maintenance.Native.Memory.Description" xml:space="preserve"><value>Ferramenta nativa do Windows que verifica a memória RAM em busca de erros e possíveis falhas de funcionamento. O diagnóstico é realizado durante a reinicialização do computador.</value></data>
   <data name="Maintenance.Native.Memory.Warning" xml:space="preserve"><value>O diagnóstico requer reinicialização. Salve seu trabalho e aguarde o fim de operações críticas antes de reiniciar. A janela do Windows pode continuar aberta depois que o WinCore liberar as reservas.</value></data>
   <data name="Maintenance.Native.Memory.Action" xml:space="preserve"><value>Abrir diagnóstico</value></data>
+  <data name="Maintenance.AdvancedRecovery.VisitWebsite" xml:space="preserve"><value>Acessar página</value></data>
   <data name="Maintenance.Native.WinPE.Name" xml:space="preserve"><value>WinPE 11-10-8 Sergei Strelec</value></data>
   <data name="Maintenance.Native.Conflict" xml:space="preserve"><value>Não é possível abrir a ferramenta enquanto uma operação crítica ou recuperação estiver em andamento ou pendente.</value></data>
   <data name="Maintenance.Native.Status.Opened" xml:space="preserve"><value>Ferramenta aberta. O resultado da análise é desconhecido pelo WinCore Manager.</value></data>

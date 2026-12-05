@@ -12,6 +12,9 @@ public interface IEssentialNavigation
 
 internal sealed class EssentialNavigation : IEssentialNavigation
 {
+    internal const string AdvancedRecoveryPage = "https://sergeistrelec.name/";
+    internal bool OpenAdvancedRecoveryPage() => Open(AdvancedRecoveryPage);
+
     private const string ActivationSettings = "ms-settings:activation";
     private const string ActivationRepository = "https://github.com/massgravel/Microsoft-Activation-Scripts";
     private readonly Func<ProcessStartInfo, bool> _start;
@@ -37,11 +40,14 @@ internal sealed class EssentialNavigation : IEssentialNavigation
 
     private bool Open(string destination) => _start(new ProcessStartInfo(destination) { UseShellExecute = true });
 
+    internal static bool RequiresStandardDesktop(string destination) => destination is
+        "https://www.techpowerup.com/download/visual-c-redistributable-runtime-package-all-in-one/" or
+        "https://www.slsknet.org/news/node/1" or AdvancedRecoveryPage;
+
     private static bool StartInDesktopSession(ProcessStartInfo info)
     {
-        if (!WindowsSessionCapabilities.IsAdministrator || info.FileName is not
-            ("https://www.techpowerup.com/download/visual-c-redistributable-runtime-package-all-in-one/" or
-             "https://www.slsknet.org/news/node/1")) return WindowsExternalNavigation.Start(info);
+        if (!WindowsSessionCapabilities.IsAdministrator || !RequiresStandardDesktop(info.FileName))
+            return WindowsExternalNavigation.Start(info);
         try
         {
             // Only fixed, validated destinations reach this method. Explorer in the same user's

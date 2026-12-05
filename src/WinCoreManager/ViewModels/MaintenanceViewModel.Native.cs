@@ -9,6 +9,15 @@ internal delegate bool TryReserveNativeWindow(out IDisposable? lease);
 
 public partial class MaintenanceViewModel
 {
+    internal EssentialNavigation RecoveryNavigation { get; set; } = new();
+
+    [RelayCommand]
+    private void OpenAdvancedRecoveryPage()
+    {
+        if (!RecoveryNavigation.OpenAdvancedRecoveryPage())
+            StatusText = LocalizationService.Source("Essentials.OpenFailed");
+    }
+
     internal TryReserveNativeWindow? TryReserveNativeWindow { get; set; }
     internal Func<bool>? SelfUpdateBusy { get; set; }
     internal Func<bool>? NativeCriticalBusy { get; set; }

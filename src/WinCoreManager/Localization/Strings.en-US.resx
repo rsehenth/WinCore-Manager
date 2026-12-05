@@ -6812,6 +6812,7 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Maintenance.Native.Memory.Description" xml:space="preserve"><value>Built-in Windows tool that checks RAM for errors and potential memory failures. The diagnostic runs when the computer restarts.</value></data>
   <data name="Maintenance.Native.Memory.Warning" xml:space="preserve"><value>The diagnostic requires a restart. Save your work and wait for critical operations to finish before restarting. The Windows dialog may stay open after WinCore releases its reservations.</value></data>
   <data name="Maintenance.Native.Memory.Action" xml:space="preserve"><value>Open diagnostic</value></data>
+  <data name="Maintenance.AdvancedRecovery.VisitWebsite" xml:space="preserve"><value>Visit website</value></data>
   <data name="Maintenance.Native.WinPE.Name" xml:space="preserve"><value>WinPE 11-10-8 Sergei Strelec</value></data>
   <data name="Maintenance.Native.Conflict" xml:space="preserve"><value>The tool cannot open while a critical operation or recovery is active or pending.</value></data>
   <data name="Maintenance.Native.Status.Opened" xml:space="preserve"><value>Tool opened. The diagnostic result is unknown to WinCore Manager.</value></data>

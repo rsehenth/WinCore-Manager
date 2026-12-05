@@ -315,6 +315,7 @@
                     <TextBlock Text="{loc:Loc Maintenance.Native.WinPE.Name}" Style="{StaticResource CardTitleText}" Margin="0,8,0,0" TextWrapping="Wrap" />
                     <TextBlock Text="{loc:Loc Maintenance.AdvancedRecovery.Description}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap" />
                     <TextBlock Text="{loc:Loc Maintenance.AdvancedRecovery.Disclaimer}" Style="{StaticResource CaptionText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <Button x:Name="RecoveryWebsiteButton" Content="{loc:Loc Maintenance.AdvancedRecovery.VisitWebsite}" Command="{Binding OpenAdvancedRecoveryPageCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
 
