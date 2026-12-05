@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Media.Effects;
 using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Functional;
 
@@ -9,6 +10,16 @@ namespace WinCoreManager.Components;
 
 public partial class AppIcon : UserControl
 {
+    private static readonly DropShadowEffect LogoHalo = CreateLogoHalo();
+    public static readonly DependencyProperty ContrastHaloProperty = DependencyProperty.Register(nameof(ContrastHalo), typeof(bool), typeof(AppIcon), new PropertyMetadata(false, (d, _) => ((AppIcon)d).UpdateIcon()));
+    public bool ContrastHalo { get => (bool)GetValue(ContrastHaloProperty); set => SetValue(ContrastHaloProperty, value); }
+
+    private static DropShadowEffect CreateLogoHalo()
+    {
+        var effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 7, ShadowDepth = 0, Opacity = 1 };
+        effect.Freeze();
+        return effect;
+    }
     public static readonly DependencyProperty CatalogPresentationProperty = DependencyProperty.Register(nameof(CatalogPresentation), typeof(bool), typeof(AppIcon), new PropertyMetadata(false, (d, _) => ((AppIcon)d).UpdateIcon()));
     public bool CatalogPresentation { get => (bool)GetValue(CatalogPresentationProperty); set => SetValue(CatalogPresentationProperty, value); }
 
@@ -78,6 +89,7 @@ public partial class AppIcon : UserControl
     {
         if (Picture is null || Monogram is null) return;
         Picture.Source = source;
+        Picture.Effect = ContrastHalo && source is not null ? LogoHalo : null;
         // Arte própria já traz a sua placa: sem segunda moldura nem recuo, para não encolher em 26 px.
         var bundled = source is BitmapImage { UriSource: { } uri } && uri.OriginalString.Contains("/Assets/Icons/");
         Picture.Margin = new Thickness(bundled || CatalogPresentation ? 0 : 6);

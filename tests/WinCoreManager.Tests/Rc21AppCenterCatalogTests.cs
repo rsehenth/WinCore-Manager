@@ -1,5 +1,11 @@
 using System.Diagnostics;
 using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using WinCoreManager.Components;
+using WinCoreManager.Views;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Functional;
@@ -10,6 +16,34 @@ namespace WinCoreManager.Tests;
 
 public sealed class Rc21AppCenterCatalogTests
 {
+    [Fact]
+    public Task Contrast_halo_is_local_to_opted_in_icons() => WpfTestThread.Run(() =>
+    {
+        var pixel = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { 255, 0, 40, 255 }, 4);
+        var plain = new AppIcon { Source = pixel };
+        var highlighted = new AppIcon { Source = pixel, ContrastHalo = true };
+        Assert.Null(plain.Picture.Effect);
+        Assert.NotNull(highlighted.Picture.Effect);
+        Assert.Same(pixel, highlighted.Picture.Source);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Compact_filters_scroll_without_changing_standard_layout() => WpfTestThread.Run(() =>
+    {
+        var view = new AppHubView();
+        var window = new Window { Content = view, Width = 600, Height = 390, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
+        try
+        {
+            window.Show(); window.UpdateLayout();
+            var filters = Assert.IsType<ScrollViewer>(view.FindName("FilterScroll"));
+            Assert.Equal(ScrollBarVisibility.Auto, filters.HorizontalScrollBarVisibility);
+            window.Height = 720; window.UpdateLayout();
+            Assert.Equal(ScrollBarVisibility.Disabled, filters.HorizontalScrollBarVisibility);
+        }
+        finally { window.Close(); }
+        return Task.CompletedTask;
+    });
     [Fact]
     public void Catalog_and_legacy_kit_keep_distinct_identities()
     {

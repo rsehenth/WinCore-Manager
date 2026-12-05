@@ -402,6 +402,7 @@ public sealed class AppHubCard : ObservableObject
         EssentialAppCatalog.Apps.FirstOrDefault(app => app.Id == Key)?.Category ?? AppCategory.All);
     public bool Installed => Detection.State == EssentialState.Installed;
     public bool ManualOnly => Card is { CanInstall: false };
+    public bool NeedsLogoContrast => Key == "soulseek";
     public string PageButtonLabel => L(Key is "vc-aio" or "soulseek" ? "AppHub.ExternalDownload" : "AppHub.OfficialPage");
     public bool CanSelect => _model.IsInstallationAvailable(Package) && !_model.InstallSelectedAppsCommand.IsRunning;
     public bool ShowSelectLabel => !Installed && CanSelect;

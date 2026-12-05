@@ -12,6 +12,12 @@ A origem anterior dos arquivos e as licenças não foram informadas. Forneciment
 
 As áreas dos cartões recomendados passaram de 40 para 52 DIPs e as dos resultados de 36 para 52 DIPs, com proporção uniforme e sem fundo ou borda decorativa. As imagens mantêm seus próprios fundos. As seis escolhas locais têm precedência localizada; os demais aplicativos conservam a sequência instalação, arte local, cache e fallback vetorial. O tamanho de decodificação local continua limitado a 128 pixels, sem decodificação indiscriminada em resolução integral.
 
+### Ajustes visuais posteriores
+
+O Soulseek recebe um halo branco discreto na imagem apresentada, sem modificar o PNG original nem criar uma placa retangular. O tratamento é limitado ao cartão desse aplicativo; a escolha não constitui autorização dos titulares para redistribuição ou alteração da marca. Em janelas baixas, os filtros ficam em uma faixa com rolagem horizontal para recuperar espaço vertical. Os controles e as descrições continuam disponíveis e a janela padrão conserva a disposição anterior. A navegação por teclado e o DPI real elevado devem ser homologados pelo proprietário; a rolagem continua necessária na janela mínima.
+
+O aviso de análise do Graphify em `MemoryBenchmark.cs` fica para verificação na Etapa 7, sem alteração desse arquivo nesta etapa. A homologação UAC real e a verificação dos direitos de redistribuição permanecem pendentes.
+
 ## Validação e limites
 
 As evidências ficam em `D:\Testes\WinCoreManager-Evidence\1.0.0-rc.21-etapa5`. A suíte completa permanece reservada à Etapa 7. As ressalvas não impeditivas da [Etapa 4B](rc21-etapa4b.md) permanecem válidas. Não houve instalação ou desinstalação real. A homologação visual, de navegação por teclado, de DPI elevado e de UAC pertence ao proprietário quando não houver evidência automatizada correspondente.

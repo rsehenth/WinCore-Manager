@@ -49,6 +49,7 @@ Etapa complementar obrigatória antes da Central de Apps. [Relatório](rc21-etap
   - Os botões **Baixar** e **Download** abrem exclusivamente a página no navegador padrão. Manter o Soulseek fora da fila de instalação automática. O aplicativo não baixa nem executa instaladores. [Página de download do Soulseek](https://www.slsknet.org/news/node/1)
 - [x] Confirmar 72 aplicativos após a substituição.
 - [ ] Concluir e registrar a validação visual, de desempenho e UAC conforme os limites do relatório da Etapa 5.
+- [ ] Verificar o aviso de análise do Graphify em `MemoryBenchmark.cs` na Etapa 7; homologar UAC real, teclado e DPI elevado com o proprietário.
 
 ## Etapa 6 — Ampliação da Manutenção
 
