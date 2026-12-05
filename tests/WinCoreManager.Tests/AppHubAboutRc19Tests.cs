@@ -20,6 +20,32 @@ namespace WinCoreManager.Tests;
 public sealed partial class StartupPresentationTests
 {
     [Fact]
+    public Task App_center_history_refresh_preserves_catalog_containers() => WpfTestThread.Run(async () =>
+    {
+        var model = CreateAppHub(new ScreenFixture(), new AppHubSimulation());
+        var hub = model.AppHub!;
+        var view = new AppHubView { DataContext = hub };
+        var window = new Window { Content = view, Width = 1080, Height = 720, Opacity = 0, ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            await SettleAppHub(window);
+            var card = Descendants<CheckBox>(view).First(item => item.IsVisible && item.DataContext is AppHubCard);
+            var changed = new List<string?>();
+            hub.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+
+            model.AppInstallationHistory = [new HistoryRecord { Status = HistoryStatus.Success }];
+            await SettleAppHub(window);
+
+            Assert.Single(hub.History);
+            Assert.False(hub.IsHistoryEmpty);
+            Assert.Equal(new[] { nameof(hub.History), nameof(hub.IsHistoryEmpty) }, changed);
+            Assert.Contains(card, Descendants<CheckBox>(view));
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
     public Task App_center_tab_content_does_not_use_the_tab_header_cursor() => WpfTestThread.Run(() =>
     {
         var view = new AppHubView();

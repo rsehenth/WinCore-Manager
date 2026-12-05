@@ -36,6 +36,14 @@
             <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         </Style>
+        <DataTemplate x:Key="SensorReadingDetailsTemplate">
+            <StackPanel>
+                <TextBlock x:Name="SensorSourceDetail" Text="{Binding Reading.SampleSource}" TextWrapping="Wrap"
+                           Style="{StaticResource CaptionText}" />
+                <TextBlock x:Name="SensorReasonDetail" Text="{loc:Localized Reading.Reason}" TextWrapping="Wrap"
+                           Style="{StaticResource CaptionText}" />
+            </StackPanel>
+        </DataTemplate>
         <DataTemplate x:Key="SensorReadingTemplate">
             <Grid Margin="0,5">
                 <Grid.ColumnDefinitions>
@@ -43,7 +51,6 @@
                     <ColumnDefinition Width="Auto" MinWidth="120" />
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -85,25 +92,20 @@
                     <TextBlock Text="{loc:Localized Reading.ThermalState.Label}" Style="{StaticResource HideWhenEmpty}" FontSize="12"
                                HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="210" />
                 </StackPanel>
-                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Reading.SampleSource}" TextWrapping="Wrap"
-                           Style="{StaticResource CaptionText}"
-                           Visibility="{Binding DataContext.ShowDetails, RelativeSource={RelativeSource AncestorType=UserControl},
-                                                Converter={StaticResource SensorVisibility}}" />
-                <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{loc:Localized Reading.Reason}" TextWrapping="Wrap">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                <ContentControl Grid.Row="2" Grid.ColumnSpan="2" Focusable="False">
+                    <ContentControl.Style>
+                        <Style TargetType="ContentControl">
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
-                                <MultiDataTrigger>
-                                    <MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding DataContext.ShowDetails, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
-                                                                            </MultiDataTrigger.Conditions>
+                                <DataTrigger Binding="{Binding DataContext.ShowDetails, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                    <Setter Property="Content" Value="{Binding}" />
+                                    <Setter Property="ContentTemplate" Value="{StaticResource SensorReadingDetailsTemplate}" />
                                     <Setter Property="Visibility" Value="Visible" />
-                                </MultiDataTrigger>
+                                </DataTrigger>
                             </Style.Triggers>
                         </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                    </ContentControl.Style>
+                </ContentControl>
                 <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Maximum="100" Value="{Binding Reading.Percentage, TargetNullValue=0, Mode=OneWay}"
                              Height="4" Margin="0,5,0,0" HorizontalAlignment="Stretch"
                              IsTabStop="False" AutomationProperties.Name="{loc:Localized Reading.Label}">

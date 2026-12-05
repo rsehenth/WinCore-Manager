@@ -37,3 +37,13 @@ Tweaks agora usa os estilos já carregados pelo aplicativo. As linhas de Energia
 `D:\Testes\WinCoreManager-Evidence\1.0.0-rc.21-etapa4b` contém as fontes e comandos de reprodução, medições individuais, dispersão por série, rastreios, capturas, TRX, logs dos builds, smoke portátil e manifesto de entrega. `comparativo-final.md` reúne as tabelas e classificações usando os binários reconstruídos após o commit. `statistics.json` contém os agregados e os valores individuais que formam essas tabelas.
 
 O requisito do Soulseek está no planejamento documental da Etapa 5. [Roadmap](rc21-roadmap.md) · [Backlog](rc21-backlog.md)
+
+## Continuação — renderização WPF
+
+A referência imediata é `7b13c658a5301474148a7b3c20d9e6fe1b3ae9e2`. O ensaio integrado manteve o percurso original. A sonda focada percorre Tweaks, Sensores, Central de Apps e Painel. Ela registra duração e tempo de CPU da thread de interface dos callbacks, notificações observadas e composição da árvore visual. As amostras com essa instrumentação são comparadas entre si. O token padrão do laboratório recusou a sessão ETW, por isso o perfil não atribui tempo exclusivo a cada fase interna do WPF.
+
+Na Central de Apps, a publicação do histórico invalidava todos os bindings, inclusive o catálogo. Um teste observou a notificação global no binário de referência. Outro rastreio encontrou 11 cartões montados em 12 grupos e uma segunda passagem de renderização após a publicação. A projeção passou a notificar somente histórico, kits e erros conforme cada propriedade. A verificação de catálogo vazio usa os mesmos filtros e evita materializar os grupos.
+
+Em Sensores, os detalhes recolhidos de origem e motivo ainda mantinham controles e bindings da amostra. A linha instancia o template de detalhes quando ele é exibido. O teste cobre abrir, atualizar e recolher a seção. O fluxo de aquisição, alertas, segurança térmica e comandos mantém as mesmas entradas e frequência.
+
+As séries, testes negativos, capturas e resultados posteriores ao commit ficam em `D:\Testes\WinCoreManager-Evidence\1.0.0-rc.21-etapa4b\continuacao`. As evidências da primeira entrega permanecem na pasta original. A decisão de avançar depende das medições finais e consta no relatório dessa continuação.

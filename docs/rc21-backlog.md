@@ -32,7 +32,8 @@
 Etapa complementar obrigatória antes da Central de Apps. [Relatório](rc21-etapa4b.md)
 
 - [x] Repetir em Release as comparações históricas separadas de navegação, Limpeza e Tweaks. Correlacionar a fila da Dispatcher com o trabalho da interface e cronometrar as fases da análise da Limpeza.
-- [ ] Investigar o pico residente de Tweaks e medir retenção por ciclos e repouso prolongado. Distinguir as métricas do VisualHarness e do executável do produto.
+- [x] Investigar o pico residente de Tweaks e medir retenção por ciclos e repouso prolongado. A primeira entrega associou o patamar alto do VisualHarness a imagens compartilháveis de DLLs e mediu a retenção separadamente no executável.
+- [ ] Validar a continuação de renderização e Dispatcher nos percursos focados e integrado. Usar as evidências posteriores ao commit para a decisão de avanço.
 - [ ] Corrigir os gargalos confirmados, preservar as proteções e a disponibilidade independente dos controles, e repetir o perfil com os binários finais.
 - Registrar evidências, limites e a classificação técnica antes da decisão de prosseguir para a Etapa 5. O manifesto e o comparativo posterior ao commit ficam no diretório de evidências indicado no relatório.
 
