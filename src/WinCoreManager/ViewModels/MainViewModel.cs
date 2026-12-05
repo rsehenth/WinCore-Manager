@@ -134,6 +134,13 @@ public partial class MainViewModel : ObservableObject
         // operations that call DISM; everything else coexists (docs/rc20-correcao-concorrencia.md).
         Essentials.ServicingGate = Uninstallers.ServicingGate = Maintenance.ServicingGate = ServicingGate;
         Maintenance.UncertainPackageChange = () => Updates.HasInterruptedUpdate;
+        Maintenance.TryReserveNativeWindow = Updates.TryReserveNativeWindow;
+        Maintenance.SelfUpdateBusy = () => settings.SelfUpdate.IsApplying;
+        Maintenance.NativeCriticalBusy = () => Startup.ChangeCommand.IsRunning || Cleanup.EmptyCommand.IsRunning ||
+            Cleanup.EmptyNativeCommand.IsRunning || Tweaks.IsChanging || Tweaks.BackgroundApps?.IsChanging == true ||
+            Essentials.InstallSelectedAppsCommand.IsRunning || Privacy?.IsChanging == true || WindowsApps?.IsRemoving == true ||
+            Drivers?.BackupCommand.IsRunning == true || Drivers?.InstallCommand.IsRunning == true ||
+            Settings.Advanced?.IsBusy == true || Settings.ClearHistoryCommand.IsRunning || Benchmark?.IsBusy == true;
         ServicingGate.Changed += () =>
         {
             Maintenance.NotifyPackageChangeState();

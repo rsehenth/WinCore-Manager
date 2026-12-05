@@ -182,12 +182,14 @@ public partial class MainWindow : Window
                     var maintenance = viewModel.Maintenance;
                     var uninstallers = viewModel.Uninstallers;
                     Task?[] pending = [maintenance.RunFullRepairCommand.ExecutionTask,
-                        maintenance.RunToolCommand.ExecutionTask, uninstallers.UninstallSelectedCommand.ExecutionTask];
+                        maintenance.RunToolCommand.ExecutionTask, maintenance.OpenNativeToolCommand.ExecutionTask,
+                        uninstallers.UninstallSelectedCommand.ExecutionTask];
                     var active = pending.OfType<Task>().Where(task => !task.IsCompleted).ToArray();
                     if (active.Length > 0 && (ConfirmObservationClose?.Invoke() ?? LocalizedDialog.Confirm(this, Title,
                             LocalizationService.Source("Message.CloseAfterObservationWarning"), "Message.CloseAfterObservation")))
                     {
                         if (maintenance.IsRunning && maintenance.CancelCommand.CanExecute(null)) maintenance.CancelCommand.Execute(null);
+                        maintenance.StopNativeObservation();
                         if (uninstallers.IsUninstalling && uninstallers.CancelUninstallCommand.CanExecute(null)) uninstallers.CancelUninstallCommand.Execute(null);
                         try { await Task.WhenAll(active); }
                         catch (Exception error) when (error is not OutOfMemoryException)

@@ -39,6 +39,9 @@ public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages 
     internal static MaintenanceSummaryDisplay Create(MaintenanceSummary summary)
     {
         var finding = summary.Diagnostic.Finding;
+        if (summary.ToolKey is "mrt" or "memory" && finding is not (Empty or Running))
+            return new(summary.Title, Text("Native.Status." + finding), Text($"Analysis.{summary.ToolKey}"),
+                Text("Native.Result." + finding), null, []);
         var isFullRepair = summary.ToolKey == MaintenanceSummary.FullRepairKey;
         var title = isFullRepair ? LocalizationService.Source("UI.FullRepair") : summary.Title;
         var introductory = finding is Empty or Running;

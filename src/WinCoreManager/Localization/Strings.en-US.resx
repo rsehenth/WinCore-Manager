@@ -6801,4 +6801,31 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Sensors.Thermal.Guide.Cpu" xml:space="preserve"><value>The processor temperature reached a very high level. We recommend reducing the load by safely closing the heaviest programs, then checking whether the temperature drops. If it stays very high, shut the computer down normally and check airflow, coolers, dust buildup and the thermal paste. Contact technical support if needed.</value></data>
   <data name="Sensors.Thermal.Guide.Gpu" xml:space="preserve"><value>The graphics card temperature reached a very high level. Reduce the graphics load by safely closing games or heavy programs, then check whether the temperature drops. If it stays very high, shut the computer down normally and check case airflow, the graphics card fans and dust buildup. Contact technical support if needed.</value></data>
   <data name="Sensors.Thermal.Guide.Storage" xml:space="preserve"><value>The storage drive temperature reached a very high level. Safely stop file copies and other heavy disk activity, keep a backup of important data, and check whether the temperature drops. If it stays very high, shut the computer down normally and check airflow around the drive and its heatsink, if it has one. Contact technical support if needed.</value></data>
+  <data name="Maintenance.AdvancedRecovery.Title" xml:space="preserve"><value>Advanced diagnostics and recovery</value></data>
+  <data name="Maintenance.AdvancedRecovery.Description" xml:space="preserve"><value>Bootable USB environment for advanced diagnostics, maintenance and computer recovery outside the installed Windows operating system.</value></data>
+  <data name="Maintenance.AdvancedRecovery.Disclaimer" xml:space="preserve"><value>Third-party external tool, not integrated with or stated to be affiliated with WinCore Manager. This is not an official Microsoft tool. Bootable media preparation is required.</value></data>
+  <data name="Maintenance.Native.BuiltIn" xml:space="preserve"><value>Built-in Windows tool</value></data>
+  <data name="Maintenance.Native.Mrt.Title" xml:space="preserve"><value>Malicious Software Removal Tool</value></data>
+  <data name="Maintenance.Native.Mrt.Description" xml:space="preserve"><value>Built-in Windows tool that scans for and removes certain prevalent malicious software. It complements computer protection but does not replace up-to-date antivirus software.</value></data>
+  <data name="Maintenance.Native.Mrt.Action" xml:space="preserve"><value>Open tool</value></data>
+  <data name="Maintenance.Native.Memory.Title" xml:space="preserve"><value>Windows Memory Diagnostic</value></data>
+  <data name="Maintenance.Native.Memory.Description" xml:space="preserve"><value>Built-in Windows tool that checks RAM for errors and potential memory failures. The diagnostic runs when the computer restarts.</value></data>
+  <data name="Maintenance.Native.Memory.Warning" xml:space="preserve"><value>The diagnostic requires a computer restart. Save your work before continuing.</value></data>
+  <data name="Maintenance.Native.Memory.Action" xml:space="preserve"><value>Open diagnostic</value></data>
+  <data name="Maintenance.Native.Conflict" xml:space="preserve"><value>The tool cannot open while a critical operation or recovery is active or pending.</value></data>
+  <data name="Maintenance.Native.Status.Opened" xml:space="preserve"><value>Tool opened. The diagnostic result is unknown to WinCore Manager.</value></data>
+  <data name="Maintenance.Native.Status.Missing" xml:space="preserve"><value>The tool is not available in the Windows system directory.</value></data>
+  <data name="Maintenance.Native.Status.Denied" xml:space="preserve"><value>Insufficient permission to open the tool.</value></data>
+  <data name="Maintenance.Native.Status.Cancelled" xml:space="preserve"><value>Opening the tool was cancelled.</value></data>
+  <data name="Maintenance.Native.Status.Failed" xml:space="preserve"><value>The tool could not be opened.</value></data>
+  <data name="Maintenance.Summary.Analysis.mrt" xml:space="preserve"><value>Opening the Malicious Software Removal Tool.</value></data>
+  <data name="Maintenance.Summary.Analysis.memory" xml:space="preserve"><value>Opening Windows Memory Diagnostic.</value></data>
+  <data name="Maintenance.Summary.Native.Status.Inconclusive" xml:space="preserve"><value>Tool opened</value></data>
+  <data name="Maintenance.Summary.Native.Result.Inconclusive" xml:space="preserve"><value>WinCore Manager did not receive the diagnostic result.</value></data>
+  <data name="Maintenance.Summary.Native.Status.Cancelled" xml:space="preserve"><value>Opening cancelled</value></data>
+  <data name="Maintenance.Summary.Native.Result.Cancelled" xml:space="preserve"><value>Opening the tool was cancelled.</value></data>
+  <data name="Maintenance.Summary.Native.Status.AccessDenied" xml:space="preserve"><value>Insufficient permission</value></data>
+  <data name="Maintenance.Summary.Native.Result.AccessDenied" xml:space="preserve"><value>Windows denied opening the tool.</value></data>
+  <data name="Maintenance.Summary.Native.Status.StartFailed" xml:space="preserve"><value>Failed to open</value></data>
+  <data name="Maintenance.Summary.Native.Result.StartFailed" xml:space="preserve"><value>The tool could not be opened; check the log.</value></data>
 </root>

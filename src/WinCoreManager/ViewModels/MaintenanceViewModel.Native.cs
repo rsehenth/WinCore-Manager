@@ -1,0 +1,83 @@
+using CommunityToolkit.Mvvm.Input;
+using WinCoreManager.Localization;
+using WinCoreManager.Models;
+using WinCoreManager.Services;
+
+namespace WinCoreManager.ViewModels;
+
+internal delegate bool TryReserveNativeWindow(out IDisposable? lease);
+
+public partial class MaintenanceViewModel
+{
+    internal TryReserveNativeWindow? TryReserveNativeWindow { get; set; }
+    internal Func<bool>? SelfUpdateBusy { get; set; }
+    internal Func<bool>? NativeCriticalBusy { get; set; }
+    internal NativeMaintenanceLauncher NativeLauncher { get; set; } = new();
+    private CancellationTokenSource? _nativeObservation;
+    internal void StopNativeObservation() => _nativeObservation?.Cancel();
+
+    private bool CanOpenNativeTool(string? tool) => !IsRunning && tool is "mrt" or "memory";
+
+    [RelayCommand(CanExecute = nameof(CanOpenNativeTool))]
+    private async Task OpenNativeToolAsync(string? tool)
+    {
+        if (!CanOpenNativeTool(tool)) return;
+        var memory = tool == "memory";
+        var name = LocalizationService.Source(memory ? "Maintenance.Native.Memory.Title" : "Maintenance.Native.Mrt.Title");
+        var executable = memory ? "mdsched.exe" : "mrt.exe";
+        if (PackageOperationDisabledReason is not null || SelfUpdateBusy?.Invoke() == true ||
+            memory && NativeCriticalBusy?.Invoke() == true || TryReserveNativeWindow is null)
+        {
+            StatusText = LocalizationService.Source("Maintenance.Native.Conflict");
+            return;
+        }
+        if (!TryEnterServicing(memory, name, out var servicing)) return;
+        using var servicingLease = servicing;
+        if (!TryReserveNativeWindow(out var package))
+        {
+            StatusText = LocalizationService.Source("Maintenance.Native.Conflict");
+            return;
+        }
+        using var packageLease = package;
+        if (SelfUpdateBusy?.Invoke() == true || memory && NativeCriticalBusy?.Invoke() == true)
+        {
+            StatusText = LocalizationService.Source("Maintenance.Native.Conflict");
+            return;
+        }
+        IsRunning = true;
+        PackageConflictRunning = true;
+        using var observation = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        _nativeObservation = observation;
+        StartSummary(tool!, name);
+        try
+        {
+            var (status, process) = NativeLauncher.Launch(executable);
+            var message = LocalizationService.Source("Maintenance.Native.Status." + status);
+            StatusText = message;
+            AddLog($"{name}: {message}");
+            FinishSummary(new(status switch
+            {
+                NativeLaunchStatus.Opened => MaintenanceFinding.Inconclusive,
+                NativeLaunchStatus.Cancelled => MaintenanceFinding.Cancelled,
+                NativeLaunchStatus.Denied => MaintenanceFinding.AccessDenied,
+                _ => MaintenanceFinding.StartFailed,
+            }));
+            try { await _maintenance.RecordNativeLaunchAsync(name, executable, status, message); }
+            catch { AddNotice(LocalizationService.Source("Message.CouldNotSaveTheResultToHistory")); }
+            if (process is not null)
+            {
+                using (process)
+                {
+                    try { await process.WaitForExitAsync(observation.Token); }
+                    catch (Exception ex) when (ex is OperationCanceledException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                }
+            }
+        }
+        finally
+        {
+            _nativeObservation = null;
+            IsRunning = false;
+            PackageConflictRunning = false;
+        }
+    }
+}

@@ -46,6 +46,21 @@ public sealed class MaintenanceService
         _history = history;
     }
 
+    internal Task RecordNativeLaunchAsync(string name, string executable, NativeLaunchStatus status, string message) =>
+        _history.AddAsync(new HistoryRecord
+        {
+            Type = HistoryType.Maintenance,
+            Target = name,
+            Details = executable,
+            Status = status switch
+            {
+                NativeLaunchStatus.Opened => HistoryStatus.Interrupted,
+                NativeLaunchStatus.Cancelled => HistoryStatus.Cancelled,
+                _ => HistoryStatus.Failure,
+            },
+            Message = message,
+        });
+
     public event Action<MaintenanceStatus, string>? StatusChanged;
 
     public bool IsBusy { get; private set; }

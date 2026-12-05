@@ -140,6 +140,12 @@ internal static partial class Program
         window.Width = double.Parse(size[0]); window.Height = double.Parse(size[1]);
         await Settle(300);
 
+        if (Args.ContainsKey("rc21-maintenance"))
+        {
+            await CaptureRc21MaintenanceAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
         if (Args.ContainsKey("rc21-tweaks-profile"))
         {
             await ProfileRc21TweaksAsync(window, vm, outDir);

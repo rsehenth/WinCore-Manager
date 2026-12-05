@@ -6801,4 +6801,31 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="Sensors.Thermal.Guide.Cpu" xml:space="preserve"><value>A temperatura do processador atingiu um nível muito elevado. Recomendamos reduzir a carga, encerrando com segurança os programas mais pesados, e verificar se a temperatura diminui. Se permanecer muito elevada, desligue normalmente o computador e verifique a ventilação, os coolers, o acúmulo de poeira e a pasta térmica. Procure suporte técnico se necessário.</value></data>
   <data name="Sensors.Thermal.Guide.Gpu" xml:space="preserve"><value>A temperatura da placa de vídeo atingiu um nível muito elevado. Reduza a carga gráfica, fechando com segurança jogos ou programas pesados, e verifique se a temperatura diminui. Se permanecer muito elevada, desligue normalmente o computador e verifique a ventilação do gabinete, as ventoinhas da placa de vídeo e o acúmulo de poeira. Procure suporte técnico se necessário.</value></data>
   <data name="Sensors.Thermal.Guide.Storage" xml:space="preserve"><value>A temperatura da unidade de armazenamento atingiu um nível muito elevado. Interrompa com segurança cópias e outras atividades intensas de disco, mantenha um backup dos dados importantes e verifique se a temperatura diminui. Se permanecer muito elevada, desligue normalmente o computador e verifique a ventilação ao redor da unidade e o dissipador, quando houver. Procure suporte técnico se necessário.</value></data>
+  <data name="Maintenance.AdvancedRecovery.Title" xml:space="preserve"><value>Diagnóstico e recuperação avançada</value></data>
+  <data name="Maintenance.AdvancedRecovery.Description" xml:space="preserve"><value>Ambiente inicializável por pendrive para diagnóstico avançado, manutenção e recuperação de computadores fora do Windows instalado.</value></data>
+  <data name="Maintenance.AdvancedRecovery.Disclaimer" xml:space="preserve"><value>Ferramenta externa de terceiros, não integrada e sem vínculo declarado com o WinCore Manager. Não é uma ferramenta oficial da Microsoft. Requer preparação de mídia inicializável.</value></data>
+  <data name="Maintenance.Native.BuiltIn" xml:space="preserve"><value>Ferramenta nativa do Windows</value></data>
+  <data name="Maintenance.Native.Mrt.Title" xml:space="preserve"><value>Remoção de Software Mal-Intencionado</value></data>
+  <data name="Maintenance.Native.Mrt.Description" xml:space="preserve"><value>Ferramenta nativa do Windows que verifica e remove determinados softwares mal-intencionados comuns. Complementa a proteção do computador, mas não substitui um antivírus atualizado.</value></data>
+  <data name="Maintenance.Native.Mrt.Action" xml:space="preserve"><value>Abrir ferramenta</value></data>
+  <data name="Maintenance.Native.Memory.Title" xml:space="preserve"><value>Diagnóstico de Memória do Windows</value></data>
+  <data name="Maintenance.Native.Memory.Description" xml:space="preserve"><value>Ferramenta nativa do Windows que verifica a memória RAM em busca de erros e possíveis falhas de funcionamento. O diagnóstico é realizado durante a reinicialização do computador.</value></data>
+  <data name="Maintenance.Native.Memory.Warning" xml:space="preserve"><value>O diagnóstico requer a reinicialização do computador. Salve seus trabalhos antes de continuar.</value></data>
+  <data name="Maintenance.Native.Memory.Action" xml:space="preserve"><value>Abrir diagnóstico</value></data>
+  <data name="Maintenance.Native.Conflict" xml:space="preserve"><value>Não é possível abrir a ferramenta enquanto uma operação crítica ou recuperação estiver em andamento ou pendente.</value></data>
+  <data name="Maintenance.Native.Status.Opened" xml:space="preserve"><value>Ferramenta aberta. O resultado da análise é desconhecido pelo WinCore Manager.</value></data>
+  <data name="Maintenance.Native.Status.Missing" xml:space="preserve"><value>A ferramenta não está disponível no diretório do sistema Windows.</value></data>
+  <data name="Maintenance.Native.Status.Denied" xml:space="preserve"><value>Permissão insuficiente para abrir a ferramenta.</value></data>
+  <data name="Maintenance.Native.Status.Cancelled" xml:space="preserve"><value>A abertura da ferramenta foi cancelada.</value></data>
+  <data name="Maintenance.Native.Status.Failed" xml:space="preserve"><value>Não foi possível abrir a ferramenta.</value></data>
+  <data name="Maintenance.Summary.Analysis.mrt" xml:space="preserve"><value>Abertura da ferramenta de remoção de software mal-intencionado.</value></data>
+  <data name="Maintenance.Summary.Analysis.memory" xml:space="preserve"><value>Abertura do Diagnóstico de Memória do Windows.</value></data>
+  <data name="Maintenance.Summary.Native.Status.Inconclusive" xml:space="preserve"><value>Ferramenta aberta</value></data>
+  <data name="Maintenance.Summary.Native.Result.Inconclusive" xml:space="preserve"><value>O WinCore Manager não recebeu o resultado do diagnóstico.</value></data>
+  <data name="Maintenance.Summary.Native.Status.Cancelled" xml:space="preserve"><value>Abertura cancelada</value></data>
+  <data name="Maintenance.Summary.Native.Result.Cancelled" xml:space="preserve"><value>A abertura da ferramenta foi cancelada.</value></data>
+  <data name="Maintenance.Summary.Native.Status.AccessDenied" xml:space="preserve"><value>Permissão insuficiente</value></data>
+  <data name="Maintenance.Summary.Native.Result.AccessDenied" xml:space="preserve"><value>O Windows recusou a abertura da ferramenta.</value></data>
+  <data name="Maintenance.Summary.Native.Status.StartFailed" xml:space="preserve"><value>Falha ao abrir</value></data>
+  <data name="Maintenance.Summary.Native.Result.StartFailed" xml:space="preserve"><value>Não foi possível abrir a ferramenta; consulte o registro.</value></data>
 </root>
