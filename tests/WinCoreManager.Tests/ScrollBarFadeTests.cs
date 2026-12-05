@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using System.Windows.Threading;
 using WinCoreManager.Helpers;
 
@@ -44,14 +45,37 @@ public sealed class ScrollBarFadeTests
         try
         {
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            bar.Value = 40; // pulso: cheia, 900 ms parada (BeginTime, sem relógio ativo), 500 ms até o repouso
-            await Task.Delay(120);
-            Assert.Equal(1, bar.Opacity, 3);
-            await Task.Delay(500);
-            Assert.Equal(1, bar.Opacity, 3);
-            await Task.Delay(1100);
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            Assert.Equal(ScrollBarFade.IdleOpacity, bar.Opacity, 3);
+            TimeSpan? started = null;
+            double? pulse = null;
+            double? held = null;
+            var faded = new TaskCompletionSource<double>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            // RenderingTime acompanha o relógio de animação mesmo quando a Dispatcher retoma uma continuação atrasada.
+            void Observe(object? sender, EventArgs args)
+            {
+                var frame = ((RenderingEventArgs)args).RenderingTime;
+                if (started is null)
+                {
+                    started = frame;
+                    bar.Value = 40;
+                    return;
+                }
+
+                var elapsed = (frame - started.Value).TotalMilliseconds;
+                if (elapsed is >= 80 and <= 350) pulse ??= bar.Opacity;
+                if (elapsed is >= 500 and < 850) held ??= bar.Opacity;
+                if (elapsed >= 1700) faded.TrySetResult(bar.Opacity);
+            }
+
+            CompositionTarget.Rendering += Observe;
+            try
+            {
+                var restingOpacity = await faded.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.Equal(1, Assert.IsType<double>(pulse), 3);
+                Assert.Equal(1, Assert.IsType<double>(held), 3);
+                Assert.Equal(ScrollBarFade.IdleOpacity, restingOpacity, 3);
+            }
+            finally { CompositionTarget.Rendering -= Observe; }
         }
         finally { window.Close(); }
     });

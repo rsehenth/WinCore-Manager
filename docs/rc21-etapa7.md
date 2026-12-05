@@ -8,7 +8,7 @@ O [relatório de execução](<D:/Testes/WinCoreManager-Evidence/1.0.0-rc.21-etap
 
 - O teste de recursos WPF contava 42 entradas da Central. O catálogo atual fornece 44 logos locais e o recurso anterior do Stirling PDF, além dos 53 recursos de tela. O teste usa a lista de logos já validada e verifica os dois formatos retangulares sem exigir distorção para 128 × 128 pixels.
 - A busca localizada por runtimes verifica os dez resultados atuais, incluindo o All-in-One e excluindo o Visual C++ individual. O nome próprio do WinPE passou a vir do recurso bilíngue exigido pela auditoria de literais em XAML.
-- Os resultados do lançamento nativo usam referências explícitas às chaves de tradução. As exportações de hardware são verificadas contra a versão real do assembly. O teste de opacidade isola o estímulo de rolagem do ponteiro do desktop.
+- Os resultados do lançamento nativo usam referências explícitas às chaves de tradução. As exportações de hardware são verificadas contra a versão real do assembly. O teste de opacidade isola o estímulo do ponteiro e observa o pulso, a espera e o repouso pelo relógio de quadros do WPF, evitando depender do instante de retomada de atrasos assíncronos.
 - A captura intermitente de Sensores podia aceitar qualquer avanço de timestamp e o monitoramento podia parar na perda de primeiro plano. O VisualHarness mantém seu provedor sintético ativo durante a captura e espera a fase solicitada com o mesmo limite de tentativas. O ciclo de vida do aplicativo continua coberto por verificações independentes.
 - O aviso do Diagnóstico de Memória informa, nos dois idiomas, que a janela do Windows pode sobreviver às reservas e que o operador deve aguardar o fim das operações críticas antes de reiniciar.
 
