@@ -17,17 +17,19 @@ public sealed record RawRestorePoint(string? Created, string? Description);
 public interface IRestorePointReader
 {
     bool DisabledByPolicy();
-    IReadOnlyList<RawRestorePoint> Read();
+    IReadOnlyList<RawRestorePoint> Read(CancellationToken token = default);
 }
 
 public sealed class RestorePointService(IRestorePointReader reader)
 {
-    public Task<RestorePointInfo> ReadAsync() => Task.Run(() =>
+    public Task<RestorePointInfo> ReadAsync(CancellationToken token = default) => Task.Run(() =>
     {
         try
         {
             if (reader.DisabledByPolicy()) return new RestorePointInfo(RestoreQueryState.Disabled);
-            var rows = reader.Read();
+            token.ThrowIfCancellationRequested();
+            var rows = reader.Read(token);
+            token.ThrowIfCancellationRequested();
             if (rows.Count == 0) return new RestorePointInfo(RestoreQueryState.Empty);
             var dates = rows.Select(row => (Created: ParseDate(row.Created), row.Description)).ToArray();
             var latest = dates.OrderByDescending(row => row.Created).First();
@@ -41,7 +43,7 @@ public sealed class RestorePointService(IRestorePointReader reader)
         { return new(RestoreQueryState.AccessDenied); }
         catch (Exception ex) when (ex is ManagementException || StartupErrors.Expected(ex))
         { return new(RestoreQueryState.Unavailable); }
-    });
+    }, token);
 
     internal static DateTimeOffset? ParseDate(string? dmtf)
     {
@@ -63,7 +65,7 @@ internal sealed class WindowsRestorePointReader : IRestorePointReader
         return key?.GetValue("DisableSR") is 1;
     }
 
-    public IReadOnlyList<RawRestorePoint> Read()
+    public IReadOnlyList<RawRestorePoint> Read(CancellationToken token = default)
     {
         var scope = new ManagementScope(@"\\.\root\default");
         using var query = new ManagementObjectSearcher(scope,
@@ -73,7 +75,11 @@ internal sealed class WindowsRestorePointReader : IRestorePointReader
         List<RawRestorePoint> rows = [];
         foreach (ManagementBaseObject row in results)
         {
-            using (row) rows.Add(new(row["CreationTime"] as string, row["Description"] as string));
+            using (row)
+            {
+                token.ThrowIfCancellationRequested();
+                rows.Add(new(row["CreationTime"] as string, row["Description"] as string));
+            }
         }
         return rows;
     }

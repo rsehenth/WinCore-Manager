@@ -1,0 +1,75 @@
+# WinCore Manager — Backlog 1.0.0-rc.21
+
+## Etapa 1 — Otimização de desempenho
+
+- [x] Medir a base oficial e comparar memória, alocações, GC, CPU, I/O, handles, threads, abertura, primeira apresentação, responsividade, auxiliares e ciclos de navegação em Release.
+- [x] Eliminar a segunda consulta ao histórico no retorno ao Painel e limitar a resolução decodificada dos 40 logos empacotados.
+- [x] Executar regressões direcionadas e builds Release da solução e de VisualHarness com `-warnaserror`. Registrar evidências, ganhos, limites e hipóteses arquivadas. [Relatório da Etapa 1](rc21-etapa1.md)
+- O smoke portátil isolado acompanha a reconstrução do candidato com o SHA final e fica registrado nas evidências da entrega.
+- Acompanhar o p95 de quadro no percurso completo. O teste focado da Central de Apps não reproduziu a piora do percurso completo. O candidato de alocações na Limpeza foi arquivado após aumento de latência da Dispatcher.
+- Preservar WCS-1, monitoramento térmico em uso, inventário, concorrência por operação e recurso, `WindowsServicingGate`, `BatchLease`, recibos, resultado incerto, quarentena, restauração, SQLite, histórico, P-256, pinning SPKI, F2, S4, rollback autenticado, segurança de Temp, privacidade, splash, encerramento, acessibilidade e localização. Manter a independência entre Manutenção e Desinstalador.
+
+## Etapa 2 — Atualizador em modo administrador
+
+- [x] Reproduzir o bloqueio por elevação e restaurar o fluxo com verificação da identidade do desktop, helper padrão e autenticação do pacote. [Relatório](rc21-etapa2.md)
+- [x] Validar a aplicação portátil e a reabertura com token padrão real e a comunicação entre processos em fixture isolada.
+- [ ] Homologar o fluxo completo com UAC real, incluindo elevação da mesma conta e a recusa com credenciais de outra conta.
+
+## Etapa 3 — Carregamento e responsividade da Limpeza
+
+- [x] Apresentar o volume independentemente da análise de categorias e impedir a reutilização de seleção anterior após cancelamento ou falha. A leitura já ocorria em segundo plano; não foi demonstrada redução significativa do tempo total. [Relatório](rc21-etapa3.md)
+- [x] Exibir o carregamento na seção de categorias, com três pontos e mensagens localizadas, inclusive na janela mínima. Preservar a segurança da limpeza e todas as proteções Temp.
+- [x] Medir separadamente resolução de caminhos, permissões e duração por categoria no laboratório da Etapa 4B. A publicação progressiva de categorias continua pendente de comprovação de segurança e benefício. [Relatório da Etapa 4B](rc21-etapa4b.md)
+
+## Etapa 4 — Responsividade da página Tweaks
+
+- [x] Reproduzir o bloqueio da Dispatcher na sondagem de política e o atraso de disponibilidade dos controles durante uma espera assíncrona de AppX. [Relatório](rc21-etapa4.md)
+- [x] Publicar as categorias de Tweaks independentemente, reaproveitar o inventário recente de apps, cancelar consultas obsoletas e preservar confirmação, revalidação, reversão e histórico.
+- [x] Verificar em Release com fixtures, regressões direcionadas, capturas localizadas e smoke portátil isolado.
+
+## Etapa 4B — Otimização da Dispatcher, responsividade e memória
+
+Etapa complementar obrigatória antes da Central de Apps. [Relatório](rc21-etapa4b.md)
+
+- [x] Repetir em Release as comparações históricas separadas de navegação, Limpeza e Tweaks. Correlacionar a fila da Dispatcher com o trabalho da interface e cronometrar as fases da análise da Limpeza.
+- [x] Investigar o pico residente de Tweaks e medir retenção por ciclos e repouso prolongado. A primeira entrega associou o patamar alto do VisualHarness a imagens compartilháveis de DLLs e mediu a retenção separadamente no executável.
+- [x] Validar a continuação de renderização e Dispatcher nos percursos focados e integrado. A retomada concluiu as validações de ecf006f. A revisão independente refez as séries com a metodologia original e com uma sonda de atribuição.
+- [x] Corrigir os gargalos confirmados, preservar as proteções e a disponibilidade independente dos controles, e repetir o perfil com os binários finais. As barras de rolagem não mantêm mais relógios com valor constante. Isso acabou com a fome de `Input` causada por quadros NOPRESENT.
+- Registrar evidências, limites e a classificação técnica antes da decisão de prosseguir para a Etapa 5. O manifesto e o comparativo posterior ao commit ficam no diretório de evidências indicado no relatório.
+
+## Etapa 5 — Central de Apps: logos, layout e catálogo
+
+- [x] Atualizar os logos de Opera, Visual C++ All-in-One, uv, K-Lite Mega e .NET Framework 3.5 com os arquivos fornecidos; registrar a escolha e os direitos pendentes no [relatório](rc21-etapa5.md).
+- [x] Remover a entrada recomendada Visual C++ individual; manter o All-in-One com botão para a [TechPowerUp](https://www.techpowerup.com/download/visual-c-redistributable-runtime-package-all-in-one/).
+- [x] Preservar a identidade antiga em kits e recibos, sem convertê-la em download externo.
+- [x] Usar áreas de 52 DIPs nos cartões e resultados, sem moldura decorativa.
+- [x] Incluir Soulseek em Utilitários com recurso local incorporado.
+  - **PT-BR** — Cliente de compartilhamento de arquivos ponto a ponto (P2P), voltado principalmente à música, com pesquisa de arquivos, compartilhamento de pastas e comunicação entre usuários.
+  - **EN-US** — Peer-to-peer (P2P) file-sharing client focused primarily on music, featuring file search, folder sharing and communication between users.
+  - Os botões **Baixar** e **Download** abrem exclusivamente a página no navegador padrão. Manter o Soulseek fora da fila de instalação automática. O aplicativo não baixa nem executa instaladores. [Página de download do Soulseek](https://www.slsknet.org/news/node/1)
+- [x] Confirmar 72 aplicativos após a substituição.
+- [ ] Concluir e registrar a validação visual, de desempenho e UAC conforme os limites do relatório da Etapa 5.
+- [ ] Verificar o aviso de análise do Graphify em `MemoryBenchmark.cs` na Etapa 7; homologar UAC real, teclado e DPI elevado com o proprietário.
+
+## Etapa 6 — Ampliação da Manutenção
+
+Implementação e limites documentados no [relatório](rc21-etapa6.md). Manter todas as ferramentas existentes.
+
+- [x] Inserir imediatamente abaixo de Flush DNS o cartão **Remoção de Software Mal-Intencionado** / **Malicious Software Removal Tool**. O botão abre a interface gráfica original de `mrt.exe`, obtido pelo diretório confiável do sistema Windows, sem resolução pelo PATH ou diretório de trabalho. Respeitar UAC e permissões; não iniciar verificação silenciosa ou remoção automática.
+- [x] Ao lado, inserir **Diagnóstico de Memória do Windows** / **Windows Memory Diagnostic**. O botão abre a interface nativa de `mdsched.exe` e informa que o diagnóstico requer reinicialização. Não reiniciar automaticamente, modificar BCD ou implementar teste próprio de memória. A proteção de operações críticas e seus limites constam no relatório.
+- [x] Inserir abaixo dos dois cartões a seção informativa **Diagnóstico e recuperação avançada**, identificando WinPE 11-10-8 Sergei Strelec como ferramenta externa de terceiros. Não incorporar, baixar ou executar a ISO, nem automatizar mídia ou inicialização.
+- [ ] O proprietário deve decidir sobre um link público. Os endereços e as limitações de procedência e direitos constam no relatório; a interface não ativa nenhum deles.
+- [x] Incorporar aos recursos locais os PNGs `mrt.png` e `mem.png` fornecidos pelo proprietário, sem registrar caminhos pessoais nos arquivos versionados. Preservar Dark/Light, PT-BR/EN-US e responsividade. A homologação real por teclado permanece pendente.
+- [x] Não bloquear módulos independentes indiscriminadamente. MRT pode remover arquivos e o diagnóstico de memória pode resultar em reinicialização; não classificá-los automaticamente como diagnóstico somente leitura. O lançamento não comprova sucesso de verificação. Não incluí-los no Reparo Completo automático.
+
+## Arquivado para versão futura sem previsão
+
+Minimização para a bandeja, ícone próximo ao relógio, hibernação lógica, menu da bandeja e mudanças no comportamento de minimizar e fechar a janela saem do escopo ativo da RC.21. Preservar as otimizações gerais de desempenho já implementadas.
+
+## Etapa 7 — Validação integrada e regressões
+
+- [x] Rastrear `ScrollBarFade` no Git. O código de entrada já estava na RC.19 oficial e foi corrigido na RC.21. A reprodução experimental permanece restrita às revisões ensaiadas.
+- [x] Sincronizar a captura de Sensores com a fase do provedor sintético e esclarecer o alcance temporal das reservas do Diagnóstico de Memória na interface.
+- A suíte integral, os builds, a investigação da Central, a retenção, o comparativo com RC.20 e a interpretação das transições WPF estão vinculados ao manifesto e ao relatório de execução da [Etapa 7](rc21-etapa7.md).
+- [ ] Homologar UAC real nos dois cenários, navegador elevado, teclado real e DPI elevado com o proprietário.
+- [ ] Resolver direitos de redistribuição dos logos fornecidos e a decisão sobre o link informativo do WinPE antes dos procedimentos de publicação.

@@ -84,6 +84,9 @@ public partial class EssentialsViewModel
     // validado — os ícones remotos entram pelo Atualizar e depois vivem nesse cache.
     public async Task<BitmapSource?> LoadAppIconAsync(string id, CancellationToken token)
     {
+        // As seis imagens foram escolhidas pelo proprietário para estes cartões.
+        if (id is "opera" or "uv" or "vc-aio" or "klite" or "framework35" or "soulseek" &&
+            EssentialApp.BundledArt(id) is { } chosen) return chosen;
         if (EssentialAppCatalog.Apps.FirstOrDefault(app => app.Id == id) is { } app &&
             await LoadRecommendedInstalledIconAsync(app.ProductName, token).ConfigureAwait(false) is { } installed) return installed;
         if (EssentialApp.BundledArt(id) is { } art) return art;

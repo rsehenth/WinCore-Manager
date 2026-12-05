@@ -65,8 +65,10 @@ internal static class StartupPaths
     {
         fullPath = string.Empty;
         if (path is null || path.Length < 4 || !char.IsAsciiLetter(path[0]) || path[1] != ':' || path[2] != '\\'
-            || path.AsSpan(2).IndexOfAny(":/*?\"<>|") >= 0 || path.Any(char.IsControl))
+            || path.AsSpan(2).IndexOfAny(":/*?\"<>|") >= 0)
             return false;
+        foreach (var character in path)
+            if (char.IsControl(character)) return false;
 
         try
         {
@@ -94,8 +96,13 @@ internal static class StartupPaths
         catch (Exception ex) when (StartupErrors.Expected(ex)) { return false; }
     }
 
-    public static bool IsWithin(string path, string root) =>
-        path.StartsWith(Path.TrimEndingDirectorySeparator(root) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    public static bool IsWithin(string path, string root)
+    {
+        var prefix = Path.TrimEndingDirectorySeparator(root.AsSpan());
+        return path.Length > prefix.Length
+            && path[prefix.Length] == Path.DirectorySeparatorChar
+            && path.AsSpan().StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+    }
 }
 
 internal sealed record StartupProduct(string? Name, string? Publisher, string? OriginalName);

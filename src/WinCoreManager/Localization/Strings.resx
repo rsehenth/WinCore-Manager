@@ -2766,7 +2766,11 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.Updater.UnsignedInstalledManifest" xml:space="preserve"><value>Nova versão disponível. Esta cópia não possui manifesto assinado (WinCoreManager.package.sha256.sig); faça a primeira migração manual extraindo o novo ZIP em outra pasta e copiando settings.json e Data\.</value></data>
   <data name="Message.Updater.UnsignedReleasePackage" xml:space="preserve"><value>Nova versão disponível. A release não inclui a assinatura P-256 do pacote (.zip.sig) necessária para aplicação automática. Baixe o ZIP verificado por SHA-256 ou abra a release oficial.</value></data>
   <data name="Message.Updater.LegacySetupMigrationRequired" xml:space="preserve"><value>Nova versão disponível somente em ZIP portátil. Instalações antigas feitas pelo Setup ficam fora da atualização automática: baixe o ZIP, extraia em uma nova pasta gravável e migre seus dados de %LOCALAPPDATA%\WinCoreManager.</value></data>
-  <data name="Message.Updater.ElevatedBlocked" xml:space="preserve"><value>Nova versão disponível. Reabra o WinCore Manager sem elevação de administrador para atualizar automaticamente ou baixe o ZIP manualmente.</value></data>
+  <data name="Message.Updater.DifferentDesktopUser" xml:space="preserve"><value>A conta usada para abrir o WinCore Manager é diferente da conta da área de trabalho. Use a conta da área de trabalho para baixar ou instalar a atualização.</value></data>
+  <data name="Message.Updater.DesktopSessionUnavailable" xml:space="preserve"><value>O atualizador não conseguiu obter um token padrão da sessão interativa atual. Verifique se a área de trabalho está disponível e consulte a atualização novamente.</value></data>
+  <data name="Message.Updater.DesktopCannotWrite" xml:space="preserve"><value>A conta da área de trabalho não tem acesso aos arquivos da atualização. Use uma pasta portátil gravável por essa conta e verifique se os arquivos estão livres.</value></data>
+  <data name="Message.Updater.HelperStartFailed" xml:space="preserve"><value>O processo de atualização não confirmou que estava pronto para aguardar o encerramento. O WinCore Manager continua aberto.</value></data>
+  <data name="Message.Updater.FilesInUse" xml:space="preserve"><value>Outro processo está usando arquivos da atualização. Libere os arquivos e tente novamente.</value></data>
   <data name="Message.Updater.Downloaded" xml:space="preserve"><value>ZIP salvo após conferir o SHA-256 informado pelo GitHub. Confira o hash por um canal autenticado antes de executar o aplicativo. Para migrar, extraia em uma pasta nova e copie settings.json e Data\ da versão anterior.</value></data>
   <data name="Message.Updater.PreferenceSaveFailed" xml:space="preserve"><value>Não foi possível salvar a preferência de atualização. A configuração anterior continua em uso.</value></data>
   <data name="Message.Updater.Updated" xml:space="preserve"><value>WinCore Manager atualizado com sucesso.</value></data>
@@ -3801,6 +3805,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="WindowsCard.OpenRepository" xml:space="preserve"><value>Abrir no GitHub</value></data>
   <data name="WindowsCard.RepositoryOpenFailed" xml:space="preserve"><value>Não foi possível abrir o repositório do MAS no navegador.</value></data>
   <data name="WindowsCard.Confirm" xml:space="preserve"><value>Abrir no navegador o repositório do Microsoft Activation Scripts (MAS), um projeto de terceiros?</value></data>
+  <data name="Essentials.App.soulseek" xml:space="preserve"><value>Cliente de compartilhamento de arquivos ponto a ponto (P2P), voltado principalmente à música, com pesquisa de arquivos, compartilhamento de pastas e comunicação entre usuários.</value></data>
+  <data name="AppHub.ExternalDownload" xml:space="preserve"><value>Baixar</value></data>
   <data name="Essentials.App.vc-redist" xml:space="preserve"><value>Bibliotecas necessárias para diversos aplicativos e jogos Windows.</value></data>
   <data name="Essentials.App.vc-aio" xml:space="preserve"><value>Pacote de múltiplos redistribuíveis organizado pela TechPowerUp.</value></data>
   <data name="Essentials.App.directx" xml:space="preserve"><value>Componentes legados do DirectX usados por alguns jogos.</value></data>
@@ -4208,6 +4214,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Cleanup.PreviewCount" xml:space="preserve"><value>Prévia de arquivos ({0} de {1})</value></data>
   <data name="Cleanup.SingleItem" xml:space="preserve"><value>1 item</value></data>
   <data name="Cleanup.Scanning" xml:space="preserve"><value>Analisando as categorias de limpeza…</value></data>
+  <data name="Cleanup.ScanningHint" xml:space="preserve"><value>Isso pode levar alguns segundos, dependendo da quantidade de arquivos.</value></data>
+  <data name="Cleanup.AnalysisFailed" xml:space="preserve"><value>Não foi possível analisar as categorias de limpeza. Tente novamente.</value></data>
   <data name="Cleanup.FileAndFolderCount" xml:space="preserve"><value>Arquivos: {0:N0} · Pastas vazias: {1:N0}</value></data>
   <data name="Cleanup.PreviewItemCount" xml:space="preserve"><value>Prévia de itens ({0} de {1})</value></data>
   <data name="Cleanup.ResultWithFolders" xml:space="preserve"><value>Removidos: {0} arquivos e {1} pastas. {2} itens ignorados. {3} falhas. Tamanho em disco dos arquivos removidos: {4}.</value></data>
@@ -5603,7 +5611,6 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Updater.Simple.Updating" xml:space="preserve"><value>Atualizando</value></data>
   <data name="Updater.Simple.Preparing" xml:space="preserve"><value>Preparando atualização…</value></data>
   <data name="Updater.Simple.Updated" xml:space="preserve"><value>WinCore Manager atualizado com sucesso.</value></data>
-  <data name="Updater.Simple.StandardRequired" xml:space="preserve"><value>Abra o WinCore Manager no modo padrão para atualizar.</value></data>
   <data name="Updater.Simple.Incompatible" xml:space="preserve"><value>Não há pacote portátil compatível nesta versão.</value></data>
   <data name="Updater.Simple.Manual" xml:space="preserve"><value>Instalação manual necessária. O download confere a integridade do ZIP pelo SHA-256 informado pelo GitHub.</value></data>
   <data name="Updater.Simple.CheckFailed" xml:space="preserve"><value>Não foi possível verificar atualizações. Tente novamente.</value></data>
@@ -5771,7 +5778,12 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.BackgroundExplainNotManageable" xml:space="preserve"><value>Programa tradicional (Win32): o Windows não oferece uma permissão de segundo plano para ele. Controle a execução automática na aba Inicializar.</value></data>
   <data name="Message.BackgroundExplainUnknown" xml:space="preserve"><value>Não foi possível ler a permissão atual deste aplicativo. Atualize a lista para tentar novamente.</value></data>
   <data name="Message.BackgroundRestrictedByManagedEnvironment" xml:space="preserve"><value>Este computador é gerenciado por política externa (domínio ou MDM). O WinCore mantém o controle bloqueado porque não é possível comprovar que a alteração local persistiria com segurança.</value></data>
-  <data name="Message.ReadingBackgroundApps" xml:space="preserve"><value>Lendo os aplicativos em segundo plano...</value></data>
+  <data name="Message.ReadingBackgroundApps" xml:space="preserve"><value>Carregando aplicativos em segundo plano...</value></data>
+  <data name="Tweaks.BackgroundLoadingHint" xml:space="preserve"><value>Isso pode levar alguns segundos.</value></data>
+  <data name="Tweaks.BackgroundInventoryEmpty" xml:space="preserve"><value>Nenhum aplicativo compatível encontrado.</value></data>
+  <data name="Tweaks.CategoryReadFailed" xml:space="preserve"><value>Não foi possível consultar esta categoria. Tente Atualizar.</value></data>
+  <data name="Message.BackgroundPolicyUnavailable" xml:space="preserve"><value>Não foi possível verificar a política de aplicativos em segundo plano.</value></data>
+  <data name="Message.BackgroundScanCanceled" xml:space="preserve"><value>Consulta de aplicativos em segundo plano cancelada.</value></data>
   <data name="Message.BackgroundInventoryUnavailable" xml:space="preserve"><value>O inventário de aplicativos empacotados não ficou disponível nesta leitura; os aplicativos Store podem estar ausentes.</value></data>
   <data name="Message.BackgroundScanFailed" xml:space="preserve"><value>Não foi possível ler os aplicativos em segundo plano.</value></data>
   <data name="Message.BackgroundGloballyDisabled" xml:space="preserve"><value>As atividades em segundo plano estão desativadas globalmente para este usuário; os aplicativos permanecerão bloqueados até a configuração global ser reativada.</value></data>
@@ -6789,4 +6801,33 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="Sensors.Thermal.Guide.Cpu" xml:space="preserve"><value>A temperatura do processador atingiu um nível muito elevado. Recomendamos reduzir a carga, encerrando com segurança os programas mais pesados, e verificar se a temperatura diminui. Se permanecer muito elevada, desligue normalmente o computador e verifique a ventilação, os coolers, o acúmulo de poeira e a pasta térmica. Procure suporte técnico se necessário.</value></data>
   <data name="Sensors.Thermal.Guide.Gpu" xml:space="preserve"><value>A temperatura da placa de vídeo atingiu um nível muito elevado. Reduza a carga gráfica, fechando com segurança jogos ou programas pesados, e verifique se a temperatura diminui. Se permanecer muito elevada, desligue normalmente o computador e verifique a ventilação do gabinete, as ventoinhas da placa de vídeo e o acúmulo de poeira. Procure suporte técnico se necessário.</value></data>
   <data name="Sensors.Thermal.Guide.Storage" xml:space="preserve"><value>A temperatura da unidade de armazenamento atingiu um nível muito elevado. Interrompa com segurança cópias e outras atividades intensas de disco, mantenha um backup dos dados importantes e verifique se a temperatura diminui. Se permanecer muito elevada, desligue normalmente o computador e verifique a ventilação ao redor da unidade e o dissipador, quando houver. Procure suporte técnico se necessário.</value></data>
+  <data name="Maintenance.AdvancedRecovery.Title" xml:space="preserve"><value>Diagnóstico e recuperação avançada</value></data>
+  <data name="Maintenance.AdvancedRecovery.Description" xml:space="preserve"><value>Ambiente inicializável por pendrive para diagnóstico avançado, manutenção e recuperação de computadores fora do Windows instalado.</value></data>
+  <data name="Maintenance.AdvancedRecovery.Disclaimer" xml:space="preserve"><value>Ferramenta externa de terceiros, não integrada e sem vínculo declarado com o WinCore Manager. Não é uma ferramenta oficial da Microsoft. Requer preparação de mídia inicializável.</value></data>
+  <data name="Maintenance.Native.BuiltIn" xml:space="preserve"><value>Ferramenta nativa do Windows</value></data>
+  <data name="Maintenance.Native.Mrt.Title" xml:space="preserve"><value>Remoção de Software Mal-Intencionado</value></data>
+  <data name="Maintenance.Native.Mrt.Description" xml:space="preserve"><value>Ferramenta nativa do Windows que verifica e remove determinados softwares mal-intencionados comuns. Complementa a proteção do computador, mas não substitui um antivírus atualizado.</value></data>
+  <data name="Maintenance.Native.Mrt.Action" xml:space="preserve"><value>Abrir ferramenta</value></data>
+  <data name="Maintenance.Native.Memory.Title" xml:space="preserve"><value>Diagnóstico de Memória do Windows</value></data>
+  <data name="Maintenance.Native.Memory.Description" xml:space="preserve"><value>Ferramenta nativa do Windows que verifica a memória RAM em busca de erros e possíveis falhas de funcionamento. O diagnóstico é realizado durante a reinicialização do computador.</value></data>
+  <data name="Maintenance.Native.Memory.Warning" xml:space="preserve"><value>O diagnóstico requer reinicialização. Salve seu trabalho e aguarde o fim de operações críticas antes de reiniciar. A janela do Windows pode continuar aberta depois que o WinCore liberar as reservas.</value></data>
+  <data name="Maintenance.Native.Memory.Action" xml:space="preserve"><value>Abrir diagnóstico</value></data>
+  <data name="Maintenance.AdvancedRecovery.VisitWebsite" xml:space="preserve"><value>Acessar página</value></data>
+  <data name="Maintenance.Native.WinPE.Name" xml:space="preserve"><value>WinPE 11-10-8 Sergei Strelec</value></data>
+  <data name="Maintenance.Native.Conflict" xml:space="preserve"><value>Não é possível abrir a ferramenta enquanto uma operação crítica ou recuperação estiver em andamento ou pendente.</value></data>
+  <data name="Maintenance.Native.Status.Opened" xml:space="preserve"><value>Ferramenta aberta. O resultado da análise é desconhecido pelo WinCore Manager.</value></data>
+  <data name="Maintenance.Native.Status.Missing" xml:space="preserve"><value>A ferramenta não está disponível no diretório do sistema Windows.</value></data>
+  <data name="Maintenance.Native.Status.Denied" xml:space="preserve"><value>Permissão insuficiente para abrir a ferramenta.</value></data>
+  <data name="Maintenance.Native.Status.Cancelled" xml:space="preserve"><value>A abertura da ferramenta foi cancelada.</value></data>
+  <data name="Maintenance.Native.Status.Failed" xml:space="preserve"><value>Não foi possível abrir a ferramenta.</value></data>
+  <data name="Maintenance.Summary.Analysis.mrt" xml:space="preserve"><value>Abertura da ferramenta de remoção de software mal-intencionado.</value></data>
+  <data name="Maintenance.Summary.Analysis.memory" xml:space="preserve"><value>Abertura do Diagnóstico de Memória do Windows.</value></data>
+  <data name="Maintenance.Summary.Native.Status.Inconclusive" xml:space="preserve"><value>Ferramenta aberta</value></data>
+  <data name="Maintenance.Summary.Native.Result.Inconclusive" xml:space="preserve"><value>O WinCore Manager não recebeu o resultado do diagnóstico.</value></data>
+  <data name="Maintenance.Summary.Native.Status.Cancelled" xml:space="preserve"><value>Abertura cancelada</value></data>
+  <data name="Maintenance.Summary.Native.Result.Cancelled" xml:space="preserve"><value>A abertura da ferramenta foi cancelada.</value></data>
+  <data name="Maintenance.Summary.Native.Status.AccessDenied" xml:space="preserve"><value>Permissão insuficiente</value></data>
+  <data name="Maintenance.Summary.Native.Result.AccessDenied" xml:space="preserve"><value>O Windows recusou a abertura da ferramenta.</value></data>
+  <data name="Maintenance.Summary.Native.Status.StartFailed" xml:space="preserve"><value>Falha ao abrir</value></data>
+  <data name="Maintenance.Summary.Native.Result.StartFailed" xml:space="preserve"><value>Não foi possível abrir a ferramenta; consulte o registro.</value></data>
 </root>

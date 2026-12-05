@@ -28,6 +28,7 @@ public partial class AppHubView : UserControl
         PageHeading.Margin = new(0, 0, 0, shortWindow ? 4 : 12);
         PageDescription.Visibility = shortWindow ? Visibility.Collapsed : Visibility.Visible;
         SelectionBar.Padding = shortWindow ? new(12, 4, 12, 4) : new(12, 8, 12, 8);
+        FilterScroll.HorizontalScrollBarVisibility = shortWindow ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
 
         var categories = width >= 1040;
         var panel = width >= 800;

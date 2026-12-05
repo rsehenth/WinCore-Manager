@@ -57,6 +57,7 @@ public partial class MaintenanceViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunToolCommand))]
     [NotifyCanExecuteChangedFor(nameof(RunFullRepairCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenNativeToolCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     private bool _isRunning;
 

@@ -214,7 +214,11 @@ internal static partial class Program
     private sealed class NebulaCleanupPlatform : ICleanupPlatform
     {
         public WindowsVolume ReadWindowsVolume() => new(@"C:\", "fixture", 999_200_000_000, 172_900_000_000);
-        public IReadOnlyList<CleanupCategory> ReadCatalog() => [];
+        public IReadOnlyList<CleanupCategory> ReadCatalog()
+        {
+            if (Args.ContainsKey("cleanup-loading")) Thread.Sleep(3000);
+            return [];
+        }
         public RecycleEstimate? QueryRecycleBin(string root) => new(48_200_000, 12);
         public WindowsActionResult EmptyRecycleBin(string root, nint owner) => throw new NotSupportedException("captura visual não executa limpeza");
     }
@@ -257,6 +261,8 @@ internal static partial class Program
             }
             if (page is CleanupViewModel cleanup)
             {
+                if (Args.ContainsKey("cleanup-loading"))
+                    Save((FrameworkElement)owner.Content, $"{i:00}-cleanup-loading");
                 if (cleanup.RefreshCommand.ExecutionTask is { } scan) await scan;
                 if (Args.ContainsKey("rc20-cleanup")) await CaptureTemp(owner, cleanup, Save);
                 else foreach (var row in cleanup.DirectCategories.Where(row => row.Selectable)) row.IsSelected = true;

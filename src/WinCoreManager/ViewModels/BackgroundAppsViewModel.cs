@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
-using WinCoreManager.Services.Startup;
+using WinCoreManager.Services;
 using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.Services.WindowsFeatures;
 
@@ -96,17 +96,30 @@ public partial class BackgroundAppsViewModel : ViewModelBase
     internal const int FilterAll = 0, FilterAllowed = 1, FilterBlocked = 2, FilterManaged = 3, FilterRestricted = 4, FilterUnmanageable = 5;
 
     private const int ConfirmationPreviewLines = 12;
+    private static readonly TimeSpan RecentInventory = TimeSpan.FromSeconds(30);
+    private static readonly BackgroundAppChoice[] Permissions =
+    [
+        new(BackgroundAppPermission.ManagedByWindows, LocalizationService.Source("Message.BackgroundStateManaged")),
+        new(BackgroundAppPermission.Allowed, LocalizationService.Source("Message.BackgroundStateAllowed")),
+        new(BackgroundAppPermission.Blocked, LocalizationService.Source("Message.BackgroundStateBlocked")),
+    ];
 
     private readonly BackgroundAppsService _service;
     private readonly IWindowsFeatureConfirmation _confirmation;
+    private readonly TimeProvider _time;
     private BackgroundAppsSnapshot? _snapshot;
     private IReadOnlyList<BackgroundAppRow> _rows = [];
+    private long _lastRead;
+    private bool _closed;
+    private Task? _readTask;
+    private CancellationTokenSource? _readCancellation;
 
-    public BackgroundAppsViewModel(BackgroundAppsService service, IWindowsFeatureConfirmation confirmation)
+    public BackgroundAppsViewModel(BackgroundAppsService service, IWindowsFeatureConfirmation confirmation, TimeProvider? time = null)
     {
         Title = LocalizationService.Source("Message.BackgroundApps");
         _service = service;
         _confirmation = confirmation;
+        _time = time ?? TimeProvider.System;
     }
 
     [ObservableProperty] private IReadOnlyList<BackgroundAppRow> _visible = [];
@@ -123,104 +136,157 @@ public partial class BackgroundAppsViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplyCommand))]
     [NotifyCanExecuteChangedFor(nameof(RestoreCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CancelLoadCommand))]
+    [NotifyPropertyChangedFor(nameof(IsBusy))]
     [NotifyPropertyChangedFor(nameof(CanInteract))]
-    private bool _isBusy;
+    [NotifyPropertyChangedFor(nameof(ShowEmptyInventory))]
+    [NotifyPropertyChangedFor(nameof(ShowNoMatches))]
+    private bool _isLoading;
 
-    public bool CanInteract => !IsBusy;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RestoreCommand))]
+    [NotifyPropertyChangedFor(nameof(IsBusy))]
+    [NotifyPropertyChangedFor(nameof(CanInteract))]
+    private bool _isChanging;
 
+    public bool IsBusy => IsLoading || IsChanging;
+    public bool CanInteract => !_closed && !IsBusy && _snapshot?.IsComplete == true;
+    public bool HasApps => _rows.Count > 0;
     public bool HasVisibleApps => Visible.Count > 0;
+    public bool ShowEmptyInventory => !IsLoading && _snapshot is { IsComplete: true, Apps.Count: 0 };
+    public bool ShowNoMatches => !IsLoading && _rows.Count > 0 && !HasVisibleApps;
 
     /// <summary>Navegação para a aba Inicializar, conectada pelo MainViewModel.</summary>
     internal Action? OpenStartupRequested;
 
-    partial void OnVisibleChanged(IReadOnlyList<BackgroundAppRow> value) => OnPropertyChanged(nameof(HasVisibleApps));
+    partial void OnVisibleChanged(IReadOnlyList<BackgroundAppRow> value)
+    {
+        OnPropertyChanged(nameof(HasVisibleApps));
+        OnPropertyChanged(nameof(ShowNoMatches));
+    }
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
 
     partial void OnSelectedFilterIndexChanged(int value) => ApplyFilter();
 
-    private bool CanRefresh() => !IsBusy;
-    private bool CanApply() => !IsBusy && _rows.Any(row => row.Choice is { } choice && choice.Value != row.Info.Permission);
-    private bool CanRestore() => !IsBusy && _snapshot?.Undo is { Count: > 0 };
+    private bool CanRefresh() => !_closed && !IsBusy;
+    private bool CanApply() => CanInteract && _rows.Any(row => row.Choice is { } choice && choice.Value != row.Info.Permission);
+    private bool CanRestore() => CanInteract && _snapshot?.Undo is { Count: > 0 };
+
+    internal Task RefreshIfStaleAsync()
+    {
+        if (_readTask is { IsCompleted: false }) return _readTask;
+        return _snapshot?.IsComplete == true && _time.GetElapsedTime(_lastRead) < RecentInventory
+            ? Task.CompletedTask : RefreshAsync();
+    }
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]
-    public async Task RefreshAsync()
+    public Task RefreshAsync()
     {
-        IsBusy = true;
-        Status = new("Message.ReadingBackgroundApps");
+        if (_readTask is { IsCompleted: false }) return _readTask;
+        if (!CanRefresh()) return Task.CompletedTask;
         Message = "";
+        return _readTask = LoadAsync();
+    }
+
+    private bool CanCancelLoad() => !_closed && _readCancellation is { IsCancellationRequested: false };
+
+    [RelayCommand(CanExecute = nameof(CanCancelLoad))]
+    private void CancelLoad()
+    {
+        _readCancellation?.Cancel();
+        CancelLoadCommand.NotifyCanExecuteChanged();
+    }
+
+    internal void StopQueries()
+    {
+        _closed = true;
+        _readCancellation?.Cancel();
+    }
+
+    private async Task LoadAsync()
+    {
+        using var cancellation = new CancellationTokenSource();
+        _readCancellation = cancellation;
+        var token = cancellation.Token;
+        IsLoading = true;
+        Status = new();
         try
         {
-            _snapshot = await _service.ReadAsync();
-            RebuildRows();
-            Status = new(_snapshot.StatusKeys.ToArray());
-            UndoText = _snapshot.Undo is { Count: > 0 }
-                ? LocalizationService.Source("Message.BackgroundUndoAvailable0", _snapshot.Undo.Count)
-                : LocalizationService.Source("Message.NoChangeToUndo");
+            var snapshot = await _service.ReadAsync(token);
+            token.ThrowIfCancellationRequested();
+            _lastRead = _time.GetTimestamp();
+            Publish(snapshot);
         }
-        catch (Exception ex) when (StartupErrors.Expected(ex))
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            ReplaceRows([]);
-            Status = new("Message.BackgroundScanFailed");
-            UndoText = LocalizationService.Source("Message.NoChangeToUndo");
+            if (!_closed) Publish(new([], null, ["Message.BackgroundScanCanceled"], IsComplete: false));
         }
-        finally { IsBusy = false; }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            DiagnosticTrace.Operation("tweaks.background-apps", error, "background app query failed");
+            if (!_closed) Publish(new([], null, ["Message.BackgroundScanFailed"], IsComplete: false));
+        }
+        finally
+        {
+            _readCancellation = null;
+            IsLoading = false;
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanApply))]
     private async Task ApplyAsync()
     {
+        if (!CanApply()) return;
         var changes = PendingChanges();
-        if (changes.Length == 0) return;
-        if (!_confirmation.Confirm(LocalizationService.Source("Message.BackgroundApplyTitle"),
-                ConfirmBody(changes))) return;
-
-        IsBusy = true;
+        IsChanging = true;
         try
         {
+            if (!_confirmation.Confirm(LocalizationService.Source("Message.BackgroundApplyTitle"), ConfirmBody(changes)) || _closed) return;
             var result = await _service.ApplyAsync(changes, confirmed: true);
-            await ReloadAsync();
+            await (_readTask = LoadAsync());
             Message = result.Message;
         }
-        finally { IsBusy = false; }
+        finally { IsChanging = false; }
     }
 
     [RelayCommand(CanExecute = nameof(CanRestore))]
     private async Task RestoreAsync()
     {
-        if (_snapshot?.Undo is not { Count: > 0 } undo) return;
+        if (!CanRestore() || _snapshot?.Undo is not { Count: > 0 } undo) return;
         var inverted = undo.Select(change => change with { Before = change.After, After = change.Before }).ToArray();
         var lines = inverted.Take(ConfirmationPreviewLines)
             .Select(change => LocalizationService.Source("Message.BackgroundRestoreLine01",
                 change.Name, BackgroundAppRow.LabelFor(change.After)))
             .AppendIf(inverted.Length > ConfirmationPreviewLines,
                 () => LocalizationService.Source("Message.BackgroundMore0", inverted.Length - ConfirmationPreviewLines));
-        if (!_confirmation.Confirm(LocalizationService.Source("Message.BackgroundRestoreTitle"),
-                string.Join("\n", lines)))
-        {
-            return;
-        }
-
-        IsBusy = true;
+        IsChanging = true;
         try
         {
+            if (!_confirmation.Confirm(LocalizationService.Source("Message.BackgroundRestoreTitle"), string.Join("\n", lines)) || _closed) return;
             var result = await _service.UndoAsync(inverted, confirmed: true);
-            await ReloadAsync();
+            await (_readTask = LoadAsync());
             Message = result.Message;
         }
-        finally { IsBusy = false; }
+        finally { IsChanging = false; }
     }
 
     [RelayCommand]
     private void OpenStartup(BackgroundAppRow row) => OpenStartupRequested?.Invoke();
 
-    private async Task ReloadAsync()
+    private void Publish(BackgroundAppsSnapshot snapshot)
     {
-        _snapshot = await _service.ReadAsync();
-        RebuildRows();
-        Status = new(_snapshot.StatusKeys.ToArray());
-        UndoText = _snapshot.Undo is { Count: > 0 }
-            ? LocalizationService.Source("Message.BackgroundUndoAvailable0", _snapshot.Undo.Count)
+        _snapshot = snapshot;
+        ReplaceRows(snapshot.Apps.Select(info => new BackgroundAppRow(info, info.CanChoose ? Permissions : [], LoaderFor(info))).ToArray());
+        AllowedCount = _rows.Count(row => row.Info.State is BackgroundAppState.Allowed or BackgroundAppState.AllowedByPolicy);
+        BlockedCount = _rows.Count(row => row.Info.State is BackgroundAppState.Blocked
+            or BackgroundAppState.BlockedByPolicy or BackgroundAppState.BlockedGlobally);
+        ManageableCount = _rows.Count(row => row.Info.CanChoose);
+        Status = new(snapshot.StatusKeys.ToArray());
+        UndoText = snapshot.Undo is { Count: > 0 }
+            ? LocalizationService.Source("Message.BackgroundUndoAvailable0", snapshot.Undo.Count)
             : LocalizationService.Source("Message.NoChangeToUndo");
     }
 
@@ -239,36 +305,13 @@ public partial class BackgroundAppsViewModel : ViewModelBase
         return $"{body}\n\n{LocalizationService.Source("Message.BackgroundImpactNote")}";
     }
 
-    private void RebuildRows()
-    {
-        ReplaceRows((_snapshot?.Apps ?? []).Select(BuildRow).ToArray());
-        AllowedCount = _rows.Count(row => row.Info.State is BackgroundAppState.Allowed or BackgroundAppState.AllowedByPolicy);
-        BlockedCount = _rows.Count(row => row.Info.State is BackgroundAppState.Blocked
-            or BackgroundAppState.BlockedByPolicy or BackgroundAppState.BlockedGlobally);
-        ManageableCount = _rows.Count(row => row.Info.CanChoose);
-    }
-
     private void ReplaceRows(IReadOnlyList<BackgroundAppRow> rows)
     {
         foreach (var row in _rows) row.PropertyChanged -= OnRowChanged;
         _rows = rows;
         foreach (var row in _rows) row.PropertyChanged += OnRowChanged;
         ApplyFilter();
-        ApplyCommand.NotifyCanExecuteChanged();
-        RestoreCommand.NotifyCanExecuteChanged();
-    }
-
-    private BackgroundAppRow BuildRow(BackgroundAppInfo info)
-    {
-        var choices = info.CanChoose
-            ? new BackgroundAppChoice[]
-            {
-                new(BackgroundAppPermission.ManagedByWindows, LocalizationService.Source("Message.BackgroundStateManaged")),
-                new(BackgroundAppPermission.Allowed, LocalizationService.Source("Message.BackgroundStateAllowed")),
-                new(BackgroundAppPermission.Blocked, LocalizationService.Source("Message.BackgroundStateBlocked")),
-            }
-            : [];
-        return new(info, choices, LoaderFor(info));
+        OnPropertyChanged(nameof(HasApps));
     }
 
     /// <summary>Carregamento de ícone pela cadeia compartilhada do PR de ícones: manifest do
@@ -283,6 +326,11 @@ public partial class BackgroundAppsViewModel : ViewModelBase
     private void ApplyFilter()
     {
         var search = SearchText.Trim();
+        if (search.Length == 0 && SelectedFilterIndex == FilterAll)
+        {
+            Visible = _rows;
+            return;
+        }
         IEnumerable<BackgroundAppRow> rows = _rows;
         if (search.Length > 0)
         {

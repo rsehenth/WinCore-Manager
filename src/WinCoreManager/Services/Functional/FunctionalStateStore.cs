@@ -63,12 +63,17 @@ internal sealed class FunctionalStateStore(string root, bool machineScoped = fal
 internal sealed class AppKitStore(FunctionalStateStore store)
 {
     private const int MaximumKits = 32;
+    // Opening the catalog and refreshing it can reach the same kit store concurrently.
+    private readonly Lock _gate = new();
     private sealed record StoredKit(string Name, AppPackageIdentity[]? Packages = null, string[]? AppIds = null);
 
     public IReadOnlyList<AppKit> Read()
     {
-        using var held = store.Lock();
-        return ReadCore();
+        lock (_gate)
+        {
+            using var held = store.Lock();
+            return ReadCore();
+        }
     }
 
     public IReadOnlyList<AppKit> Save(string name, IEnumerable<string> selected) =>
@@ -79,25 +84,31 @@ internal sealed class AppKitStore(FunctionalStateStore store)
         name = name.Trim();
         if (!ValidName(name)) throw new ArgumentException("Invalid kit name.", nameof(name));
         var kit = new AppKit(name, AppCenterCatalog.ValidateKitPackages(selected));
-        using var held = store.Lock();
-        var current = ReadCore();
-        if (previousName is not null && !current.Any(item => SameName(item.Name, previousName)))
-            throw new InvalidOperationException("The kit no longer exists.");
-        var remaining = current.Where(item => !SameName(item.Name, previousName)).ToArray();
-        if (remaining.Any(item => SameName(item.Name, name)))
-            throw new InvalidOperationException("Kit name already in use.");
-        if (remaining.Length >= MaximumKits) throw new InvalidOperationException("Kit limit reached.");
-        var kits = remaining.Append(kit).OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ToArray();
-        Persist(kits);
-        return kits;
+        lock (_gate)
+        {
+            using var held = store.Lock();
+            var current = ReadCore();
+            if (previousName is not null && !current.Any(item => SameName(item.Name, previousName)))
+                throw new InvalidOperationException("The kit no longer exists.");
+            var remaining = current.Where(item => !SameName(item.Name, previousName)).ToArray();
+            if (remaining.Any(item => SameName(item.Name, name)))
+                throw new InvalidOperationException("Kit name already in use.");
+            if (remaining.Length >= MaximumKits) throw new InvalidOperationException("Kit limit reached.");
+            var kits = remaining.Append(kit).OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+            Persist(kits);
+            return kits;
+        }
     }
 
     public IReadOnlyList<AppKit> Delete(string name)
     {
-        using var held = store.Lock();
-        var kits = ReadCore().Where(item => !SameName(item.Name, name)).ToArray();
-        Persist(kits);
-        return kits;
+        lock (_gate)
+        {
+            using var held = store.Lock();
+            var kits = ReadCore().Where(item => !SameName(item.Name, name)).ToArray();
+            Persist(kits);
+            return kits;
+        }
     }
 
     private void Persist(AppKit[] kits) => store.Save("kits",

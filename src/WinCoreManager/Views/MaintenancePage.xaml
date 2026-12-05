@@ -278,6 +278,47 @@
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
 
+            <ItemsControl Margin="0,0,-12,0" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><h:TileGrid MinItemWidth="360" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <Border x:Name="MrtCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Image Source="/WinCoreManager;component/Assets/Icons/mrt.png" Width="36" Height="36" Stretch="Uniform" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Mrt.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.BuiltIn}" Style="{StaticResource CaptionText}" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Mrt.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
+                            <Button Content="{loc:Loc Maintenance.Native.Mrt.Action}" AutomationProperties.Name="{loc:Loc Maintenance.Native.Mrt.Title}" HorizontalAlignment="Left" Command="{Binding OpenNativeToolCommand}" CommandParameter="mrt" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border x:Name="MemoryCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Image Source="/WinCoreManager;component/Assets/Icons/mem.png" Width="36" Height="36" Stretch="Uniform" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Memory.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.BuiltIn}" Style="{StaticResource CaptionText}" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Memory.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Memory.Warning}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <Button Content="{loc:Loc Maintenance.Native.Memory.Action}" AutomationProperties.Name="{loc:Loc Maintenance.Native.Memory.Title}" HorizontalAlignment="Left" Command="{Binding OpenNativeToolCommand}" CommandParameter="memory" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </ItemsControl>
+            <Border x:Name="AdvancedRecoveryCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Maintenance.AdvancedRecovery.Title}" Style="{StaticResource SectionText}"
+                               TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="{loc:Loc Maintenance.Native.WinPE.Name}" Style="{StaticResource CardTitleText}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Loc Maintenance.AdvancedRecovery.Description}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Loc Maintenance.AdvancedRecovery.Disclaimer}" Style="{StaticResource CaptionText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <Button x:Name="RecoveryWebsiteButton" Content="{loc:Loc Maintenance.AdvancedRecovery.VisitWebsite}" Command="{Binding OpenAdvancedRecoveryPageCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+
             <!-- Eventos do Windows: abaixo de todas as ferramentas; os detalhes abrem em janela própria. -->
             <Border x:Name="WindowsEventsCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,4,0,0" DataContext="{Binding WindowsEvents}">
                 <StackPanel>

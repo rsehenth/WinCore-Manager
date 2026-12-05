@@ -11,6 +11,8 @@ internal enum OperationAccess { Available, RequiresElevation, WrongUser, Unsuppo
 
 internal static class WindowsSessionCapabilities
 {
+    internal sealed class DesktopUserMismatchException() : Win32Exception(5);
+
     internal static bool IsAdministrator => Environment.IsPrivilegedProcess;
     internal static OperationAccess AdministratorAccess => IsAdministrator ? OperationAccess.Available : OperationAccess.RequiresElevation;
     internal static string CurrentUserSid()
@@ -26,9 +28,10 @@ internal static class WindowsSessionCapabilities
         using var token = OpenDesktopToken(0x000A);
         using var shellIdentity = new WindowsIdentity(token.DangerousGetHandle());
         using var currentIdentity = WindowsIdentity.GetCurrent();
-        if (currentIdentity.User is not { } currentSid || shellIdentity.User is not { } shellSid ||
-            !currentSid.Equals(shellSid) ||
-            new WindowsPrincipal(shellIdentity).IsInRole(WindowsBuiltInRole.Administrator) ||
+        if (currentIdentity.User is not { } currentSid || shellIdentity.User is not { } shellSid)
+            throw new Win32Exception(5);
+        if (!currentSid.Equals(shellSid)) throw new DesktopUserMismatchException();
+        if (new WindowsPrincipal(shellIdentity).IsInRole(WindowsBuiltInRole.Administrator) ||
             !GetTokenInformation(token, 20, out var elevation, sizeof(int), out _) || elevation != 0)
             throw new Win32Exception(5);
         // CreateProcessWithTokenW requires these rights on the new primary token.
@@ -64,6 +67,12 @@ internal static class WindowsSessionCapabilities
     internal static Process LaunchStandardProcess(string image, string arguments, string workingDirectory, bool hidden = false)
     {
         using var token = OpenStandardDesktopToken();
+        return LaunchStandardProcess(token, image, arguments, workingDirectory, hidden);
+    }
+
+    internal static Process LaunchStandardProcess(SafeAccessTokenHandle token, string image, string arguments,
+        string workingDirectory, bool hidden = false)
+    {
         var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>() };
         var commandLine = new StringBuilder($"\"{image}\" {arguments}");
         if (!CreateProcessWithTokenW(token, 0, image, commandLine, hidden ? 0x08000000u : 0, 0,

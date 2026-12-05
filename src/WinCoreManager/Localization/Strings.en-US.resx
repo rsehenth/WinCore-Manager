@@ -2766,7 +2766,11 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.Updater.UnsignedInstalledManifest" xml:space="preserve"><value>A new version is available. This copy has no signed manifest (WinCoreManager.package.sha256.sig); complete the first manual migration by extracting the new ZIP to a separate folder and copying settings.json and Data\.</value></data>
   <data name="Message.Updater.UnsignedReleasePackage" xml:space="preserve"><value>A new version is available. The release does not include the P-256 package signature (.zip.sig) required for automatic update. Download the SHA-256-verified ZIP or open the official release.</value></data>
   <data name="Message.Updater.LegacySetupMigrationRequired" xml:space="preserve"><value>A new version is available only as a portable ZIP. Legacy Setup installations are excluded from automatic updates: download the ZIP, extract it to a new writable folder, and migrate your data from %LOCALAPPDATA%\WinCoreManager.</value></data>
-  <data name="Message.Updater.ElevatedBlocked" xml:space="preserve"><value>A new version is available. Reopen WinCore Manager without administrator elevation to update automatically, or download the ZIP manually.</value></data>
+  <data name="Message.Updater.DifferentDesktopUser" xml:space="preserve"><value>The account that opened WinCore Manager differs from the desktop account. Use the desktop account to download or install the update.</value></data>
+  <data name="Message.Updater.DesktopSessionUnavailable" xml:space="preserve"><value>The updater could not obtain a standard token for the interactive session. Make sure the desktop is available and check for the update again.</value></data>
+  <data name="Message.Updater.DesktopCannotWrite" xml:space="preserve"><value>The desktop account cannot access the update files. Use a portable folder writable by that account and check that the files are unlocked.</value></data>
+  <data name="Message.Updater.HelperStartFailed" xml:space="preserve"><value>The update process could not confirm it was ready to wait for WinCore Manager to close. WinCore Manager is still open.</value></data>
+  <data name="Message.Updater.FilesInUse" xml:space="preserve"><value>Another process is using update files. Release those files and try again.</value></data>
   <data name="Message.Updater.Downloaded" xml:space="preserve"><value>ZIP saved after checking its SHA-256 against GitHub metadata. Check the hash through an authenticated channel before running the app. To migrate, extract to a new folder and copy settings.json and Data\ from the previous version.</value></data>
   <data name="Message.Updater.PreferenceSaveFailed" xml:space="preserve"><value>Could not save the update preference. The previous setting remains in use.</value></data>
   <data name="Message.Updater.Updated" xml:space="preserve"><value>WinCore Manager was updated successfully.</value></data>
@@ -3801,6 +3805,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="WindowsCard.OpenRepository" xml:space="preserve"><value>Open on GitHub</value></data>
   <data name="WindowsCard.RepositoryOpenFailed" xml:space="preserve"><value>Could not open the MAS repository in your browser.</value></data>
   <data name="WindowsCard.Confirm" xml:space="preserve"><value>Open the GitHub repository for Microsoft Activation Scripts (MAS), a third-party project, in your browser?</value></data>
+  <data name="Essentials.App.soulseek" xml:space="preserve"><value>Peer-to-peer (P2P) file-sharing client focused primarily on music, featuring file search, folder sharing and communication between users.</value></data>
+  <data name="AppHub.ExternalDownload" xml:space="preserve"><value>Download</value></data>
   <data name="Essentials.App.vc-redist" xml:space="preserve"><value>Libraries required by various Windows apps and games.</value></data>
   <data name="Essentials.App.vc-aio" xml:space="preserve"><value>A bundle of multiple redistributables assembled by TechPowerUp.</value></data>
   <data name="Essentials.App.directx" xml:space="preserve"><value>Legacy DirectX components used by some games.</value></data>
@@ -4208,6 +4214,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Cleanup.PreviewCount" xml:space="preserve"><value>File preview ({0} of {1})</value></data>
   <data name="Cleanup.SingleItem" xml:space="preserve"><value>1 item</value></data>
   <data name="Cleanup.Scanning" xml:space="preserve"><value>Scanning cleanup categories…</value></data>
+  <data name="Cleanup.ScanningHint" xml:space="preserve"><value>This may take a few seconds, depending on the number of files.</value></data>
+  <data name="Cleanup.AnalysisFailed" xml:space="preserve"><value>Cleanup categories could not be analyzed. Please try again.</value></data>
   <data name="Cleanup.FileAndFolderCount" xml:space="preserve"><value>Files: {0:N0} · Empty folders: {1:N0}</value></data>
   <data name="Cleanup.PreviewItemCount" xml:space="preserve"><value>Item preview ({0} of {1})</value></data>
   <data name="Cleanup.ResultWithFolders" xml:space="preserve"><value>Removed {0} files and {1} folders. {2} items skipped. {3} failed. Size on disk of removed files: {4}.</value></data>
@@ -5603,7 +5611,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Updater.Simple.Updating" xml:space="preserve"><value>Updating</value></data>
   <data name="Updater.Simple.Preparing" xml:space="preserve"><value>Preparing update…</value></data>
   <data name="Updater.Simple.Updated" xml:space="preserve"><value>WinCore Manager updated successfully.</value></data>
-  <data name="Updater.Simple.StandardRequired" xml:space="preserve"><value>Open WinCore Manager in standard mode to update.</value></data>
   <data name="Updater.Simple.Incompatible" xml:space="preserve"><value>This release has no compatible portable package.</value></data>
   <data name="Updater.Simple.Manual" xml:space="preserve"><value>Manual installation is required. The download checks ZIP integrity against the SHA-256 reported by GitHub.</value></data>
   <data name="Updater.Simple.CheckFailed" xml:space="preserve"><value>Could not check for updates. Try again.</value></data>
@@ -5771,7 +5778,12 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.BackgroundExplainNotManageable" xml:space="preserve"><value>Classic desktop program (Win32): Windows offers no background permission for it. Control automatic execution on the Startup tab.</value></data>
   <data name="Message.BackgroundExplainUnknown" xml:space="preserve"><value>The current permission could not be read. Refresh the list to try again.</value></data>
   <data name="Message.BackgroundRestrictedByManagedEnvironment" xml:space="preserve"><value>This computer is managed by external policy (domain or MDM). WinCore keeps the control locked because it cannot verify that a local change would safely persist.</value></data>
-  <data name="Message.ReadingBackgroundApps" xml:space="preserve"><value>Reading background apps...</value></data>
+  <data name="Message.ReadingBackgroundApps" xml:space="preserve"><value>Loading background apps...</value></data>
+  <data name="Tweaks.BackgroundLoadingHint" xml:space="preserve"><value>This may take a few seconds.</value></data>
+  <data name="Tweaks.BackgroundInventoryEmpty" xml:space="preserve"><value>No compatible apps found.</value></data>
+  <data name="Tweaks.CategoryReadFailed" xml:space="preserve"><value>Could not read this category. Try Refresh.</value></data>
+  <data name="Message.BackgroundPolicyUnavailable" xml:space="preserve"><value>Could not verify the background app policy.</value></data>
+  <data name="Message.BackgroundScanCanceled" xml:space="preserve"><value>Background app scan canceled.</value></data>
   <data name="Message.BackgroundInventoryUnavailable" xml:space="preserve"><value>The packaged apps inventory was unavailable in this read; Store apps may be missing.</value></data>
   <data name="Message.BackgroundScanFailed" xml:space="preserve"><value>Background apps could not be read.</value></data>
   <data name="Message.BackgroundGloballyDisabled" xml:space="preserve"><value>Background activity is globally disabled for this user; apps stay blocked until the global setting is re-enabled.</value></data>
@@ -6789,4 +6801,33 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Sensors.Thermal.Guide.Cpu" xml:space="preserve"><value>The processor temperature reached a very high level. We recommend reducing the load by safely closing the heaviest programs, then checking whether the temperature drops. If it stays very high, shut the computer down normally and check airflow, coolers, dust buildup and the thermal paste. Contact technical support if needed.</value></data>
   <data name="Sensors.Thermal.Guide.Gpu" xml:space="preserve"><value>The graphics card temperature reached a very high level. Reduce the graphics load by safely closing games or heavy programs, then check whether the temperature drops. If it stays very high, shut the computer down normally and check case airflow, the graphics card fans and dust buildup. Contact technical support if needed.</value></data>
   <data name="Sensors.Thermal.Guide.Storage" xml:space="preserve"><value>The storage drive temperature reached a very high level. Safely stop file copies and other heavy disk activity, keep a backup of important data, and check whether the temperature drops. If it stays very high, shut the computer down normally and check airflow around the drive and its heatsink, if it has one. Contact technical support if needed.</value></data>
+  <data name="Maintenance.AdvancedRecovery.Title" xml:space="preserve"><value>Advanced diagnostics and recovery</value></data>
+  <data name="Maintenance.AdvancedRecovery.Description" xml:space="preserve"><value>Bootable USB environment for advanced diagnostics, maintenance and computer recovery outside the installed Windows operating system.</value></data>
+  <data name="Maintenance.AdvancedRecovery.Disclaimer" xml:space="preserve"><value>Third-party external tool, not integrated with or stated to be affiliated with WinCore Manager. This is not an official Microsoft tool. Bootable media preparation is required.</value></data>
+  <data name="Maintenance.Native.BuiltIn" xml:space="preserve"><value>Built-in Windows tool</value></data>
+  <data name="Maintenance.Native.Mrt.Title" xml:space="preserve"><value>Malicious Software Removal Tool</value></data>
+  <data name="Maintenance.Native.Mrt.Description" xml:space="preserve"><value>Built-in Windows tool that scans for and removes certain prevalent malicious software. It complements computer protection but does not replace up-to-date antivirus software.</value></data>
+  <data name="Maintenance.Native.Mrt.Action" xml:space="preserve"><value>Open tool</value></data>
+  <data name="Maintenance.Native.Memory.Title" xml:space="preserve"><value>Windows Memory Diagnostic</value></data>
+  <data name="Maintenance.Native.Memory.Description" xml:space="preserve"><value>Built-in Windows tool that checks RAM for errors and potential memory failures. The diagnostic runs when the computer restarts.</value></data>
+  <data name="Maintenance.Native.Memory.Warning" xml:space="preserve"><value>The diagnostic requires a restart. Save your work and wait for critical operations to finish before restarting. The Windows dialog may stay open after WinCore releases its reservations.</value></data>
+  <data name="Maintenance.Native.Memory.Action" xml:space="preserve"><value>Open diagnostic</value></data>
+  <data name="Maintenance.AdvancedRecovery.VisitWebsite" xml:space="preserve"><value>Visit website</value></data>
+  <data name="Maintenance.Native.WinPE.Name" xml:space="preserve"><value>WinPE 11-10-8 Sergei Strelec</value></data>
+  <data name="Maintenance.Native.Conflict" xml:space="preserve"><value>The tool cannot open while a critical operation or recovery is active or pending.</value></data>
+  <data name="Maintenance.Native.Status.Opened" xml:space="preserve"><value>Tool opened. The diagnostic result is unknown to WinCore Manager.</value></data>
+  <data name="Maintenance.Native.Status.Missing" xml:space="preserve"><value>The tool is not available in the Windows system directory.</value></data>
+  <data name="Maintenance.Native.Status.Denied" xml:space="preserve"><value>Insufficient permission to open the tool.</value></data>
+  <data name="Maintenance.Native.Status.Cancelled" xml:space="preserve"><value>Opening the tool was cancelled.</value></data>
+  <data name="Maintenance.Native.Status.Failed" xml:space="preserve"><value>The tool could not be opened.</value></data>
+  <data name="Maintenance.Summary.Analysis.mrt" xml:space="preserve"><value>Opening the Malicious Software Removal Tool.</value></data>
+  <data name="Maintenance.Summary.Analysis.memory" xml:space="preserve"><value>Opening Windows Memory Diagnostic.</value></data>
+  <data name="Maintenance.Summary.Native.Status.Inconclusive" xml:space="preserve"><value>Tool opened</value></data>
+  <data name="Maintenance.Summary.Native.Result.Inconclusive" xml:space="preserve"><value>WinCore Manager did not receive the diagnostic result.</value></data>
+  <data name="Maintenance.Summary.Native.Status.Cancelled" xml:space="preserve"><value>Opening cancelled</value></data>
+  <data name="Maintenance.Summary.Native.Result.Cancelled" xml:space="preserve"><value>Opening the tool was cancelled.</value></data>
+  <data name="Maintenance.Summary.Native.Status.AccessDenied" xml:space="preserve"><value>Insufficient permission</value></data>
+  <data name="Maintenance.Summary.Native.Result.AccessDenied" xml:space="preserve"><value>Windows denied opening the tool.</value></data>
+  <data name="Maintenance.Summary.Native.Status.StartFailed" xml:space="preserve"><value>Failed to open</value></data>
+  <data name="Maintenance.Summary.Native.Result.StartFailed" xml:space="preserve"><value>The tool could not be opened; check the log.</value></data>
 </root>

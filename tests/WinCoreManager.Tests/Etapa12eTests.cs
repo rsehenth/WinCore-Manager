@@ -97,7 +97,9 @@ public sealed class Etapa12eTests
             Assert.True(vm.OpenFailed);
             vm.Category = AppCategory.All;
             vm.SearchText = "system runtimes";
-            Assert.Equal(11, vm.Results.Count);
+            Assert.Equal(10, vm.Results.Count);
+            Assert.Contains(vm.Results, result => result.App.Id == "vc-aio");
+            Assert.DoesNotContain(vm.Results, result => result.App.Id == "vc-redist");
         }
         finally { culture.Apply(previous); }
         return Task.CompletedTask;

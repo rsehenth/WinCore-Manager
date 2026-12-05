@@ -29,9 +29,7 @@ public partial class MainWindow : Window
     private static bool LocalWritesIdle(MainViewModel viewModel) =>
         !viewModel.Startup.ChangeCommand.IsRunning && !viewModel.Cleanup.EmptyCommand.IsRunning && !viewModel.Cleanup.EmptyNativeCommand.IsRunning &&
         viewModel.Settings.Advanced?.IsBusy != true &&
-        !viewModel.Tweaks.ApplyCommand.IsRunning && !viewModel.Tweaks.UndoCommand.IsRunning &&
-        viewModel.Tweaks.BackgroundApps?.ApplyCommand.IsRunning != true &&
-        viewModel.Tweaks.BackgroundApps?.RestoreCommand.IsRunning != true && viewModel.Benchmark?.IsBusy != true &&
+        !viewModel.Tweaks.IsChanging && viewModel.Tweaks.BackgroundApps?.IsChanging != true && viewModel.Benchmark?.IsBusy != true &&
         !viewModel.Settings.ClearHistoryCommand.IsRunning && !viewModel.Essentials.InstallSelectedAppsCommand.IsRunning &&
         viewModel.Privacy?.IsChanging != true && viewModel.WindowsApps?.IsRemoving != true &&
         viewModel.Drivers?.BackupCommand.IsRunning != true && viewModel.Drivers?.InstallCommand.IsRunning != true;
@@ -184,12 +182,14 @@ public partial class MainWindow : Window
                     var maintenance = viewModel.Maintenance;
                     var uninstallers = viewModel.Uninstallers;
                     Task?[] pending = [maintenance.RunFullRepairCommand.ExecutionTask,
-                        maintenance.RunToolCommand.ExecutionTask, uninstallers.UninstallSelectedCommand.ExecutionTask];
+                        maintenance.RunToolCommand.ExecutionTask, maintenance.OpenNativeToolCommand.ExecutionTask,
+                        uninstallers.UninstallSelectedCommand.ExecutionTask];
                     var active = pending.OfType<Task>().Where(task => !task.IsCompleted).ToArray();
                     if (active.Length > 0 && (ConfirmObservationClose?.Invoke() ?? LocalizedDialog.Confirm(this, Title,
                             LocalizationService.Source("Message.CloseAfterObservationWarning"), "Message.CloseAfterObservation")))
                     {
                         if (maintenance.IsRunning && maintenance.CancelCommand.CanExecute(null)) maintenance.CancelCommand.Execute(null);
+                        maintenance.StopNativeObservation();
                         if (uninstallers.IsUninstalling && uninstallers.CancelUninstallCommand.CanExecute(null)) uninstallers.CancelUninstallCommand.Execute(null);
                         try { await Task.WhenAll(active); }
                         catch (Exception error) when (error is not OutOfMemoryException)
@@ -239,6 +239,7 @@ public partial class MainWindow : Window
 
     private static async Task StopMonitoringAsync(MainViewModel viewModel)
     {
+        viewModel.Tweaks.StopQueries();
         try
         {
             await Task.WhenAll(viewModel.Benchmark?.ShutdownAsync() ?? Task.CompletedTask,

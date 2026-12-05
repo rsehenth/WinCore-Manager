@@ -41,6 +41,36 @@ public sealed class SensorFocusTests
         Visuals<TextBlock>(panel).First(icon => icon.Focusable && icon.IsVisible && icon.DataContext is SensorRow);
 
     [Fact]
+    public Task Collapsed_reading_details_do_not_bind_to_samples() => WpfTestThread.Run(async () =>
+    {
+        var session = new ThermalSession();
+        var vm = new SensorPanelViewModel(new HardwareTestScheduler()) { Groups = Annotate(session, 94, 0) };
+        var panel = new SensorPanel { DataContext = vm };
+        var window = new Window { Content = panel, Width = 1000, Height = 760, Opacity = 0, ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var row = Assert.Single(Assert.Single(vm.Rows).Readings);
+            TextBlock? Details() => Visuals<TextBlock>(panel)
+                .FirstOrDefault(text => ReferenceEquals(text.DataContext, row) && text.Text == row.Reading.SampleSource);
+
+            window.UpdateLayout();
+            Assert.Null(Details());
+            vm.ShowDetails = true;
+            window.UpdateLayout();
+            Assert.True(Assert.IsType<TextBlock>(Details()).IsVisible);
+            vm.Groups = Annotate(session, 96, 1);
+            window.UpdateLayout();
+            Assert.True(Assert.IsType<TextBlock>(Details()).IsVisible);
+            vm.ShowDetails = false;
+            window.UpdateLayout();
+            Assert.Null(Details());
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
     public Task Row_value_keeps_the_thermal_color_after_an_update() => WpfTestThread.Run(async () =>
     {
         var session = new ThermalSession();

@@ -26,14 +26,6 @@ public sealed class BackgroundAppsTests
         new(family, family.Split('_')[0] + "_1.0.0.0_x64__" + family.Split('_')[1], "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US", protection.Length == 0 ? null : protection,
             @"C:\Program Files\WindowsApps\" + family + "_1.0.0.0_x64__9f8e7d6c5v4b3n2m");
 
-    private static InstalledProgram StoreProgram(string name, string family) => new()
-    {
-        Name = name,
-        Kind = ProgramKind.StoreApp,
-        OptionalPackageFamily = family,
-        Publisher = "Contoso Ltd.",
-    };
-
     private static InstalledProgram DesktopProgram(string name, string location = "") => new()
     {
         Name = name,
@@ -61,7 +53,7 @@ public sealed class BackgroundAppsTests
 
         public BackgroundRunningState ReadRunningState() => new(Running, Processes);
 
-        public BackgroundAppsPolicy ReadPolicy() => PolicyUnavailable ? throw new UnauthorizedAccessException() : Policy;
+        public BackgroundAppsPolicy ReadPolicy(CancellationToken token = default) => PolicyUnavailable ? throw new UnauthorizedAccessException() : Policy;
 
         public BackgroundAppPermission? ReadPermission(string family) =>
             Permissions.TryGetValue(family, out var value) ? value : null;
@@ -113,7 +105,7 @@ public sealed class BackgroundAppsTests
         public FakeStartup Startup { get; } = new();
         public FakeHistoryService History { get; } = new();
 
-        public BackgroundAppsService CreateService() => new(Platform, Journal, Inventory, History, Startup);
+        public BackgroundAppsService CreateService() => new(Platform, Journal, History);
         public BackgroundAppsViewModel CreateViewModel() =>
             new(CreateService(), new WindowsFeaturesFixture.FakeFeatureConfirmation());
     }
@@ -170,18 +162,21 @@ public sealed class BackgroundAppsTests
         Assert.Empty(harness.Platform.Writes);
     }
 
-    // Inventário dinâmico: pacotes principais entram; frameworks saem; nomes vêm do inventário de programas.
+    // O catálogo fornece o nome apresentado. A identidade usada para o ícone vem do pacote AppX.
     [Fact]
     public async Task ReadAsync_builds_inventory_from_packaged_main_packages()
     {
         var harness = new Harness();
         harness.Platform.Packages = [Packaged(FamilyA), Packaged(FamilyProtected, "NonRemovable"), Packaged("Contoso.Lib_9f8e7d6c5v4b3n2m", "Framework")];
-        harness.Inventory.Programs = [StoreProgram("Alpha App", FamilyA)];
 
         var snapshot = await harness.CreateService().ReadAsync();
 
         var alpha = Assert.Single(snapshot.Apps, app => app.Family == FamilyA);
         Assert.Equal(OptionalWindowsApps.Find(FamilyA)!.DisplayName, alpha.Name);
+        var iconProgram = Assert.IsType<InstalledProgram>(alpha.Program);
+        Assert.Equal(ProgramKind.StoreApp, iconProgram.Kind);
+        Assert.Equal(FamilyA, iconProgram.OptionalPackageFamily);
+        Assert.Equal(Packaged(FamilyA).InstallLocation, iconProgram.InstallLocation);
         Assert.True(alpha.IsPackaged);
         Assert.Equal(BackgroundAppState.ManagedByWindows, alpha.State);
         Assert.True(alpha.CanChoose);

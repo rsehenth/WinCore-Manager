@@ -1,0 +1,29 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using WinCoreManager;
+using WinCoreManager.ViewModels;
+using WinCoreManager.Views;
+
+namespace VisualHarness;
+
+internal static partial class Program
+{
+    private static async Task CaptureRc21MaintenanceAsync(MainWindow window, MainViewModel main, string directory, string tag, double scale)
+    {
+        main.NavItems.Single(item => ReferenceEquals(item.ViewModel, main.Maintenance)).IsSelected = true;
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        var page = Descendants<MaintenancePage>(window).Single();
+        var scroll = (ScrollViewer)page.FindName("PageScroll");
+        foreach (var name in new[] { "MrtCard", "MemoryCard", "AdvancedRecoveryCard" })
+        {
+            var card = (FrameworkElement)page.FindName(name);
+            card.BringIntoView();
+            await Settle(200);
+            window.UpdateLayout();
+            Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{tag}-{name}.png"), scale);
+        }
+        File.WriteAllText(Path.Combine(directory, $"{tag}-scroll.txt"), $"extent={scroll.ExtentHeight}, viewport={scroll.ViewportHeight}, offset={scroll.VerticalOffset}");
+    }
+}

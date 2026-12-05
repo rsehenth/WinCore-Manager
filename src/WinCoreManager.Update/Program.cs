@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -15,11 +16,13 @@ internal static partial class Program
         if (!string.Equals(executable, PortablePackage.Helper, StringComparison.OrdinalIgnoreCase) ||
             Environment.IsPrivilegedProcess || !GitHubReleases.OfficialIdentityConfigured ||
             ReleaseTrust.PublisherPublicKey is not { } publisherKey ||
-            args is not [var requested, var parentId, var parentStart] ||
-            !UpdateVersion.TryParse(requested, out var version) ||
-            !int.TryParse(parentId, NumberStyles.None, CultureInfo.InvariantCulture, out var pid) || pid <= 0 ||
-            !long.TryParse(parentStart, NumberStyles.None, CultureInfo.InvariantCulture, out var started) || started <= 0)
+            args.Length is not (3 or 4) ||
+            !UpdateVersion.TryParse(args[0], out var version) ||
+            !int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var pid) || pid <= 0 ||
+            !long.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out var started) || started <= 0)
             return 2;
+        var nonce = Guid.Empty;
+        if (args.Length == 4 && (!Guid.TryParseExact(args[3], "N", out nonce) || nonce == Guid.Empty)) return 2;
 
         var work = new DirectoryInfo(AppContext.BaseDirectory);
         if (!Guid.TryParseExact(work.Name, "N", out _) ||
@@ -28,6 +31,7 @@ internal static partial class Program
         var root = installation.FullName;
         string? job = null;
         var ownsInstallation = false;
+        var notifyFailure = nonce == Guid.Empty;
         try
         {
             root = PortableFileSystem.ResolveRoot(root);
@@ -36,7 +40,13 @@ internal static partial class Program
             job = Path.Combine(root, PortablePackage.WorkDirectory, work.Name);
             using var paths = new PortableFileSystem();
             paths.PinDirectory(job);
-            WaitForParent(root, pid, started);
+            using (var parent = UpdateParentHandoff.OpenVerifiedParent(root, pid, started, requireRunning: nonce != Guid.Empty))
+            {
+                if (nonce != Guid.Empty)
+                    UpdateParentHandoff.AwaitAuthorizationAsync(nonce, (uint)pid).GetAwaiter().GetResult();
+                notifyFailure = true;
+                UpdateParentHandoff.WaitForExit(parent);
+            }
             var transaction = new PortableUpdateTransaction(root, job);
             UpdateVersion previous;
             using (var lease = PortableUpdateLease.TryAcquire(root) ?? throw new UpdateException(UpdateState.Failed))
@@ -79,10 +89,10 @@ internal static partial class Program
             }
             return 0;
         }
-        catch (Exception ex) when (RecoveryEntry.IsRecoveryFailure(ex))
+        catch (Exception ex) when (RecoveryEntry.IsRecoveryFailure(ex) || ex is OperationCanceledException)
         {
             if (ownsInstallation && job is not null) ReopenPrevious(root, job);
-            NotifyFailure(root);
+            if (notifyFailure) NotifyFailure(root, ex);
             return 3;
         }
     }
@@ -105,44 +115,18 @@ internal static partial class Program
         catch (Exception ex) when (RecoveryEntry.IsRecoveryFailure(ex)) { }
     }
 
-    private static void WaitForParent(string root, int pid, long started)
-    {
-        Process process;
-        try { process = Process.GetProcessById(pid); }
-        catch (ArgumentException) { return; }
-        using (process)
-        {
-            if (process.HasExited)
-            {
-                return;
-            }
-            if (process.StartTime.ToUniversalTime().Ticks != started || !IsApplicationProcess(process, root) ||
-                !process.WaitForExit(90_000))
-            {
-                throw new UpdateException(UpdateState.Failed);
-            }
-        }
-    }
-
     private static void EnsureNoApplicationProcess(string root)
     {
         foreach (var process in Process.GetProcessesByName("WinCoreManager"))
         {
             using (process)
             {
-                if (!process.HasExited && IsApplicationProcess(process, root))
+                if (UpdateParentHandoff.IsRunningApplication(process.Id, root))
                 {
                     throw new UpdateException(UpdateState.Failed);
                 }
             }
         }
-    }
-
-    private static bool IsApplicationProcess(Process process, string root)
-    {
-        var path = process.MainModule?.FileName;
-        return path is not null && string.Equals(Path.GetFileName(path), PortablePackage.Executable, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(PortableFileSystem.ResolveRoot(Path.GetDirectoryName(path)!), root, StringComparison.OrdinalIgnoreCase);
     }
 
     private static void VerifyStartup(string root, UpdateVersion version)
@@ -168,7 +152,7 @@ internal static partial class Program
         }
     }
 
-    private static void NotifyFailure(string root)
+    private static void NotifyFailure(string root, Exception error)
     {
         var english = false;
         var rolledBack = false;
@@ -198,7 +182,13 @@ internal static partial class Program
         }
         else
         {
-            message = resources.GetString("Updater.HelperFailure", culture)!;
+            var key = error switch
+            {
+                UnauthorizedAccessException or Win32Exception { NativeErrorCode: 5 } => "Message.Updater.DesktopCannotWrite",
+                IOException io when (io.HResult & 0xffff) is 32 or 33 => "Message.Updater.FilesInUse",
+                _ => "Updater.HelperFailure",
+            };
+            message = resources.GetString(key, culture)!;
             // S4: point to the local recoverer only when an authenticated verifier accepted it.
             if (pending)
                 message += "\n" + (recoveryTrusted

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Media.Effects;
 using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Functional;
 
@@ -9,6 +10,19 @@ namespace WinCoreManager.Components;
 
 public partial class AppIcon : UserControl
 {
+    private static readonly DropShadowEffect LogoHalo = CreateLogoHalo();
+    public static readonly DependencyProperty ContrastHaloProperty = DependencyProperty.Register(nameof(ContrastHalo), typeof(bool), typeof(AppIcon), new PropertyMetadata(false, (d, _) => ((AppIcon)d).UpdateIcon()));
+    public bool ContrastHalo { get => (bool)GetValue(ContrastHaloProperty); set => SetValue(ContrastHaloProperty, value); }
+
+    private static DropShadowEffect CreateLogoHalo()
+    {
+        var effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 7, ShadowDepth = 0, Opacity = 1 };
+        effect.Freeze();
+        return effect;
+    }
+    public static readonly DependencyProperty CatalogPresentationProperty = DependencyProperty.Register(nameof(CatalogPresentation), typeof(bool), typeof(AppIcon), new PropertyMetadata(false, (d, _) => ((AppIcon)d).UpdateIcon()));
+    public bool CatalogPresentation { get => (bool)GetValue(CatalogPresentationProperty); set => SetValue(CatalogPresentationProperty, value); }
+
     public static readonly DependencyProperty TitleProperty = Register(nameof(Title), typeof(string));
     public static readonly DependencyProperty SourceProperty = Register(nameof(Source), typeof(ImageSource));
     public static readonly DependencyProperty FilePathProperty = Register(nameof(FilePath), typeof(string));
@@ -75,11 +89,13 @@ public partial class AppIcon : UserControl
     {
         if (Picture is null || Monogram is null) return;
         Picture.Source = source;
+        Picture.Effect = ContrastHalo && source is not null ? LogoHalo : null;
         // Arte própria já traz a sua placa: sem segunda moldura nem recuo, para não encolher em 26 px.
         var bundled = source is BitmapImage { UriSource: { } uri } && uri.OriginalString.Contains("/Assets/Icons/");
-        Picture.Margin = new Thickness(bundled ? 0 : 6);
-        Frame.BorderThickness = new Thickness(bundled ? 0 : 1);
-        if (bundled) Frame.Background = Brushes.Transparent;
+        Picture.Margin = new Thickness(bundled || CatalogPresentation ? 0 : 6);
+        Frame.BorderThickness = new Thickness(bundled || CatalogPresentation ? 0 : 1);
+        CategoryIcon.Width = CategoryIcon.Height = CatalogPresentation ? 32 : 19;
+        if (bundled || CatalogPresentation) Frame.Background = Brushes.Transparent;
         else Frame.SetResourceReference(Border.BackgroundProperty, "SubtleBgBrush");
         CategoryIcon.Data = FallbackGeometry;
         CategoryIcon.Visibility = source is null && FallbackGeometry is not null ? Visibility.Visible : Visibility.Collapsed;

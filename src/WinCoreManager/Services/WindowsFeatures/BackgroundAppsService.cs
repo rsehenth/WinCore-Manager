@@ -149,7 +149,7 @@ public interface IBackgroundAppsPlatform
     /// <summary>Consulta somente leitura dos processos em execução (estado observado, não permissão).</summary>
     BackgroundRunningState ReadRunningState();
 
-    BackgroundAppsPolicy ReadPolicy();
+    BackgroundAppsPolicy ReadPolicy(CancellationToken token = default);
 
     /// <summary>Permissão explícita do usuário; null quando o Windows gerencia (sem valor gravado).</summary>
     BackgroundAppPermission? ReadPermission(string family);
@@ -161,7 +161,8 @@ public interface IBackgroundAppsPlatform
 public sealed record BackgroundAppsSnapshot(
     IReadOnlyList<BackgroundAppInfo> Apps,
     IReadOnlyList<BackgroundAppsChange>? Undo,
-    IReadOnlyList<string> StatusKeys)
+    IReadOnlyList<string> StatusKeys,
+    bool IsComplete = true)
 {
     public static BackgroundAppsSnapshot Empty { get; } = new([], null, []);
 }
@@ -175,71 +176,78 @@ public sealed record BackgroundAppsSnapshot(
 public sealed class BackgroundAppsService(
     IBackgroundAppsPlatform platform,
     IBackgroundAppsJournal journal,
-    IProgramInventoryService inventory,
-    IHistoryService history,
-    IStartupInventory? startupInventory = null)
+    IHistoryService history)
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     public async Task<BackgroundAppsSnapshot> ReadAsync(CancellationToken token = default)
     {
-        await _gate.WaitAsync(token);
+        await _gate.WaitAsync(token).ConfigureAwait(false);
         try
         {
-            var policy = TryReadPolicy(out var policyFailed);
-            var packaged = await ReadPackagedAsync(token);
-            var running = TryRead(() => platform.ReadRunningState(), BackgroundRunningState.Empty);
-            var programs = await ReadProgramsAsync(token);
-
-            List<BackgroundAppInfo> apps = [];
-            List<string> status = [];
-            if (packaged is null)
-            {
-                status.Add("Message.BackgroundInventoryUnavailable");
-            }
-            else
-            {
-                var byFamily = programs?.Where(program => program.OptionalPackageFamily is { Length: > 0 })
-                    .GroupBy(program => program.OptionalPackageFamily!, StringComparer.OrdinalIgnoreCase)
-                    .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
-                foreach (var row in packaged)
-                {
-                    if (!IsEligibleBackgroundApp(row) || packaged.Count(item => string.Equals(item.Family, row.Family, StringComparison.OrdinalIgnoreCase)) != 1) continue;
-                    var match = byFamily?.GetValueOrDefault(row.Family);
-                    var state = StateFor(row, policy, policyFailed);
-                    apps.Add(new()
-                    {
-                        Name = OptionalWindowsApps.Find(row.Family)!.DisplayName,
-                        Publisher = FormatPublisher(row.Publisher),
-                        Family = row.Family,
-                        FullName = row.FullName,
-                        InstallLocation = row.InstallLocation,
-                        IsPackaged = true,
-                        State = state,
-                        IsRunning = running.PackageFullNames.Contains(row.FullName),
-                        Program = match ?? SyntheticPackaged(row),
-                        // Ambiente com gestão administrativa real (domínio/Entra/MDM): não é
-                        // possível comprovar que a alteração local persistiria com segurança;
-                        // controle bloqueado. Exceto quando a política explicitamente devolve o
-                        // controle ao usuário (0). Conta corporativa apenas cadastrada e
-                        // computador pessoal permanecem editáveis.
-                        Restriction = state is BackgroundAppState.ManagedByWindows or BackgroundAppState.Allowed or BackgroundAppState.Blocked
-                            && ManagedControl(policy.ManagedEnvironment)
-                            && (policy.ManagedEnvironment == BackgroundManagedEnvironment.Unknown ||
-                                policy.LetAppsRunInBackground is not 0 && policy.MdmLetAppsRunInBackground is not 0)
-                            ? "Message.BackgroundRestrictedByManagedEnvironment" : null,
-                    });
-                }
-            }
-
-            if (policy.GlobalDisabled && packaged is not null) status.Add("Message.BackgroundGloballyDisabled");
-            var (undo, conflict) = ResolveUndo();
-            if (conflict) status.Add("Message.APreviousChangeNeedsReviewItsRecoveryRecord");
-
-            return new([.. apps.OrderBy(app => app.Name, StringComparer.CurrentCultureIgnoreCase)],
-                conflict ? null : undo, [.. status.Distinct()]);
+            // The policy probe, process enumeration and journal/registry reads are synchronous.
+            return await Task.Run(() => ReadSnapshotAsync(token), token).ConfigureAwait(false);
         }
         finally { _gate.Release(); }
+    }
+
+    private async Task<BackgroundAppsSnapshot> ReadSnapshotAsync(CancellationToken token)
+    {
+        var policy = TryReadPolicy(out var policyFailed, token);
+        token.ThrowIfCancellationRequested();
+        var packaged = await ReadPackagedAsync(token).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+        List<BackgroundAppInfo> apps = [];
+        List<string> status = [];
+        if (policyFailed) status.Add("Message.BackgroundPolicyUnavailable");
+        if (packaged is null)
+        {
+            status.Add("Message.BackgroundInventoryUnavailable");
+        }
+        else
+        {
+            var eligible = packaged.GroupBy(app => app.Family, StringComparer.OrdinalIgnoreCase)
+                .Where(group => group.Count() == 1).Select(group => group.First()).Where(IsEligibleBackgroundApp).ToArray();
+            var running = eligible.Length == 0 ? BackgroundRunningState.Empty
+                : TryRead(platform.ReadRunningState, BackgroundRunningState.Empty);
+            foreach (var row in eligible)
+            {
+                token.ThrowIfCancellationRequested();
+                var state = StateFor(row, policy, policyFailed);
+                apps.Add(new()
+                {
+                    Name = OptionalWindowsApps.Find(row.Family)!.DisplayName,
+                    Publisher = FormatPublisher(row.Publisher),
+                    Family = row.Family,
+                    FullName = row.FullName,
+                    InstallLocation = row.InstallLocation,
+                    IsPackaged = true,
+                    State = state,
+                    IsRunning = running.PackageFullNames.Contains(row.FullName),
+                    Program = SyntheticPackaged(row),
+                    // Ambiente com gestão administrativa real (domínio/Entra/MDM): não é
+                    // possível comprovar que a alteração local persistiria com segurança;
+                    // controle bloqueado. Exceto quando a política explicitamente devolve o
+                    // controle ao usuário (0). Conta corporativa apenas cadastrada e
+                    // computador pessoal permanecem editáveis.
+                    Restriction = state is BackgroundAppState.ManagedByWindows or BackgroundAppState.Allowed or BackgroundAppState.Blocked
+                        && ManagedControl(policy.ManagedEnvironment)
+                        && (policy.ManagedEnvironment == BackgroundManagedEnvironment.Unknown ||
+                            policy.LetAppsRunInBackground is not 0 && policy.MdmLetAppsRunInBackground is not 0)
+                        ? "Message.BackgroundRestrictedByManagedEnvironment" : null,
+                });
+            }
+        }
+
+        token.ThrowIfCancellationRequested();
+        if (policy.GlobalDisabled && packaged is not null) status.Add("Message.BackgroundGloballyDisabled");
+        var (undo, conflict) = ResolveUndo();
+        if (conflict) status.Add("Message.APreviousChangeNeedsReviewItsRecoveryRecord");
+
+        token.ThrowIfCancellationRequested();
+        var complete = packaged is not null && !policyFailed;
+        return new([.. apps.OrderBy(app => app.Name, StringComparer.CurrentCultureIgnoreCase)],
+            complete && !conflict ? undo : null, status, complete);
     }
 
     public Task<WindowsActionResult> ApplyAsync(IReadOnlyList<BackgroundAppsChange> changes, bool confirmed) =>
@@ -254,10 +262,10 @@ public sealed class BackgroundAppsService(
         if (changes is not { Count: > 0 } || changes.Any(change => !change.Valid))
             return new(false, LocalizationService.Source("Message.InvalidSettingOrValue"));
 
-        await _gate.WaitAsync();
+        await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
-            var (result, verified) = await Task.Run(() => Change(changes, undo));
+            var (result, verified) = await Task.Run(() => Change(changes, undo)).ConfigureAwait(false);
             var historyOk = true;
             try
             {
@@ -270,7 +278,7 @@ public sealed class BackgroundAppsService(
                         Details = LocalizationService.Source(undo ? "Message.UndoChange" : "Message.ApplyChange"),
                         Status = verified[index] ? HistoryStatus.Success : HistoryStatus.Failure,
                         Message = result.Message,
-                    });
+                    }).ConfigureAwait(false);
                 }
             }
             catch (Exception ex) when (Expected(ex) || ex is Microsoft.Data.Sqlite.SqliteException)
@@ -606,29 +614,16 @@ public sealed class BackgroundAppsService(
         catch (Exception ex) when (Expected(ex)) { return null; }
     }
 
-    private BackgroundAppsPolicy TryReadPolicy(out bool failed)
+    private BackgroundAppsPolicy TryReadPolicy(out bool failed, CancellationToken token = default)
     {
-        try { failed = false; return platform.ReadPolicy(); }
+        try { failed = false; return platform.ReadPolicy(token); }
         catch (Exception ex) when (Expected(ex)) { failed = true; return BackgroundAppsPolicy.Default; }
     }
 
     private async Task<IReadOnlyList<PackagedBackgroundApp>?> ReadPackagedAsync(CancellationToken token)
     {
-        try { return await platform.ReadPackagedAppsAsync(token); }
-        catch (Exception ex) when (Expected(ex) || ex is OperationCanceledException) { return null; }
-    }
-
-    private async Task<IReadOnlyList<InstalledProgram>?> ReadProgramsAsync(CancellationToken token)
-    {
-        try { return await inventory.GetInstalledProgramsAsync(token); }
-        catch (Exception ex) when (Expected(ex) || ex is OperationCanceledException) { return null; }
-    }
-
-    private async Task<IReadOnlyList<StartupEntry>?> ReadStartupAsync(CancellationToken token)
-    {
-        if (startupInventory is null) return null;
-        try { return (await startupInventory.LoadAsync(token)).Entries; }
-        catch (Exception ex) when (Expected(ex) || ex is OperationCanceledException) { return null; }
+        try { return await platform.ReadPackagedAppsAsync(token).ConfigureAwait(false); }
+        catch (Exception ex) when (Expected(ex) || ex is OperationCanceledException && !token.IsCancellationRequested) { return null; }
     }
 
     private T TryRead<T>(Func<T> read, T fallback)

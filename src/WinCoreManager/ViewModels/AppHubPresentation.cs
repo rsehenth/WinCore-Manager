@@ -32,10 +32,18 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
                     UpdateAvailability();
                     break;
                 case nameof(model.AppCenterError):
+                    OnPropertyChanged(nameof(Error));
+                    OnPropertyChanged(nameof(QueueMessage));
+                    break;
                 case nameof(model.OpenFailed):
+                    OnPropertyChanged(nameof(Error));
+                    break;
                 case nameof(model.AppKits):
+                    OnPropertyChanged(nameof(Kits));
+                    break;
                 case nameof(model.AppInstallationHistory):
-                    OnPropertyChanged(string.Empty);
+                    OnPropertyChanged(nameof(History));
+                    OnPropertyChanged(nameof(IsHistoryEmpty));
                     break;
                 case nameof(model.IsValidatingApps):
                     OnPropertyChanged(nameof(QueueMessage));
@@ -98,7 +106,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
     public string Subtitle => F("Functional.AppCatalog", _cards.Count);
     public bool HasSelection => _model.SelectedAppIds.Count > 0;
     public bool IsLoading => _model.RefreshAppCenterCommand.IsRunning;
-    public bool IsEmpty => !IsLoading && Groups.Count == 0;
+    public bool IsEmpty => !IsLoading && !_model.Results.Any(Matches);
     public string EmptyBody => L(!_model.AppCenterChecked && SelectedFilter is AppHubFilter.Installed or AppHubFilter.NotInstalled
         ? "AppHub.EmptyUnchecked" : "AppHub.EmptyBody");
     public string InstalledText => !_model.AppCenterChecked || IsLoading || _model.InstallationAvailabilityReason is "WinGetUnavailable" or "WinGetUserContextUnavailable"
@@ -394,6 +402,8 @@ public sealed class AppHubCard : ObservableObject
         EssentialAppCatalog.Apps.FirstOrDefault(app => app.Id == Key)?.Category ?? AppCategory.All);
     public bool Installed => Detection.State == EssentialState.Installed;
     public bool ManualOnly => Card is { CanInstall: false };
+    public bool NeedsLogoContrast => Key == "soulseek";
+    public string PageButtonLabel => L(Key is "vc-aio" or "soulseek" ? "AppHub.ExternalDownload" : "AppHub.OfficialPage");
     public bool CanSelect => _model.IsInstallationAvailable(Package) && !_model.InstallSelectedAppsCommand.IsRunning;
     public bool ShowSelectLabel => !Installed && CanSelect;
     public bool CanOpenOfficial => Card is not null &&

@@ -21,6 +21,34 @@ public sealed class AppCenter2WorkflowTests : IDisposable
     private static readonly string[] Selected = ["winget:Fixture.Alpha", "msstore:Fixture.Alpha"];
     private readonly string _root = Path.Combine(Path.GetTempPath(), "WinCore.AppCenter2." + Guid.NewGuid().ToString("N"));
 
+    [Fact]
+    public async Task Concurrent_kit_reads_share_the_store_without_a_sharing_violation()
+    {
+        const int readers = 8;
+        var kits = new AppKitStore(new FunctionalStateStore(_root));
+        kits.Save("Fixture", ["vscode"]);
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var readyCount = 0;
+
+        var reads = Enumerable.Range(0, readers).Select(async _ =>
+        {
+            if (Interlocked.Increment(ref readyCount) == readers) ready.SetResult();
+            await ready.Task.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+            return Assert.Single(kits.Read());
+        }).ToArray();
+
+        Assert.All(await Task.WhenAll(reads), kit => Assert.Equal("Fixture", kit.Name));
+    }
+
+    [Fact]
+    public void Kit_reads_preserve_the_exclusive_file_lock_held_by_another_store()
+    {
+        var kits = new AppKitStore(new FunctionalStateStore(_root));
+        using var heldByAnotherStore = new FunctionalStateStore(_root).Lock();
+        var error = Assert.Throws<System.ComponentModel.Win32Exception>(() => kits.Read());
+        Assert.Equal(32, error.NativeErrorCode);
+    }
+
     [Theory]
     [InlineData("framework35", CuratedAppInstallation.FeatureSource)]
     [InlineData("stirling", CuratedAppInstallation.OfficialSource)]

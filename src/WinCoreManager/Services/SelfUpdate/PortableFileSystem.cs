@@ -61,6 +61,14 @@ internal sealed class PortableFileSystem : IDisposable
         }
     }
 
+    internal static void RequireDirectoryCreateAccess(string root)
+    {
+        const uint addFileAndSubdirectory = 0x02 | 0x04;
+        using var directory = Open(root, ReadAttributes | addFileAndSubdirectory,
+            FileShare.ReadWrite, BackupSemantics | OpenReparsePoint);
+        RequireType(directory, isDirectory: true);
+    }
+
     public FileStream CreateNew(string path, bool forRename = false)
     {
         var file = OpenLeaf(path, WriteData | (forRename ? Delete : 0), forRename ? FileShare.None : FileShare.Read, disposition: 2);

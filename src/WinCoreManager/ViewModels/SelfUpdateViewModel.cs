@@ -22,7 +22,8 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     private readonly string _appDirectory;
     private readonly string? _publisherPublicKey;
     private readonly Func<string, bool> _isLegacySetup;
-    private readonly bool? _isPrivilegedProcess;
+    private readonly PortableUpdateSession _session;
+    private UpdateState? _sessionBlock;
     private UpdateOffer? _offer;
     private UpdateRelease? _release;
     private Uri? _releasePage;
@@ -37,12 +38,12 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         GitHubReleases.InstalledVersion, AppContext.BaseDirectory, ReleaseTrust.PublisherPublicKey, SetupInstallation.IsRegistered) { }
 
     internal SelfUpdateViewModel(ISettingsService settings, GitHubReleases releases, UpdateVersion installed, string appDirectory,
-        string? publisherPublicKey = null, Func<string, bool>? isLegacySetup = null, bool? isPrivilegedProcess = null)
+        string? publisherPublicKey = null, Func<string, bool>? isLegacySetup = null, PortableUpdateSession? session = null)
     {
         (_settings, _releases, _installed, _appDirectory) = (settings, releases, installed, appDirectory);
         _publisherPublicKey = publisherPublicKey;
         _isLegacySetup = isLegacySetup ?? SetupInstallation.IsRegistered;
-        _isPrivilegedProcess = isPrivilegedProcess;
+        _session = session ?? new();
         _channel = settings.Settings.UpdateChannel switch
         {
             nameof(UpdateChannel.Stable) => UpdateChannel.Stable,
@@ -58,8 +59,6 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     internal Action<string, UpdateVersion>? LaunchHelper { get; init; }
     internal Func<Task>? CloseForUpdate { get; init; }
     internal Func<string, string?>? PickSavePath { get; init; }
-    private bool IsPrivilegedProcess => _isPrivilegedProcess ?? Environment.IsPrivilegedProcess;
-
     public bool CheckOnStartup
     {
         get => _checkOnStartup;
@@ -144,8 +143,9 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     public bool HasRelease => _release is not null;
     public bool HasOffer => _offer is not null;
     public bool HasNewerRelease => _release?.Version.CompareTo(_installed) > 0;
-    public bool ShowOfficialDownload => HasNewerRelease && HasReleasePage && !SupportsAutomaticInstall && !IsPrivilegedProcess;
-    public bool ShowCheckAction => !SupportsAutomaticInstall && !ShowOfficialDownload;
+    private bool HasManualAccess => HasNewerRelease && HasReleasePage && !SupportsAutomaticInstall && _sessionBlock is null;
+    public bool ShowOfficialDownload => HasManualAccess && !_session.IsElevated;
+    public bool ShowCheckAction => !SupportsAutomaticInstall && !ShowOfficialDownload && !HasManualOffer;
     public bool HasReleaseNotes => !string.IsNullOrWhiteSpace(ReleaseNotes);
     public bool HasReleasePage => _releasePage is not null;
     public bool IsDownloading => State == UpdateState.Downloading;
@@ -158,11 +158,11 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
 
     public bool SupportsAutomaticInstall => _offer is { HasSignature: true } offer && offer.Version.CompareTo(_installed) > 0 &&
         RuntimeInformation.ProcessArchitecture == Architecture.X64 &&
-        !IsPrivilegedProcess && !_isLegacySetup(_appDirectory) &&
+        _sessionBlock is null && !_isLegacySetup(_appDirectory) &&
         _publisherPublicKey is not null &&
         File.Exists(Path.Combine(_appDirectory, PortablePackage.ManifestSignature));
 
-    public bool HasManualOffer => HasOffer && ShowOfficialDownload;
+    public bool HasManualOffer => HasOffer && HasManualAccess;
 
     private UpdateState _state;
     internal UpdateState State
@@ -194,7 +194,8 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         UpdateState.Downloading => "Updater.Simple.Downloading",
         UpdateState.Verifying or UpdateState.Ready => "Updater.Simple.Preparing",
         UpdateState.Updated => "Updater.Simple.Updated",
-        UpdateState.ElevatedBlocked => "Updater.Simple.StandardRequired",
+        UpdateState.DifferentDesktopUser or UpdateState.DesktopSessionUnavailable or UpdateState.DesktopCannotWrite
+            or UpdateState.HelperStartFailed or UpdateState.FilesInUse => $"Message.Updater.{State}",
         UpdateState.IncompatiblePackage when HasNewerRelease => "Updater.Simple.Incompatible",
         UpdateState.MissingProductionKey or UpdateState.UnsignedInstalledManifest or UpdateState.UnsignedReleasePackage
             or UpdateState.LegacySetupMigrationRequired => "Updater.Simple.Manual",
@@ -238,8 +239,9 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             var result = await _releases.CheckAsync(_installed, _channel, token);
             _lastCheck = DateTimeOffset.UtcNow;
             if (result.Offer is not null) _bannerDismissed = false;
+            _sessionBlock = result.Release?.Version.CompareTo(_installed) > 0 ? _session.GetBlock() : null;
             var state = result.State == UpdateState.Available && result.Offer is { } offer
-                ? EvaluateOfferState(offer) : result.State;
+                ? _sessionBlock ?? EvaluateOfferState(offer) : result.State;
             SetRelease(result, state);
         }
         catch (OperationCanceledException)
@@ -256,7 +258,6 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     {
         if (RuntimeInformation.ProcessArchitecture != Architecture.X64) return UpdateState.IncompatiblePackage;
         if (_isLegacySetup(_appDirectory)) return UpdateState.LegacySetupMigrationRequired;
-        if (IsPrivilegedProcess) return UpdateState.ElevatedBlocked;
         if (_publisherPublicKey is null) return UpdateState.MissingProductionKey;
         if (!File.Exists(Path.Combine(_appDirectory, PortablePackage.ManifestSignature))) return UpdateState.UnsignedInstalledManifest;
         if (!offer.HasSignature) return UpdateState.UnsignedReleasePackage;
@@ -277,11 +278,11 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         Progress = 0;
         string? runner = null;
         var launched = false;
+        var coordinator = new PortableUpdateCoordinator(_releases, _publisherPublicKey, _appDirectory, _isLegacySetup, _session);
         try
         {
             var progress = new Progress<double>(value => Progress = value);
             var phase = new Progress<UpdateState>(state => { if (State == UpdateState.Downloading) State = state; });
-            var coordinator = new PortableUpdateCoordinator(_releases, _publisherPublicKey, _appDirectory, _isLegacySetup);
             runner = await Task.Run(() => coordinator.PrepareAsync(offer, progress, token, phase), token);
             token.ThrowIfCancellationRequested();
             if (!CanCloseForUpdateNow())
@@ -302,7 +303,21 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
                 return;
             }
 
-            (LaunchHelper ?? PortableUpdateCoordinator.Launch)(runner, offer.Version);
+            if (LaunchHelper is { } launch) launch(runner, offer.Version);
+            else
+            {
+                using var handoff = await coordinator.LaunchAsync(runner, offer.Version, token);
+                if (handoff is not null)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (!CanCloseForUpdateNow())
+                    {
+                        State = UpdateState.OperationActive;
+                        return;
+                    }
+                    handoff.Authorize();
+                }
+            }
             launched = true;
             State = UpdateState.Ready;
             IsBusy = false;
@@ -312,13 +327,13 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         {
             if (ex is not OperationCanceledException)
                 DiagnosticTrace.Operation("portable-update.prepare", ex, "update not applied");
-            State = FailureState(ex);
+            ReportFailure(FailureState(ex));
         }
         finally
         {
             if (runner is not null && !launched)
             {
-                try { PortableUpdateCoordinator.Discard(runner); }
+                try { coordinator.Discard(runner); }
                 catch (Exception ex) when (IsUpdateFailure(ex)) { }
             }
             IsBusy = false;
@@ -330,22 +345,22 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     {
         if (!CanDownload() || _offer is not { } offer) return;
         var suggested = Path.GetFileName(offer.Download.LocalPath);
-        var destination = PickSavePath is not null ? PickSavePath(suggested) : ChooseSavePath(suggested);
-        if (string.IsNullOrWhiteSpace(destination)) return;
-
-        IsBusy = true;
-        State = UpdateState.Downloading;
-        Progress = 0;
         try
         {
+            using var desktop = _session.Open();
+            var destination = PortableUpdateSession.Run(desktop, () => (PickSavePath ?? ChooseSavePath)(suggested));
+            if (string.IsNullOrWhiteSpace(destination)) return;
+            IsBusy = true;
+            State = UpdateState.Downloading;
+            Progress = 0;
             var progress = new Progress<double>(value => Progress = value);
             var phase = new Progress<UpdateState>(state => { if (State == UpdateState.Downloading) State = state; });
-            await DownloadManualAsync(offer, destination, progress, phase, token);
+            await PortableUpdateSession.Run(desktop, () => DownloadManualAsync(offer, destination, progress, phase, token));
             State = UpdateState.Downloaded;
         }
         catch (Exception ex) when (IsUpdateFailure(ex))
         {
-            State = FailureState(ex);
+            ReportFailure(ex is UnauthorizedAccessException && _session.IsElevated ? UpdateState.DesktopCannotWrite : FailureState(ex));
         }
         finally
         {
@@ -416,11 +431,23 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         UnauthorizedAccessException or BadImageFormatException or InvalidDataException or Win32Exception or
         System.Security.SecurityException or NotSupportedException;
 
+    private void ReportFailure(UpdateState state)
+    {
+        if (state is not (UpdateState.DifferentDesktopUser or UpdateState.DesktopSessionUnavailable))
+        {
+            State = state;
+            return;
+        }
+        _sessionBlock = state;
+        SetRelease(new UpdateCheck(state, _offer, _releasePage, _release), state);
+    }
+
     private static UpdateState FailureState(Exception ex) => ex switch
     {
         OperationCanceledException => UpdateState.Canceled,
         UpdateException error => error.State,
         IOException io when (io.HResult & 0xffff) is 39 or 112 => UpdateState.InsufficientSpace,
+        IOException io when (io.HResult & 0xffff) is 32 or 33 => UpdateState.FilesInUse,
         DirectoryNotFoundException or FileNotFoundException or BadImageFormatException or InvalidDataException => UpdateState.IncompatiblePackage,
         Win32Exception { NativeErrorCode: 1223 } => UpdateState.Canceled,
         Win32Exception => UpdateState.Failed,

@@ -15,6 +15,45 @@ namespace WinCoreManager.Tests;
 /// <summary>Posição, janela e capturas do monitor de eventos, somente com dados fictícios.</summary>
 public sealed partial class StartupPresentationTests
 {
+    [Fact]
+    public Task Returning_to_dashboard_reads_recent_history_once() => WpfTestThread.Run(async () =>
+    {
+        var history = new DashboardHistoryCounter();
+        var model = new ScreenFixture().CreateMain(history: history);
+        var window = new MainWindow(model) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+        try
+        {
+            window.Show();
+            await Idle(window);
+            model.AboutNavItem.IsSelected = true;
+            await Idle(window);
+            var before = history.Reads;
+
+            model.NavItems.Single(item => ReferenceEquals(item.ViewModel, model.Dashboard)).IsSelected = true;
+            await Idle(window);
+
+            Assert.Single(Descendants<DashboardPage>(window));
+            Assert.Equal(1, history.Reads - before);
+        }
+        finally { window.Close(); }
+    });
+
+    private sealed class DashboardHistoryCounter : IHistoryService
+    {
+        internal int Reads { get; private set; }
+
+        public Task<IReadOnlyList<HistoryRecord>> RecentAsync(int count)
+        {
+            Reads++;
+            return Task.FromResult<IReadOnlyList<HistoryRecord>>([]);
+        }
+
+        public Task AddAsync(HistoryRecord record) => throw new NotSupportedException();
+        public Task<IReadOnlyList<HistoryRecord>> QueryAsync(HistoryFilter filter) => throw new NotSupportedException();
+        public Task<int> ClearAsync() => throw new NotSupportedException();
+        public Task<int> DeleteOlderThanAsync(DateTimeOffset cutoff) => throw new NotSupportedException();
+    }
+
     private static WindowsEventsResult SampleEvents()
     {
         var now = DateTime.Now;

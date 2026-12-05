@@ -281,7 +281,7 @@ public sealed partial class StartupPresentationTests
                 Assert.False(vm.Cleanup.EmptyCommand.CanExecute(null));
                 var tweaks = Descendants<RadioButton>(window).Single(button => Equals(button.Content, "Tweaks"));
                 tweaks.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
-                await vm.Tweaks.RefreshCommand.ExecutionTask!;
+                await vm.Tweaks.OpenAsync();
                 Assert.Same(vm.Tweaks, vm.CurrentViewModel);
                 Assert.Single(Descendants<TweaksPage>(window));
                 Assert.False(vm.Tweaks.UndoCommand.CanExecute(null));
@@ -632,6 +632,57 @@ public sealed partial class StartupPresentationTests
     internal static MainViewModel CreateFixtureMain(SettingsViewModel? settings = null) =>
         new ScreenFixture().CreateMain(viewSettings: settings);
 
+    [Fact]
+    public Task Tweaks_keeps_shell_navigation_available_and_cancels_only_its_reads_on_close() => WpfTestThread.Run(async () =>
+    {
+        using var platform = new TweaksResponsivenessTests.DelayedApps();
+        platform.ResetPackages(ignoreCancellation: true);
+        var state = new ScreenFixture();
+        var history = new HistoryService(state.Settings);
+        var tweaks = TweaksResponsivenessTests.CreateModel(platform, history: history);
+        var vm = state.CreateMain(history: history, tweaks: tweaks);
+        var window = new MainWindow(vm) { Width = 840, Height = 420, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.Closed += (_, _) => closed.TrySetResult();
+        window.Show();
+        var item = vm.NavItems.Single(nav => nav.ViewModel == tweaks);
+        item.IsSelected = true;
+        var read = tweaks.OpenAsync();
+        try
+        {
+            await platform.PackagesEntered.Task.WaitAsync(TimeSpan.FromSeconds(4));
+            await window.Dispatcher.InvokeAsync(() =>
+            {
+                vm.NavItems.Single(nav => nav.ViewModel == vm.History).IsSelected = true;
+                window.UpdateLayout();
+                Assert.Same(vm.History, vm.CurrentViewModel);
+                Assert.Single(Descendants<HistoryPage>(window));
+                item.IsSelected = true;
+                window.UpdateLayout();
+                Assert.Single(Descendants<TweaksPage>(window));
+            }, DispatcherPriority.Input).Task.WaitAsync(TimeSpan.FromSeconds(2));
+
+            Assert.Same(read, tweaks.OpenAsync());
+            Assert.Equal(1, platform.PackageReads);
+            Assert.True(window.CanCloseNormally);
+            Assert.True(window.CanCloseForUpdate);
+            Assert.False(platform.PackageToken.IsCancellationRequested);
+            window.Close();
+            await closed.Task.WaitAsync(TimeSpan.FromSeconds(4));
+            Assert.True(platform.PackageToken.IsCancellationRequested);
+            Assert.False(read.IsCompleted);
+        }
+        finally
+        {
+            platform.Packages.TrySetResult([]);
+            await read.WaitAsync(TimeSpan.FromSeconds(5));
+            if (!closed.Task.IsCompleted) window.Close();
+        }
+
+        Assert.False(tweaks.BackgroundApps!.ShowEmptyInventory);
+        Assert.Equal(1, platform.PackageReads);
+    });
+
     private sealed class ScreenFixture
     {
         public FakeNavigation External { get; } = new();
@@ -659,7 +710,8 @@ public sealed partial class StartupPresentationTests
             IProgramInventoryService? inventory = null, EssentialsViewModel? essentials = null,
             PrivacyViewModel? privacy = null, DriversViewModel? drivers = null,
             Func<UninstallersViewModel, WindowsAppsViewModel>? windowsApps = null, IUninstallExecutor? executor = null,
-            SettingsViewModel? viewSettings = null, BenchmarkViewModel? benchmark = null, MaintenanceService? maintenanceService = null)
+            SettingsViewModel? viewSettings = null, BenchmarkViewModel? benchmark = null, MaintenanceService? maintenanceService = null,
+            TweaksViewModel? tweaks = null)
         {
             history ??= new FakeHistoryService();
             var winGet = service ?? new OfflineWinGet();
@@ -679,7 +731,7 @@ public sealed partial class StartupPresentationTests
             var hardware = new HardwareViewModel(new HardwareTestInventory(), new HardwareTestScheduler());
             viewSettings ??= new SettingsViewModel(Settings, history, winGet, null, null,
                 new SelfUpdateViewModel(Settings, NoReleaseChecks, GitHubReleases.InstalledVersion, Settings.DataDirectory));
-            return new(dashboard, updates, maintenance, uninstallers, Startup, features.CleanupPage, features.TweaksPage, hardware, essentials ?? new(essentialNavigation), historyPage,
+            return new(dashboard, updates, maintenance, uninstallers, Startup, features.CleanupPage, tweaks ?? features.TweaksPage, hardware, essentials ?? new(essentialNavigation), historyPage,
                 viewSettings, About, privacy, drivers, windowsApps?.Invoke(uninstallers), benchmark);
         }
     }

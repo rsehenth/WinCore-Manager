@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -58,7 +59,9 @@ public sealed class HardwareReportTests
         var text = HardwareReport.Render(vm.FullListSections, CultureInfo.GetCultureInfo(language));
 
         Assert.Contains("WinCore Manager", text);
-        Assert.Contains("1.0.0-rc.20", text);
+        var version = typeof(HardwareReport).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+        Assert.NotNull(version);
+        Assert.Contains(version.InformationalVersion.Split('+')[0], text);
         Assert.True(text.IndexOf(board, StringComparison.Ordinal) >= 0);
         Assert.True(text.IndexOf(board, StringComparison.Ordinal) < text.IndexOf(gpu, StringComparison.Ordinal));
         Assert.Contains(gigabytes, text);

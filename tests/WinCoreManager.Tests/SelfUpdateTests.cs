@@ -57,7 +57,7 @@ public sealed class SelfUpdateTests
         }));
         var settings = new TestSettings();
         var updater = new SelfUpdateViewModel(settings, Releases(client), Installed, temp.Path,
-            isLegacySetup: _ => false, isPrivilegedProcess: false)
+            isLegacySetup: _ => false, session: new(elevated: false))
         {
             PickSavePath = _ => Path.Combine(temp.Path, "manual.zip"),
         };
@@ -181,8 +181,10 @@ public sealed class SelfUpdateTests
         }
     }
 
-    [Fact]
-    public async Task Elevated_update_blocks_download_and_apply_for_a_signed_offer()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Elevated_update_can_show_notes_but_refuses_unverified_desktop_identity(bool differentUser)
     {
         using var temp = new Temp();
         using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -192,21 +194,64 @@ public sealed class SelfUpdateTests
         var release = ReleaseWithSignature("v0.10.0", false, AssetName, Asset, signature);
         using var client = Fake(release: release);
         var updater = new SelfUpdateViewModel(new TestSettings(), Releases(client), Installed, temp.Path,
-            publisherPublicKey: publicKey, isLegacySetup: _ => false, isPrivilegedProcess: true)
+            publisherPublicKey: publicKey, isLegacySetup: _ => false,
+            session: new(elevated: true, openDesktopToken: () => throw (differentUser
+                ? new WindowsSessionCapabilities.DesktopUserMismatchException()
+                : new System.ComponentModel.Win32Exception(1168))))
         {
-            PickSavePath = _ => throw new InvalidOperationException("Elevated sessions must not pick a download destination.")
+            PickSavePath = _ => throw new InvalidOperationException("An unverified desktop must not pick a download destination.")
         };
 
         await updater.CheckCommand.ExecuteAsync(null);
-        Assert.Equal(UpdateState.ElevatedBlocked, updater.State);
+        var expected = differentUser ? UpdateState.DifferentDesktopUser : UpdateState.DesktopSessionUnavailable;
+        Assert.Equal(expected, updater.State);
         Assert.True(updater.HasOffer);
+        Assert.Equal("0.10.0", updater.AvailableVersion);
+        Assert.Equal("Portable release notes.", updater.ReleaseNotes);
         Assert.False(updater.ShowOfficialDownload);
         Assert.False(updater.DownloadCommand.CanExecute(null));
         Assert.False(updater.ApplyUpdateCommand.CanExecute(null));
         await updater.DownloadCommand.ExecuteAsync(null);
         await updater.ApplyUpdateCommand.ExecuteAsync(null);
-        Assert.Equal(UpdateState.ElevatedBlocked, updater.State);
+        Assert.Equal(expected, updater.State);
         Assert.False(Directory.Exists(Path.Combine(temp.Path, PortablePackage.WorkDirectory)));
+    }
+
+    [StandardUserFact]
+    public async Task A_protected_portable_root_reports_desktop_permissions_before_downloading()
+    {
+        using var temp = new Temp();
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var key = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
+        using var client = Fake(release: ReleaseWithSignature("v0.10.0", false, AssetName, Asset,
+            signer.SignData(Asset, HashAlgorithmName.SHA256)));
+        WriteRealPortableLayout(temp.Path, signer, incoming: false);
+        var session = new PortableUpdateSession(elevated: true, openDesktopToken: () => null);
+        var updater = new SelfUpdateViewModel(new TestSettings(), Releases(client), Installed, temp.Path, key,
+            _ => false, session) { CanCloseApp = () => true };
+        await updater.CheckCommand.ExecuteAsync(null);
+        Assert.True(updater.ApplyUpdateCommand.CanExecute(null));
+
+        var directory = new DirectoryInfo(temp.Path);
+        var aclSection = System.Security.AccessControl.AccessControlSections.Access;
+        var original = directory.GetAccessControl(aclSection);
+        var restricted = directory.GetAccessControl(aclSection);
+        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+        restricted.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(identity.User!,
+            System.Security.AccessControl.FileSystemRights.CreateFiles | System.Security.AccessControl.FileSystemRights.CreateDirectories,
+            System.Security.AccessControl.AccessControlType.Deny));
+        directory.SetAccessControl(restricted);
+        try
+        {
+            await updater.ApplyUpdateCommand.ExecuteAsync(null);
+            Assert.Equal(UpdateState.DesktopCannotWrite, updater.State);
+            Assert.False(Directory.Exists(Path.Combine(temp.Path, PortablePackage.WorkDirectory)));
+        }
+        finally
+        {
+            restricted.SetSecurityDescriptorBinaryForm(original.GetSecurityDescriptorBinaryForm(), aclSection);
+            directory.SetAccessControl(restricted);
+        }
     }
 
     [Fact]
@@ -363,8 +408,10 @@ public sealed class SelfUpdateTests
                 publisherPublicKey: null, isLegacySetup: _ => false).ChannelIndex);
     }
 
-    [StandardUserFact]
-    public async Task Banner_publishes_the_new_offer_with_its_own_status_after_a_failed_download()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Banner_publishes_the_new_offer_with_its_own_status_after_a_failed_download(bool elevated)
     {
         using var temp = new Temp();
         string tag = "v0.10.0";
@@ -383,7 +430,7 @@ public sealed class SelfUpdateTests
         }));
         var destination = Path.Combine(temp.Path, "manual.zip");
         var vm = new SelfUpdateViewModel(new TestSettings(), Releases(client), Installed, temp.Path,
-            publisherPublicKey: null, isLegacySetup: _ => false)
+            publisherPublicKey: null, isLegacySetup: _ => false, session: new(elevated, () => null))
         {
             PickSavePath = _ => destination,
         };
@@ -404,8 +451,7 @@ public sealed class SelfUpdateTests
         };
         await vm.CheckCommand.ExecuteAsync(null);
 
-        var expected = Environment.IsPrivilegedProcess ? UpdateState.ElevatedBlocked : UpdateState.MissingProductionKey;
-        Assert.Equal(("0.11.0", expected), Assert.Single(seen));
+        Assert.Equal(("0.11.0", UpdateState.MissingProductionKey), Assert.Single(seen));
         Assert.True(vm.HasManualOffer);
         Assert.False(vm.ApplyUpdateCommand.CanExecute(null));
         await vm.DownloadCommand.ExecuteAsync(null);
@@ -549,8 +595,10 @@ public sealed class SelfUpdateTests
         Assert.True(vmWithoutReleaseSig.DownloadCommand.CanExecute(null));
     }
 
-    [Fact]
-    public async Task Authenticated_portable_update_applies_after_confirmation_preserves_data_and_reports_result()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Authenticated_portable_update_applies_after_confirmation_preserves_data_and_reports_result(bool elevated)
     {
         if (Environment.IsPrivilegedProcess) return;
         using var temp = new Temp();
@@ -588,7 +636,7 @@ public sealed class SelfUpdateTests
         var closed = false;
         var confirmed = false;
         var vm = new SelfUpdateViewModel(new SettingsService(root, profile), releases, ParseVersion("1.0.0-rc.1"), root,
-            publisherPublicKey: publicKey, isLegacySetup: _ => false)
+            publisherPublicKey: publicKey, isLegacySetup: _ => false, session: new(elevated, () => null))
         {
             CanCloseApp = () => true,
             ConfirmUpdate = _ => confirmed,
@@ -614,6 +662,21 @@ public sealed class SelfUpdateTests
         Assert.NotNull(launchedRunner);
         Assert.Equal(target, launchedVersion);
         Assert.True(closed);
+
+        var verifiedHelper = File.ReadAllBytes(launchedRunner);
+        File.AppendAllText(launchedRunner, "fixture alteration after staging");
+        using (var pins = new PortableFileSystem())
+        {
+            var error = Assert.Throws<UpdateException>(() =>
+                PortableUpdateCoordinator.PinVerifiedRunner(root, launchedRunner, publicKey, pins));
+            Assert.Equal(UpdateState.VerificationFailed, error.State);
+        }
+        File.WriteAllBytes(launchedRunner, verifiedHelper);
+        using (var pins = new PortableFileSystem())
+        using (PortableUpdateCoordinator.PinVerifiedRunner(root, launchedRunner, publicKey, pins))
+        {
+            Assert.Throws<IOException>(() => File.OpenWrite(launchedRunner));
+        }
 
         // Simulate helper executing the authenticated transaction on the staged job.
         var work = Path.GetDirectoryName(launchedRunner)!;

@@ -26,6 +26,20 @@ public partial class UpdatesViewModel
 
     internal bool PackageChangesBlockedNow => BlocksPackageChanges || _interruptionStore?.HasReceipt == true;
     internal bool HasExternalReservation => _reservedExternalChange is not null;
+    internal bool TryReserveNativeWindow(out IDisposable? lease)
+    {
+        lease = null;
+        if (_interruptionStore is null || PackageChangesBlockedNow || WinGetNative.WindowsInstallerBusy()) return false;
+        try
+        {
+            lease = _interruptionStore.BeginBatch();
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
     internal string? PackageActivityReason => IsUpdating ? L("Message.Uninstaller.UpdateRunning")
         : IsCheckingInterruption ? L("Message.Uninstaller.RecoveryRunning")
         : _reservedExternalChange == PackageChangeKind.AppInstall ? L("Message.PackageAction.InstallRunning")

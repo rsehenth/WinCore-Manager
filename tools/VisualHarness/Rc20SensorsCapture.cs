@@ -49,7 +49,8 @@ internal static partial class Program
         shell.Activate();
         main.NavItems.Single(item => ReferenceEquals(item.ViewModel, vm)).IsSelected = true;
         await Settle(500);
-        vm.SetActive(true);
+        // A captura usa leituras sintéticas mesmo quando a janela perde o primeiro plano.
+        using var monitoring = vm.HoldMonitoring();
         var page = Descendant<SensorPanel>(shell);
         var scroll = (ScrollViewer)page.FindName("SensorScroll");
         var section = (FrameworkElement)page.FindName("ThermalAlertSection");
@@ -58,8 +59,9 @@ internal static partial class Program
         async Task Phase(string phase)
         {
             fixture.Phase = phase;
-            var before = vm.SnapshotAt;
-            for (var i = 0; i < 100 && vm.SnapshotAt == before; i++) await Settle(50);
+            bool PhaseApplied() => fixture.LastSample is { } sample && sample.Phase == phase && vm.SnapshotAt == sample.At;
+            for (var i = 0; i < 100 && !PhaseApplied(); i++) await Settle(50);
+            Check(PhaseApplied(), $"No sensor sample for phase '{phase}' was applied.");
             await Settle(250);
         }
         async Task Capture(string name, double offset = 0)
@@ -250,13 +252,16 @@ internal static partial class Program
     private sealed class Rc20SensorFixture : ISensorScheduler
     {
         public string Phase { get; set; } = "bands";
+        public (string Phase, DateTimeOffset At)? LastSample { get; private set; }
 
         public async IAsyncEnumerable<SensorSnapshot> ObserveAsync([EnumeratorCancellation] CancellationToken token)
         {
             while (!token.IsCancellationRequested)
             {
                 var time = DateTimeOffset.Now;
-                yield return new(time, Build(Phase, time), []);
+                var phase = Phase;
+                LastSample = (phase, time);
+                yield return new(time, Build(phase, time), []);
                 await Task.Delay(400, token);
             }
         }

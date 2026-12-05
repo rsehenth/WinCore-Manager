@@ -1,6 +1,7 @@
 using WinCoreManager.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using WinCoreManager.Services;
 using WinCoreManager.Services.WindowsFeatures;
 
 namespace WinCoreManager.ViewModels;
@@ -32,10 +33,25 @@ public partial class TweaksViewModel : ViewModelBase
     private readonly TweakService _service;
     private readonly RestorePointService _restore;
     private readonly IWindowsFeatureConfirmation _confirmation;
-    private TweakSnapshot? _snapshot;
+    private readonly CancellationTokenSource _queries = new();
+    private Task? _opening;
+    private Task? _powerRead;
+    private Task? _folderRead;
+    private Task? _visualRead;
+    private Task? _protectionRead;
+    private Task? _restoreRead;
+    private Task? _undoRead;
+    private TweakChange? _undo;
+    private TweakSetting? _changingSetting;
+    private int _undoRevision;
+    private bool _stopped;
 
     [ObservableProperty] private IReadOnlyList<TweakRow> _power = [];
     [ObservableProperty] private IReadOnlyList<TweakRow> _folderOptions = [];
+    [ObservableProperty] private string _powerStatus = "";
+    [ObservableProperty] private string _folderStatus = "";
+    [ObservableProperty] private LocalizedMessages _performanceStatus = new();
+    [ObservableProperty] private LocalizedMessages _protectionStatus = new();
     [ObservableProperty] private LocalizedMessages _status = new();
     [ObservableProperty] private string _message = "";
     [ObservableProperty] private string _restoreStatus = LocalizationService.Source("Message.WaitingForScan");
@@ -46,15 +62,51 @@ public partial class TweaksViewModel : ViewModelBase
     public BackgroundAppsViewModel? BackgroundApps { get; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(UndoCommand))]
+    [NotifyPropertyChangedFor(nameof(CanEditPower))]
+    private bool _isPowerLoading;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(UndoCommand))]
+    [NotifyPropertyChangedFor(nameof(CanEditFolders))]
+    private bool _isFolderLoading;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenPerformanceCommand))]
+    private bool _isPerformanceLoading;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenPerformanceCommand))]
+    private bool _performanceAvailable;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenProtectionCommand))]
+    private bool _isProtectionLoading;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenProtectionCommand))]
+    private bool _protectionAvailable;
+
+    [ObservableProperty] private bool _isRestoreLoading;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(UndoCommand))]
+    private bool _isUndoLoading;
+
+    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ApplyCommand))]
     [NotifyCanExecuteChangedFor(nameof(UndoCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenPerformanceCommand))]
-    [NotifyCanExecuteChangedFor(nameof(OpenProtectionCommand))]
-    [NotifyPropertyChangedFor(nameof(CanInteract))]
-    private bool _isBusy;
+    [NotifyPropertyChangedFor(nameof(CanEditPower))]
+    [NotifyPropertyChangedFor(nameof(CanEditFolders))]
+    private bool _isChanging;
 
-    public bool CanInteract => !IsBusy;
+    public bool CanEditPower => !_stopped && !IsPowerLoading && !IsChanging;
+    public bool CanEditFolders => !_stopped && !IsFolderLoading && !IsChanging;
+    public bool IsBusy => IsPowerLoading || IsFolderLoading || IsPerformanceLoading || IsProtectionLoading || IsRestoreLoading
+        || IsUndoLoading || IsChanging || BackgroundApps?.IsBusy == true;
 
     public TweaksViewModel(TweakService service, RestorePointService restore, IWindowsFeatureConfirmation confirmation,
         BackgroundAppsViewModel? backgroundApps = null)
@@ -66,84 +118,209 @@ public partial class TweaksViewModel : ViewModelBase
         BackgroundApps = backgroundApps;
     }
 
-    private bool CanRefresh() => !IsBusy;
-    private bool CanApply(TweakRow? row) => !IsBusy && row is { CanEdit: true, Changed: true } && Rows().Contains(row);
-    private bool CanUndo() => !IsBusy && _snapshot?.Undo is not null;
-    private bool CanOpenPerformance() => !IsBusy && _snapshot?.PerformanceAvailable == true;
-    private bool CanOpenProtection() => !IsBusy && _snapshot?.ProtectionAvailable == true;
+    private static bool IsPower(TweakSetting setting) => setting <= TweakSetting.SleepDc;
+    private static bool IsFolderOption(TweakSetting setting) => setting >= TweakSetting.FileExtensions;
 
-    [RelayCommand(CanExecute = nameof(CanRefresh))]
-    private async Task RefreshAsync()
+    private bool CanApply(TweakRow? row) => row is { CanEdit: true, Changed: true } &&
+        (IsPower(row.Reading.Address.Setting) ? CanEditPower && Power.Contains(row) : CanEditFolders && FolderOptions.Contains(row));
+
+    private bool CanUndo() => !_stopped && !IsChanging && !IsUndoLoading && _undo is { Address.Setting: var setting } &&
+        (IsPower(setting) ? !IsPowerLoading : !IsFolderOption(setting) || !IsFolderLoading);
+
+    private bool CanOpenPerformance() => !_stopped && !IsPerformanceLoading && PerformanceAvailable &&
+        (!IsChanging || _changingSetting is <= TweakSetting.SleepDc or >= TweakSetting.FileExtensions);
+
+    private bool CanOpenProtection() => !_stopped && !IsProtectionLoading && ProtectionAvailable;
+
+    internal Task OpenAsync() => _opening is { IsCompleted: false } ? _opening : _opening = RefreshPageAsync(force: false);
+
+    internal void StopQueries()
     {
-        IsBusy = true;
-        Status = new("Message.ReadingWindowsSettings");
-        RestoreStatus = LocalizationService.Source("Message.CheckingRestorePoints");
-        RestoreDescription = "";
-        Message = "";
-        try
-        {
-            var restore = _restore.ReadAsync();
-            await LoadSettingsAsync();
-            if (BackgroundApps is not null) await BackgroundApps.RefreshAsync();
-            ShowRestore(await restore);
-        }
-        finally { IsBusy = false; }
+        if (_stopped) return;
+        _stopped = true;
+        BackgroundApps?.StopQueries();
+        _queries.Cancel();
+        _queries.Dispose();
     }
+
+    [RelayCommand]
+    private Task RefreshAsync()
+    {
+        Message = "";
+        return RefreshPageAsync(force: true);
+    }
+
+    private Task RefreshPageAsync(bool force)
+    {
+        if (_stopped) return Task.CompletedTask;
+        var settings = IsChanging ? Task.CompletedTask : Task.WhenAll(
+            ReadOnce(ref _powerRead, LoadPowerAsync), ReadOnce(ref _folderRead, LoadFoldersAsync), ReadOnce(ref _undoRead, LoadUndoAsync));
+        return Task.WhenAll(settings,
+            ReadOnce(ref _visualRead, LoadVisualToolAsync), ReadOnce(ref _protectionRead, LoadProtectionToolAsync),
+            ReadOnce(ref _restoreRead, LoadRestoreAsync),
+            (force ? BackgroundApps?.RefreshAsync() : BackgroundApps?.RefreshIfStaleAsync()) ?? Task.CompletedTask);
+    }
+
+    private static Task ReadOnce(ref Task? running, Func<Task> read) => running is { IsCompleted: false } ? running : running = read();
 
     [RelayCommand(CanExecute = nameof(CanApply))]
     private async Task ApplyAsync(TweakRow? row)
     {
         if (!CanApply(row) || row?.Choice is not { } choice) return;
-        if (!_confirmation.Confirm(LocalizationService.Source("Message.ApplyChange"), LocalizationService.Source("Message.0Current1New2", row.Label, row.CurrentText, choice.Label))) return;
-
-        IsBusy = true;
-        try
-        {
-            var result = await _service.ApplyAsync(row.Reading, choice.Value, confirmed: true);
-            await LoadSettingsAsync();
-            Message = result.Message;
-        }
-        finally { IsBusy = false; }
+        await ChangeAsync(row.Reading.Address.Setting, LocalizationService.Source("Message.ApplyChange"),
+            LocalizationService.Source("Message.0Current1New2", row.Label, row.CurrentText, choice.Label),
+            () => _service.ApplyAsync(row.Reading, choice.Value, confirmed: true));
     }
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
     private async Task UndoAsync()
     {
-        if (!CanUndo() || _snapshot?.Undo is not { } undo) return;
+        if (!CanUndo() || _undo is not { } undo) return;
         var row = Rows().FirstOrDefault(item => item.Reading.Address == undo.Address);
         var previous = row?.Choices.FirstOrDefault(choice => choice.Value == undo.Before)?.Label
             ?? LocalizationService.Source("Message.PreviousStateSaved");
-        if (!_confirmation.Confirm(LocalizationService.Source("Message.UndoChange"), LocalizationService.Source("Message.0Restore1", TweakService.Label(undo.Address.Setting), previous))) return;
+        await ChangeAsync(undo.Address.Setting, LocalizationService.Source("Message.UndoChange"),
+            LocalizationService.Source("Message.0Restore1", TweakService.Label(undo.Address.Setting), previous),
+            () => _service.UndoAsync(undo, confirmed: true));
+    }
 
-        IsBusy = true;
+    private async Task ChangeAsync(TweakSetting setting, string title, string prompt, Func<Task<WindowsActionResult>> change)
+    {
+        _changingSetting = setting;
+        IsChanging = true;
         try
         {
-            var result = await _service.UndoAsync(undo, confirmed: true);
-            await LoadSettingsAsync();
+            if (!_confirmation.Confirm(title, prompt) || _stopped) return;
+            _undoRevision++;
+            PublishUndo(null, "");
+            var result = await change();
+            var affected = IsPower(setting) ? _powerRead = LoadPowerAsync()
+                : IsFolderOption(setting) ? _folderRead = LoadFoldersAsync() : Task.CompletedTask;
+            await Task.WhenAll(affected, _undoRead = LoadUndoAsync());
             Message = result.Message;
         }
-        finally { IsBusy = false; }
+        finally { IsChanging = false; _changingSetting = null; }
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenPerformance))]
-    private void OpenPerformance() => Message = _service.OpenTool(WindowsTool.Performance).Message;
+    private Task OpenPerformanceAsync() => OpenToolAsync(WindowsTool.Performance);
 
     [RelayCommand(CanExecute = nameof(CanOpenProtection))]
-    private void OpenProtection() => Message = _service.OpenTool(WindowsTool.SystemProtection).Message;
+    private Task OpenProtectionAsync() => OpenToolAsync(WindowsTool.SystemProtection);
 
-    private async Task LoadSettingsAsync()
+    private async Task OpenToolAsync(WindowsTool tool)
     {
-        _snapshot = await _service.ReadAsync();
-        foreach (var row in Rows()) row.PropertyChanged -= OnChoiceChanged;
-        var rows = _snapshot.Settings.Select(reading => new TweakRow(reading)).ToArray();
-        Power = rows.Where(row => row.Reading.Address.Setting <= TweakSetting.SleepDc).ToArray();
-        FolderOptions = rows.Where(row => row.Reading.Address.Setting >= TweakSetting.FileExtensions).ToArray();
-        foreach (var row in Rows()) row.PropertyChanged += OnChoiceChanged;
-        List<string> warnings = [_snapshot.StatusKey];
-        if (!_snapshot.PerformanceAvailable) warnings.Add("Message.PerformanceOptionsUnavailable");
-        if (!_snapshot.ProtectionAvailable) warnings.Add("Message.SystemProtectionUnavailable");
-        Status = new(warnings.ToArray());
-        UndoText = _snapshot.Undo is { } undo ? TweakService.Label(undo.Address.Setting) : LocalizationService.Source("Message.NoChangeToUndo");
+        var result = await Task.Run(() => _service.OpenTool(tool));
+        if (!_stopped) Message = result.Message;
+    }
+
+    private Task LoadPowerAsync() => LoadAsync(_service.ReadPowerAsync, readings =>
+    {
+        Power = ReplaceRows(Power, readings);
+        PowerStatus = "";
+    }, () =>
+    {
+        Power = ReplaceRows(Power, []);
+        PowerStatus = LocalizationService.Source("Tweaks.CategoryReadFailed");
+    }, loading => IsPowerLoading = loading);
+
+    private Task LoadFoldersAsync() => LoadAsync(_service.ReadFolderOptionsAsync, readings =>
+    {
+        FolderOptions = ReplaceRows(FolderOptions, readings);
+        FolderStatus = "";
+    }, () =>
+    {
+        FolderOptions = ReplaceRows(FolderOptions, []);
+        FolderStatus = LocalizationService.Source("Tweaks.CategoryReadFailed");
+    }, loading => IsFolderLoading = loading);
+
+    private Task LoadVisualToolAsync() => LoadAsync(token => _service.IsToolAvailableAsync(WindowsTool.Performance, token), ShowVisual,
+        () => ShowVisual(false), loading => IsPerformanceLoading = loading);
+
+    private Task LoadProtectionToolAsync() => LoadAsync(token => _service.IsToolAvailableAsync(WindowsTool.SystemProtection, token), ShowProtection,
+        () => ShowProtection(false), loading => IsProtectionLoading = loading);
+
+    private Task LoadRestoreAsync() => LoadAsync(_restore.ReadAsync, ShowRestore, () => ShowRestore(new(RestoreQueryState.Unavailable)), loading =>
+    {
+        IsRestoreLoading = loading;
+        if (!loading) return;
+        RestoreStatus = LocalizationService.Source("Message.CheckingRestorePoints");
+        RestoreDescription = "";
+    });
+
+    private Task LoadUndoAsync()
+    {
+        var revision = ++_undoRevision;
+        return LoadAsync(_service.ReadUndoAsync, result =>
+        {
+            if (revision == _undoRevision) PublishUndo(result.Change, result.StatusKey);
+        }, () =>
+        {
+            if (revision == _undoRevision) PublishUndo(null, "Message.TheRecoveryRecordIsUnavailableChangesThatRequire");
+        }, loading =>
+        {
+            if (revision == _undoRevision) IsUndoLoading = loading;
+        });
+    }
+
+    private void PublishUndo(TweakChange? undo, string statusKey)
+    {
+        _undo = undo;
+        Status = new(statusKey);
+        UndoText = undo is null ? LocalizationService.Source("Message.NoChangeToUndo") : TweakService.Label(undo.Address.Setting);
+        UndoCommand.NotifyCanExecuteChanged();
+    }
+
+    private void ShowVisual(bool available)
+    {
+        PerformanceAvailable = available;
+        PerformanceStatus = available ? new() : new("Message.PerformanceOptionsUnavailable");
+    }
+
+    private void ShowProtection(bool available)
+    {
+        ProtectionAvailable = available;
+        ProtectionStatus = available ? new() : new("Message.SystemProtectionUnavailable");
+    }
+
+    private async Task LoadAsync<T>(Func<CancellationToken, Task<T>> read, Action<T> publish, Action fail,
+        Action<bool>? busy = null, [System.Runtime.CompilerServices.CallerMemberName] string category = "")
+    {
+        if (_stopped) return;
+        var token = _queries.Token;
+        busy?.Invoke(true);
+        try
+        {
+            var result = await read(token);
+            token.ThrowIfCancellationRequested();
+            publish(result);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            DiagnosticTrace.Operation("tweaks." + category, error, "Windows settings query failed");
+            if (!token.IsCancellationRequested) fail();
+        }
+        finally { busy?.Invoke(false); }
+    }
+
+    private IReadOnlyList<TweakRow> ReplaceRows(IReadOnlyList<TweakRow> previous, IReadOnlyList<TweakReading> readings)
+    {
+        if (previous.Count == readings.Count && previous.Zip(readings).All(pair => MatchesReading(pair.First, pair.Second)))
+            return previous;
+
+        foreach (var row in previous) row.PropertyChanged -= OnChoiceChanged;
+        var rows = readings.Select(reading => new TweakRow(reading)).ToArray();
+        foreach (var row in rows) row.PropertyChanged += OnChoiceChanged;
+        return rows;
+    }
+
+    private static bool MatchesReading(TweakRow row, TweakReading reading)
+    {
+        var previous = row.Reading;
+        return previous.Address == reading.Address && previous.Label == reading.Label && previous.Current == reading.Current
+            && previous.Restriction == reading.Restriction && previous.Choices.SequenceEqual(reading.Choices)
+            && row.Choice == previous.Choices.FirstOrDefault(choice => choice.Value == reading.Current);
     }
 
     private IEnumerable<TweakRow> Rows() => Power.Concat(FolderOptions);

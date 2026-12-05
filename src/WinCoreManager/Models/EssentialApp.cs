@@ -47,7 +47,6 @@ internal static class EssentialAppCatalog
 {
     public static IReadOnlyList<EssentialApp> Apps { get; } = Array.AsReadOnly<EssentialApp>(
     [
-        new("vc-redist", "Microsoft Visual C++ Redistributable", AppCategory.System, new("https://learn.microsoft.com/pt-br/cpp/windows/latest-supported-vc-redist"), AppOrigin.Microsoft, AppNote.Compatibility, Publisher: "Microsoft Corporation"),
         new("vc-aio", "Visual C++ Redistributable All-in-One", AppCategory.System, new("https://www.techpowerup.com/download/visual-c-redistributable-runtime-package-all-in-one/"), AppOrigin.Vendor, AppNote.ThirdParty, Publisher: "TechPowerUp"),
         new("directx", "DirectX End-User Runtime Web Installer", AppCategory.System, new("https://www.microsoft.com/pt-br/download/details.aspx?id=35"), AppOrigin.Microsoft, AppNote.Compatibility, Publisher: "Microsoft Corporation"),
         new("framework35", ".NET Framework 3.5", AppCategory.System, new("https://learn.microsoft.com/pt-br/dotnet/framework/install/dotnet-35-windows-11"), AppOrigin.Microsoft, AppNote.Compatibility, Publisher: "Microsoft Corporation"),
@@ -113,6 +112,7 @@ internal static class EssentialAppCatalog
         new("vscodium", "VSCodium", AppCategory.Development, new("https://vscodium.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "VSCodium"),
         new("postman", "Postman", AppCategory.Development, new("https://www.postman.com/downloads/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Postman"),
         new("virtualbox", "Oracle VM VirtualBox", AppCategory.Development, new("https://www.virtualbox.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Oracle"),
+        new("soulseek", "Soulseek", AppCategory.Utilities, new("https://www.slsknet.org/news/node/1"), AppOrigin.Vendor, AppNote.ThirdParty),
         new("7zip", "7-Zip", AppCategory.Utilities, new("https://www.7-zip.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Igor Pavlov"),
         new("peazip", "PeaZip", AppCategory.Utilities, new("https://peazip.github.io/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Giorgio Tani"),
         new("adwcleaner", "Malwarebytes AdwCleaner", AppCategory.Security, new("https://www.malwarebytes.com/adwcleaner"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Malwarebytes"),

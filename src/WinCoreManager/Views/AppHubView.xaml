@@ -82,6 +82,7 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.ColumnSpan="2" Margin="0,0,0,6">
+                    <ScrollViewer x:Name="FilterScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" Focusable="False">
                     <WrapPanel>
                         <c:SearchField Width="240" Margin="0,0,8,6" Placeholder="{Binding SearchPlaceholder}" Cursor="IBeam"
                                        Query="{Binding SearchText, Mode=TwoWay}" />
@@ -102,6 +103,7 @@
                         <TextBlock Text="{Binding InstalledText}" Style="{StaticResource OptionalCaptionText}" VerticalAlignment="Center"
                                    Margin="0,0,0,6" />
                     </WrapPanel>
+                    </ScrollViewer>
                     <Border Style="{StaticResource CardBorder}" Padding="10,6" Margin="0,0,0,6"
                             Visibility="{Binding IsEditingKit, Converter={StaticResource Show}}">
                         <WrapPanel>
@@ -245,7 +247,7 @@
                                                                         <RowDefinition Height="Auto" />
                                                                     </Grid.RowDefinitions>
                                                                     <DockPanel Margin="0,0,22,0">
-                                                                        <c:AppIcon DockPanel.Dock="Left" Margin="0,0,10,0" Title="{Binding Name}"
+                                                                        <c:AppIcon DockPanel.Dock="Left" Width="52" Height="52" CatalogPresentation="True" ContrastHalo="{Binding NeedsLogoContrast}" Margin="0,0,10,0" Title="{Binding Name}"
                                                                                    Loader="{Binding IconLoader}" FallbackGeometry="{Binding FallbackGeometry}" />
                                                                         <StackPanel VerticalAlignment="Center">
                                                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -267,7 +269,7 @@
                                                                 </Grid>
                                                             </CheckBox>
                                                             <!-- Fora do CheckBox: um cartão sem seleção não pode desabilitar o link. -->
-                                                            <Button Grid.Row="1" Content="{loc:Loc AppHub.OfficialPage}" Style="{StaticResource GhostButton}"
+                                                            <Button Grid.Row="1" Content="{Binding PageButtonLabel}" Style="{StaticResource GhostButton}"
                                                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,5" MinHeight="30"
                                                                     Padding="8,0" FontSize="12"
                                                                     Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -337,11 +339,15 @@
                                                   IsEnabled="{Binding CanSelect}" AutomationProperties.Name="{Binding Name}"
                                                   AutomationProperties.HelpText="{Binding IdentityText}">
                                             <DockPanel Margin="0,0,20,0">
-                                                <c:AppIcon DockPanel.Dock="Left" Width="36" Height="36" Margin="0,0,10,0"
+                                                <c:AppIcon DockPanel.Dock="Left" Width="52" Height="52" CatalogPresentation="True" ContrastHalo="{Binding NeedsLogoContrast}" Margin="0,0,10,0"
                                                            VerticalAlignment="Top" Title="{Binding Name}" Loader="{Binding IconLoader}" FallbackGeometry="{Binding FallbackGeometry}" />
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                                                ToolTip="{Binding Name}" />
+                                                    <TextBlock Text="{Binding InstallMethod}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                                               Visibility="{Binding ManualOnly, Converter={StaticResource Show}}" />
+                                                    <TextBlock Text="{Binding Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                                               Visibility="{Binding ManualOnly, Converter={StaticResource Show}}" />
                                                     <TextBlock Text="{Binding IdentityText}" Style="{StaticResource CaptionText}"
                                                                TextTrimming="CharacterEllipsis" ToolTip="{Binding IdentityText}"
                                                                Visibility="{Binding IdentityText, Converter={StaticResource HasText}}" />
@@ -360,7 +366,7 @@
                                         </CheckBox>
                                         <!-- Fora do CheckBox: um cartão sem seleção não pode desabilitar os links. -->
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,7">
-                                            <Button Content="{loc:Loc AppHub.OfficialPage}" Style="{StaticResource GhostButton}"
+                                            <Button Content="{Binding PageButtonLabel}" Style="{StaticResource GhostButton}"
                                                     Padding="7,0" MinHeight="27"
                                                     Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}"

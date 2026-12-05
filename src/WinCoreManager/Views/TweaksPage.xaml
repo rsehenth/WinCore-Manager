@@ -5,9 +5,7 @@
              xmlns:loc="clr-namespace:WinCoreManager.Localization">
     <UserControl.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/WinCoreManager;component/Themes/FeatureStyles.xaml" />
-            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="Show" />
 
             <!-- Uma linha por ajuste: nome, estado atual e explicação à esquerda; seletor e Aplicar à direita (quebra em janelas estreitas). -->
             <DataTemplate x:Key="TweakRowTemplate">
@@ -102,8 +100,15 @@
                                        Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Grid>
+                    <DockPanel Margin="0,0,0,8" Visibility="{Binding IsPowerLoading, Converter={StaticResource Show}}">
+                        <c:WinCoreLoader Variant="Small" Margin="0,0,10,0" />
+                        <TextBlock Text="{loc:Loc Message.ReadingWindowsSettings}" Style="{StaticResource CaptionText}"
+                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    </DockPanel>
+                    <TextBlock Text="{loc:Localized PowerStatus}" Style="{StaticResource OptionalText}"
+                               Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite" />
                     <ItemsControl x:Name="PowerRows" ItemsSource="{Binding Power}" ItemTemplate="{StaticResource TweakRowTemplate}"
-                                  IsEnabled="{Binding CanInteract}" />
+                                  IsEnabled="{Binding CanEditPower}" />
                 </StackPanel>
             </Border>
 
@@ -122,6 +127,13 @@
                                        Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Grid>
+                    <DockPanel Margin="0,0,0,8" Visibility="{Binding IsPerformanceLoading, Converter={StaticResource Show}}">
+                        <c:WinCoreLoader Variant="Small" Margin="0,0,10,0" />
+                        <TextBlock Text="{loc:Loc Message.ReadingWindowsSettings}" Style="{StaticResource CaptionText}"
+                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    </DockPanel>
+                    <TextBlock Text="{loc:Localized PerformanceStatus}" Style="{StaticResource OptionalText}"
+                               Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite" />
                     <Button x:Name="OpenPerformanceButton" Content="{loc:Loc Tweaks.VisualOpen}" HorizontalAlignment="Left"
                             Command="{Binding OpenPerformanceCommand}" />
                 </StackPanel>
@@ -142,13 +154,20 @@
                                        Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Grid>
+                    <DockPanel Margin="0,0,0,8" Visibility="{Binding IsFolderLoading, Converter={StaticResource Show}}">
+                        <c:WinCoreLoader Variant="Small" Margin="0,0,10,0" />
+                        <TextBlock Text="{loc:Loc Message.ReadingWindowsSettings}" Style="{StaticResource CaptionText}"
+                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    </DockPanel>
+                    <TextBlock Text="{loc:Localized FolderStatus}" Style="{StaticResource OptionalText}"
+                               Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite" />
                     <ItemsControl x:Name="FolderRows" ItemsSource="{Binding FolderOptions}" ItemTemplate="{StaticResource TweakRowTemplate}"
-                                  IsEnabled="{Binding CanInteract}" />
+                                  IsEnabled="{Binding CanEditFolders}" />
                 </StackPanel>
             </Border>
 
             <!-- Aplicativos em segundo plano -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+            <Border x:Name="BackgroundAppsCard" Style="{StaticResource CardBorder}" Margin="0,0,0,16">
                 <StackPanel>
                     <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>
@@ -162,7 +181,25 @@
                                        Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
                     </Grid>
-                    <WrapPanel Margin="0,0,0,8">
+                    <Grid x:Name="BackgroundAppsLoading" Margin="0,0,0,12"
+                          Visibility="{Binding BackgroundApps.IsLoading, Converter={StaticResource Show}}"
+                          AutomationProperties.LiveSetting="Polite">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <DockPanel>
+                            <c:WinCoreLoader Variant="Small" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,0,10,0" />
+                            <StackPanel>
+                                <TextBlock Text="{loc:Loc Message.ReadingBackgroundApps}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="{loc:Loc Tweaks.BackgroundLoadingHint}" Style="{StaticResource CaptionText}"
+                                           TextWrapping="Wrap" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                        <Button Grid.Column="1" Content="{loc:Loc Common.Cancel}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                Command="{Binding BackgroundApps.CancelLoadCommand}" />
+                    </Grid>
+                    <WrapPanel Margin="0,0,0,8" Visibility="{Binding BackgroundApps.HasApps, Converter={StaticResource Show}}">
                         <TextBlock Text="{loc:Localized BackgroundApps.AllowedCount, FormatKey=Tweaks.BackgroundAllowedCount}"
                                    Style="{StaticResource CaptionText}" Margin="0,0,16,6" />
                         <TextBlock Text="{loc:Localized BackgroundApps.BlockedCount, FormatKey=Tweaks.BackgroundBlockedCount}"
@@ -170,8 +207,8 @@
                         <TextBlock Text="{loc:Localized BackgroundApps.ManageableCount, FormatKey=Tweaks.BackgroundManageableCount}"
                                    Style="{StaticResource CaptionText}" Margin="0,0,0,6" />
                     </WrapPanel>
-                    <WrapPanel IsEnabled="{Binding BackgroundApps.CanInteract}">
-                        <StackPanel Orientation="Horizontal" Margin="0,0,8,6">
+                    <WrapPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,8,6" IsEnabled="{Binding BackgroundApps.HasApps}">
                             <Grid Width="150">
                                 <TextBox x:Name="BackgroundSearch"
                                          Padding="34,0,10,0"
@@ -227,14 +264,17 @@
                     <TextBlock Text="{loc:Localized BackgroundApps.Message}" Style="{StaticResource OptionalText}"
                                AutomationProperties.LiveSetting="Polite" />
                     <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="1"
+                            Visibility="{Binding BackgroundApps.HasVisibleApps, Converter={StaticResource Show}}"
                             CornerRadius="{StaticResource RadiusMd}" MaxHeight="480" Margin="0,4,0,0">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl x:Name="BackgroundAppsList" ItemsSource="{Binding BackgroundApps.Visible}"
                                           ItemTemplate="{StaticResource BackgroundAppRowTemplate}" Margin="12,0" />
                         </ScrollViewer>
                     </Border>
+                    <TextBlock Text="{loc:Loc Tweaks.BackgroundInventoryEmpty}" Style="{StaticResource CaptionText}" Margin="0,8,0,0"
+                               Visibility="{Binding BackgroundApps.ShowEmptyInventory, Converter={StaticResource Show}}" />
                     <TextBlock Text="{loc:Loc Tweaks.BackgroundEmpty}" Style="{StaticResource CaptionText}" Margin="0,8,0,0"
-                               Visibility="{Binding BackgroundApps.HasVisibleApps, Converter={StaticResource Hide}}" />
+                               Visibility="{Binding BackgroundApps.ShowNoMatches, Converter={StaticResource Show}}" />
                 </StackPanel>
             </Border>
 
@@ -249,11 +289,17 @@
                         <Image Source="{StaticResource Art.system_restore}" Style="{StaticResource ArtIcon}" Width="40" Height="40" />
                         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="{loc:Loc UI.SystemRestore}" Style="{StaticResource CardTitleText}" />
-                            <TextBlock x:Name="RestoreSummary" Text="{loc:Localized RestoreStatus}" TextWrapping="Wrap" Margin="0,3,0,0"
-                                       AutomationProperties.LiveSetting="Polite" />
+                            <DockPanel Margin="0,3,0,0">
+                                <c:WinCoreLoader Variant="Small" Margin="0,0,10,0"
+                                                 Visibility="{Binding IsRestoreLoading, Converter={StaticResource Show}}" />
+                                <TextBlock x:Name="RestoreSummary" Text="{loc:Localized RestoreStatus}" TextWrapping="Wrap"
+                                           AutomationProperties.LiveSetting="Polite" />
+                            </DockPanel>
                         </StackPanel>
                     </Grid>
                     <TextBlock Text="{loc:Localized RestoreDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Localized ProtectionStatus}" Style="{StaticResource OptionalText}"
+                               Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite" />
                     <Button x:Name="OpenProtectionButton" Content="{loc:Loc UI.OpenSystemProtection}" HorizontalAlignment="Left"
                             Command="{Binding OpenProtectionCommand}" Margin="0,10,0,0" />
                 </StackPanel>

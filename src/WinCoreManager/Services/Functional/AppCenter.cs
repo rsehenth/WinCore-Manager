@@ -63,7 +63,6 @@ internal static class AppCenterCatalog
         ["desktop8"] = "Microsoft.DotNet.DesktopRuntime.8",
         ["desktop10"] = "Microsoft.DotNet.DesktopRuntime.10",
         ["desktop11"] = "Microsoft.DotNet.DesktopRuntime.11",
-        ["vc-redist"] = "Microsoft.VCRedist.2015+.x64",
         ["directx"] = "Microsoft.DirectX",
         ["klite"] = "CodecGuide.K-LiteCodecPack.Mega",
         ["winrar"] = "RARLab.WinRAR",
@@ -83,6 +82,9 @@ internal static class AppCenterCatalog
         ["misterdownload"] = "AhmedNefzaoui.MisterDownloadManager",
         ["stirling"] = CuratedAppInstallation.StirlingId,
     };
+
+    private const string LegacyVcId = "Microsoft.VCRedist.2015+.x64";
+    private static WinGetPackage LegacyVc() => new() { Id = LegacyVcId, Name = "Microsoft Visual C++ Redistributable", Source = "winget" };
 
     internal const string TraceDrawStoreId = "9P50L12VHF33";
     internal static WinGetPackage? PackageFor(string id) => id switch
@@ -108,11 +110,11 @@ internal static class AppCenterCatalog
 
     internal static string SelectionKey(AppPackageIdentity identity) => RecommendedKey(identity.Id, identity.Source) ?? identity.Key;
 
-    internal static WinGetPackage? PackageByIdentity(string? receiptTarget) => AppPackageIdentity.Parse(receiptTarget)?.AsPackage()
+    internal static WinGetPackage? PackageByIdentity(string? receiptTarget) => receiptTarget == LegacyVcId ? LegacyVc() : AppPackageIdentity.Parse(receiptTarget)?.AsPackage()
         ?? Packages.Where(pair => pair.Value == receiptTarget).Select(pair => PackageFor(pair.Key)).SingleOrDefault();
 
     internal static WinGetPackage? PackageForSelection(string key) => PackageFor(key) ??
-        (key == "framework35" ? CuratedAppInstallation.Feature() : AppPackageIdentity.Parse(key)?.AsPackage());
+        (key == "framework35" ? CuratedAppInstallation.Feature() : key == "vc-redist" ? LegacyVc() : AppPackageIdentity.Parse(key)?.AsPackage());
 
     internal static string ReceiptTarget(WinGetPackage package) => package.Source == "winget" && RecommendedKey(package.Id, package.Source) is not null
         ? package.Id : AppPackageIdentity.From(package).Key;
@@ -129,7 +131,7 @@ internal static class AppCenterCatalog
     internal static string[] ValidateKit(IEnumerable<string> ids) => ConvertLegacyKit(ids).Select(SelectionKey).ToArray();
 
     internal static AppPackageIdentity[] ConvertLegacyKit(IEnumerable<string> ids) => ValidateKitPackages(ids
-        .Select(id => id is not null && PackageFor(id) is { } package ? AppPackageIdentity.From(package)
+        .Select(id => id is not null && PackageForSelection(id) is { } package ? AppPackageIdentity.From(package)
             : throw new ArgumentException("Invalid legacy app selection.", nameof(ids))));
 }
 

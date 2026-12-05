@@ -1,5 +1,7 @@
 # Logos locais da Central de Apps
 
+Este registro descreve a situação da Etapa 8B. Para as substituições e ressalvas da RC.21, consulte [Etapa 5](rc21-etapa5.md).
+
 O WinCore Manager é um software gratuito. A Central de Apps usa logos de terceiros apenas para
 identificar visualmente os aplicativos que ela oferece por meio das respectivas fontes de download.
 **Os nomes, marcas, ícones e logos pertencem aos respectivos titulares.** O WinCore Manager não
