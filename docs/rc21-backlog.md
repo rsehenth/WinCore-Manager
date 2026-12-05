@@ -11,7 +11,9 @@
 
 ## Etapa 2 — Atualizador em modo administrador
 
-- [ ] Reproduzir e investigar a causa no modo administrador. Validar em modo normal e administrador. Preservar criptografia, identidade, privilégios, recuperação e integridade.
+- [x] Reproduzir o bloqueio por elevação e restaurar o fluxo com verificação da identidade do desktop, helper padrão e autenticação do pacote. [Relatório](rc21-etapa2.md)
+- [x] Validar a aplicação portátil e a reabertura com token padrão real e a comunicação entre processos em fixture isolada.
+- [ ] Homologar o fluxo completo com UAC real, incluindo elevação da mesma conta e a recusa com credenciais de outra conta.
 
 ## Etapa 3 — Limpeza
 

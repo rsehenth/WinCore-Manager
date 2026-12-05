@@ -465,13 +465,14 @@ public sealed class PortableRecoveryTests
         var offer = new UpdateOffer(new UpdateVersion(1, 0, 0, ""), "", unused, unused, 0, "");
         var error = await Assert.ThrowsAsync<UpdateException>(() =>
             new PortableUpdateCoordinator(unconfigured).PrepareAsync(offer, new Progress<double>(), CancellationToken.None));
-        Assert.Equal(Environment.IsPrivilegedProcess ? UpdateState.CannotWrite : UpdateState.NotConfigured, error.State);
+        Assert.Equal(UpdateState.NotConfigured, error.State);
         Assert.True(GitHubReleases.OfficialIdentityConfigured);
         Assert.Null(ReleaseTrust.PublisherPublicKey);
         var official = await Assert.ThrowsAsync<UpdateException>(() =>
             new PortableUpdateCoordinator(GitHubReleases.Create()).PrepareAsync(offer, new Progress<double>(), CancellationToken.None));
         Assert.Equal(error.State, official.State);
-        Assert.Throws<UpdateException>(() => PortableUpdateCoordinator.Launch("unused", offer.Version));
+        await Assert.ThrowsAsync<UpdateException>(() => new PortableUpdateCoordinator(unconfigured)
+            .LaunchAsync("unused", offer.Version, CancellationToken.None));
     }
 
     private sealed class Fixture : IDisposable

@@ -15,7 +15,8 @@ internal enum UpdateState
     RateLimited, Network, Timeout, InvalidResponse, IncompatiblePackage, VerificationFailed,
     Downloading, Canceled, InsufficientSpace, CannotWrite, Ready, Failed, GitHubUnavailable,
     Verifying, TrustUnavailable, MissingProductionKey, UnsignedInstalledManifest, UnsignedReleasePackage,
-    LegacySetupMigrationRequired, ElevatedBlocked, Downloaded, PreferenceSaveFailed, Updated,
+    LegacySetupMigrationRequired, DifferentDesktopUser, DesktopSessionUnavailable, DesktopCannotWrite,
+    HelperStartFailed, FilesInUse, Downloaded, PreferenceSaveFailed, Updated,
 }
 
 internal enum UpdateChannel { Stable, Prerelease }

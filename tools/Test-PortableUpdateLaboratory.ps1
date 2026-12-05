@@ -62,8 +62,8 @@ try {
     $labKey = [Convert]::ToBase64String([byte[]]($header + $blob[8..71]))
     $programPath = "$src/WinCoreManager.Update/Program.cs"
     $program = [IO.File]::ReadAllText($programPath)
-    Check ($program.Contains('NotifyFailure(root);')) 'Failure notification hook missing.'
-    [IO.File]::WriteAllText($programPath, $program.Replace('NotifyFailure(root);', 'File.WriteAllText(Path.Combine(root, "Data", "failure"), ex.ToString());'), $utf8)
+    Check ($program.Contains('NotifyFailure(root, ex);')) 'Failure notification hook missing.'
+    [IO.File]::WriteAllText($programPath, $program.Replace('NotifyFailure(root, ex);', 'File.WriteAllText(Path.Combine(root, "Data", "failure"), ex.ToString());'), $utf8)
     Publish "$src/WinCoreManager.Update/WinCoreManager.Update.csproj" $helper @(
         '-p:PublishSingleFile=true','-p:IncludeNativeLibrariesForSelfExtract=true', '-p:PublishTrimmed=true',
         "-p:WinCoreUpdatePublisherPublicKey=$labKey")

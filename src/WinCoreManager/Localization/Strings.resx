@@ -2766,7 +2766,11 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.Updater.UnsignedInstalledManifest" xml:space="preserve"><value>Nova versão disponível. Esta cópia não possui manifesto assinado (WinCoreManager.package.sha256.sig); faça a primeira migração manual extraindo o novo ZIP em outra pasta e copiando settings.json e Data\.</value></data>
   <data name="Message.Updater.UnsignedReleasePackage" xml:space="preserve"><value>Nova versão disponível. A release não inclui a assinatura P-256 do pacote (.zip.sig) necessária para aplicação automática. Baixe o ZIP verificado por SHA-256 ou abra a release oficial.</value></data>
   <data name="Message.Updater.LegacySetupMigrationRequired" xml:space="preserve"><value>Nova versão disponível somente em ZIP portátil. Instalações antigas feitas pelo Setup ficam fora da atualização automática: baixe o ZIP, extraia em uma nova pasta gravável e migre seus dados de %LOCALAPPDATA%\WinCoreManager.</value></data>
-  <data name="Message.Updater.ElevatedBlocked" xml:space="preserve"><value>Nova versão disponível. Reabra o WinCore Manager sem elevação de administrador para atualizar automaticamente ou baixe o ZIP manualmente.</value></data>
+  <data name="Message.Updater.DifferentDesktopUser" xml:space="preserve"><value>A conta usada para abrir o WinCore Manager é diferente da conta da área de trabalho. Use a conta da área de trabalho para baixar ou instalar a atualização.</value></data>
+  <data name="Message.Updater.DesktopSessionUnavailable" xml:space="preserve"><value>O atualizador não conseguiu obter um token padrão da sessão interativa atual. Verifique se a área de trabalho está disponível e consulte a atualização novamente.</value></data>
+  <data name="Message.Updater.DesktopCannotWrite" xml:space="preserve"><value>A conta da área de trabalho não tem acesso aos arquivos da atualização. Use uma pasta portátil gravável por essa conta e verifique se os arquivos estão livres.</value></data>
+  <data name="Message.Updater.HelperStartFailed" xml:space="preserve"><value>O processo de atualização não confirmou que estava pronto para aguardar o encerramento. O WinCore Manager continua aberto.</value></data>
+  <data name="Message.Updater.FilesInUse" xml:space="preserve"><value>Outro processo está usando arquivos da atualização. Libere os arquivos e tente novamente.</value></data>
   <data name="Message.Updater.Downloaded" xml:space="preserve"><value>ZIP salvo após conferir o SHA-256 informado pelo GitHub. Confira o hash por um canal autenticado antes de executar o aplicativo. Para migrar, extraia em uma pasta nova e copie settings.json e Data\ da versão anterior.</value></data>
   <data name="Message.Updater.PreferenceSaveFailed" xml:space="preserve"><value>Não foi possível salvar a preferência de atualização. A configuração anterior continua em uso.</value></data>
   <data name="Message.Updater.Updated" xml:space="preserve"><value>WinCore Manager atualizado com sucesso.</value></data>
@@ -5603,7 +5607,6 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Updater.Simple.Updating" xml:space="preserve"><value>Atualizando</value></data>
   <data name="Updater.Simple.Preparing" xml:space="preserve"><value>Preparando atualização…</value></data>
   <data name="Updater.Simple.Updated" xml:space="preserve"><value>WinCore Manager atualizado com sucesso.</value></data>
-  <data name="Updater.Simple.StandardRequired" xml:space="preserve"><value>Abra o WinCore Manager no modo padrão para atualizar.</value></data>
   <data name="Updater.Simple.Incompatible" xml:space="preserve"><value>Não há pacote portátil compatível nesta versão.</value></data>
   <data name="Updater.Simple.Manual" xml:space="preserve"><value>Instalação manual necessária. O download confere a integridade do ZIP pelo SHA-256 informado pelo GitHub.</value></data>
   <data name="Updater.Simple.CheckFailed" xml:space="preserve"><value>Não foi possível verificar atualizações. Tente novamente.</value></data>

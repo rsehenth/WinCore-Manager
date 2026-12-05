@@ -1,15 +1,18 @@
 using System.Diagnostics;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using WinCoreManager.Services.Startup;
 
 namespace WinCoreManager.Services.SelfUpdate;
 
 internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string? publisherPublicKey,
-    string appDirectory, Func<string, bool>? isLegacySetup = null)
+    string appDirectory, Func<string, bool>? isLegacySetup = null, PortableUpdateSession? session = null)
 {
     private readonly Func<string, bool> _isLegacySetup = isLegacySetup ?? SetupInstallation.IsRegistered;
+    private readonly PortableUpdateSession _session = session ?? new();
 
     public PortableUpdateCoordinator(GitHubReleases releases)
         : this(releases, ReleaseTrust.PublisherPublicKey, AppContext.BaseDirectory, SetupInstallation.IsRegistered) { }
@@ -17,20 +20,26 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
     public async Task<string> PrepareAsync(UpdateOffer offer, IProgress<double> progress, CancellationToken token,
         IProgress<UpdateState>? phase = null)
     {
-        if (Environment.IsPrivilegedProcess)
+        if (!releases.IsConfigured || publisherPublicKey is not { } publisherKey || !offer.HasSignature)
+            throw new UpdateException(UpdateState.NotConfigured);
+        try { return await _session.RunAsync(() => PrepareCoreAsync(offer, publisherKey, progress, token, phase)).ConfigureAwait(false); }
+        catch (UnauthorizedAccessException ex) when (_session.IsElevated)
         {
-            throw new UpdateException(UpdateState.CannotWrite);
+            throw new UpdateException(UpdateState.DesktopCannotWrite, ex);
         }
+    }
+
+    private async Task<string> PrepareCoreAsync(UpdateOffer offer, string publisherKey, IProgress<double> progress,
+        CancellationToken token, IProgress<UpdateState>? phase)
+    {
         if (_isLegacySetup(appDirectory))
         {
             throw new UpdateException(UpdateState.LegacySetupMigrationRequired);
         }
-        if (!releases.IsConfigured || publisherPublicKey is not { } publisherKey || !offer.HasSignature)
-        {
-            throw new UpdateException(UpdateState.NotConfigured);
-        }
-
         var root = PortableFileSystem.ResolveRoot(appDirectory);
+        using var paths = new PortableFileSystem();
+        paths.PinDirectory(root);
+        PortableFileSystem.RequireDirectoryCreateAccess(root);
         if (_isLegacySetup(root))
         {
             throw new UpdateException(UpdateState.LegacySetupMigrationRequired);
@@ -52,9 +61,10 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
         PortablePackage.RequireSpace(root, offer.Size + new FileInfo(helperSource).Length);
         var work = Path.Combine(baseWork, Guid.NewGuid().ToString("N"));
         PortablePackage.CheckPath(work);
-        Directory.CreateDirectory(work);
         try
         {
+            using var workPaths = new PortableFileSystem();
+            workPaths.PinDirectory(work, create: true);
             var zip = Path.Combine(work, "release.zip");
             await releases.DownloadAsync(offer, zip, progress, token, phase).ConfigureAwait(false);
             var signature = zip + ".sig";
@@ -89,15 +99,50 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
         }
     }
 
-    public static void Launch(string runner, UpdateVersion version)
+    internal async Task<UpdateParentHandoff?> LaunchAsync(string runner, UpdateVersion version, CancellationToken cancellationToken)
     {
-        if (Environment.IsPrivilegedProcess || ReleaseTrust.PublisherPublicKey is not { } publisherKey ||
+        if (ReleaseTrust.PublisherPublicKey is not { } publisherKey ||
             !GitHubReleases.OfficialIdentityConfigured)
         {
             throw new UpdateException(UpdateState.NotConfigured);
         }
 
-        var root = PortableFileSystem.ResolveRoot(AppContext.BaseDirectory);
+        using var token = _session.Open();
+        using var pins = new PortableFileSystem();
+        using var pinned = PortableUpdateSession.Run(token,
+            () => PinVerifiedRunner(AppContext.BaseDirectory, runner, publisherKey, pins));
+        var work = Path.GetDirectoryName(runner)!;
+        using var main = Process.GetCurrentProcess();
+        var start = new ProcessStartInfo(runner) { UseShellExecute = false, WorkingDirectory = work };
+        start.ArgumentList.Add(version.ToString());
+        start.ArgumentList.Add(main.Id.ToString(CultureInfo.InvariantCulture));
+        start.ArgumentList.Add(main.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture));
+        cancellationToken.ThrowIfCancellationRequested();
+        if (token is null)
+        {
+            // Production can use this branch only in a non-elevated process.
+            if (Environment.IsPrivilegedProcess) throw new UpdateException(UpdateState.DesktopSessionUnavailable);
+            using var helper = Process.Start(start) ?? throw new UpdateException(UpdateState.HelperStartFailed);
+            return null;
+        }
+
+        var nonce = Guid.NewGuid();
+        start.ArgumentList.Add(nonce.ToString("N"));
+        try
+        {
+            // The version, PID, ticks and nonce use only characters safe as unquoted arguments.
+            using var helper = WindowsSessionCapabilities.LaunchStandardProcess(token, runner,
+                string.Join(' ', start.ArgumentList), work);
+            // Open the same-user pipe at the helper's privilege level. Its client PID is still this process.
+            return await WindowsIdentity.RunImpersonatedAsync(token,
+                () => UpdateParentHandoff.ConnectAsync(nonce, helper, cancellationToken)).ConfigureAwait(false);
+        }
+        catch (Win32Exception ex) { throw new UpdateException(UpdateState.HelperStartFailed, ex); }
+    }
+
+    internal static FileStream PinVerifiedRunner(string appDirectory, string runner, string publisherKey, PortableFileSystem pins)
+    {
+        var root = PortableFileSystem.ResolveRoot(appDirectory);
         if (SetupInstallation.IsRegistered(root))
         {
             throw new UpdateException(UpdateState.LegacySetupMigrationRequired);
@@ -108,20 +153,24 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
             !string.Equals(Path.GetFileName(runner), PortablePackage.Helper, StringComparison.Ordinal))
             throw new UpdateException(UpdateState.VerificationFailed);
 
-        using var pins = new PortableFileSystem();
         pins.PinDirectory(work);
         var installed = PortablePackage.ReadSignedManifest(root, publisherKey);
-        using var pinned = PortableFileSystem.OpenRead(PortablePackage.PayloadPath(work, PortablePackage.Helper));
-        VerifyHelper(pinned, Convert.FromHexString(installed.Files[PortablePackage.Helper]));
-        using var main = Process.GetCurrentProcess();
-        var start = new ProcessStartInfo(runner) { UseShellExecute = false, WorkingDirectory = work };
-        start.ArgumentList.Add(version.ToString());
-        start.ArgumentList.Add(main.Id.ToString(CultureInfo.InvariantCulture));
-        start.ArgumentList.Add(main.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture));
-        using var helper = Process.Start(start) ?? throw new UpdateException(UpdateState.Failed);
+        var pinned = PortableFileSystem.OpenRead(PortablePackage.PayloadPath(work, PortablePackage.Helper));
+        try
+        {
+            VerifyHelper(pinned, Convert.FromHexString(installed.Files[PortablePackage.Helper]));
+            return pinned;
+        }
+        catch { pinned.Dispose(); throw; }
     }
 
-    public static void Discard(string runner)
+    internal void Discard(string runner)
+    {
+        using var token = _session.Open();
+        PortableUpdateSession.Run(token, () => { DiscardCore(runner); return true; });
+    }
+
+    private static void DiscardCore(string runner)
     {
         var work = Path.GetDirectoryName(runner)!;
         PortablePackage.CheckPath(work);

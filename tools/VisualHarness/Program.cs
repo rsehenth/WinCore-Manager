@@ -136,6 +136,12 @@ internal static partial class Program
         window.Width = double.Parse(size[0]); window.Height = double.Parse(size[1]);
         await Settle(300);
 
+        if (Args.ContainsKey("rc21-updater"))
+        {
+            await CaptureRc21UpdaterAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
         if (Args.ContainsKey("rc20-applogos"))
         {
             await CaptureRc20AppLogosAsync(window, vm, outDir, tag, scale);

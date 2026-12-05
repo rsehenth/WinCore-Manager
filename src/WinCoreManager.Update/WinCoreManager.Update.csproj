@@ -18,6 +18,7 @@
     <Compile Include="../WinCoreManager/Services/SelfUpdate/RecoveryAuthorization.cs" Link="RecoveryAuthorization.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/RecoveryDeclaration.cs" Link="RecoveryDeclaration.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/UpdateReadiness.cs" Link="UpdateReadiness.cs" />
+    <Compile Include="../WinCoreManager/Services/SelfUpdate/UpdateParentHandoff.cs" Link="UpdateParentHandoff.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/PortableUpdateTransaction.cs" Link="PortableUpdateTransaction.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/Authenticode.cs" Link="Authenticode.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs" Link="ReleaseTrust.cs" />
