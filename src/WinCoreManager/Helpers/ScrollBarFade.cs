@@ -34,7 +34,9 @@ internal static class ScrollBarFade
             owner = bar.TemplatedParent as ScrollViewer ?? (FrameworkElement)bar;
             owner.MouseEnter += Enter;
             owner.MouseLeave += Leave;
-            Settle(bar, owner.IsMouseOver);
+            // A página nova já mostra a barra parada; sem o fade de 1,1 s em cada ScrollBar carregada.
+            if (owner.IsMouseOver || !Animates) Settle(bar, owner.IsMouseOver);
+            else bar.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(IdleOpacity, TimeSpan.Zero));
         };
         bar.Unloaded += (_, _) =>
         {
@@ -69,10 +71,11 @@ internal static class ScrollBarFade
 
     private static void Fade(ScrollBar bar, double from, int hold, double to, int duration)
     {
-        var frames = new DoubleAnimationUsingKeyFrames();
-        frames.KeyFrames.Add(new DiscreteDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-        frames.KeyFrames.Add(new DiscreteDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(hold))));
-        frames.KeyFrames.Add(new LinearDoubleKeyFrame(to, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(hold + duration))));
-        bar.BeginAnimation(UIElement.OpacityProperty, frames);
+        // A espera usa BeginTime: um relógio ativo com valor constante faz o WPF renderizar quadros que o compositor não
+        // apresenta (NOPRESENT), e esse ciclo adia o trabalho Input/Background da Dispatcher por até 500 ms.
+        bar.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(from, TimeSpan.Zero));
+        bar.BeginAnimation(UIElement.OpacityProperty,
+            new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(duration)) { BeginTime = TimeSpan.FromMilliseconds(hold) },
+            HandoffBehavior.Compose);
     }
 }
