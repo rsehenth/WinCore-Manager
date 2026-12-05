@@ -68,11 +68,8 @@ Minimização para a bandeja, ícone próximo ao relógio, hibernação lógica,
 
 ## Etapa 7 — Validação integrada e regressões
 
-- [ ] Executar regressões integradas, suíte completa, builds, comparação de desempenho e validação técnica. O proprietário realiza a homologação manual.
-- [ ] Repetir as medições de p50, p95 e maiores intervalos da Dispatcher no percurso integrado. Acompanhar as caudas de latência e comparar CPU e memória de Tweaks em ambiente representativo.
-- Acompanhar na Etapa 7 as transições curtas dos templates de controle (120 a 160 ms) e a marca de quadro da sonda herdada. Essa marca inclui a espera do interlock do WPF até o vblank.
-
-- [ ] Investigar o p95 da Dispatcher da Central de Apps (2,4 para 68,5 ms em apenas um par), o custo do halo do Soulseek e o impacto do layout compacto dos filtros.
-- [ ] Verificar navegação real por teclado, DPI elevado e UAC real, conforme aplicável na homologação do proprietário.
-- [ ] Verificar o aviso do Graphify em `MemoryBenchmark.cs`, as transições curtas dos estilos WPF e a falha intermitente de captura de Sensores.
-- [ ] Identificar por Git o commit que introduziu a implementação problemática do ScrollBarFade e verificar sua presença na tag oficial `v1.0.0-rc.19` e, quando viável, em versões anteriores. Presença de código não comprova reprodução do comportamento; não recompilar versões antigas exclusivamente para essa consulta.
+- [x] Rastrear `ScrollBarFade` no Git. O código de entrada já estava na RC.19 oficial e foi corrigido na RC.21. A reprodução experimental permanece restrita às revisões ensaiadas.
+- [x] Sincronizar a captura de Sensores com a fase do provedor sintético e esclarecer o alcance temporal das reservas do Diagnóstico de Memória na interface.
+- A suíte integral, os builds, a investigação da Central, a retenção, o comparativo com RC.20 e a interpretação das transições WPF estão vinculados ao manifesto e ao relatório de execução da [Etapa 7](rc21-etapa7.md).
+- [ ] Homologar UAC real nos dois cenários, navegador elevado, teclado real e DPI elevado com o proprietário.
+- [ ] Resolver direitos de redistribuição dos logos fornecidos e a decisão sobre o link informativo do WinPE antes dos procedimentos de publicação.
