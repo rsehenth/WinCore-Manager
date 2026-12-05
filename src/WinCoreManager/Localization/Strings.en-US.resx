@@ -4212,6 +4212,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Cleanup.PreviewCount" xml:space="preserve"><value>File preview ({0} of {1})</value></data>
   <data name="Cleanup.SingleItem" xml:space="preserve"><value>1 item</value></data>
   <data name="Cleanup.Scanning" xml:space="preserve"><value>Scanning cleanup categories…</value></data>
+  <data name="Cleanup.ScanningHint" xml:space="preserve"><value>This may take a few seconds, depending on the number of files.</value></data>
+  <data name="Cleanup.AnalysisFailed" xml:space="preserve"><value>Cleanup categories could not be analyzed. Please try again.</value></data>
   <data name="Cleanup.FileAndFolderCount" xml:space="preserve"><value>Files: {0:N0} · Empty folders: {1:N0}</value></data>
   <data name="Cleanup.PreviewItemCount" xml:space="preserve"><value>Item preview ({0} of {1})</value></data>
   <data name="Cleanup.ResultWithFolders" xml:space="preserve"><value>Removed {0} files and {1} folders. {2} items skipped. {3} failed. Size on disk of removed files: {4}.</value></data>

@@ -46,16 +46,20 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
 
     public Task<CleanupSnapshot> ReadAsync(CancellationToken token = default) => ReadAsync(token, null);
 
-    internal Task<CleanupSnapshot> ReadAsync(CancellationToken token, IProgress<CleanupProgress>? progress) =>
-        Task.Run(() => Read(token, progress), token);
+    internal Task<CleanupSnapshot> ReadAsync(CancellationToken token, IProgress<CleanupProgress>? progress,
+        IProgress<(WindowsVolume? Volume, string Status)>? volumeProgress = null) =>
+        Task.Run(() => Read(token, progress, volumeProgress), token);
 
-    private CleanupSnapshot Read(CancellationToken token, IProgress<CleanupProgress>? progress)
+    private CleanupSnapshot Read(CancellationToken token, IProgress<CleanupProgress>? progress,
+        IProgress<(WindowsVolume? Volume, string Status)>? volumeProgress)
     {
         WindowsVolume? volume = null;
         var status = "";
         try { volume = platform.ReadWindowsVolume(); }
         catch (Exception ex) when (StartupErrors.Expected(ex) || ex is EntryPointNotFoundException or OverflowException)
         { status = "Message.TheWindowsVolumeCouldNotBeIdentified"; }
+        token.ThrowIfCancellationRequested();
+        volumeProgress?.Report((volume, status));
         var direct = DirectFiles?.Scan(token, progress) ?? [];
         if (volume is null) return new(null, direct, false, status);
 
@@ -66,6 +70,7 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
             catalog = [];
             status = "Message.TheDiskCleanupCatalogIsUnavailable";
         }
+        token.ThrowIfCancellationRequested();
 
         if (DirectFiles is not null && !catalog.Any(category => category.Id.Equals(RecycleBin, StringComparison.OrdinalIgnoreCase)))
             catalog = [new(RecycleBin, LocalizationService.Source("Message.RecycleBin"),
@@ -90,6 +95,7 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
                 },
             };
         }).ToArray();
+        token.ThrowIfCancellationRequested();
         if (status.Length == 0 && rows.Length == 0) status = "Message.NoRegisteredCategoriesWereFound";
         return new(volume, [.. direct, .. rows], tools.IsAvailable(WindowsTool.DiskCleanup), status);
     }

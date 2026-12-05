@@ -4212,6 +4212,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Cleanup.PreviewCount" xml:space="preserve"><value>Prévia de arquivos ({0} de {1})</value></data>
   <data name="Cleanup.SingleItem" xml:space="preserve"><value>1 item</value></data>
   <data name="Cleanup.Scanning" xml:space="preserve"><value>Analisando as categorias de limpeza…</value></data>
+  <data name="Cleanup.ScanningHint" xml:space="preserve"><value>Isso pode levar alguns segundos, dependendo da quantidade de arquivos.</value></data>
+  <data name="Cleanup.AnalysisFailed" xml:space="preserve"><value>Não foi possível analisar as categorias de limpeza. Tente novamente.</value></data>
   <data name="Cleanup.FileAndFolderCount" xml:space="preserve"><value>Arquivos: {0:N0} · Pastas vazias: {1:N0}</value></data>
   <data name="Cleanup.PreviewItemCount" xml:space="preserve"><value>Prévia de itens ({0} de {1})</value></data>
   <data name="Cleanup.ResultWithFolders" xml:space="preserve"><value>Removidos: {0} arquivos e {1} pastas. {2} itens ignorados. {3} falhas. Tamanho em disco dos arquivos removidos: {4}.</value></data>

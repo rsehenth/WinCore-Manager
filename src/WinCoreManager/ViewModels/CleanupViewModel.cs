@@ -2,6 +2,7 @@ using WinCoreManager.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Services.WindowsFeatures;
+using WinCoreManager.Services;
 
 namespace WinCoreManager.ViewModels;
 
@@ -51,6 +52,7 @@ public partial class CleanupViewModel : ViewModelBase
     private readonly CleanupService _service;
     private readonly IWindowsFeatureConfirmation _confirmation;
     private CleanupSnapshot _snapshot = new(null, [], false, "");
+    private bool _analysisCompleted;
 
     public IReadOnlyList<CleanupRow> Categories { get; private set; } = [];
     [ObservableProperty] private IReadOnlyList<CleanupRow> _directCategories = [];
@@ -60,6 +62,7 @@ public partial class CleanupViewModel : ViewModelBase
     [ObservableProperty] private string _volumeText = LocalizationService.Source("Message.WindowsVolume");
     [ObservableProperty] private string _capacityText = LocalizationService.Source("Message.CapacityUsedSpaceAndFreeSpaceWillAppear");
     [ObservableProperty] private string _estimateText = "";
+    [ObservableProperty] private bool _hasEstimate;
     [ObservableProperty] private double _usedPercent;
     [ObservableProperty] private bool _hasUsage;
     [ObservableProperty] private string _selectionText = LocalizationService.Source("Message.CleanupAnalyzeFirst");
@@ -71,6 +74,9 @@ public partial class CleanupViewModel : ViewModelBase
     [ObservableProperty] private int _progressValue;
     [ObservableProperty] private int _progressMaximum = 1;
     [ObservableProperty] private bool _progressIndeterminate = true;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowOperationProgress))]
+    private bool _isAnalyzing;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
@@ -80,9 +86,11 @@ public partial class CleanupViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(PreviewRecycleBinCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     [NotifyPropertyChangedFor(nameof(CanInteract))]
+    [NotifyPropertyChangedFor(nameof(ShowOperationProgress))]
     private bool _isBusy;
 
     public bool CanInteract => !IsBusy;
+    public bool ShowOperationProgress => IsBusy && !IsAnalyzing;
 
     public CleanupViewModel(CleanupService service, IWindowsFeatureConfirmation confirmation)
     {
@@ -114,6 +122,12 @@ public partial class CleanupViewModel : ViewModelBase
         try { await LoadAsync(token); }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         { Message = LocalizationService.Source("Message.CleanupStopped"); Status = new(); }
+        catch (Exception ex)
+        {
+            DiagnosticTrace.Operation("cleanup.analysis", ex, "analysis failed");
+            Message = LocalizationService.Source("Cleanup.AnalysisFailed");
+            Status = new();
+        }
         finally { IsBusy = false; }
     }
 
@@ -194,10 +208,37 @@ public partial class CleanupViewModel : ViewModelBase
 
     private async Task LoadAsync(CancellationToken token = default)
     {
+        IsAnalyzing = true;
+        _analysisCompleted = false;
+        foreach (var previous in Categories) previous.PropertyChanged -= OnSelectionChanged;
+        _snapshot = new(null, [], false, "");
+        Categories = [];
+        DirectCategories = [];
+        NativeCategories = [];
+        Recycle = null;
+        HasRecycle = false;
+        VolumeText = LocalizationService.Source("Message.WindowsVolume");
+        CapacityText = LocalizationService.Source("Message.CapacityUsedSpaceAndFreeSpaceWillAppear");
+        HasUsage = false;
+        EstimateText = "";
+        HasEstimate = false;
+        UpdateSelection();
         Status = new("Cleanup.Scanning");
-        var snapshot = await _service.ReadAsync(token, TrackProgress());
-        SetSnapshot(snapshot);
+        var generation = ++_volumeGeneration;
+        try
+        {
+            var volumeProgress = new Progress<(WindowsVolume? Volume, string Status)>(result =>
+            {
+                if (generation == _volumeGeneration && IsAnalyzing) SetVolume(result.Volume);
+            });
+            var snapshot = await _service.ReadAsync(token, TrackProgress(), volumeProgress);
+            _analysisCompleted = true;
+            SetSnapshot(snapshot);
+        }
+        finally { ++_volumeGeneration; IsAnalyzing = false; }
     }
+
+    private int _volumeGeneration;
 
     private IProgress<CleanupProgress> TrackProgress(int total = 0)
     {
@@ -228,14 +269,12 @@ public partial class CleanupViewModel : ViewModelBase
         foreach (var row in Categories) row.PropertyChanged += OnSelectionChanged;
 
         var volume = snapshot.Volume;
-        VolumeText = volume is null ? LocalizationService.Source("Message.WindowsVolumeUnavailable") : LocalizationService.Source("Message.WindowsVolume0", volume.Root);
-        CapacityText = volume is null ? "" : LocalizationService.Source("Message.Capacity0Used1Free2", CleanupService.FormatBytes(volume.Capacity), CleanupService.FormatBytes(volume.Used), CleanupService.FormatBytes(volume.Free));
-        HasUsage = volume is { Capacity: > 0 };
-        UsedPercent = HasUsage ? Math.Clamp(100.0 * volume!.Used / volume.Capacity, 0, 100) : 0;
+        SetVolume(volume);
         var measured = DirectCategories.Count(row => row.Category.Bytes.HasValue);
         var bytes = DirectCategories.Sum(row => row.Category.Bytes.GetValueOrDefault());
         EstimateText = measured == 0 ? LocalizationService.Source("Message.SpaceEstimateUnavailable")
             : LocalizationService.Source("Message.PotentialSavings0SizesAvailableFor1Of", CleanupService.FormatBytes(bytes), measured, DirectCategories.Count);
+        HasEstimate = true;
         List<string> warnings = [snapshot.StatusKey];
         if (volume is not null && !snapshot.NativeAvailable) warnings.Add("Message.WindowsDiskCleanupIsUnavailable");
         if (volume is not null && !WindowsVolume.IsDriveRoot(volume.Root))
@@ -244,6 +283,14 @@ public partial class CleanupViewModel : ViewModelBase
         UpdateSelection();
         OpenNativeCommand.NotifyCanExecuteChanged();
         PreviewRecycleBinCommand.NotifyCanExecuteChanged();
+    }
+
+    private void SetVolume(WindowsVolume? volume)
+    {
+        VolumeText = volume is null ? LocalizationService.Source("Message.WindowsVolumeUnavailable") : LocalizationService.Source("Message.WindowsVolume0", volume.Root);
+        CapacityText = volume is null ? "" : LocalizationService.Source("Message.Capacity0Used1Free2", CleanupService.FormatBytes(volume.Capacity), CleanupService.FormatBytes(volume.Used), CleanupService.FormatBytes(volume.Free));
+        HasUsage = volume is { Capacity: > 0 };
+        UsedPercent = HasUsage ? Math.Clamp(100.0 * volume!.Used / volume.Capacity, 0, 100) : 0;
     }
 
     private void OnSelectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -258,7 +305,7 @@ public partial class CleanupViewModel : ViewModelBase
             ? LocalizationService.Source(selected.Length == 1 ? "Message.0CategorySelectedEstimatedSize1"
                 : "Message.0CategoriesSelectedEstimatedSize1", selected.Length,
                 CleanupService.FormatBytes(selected.Sum(row => row.Category.Bytes.GetValueOrDefault())))
-            : LocalizationService.Source(DirectCategories.Count == 0 ? "Message.CleanupAnalyzeFirst"
+            : LocalizationService.Source(DirectCategories.Count == 0 ? _analysisCompleted ? "Cleanup.NothingToSelect" : "Message.CleanupAnalyzeFirst"
                 : DirectCategories.Any(row => row.Selectable) ? "Cleanup.SelectToClean" : "Cleanup.NothingToSelect");
         SelectedSizeText = selected.Length > 0
             ? CleanupService.FormatBytes(selected.Sum(row => row.Category.Bytes.GetValueOrDefault())) : "—";
