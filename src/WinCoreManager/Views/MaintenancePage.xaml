@@ -312,7 +312,7 @@
                 <StackPanel>
                     <TextBlock Text="{loc:Loc Maintenance.AdvancedRecovery.Title}" Style="{StaticResource SectionText}"
                                TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
-                    <TextBlock Text="WinPE 11-10-8 Sergei Strelec" Style="{StaticResource CardTitleText}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Loc Maintenance.Native.WinPE.Name}" Style="{StaticResource CardTitleText}" Margin="0,8,0,0" TextWrapping="Wrap" />
                     <TextBlock Text="{loc:Loc Maintenance.AdvancedRecovery.Description}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap" />
                     <TextBlock Text="{loc:Loc Maintenance.AdvancedRecovery.Disclaimer}" Style="{StaticResource CaptionText}" Margin="0,6,0,0" TextWrapping="Wrap" />
                 </StackPanel>
