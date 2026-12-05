@@ -6,6 +6,7 @@ using Microsoft.Data.Sqlite;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.ViewModels;
 
@@ -13,6 +14,26 @@ namespace WinCoreManager.Tests;
 
 public sealed class BitBroomCleanupTests
 {
+    [Theory]
+    [InlineData(@"C:\Temp\Child", @"c:\temp\", true)]
+    [InlineData(@"C:\TempBackup\Child", @"C:\Temp", false)]
+    [InlineData(@"C:\Temp", @"C:\Temp", false)]
+    [InlineData(@"C:\Temp", @"C:\", false)]
+    [InlineData(@"C:\Temp/Child", @"C:\Temp", false)]
+    public void Cleanup_path_comparison_keeps_boundaries_without_allocations(string path, string root, bool expected)
+    {
+        Assert.Equal(expected, StartupPaths.IsWithin(path, root));
+        var found = 0;
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        const int comparisons = 4096;
+        for (var i = 0; i < comparisons; i++)
+            if (StartupPaths.IsWithin(path, root)) found++;
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.Equal(expected ? comparisons : 0, found);
+        Assert.Equal(0, allocated);
+    }
+
     [Fact]
     public async Task User_temp_previews_old_files_in_subfolders_once_and_requires_confirmation()
     {

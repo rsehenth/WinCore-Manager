@@ -21,6 +21,8 @@ public enum LoaderVariant
 /// </summary>
 public sealed class WinCoreLoader : StackPanel
 {
+    private static readonly ParallelTimeline Pulses = CreatePulses();
+
     /// <summary>Herdada: definir no ProgressBar escolhe o tamanho do carregador dentro do template.</summary>
     public static readonly DependencyProperty VariantProperty = DependencyProperty.RegisterAttached(
         "Variant", typeof(LoaderVariant), typeof(WinCoreLoader),
@@ -40,6 +42,8 @@ public sealed class WinCoreLoader : StackPanel
         {
             var dot = new Ellipse
             {
+                // Degradê estático para manter os três pontos legíveis sem animação.
+                Opacity = 0.5 + i * 0.25,
                 RenderTransformOrigin = new Point(0.5, 0.5),
                 RenderTransform = new ScaleTransform(),
             };
@@ -62,7 +66,8 @@ public sealed class WinCoreLoader : StackPanel
         };
     }
 
-    internal bool IsAnimating { get; private set; }
+    internal ClockGroup? PulseClock { get; private set; }
+    internal bool IsAnimating => PulseClock is not null;
 
     private void Resize()
     {
@@ -89,20 +94,37 @@ public sealed class WinCoreLoader : StackPanel
     private void Update()
     {
         var animate = IsLoaded && IsVisible && SystemParameters.ClientAreaAnimation;
-        if (animate == IsAnimating && animate) return;
-        IsAnimating = animate;
+        if (animate == IsAnimating) return;
+        if (animate)
+            PulseClock = (ClockGroup)Pulses.CreateClock();
+        else
+        {
+            PulseClock!.Controller!.Remove();
+            PulseClock = null;
+        }
         for (var i = 0; i < Children.Count; i++)
         {
             var dot = (Ellipse)Children[i];
             var scale = (ScaleTransform)dot.RenderTransform;
-            // Parado (animações desligadas): degradê estático, ainda legível como "aguarde".
-            dot.Opacity = 0.5 + i * 0.25;
-            var fade = animate ? Pulse(0.35, 1, i) : null;
-            var grow = animate ? Pulse(0.65, 1.05, i) : null;
-            dot.BeginAnimation(OpacityProperty, fade);
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+            var fade = (AnimationClock?)PulseClock?.Children[i * 2];
+            var grow = (AnimationClock?)PulseClock?.Children[i * 2 + 1];
+            dot.ApplyAnimationClock(OpacityProperty, fade);
+            scale.ApplyAnimationClock(ScaleTransform.ScaleXProperty, grow);
+            scale.ApplyAnimationClock(ScaleTransform.ScaleYProperty, grow);
         }
+    }
+
+    private static ParallelTimeline CreatePulses()
+    {
+        var pulses = new ParallelTimeline();
+        for (var i = 0; i < 3; i++)
+        {
+            pulses.Children.Add(Pulse(0.35, 1, i));
+            pulses.Children.Add(Pulse(0.65, 1.05, i));
+        }
+        Timeline.SetDesiredFrameRate(pulses, 30);
+        pulses.Freeze();
+        return pulses;
     }
 
     private static DoubleAnimation Pulse(double from, double to, int index)
@@ -114,7 +136,6 @@ public sealed class WinCoreLoader : StackPanel
             BeginTime = TimeSpan.FromMilliseconds(160 * index),
             EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
         };
-        Timeline.SetDesiredFrameRate(animation, 30);
         return animation;
     }
 }

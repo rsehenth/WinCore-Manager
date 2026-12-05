@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using WinCoreManager.Components;
 using WinCoreManager.Localization;
@@ -132,6 +133,55 @@ public sealed class TweaksResponsivenessTests
         clock.Advance(TimeSpan.FromSeconds(31));
         await model.OpenAsync();
         Assert.Equal(3, platform.PackageReads);
+    });
+
+    [Fact]
+    public Task Refresh_reuses_identical_settings_rows_and_replaces_edited_or_changed_rows() => WpfTestThread.Run(async () =>
+    {
+        using var platform = new DelayedApps();
+        var fixture = new WindowsFeaturesFixture();
+        var model = CreateModel(platform, fixture);
+        platform.Packages.SetResult([Calculator]);
+        await model.OpenAsync();
+
+        var power = model.Power;
+        var folders = model.FolderOptions;
+        var changedCollections = new List<string>();
+        model.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName is nameof(model.Power) or nameof(model.FolderOptions))
+                changedCollections.Add(args.PropertyName);
+        };
+        await model.RefreshCommand.ExecuteAsync(null);
+        Assert.Same(power, model.Power);
+        Assert.Same(folders, model.FolderOptions);
+        Assert.Empty(changedCollections);
+
+        var edited = folders[0];
+        edited.Choice = edited.Choices.First(choice => choice.Value != edited.Reading.Current);
+        Assert.True(model.ApplyCommand.CanExecute(edited));
+        await model.OpenAsync();
+        Assert.False(model.ApplyCommand.CanExecute(edited));
+        Assert.False(model.FolderOptions[0].Changed);
+        Assert.Equal([nameof(model.FolderOptions)], changedCollections);
+
+        var hiddenFiles = new TweakAddress(TweakSetting.HiddenFiles);
+        fixture.System.Values[hiddenFiles] = new(1u);
+        await model.OpenAsync();
+        Assert.Same(power, model.Power);
+        Assert.Equal(1u, model.FolderOptions.Single(row => row.Reading.Address == hiddenFiles).Reading.Current?.Number);
+        Assert.Equal([nameof(model.FolderOptions), nameof(model.FolderOptions)], changedCollections);
+    });
+
+    [Fact]
+    public Task Tweaks_uses_shared_control_styles_without_a_page_dictionary_copy() => WpfTestThread.Run(() =>
+    {
+        var appStyle = Application.Current.FindResource("CardBorder");
+        var first = new TweaksPage();
+        var second = new TweaksPage();
+        Assert.Same(appStyle, first.FindResource("CardBorder"));
+        Assert.Same(appStyle, second.FindResource("CardBorder"));
+        return Task.CompletedTask;
     });
 
     [Fact]
@@ -267,6 +317,49 @@ public sealed class TweaksResponsivenessTests
             foreach (var descendant in Descendants<T>(child)) yield return descendant;
         }
     }
+
+    [Fact]
+    public Task Hidden_and_unloaded_loader_removes_the_pulse_clock() => WpfTestThread.Run(async () =>
+    {
+        var loader = new WinCoreLoader();
+        var window = new Window { Content = loader, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
+        void AssertStatic()
+        {
+            Assert.False(loader.IsAnimating);
+            Assert.All(loader.Children.Cast<Ellipse>(), dot =>
+            {
+                Assert.False(dot.HasAnimatedProperties);
+                Assert.False(Assert.IsType<ScaleTransform>(dot.RenderTransform).HasAnimatedProperties);
+            });
+        }
+
+        try
+        {
+            window.Show();
+            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+            if (!SystemParameters.ClientAreaAnimation)
+            {
+                AssertStatic();
+                return;
+            }
+
+            async Task StopAndVerifyAsync(Action stop)
+            {
+                var clock = Assert.IsType<System.Windows.Media.Animation.ClockGroup>(loader.PulseClock);
+                Assert.Equal(6, clock.Children.Count);
+                var removed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                clock.RemoveRequested += (_, _) => removed.TrySetResult();
+                stop();
+                await removed.Task.WaitAsync(TimeSpan.FromSeconds(4));
+                AssertStatic();
+            }
+
+            await StopAndVerifyAsync(() => loader.Visibility = Visibility.Collapsed);
+            loader.Visibility = Visibility.Visible;
+            await StopAndVerifyAsync(() => window.Content = null);
+        }
+        finally { window.Close(); }
+    });
 
     internal static TweaksViewModel CreateModel(DelayedApps platform, WindowsFeaturesFixture? fixture = null,
         IHistoryService? history = null, TimeProvider? time = null, TweakService? service = null)

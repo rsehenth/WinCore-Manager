@@ -19,7 +19,7 @@
 
 - [x] Apresentar o volume independentemente da análise de categorias e impedir a reutilização de seleção anterior após cancelamento ou falha. A leitura já ocorria em segundo plano; não foi demonstrada redução significativa do tempo total. [Relatório](rc21-etapa3.md)
 - [x] Exibir o carregamento na seção de categorias, com três pontos e mensagens localizadas, inclusive na janela mínima. Preservar a segurança da limpeza e todas as proteções Temp.
-- [ ] Medir separadamente resolução de caminhos, permissões e duração por categoria em ambiente representativo. A publicação progressiva de categorias permanece sem comprovação de segurança e benefício; não foi introduzida.
+- [x] Medir separadamente resolução de caminhos, permissões e duração por categoria no laboratório da Etapa 4B. A publicação progressiva de categorias continua pendente de comprovação de segurança e benefício. [Relatório da Etapa 4B](rc21-etapa4b.md)
 
 ## Etapa 4 — Responsividade da página Tweaks
 
@@ -27,12 +27,26 @@
 - [x] Publicar as categorias de Tweaks independentemente, reaproveitar o inventário recente de apps, cancelar consultas obsoletas e preservar confirmação, revalidação, reversão e histórico.
 - [x] Verificar em Release com fixtures, regressões direcionadas, capturas localizadas e smoke portátil isolado.
 
+## Etapa 4B — Otimização da Dispatcher, responsividade e memória
+
+Etapa complementar obrigatória antes da Central de Apps. [Relatório](rc21-etapa4b.md)
+
+- [x] Repetir em Release as comparações históricas separadas de navegação, Limpeza e Tweaks. Correlacionar a fila da Dispatcher com o trabalho da interface e cronometrar as fases da análise da Limpeza.
+- [ ] Investigar o pico residente de Tweaks e medir retenção por ciclos e repouso prolongado. Distinguir as métricas do VisualHarness e do executável do produto.
+- [ ] Corrigir os gargalos confirmados, preservar as proteções e a disponibilidade independente dos controles, e repetir o perfil com os binários finais.
+- Registrar evidências, limites e a classificação técnica antes da decisão de prosseguir para a Etapa 5. O manifesto e o comparativo posterior ao commit ficam no diretório de evidências indicado no relatório.
+
 ## Etapa 5 — Central de Apps: logos, layout e catálogo
 
 - [ ] Atualizar os logos de Opera, Visual C++ Redistributable All-in-One, uv, K-Lite Mega Codec Pack e .NET Framework 3.5 com os arquivos fornecidos em `C:\Users\sehen\OneDrive\Imagens\icones\icones`.
 - [ ] Remover exclusivamente a entrada recomendada Microsoft Visual C++ Redistributable individual. Manter Visual C++ Redistributable All-in-One e incluir o botão “Baixar” para abrir o endereço abaixo. O botão deve apenas abrir o link. [TechPowerUp](https://www.techpowerup.com/download/visual-c-redistributable-runtime-package-all-in-one/)
 - [ ] Preservar comportamentos externos obrigatórios de compatibilidade e tratar referências existentes em kits, filas e históricos sem substituições silenciosas.
 - [ ] Avaliar logos entre 48 e 56 pixels, remover a moldura quadrada do cartão e preservar proporção, transparência, acessibilidade e legibilidade em Dark/Light.
+- [ ] Incluir o Soulseek, cliente de compartilhamento de arquivos P2P, em Utilitários ou na categoria existente mais apropriada. Usar o ícone fornecido em `C:\Users\sehen\OneDrive\Imagens\icones\icones\soulseek.png` como recurso local incorporado ao aplicativo.
+  - **PT-BR** — Cliente de compartilhamento de arquivos ponto a ponto (P2P), voltado principalmente à música, com pesquisa de arquivos, compartilhamento de pastas e comunicação entre usuários.
+  - **EN-US** — Peer-to-peer (P2P) file-sharing client focused primarily on music, featuring file search, folder sharing and communication between users.
+  - Os botões **Baixar** e **Download** abrem exclusivamente a página no navegador padrão. Manter o Soulseek fora da fila de instalação automática. O aplicativo não baixa nem executa instaladores. [Página de download do Soulseek](https://www.slsknet.org/news/node/1)
+- [ ] Conferir a contagem após remover a entrada individual do Microsoft Visual C++ Redistributable e incluir o Soulseek. A previsão permanece em 72 aplicativos.
 
 ## Etapa 6 — Ampliação da Manutenção
 

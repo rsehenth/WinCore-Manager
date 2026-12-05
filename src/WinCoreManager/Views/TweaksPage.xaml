@@ -5,9 +5,7 @@
              xmlns:loc="clr-namespace:WinCoreManager.Localization">
     <UserControl.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/WinCoreManager;component/Themes/FeatureStyles.xaml" />
-            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="Show" />
 
             <!-- Uma linha por ajuste: nome, estado atual e explicação à esquerda; seletor e Aplicar à direita (quebra em janelas estreitas). -->
             <DataTemplate x:Key="TweakRowTemplate">

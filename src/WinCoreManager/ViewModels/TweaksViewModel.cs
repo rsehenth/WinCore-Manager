@@ -304,12 +304,23 @@ public partial class TweaksViewModel : ViewModelBase
         finally { busy?.Invoke(false); }
     }
 
-    private TweakRow[] ReplaceRows(IReadOnlyList<TweakRow> previous, IReadOnlyList<TweakReading> readings)
+    private IReadOnlyList<TweakRow> ReplaceRows(IReadOnlyList<TweakRow> previous, IReadOnlyList<TweakReading> readings)
     {
+        if (previous.Count == readings.Count && previous.Zip(readings).All(pair => MatchesReading(pair.First, pair.Second)))
+            return previous;
+
         foreach (var row in previous) row.PropertyChanged -= OnChoiceChanged;
         var rows = readings.Select(reading => new TweakRow(reading)).ToArray();
         foreach (var row in rows) row.PropertyChanged += OnChoiceChanged;
         return rows;
+    }
+
+    private static bool MatchesReading(TweakRow row, TweakReading reading)
+    {
+        var previous = row.Reading;
+        return previous.Address == reading.Address && previous.Label == reading.Label && previous.Current == reading.Current
+            && previous.Restriction == reading.Restriction && previous.Choices.SequenceEqual(reading.Choices)
+            && row.Choice == previous.Choices.FirstOrDefault(choice => choice.Value == reading.Current);
     }
 
     private IEnumerable<TweakRow> Rows() => Power.Concat(FolderOptions);

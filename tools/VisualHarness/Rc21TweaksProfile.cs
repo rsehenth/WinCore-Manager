@@ -1,9 +1,14 @@
 using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.Tracing;
 using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,6 +49,51 @@ internal static partial class Program
         var pulse = new List<DispatcherSample>();
         var counters = new List<ProcessSample>();
         await Settle(1800);
+        var detailed = Args.ContainsKey("trace-dispatcher");
+        var active = new Stack<(DispatcherOperation Operation, double Start, int Publications)>();
+        var callbacks = new List<object>();
+        var publications = new List<object>();
+        var messages = new List<object>();
+        using var runtimeEvents = detailed ? new TweaksRuntimeEvents(trace.Start) : null;
+        var callbackName = detailed ? typeof(DispatcherOperation).GetProperty("Name", BindingFlags.NonPublic | BindingFlags.Instance) : null;
+        var commandNotifications = 0;
+        void OnStarted(object? sender, DispatcherHookEventArgs args) =>
+            active.Push((args.Operation, trace.Start.Elapsed.TotalMilliseconds, publications.Count));
+        void OnCompleted(object? sender, DispatcherHookEventArgs args)
+        {
+            if (!active.TryPeek(out var entry) || entry.Operation != args.Operation) return;
+            active.Pop();
+            var end = trace.Start.Elapsed.TotalMilliseconds;
+            callbacks.Add(new
+            {
+                entry.Start, End = end, Priority = args.Operation.Priority.ToString(),
+                Name = callbackName?.GetValue(args.Operation) as string,
+                Publications = publications.Count - entry.Publications,
+            });
+        }
+        void OnChanged(object? sender, PropertyChangedEventArgs args) => publications.Add(new
+        {
+            At = trace.Start.Elapsed.TotalMilliseconds,
+            Model = ReferenceEquals(sender, model) ? "Tweaks" : "BackgroundApps",
+            args.PropertyName,
+        });
+        void OnCanExecuteChanged(object? sender, EventArgs args) => commandNotifications++;
+        void OnMessage(ref MSG message, ref bool handled) => messages.Add(new
+        {
+            At = trace.Start.Elapsed.TotalMilliseconds,
+            Code = message.message,
+            Window = message.hwnd.ToInt64(),
+            Timer = message.message == 0x0113 ? (long?)message.wParam.ToInt64() : null,
+        });
+        if (detailed)
+        {
+            ComponentDispatcher.ThreadFilterMessage += OnMessage;
+            window.Dispatcher.Hooks.OperationStarted += OnStarted;
+            window.Dispatcher.Hooks.OperationCompleted += OnCompleted;
+            model.PropertyChanged += OnChanged;
+            apps.PropertyChanged += OnChanged;
+            model.ApplyCommand.CanExecuteChanged += OnCanExecuteChanged;
+        }
         trace.Start.Start();
         var inputSampler = Task.Run(async () =>
         {
@@ -77,8 +127,15 @@ internal static partial class Program
                 do
                 {
                     process.Refresh();
+                    var gc = GC.GetGCMemoryInfo();
+                    var memory = new ExtendedMemoryCounters { Size = (uint)Marshal.SizeOf<ExtendedMemoryCounters>() };
+                    var privateWorkingSet = GetProcessMemoryInfo(process.Handle, ref memory, memory.Size) ? (long?)memory.PrivateWorkingSet : null;
                     counters.Add(new(trace.Start.Elapsed.TotalMilliseconds, process.TotalProcessorTime.TotalMilliseconds,
-                        process.WorkingSet64, process.PrivateMemorySize64, GC.GetTotalMemory(false), GC.GetGCMemoryInfo().HeapSizeBytes));
+                        process.WorkingSet64, privateWorkingSet, process.PrivateMemorySize64, GC.GetTotalMemory(false), gc.HeapSizeBytes,
+                        gc.FragmentedBytes, gc.TotalCommittedBytes, gc.PinnedObjectsCount,
+                        gc.GenerationInfo.Length > 3 ? gc.GenerationInfo[3].SizeAfterBytes : 0,
+                        GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2), GC.GetTotalPauseDuration().TotalMilliseconds,
+                        process.HandleCount, process.Threads.Count, privateWorkingSet.HasValue ? (long?)memory.SharedCommit : null));
                 }
                 while (await timer.WaitForNextTickAsync(stop.Token));
             }
@@ -129,6 +186,15 @@ internal static partial class Program
         }
         finally
         {
+            if (detailed)
+            {
+                ComponentDispatcher.ThreadFilterMessage -= OnMessage;
+                window.Dispatcher.Hooks.OperationStarted -= OnStarted;
+                window.Dispatcher.Hooks.OperationCompleted -= OnCompleted;
+                model.PropertyChanged -= OnChanged;
+                apps.PropertyChanged -= OnChanged;
+                model.ApplyCommand.CanExecuteChanged -= OnCanExecuteChanged;
+            }
             await stop.CancelAsync();
             await Task.WhenAll(inputSampler, processSampler);
             File.WriteAllText(Path.Combine(outDir, "tweaks-profile.json"), JsonSerializer.Serialize(new
@@ -136,9 +202,16 @@ internal static partial class Program
                 Version = FileVersionInfo.GetVersionInfo(typeof(MainWindow).Assembly.Location).ProductVersion,
                 Processors = Environment.ProcessorCount,
                 Framework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
+                Size = new[] { window.ActualWidth, window.ActualHeight },
+                Dpi = VisualTreeHelper.GetDpi(window).DpiScaleX,
                 trace.Events,
                 Dispatcher = pulse,
                 Process = counters,
+                Callbacks = callbacks,
+                Publications = publications,
+                ApplyCanExecuteNotifications = commandNotifications,
+                NativeMessages = messages,
+                Runtime = runtimeEvents?.Events.ToArray(),
             }));
         }
     }
@@ -239,7 +312,40 @@ internal static partial class Program
 
     private sealed record DispatcherSample(double Posted, double Completed, bool Busy, bool AppsBusy, bool Power, bool Folder,
         bool Performance, bool Restore, int AppRows);
-    private sealed record ProcessSample(double At, double CpuMilliseconds, long WorkingSet, long PrivateBytes, long ManagedBytes, long HeapAfterLastGc);
+    private sealed record ProcessSample(double At, double CpuMilliseconds, long WorkingSet, long? PrivateWorkingSet,
+        long PrivateBytes, long ManagedBytes, long HeapAfterLastGc, long FragmentedBytes, long GcCommittedBytes,
+        long PinnedObjects, long LohAfterLastGc, int Gc0, int Gc1, int Gc2, double GcPauseMs, int Handles, int Threads,
+        long? SharedCommit);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ExtendedMemoryCounters
+    {
+        public uint Size, Faults;
+        public nuint PeakWorkingSet, WorkingSet, QuotaPeakPaged, QuotaPaged, QuotaPeakNonPaged, QuotaNonPaged,
+            Pagefile, PeakPagefile, PrivateBytes, PrivateWorkingSet, SharedCommit;
+    }
+
+    [DllImport("psapi.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetProcessMemoryInfo(nint process, ref ExtendedMemoryCounters counters, uint size);
+
+    private sealed class TweaksRuntimeEvents(Stopwatch clock) : EventListener
+    {
+        public ConcurrentQueue<object> Events { get; } = new();
+
+        protected override void OnEventSourceCreated(EventSource source)
+        {
+            if (source.Name == "Microsoft-Windows-DotNETRuntime")
+                EnableEvents(source, EventLevel.Informational, (EventKeywords)0x4001);
+        }
+
+        protected override void OnEventWritten(EventWrittenEventArgs data)
+        {
+            if (data.EventName is { } name && (name.StartsWith("GCSuspendEE", StringComparison.Ordinal) ||
+                name.StartsWith("GCRestartEE", StringComparison.Ordinal) || name.StartsWith("Contention", StringComparison.Ordinal)))
+                Events?.Enqueue(new { At = clock.Elapsed.TotalMilliseconds, Name = name, data.OSThreadId });
+        }
+    }
 
     private sealed class TweaksProfileTrace(Dispatcher dispatcher)
     {
