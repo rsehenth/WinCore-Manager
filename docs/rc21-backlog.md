@@ -33,8 +33,8 @@ Etapa complementar obrigatória antes da Central de Apps. [Relatório](rc21-etap
 
 - [x] Repetir em Release as comparações históricas separadas de navegação, Limpeza e Tweaks. Correlacionar a fila da Dispatcher com o trabalho da interface e cronometrar as fases da análise da Limpeza.
 - [x] Investigar o pico residente de Tweaks e medir retenção por ciclos e repouso prolongado. A primeira entrega associou o patamar alto do VisualHarness a imagens compartilháveis de DLLs e mediu a retenção separadamente no executável.
-- [ ] Validar a continuação de renderização e Dispatcher nos percursos focados e integrado. Usar as evidências posteriores ao commit para a decisão de avanço.
-- [ ] Corrigir os gargalos confirmados, preservar as proteções e a disponibilidade independente dos controles, e repetir o perfil com os binários finais.
+- [x] Validar a continuação de renderização e Dispatcher nos percursos focados e integrado. A retomada concluiu as validações de ecf006f. A revisão independente refez as séries com a metodologia original e com uma sonda de atribuição.
+- [x] Corrigir os gargalos confirmados, preservar as proteções e a disponibilidade independente dos controles, e repetir o perfil com os binários finais. As barras de rolagem não mantêm mais relógios com valor constante. Isso acabou com a fome de `Input` causada por quadros NOPRESENT.
 - Registrar evidências, limites e a classificação técnica antes da decisão de prosseguir para a Etapa 5. O manifesto e o comparativo posterior ao commit ficam no diretório de evidências indicado no relatório.
 
 ## Etapa 5 — Central de Apps: logos, layout e catálogo
@@ -67,3 +67,4 @@ Minimização para a bandeja, ícone próximo ao relógio, hibernação lógica,
 
 - [ ] Executar regressões integradas, suíte completa, builds, comparação de desempenho e validação técnica. O proprietário realiza a homologação manual.
 - [ ] Repetir as medições de p50, p95 e maiores intervalos da Dispatcher no percurso integrado. Acompanhar as caudas de latência e comparar CPU e memória de Tweaks em ambiente representativo.
+- Acompanhar na Etapa 7 as transições curtas dos templates de controle (120 a 160 ms) e a marca de quadro da sonda herdada. Essa marca inclui a espera do interlock do WPF até o vblank.
