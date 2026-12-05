@@ -23,7 +23,9 @@
 
 ## Etapa 4 — Responsividade da página Tweaks
 
-- [ ] Investigar travamentos e lentidão. Separar o carregamento dos aplicativos em segundo plano das demais consultas e manter a interface responsiva durante operações demoradas.
+- [x] Reproduzir o bloqueio da Dispatcher na sondagem de política e o atraso de disponibilidade dos controles durante uma espera assíncrona de AppX. [Relatório](rc21-etapa4.md)
+- [x] Publicar as categorias de Tweaks independentemente, reaproveitar o inventário recente de apps, cancelar consultas obsoletas e preservar confirmação, revalidação, reversão e histórico.
+- [x] Verificar em Release com fixtures, regressões direcionadas, capturas localizadas e smoke portátil isolado.
 
 ## Etapa 5 — Central de Apps: logos, layout e catálogo
 
@@ -49,3 +51,4 @@ Minimização para a bandeja, ícone próximo ao relógio, hibernação lógica,
 ## Etapa 7 — Validação integrada e regressões
 
 - [ ] Executar regressões integradas, suíte completa, builds, comparação de desempenho e validação técnica. O proprietário realiza a homologação manual.
+- [ ] Repetir as medições de p50, p95 e maiores intervalos da Dispatcher no percurso integrado. Acompanhar as caudas de latência e comparar CPU e memória de Tweaks em ambiente representativo.

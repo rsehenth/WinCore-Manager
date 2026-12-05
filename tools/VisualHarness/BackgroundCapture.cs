@@ -54,7 +54,7 @@ internal static partial class Program
         var tweaks = vm.NavItems.Single(item => item.ViewModel is TweaksViewModel);
         tweaks.IsSelected = true;
         var model = (TweaksViewModel)tweaks.ViewModel;
-        if (model.RefreshCommand.ExecutionTask is { } refresh) await refresh;
+        await model.OpenAsync();
         await Settle(600);
 
         var section = model.BackgroundApps;
@@ -154,7 +154,7 @@ internal static partial class Program
                 [new(@"C:\AuditFixtures\DropboxFixture", "Dropbox.exe")]);
         }
 
-        public BackgroundAppsPolicy ReadPolicy() => BackgroundAppsPolicy.Default;
+        public BackgroundAppsPolicy ReadPolicy(CancellationToken token = default) => BackgroundAppsPolicy.Default;
 
         public BackgroundAppPermission? ReadPermission(string family) => family switch
         {

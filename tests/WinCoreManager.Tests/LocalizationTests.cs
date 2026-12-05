@@ -64,12 +64,15 @@ public class LocalizationTests
             loc.Apply(LocalizationService.English);
             window.UpdateLayout();
             Assert.Contains("No registered categories were found. Windows Disk Cleanup is unavailable.", Displayed());
-            Assert.Contains("Performance Options unavailable. System Protection unavailable.", Displayed());
+            Assert.Contains("Performance Options unavailable.", Displayed());
+            Assert.Contains("System Protection unavailable.", Displayed());
             loc.Apply(LocalizationService.Portuguese);
             window.UpdateLayout();
             Assert.Contains(fixture.CleanupPage.Status.Render(Portuguese), Displayed());
-            Assert.Contains(fixture.TweaksPage.Status.Render(Portuguese), Displayed());
-            Assert.DoesNotContain("Performance Options unavailable. System Protection unavailable.", Displayed());
+            Assert.Contains(fixture.TweaksPage.PerformanceStatus.Render(Portuguese), Displayed());
+            Assert.Contains(fixture.TweaksPage.ProtectionStatus.Render(Portuguese), Displayed());
+            Assert.DoesNotContain("Performance Options unavailable.", Displayed());
+            Assert.DoesNotContain("System Protection unavailable.", Displayed());
         }
         finally { window.Close(); }
     });

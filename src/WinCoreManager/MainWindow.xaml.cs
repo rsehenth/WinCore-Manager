@@ -29,9 +29,7 @@ public partial class MainWindow : Window
     private static bool LocalWritesIdle(MainViewModel viewModel) =>
         !viewModel.Startup.ChangeCommand.IsRunning && !viewModel.Cleanup.EmptyCommand.IsRunning && !viewModel.Cleanup.EmptyNativeCommand.IsRunning &&
         viewModel.Settings.Advanced?.IsBusy != true &&
-        !viewModel.Tweaks.ApplyCommand.IsRunning && !viewModel.Tweaks.UndoCommand.IsRunning &&
-        viewModel.Tweaks.BackgroundApps?.ApplyCommand.IsRunning != true &&
-        viewModel.Tweaks.BackgroundApps?.RestoreCommand.IsRunning != true && viewModel.Benchmark?.IsBusy != true &&
+        !viewModel.Tweaks.IsChanging && viewModel.Tweaks.BackgroundApps?.IsChanging != true && viewModel.Benchmark?.IsBusy != true &&
         !viewModel.Settings.ClearHistoryCommand.IsRunning && !viewModel.Essentials.InstallSelectedAppsCommand.IsRunning &&
         viewModel.Privacy?.IsChanging != true && viewModel.WindowsApps?.IsRemoving != true &&
         viewModel.Drivers?.BackupCommand.IsRunning != true && viewModel.Drivers?.InstallCommand.IsRunning != true;
@@ -239,6 +237,7 @@ public partial class MainWindow : Window
 
     private static async Task StopMonitoringAsync(MainViewModel viewModel)
     {
+        viewModel.Tweaks.StopQueries();
         try
         {
             await Task.WhenAll(viewModel.Benchmark?.ShutdownAsync() ?? Task.CompletedTask,

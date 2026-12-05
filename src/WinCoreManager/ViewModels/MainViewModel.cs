@@ -299,9 +299,9 @@ public partial class MainViewModel : ObservableObject
         {
             settings.SelfUpdate.CheckIfStale();
         }
-        else if (item.ViewModel is TweaksViewModel tweaks && tweaks.RefreshCommand.CanExecute(null))
+        else if (item.ViewModel is TweaksViewModel tweaks)
         {
-            tweaks.RefreshCommand.Execute(null);
+            _ = tweaks.OpenAsync();
         }
         else if (item.ViewModel is HardwareViewModel hardware)
         {

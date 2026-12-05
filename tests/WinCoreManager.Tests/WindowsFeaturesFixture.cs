@@ -128,7 +128,7 @@ internal sealed class WindowsFeaturesFixture
         public int Reads { get; private set; }
 
         public bool DisabledByPolicy() => Disabled;
-        public IReadOnlyList<RawRestorePoint> Read()
+        public IReadOnlyList<RawRestorePoint> Read(CancellationToken token = default)
         {
             Reads++;
             return Error is null ? Points : throw Error;

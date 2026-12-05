@@ -63,7 +63,7 @@ public sealed class RestorePointTests
         Assert.Empty(state.Tools.Calls);
         Assert.Empty(state.System.Writes);
 
-        state.TweaksPage.OpenProtectionCommand.Execute(null);
+        await state.TweaksPage.OpenProtectionCommand.ExecuteAsync(null);
         Assert.Equal((WindowsTool.SystemProtection, null), Assert.Single(state.Tools.Calls));
         Assert.Empty(state.System.Writes);
     }

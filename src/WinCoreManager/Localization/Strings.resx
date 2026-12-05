@@ -5776,7 +5776,12 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.BackgroundExplainNotManageable" xml:space="preserve"><value>Programa tradicional (Win32): o Windows não oferece uma permissão de segundo plano para ele. Controle a execução automática na aba Inicializar.</value></data>
   <data name="Message.BackgroundExplainUnknown" xml:space="preserve"><value>Não foi possível ler a permissão atual deste aplicativo. Atualize a lista para tentar novamente.</value></data>
   <data name="Message.BackgroundRestrictedByManagedEnvironment" xml:space="preserve"><value>Este computador é gerenciado por política externa (domínio ou MDM). O WinCore mantém o controle bloqueado porque não é possível comprovar que a alteração local persistiria com segurança.</value></data>
-  <data name="Message.ReadingBackgroundApps" xml:space="preserve"><value>Lendo os aplicativos em segundo plano...</value></data>
+  <data name="Message.ReadingBackgroundApps" xml:space="preserve"><value>Carregando aplicativos em segundo plano...</value></data>
+  <data name="Tweaks.BackgroundLoadingHint" xml:space="preserve"><value>Isso pode levar alguns segundos.</value></data>
+  <data name="Tweaks.BackgroundInventoryEmpty" xml:space="preserve"><value>Nenhum aplicativo compatível encontrado.</value></data>
+  <data name="Tweaks.CategoryReadFailed" xml:space="preserve"><value>Não foi possível consultar esta categoria. Tente Atualizar.</value></data>
+  <data name="Message.BackgroundPolicyUnavailable" xml:space="preserve"><value>Não foi possível verificar a política de aplicativos em segundo plano.</value></data>
+  <data name="Message.BackgroundScanCanceled" xml:space="preserve"><value>Consulta de aplicativos em segundo plano cancelada.</value></data>
   <data name="Message.BackgroundInventoryUnavailable" xml:space="preserve"><value>O inventário de aplicativos empacotados não ficou disponível nesta leitura; os aplicativos Store podem estar ausentes.</value></data>
   <data name="Message.BackgroundScanFailed" xml:space="preserve"><value>Não foi possível ler os aplicativos em segundo plano.</value></data>
   <data name="Message.BackgroundGloballyDisabled" xml:space="preserve"><value>As atividades em segundo plano estão desativadas globalmente para este usuário; os aplicativos permanecerão bloqueados até a configuração global ser reativada.</value></data>

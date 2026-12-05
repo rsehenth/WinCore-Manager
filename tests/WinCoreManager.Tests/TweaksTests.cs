@@ -159,7 +159,7 @@ public sealed class TweaksTests
         state.System.Unavailable.Add(TweakSetting.Thumbnails);
         await state.TweaksPage.RefreshCommand.ExecuteAsync(null);
         Assert.True(state.TweaksPage.OpenPerformanceCommand.CanExecute(null));
-        state.TweaksPage.OpenPerformanceCommand.Execute(null);
+        await state.TweaksPage.OpenPerformanceCommand.ExecuteAsync(null);
         Assert.Equal((WindowsTool.Performance, null), Assert.Single(state.Tools.Calls));
         Assert.Empty(state.System.Writes);
         Assert.Empty(state.Confirmation.Requests);

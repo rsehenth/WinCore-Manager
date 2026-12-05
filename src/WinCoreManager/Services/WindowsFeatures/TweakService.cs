@@ -62,24 +62,57 @@ public sealed record TweakSnapshot(IReadOnlyList<TweakReading> Settings, TweakCh
 public sealed class TweakService(ITweakPlatform platform, ITweakJournal journal, IHistoryService history, IWindowsTools tools)
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private static readonly TweakSetting[] Timeouts = [TweakSetting.MonitorAc, TweakSetting.SleepAc, TweakSetting.MonitorDc, TweakSetting.SleepDc];
 
     public Task<TweakSnapshot> ReadAsync() => Task.Run(() =>
+    {
+        List<TweakReading> readings = [.. ReadPower(default)];
+        foreach (var setting in Enum.GetValues<TweakSetting>().Where(value => value >= TweakSetting.WindowAnimation))
+            readings.Add(Read(new(setting)));
+
+        var (undo, status) = ReadUndo(() => readings[0].Current?.Plan);
+        return new TweakSnapshot(readings, undo, status, tools.IsAvailable(WindowsTool.Performance),
+            tools.IsAvailable(WindowsTool.SystemProtection));
+    });
+
+    internal Task<IReadOnlyList<TweakReading>> ReadPowerAsync(CancellationToken token) =>
+        Task.Run(() => ReadPower(token), token);
+
+    internal Task<IReadOnlyList<TweakReading>> ReadFolderOptionsAsync(CancellationToken token) =>
+        Task.Run<IReadOnlyList<TweakReading>>(() =>
+        {
+            var extensions = Read(new(TweakSetting.FileExtensions));
+            token.ThrowIfCancellationRequested();
+            return [extensions, Read(new(TweakSetting.HiddenFiles))];
+        }, token);
+
+    internal Task<(TweakChange? Change, string StatusKey)> ReadUndoAsync(CancellationToken token) =>
+        Task.Run(() => ReadUndo(() => platform.ReadActivePlan()), token);
+
+    internal Task<bool> IsToolAvailableAsync(WindowsTool tool, CancellationToken token) =>
+        Task.Run(() => tools.IsAvailable(tool), token);
+
+    private IReadOnlyList<TweakReading> ReadPower(CancellationToken token)
     {
         List<TweakReading> readings = [Read(new(TweakSetting.ActivePlan))];
         if (readings[0].Current?.Plan is { } plan)
         {
+            token.ThrowIfCancellationRequested();
             var battery = false;
             try { battery = platform.HasBattery(); }
             catch (Exception ex) when (StartupErrors.Expected(ex)) { }
-            foreach (var setting in new[] { TweakSetting.MonitorAc, TweakSetting.SleepAc, TweakSetting.MonitorDc, TweakSetting.SleepDc })
+            foreach (var setting in Timeouts)
             {
+                token.ThrowIfCancellationRequested();
                 var address = new TweakAddress(setting, plan);
                 if (!address.IsBattery || battery) readings.Add(Read(address));
             }
         }
-        foreach (var setting in Enum.GetValues<TweakSetting>().Where(value => value >= TweakSetting.WindowAnimation))
-            readings.Add(Read(new(setting)));
+        return readings;
+    }
 
+    private (TweakChange? Change, string StatusKey) ReadUndo(Func<Guid?> activePlan)
+    {
         TweakChange? undo = null;
         var status = "";
         try
@@ -88,16 +121,15 @@ public sealed class TweakService(ITweakPlatform platform, ITweakJournal journal,
             if (conflict) status = "Message.APreviousChangeNeedsReviewItsRecoveryRecord";
             else if (last is not null && Read(last.Address).Current == last.After)
             {
-                var scopeMatches = !last.Address.IsTimeout || last.Address.Plan == readings[0].Current?.Plan;
+                var scopeMatches = !last.Address.IsTimeout || last.Address.Plan == activePlan();
                 if (scopeMatches) undo = last;
             }
         }
         catch (Exception ex) when (Expected(ex))
         { status = "Message.TheRecoveryRecordIsUnavailableChangesThatRequire"; }
 
-        return new TweakSnapshot(readings, undo, status, tools.IsAvailable(WindowsTool.Performance),
-            tools.IsAvailable(WindowsTool.SystemProtection));
-    });
+        return (undo, status);
+    }
 
     public Task<WindowsActionResult> ApplyAsync(TweakReading reading, TweakValue value, bool confirmed) =>
         reading.Current is { } before && reading.Choices.Any(choice => choice.Value == value)
@@ -116,10 +148,10 @@ public sealed class TweakService(ITweakPlatform platform, ITweakJournal journal,
         if (!change.Address.Valid || !change.Before.ValidFor(change.Address) || !change.After.ValidFor(change.Address))
             return new(false, LocalizationService.Source("Message.InvalidSettingOrValue"));
 
-        await _gate.WaitAsync();
+        await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
-            var result = await Task.Run(() => Change(change, undo));
+            var result = await Task.Run(() => Change(change, undo)).ConfigureAwait(false);
             try
             {
                 await history.AddAsync(new HistoryRecord
@@ -127,7 +159,7 @@ public sealed class TweakService(ITweakPlatform platform, ITweakJournal journal,
                     Type = HistoryType.Tweak, Target = Label(change.Address.Setting),
                     Details = undo ? LocalizationService.Source("Message.UndoChange") : LocalizationService.Source("Message.ApplyChange"),
                     Status = result.Success ? HistoryStatus.Success : HistoryStatus.Failure, Message = result.Message,
-                });
+                }).ConfigureAwait(false);
             }
             catch (Exception ex) when (Expected(ex) || ex is Microsoft.Data.Sqlite.SqliteException)
             { return result with { Message = result.Message + LocalizationService.Source("Message.HistoryUnavailable") }; }

@@ -62,8 +62,9 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
         return new(fullNames, processes);
     }
 
-    public BackgroundAppsPolicy ReadPolicy()
+    public BackgroundAppsPolicy ReadPolicy(CancellationToken token = default)
     {
+        token.ThrowIfCancellationRequested();
         int? letApps = null;
         using (var key = Registry.LocalMachine.OpenSubKey(PolicyRoot))
         {
@@ -73,7 +74,7 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
             if (raw is not null) letApps = raw is int value && value is 0 or 1 or 2 ? (int)raw : -1;
         }
         var (mdmLetApps, mdmManaged) = ReadMdmPrivacy();
-        var environment = CombineAuthority(DetectManagedEnvironment(), WindowsManagementAuthority.Read());
+        var environment = CombineAuthority(DetectManagedEnvironment(token), WindowsManagementAuthority.Read());
         if (mdmManaged && environment != BackgroundManagedEnvironment.Unknown) environment = BackgroundManagedEnvironment.MdmManaged;
         var global = false;
         using (var key = Registry.CurrentUser.OpenSubKey(AccessRoot))
@@ -128,9 +129,9 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
             _ => detected,
         };
 
-    private static BackgroundManagedEnvironment DetectManagedEnvironment()
+    private static BackgroundManagedEnvironment DetectManagedEnvironment(CancellationToken token)
     {
-        var fields = ReadDsRegStatus();
+        var fields = ReadDsRegStatus(token);
         if (fields is { } status)
         {
             if (status.TryGetValue("MdmUrl", out var mdmUrl) && mdmUrl.Length > 0) return BackgroundManagedEnvironment.MdmManaged;
@@ -167,14 +168,15 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
 
     /// <summary>dsregcmd /status: linhas "Campo : Valor" em texto ANSI quando redirecionado.
     /// A remoção de NULs mantém o parse robusto independentemente do codepage do console.</summary>
-    private static Dictionary<string, string>? ReadDsRegStatus()
+    private static Dictionary<string, string>? ReadDsRegStatus(CancellationToken token)
     {
         try
         {
             var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "dsregcmd.exe"), "/status");
-            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken.None);
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(TimeSpan.FromSeconds(15));
             var run = ProcessRunner.RunAsync(start, cancellationToken: deadline.Token).GetAwaiter().GetResult();
+            token.ThrowIfCancellationRequested();
             if (run.StartFailed || !run.HasExitCode) return null;
             var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             // As linhas chegam sem terminador: o join repõe o \n para o split por linha abaixo.

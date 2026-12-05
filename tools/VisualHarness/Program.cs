@@ -51,6 +51,8 @@ internal static partial class Program
         if (Args.ContainsKey("rc20-temp-probe")) return ProbeUserTemp(Args["out"]);
         if (Args.ContainsKey("rc20-hardware-readonly"))
             return ProbeRc20HardwareAsync(Args["out"]).GetAwaiter().GetResult();
+        if (Args.ContainsKey("rc21-tweaks-readonly"))
+            return MeasureRc21TweaksHostAsync(Args["out"]).GetAwaiter().GetResult();
         if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos")) Args["out"] = Path.GetFullPath(Args["out"]);
         var app = new App(services =>
         {
@@ -77,6 +79,8 @@ internal static partial class Program
                 services.AddSingleton<IProgramInventoryService, FixtureBackgroundPrograms>();
                 services.AddSingleton<IStartupInventory, FixtureBackgroundStartup>();
             }
+            if (Args.ContainsKey("rc21-tweaks-profile") || Args.ContainsKey("rc21-tweaks-capture"))
+                ConfigureRc21Tweaks(services);
             if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos")) ConfigureAppCenter2Capture(services);
             if (Args.ContainsKey("nebula") || Args.ContainsKey("rc20-cleanup")) ConfigureNebula(services);
             if (Args.ContainsKey("advanced-nebula")) ConfigureAdvancedCapture(services);
@@ -135,6 +139,17 @@ internal static partial class Program
         window.MinWidth = 0; window.MinHeight = 0;
         window.Width = double.Parse(size[0]); window.Height = double.Parse(size[1]);
         await Settle(300);
+
+        if (Args.ContainsKey("rc21-tweaks-profile"))
+        {
+            await ProfileRc21TweaksAsync(window, vm, outDir);
+            return;
+        }
+        if (Args.ContainsKey("rc21-tweaks-capture"))
+        {
+            await CaptureRc21TweaksAsync(window, vm, outDir, tag, scale);
+            return;
+        }
 
         if (Args.ContainsKey("rc21-updater"))
         {
