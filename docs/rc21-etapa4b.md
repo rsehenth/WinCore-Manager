@@ -44,6 +44,8 @@ A referência imediata é `7b13c658a5301474148a7b3c20d9e6fe1b3ae9e2`. O ensaio i
 
 Na Central de Apps, a publicação do histórico invalidava todos os bindings, inclusive o catálogo. Um teste observou a notificação global no binário de referência. Outro rastreio encontrou 11 cartões montados em 12 grupos e uma segunda passagem de renderização após a publicação. A projeção passou a notificar somente histórico, kits e erros conforme cada propriedade. A verificação de catálogo vazio usa os mesmos filtros e evita materializar os grupos.
 
+A revisão visual em tamanho mínimo encontrou concorrência entre a abertura automática e a atualização do catálogo ao ler o mesmo armazenamento de kits. A violação de compartilhamento apareceu em quatro de quatro capturas instrumentadas do primeiro candidato e em zero da referência. O teste de leituras sincronizadas reproduziu a disputa antes da correção. As operações de uma mesma instância do armazenamento agora se serializam em segundo plano e continuam a adquirir o bloqueio exclusivo em disco. As medições e capturas após essa correção ficam na subpasta `continuacao/final-validado`.
+
 Em Sensores, os detalhes recolhidos de origem e motivo ainda mantinham controles e bindings da amostra. A linha instancia o template de detalhes quando ele é exibido. O teste cobre abrir, atualizar e recolher a seção. O fluxo de aquisição, alertas, segurança térmica e comandos mantém as mesmas entradas e frequência.
 
 As séries, testes negativos, capturas e resultados posteriores ao commit ficam em `D:\Testes\WinCoreManager-Evidence\1.0.0-rc.21-etapa4b\continuacao`. As evidências da primeira entrega permanecem na pasta original. A decisão de avançar depende das medições finais e consta no relatório dessa continuação.
