@@ -39,15 +39,16 @@ Etapa complementar obrigatória antes da Central de Apps. [Relatório](rc21-etap
 
 ## Etapa 5 — Central de Apps: logos, layout e catálogo
 
-- [ ] Atualizar os logos de Opera, Visual C++ Redistributable All-in-One, uv, K-Lite Mega Codec Pack e .NET Framework 3.5 com os arquivos fornecidos em `C:\Users\sehen\OneDrive\Imagens\icones\icones`.
-- [ ] Remover exclusivamente a entrada recomendada Microsoft Visual C++ Redistributable individual. Manter Visual C++ Redistributable All-in-One e incluir o botão “Baixar” para abrir o endereço abaixo. O botão deve apenas abrir o link. [TechPowerUp](https://www.techpowerup.com/download/visual-c-redistributable-runtime-package-all-in-one/)
-- [ ] Preservar comportamentos externos obrigatórios de compatibilidade e tratar referências existentes em kits, filas e históricos sem substituições silenciosas.
-- [ ] Avaliar logos entre 48 e 56 pixels, remover a moldura quadrada do cartão e preservar proporção, transparência, acessibilidade e legibilidade em Dark/Light.
-- [ ] Incluir o Soulseek, cliente de compartilhamento de arquivos P2P, em Utilitários ou na categoria existente mais apropriada. Usar o ícone fornecido em `C:\Users\sehen\OneDrive\Imagens\icones\icones\soulseek.png` como recurso local incorporado ao aplicativo.
+- [x] Atualizar os logos de Opera, Visual C++ All-in-One, uv, K-Lite Mega e .NET Framework 3.5 com os arquivos fornecidos; registrar a escolha e os direitos pendentes no [relatório](rc21-etapa5.md).
+- [x] Remover a entrada recomendada Visual C++ individual; manter o All-in-One com botão para a [TechPowerUp](https://www.techpowerup.com/download/visual-c-redistributable-runtime-package-all-in-one/).
+- [x] Preservar a identidade antiga em kits e recibos, sem convertê-la em download externo.
+- [x] Usar áreas de 52 DIPs nos cartões e resultados, sem moldura decorativa.
+- [x] Incluir Soulseek em Utilitários com recurso local incorporado.
   - **PT-BR** — Cliente de compartilhamento de arquivos ponto a ponto (P2P), voltado principalmente à música, com pesquisa de arquivos, compartilhamento de pastas e comunicação entre usuários.
   - **EN-US** — Peer-to-peer (P2P) file-sharing client focused primarily on music, featuring file search, folder sharing and communication between users.
   - Os botões **Baixar** e **Download** abrem exclusivamente a página no navegador padrão. Manter o Soulseek fora da fila de instalação automática. O aplicativo não baixa nem executa instaladores. [Página de download do Soulseek](https://www.slsknet.org/news/node/1)
-- [ ] Conferir a contagem após remover a entrada individual do Microsoft Visual C++ Redistributable e incluir o Soulseek. A previsão permanece em 72 aplicativos.
+- [x] Confirmar 72 aplicativos após a substituição.
+- [ ] Concluir e registrar a validação visual, de desempenho e UAC conforme os limites do relatório da Etapa 5.
 
 ## Etapa 6 — Ampliação da Manutenção
 

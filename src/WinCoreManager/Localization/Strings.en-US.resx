@@ -3805,6 +3805,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="WindowsCard.OpenRepository" xml:space="preserve"><value>Open on GitHub</value></data>
   <data name="WindowsCard.RepositoryOpenFailed" xml:space="preserve"><value>Could not open the MAS repository in your browser.</value></data>
   <data name="WindowsCard.Confirm" xml:space="preserve"><value>Open the GitHub repository for Microsoft Activation Scripts (MAS), a third-party project, in your browser?</value></data>
+  <data name="Essentials.App.soulseek" xml:space="preserve"><value>Peer-to-peer (P2P) file-sharing client focused primarily on music, featuring file search, folder sharing and communication between users.</value></data>
+  <data name="AppHub.ExternalDownload" xml:space="preserve"><value>Download</value></data>
   <data name="Essentials.App.vc-redist" xml:space="preserve"><value>Libraries required by various Windows apps and games.</value></data>
   <data name="Essentials.App.vc-aio" xml:space="preserve"><value>A bundle of multiple redistributables assembled by TechPowerUp.</value></data>
   <data name="Essentials.App.directx" xml:space="preserve"><value>Legacy DirectX components used by some games.</value></data>

@@ -13,10 +13,9 @@ namespace WinCoreManager.Tests;
 // fallback documentado. Cobrir um novo app sem fonte oficial é decisão explícita, nunca acidental.
 public sealed class AppCenterIconSourcesTests
 {
-    // Ver docs/APPCENTER-EXPANSAO.md. Aplicativos SEM fonte remota: desde a Etapa 8B, 8 têm logo
-    // local (Art.app.<id>), klite/vc-aio/vc-redist seguem no fallback vetorial e o VSCodium usa o próprio recurso.
+    // Aplicativos sem fonte remota usam arte local ou o recurso próprio do VSCodium.
     private static readonly string[] WithoutRemoteSource =
-        ["adwcleaner", "directx", "epic", "github-cli", "klite", "signal", "tor-browser", "vc-aio", "vc-redist", "vscode", "vscodium", "xna"];
+        ["adwcleaner", "directx", "epic", "github-cli", "klite", "signal", "tor-browser", "vc-aio", "soulseek", "vscode", "vscodium", "xna"];
 
     [Fact]
     public void Catalog_ids_without_official_source_are_exactly_the_documented_fallbacks()
@@ -29,7 +28,7 @@ public sealed class AppCenterIconSourcesTests
     [Fact]
     public Task Apps_without_remote_source_have_local_art() => WpfTestThread.Run(() =>
     {
-        foreach (var id in WithoutRemoteSource.Except((string[])["vscodium", "klite", "vc-aio", "vc-redist"]))
+        foreach (var id in WithoutRemoteSource.Except((string[])["vscodium"]))
             Assert.NotNull(EssentialApp.BundledArt(id));
         return Task.CompletedTask;
     });
@@ -64,16 +63,16 @@ public sealed class AppCenterIconSourcesTests
     }
 
     [Fact]
-    public void Remote_local_and_vscodium_art_cover_69_of_the_72_catalog_apps()
+    public void Remote_local_and_vscodium_art_cover_the_catalog()
     {
-        // 60 fontes remotas + 40 logos locais - 32 sobrepostos + VSCodium incorporado = 69.
+        // A união das fontes locais e remotas cobre todo o catálogo.
         var remote = AppCenterIcons.OfficialSources.Keys.ToArray();
         var local = AppCenterLocalLogoAssetsTests.LocalLogoIds;
         Assert.Equal(60, remote.Length);
-        Assert.Equal(40, local.Length);
-        Assert.Equal(32, remote.Intersect(local, StringComparer.Ordinal).Count());
+        Assert.Equal(44, local.Length);
+        Assert.Equal(33, remote.Intersect(local, StringComparer.Ordinal).Count());
         Assert.Equal(EssentialAppCatalog.Apps.Select(app => app.Id)
-                .Except((string[])["klite", "vc-aio", "vc-redist"]).Order(StringComparer.Ordinal),
+                .Order(StringComparer.Ordinal),
             remote.Union(local).Append("vscodium").Order(StringComparer.Ordinal));
     }
 
@@ -116,7 +115,7 @@ public sealed class AppCenterIconSourcesTests
             var icons = new AppCenterIcons(new FunctionalStateStore(root), http);
             var bundled = EssentialAppCatalog.Apps.Where(app => EssentialApp.BundledArt(app.Id) is not null)
                 .Select(app => app.Id).ToHashSet(StringComparer.Ordinal);
-            Assert.Equal(42, bundled.Count);
+            Assert.Equal(45, bundled.Count);
             Assert.NotNull(await icons.ReadOfflineAsync("vscodium", default));
             Assert.Equal(34, AppCenterIcons.OfficialSources.Keys.Count(bundled.Contains));
 

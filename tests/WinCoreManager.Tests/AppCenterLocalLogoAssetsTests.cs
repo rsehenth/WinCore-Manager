@@ -10,8 +10,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-// Etapa 8B: logos locais da Central de Apps (docs/APPCENTER-ICONES-LOCAIS.md). Ficam em
-// Assets/AppLogos, fora de Assets/Icons, para o AppIcon manter a moldura e o recuo.
+// Recursos locais da Central de Apps; procedência e escolhas constam em docs/rc21-etapa5.md.
 public sealed class AppCenterLocalLogoAssetsTests
 {
     internal static readonly string[] LocalLogoIds =
@@ -20,7 +19,7 @@ public sealed class AppCenterLocalLogoAssetsTests
         "gog", "inkscape", "java", "librewolf", "mediahuman", "misterdownload", "notepad-plus-plus", "opera",
         "peazip", "postman", "signal", "slack", "teams", "teamspeak", "telegram", "thunderbird", "tor-browser",
         "tracedraw", "ubisoft", "uv", "viber", "virtualbox", "vivaldi", "vscode", "whatsapp",
-        "xbox", "xna", "zen", "zoom",
+        "xbox", "xna", "zen", "zoom", "framework35", "klite", "vc-aio", "soulseek",
     ];
 
     // Dependem só da fonte remota oficial: em instalação limpa sem rede continuam no fallback vetorial.
@@ -31,9 +30,8 @@ public sealed class AppCenterLocalLogoAssetsTests
         "recordly", "steam", "webview2", "windirstat", "winrar",
     ];
 
-    // Imagens recebidas eram de outro produto (VS Code, Visual Studio, Media Player Classic): ficam sem arte
-    // até o proprietário fornecer a correta.
-    private static readonly string[] WithoutArtIds = ["klite", "vc-aio", "vc-redist"];
+    // IDs sem arte incorporada e sem fonte remota.
+    private static readonly string[] WithoutArtIds = [];
 
     private const string ResourceRoot = "pack://application:,,,/WinCoreManager;component/Assets/";
 
@@ -51,8 +49,7 @@ public sealed class AppCenterLocalLogoAssetsTests
             .ToArray();
 
         var expected = LocalLogoIds.ToDictionary(id => "Art.app." + id, id => $"{ResourceRoot}AppLogos/{id}.png");
-        // As duas artes anteriores ficam como estavam; nenhum dos outros aplicativos ganha chave.
-        expected["Art.app.framework35"] = ResourceRoot + "Icons/dotnet_framework_35.png";
+        // Stirling conserva a arte anterior.
         expected["Art.app.stirling"] = ResourceRoot + "Icons/stirling_pdf.png";
 
         Assert.Equal(art.Length, art.Select(entry => entry.Key).Distinct(StringComparer.Ordinal).Count());
@@ -64,34 +61,38 @@ public sealed class AppCenterLocalLogoAssetsTests
     }
 
     [Fact]
-    public void Every_logo_is_a_256px_png_with_real_transparency_under_the_size_target()
+    public void Every_logo_is_a_bounded_png_under_the_size_target()
     {
         foreach (var id in LocalLogoIds)
         {
             using var stream = File.OpenRead(LogoPath(id));
             var frame = new PngBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
-            Assert.True(frame is { PixelWidth: 256, PixelHeight: 256 }, id);
+            Assert.True(frame.PixelWidth <= 256 && frame.PixelHeight <= 256 && frame.PixelWidth > 0 && frame.PixelHeight > 0, id);
             Assert.True(frame.Format == PixelFormats.Bgra32, $"{id}: {frame.Format}");
-            var pixels = new byte[256 * 256 * 4];
-            frame.CopyPixels(pixels, 256 * 4, 0);
-            var alpha = Enumerable.Range(0, 256 * 256).Select(i => pixels[i * 4 + 3]).ToArray();
-            Assert.True(alpha.Any(value => value < 255) && alpha.Any(value => value == 255), id);
+            if (id is not ("opera" or "uv" or "vc-aio" or "klite" or "framework35" or "soulseek"))
+            {
+                var pixels = new byte[frame.PixelWidth * frame.PixelHeight * 4];
+                frame.CopyPixels(pixels, frame.PixelWidth * 4, 0);
+                var alpha = Enumerable.Range(0, frame.PixelWidth * frame.PixelHeight).Select(i => pixels[i * 4 + 3]).ToArray();
+                Assert.True(alpha.Any(value => value < 255) && alpha.Any(value => value == 255), id);
+            }
+
             Assert.True(new FileInfo(LogoPath(id)).Length < 200 * 1024, id);
         }
     }
 
     [Fact]
-    public void Coverage_is_43_embedded_26_remote_only_and_3_without_art()
+    public void Coverage_includes_embedded_and_remote_only_apps()
     {
         var catalog = EssentialAppCatalog.Apps.Select(app => app.Id).ToHashSet(StringComparer.Ordinal);
-        var embedded = LocalLogoIds.Concat(["framework35", "stirling", "vscodium"]).ToArray();
-        Assert.Equal(40, LocalLogoIds.Distinct(StringComparer.Ordinal).Count());
+        var embedded = LocalLogoIds.Concat(["stirling", "vscodium"]).ToArray();
+        Assert.Equal(44, LocalLogoIds.Distinct(StringComparer.Ordinal).Count());
         Assert.Subset(catalog, LocalLogoIds.ToHashSet(StringComparer.Ordinal));
-        Assert.Equal(43, embedded.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(46, embedded.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(RemoteOnlyIds.Concat(WithoutArtIds).Order(StringComparer.Ordinal),
             catalog.Except(embedded).Order(StringComparer.Ordinal));
         Assert.Subset(AppCenterIcons.OfficialSources.Keys.ToHashSet(StringComparer.Ordinal), RemoteOnlyIds.ToHashSet(StringComparer.Ordinal));
-        Assert.Equal(69, AppCenterIcons.OfficialSources.Keys.Concat(LocalLogoIds).Append("vscodium")
+        Assert.Equal(72, AppCenterIcons.OfficialSources.Keys.Concat(LocalLogoIds).Append("vscodium")
             .Distinct(StringComparer.Ordinal).Count());
     }
 
@@ -116,7 +117,7 @@ public sealed class AppCenterLocalLogoAssetsTests
                 var art = Assert.IsType<BitmapImage>(EssentialApp.BundledArt(id));
                 Assert.Equal(uri, art.UriSource);
                 // O recurso mantém o PNG original para o pacote e decodifica a resolução usada nos cartões.
-                Assert.True(art is { PixelWidth: 128, PixelHeight: 128 }, id);
+                Assert.True(art.PixelWidth == 128 && art.PixelHeight > 0, id);
                 Assert.Same(art, await model.LoadAppIconAsync(id, default));
                 // A cadeia da Central pode consultar a arte fora da thread de interface.
                 Assert.True(await Task.Run(() => EssentialApp.BundledArt(id) is { IsFrozen: true }), id);

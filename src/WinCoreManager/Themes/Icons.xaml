@@ -95,11 +95,14 @@
     <BitmapImage x:Key="Art.app.ea" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/ea.png" />
     <BitmapImage x:Key="Art.app.epic" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/epic.png" />
     <BitmapImage x:Key="Art.app.firefox" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/firefox.png" />
-    <BitmapImage x:Key="Art.app.framework35" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/dotnet_framework_35.png" />
+    <BitmapImage x:Key="Art.app.framework35" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/framework35.png" />
     <BitmapImage x:Key="Art.app.freebuff" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/freebuff.png" />
     <BitmapImage x:Key="Art.app.github-cli" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/github-cli.png" />
     <BitmapImage x:Key="Art.app.gog" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/gog.png" />
     <BitmapImage x:Key="Art.app.inkscape" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/inkscape.png" />
+    <BitmapImage x:Key="Art.app.vc-aio" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/vc-aio.png" />
+    <BitmapImage x:Key="Art.app.klite" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/klite.png" />
+    <BitmapImage x:Key="Art.app.soulseek" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/soulseek.png" />
     <BitmapImage x:Key="Art.app.java" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/java.png" />
     <BitmapImage x:Key="Art.app.librewolf" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/librewolf.png" />
     <BitmapImage x:Key="Art.app.mediahuman" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/mediahuman.png" />
