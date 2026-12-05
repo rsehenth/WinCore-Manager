@@ -1,5 +1,7 @@
 # RC.21 — Etapa 7 de validação integrada
 
+**Decisão posterior do proprietário:** a homologação manual foi informada como realizada, incluindo o atualizador em modo administrador. Não foram fornecidos resultados individuais dos cenários UAC. O proprietário decidiu manter os recursos gráficos; isso não comprova verificação independente de licenças ou direitos. Autorizou também o acesso à página `https://sergeistrelec.name/` pelo navegador padrão. Os 2.647 testes e as medições desta etapa pertencem ao SHA `1896308ac5e828cfe1de19df92142cbf70cd41a7`, anterior à inclusão do link. As condições e o roteiro abaixo registram o estado histórico da etapa.
+
 A base é a RC.20 oficial, `ef817d17ff228d847b1006c7a82527ad0307784e`. A entrega recebida foi `4b4618f85bc7bdce3c26191f301b9afd39e599bb`, com versão informacional correspondente e SHA-256 `400E3C0ADAFF8A91882E8FFB1B0256B7444AE4FB20836E5ED2C7C9CE8C8D2100`. A modificação local preexistente de `AGENTS.md` fica fora da entrega Git.
 
 O [relatório de execução](<D:/Testes/WinCoreManager-Evidence/1.0.0-rc.21-etapa7/relatorio-final.md>) acompanha o manifesto dos binários, TRX, capturas e amostras individuais. Os resultados definitivos e o parecer são registrados nesse diretório depois do build deste commit, para que a versão informacional auditada corresponda ao HEAD entregue.

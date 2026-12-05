@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.0-rc.21 - Unreleased
+
+### Added and changed
+
+- Improve navigation responsiveness, reduce redundant visual work, allocations and duplicate queries, optimize logo decoding and clean up animation clocks and scrollbar fade waits.
+- Improve elevated updater handling and preserve user identity and authenticated recovery safeguards. The owner reports manual validation including administrator mode.
+- Show Cleanup loading progress and volume information independently, with fewer allocations during analysis. Load Tweaks categories independently with background queries, a bounded cache and safe cancellation.
+- Enlarge App Center logos, remove decorative backgrounds and update graphics. Add manual downloads for Soulseek and Visual C++ All-in-One, remove the individual recommended Visual C++ entry, preserve legacy kits and improve the minimum window layout.
+- Add access to Windows Malicious Software Removal Tool and Windows Memory Diagnostic, with safeguards for native tool launch and a third-party recovery indication linking to the project's website.
+
+### Fixed
+
+- Correct Kits concurrency, improve control lifetimes and create Sensors details on demand while preserving existing protections.
+
+See the [bilingual release notes](docs/releases/v1.0.0-rc.21.md) for controlled performance measurements and outstanding validation.
+
 ## 1.0.0-rc.20 - Unreleased
 
 ### Added and changed
