@@ -38,6 +38,7 @@ public sealed class CandidateSensorTests
         Assert.Equal("Attention", nvme.Condition);
         Assert.Contains(nvme.Readings, field => field.Unit == "°C" && Equals(field.Value, 46d) && field.Source == WindowsSmart.NvmeSource);
         Assert.Contains(nvme.Readings, field => field.Unit == "h" && Equals(field.Value, 43d));
+        Assert.DoesNotContain(nvme.Readings, field => field.Source == WindowsSmart.NvmeSource && field.Unit == "h");
         Assert.Contains(nvme.Readings, field => field.Unit == "%" && Equals(field.Value, 75d));
         Assert.DoesNotContain(Assert.Single(batch.Groups, group => group.Id == "disk/8").Readings, field => field.Unit == "°C");
         Assert.Contains(batch.Notices, notice => notice.Category.EndsWith("8", StringComparison.Ordinal));
@@ -53,6 +54,11 @@ public sealed class CandidateSensorTests
             R(("Name", "pid_80_luid_0x00000000_0x0000007b_phys_0_eng_0_engtype_3D"), ("UtilizationPercentage", 23UL)),
             R(("Name", "pid_90_luid_0x00000000_0x0000007b_phys_0_eng_1_engtype_Copy"), ("UtilizationPercentage", 40UL)),
             R(("Name", "pid_90_luid_0x00000000_0x0000007c_phys_0_eng_1_engtype_Copy"), ("UtilizationPercentage", 96UL)));
+        wmi.Add("Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory",
+            R(("Name", "pid_70_luid_0x00000000_0x0000007b_phys_0"), ("DedicatedUsage", 4096UL), ("SharedUsage", 64UL)),
+            R(("Name", "pid_70_luid_0x00000000_0x0000007c_phys_0"), ("DedicatedUsage", 8192UL), ("SharedUsage", 128UL)),
+            R(("Name", "pid_80_luid_0x00000000_0x0000007b_phys_0"), ("DedicatedUsage", 4096UL)),
+            R(("Name", "pid_90_luid_0x00000000_0x0000007c_phys_0"), ("DedicatedUsage", 0UL), ("SharedUsage", 0UL)));
         var amd = new DxgiAdapter("Fixture GPU", new PciModel(0x1002, 2, 0), 0, 123, 0);
         var missing = amd with { Name = "Missing GPU", Luid = 125 };
         using var provider = new WindowsGpuEngineSensors(new TestGraphics([amd, missing]), wmi);
@@ -60,6 +66,41 @@ public sealed class CandidateSensorTests
         var sample = provider.Read(default);
         Assert.Equal(54d, Assert.Single(Assert.Single(sample.Groups).Readings).Value);
         Assert.Equal(ReadingState.NoReading, Assert.Single(sample.Notices).State);
+        Assert.Null(sample.ProcessGpu);
+        var gpu = provider.Read(default, SensorDemand.Processes).ProcessGpu;
+        var memory = Assert.IsAssignableFrom<IReadOnlyDictionary<int, ProcessGpuMemory>>(gpu?.Memory);
+        Assert.Equal(new ProcessGpuMemory(12288, 192), memory[70]);
+        Assert.Equal(new ProcessGpuMemory(0, 0), memory[90]);
+        Assert.False(memory.ContainsKey(80));
+        var processes = gpu?.Loads;
+        Assert.NotNull(processes);
+        Assert.Equal(31d, processes[70]);
+        Assert.Equal(96d, processes[90]);
+        Assert.False(processes.ContainsKey(100));
+    }
+
+    [Fact]
+    public void Wddm_publishes_rows_beyond_the_general_cap_and_adapter_memory_uses_only_unambiguous_dedicated_usage()
+    {
+        var wmi = new TestHardwareWmi();
+        var counters = Enumerable.Range(1, 590).Select(id =>
+            R(("Name", $"pid_{id}_luid_0x00000000_0x0000007b_phys_0_eng_0_engtype_3D"),
+              ("UtilizationPercentage", id > 512 ? 20UL : 0UL))).ToArray();
+        wmi.Add(WindowsGpuEngineSensors.EngineClass, counters);
+        wmi.Add("Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory",
+            R(("Name", "luid_0x00000000_0x0000007b_phys_0"), ("DedicatedUsage", 4096UL), ("SharedUsage", 1024UL)),
+            R(("Name", "luid_0x00000000_0x0000007c_phys_0"), ("DedicatedUsage", 500UL)),
+            R(("Name", "luid_0x00000000_0x0000007c_phys_1"), ("DedicatedUsage", 500UL)));
+        var amd = new DxgiAdapter("Fixture GPU", new PciModel(0x1002, 2, 0), 0, 123, 0);
+        var second = amd with { Luid = 124 };
+        using var provider = new WindowsGpuEngineSensors(new TestGraphics([amd, second]), wmi);
+        var gpu = Assert.IsType<ProcessGpuSample>(provider.Read(default, SensorDemand.Processes).ProcessGpu);
+        Assert.Equal(ReadingState.Available, gpu.EngineState);
+        Assert.Equal(590, gpu.Loads.Count);
+        Assert.Equal(20, gpu.Loads[590]);
+        Assert.Equal(0, gpu.Loads[1]);
+        Assert.Equal(4096UL, gpu.AdapterDedicated[amd.InventoryId]);
+        Assert.False(gpu.AdapterDedicated.ContainsKey(second.InventoryId));
     }
 
     [Theory]
@@ -127,7 +168,8 @@ public sealed class CandidateSensorTests
         {
             if (bus != 17) return new(ReadingState.Unsupported, DiskHealthState.Unknown, "", []);
             Number = number;
-            return new(ReadingState.Available, DiskHealthState.Attention, WindowsSmart.NvmeSource, [], 46);
+            return new(ReadingState.Available, DiskHealthState.Attention, WindowsSmart.NvmeSource,
+                [new("PowerHours", "999 h"), new("Wear", "9%")], 46, 91);
         }
     }
 }

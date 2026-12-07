@@ -328,6 +328,7 @@ public partial class UninstallersViewModel : ViewModelBase
     private void RecountSelected()
     {
         SelectedCount = Catalog.Count(IsMarked);
+        CheckScheduledSelection();
         OnPropertyChanged(nameof(AllSelected));
         OnPropertyChanged(nameof(CanSelectAll));
         OnPropertyChanged(nameof(UninstallSelectedDisabledReason));
@@ -459,7 +460,15 @@ public partial class UninstallersViewModel : ViewModelBase
             AppendLog(UninstallSelectedDisabledReason ?? ServicingBusyReason ?? ReservationUnavailableReason());
             return;
         }
+        await ExecuteReservedAsync(selected, plans, request, reservation);
+    }
+
+    /// <summary>Runs confirmed plans under a reservation already held; manual and scheduled uninstalls share it.</summary>
+    private async Task ExecuteReservedAsync(List<UninstallerItemRow> selected, List<UninstallPlan> plans,
+        UninstallConfirmationRequest request, PackageChangeReservation? reservation)
+    {
         using var packageLease = reservation;
+        ScheduleNotice = string.Empty;
 
         foreach (var row in selected)
             row.Status = UninstallRowStatus.Queued;
@@ -582,6 +591,7 @@ public partial class UninstallersViewModel : ViewModelBase
 
     internal void NotifyPackageChangeState()
     {
+        RetryScheduled();
         OnPropertyChanged(nameof(PendingRecoveryNotice));
         OnPropertyChanged(nameof(UninstallSelectedDisabledReason));
         UninstallSelectedCommand.NotifyCanExecuteChanged();
@@ -593,17 +603,19 @@ public partial class UninstallersViewModel : ViewModelBase
 
     private bool CanUninstallSelected() => UninstallSelectedDisabledReason is null;
 
-    public string? UninstallSelectedDisabledReason
+    public string? UninstallSelectedDisabledReason => DisabledReason(ignoreUpdateQueue: false);
+
+    /// <param name="ignoreUpdateQueue">True only when the update queue is the sole package holder (S1 scheduling).</param>
+    private string? DisabledReason(bool ignoreUpdateQueue)
     {
-        get
         {
             if (PendingRecoveryNotice is { } pending)
                 return pending + "\n" + LocalizationService.Source("Message.PackageAction.OpenUpdates");
             if (MaintenanceRunning) return LocalizationService.Source("Message.PackageAction.Maintenance");
             if (IsScanning) return LocalizationService.Source("Message.ScanningInstalledApps");
             if (IsUninstalling) return LocalizationService.Source("Message.Uninstaller.OperationRunning");
-            if (PackageActivityReason?.Invoke() is { } activity) return activity;
-            if (ApplicationBusy || PackageChangesBlocked?.Invoke() == true)
+            if (!ignoreUpdateQueue && PackageActivityReason?.Invoke() is { } activity) return activity;
+            if (!ignoreUpdateQueue && (ApplicationBusy || PackageChangesBlocked?.Invoke() == true))
                 return LocalizationService.Source("Message.PackageAction.Busy");
             if (ScanFailed) return LocalizationService.Source("Message.PackageAction.InventoryUnavailable");
             if (SelectedCount > 1 && Catalog.Any(row => IsMarked(row) && !row.IsBatchSelectable))

@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using WinCoreManager.Models;
 using WinCoreManager.ViewModels;
@@ -36,7 +37,22 @@ public partial class MaintenancePage : UserControl
             _viewModel.CancelConfirmHandler ??= CancelTerminateAsync;
             _viewModel.LogLines.CollectionChanged += OnLogChanged;
             _viewModel.PropertyChanged += OnViewModelChanged;
+            if (_viewModel.DiskHealthRequested)
+            {
+                _viewModel.DiskHealthRequested = false;
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(ShowDiskHealth));
+            }
         }
+    }
+
+    private async void ShowDiskHealth()
+    {
+        // Sem os cartões carregados a página ainda é curta demais para rolar até o título da seção.
+        if (DiskSection.DataContext is DiskHealthViewModel disks) await disks.LoadAsync(false);
+        await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+        if (!IsLoaded || PageScroll.Content is not UIElement content) return;
+        PageScroll.ScrollToVerticalOffset(DiskSection.TranslatePoint(default, content).Y);
+        DiskSection.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
     }
 
     // O botão que inicia fica abaixo do progresso: trazer o cartão (e o Cancelar) à vista.

@@ -384,12 +384,12 @@ public sealed class SelfUpdateTests
         var disabledStartup = new SelfUpdateViewModel(new SettingsService(portable, data), Releases(client), installed, portable,
             publisherPublicKey: null, isLegacySetup: _ => false);
         Assert.False(disabledStartup.CheckOnStartup);
-        disabledStartup.CheckOnStartupIfEnabled();
+        await disabledStartup.UpdateOnStartupAsync(_ => throw new InvalidOperationException(), CancellationToken.None);
         Assert.Equal(0, checkCount);
 
         vm.CheckOnStartup = true;
-        vm.CheckOnStartupIfEnabled();
-        await vm.CheckCommand.ExecutionTask!;
+        await vm.UpdateOnStartupAsync(_ => { }, CancellationToken.None);
+        await vm.UpdateOnStartupAsync(_ => throw new InvalidOperationException(), CancellationToken.None);
         Assert.Equal(1, checkCount);
         Assert.Equal(UpdateState.MissingProductionKey, vm.State);
         Assert.Contains("P-256", WinCoreManager.Localization.PresentationText.Translate(vm.StatusText,
@@ -406,6 +406,80 @@ public sealed class SelfUpdateTests
         Assert.Equal((int)UpdateChannel.Stable,
             new SelfUpdateViewModel(new SettingsService(portable, data), Releases(client), installed, portable,
                 publisherPublicKey: null, isLegacySetup: _ => false).ChannelIndex);
+    }
+
+    [Theory]
+    [InlineData("{}", true)]
+    [InlineData("{\"CheckUpdatesOnStartup\":true}", true)]
+    [InlineData("{\"CheckUpdatesOnStartup\":false}", false)]
+    [InlineData("{\"CheckUpdatesOnStartup\":null}", true)]
+    public void Startup_update_preference_reads_legacy_settings_and_preserves_other_values(string json, bool expected)
+    {
+        using var temp = new Temp();
+        var root = Directory.CreateDirectory(Path.Combine(temp.Path, "app")).FullName;
+        var profile = Path.Combine(temp.Path, "profile");
+        File.WriteAllText(Path.Combine(root, "settings.json"),
+            "{\"PortableMode\":true,\"Language\":\"en-US\"" + (json == "{}" ? "}" : "," + json[1..]));
+        var settings = new SettingsService(root, profile);
+        Assert.Equal(expected, settings.Settings.CheckUpdatesOnStartup);
+        Assert.Equal("en-US", settings.Settings.Language);
+        settings.Save();
+        var reopened = new SettingsService(root, profile);
+        Assert.Equal(expected, reopened.Settings.CheckUpdatesOnStartup);
+        Assert.Equal("en-US", reopened.Settings.Language);
+    }
+
+    [Theory]
+    [InlineData("current", nameof(StartupUpdatePhase.Current), nameof(UpdateState.Current))]
+    [InlineData("empty", nameof(StartupUpdatePhase.Current), nameof(UpdateState.ReleaseUnavailable))]
+    [InlineData("missing", nameof(StartupUpdatePhase.CheckFailed), nameof(UpdateState.ReleaseUnavailable))]
+    [InlineData("offline", nameof(StartupUpdatePhase.CheckFailed), nameof(UpdateState.Network))]
+    [InlineData("timeout", nameof(StartupUpdatePhase.CheckFailed), nameof(UpdateState.Timeout))]
+    [InlineData("cancel", null, nameof(UpdateState.Canceled))]
+    public async Task Startup_check_distinguishes_results_without_attempting_installation(string scenario, string? phase, string state)
+    {
+        using var temp = new Temp();
+        using var cancellation = new CancellationTokenSource();
+        using var client = new HttpClient(new Handler(async (request, token) =>
+        {
+            if (request.RequestUri!.AbsolutePath == $"/repos/{Repository}")
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Identity(RepositoryId)) };
+            switch (scenario)
+            {
+                case "missing": return new HttpResponseMessage(HttpStatusCode.NotFound);
+                case "offline": throw new HttpRequestException("fixture DNS");
+                case "cancel":
+                    cancellation.Cancel();
+                    token.ThrowIfCancellationRequested();
+                    break;
+                case "timeout": await Task.Delay(Timeout.InfiniteTimeSpan, token); break;
+            }
+            var content = scenario == "current"
+                ? "[" + Release("v0.1.0", prerelease: false, asset: "WinCoreManager-0.1.0-win-x64-portable.zip") + "]" : "[]";
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(content) };
+        }));
+        var releases = new GitHubReleases(client, Repository, RepositoryId,
+            scenario == "timeout" ? TimeSpan.FromMilliseconds(100) : TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+        var vm = new SelfUpdateViewModel(new TestSettings(), releases, Installed, temp.Path)
+        {
+            CanCloseApp = () => throw new InvalidOperationException("Unexpected preparation"),
+        };
+        var reports = new List<string>();
+        await vm.UpdateOnStartupAsync(status => reports.Add(status.Phase.ToString()), cancellation.Token);
+        Assert.Equal(state, vm.State.ToString());
+        Assert.Equal(phase is null ? ["Checking"] : new[] { "Checking", phase }, reports);
+        Assert.True(vm.IsIdle);
+        Assert.Equal(phase == nameof(StartupUpdatePhase.CheckFailed), vm.ShowBanner);
+        Assert.False(Directory.Exists(Path.Combine(temp.Path, PortablePackage.WorkDirectory)));
+    }
+
+    [Fact]
+    public void Reopened_and_administrator_handoff_processes_skip_startup_update()
+    {
+        Assert.True(App.StartupUpdateAllowed([]));
+        Assert.False(App.StartupUpdateAllowed([UpdateReadiness.Option, "pipe", "job", "1.0.0-rc.21"]));
+        Assert.False(App.StartupUpdateAllowed([UpdateReadiness.ResumePreviousOption]));
+        Assert.False(App.StartupUpdateAllowed([AdministratorHandoff.Option]));
     }
 
     [Theory]
@@ -598,7 +672,7 @@ public sealed class SelfUpdateTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Authenticated_portable_update_applies_after_confirmation_preserves_data_and_reports_result(bool elevated)
+    public async Task Authenticated_portable_update_applies_automatically_preserves_data_and_reports_result(bool elevated)
     {
         if (Environment.IsPrivilegedProcess) return;
         using var temp = new Temp();
@@ -634,31 +708,47 @@ public sealed class SelfUpdateTests
         string? launchedRunner = null;
         UpdateVersion? launchedVersion = null;
         var closed = false;
-        var confirmed = false;
+        var launchRefused = true;
         var vm = new SelfUpdateViewModel(new SettingsService(root, profile), releases, ParseVersion("1.0.0-rc.1"), root,
             publisherPublicKey: publicKey, isLegacySetup: _ => false, session: new(elevated, () => null))
         {
             CanCloseApp = () => true,
-            ConfirmUpdate = _ => confirmed,
-            LaunchHelper = (runner, version) => { launchedRunner = runner; launchedVersion = version; },
+            ConfirmUpdate = _ => throw new InvalidOperationException("Startup must not ask for confirmation"),
+            LaunchHelper = (runner, version) =>
+            {
+                if (launchRefused) throw new System.ComponentModel.Win32Exception(1223);
+                launchedRunner = runner;
+                launchedVersion = version;
+            },
             CloseForUpdate = () => { closed = true; return Task.CompletedTask; },
         };
 
-        await vm.CheckCommand.ExecuteAsync(null);
-        Assert.Equal(UpdateState.Available, vm.State);
+        var phases = new List<StartupUpdatePhase>();
+        await vm.UpdateOnStartupAsync(status => phases.Add(status.Phase), CancellationToken.None);
+        Assert.Equal(UpdateState.Canceled, vm.State);
         Assert.True(vm.SupportsAutomaticInstall);
         Assert.True(vm.ShowBanner);
 
-        // The staged package is discarded if the user declines the close confirmation.
-        await vm.ApplyUpdateCommand.ExecuteAsync(null);
+        Assert.Contains(StartupUpdatePhase.Checking, phases);
+        Assert.Contains(StartupUpdatePhase.Available, phases);
+        Assert.Contains(StartupUpdatePhase.Handoff, phases);
         Assert.Null(launchedRunner);
         Assert.False(closed);
-        Assert.Equal(UpdateState.Canceled, vm.State);
         Assert.Empty(Directory.EnumerateFileSystemEntries(Path.Combine(root, PortablePackage.WorkDirectory)));
 
-        // User confirms: package is downloaded, verified by SHA-256 and P-256, and staged for helper swap.
-        confirmed = true;
-        await vm.ApplyUpdateCommand.ExecuteAsync(null);
+        launchRefused = false;
+        await vm.UpdateOnStartupAsync(_ => throw new InvalidOperationException("Once per startup"), CancellationToken.None);
+        Assert.False(closed);
+
+        vm = new SelfUpdateViewModel(new SettingsService(root, profile), releases, ParseVersion("1.0.0-rc.1"), root,
+            publisherPublicKey: publicKey, isLegacySetup: _ => false, session: new(elevated, () => null))
+        {
+            CanCloseApp = () => true,
+            ConfirmUpdate = _ => throw new InvalidOperationException("Startup must not ask for confirmation"),
+            LaunchHelper = (runner, version) => (launchedRunner, launchedVersion) = (runner, version),
+            CloseForUpdate = () => { closed = true; return Task.CompletedTask; },
+        };
+        await vm.UpdateOnStartupAsync(_ => { }, CancellationToken.None);
         Assert.NotNull(launchedRunner);
         Assert.Equal(target, launchedVersion);
         Assert.True(closed);
@@ -695,8 +785,7 @@ public sealed class SelfUpdateTests
         var reopened = new SelfUpdateViewModel(new SettingsService(root, profile), releases, target, root,
             publisherPublicKey: publicKey, isLegacySetup: _ => false);
         reopened.NotifyUpdatedFrom(ParseVersion("1.0.0-rc.1"));
-        reopened.CheckOnStartupIfEnabled();
-        if (reopened.CheckCommand.ExecutionTask is { } startupTask) await startupTask;
+        await reopened.UpdateOnStartupAsync(_ => throw new InvalidOperationException(), CancellationToken.None);
         Assert.Equal(UpdateState.Updated, reopened.State);
         Assert.True(reopened.ShowBanner);
         Assert.Contains("1.0.0-rc.1", reopened.StatusText, StringComparison.Ordinal);
@@ -1177,11 +1266,15 @@ public sealed class SelfUpdateTests
         Assert.False(update.Pending);
     }
 
-    [Fact]
-    public void Recovery_revalidates_signed_manifest_after_interruption_and_rolls_back_on_failed_startup()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Recovery_revalidates_signed_manifest_after_interruption_and_rolls_back_on_failed_startup(bool automatic)
     {
         using var temp = new Temp();
         var (root, transaction) = SetupTransaction(temp.Path);
+        var settingsFile = Path.Combine(root, "settings.json");
+        File.WriteAllText(settingsFile, $$"""{"PortableMode":true,"CheckUpdatesOnStartup":{{automatic.ToString().ToLowerInvariant()}}}""");
         var work = Path.GetDirectoryName(transaction.Staging)!;
         var archivePath = Path.Combine(work, "release.zip");
         ZipFile.CreateFromDirectory(transaction.Staging, archivePath);
@@ -1211,6 +1304,7 @@ public sealed class SelfUpdateTests
         resumed.Rollback();
         Assert.Empty(PortableUpdateCoordinator.FindPending(root));
         Assert.Equal("old exe", File.ReadAllText(Path.Combine(root, PortablePackage.Executable)));
+        Assert.Equal(automatic, new SettingsService(root, temp.Path).Settings.CheckUpdatesOnStartup);
 
         var (secondRoot, secondTransaction) = SetupTransaction(Path.Combine(temp.Path, "probe-failure"));
         secondTransaction.Apply();

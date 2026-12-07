@@ -205,6 +205,23 @@ public sealed class AppCenter2WorkflowTests : IDisposable
         Assert.Empty(history.Records);
     }
 
+    [Theory]
+    [InlineData("rufus", "Rufus.Rufus")]
+    [InlineData("ventoy", "Ventoy.Ventoy")]
+    public async Task Portable_recommended_apps_use_normal_queue_and_confirm_inventory(string id, string packageId)
+    {
+        var fixture = new InstallerSim { ExactId = packageId };
+        var history = new TestHistory();
+        var report = await new AppCenter(fixture.Service, history).RunAsync([id], _ => true,
+            Reserve(new WinGetInterruptionStore(_root)), _ => { }, default);
+        Assert.Equal(AppInstallState.Installed, Assert.Single(report.Results).State);
+        var command = Assert.Single(fixture.Calls, args => args[0] == "install");
+        Assert.Equal(["install", "--id", packageId, "--exact", "--source", "winget", "--interactive",
+            "--disable-interactivity", "--no-upgrade", "--accept-source-agreements", "--accept-package-agreements"], command);
+        Assert.Equal("winget:" + packageId, Assert.Single(history.Records).Target);
+        Assert.All(fixture.Calls, args => Assert.Contains(args[0], new[] { "source", "show", "--version", "list", "install" }));
+    }
+
     [Fact]
     public async Task Dynamic_queue_installs_sequentially_and_audits_exact_id_and_source()
     {
@@ -473,7 +490,7 @@ public sealed class AppCenter2WorkflowTests : IDisposable
             else
             {
                 var source = SourceOf(args);
-                var key = source + ":" + FixtureId;
+                var key = source + ":" + ExactId;
                 result = args[0] switch
                 {
                     "show" when NetworkFailure => new() { ExitCode = unchecked((int)0x80072EFD) },
@@ -500,8 +517,8 @@ public sealed class AppCenter2WorkflowTests : IDisposable
                 Observation = new(ControlledProcessState.Exited, DelegatedProcessState.Possible) };
         }
 
-        private static List<string> Table(string version) =>
-            [$"{"Name",-13}{"Id",-20}Version", new string('-', 48), $"{"Alpha",-13}{FixtureId,-20}{version}"];
+        private List<string> Table(string version) =>
+            [$"{"Name",-13}{"Id",-20}Version", new string('-', 48), $"{"Alpha",-13}{ExactId,-20}{version}"];
         private static ProcessRunResult NoResults() => new() { ExitCode = unchecked((int)0x8A150014) };
     }
 

@@ -46,11 +46,11 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
 
     public Task<CleanupSnapshot> ReadAsync(CancellationToken token = default) => ReadAsync(token, null);
 
-    internal Task<CleanupSnapshot> ReadAsync(CancellationToken token, IProgress<CleanupProgress>? progress,
+    internal Task<CleanupSnapshot> ReadAsync(CancellationToken token, CleanupAnalysis? analysis,
         IProgress<(WindowsVolume? Volume, string Status)>? volumeProgress = null) =>
-        Task.Run(() => Read(token, progress, volumeProgress), token);
+        Task.Run(() => Read(token, analysis, volumeProgress), token);
 
-    private CleanupSnapshot Read(CancellationToken token, IProgress<CleanupProgress>? progress,
+    private CleanupSnapshot Read(CancellationToken token, CleanupAnalysis? analysis,
         IProgress<(WindowsVolume? Volume, string Status)>? volumeProgress)
     {
         WindowsVolume? volume = null;
@@ -60,7 +60,9 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
         { status = "Message.TheWindowsVolumeCouldNotBeIdentified"; }
         token.ThrowIfCancellationRequested();
         volumeProgress?.Report((volume, status));
-        var direct = DirectFiles?.Scan(token, progress) ?? [];
+        var direct = DirectFiles?.Scan(token, analysis) ?? [];
+        analysis?.Enter(CleanupAnalysisPhase.Finalizing);
+        token.ThrowIfCancellationRequested();
         if (volume is null) return new(null, direct, false, status);
 
         IReadOnlyList<CleanupCategory> catalog;

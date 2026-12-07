@@ -1,4 +1,5 @@
 using System.IO;
+using System.Diagnostics;
 using System.Reflection;
 using System.Net;
 using System.Net.Http;
@@ -16,14 +17,19 @@ internal enum UpdateState
     Downloading, Canceled, InsufficientSpace, CannotWrite, Ready, Failed, GitHubUnavailable,
     Verifying, TrustUnavailable, MissingProductionKey, UnsignedInstalledManifest, UnsignedReleasePackage,
     LegacySetupMigrationRequired, DifferentDesktopUser, DesktopSessionUnavailable, DesktopCannotWrite,
-    HelperStartFailed, FilesInUse, Downloaded, PreferenceSaveFailed, Updated,
+    HelperStartFailed, FilesInUse, Downloaded, PreferenceSaveFailed, Updated, PreviouslyRolledBack,
 }
 
 internal enum UpdateChannel { Stable, Prerelease }
 internal sealed record UpdateRelease(UpdateVersion Version, string Notes, Uri Page, DateTimeOffset PublishedAt);
 internal sealed record UpdateOffer(UpdateVersion Version, string Notes, Uri ReleasePage, Uri Download, long Size, string Digest,
     DateTimeOffset? PublishedAt = null, bool HasSignature = false);
-internal sealed record UpdateCheck(UpdateState State, UpdateOffer? Offer = null, Uri? ReleasePage = null, UpdateRelease? Release = null);
+internal sealed record UpdateCheck(UpdateState State, UpdateOffer? Offer = null, Uri? ReleasePage = null, UpdateRelease? Release = null,
+    bool NoEligibleRelease = false);
+internal readonly record struct UpdateTransfer(long Bytes, long Total, TimeSpan Elapsed)
+{
+    internal double Fraction => (double)Bytes / Total;
+}
 
 internal sealed partial class GitHubReleases(HttpClient http, string? repository, long? repositoryId, TimeSpan checkTimeout,
     TimeSpan downloadTimeout, bool officialBuild = true, string? publisherKey = null)
@@ -64,7 +70,8 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
     public Task<UpdateCheck> CheckAsync(UpdateVersion installed, CancellationToken cancellationToken) =>
         CheckAsync(installed, DefaultChannel(installed), cancellationToken);
 
-    public async Task<UpdateCheck> CheckAsync(UpdateVersion installed, UpdateChannel channel, CancellationToken cancellationToken)
+    public async Task<UpdateCheck> CheckAsync(UpdateVersion installed, UpdateChannel channel, CancellationToken cancellationToken,
+        TimeSpan? startupBudget = null)
     {
         if (repository is null)
         {
@@ -77,7 +84,7 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
         }
 
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(checkTimeout);
+        deadline.CancelAfter(startupBudget is { } budget && budget < checkTimeout ? budget : checkTimeout);
         var token = deadline.Token;
         try
         {
@@ -184,7 +191,8 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
                     ? new(officialBuild ? UpdateState.Current : UpdateState.LocalBuild, ReleasePage: rejected.Page, Release: rejected)
                     : bestRejected;
             }
-            return new(invalidTag ? UpdateState.InvalidResponse : UpdateState.ReleaseUnavailable, ReleasePage: releasesPage);
+            return new(invalidTag ? UpdateState.InvalidResponse : UpdateState.ReleaseUnavailable, ReleasePage: releasesPage,
+                NoEligibleRelease: !invalidTag);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -235,8 +243,8 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
     private static bool IsZipContentType(string? contentType) =>
         contentType is "application/octet-stream" or "application/zip" or "application/x-zip-compressed";
 
-    public async Task DownloadAsync(UpdateOffer offer, string path, IProgress<double> progress, CancellationToken cancellationToken,
-        IProgress<UpdateState>? phase = null)
+    public async Task DownloadAsync(UpdateOffer offer, string path, IProgress<double>? progress, CancellationToken cancellationToken,
+        IProgress<UpdateState>? phase = null, IProgress<UpdateTransfer>? transfer = null)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(downloadTimeout);
@@ -255,12 +263,16 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
                 throw new UpdateException(UpdateState.VerificationFailed);
             }
 
+            // The release parser validates the asset size even when the response omits Content-Length.
+            transfer?.Report(new UpdateTransfer(0, offer.Size, TimeSpan.Zero));
             await using var input = await response.Content.ReadAsStreamAsync(token);
             await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 128 * 1024, useAsync: true);
             created = true;
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             var buffer = new byte[128 * 1024];
             long total = 0;
+            var started = Stopwatch.GetTimestamp();
+            var lastReport = TimeSpan.Zero;
             int read;
             while ((read = await input.ReadAsync(buffer, token)) > 0)
             {
@@ -272,7 +284,14 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
 
                 hash.AppendData(buffer, 0, read);
                 await output.WriteAsync(buffer.AsMemory(0, read), token);
-                progress.Report((double)total / offer.Size);
+                var elapsed = Stopwatch.GetElapsedTime(started);
+                if (total == read || total == offer.Size || elapsed - lastReport >= TimeSpan.FromMilliseconds(125))
+                {
+                    lastReport = elapsed;
+                    var sample = new UpdateTransfer(total, offer.Size, elapsed);
+                    progress?.Report(sample.Fraction);
+                    transfer?.Report(sample);
+                }
             }
 
             phase?.Report(UpdateState.Verifying);

@@ -40,6 +40,7 @@ public sealed record TweakJournalState(TweakChange? Last = null, TweakChange? Pe
 
 public interface ITweakJournal
 {
+    ITweakJournal For(TweakSetting setting) => this;
     IDisposable Lock();
     TweakJournalState Read();
     void Save(TweakJournalState state);
@@ -89,6 +90,12 @@ public sealed class TweakService(ITweakPlatform platform, ITweakJournal journal,
     internal Task<(TweakChange? Change, string StatusKey)> ReadUndoAsync(CancellationToken token) =>
         Task.Run(() => ReadUndo(() => platform.ReadActivePlan()), token);
 
+    internal Task<TweakReading> ReadAnimationAsync(CancellationToken token) =>
+        Task.Run(() => Read(new(TweakSetting.ControlAnimation)), token);
+
+    internal Task<(TweakChange? Change, string StatusKey)> ReadAnimationUndoAsync(CancellationToken token) =>
+        Task.Run(() => ReadUndo(() => null, TweakSetting.ControlAnimation), token);
+
     internal Task<bool> IsToolAvailableAsync(WindowsTool tool, CancellationToken token) =>
         Task.Run(() => tools.IsAvailable(tool), token);
 
@@ -111,18 +118,21 @@ public sealed class TweakService(ITweakPlatform platform, ITweakJournal journal,
         return readings;
     }
 
-    private (TweakChange? Change, string StatusKey) ReadUndo(Func<Guid?> activePlan)
+    private (TweakChange? Change, string StatusKey) ReadUndo(Func<Guid?> activePlan, TweakSetting? setting = null)
     {
         TweakChange? undo = null;
         var status = "";
         try
         {
-            var (last, conflict) = Resolve(journal.Read());
+            var store = setting is { } scoped ? journal.For(scoped) : journal;
+            var (last, conflict) = Resolve(store.Read());
             if (conflict) status = "Message.APreviousChangeNeedsReviewItsRecoveryRecord";
-            else if (last is not null && Read(last.Address).Current == last.After)
+            else if (last is not null && (setting is null || last.Address.Setting == setting))
             {
-                var scopeMatches = !last.Address.IsTimeout || last.Address.Plan == activePlan();
-                if (scopeMatches) undo = last;
+                var live = Read(last.Address);
+                if (live.Current == last.After && (setting is null || live.Restriction is null) &&
+                    (!last.Address.IsTimeout || last.Address.Plan == activePlan())) undo = last;
+                else if (setting is not null) status = "Message.APreviousChangeNeedsReviewItsRecoveryRecord";
             }
         }
         catch (Exception ex) when (Expected(ex))
@@ -172,8 +182,9 @@ public sealed class TweakService(ITweakPlatform platform, ITweakJournal journal,
     {
         try
         {
-            using var operation = journal.Lock();
-            var (last, conflict) = Resolve(journal.Read());
+            var store = journal.For(change.Address.Setting);
+            using var operation = store.Lock();
+            var (last, conflict) = Resolve(store.Read());
             if (conflict) return new(false, LocalizationService.Source("Message.APreviousWriteHasAnUncertainResultCheck"));
             if (undo && change != last) return Stale();
             var reading = platform.Read(change.Address);
@@ -181,15 +192,18 @@ public sealed class TweakService(ITweakPlatform platform, ITweakJournal journal,
             var (before, after) = undo ? (change.After, change.Before) : (change.Before, change.After);
             if (reading.Current != before) return Stale();
             if (before == after) return new(true, LocalizationService.Source("Message.TheRequestedSettingIsAlreadyApplied"));
+            if (!undo && change.Address.Setting == TweakSetting.ControlAnimation && last is not null)
+                return new(false, LocalizationService.Source("Optimization.RestoreFirst"));
             if (!undo && !reading.Choices.Any(choice => choice.Value == after)) return Stale();
             if (change.Address.IsTimeout && platform.ReadActivePlan() != change.Address.Plan) return Stale();
 
-            journal.Save(new(last, new(change.Address, before, after), undo));
+            store.Save(new(last, new(change.Address, before, after), undo));
             platform.Write(change.Address, before, after);
             var verified = platform.Read(change.Address);
-            if (verified.Current != after || (change.Address.IsTimeout && platform.ReadActivePlan() != change.Address.Plan))
+            if (verified.Current != after || (change.Address.IsTimeout && platform.ReadActivePlan() != change.Address.Plan)
+                || (change.Address.Setting == TweakSetting.ControlAnimation && verified.Restriction is not null))
                 return new(false, LocalizationService.Source("Message.CouldNotVerifyTheRequestedSettingTheRecovery"));
-            journal.Save(new(undo ? null : change));
+            store.Save(new(undo ? null : change));
             return new(true, undo ? LocalizationService.Source("Message.PreviousSettingRestoredAndVerified") : LocalizationService.Source("Message.ChangeAppliedAndVerified"));
         }
         catch (Exception ex) when (Expected(ex))

@@ -18,14 +18,28 @@
                     </StackPanel>
                 </HeaderedContentControl.Header>
             </HeaderedContentControl>
-            <TextBlock Text="{loc:Localized StatusNote}"
-                       Style="{StaticResource PageSubtitleText}"
-                       Foreground="{DynamicResource AccentTextBrush}"
-                       AutomationProperties.LiveSetting="Polite"
-                       Margin="0,6,0,0" />
+            <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                <WrapPanel x:Name="ExecutionModeSettings">
+                    <TextBlock VerticalAlignment="Center" Margin="0,0,14,4">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource CardTitleText}">
+                                <Setter Property="Text" Value="{loc:Loc Settings.Execution.Standard}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsAdministrator}" Value="True">
+                                        <Setter Property="Text" Value="{loc:Loc Settings.Execution.Admin}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Button Content="{loc:Loc Administrator.Restart}" Command="{Binding RestartAsAdministratorCommand}"
+                            Margin="0,0,0,4"
+                            Visibility="{Binding CanRestartAsAdministrator, Converter={StaticResource UpdateVisibility}}" />
+                </WrapPanel>
+            </Border>
 
             <!-- Aparência -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,20,0,16">
+            <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -66,7 +80,57 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+            <Border x:Name="MonitoringWidgetSettings" Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource IconTile}" Background="{DynamicResource AccentSubtleBrush}" VerticalAlignment="Top">
+                            <Path Data="{StaticResource Icon.Sensor}" Style="{StaticResource LineIcon}" TextElement.Foreground="{DynamicResource AccentTextBrush}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:Loc Widget.Title}" Style="{StaticResource CardTitleText}" />
+                            <TextBlock Text="{loc:Loc Widget.Description}" Style="{StaticResource CaptionText}" FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <Border Style="{StaticResource Divider}" Margin="0,16,0,14" />
+                    <WrapPanel>
+                        <CheckBox IsChecked="{Binding WidgetActive, Mode=TwoWay}" Content="{loc:Loc Widget.Enable}"
+                                  VerticalAlignment="Center" Margin="0,0,24,8" />
+                        <CheckBox IsChecked="{Binding WidgetAlwaysOnTop}" Content="{loc:Loc Widget.AlwaysOnTop}"
+                                  VerticalAlignment="Center" Margin="0,0,0,8" />
+                    </WrapPanel>
+                    <DockPanel Margin="0,6,0,0">
+                        <TextBlock Text="{loc:Loc Widget.Opacity}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                        <Border DockPanel.Dock="Right" Margin="14,0,0,0" MinWidth="52" Padding="8,3" CornerRadius="8"
+                                Background="{DynamicResource AccentSubtleBrush}" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding WidgetOpacity, StringFormat={}{0}%}" HorizontalAlignment="Center"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" />
+                        </Border>
+                        <Slider Minimum="55" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+                                Value="{Binding WidgetOpacity, UpdateSourceTrigger=PropertyChanged, Delay=300}"
+                                AutomationProperties.Name="{loc:Loc Widget.Opacity}" />
+                    </DockPanel>
+                    <TextBlock Text="{loc:Loc Widget.OpacityHint}" Style="{StaticResource CaptionText}" Margin="0,4,0,12" TextWrapping="Wrap" />
+                    <WrapPanel>
+                        <Button Content="{loc:Loc Widget.ResetPosition}" Command="{Binding ResetWidgetPositionCommand}" Margin="0,0,8,4" />
+                        <Button Content="{loc:Loc Widget.ResetAppearance}" Command="{Binding ResetWidgetAppearanceCommand}" Margin="0,0,0,4" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                <StackPanel>
+                    <CheckBox Content="{loc:Loc Tray.AskBeforeClosing}" IsChecked="{Binding AskBeforeClosing}"
+                              AutomationProperties.HelpText="{loc:Loc Tray.AskBeforeClosingDescription}" />
+                    <TextBlock Text="{loc:Loc Tray.AskBeforeClosingDescription}" Style="{StaticResource CaptionText}"
+                               TextWrapping="Wrap" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,16,0,16">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -85,25 +149,11 @@
                 </Grid>
             </Border>
 
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
-                <WrapPanel>
-                    <TextBlock VerticalAlignment="Center" Margin="0,0,14,4">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource CardTitleText}">
-                                <Setter Property="Text" Value="{loc:Loc Administrator.StandardMode}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsAdministrator}" Value="True">
-                                        <Setter Property="Text" Value="{loc:Loc Administrator.AdminMode}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <Button Content="{loc:Loc Administrator.Restart}" Command="{Binding RestartAsAdministratorCommand}"
-                            Margin="0,0,0,4"
-                            Visibility="{Binding CanRestartAsAdministrator, Converter={StaticResource UpdateVisibility}}" />
-                </WrapPanel>
-            </Border>
+            <TextBlock Text="{loc:Localized StatusNote}"
+                       Style="{StaticResource PageSubtitleText}"
+                       Foreground="{DynamicResource AccentTextBrush}"
+                       AutomationProperties.LiveSetting="Polite"
+                       Margin="0,6,0,0" />
 
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16" DataContext="{Binding SelfUpdate}">
                 <StackPanel>
@@ -119,8 +169,7 @@
                                  AutomationProperties.Name="{loc:Loc Updater.DownloadProgress}"
                                  Visibility="{Binding IsDownloading, Converter={StaticResource UpdateVisibility}}" />
                     <WrapPanel Margin="0,12,0,0">
-                        <Button Content="{loc:Loc Updater.Simple.Check}" Command="{Binding CheckCommand}" Margin="0,0,8,4"
-                                Visibility="{Binding ShowCheckAction, Converter={StaticResource UpdateVisibility}}" />
+                        <Button Content="{loc:Loc Updater.Simple.Check}" Command="{Binding CheckCommand}" Margin="0,0,8,4" />
                         <Button Content="{loc:Loc Updater.DownloadAndUpdate}" Command="{Binding ApplyUpdateCommand}" Margin="0,0,8,4"
                                 Style="{StaticResource PrimaryButton}"
                                 Visibility="{Binding SupportsAutomaticInstall, Converter={StaticResource UpdateVisibility}}" />
@@ -140,7 +189,10 @@
                                  AutomationProperties.Name="{loc:Loc Updater.ReleaseNotes}" />
                     </Expander>
                     <CheckBox Content="{loc:Loc Updater.CheckOnStartup}" IsChecked="{Binding CheckOnStartup, Mode=TwoWay}"
+                              AutomationProperties.HelpText="{loc:Loc Updater.CheckOnStartupDescription}"
                               IsEnabled="{Binding IsIdle}" Margin="0,12,0,0" />
+                    <TextBlock Text="{loc:Loc Updater.CheckOnStartupDescription}" Style="{StaticResource CaptionText}"
+                               TextWrapping="Wrap" Margin="20,4,0,0" />
                     <Expander Header="{loc:Loc Updater.Simple.Preferences}" Margin="0,10,0,0">
                         <WrapPanel Margin="0,7,0,0">
                             <Label Content="{loc:Loc Updater.Channel}" Target="{Binding ElementName=UpdateChannelPicker}"

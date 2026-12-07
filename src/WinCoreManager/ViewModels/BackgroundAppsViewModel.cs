@@ -29,6 +29,8 @@ public partial class BackgroundAppRow : ObservableObject
     public Func<CancellationToken, Task<BitmapSource?>>? IconLoader { get; }
     /// <summary>Programas Win32 com entrada na aba Inicializar ganham um atalho; nada de mecanismo emprestado.</summary>
     public bool ShowStartupShortcut => !Info.IsPackaged && Info.HasStartupEntry;
+    public bool ShowPackageSettings => Info.IsPackaged && Info.State != BackgroundAppState.Protected &&
+        WindowsBackgroundAppsPlatform.ValidFamily(Info.Family);
 
     [ObservableProperty] private BackgroundAppChoice? _choice;
 
@@ -111,6 +113,7 @@ public partial class BackgroundAppsViewModel : ViewModelBase
     private IReadOnlyList<BackgroundAppRow> _rows = [];
     private long _lastRead;
     private bool _closed;
+    private bool _active = true;
     private Task? _readTask;
     private CancellationTokenSource? _readCancellation;
 
@@ -157,9 +160,11 @@ public partial class BackgroundAppsViewModel : ViewModelBase
     public bool HasVisibleApps => Visible.Count > 0;
     public bool ShowEmptyInventory => !IsLoading && _snapshot is { IsComplete: true, Apps.Count: 0 };
     public bool ShowNoMatches => !IsLoading && _rows.Count > 0 && !HasVisibleApps;
+    public bool ShowDirectActions => _service.SupportsDirectPreference;
 
     /// <summary>Navegação para a aba Inicializar, conectada pelo MainViewModel.</summary>
     internal Action? OpenStartupRequested;
+    internal Action? NativeSettingsOpened;
 
     partial void OnVisibleChanged(IReadOnlyList<BackgroundAppRow> value)
     {
@@ -177,9 +182,69 @@ public partial class BackgroundAppsViewModel : ViewModelBase
 
     internal Task RefreshIfStaleAsync()
     {
+        _active = true;
+        if (_readCancellation?.IsCancellationRequested == true && _readTask is { } abandoned)
+            return ResumeAfterAsync(abandoned);
         if (_readTask is { IsCompleted: false }) return _readTask;
         return _snapshot?.IsComplete == true && _time.GetElapsedTime(_lastRead) < RecentInventory
             ? Task.CompletedTask : RefreshAsync();
+    }
+
+    internal bool SessionInventoryComplete => _snapshot?.IsComplete == true;
+    internal bool SessionInventoryCancelled { get; private set; }
+    internal bool SessionInventoryCancelling => _readCancellation?.IsCancellationRequested == true;
+    private CancellationTokenSource? _navigationGrace;
+
+    internal void ResumeSessionQueries()
+    {
+        _active = true;
+        _navigationGrace?.Cancel();
+    }
+
+    internal void SuspendSessionQueries(bool immediate)
+    {
+        _active = false;
+        if (_readCancellation is not { IsCancellationRequested: false } source) return;
+        if (immediate) source.Cancel();
+        else _ = SuspendAfterNavigationAsync(source);
+    }
+
+    private async Task SuspendAfterNavigationAsync(CancellationTokenSource source)
+    {
+        // A single grace interval for a quick back-navigation. No new inventory is started off-page.
+        using var grace = new CancellationTokenSource();
+        _navigationGrace?.Cancel();
+        _navigationGrace = grace;
+        try
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(350), grace.Token);
+            if (!_active && ReferenceEquals(source, _readCancellation)) source.Cancel();
+        }
+        catch (OperationCanceledException) when (grace.IsCancellationRequested) { }
+        finally
+        {
+            if (ReferenceEquals(_navigationGrace, grace)) _navigationGrace = null;
+        }
+    }
+
+    internal async Task ResumeSessionInventoryAsync(bool force)
+    {
+        ResumeSessionQueries();
+        if (_readCancellation?.IsCancellationRequested == true && _readTask is { } previous) await previous;
+        if (_closed || !_active || (!force && SessionInventoryComplete)) return;
+        await RefreshAsync();
+    }
+
+    internal void InvalidateSessionInventory()
+    {
+        _readCancellation?.Cancel();
+        Publish(new([], null, [], IsComplete: false));
+    }
+
+    private async Task ResumeAfterAsync(Task abandoned)
+    {
+        await abandoned;
+        if (_active && !_closed) await RefreshIfStaleAsync();
     }
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]
@@ -203,6 +268,13 @@ public partial class BackgroundAppsViewModel : ViewModelBase
     internal void StopQueries()
     {
         _closed = true;
+        _navigationGrace?.Cancel();
+        _readCancellation?.Cancel();
+    }
+
+    internal void SuspendQueries()
+    {
+        _active = false;
         _readCancellation?.Cancel();
     }
 
@@ -211,6 +283,7 @@ public partial class BackgroundAppsViewModel : ViewModelBase
         using var cancellation = new CancellationTokenSource();
         _readCancellation = cancellation;
         var token = cancellation.Token;
+        SessionInventoryCancelled = false;
         IsLoading = true;
         Status = new();
         try
@@ -222,15 +295,17 @@ public partial class BackgroundAppsViewModel : ViewModelBase
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            if (!_closed) Publish(new([], null, ["Message.BackgroundScanCanceled"], IsComplete: false));
+            SessionInventoryCancelled = true;
+            if (!_closed && _active) Publish(new([], null, ["Message.BackgroundScanCanceled"], IsComplete: false));
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             DiagnosticTrace.Operation("tweaks.background-apps", error, "background app query failed");
-            if (!_closed) Publish(new([], null, ["Message.BackgroundScanFailed"], IsComplete: false));
+            if (!_closed && _active) Publish(new([], null, ["Message.BackgroundScanFailed"], IsComplete: false));
         }
         finally
         {
+            _navigationGrace?.Cancel();
             _readCancellation = null;
             IsLoading = false;
         }
@@ -246,7 +321,7 @@ public partial class BackgroundAppsViewModel : ViewModelBase
         {
             if (!_confirmation.Confirm(LocalizationService.Source("Message.BackgroundApplyTitle"), ConfirmBody(changes)) || _closed) return;
             var result = await _service.ApplyAsync(changes, confirmed: true);
-            await (_readTask = LoadAsync());
+            if (_active) await (_readTask = LoadAsync());
             Message = result.Message;
         }
         finally { IsChanging = false; }
@@ -267,7 +342,7 @@ public partial class BackgroundAppsViewModel : ViewModelBase
         {
             if (!_confirmation.Confirm(LocalizationService.Source("Message.BackgroundRestoreTitle"), string.Join("\n", lines)) || _closed) return;
             var result = await _service.UndoAsync(inverted, confirmed: true);
-            await (_readTask = LoadAsync());
+            if (_active) await (_readTask = LoadAsync());
             Message = result.Message;
         }
         finally { IsChanging = false; }
@@ -275,6 +350,30 @@ public partial class BackgroundAppsViewModel : ViewModelBase
 
     [RelayCommand]
     private void OpenStartup(BackgroundAppRow row) => OpenStartupRequested?.Invoke();
+
+    [RelayCommand]
+    private void OpenBackgroundSettings()
+    {
+        var route = Environment.OSVersion.Version.Build >= 22000
+            ? "ms-settings:appsfeatures" : "ms-settings:privacy-backgroundapps";
+        ShowNavigationResult(route);
+    }
+
+    [RelayCommand]
+    private void OpenPackageSettings(BackgroundAppRow row)
+    {
+        if (!_rows.Contains(row) || !row.ShowPackageSettings) return;
+        var route = Environment.OSVersion.Version.Build >= 22000
+            ? $"ms-settings:appsfeatures-app?{Uri.EscapeDataString(row.Info.Family)}" : "ms-settings:privacy-backgroundapps";
+        ShowNavigationResult(route);
+    }
+
+    private void ShowNavigationResult(string route)
+    {
+        var opened = WindowsOptimizationPlatform.OpenForDesktop(route);
+        Message = opened ? "" : LocalizationService.Source("Optimization.OpenFailed");
+        if (opened) NativeSettingsOpened?.Invoke();
+    }
 
     private void Publish(BackgroundAppsSnapshot snapshot)
     {

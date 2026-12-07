@@ -114,6 +114,12 @@
                         <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Shield}" Header="{loc:Loc Functional.Privacy}">
                             <TextBlock Text="{loc:Loc About.FeaturePrivacyDetails}" Style="{StaticResource ModuleText}" />
                         </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Chart}" Header="{loc:Loc ProcessMonitor.Title}">
+                            <TextBlock Text="{loc:Loc About.FeatureProcessMonitorDetails}" Style="{StaticResource ModuleText}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Sensor}" Header="{loc:Loc Widget.Title}">
+                            <TextBlock Text="{loc:Loc About.FeatureWidgetDetails}" Style="{StaticResource ModuleText}" />
+                        </HeaderedContentControl>
                         <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Computer}" Header="{loc:Loc UI.MyComputer}">
                             <TextBlock Text="{loc:Loc About.FeatureComputerDetails}" Style="{StaticResource ModuleText}" />
                         </HeaderedContentControl>

@@ -45,6 +45,9 @@
         <DataTemplate DataType="{x:Type vm:HardwareViewModel}">
             <views:HardwarePage />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ProcessMonitorViewModel}">
+            <views:ProcessMonitorPage />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:SensorPanelViewModel}">
             <views:SensorPanel />
         </DataTemplate>
@@ -164,7 +167,7 @@
                                   VerticalAlignment="Top" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <RadioButton Content="{loc:Localized Title}"
+                                <RadioButton Content="{loc:Localized Title}" AutomationProperties.Name="{loc:Localized Title}"
                                              Tag="{Binding Glyph, Converter={StaticResource IconByKey}}"
                                              GroupName="nav"
                                              IsChecked="{Binding IsSelected, Mode=TwoWay}"

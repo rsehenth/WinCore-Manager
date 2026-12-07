@@ -1,0 +1,99 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+
+namespace WinCoreManager.Services;
+
+internal readonly record struct ScreenPosition(int X, int Y);
+internal readonly record struct ScreenArea(int Left, int Top, int Right, int Bottom)
+{
+    internal int Width => Right - Left;
+    internal int Height => Bottom - Top;
+}
+
+internal static partial class WindowPlacement
+{
+    private const uint Nearest = 2;
+    private const uint MoveWithoutActivation = 0x0001 | 0x0004 | 0x0010;
+
+    internal static ScreenPosition Clamp(ScreenPosition position, ScreenArea area, int width, int height) =>
+        new(Math.Clamp(position.X, area.Left, Math.Max(area.Left, area.Right - width)),
+            Math.Clamp(position.Y, area.Top, Math.Max(area.Top, area.Bottom - height)));
+
+    internal static ScreenPosition? Current(Window window) =>
+        GetWindowRect(Handle(window), out var rectangle) ? new(rectangle.Left, rectangle.Top) : null;
+
+    internal static void PlaceWidget(Window window, ScreenPosition? position)
+    {
+        var handle = Handle(window);
+        if (!GetWindowRect(handle, out var rectangle)) return;
+        var monitor = position is { } location
+            ? MonitorFromPoint(location, Nearest)
+            : MonitorFromPoint(default, 1);
+        if (!TryGetMonitor(monitor, out var info)) return;
+        var area = info.Work;
+        var requested = position ?? new(area.Right - rectangle.Width - 16, area.Bottom - rectangle.Height - 16);
+        Move(handle, Clamp(requested, area, rectangle.Width, rectangle.Height));
+    }
+
+    internal static ScreenArea? WorkArea(Window window) =>
+        TryGetMonitor(MonitorFromWindow(Handle(window), Nearest), out var info) ? info.Work : null;
+
+    internal static void EnsureCaptionReachable(Window window)
+    {
+        if (window.WindowState != WindowState.Normal) return;
+        var handle = Handle(window);
+        if (!GetWindowRect(handle, out var rectangle)) return;
+        var caption = new ScreenArea(rectangle.Left + 16, rectangle.Top + 8,
+            Math.Min(rectangle.Left + 160, rectangle.Right), rectangle.Top + 28);
+        if (MonitorFromRect(in caption, 0) != 0) return;
+        if (TryGetMonitor(MonitorFromWindow(handle, Nearest), out var info))
+            Move(handle, Clamp(new(rectangle.Left, rectangle.Top), info.Work, rectangle.Width, rectangle.Height));
+    }
+
+    internal static bool ForegroundIsFullscreen(Window widget)
+    {
+        var foreground = GetForegroundWindow();
+        if (foreground == 0 || foreground == Handle(widget) || foreground == GetShellWindow()) return false;
+        var monitor = MonitorFromWindow(foreground, Nearest);
+        if (monitor != MonitorFromWindow(Handle(widget), Nearest)) return false;
+        if (!TryGetMonitor(monitor, out var info) || !GetWindowRect(foreground, out var rectangle)) return false;
+        var bounds = info.Monitor;
+        return rectangle.Left <= bounds.Left && rectangle.Top <= bounds.Top &&
+            rectangle.Right >= bounds.Right && rectangle.Bottom >= bounds.Bottom;
+    }
+
+    private static nint Handle(Window window) => new WindowInteropHelper(window).Handle;
+
+    private static bool TryGetMonitor(nint monitor, out MonitorInfo info)
+    {
+        info = new() { Size = (uint)Marshal.SizeOf<MonitorInfo>() };
+        return monitor != 0 && GetMonitorInfo(monitor, ref info);
+    }
+
+    private static void Move(nint window, ScreenPosition position) =>
+        _ = SetWindowPos(window, 0, position.X, position.Y, 0, 0, MoveWithoutActivation);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo { internal uint Size; internal ScreenArea Monitor, Work; internal uint Flags; }
+
+    [LibraryImport("user32.dll")]
+    private static partial nint MonitorFromPoint(ScreenPosition point, uint flags);
+    [LibraryImport("user32.dll")]
+    private static partial nint MonitorFromWindow(nint window, uint flags);
+    [LibraryImport("user32.dll")]
+    private static partial nint MonitorFromRect(in ScreenArea rectangle, uint flags);
+    [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetWindowRect(nint window, out ScreenArea rectangle);
+    [LibraryImport("user32.dll")]
+    private static partial nint GetForegroundWindow();
+    [LibraryImport("user32.dll")]
+    private static partial nint GetShellWindow();
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
+}

@@ -17,20 +17,20 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
     public PortableUpdateCoordinator(GitHubReleases releases)
         : this(releases, ReleaseTrust.PublisherPublicKey, AppContext.BaseDirectory, SetupInstallation.IsRegistered) { }
 
-    public async Task<string> PrepareAsync(UpdateOffer offer, IProgress<double> progress, CancellationToken token,
-        IProgress<UpdateState>? phase = null)
+    public async Task<string> PrepareAsync(UpdateOffer offer, IProgress<double>? progress, CancellationToken token,
+        IProgress<UpdateState>? phase = null, IProgress<UpdateTransfer>? transfer = null, bool startup = false)
     {
         if (!releases.IsConfigured || publisherPublicKey is not { } publisherKey || !offer.HasSignature)
             throw new UpdateException(UpdateState.NotConfigured);
-        try { return await _session.RunAsync(() => PrepareCoreAsync(offer, publisherKey, progress, token, phase)).ConfigureAwait(false); }
+        try { return await _session.RunAsync(() => PrepareCoreAsync(offer, publisherKey, progress, token, phase, transfer, startup)).ConfigureAwait(false); }
         catch (UnauthorizedAccessException ex) when (_session.IsElevated)
         {
             throw new UpdateException(UpdateState.DesktopCannotWrite, ex);
         }
     }
 
-    private async Task<string> PrepareCoreAsync(UpdateOffer offer, string publisherKey, IProgress<double> progress,
-        CancellationToken token, IProgress<UpdateState>? phase)
+    private async Task<string> PrepareCoreAsync(UpdateOffer offer, string publisherKey, IProgress<double>? progress,
+        CancellationToken token, IProgress<UpdateState>? phase, IProgress<UpdateTransfer>? transfer, bool startup)
     {
         if (_isLegacySetup(appDirectory))
         {
@@ -45,6 +45,8 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
             throw new UpdateException(UpdateState.LegacySetupMigrationRequired);
         }
         var installed = PortablePackage.ReadSignedManifest(root, publisherKey).Files;
+        if (startup && WasRolledBack(root, offer, publisherKey, token))
+            throw new UpdateException(UpdateState.PreviouslyRolledBack);
         PortablePackage.VerifyFiles(root, installed, token);
         RecoveryDeclaration.VerifyInstalled(root, publisherKey);
         var helperSource = PortablePackage.PayloadPath(root, PortablePackage.Helper);
@@ -66,7 +68,8 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
             using var workPaths = new PortableFileSystem();
             workPaths.PinDirectory(work, create: true);
             var zip = Path.Combine(work, "release.zip");
-            await releases.DownloadAsync(offer, zip, progress, token, phase).ConfigureAwait(false);
+            if (transfer is not null) phase?.Report(UpdateState.Downloading);
+            await releases.DownloadAsync(offer, zip, progress, token, phase, transfer).ConfigureAwait(false);
             var signature = zip + ".sig";
             await releases.DownloadSignatureAsync(offer, signature, token).ConfigureAwait(false);
             var preview = Path.Combine(work, "preview");
@@ -76,12 +79,12 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
                 ReleaseTrust.Verify(input, proof, publisherKey);
                 PortablePackage.Extract(zip, preview, token);
             }
-            PortablePackage.ReadSignedManifest(preview, publisherKey);
+            var incoming = PortablePackage.ReadSignedManifest(preview, publisherKey);
             PortablePackage.VerifyLayout(preview, offer.Version);
             var previousBytes = installed.Keys.Sum(name => new FileInfo(PortablePackage.PayloadPath(root, name)).Length);
             // F3: reserve room for every new or changed file the swap will install, not only the
             // largest one, so the destructive phase starts only when the peak actually fits.
-            var swapBytes = PortableUpdateTransaction.EstimateSwapBytes(installed, PortablePackage.ReadManifest(preview), preview);
+            var swapBytes = PortableUpdateTransaction.EstimateSwapBytes(installed, incoming.Files, preview);
             PortablePackage.RequireSpace(root, checked(previousBytes + swapBytes + 2 * 1024 * 1024));
             Directory.Delete(preview, recursive: true);
             var runner = Path.Combine(work, PortablePackage.Helper);
@@ -99,7 +102,34 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
         }
     }
 
-    internal async Task<UpdateParentHandoff?> LaunchAsync(string runner, UpdateVersion version, CancellationToken cancellationToken)
+    private static bool WasRolledBack(string root, UpdateOffer offer, string publisherKey, CancellationToken token)
+    {
+        var directory = Path.Combine(root, PortablePackage.WorkDirectory);
+        PortablePackage.CheckPath(directory);
+        if (!Directory.Exists(directory)) return false;
+        foreach (var job in Directory.EnumerateDirectories(directory))
+        {
+            token.ThrowIfCancellationRequested();
+            if (!Guid.TryParseExact(Path.GetFileName(job), "N", out _) ||
+                !PortableUpdateTransaction.HasMarker(job, PortableUpdateTransaction.RolledBackFile)) continue;
+            var incoming = Path.Combine(job, PortableUpdateTransaction.IncomingDirectory);
+            try
+            {
+                var manifest = PortablePackage.ReadSignedManifest(incoming, publisherKey);
+                const string app = "WinCoreManager.dll";
+                if (!manifest.Files.TryGetValue(app, out var digest)) continue;
+                PortablePackage.VerifyFiles(incoming, new Dictionary<string, string> { [app] = digest }, token);
+                if (offer.Version.Equals(PortablePackage.ReadBinaryVersion(PortablePackage.PayloadPath(incoming, app)))) return true;
+            }
+            catch (Exception ex) when (ex is UpdateException or IOException or UnauthorizedAccessException)
+            {
+                // Only an authenticated candidate version is evidence of a previous rollback.
+            }
+        }
+        return false;
+    }
+
+    internal async Task<UpdateParentHandoff> LaunchAsync(string runner, UpdateVersion version, CancellationToken cancellationToken)
     {
         if (ReleaseTrust.PublisherPublicKey is not { } publisherKey ||
             !GitHubReleases.OfficialIdentityConfigured)
@@ -117,19 +147,19 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
         start.ArgumentList.Add(version.ToString());
         start.ArgumentList.Add(main.Id.ToString(CultureInfo.InvariantCulture));
         start.ArgumentList.Add(main.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture));
-        cancellationToken.ThrowIfCancellationRequested();
-        if (token is null)
-        {
-            // Production can use this branch only in a non-elevated process.
-            if (Environment.IsPrivilegedProcess) throw new UpdateException(UpdateState.DesktopSessionUnavailable);
-            using var helper = Process.Start(start) ?? throw new UpdateException(UpdateState.HelperStartFailed);
-            return null;
-        }
-
         var nonce = Guid.NewGuid();
         start.ArgumentList.Add(nonce.ToString("N"));
+        cancellationToken.ThrowIfCancellationRequested();
         try
         {
+            if (token is null)
+            {
+                if (Environment.IsPrivilegedProcess) throw new UpdateException(UpdateState.DesktopSessionUnavailable);
+                using var standardHelper = Process.Start(start) ?? throw new UpdateException(UpdateState.HelperStartFailed);
+                // The parent stays alive until the helper proves it opened the correct process.
+                return await UpdateParentHandoff.ConnectAsync(nonce, standardHelper, cancellationToken).ConfigureAwait(false);
+            }
+
             // The version, PID, ticks and nonce use only characters safe as unquoted arguments.
             using var helper = WindowsSessionCapabilities.LaunchStandardProcess(token, runner,
                 string.Join(' ', start.ArgumentList), work);
@@ -137,7 +167,10 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
             return await WindowsIdentity.RunImpersonatedAsync(token,
                 () => UpdateParentHandoff.ConnectAsync(nonce, helper, cancellationToken)).ConfigureAwait(false);
         }
-        catch (Win32Exception ex) { throw new UpdateException(UpdateState.HelperStartFailed, ex); }
+        catch (Win32Exception ex) when (ex.NativeErrorCode != 1223)
+        {
+            throw new UpdateException(UpdateState.HelperStartFailed, ex);
+        }
     }
 
     internal static FileStream PinVerifiedRunner(string appDirectory, string runner, string publisherKey, PortableFileSystem pins)

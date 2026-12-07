@@ -23,7 +23,7 @@ internal static partial class Program
     private static bool NebulaEmpty => Args.ContainsKey("nebula-empty");
 
     // --public true: capturas do README, sem o marcador visível (o texto ao redor informa que os dados são sintéticos).
-    private static string Sim(string name) => Args.ContainsKey("public") ? name : name + " (simulado)";
+    private static string Sim(string name) => Args.ContainsKey("public") ? name == "Fixture" ? "Demo" : name : name + " (simulado)";
 
     private static void ConfigureNebula(IServiceCollection services)
     {
@@ -100,14 +100,14 @@ internal static partial class Program
         var time = DateTimeOffset.Now;
         PhysicalDiskHealth Disk(int number, string name, string type, ulong capacity, string volume, DiskHealthSample sample) =>
             new(new InventoryDevice($"disk/{number}", HardwareKind.Disk, name, time)
-                    .Add(LocalizationService.Source("Message.Type"), type, "Fixture")
-                    .Add(LocalizationService.Source("Message.Capacity"), capacity, "Fixture", "B")
+                    .Add(LocalizationService.Source("Message.Type"), type, Sim("Fixture"))
+                    .Add(LocalizationService.Source("Message.Capacity"), capacity, Sim("Fixture"), "B")
                     .Build([new($"disk/{number}/part/1", HardwareKind.Disk, "Partição 1", [],
                         [new($"volume/{volume}", HardwareKind.Disk, "Volume " + volume, [])]) { LocalizeName = true }]), sample);
 
-        DiskHealthSample Sample(int celsius, int? life) => new(ReadingState.Available, DiskHealthState.Healthy, "Fixture", [])
+        DiskHealthSample Sample(int celsius, int? life) => new(ReadingState.Available, DiskHealthState.Healthy, Sim("Fixture"), [])
         {
-            Celsius = celsius, TemperatureSource = "Fixture", RemainingLife = life, WearSource = "Fixture",
+            Celsius = celsius, TemperatureSource = Sim("Fixture"), RemainingLife = life, WearSource = Sim("Fixture"),
         };
 
         return new(ReadingState.Available,
@@ -176,7 +176,7 @@ internal static partial class Program
             return Task.FromResult<IReadOnlyList<HardwareSection>>(
             [
                 Section("Message.OperatingSystem", HardwareKind.Windows, Sim("Windows 11 Pro 25H2"), ("Message.Capacity", "x64", "")),
-                Section("Message.Processor", HardwareKind.Cpu, Sim("Example CPU 12-core"), ("Message.Type", "12 núcleos · 20 threads", "")),
+                Section("Message.Processor", HardwareKind.Cpu, Sim("Example CPU 12-core"), ("Message.Type", Args.GetValueOrDefault("language") == "en-US" ? "12 cores · 20 threads" : "12 núcleos · 20 threads", "")),
                 Section("Message.GraphicsCard", HardwareKind.Gpu, Sim("Example GPU 12 GB"), ("Message.Capacity", 12_884_901_888UL, "B")),
                 Section("Message.MemoryRAM", HardwareKind.Ram, Sim($"{HardwareReading.FormatBytes(34_359_738_368UL)} DDR4"),
                     ("Message.Capacity", 34_359_738_368UL, "B")),
@@ -191,7 +191,7 @@ internal static partial class Program
         [
             Record(1, HistoryType.Update, Sim("7-Zip"), HistoryStatus.Success, 5),
             Record(2, HistoryType.Maintenance, Sim("SFC /scannow"), HistoryStatus.Success, 42),
-            Record(3, HistoryType.Cleanup, Args.ContainsKey("public") ? "Browser cache" : Sim("Cache do navegador"), HistoryStatus.Success, 130),
+            Record(3, HistoryType.Cleanup, Args.GetValueOrDefault("language") == "en-US" ? "Browser cache" : Sim("Cache do navegador"), HistoryStatus.Success, 130),
             Record(4, HistoryType.Uninstall, Sim("Atlas Notes"), HistoryStatus.Cancelled, 1500),
             Record(5, HistoryType.Startup, Sim("Orchard Sync"), HistoryStatus.Success, 2900),
             Record(6, HistoryType.Update, Sim("Orchard Sync"), HistoryStatus.Failure, 4400),
@@ -200,7 +200,7 @@ internal static partial class Program
         private static HistoryRecord Record(long id, HistoryType type, string target, HistoryStatus status, int minutesAgo) => new()
         {
             Id = id, Type = type, Target = target, Status = status, Timestamp = DateTimeOffset.Now.AddMinutes(-minutesAgo),
-            Details = "Registro simulado para captura visual.", DurationMs = 38_000,
+            Details = Args.GetValueOrDefault("language") == "en-US" ? "Demonstration record." : "Registro de demonstração.", DurationMs = 38_000,
         };
 
         public Task AddAsync(HistoryRecord record) => Task.CompletedTask;

@@ -268,7 +268,8 @@ internal static partial class Program
             Task.FromResult(new ResidueScanReport { Program = program });
 
         public ServiceReading Read(string name) => new(name, name is "DiagTrack" or "Spooler" or "WSearch" or "WbioSrvc"
-            ? ServiceRunState.Running : ServiceRunState.Stopped, ServiceStartMode.Manual);
+            ? ServiceRunState.Running : ServiceRunState.Stopped,
+            Args.ContainsKey("rc22-etapa19c") && name == "DiagTrack" ? ServiceStartMode.AutomaticDelayed : ServiceStartMode.Manual);
         bool IPrivacyPlatform.CanWrite(PrivacyOption option) => false;
         int? IPrivacyPlatform.Read(PrivacyOption option) => null;
         bool IPrivacyPlatform.CompareExchange(PrivacyOption option, int? expected, int? desired) => throw new NotSupportedException();

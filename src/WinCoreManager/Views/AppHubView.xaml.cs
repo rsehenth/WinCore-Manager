@@ -19,7 +19,7 @@ public partial class AppHubView : UserControl
 
     public int CardColumns { get => (int)GetValue(CardColumnsProperty); set => SetValue(CardColumnsProperty, value); }
 
-    /// <summary>Larguras da área de conteúdo (sem a sidebar): três colunas, duas, ou só os cartões com barra inferior.</summary>
+    /// <summary>Larguras da área de conteúdo (sem a sidebar): categorias e catálogo, com a seleção lateral ou inferior.</summary>
     private void Arrange(Size size)
     {
         var width = size.Width;
@@ -28,17 +28,17 @@ public partial class AppHubView : UserControl
         PageHeading.Margin = new(0, 0, 0, shortWindow ? 4 : 12);
         PageDescription.Visibility = shortWindow ? Visibility.Collapsed : Visibility.Visible;
         SelectionBar.Padding = shortWindow ? new(12, 4, 12, 4) : new(12, 8, 12, 8);
+        CatalogSearch.Width = width < 800 ? 166 : 240;
         FilterScroll.HorizontalScrollBarVisibility = shortWindow ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
 
-        var categories = width >= 1040;
-        var panel = width >= 800;
-        CategoryColumn.Width = new GridLength(categories ? 186 : 0);
-        CategoryList.Visibility = categories ? Visibility.Visible : Visibility.Collapsed;
-        CategoryCombo.Visibility = categories ? Visibility.Collapsed : Visibility.Visible;
-        SelectionColumn.Width = new GridLength(panel ? (width >= 1280 ? 300 : 268) : 0);
+        var categories = width < 800 ? 154 : 186;
+        var panel = width >= 1000;
+        var selection = panel ? (width >= 1280 ? 300 : 268) : 0;
+        CategoryColumn.Width = new GridLength(categories);
+        SelectionColumn.Width = new GridLength(selection);
         SelectionPanel.Visibility = panel ? Visibility.Visible : Visibility.Collapsed;
         SelectionBar.Visibility = panel ? Visibility.Collapsed : Visibility.Visible;
-        var cards = width - 56 - (categories ? 198 : 0) - (panel ? 300 : 0);
+        var cards = width - 56 - categories - selection;
         CardColumns = Math.Clamp((int)(cards / 230), 1, 4);
     }
 }

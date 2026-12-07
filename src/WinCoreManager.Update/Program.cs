@@ -30,7 +30,7 @@ internal static partial class Program
             return 2;
         var root = installation.FullName;
         string? job = null;
-        var ownsInstallation = false;
+        UpdateVersion? previous = null;
         var notifyFailure = nonce == Guid.Empty;
         try
         {
@@ -48,19 +48,17 @@ internal static partial class Program
                 UpdateParentHandoff.WaitForExit(parent);
             }
             var transaction = new PortableUpdateTransaction(root, job);
-            UpdateVersion previous;
             using (var lease = PortableUpdateLease.TryAcquire(root) ?? throw new UpdateException(UpdateState.Failed))
             {
                 EnsureNoApplicationProcess(root);
-                // From here the previous copy is closed and this helper is responsible for reopening it on failure.
-                ownsInstallation = true;
                 if (PortableUpdateTransaction.FindPending(root).Count != 0)
                     throw new UpdateException(UpdateState.Failed);
                 var restartablePrevious = PortablePackage.ReadSignedManifest(root, publisherKey);
                 PortablePackage.VerifyFiles(root, restartablePrevious.Files);
-                previous = PortablePackage.ReadBinaryVersion(PortablePackage.PayloadPath(root, "WinCoreManager.dll"))
+                var from = PortablePackage.ReadBinaryVersion(PortablePackage.PayloadPath(root, "WinCoreManager.dll"))
                     ?? throw new UpdateException(UpdateState.VerificationFailed);
-                if (version.CompareTo(previous) <= 0)
+                previous = from;
+                if (version.CompareTo(from) <= 0)
                 {
                     throw new UpdateException(UpdateState.VerificationFailed);
                 }
@@ -79,37 +77,53 @@ internal static partial class Program
                 }
 
                 PortablePackage.VerifyLayout(transaction.Staging, version);
+                var culture = UpdateCulture(root);
+                var resources = new ResourceManager("WinCoreManager.Localization.Strings", typeof(Program).Assembly);
+                using var status = new UpdateStatusWindow(string.Format(culture,
+                    resources.GetString("Updater.HelperInstalling", culture)!, version));
                 transaction.Apply(publisherKey: publisherKey);
                 // F2: the lease and the pending journal stay in place until the new interface proves it opened.
                 transaction.FinishVerifiedUpdate(commit =>
                 {
+                    status.Report(resources.GetString("Updater.HelperReopening", culture)!);
                     VerifyStartup(root, version);
-                    UpdateReadiness.LaunchAndConfirm(root, work.Name, version, previous, commit);
+                    status.Dispose();
+                    UpdateReadiness.LaunchAndConfirm(root, work.Name, version, from, commit);
                 }, publisherKey);
             }
             return 0;
         }
         catch (Exception ex) when (RecoveryEntry.IsRecoveryFailure(ex) || ex is OperationCanceledException)
         {
-            if (ownsInstallation && job is not null) ReopenPrevious(root, job);
+            if (previous is { } verified && job is not null) ReopenPrevious(root, job, verified, publisherKey);
             if (notifyFailure) NotifyFailure(root, ex);
             return 3;
         }
     }
 
     // Reopens only a copy back on (or never moved from) the verified previous package, after the lease was released.
-    private static void ReopenPrevious(string root, string job)
+    private static void ReopenPrevious(string root, string job, UpdateVersion previous, string publisherKey)
     {
         try
         {
             if (PortableUpdateTransaction.HasMarker(job, PortableUpdateTransaction.PendingFile) ||
                 PortableUpdateTransaction.HasMarker(job, PortableUpdateTransaction.CompleteFile))
                 return;
-            var start = new ProcessStartInfo(PortablePackage.PayloadPath(root, PortablePackage.Executable))
+            using var paths = new PortableFileSystem();
+            paths.PinDirectory(root);
+            var executable = PortablePackage.PayloadPath(root, PortablePackage.Executable);
+            var library = PortablePackage.PayloadPath(root, "WinCoreManager.dll");
+            using var pinExecutable = PortableFileSystem.OpenRead(executable);
+            using var pinLibrary = PortableFileSystem.OpenRead(library);
+            var manifest = PortablePackage.ReadSignedManifest(root, publisherKey);
+            PortablePackage.VerifyFiles(root, manifest.Files);
+            if (PortablePackage.ReadBinaryVersion(library) != previous) return;
+            var start = new ProcessStartInfo(executable)
             {
                 WorkingDirectory = root,
                 UseShellExecute = false,
             };
+            start.ArgumentList.Add(UpdateReadiness.ResumePreviousOption);
             using var reopened = Process.Start(start);
         }
         catch (Exception ex) when (RecoveryEntry.IsRecoveryFailure(ex)) { }
@@ -154,7 +168,6 @@ internal static partial class Program
 
     private static void NotifyFailure(string root, Exception error)
     {
-        var english = false;
         var rolledBack = false;
         var pending = true;
         var recoveryTrusted = false;
@@ -164,16 +177,10 @@ internal static partial class Program
             rolledBack = PortableUpdateTransaction.HasMarker(currentJob, PortableUpdateTransaction.RolledBackFile);
             pending = PortableUpdateTransaction.HasMarker(currentJob, PortableUpdateTransaction.PendingFile);
             recoveryTrusted = RecoveryDeclaration.IsTrusted(root, ReleaseTrust.PublisherPublicKey);
-            english = IsEnglish(Path.Combine(root, "settings.json"), out var portable);
-            if (!portable)
-            {
-                var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                english = IsEnglish(Path.Combine(local, "WinCoreManager", "settings.json"), out _);
-            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or UpdateException or InvalidOperationException) { }
 
-        var culture = CultureInfo.GetCultureInfo(english ? "en-US" : "pt-BR");
+        var culture = UpdateCulture(root);
         var resources = new ResourceManager("WinCoreManager.Localization.Strings", typeof(Program).Assembly);
         string message;
         if (rolledBack && resources.GetString("Updater.HelperRolledBack", culture) is { } restored)
@@ -197,6 +204,22 @@ internal static partial class Program
                     : resources.GetString("Updater.RecoveryUntrusted", culture));
         }
         Notify(message, warning: true);
+    }
+
+    private static CultureInfo UpdateCulture(string root)
+    {
+        var english = false;
+        try
+        {
+            english = IsEnglish(Path.Combine(root, "settings.json"), out var portable);
+            if (!portable)
+            {
+                var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                english = IsEnglish(Path.Combine(local, "WinCoreManager", "settings.json"), out _);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or UpdateException or InvalidOperationException) { }
+        return CultureInfo.GetCultureInfo(english ? "en-US" : "pt-BR");
     }
 
     private static bool IsEnglish(string settings, out bool portable)

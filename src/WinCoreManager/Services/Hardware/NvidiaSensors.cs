@@ -17,7 +17,9 @@ internal sealed unsafe class NvidiaSensors(IGraphicsAdapters graphics) : ISensor
     public string Category => LocalizationService.Source("Message.GraphicsCard");
     public TimeSpan Interval => TimeSpan.Zero;
 
-    public SensorBatch Read(CancellationToken token)
+    public SensorBatch Read(CancellationToken token) => Read(token, SensorDemand.Full);
+
+    public SensorBatch Read(CancellationToken token, SensorDemand demand)
     {
         if (!_attempted)
         {
@@ -30,7 +32,7 @@ internal sealed unsafe class NvidiaSensors(IGraphicsAdapters graphics) : ISensor
         foreach (var gpu in _devices)
         {
             token.ThrowIfCancellationRequested();
-            var readings = ReadGpu(gpu, time);
+            var readings = ReadGpu(gpu, time, (demand & (SensorDemand.Full | SensorDemand.Processes)) != 0);
             if (readings.Count > 0) groups.Add(new(gpu.Id, gpu.Name, readings));
             else notices.Add(new(gpu.Name, ReadingState.Unsupported, LocalizationService.Source("Message.TheDriverDidNotExposeCompatibleReadings")));
         }
@@ -128,7 +130,7 @@ internal sealed unsafe class NvidiaSensors(IGraphicsAdapters graphics) : ISensor
         Export<Selector>("nvmlDeviceGetTemperatureThreshold") is { } read && read(device, type, out var value) == 0 &&
         value <= 150 ? (int)value : null;
 
-    private List<HardwareReading> ReadGpu(Gpu gpu, DateTimeOffset time)
+    private List<HardwareReading> ReadGpu(Gpu gpu, DateTimeOffset time, bool full)
     {
         var readings = new List<HardwareReading>();
         var temperature = Export<Selector>("nvmlDeviceGetTemperature");
@@ -145,6 +147,7 @@ internal sealed unsafe class NvidiaSensors(IGraphicsAdapters graphics) : ISensor
             var result = utilization(gpu.Handle, out var value);
             Add(LocalizationService.Source("Message.GPUUtilization"), result, value.Gpu, "%");
         }
+        if (!full) return readings;
         var clock = Export<Selector>("nvmlDeviceGetClockInfo");
         if (clock is not null)
         {

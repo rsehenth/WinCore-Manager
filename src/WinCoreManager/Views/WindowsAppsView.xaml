@@ -5,10 +5,6 @@
              xmlns:c="clr-namespace:WinCoreManager.Components">
     <UserControl.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/WinCoreManager;component/Themes/FeatureStyles.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-
             <DataTemplate x:Key="AppRow">
                 <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="2,10">
                     <DockPanel>

@@ -30,6 +30,7 @@ public partial class App : Application
     private Window? _cloaked;
     private bool _shuttingDown;
     private bool _startupReady;
+    private CancellationTokenSource? _startupUpdateCancellation;
     private bool CanContinueStartup => !_shuttingDown && !Dispatcher.HasShutdownStarted;
     // F2: set only for the instance the update helper launched; cleared once it confirms or abandons the session.
     private UpdateReadiness.Session? _updateSession;
@@ -47,7 +48,7 @@ public partial class App : Application
         DiagnosticTrace.SetStage("startup.begin");
         if (e.Args.FirstOrDefault() == StandardWinGetWorker.Option)
         {
-            Shutdown(StandardWinGetWorker.ServeAsync(e.Args).GetAwaiter().GetResult());
+            ShutdownApplication(StandardWinGetWorker.ServeAsync(e.Args).GetAwaiter().GetResult());
             return;
         }
         DiagnosticTrace.EnableFromEnvironment();
@@ -66,14 +67,14 @@ public partial class App : Application
         var handoff = AdministratorHandoff.Parse(e.Args);
         if (e.Args.FirstOrDefault() == AdministratorHandoff.Option && (handoff is null || !Environment.IsPrivilegedProcess))
         {
-            Shutdown(1);
+            ShutdownApplication(1);
             return;
         }
         using var transition = _configureServices is null
             ? WinCoreInstanceLease.TryAcquire(AppContext.BaseDirectory, transition: true) : null;
         if (_configureServices is null && (transition is null || handoff is null && !AcquireInstance()))
         {
-            Shutdown(1);
+            ShutdownApplication(1);
             return;
         }
 
@@ -86,13 +87,13 @@ public partial class App : Application
         {
             // Sem isto a falha ficaria escondida atrás da splash, com um processo vivo e sem janela.
             ShowFatalError("startup", error);
-            Shutdown(1);
+            ShutdownApplication(1);
         }
     }
 
     private void StartInterface(StartupEventArgs e, AdministratorHandoff? handoff)
     {
-        // Preferências lidas antes de tudo: a splash já nasce no tema e no idioma do usuário.
+        // O idioma existente também vale para avisos de recuperação anteriores à splash.
         SettingsService? savedSettings = null;
         if (_configureServices is null)
         {
@@ -100,12 +101,37 @@ public partial class App : Application
             savedSettings = new SettingsService();
             DiagnosticTrace.ConfigureCrashDirectory(Path.Combine(savedSettings.DataDirectory, "Diagnostics"));
             LocalizationService.Current.Apply(savedSettings.Settings.Language);
+        }
+
+        DiagnosticTrace.SetStage("startup.portable-lease");
+        if (handoff is null && !(e.Args is [UpdateReadiness.Option, var sessionPipe, var sessionJob, _]
+                ? JoinUpdateSession(sessionPipe, sessionJob) : AcquirePortableLease()))
+        {
+            ShutdownApplication(1);
+            return;
+        }
+
+        if (savedSettings is not null)
+        {
             var theme = ThemeService.Parse(savedSettings.Settings.Theme);
+            if (StartupUpdateAllowed(e.Args) && savedSettings.NeedsInitialLanguageSelection)
+            {
+                DiagnosticTrace.SetStage("startup.language");
+                if (!ChooseInitialLanguage(savedSettings, theme))
+                {
+                    ShutdownApplication();
+                    return;
+                }
+                LocalizationService.Current.Apply(savedSettings.Settings.Language);
+            }
             var tagline = LocalizationService.Current["Shell.Tagline"];
             var status = LocalizationService.Current["Splash.Services"];
             var version = GitHubReleases.InstalledVersion.ToString();
             DiagnosticTrace.SetStage("startup.splash");
-            _splash = SplashHost.Start(() => new SplashWindow(theme, tagline, version, status));
+            _splash = SplashHost.Start(() => new SplashWindow(theme, tagline, version, status)
+            {
+                CancelStartupUpdate = () => Dispatcher.BeginInvoke(() => _startupUpdateCancellation?.Cancel()),
+            });
         }
 
         DiagnosticTrace.SetStage("startup.services");
@@ -189,11 +215,15 @@ public partial class App : Application
         {
             var backupRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
                 "WinCoreManager.PrivacyBackups");
-            return new PrivacyViewModel(new PrivacyService(new WindowsPrivacyPlatform(),
+            var model = new PrivacyViewModel(new PrivacyService(new WindowsPrivacyPlatform(),
                 new FunctionalStateStore(Path.Combine(backupRoot, WindowsSessionCapabilities.CurrentUserSid()), machineScoped: true),
                 new FunctionalStateStore(backupRoot, machineScoped: true)), history: sp.GetRequiredService<IHistoryService>(),
                 services: new PrivacyServiceInventory(new WindowsServiceInventory(),
-                    new FunctionalStateStore(Path.Combine(backupRoot, "Services"), machineScoped: true)));
+                    new FunctionalStateStore(Path.Combine(backupRoot, "Services"), machineScoped: true)))
+                .WithControls(new PrivacyControlsService(new WindowsPrivacyControls(sp.GetRequiredService<IOptimizationPlatform>()),
+                    sp.GetRequiredService<OptimizationService>(), shareEnvironment: true));
+            model.ConfigureSession();
+            return model;
         });
         services.AddSingleton(_ => new DriversViewModel(new DriverUpdateService(new WindowsDriverPlatform(),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinCoreManager.DriverBackups"),
@@ -223,7 +253,20 @@ public partial class App : Application
         services.AddSingleton<BackgroundAppsViewModel>();
         services.AddSingleton<IRestorePointReader, WindowsRestorePointReader>();
         services.AddSingleton<RestorePointService>();
-        services.AddSingleton<TweaksViewModel>();
+        services.AddSingleton<IOptimizationPlatform, WindowsOptimizationPlatform>();
+        services.AddSingleton(sp => new OptimizationService(sp.GetRequiredService<IOptimizationPlatform>(), sessionCaching: true));
+        services.AddSingleton<IHibernationPlatform, WindowsHibernationPlatform>();
+        services.AddSingleton(sp => new HibernationService(sp.GetRequiredService<IHibernationPlatform>(),
+            new FunctionalStateStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                "WinCoreManager.TweakBackups"), machineScoped: true), sp.GetRequiredService<IHistoryService>()));
+        services.AddSingleton(sp =>
+        {
+            var model = new TweaksViewModel(sp.GetRequiredService<TweakService>(), sp.GetRequiredService<RestorePointService>(),
+                sp.GetRequiredService<IWindowsFeatureConfirmation>(), sp.GetRequiredService<BackgroundAppsViewModel>());
+            model.AttachOptimization(sp.GetRequiredService<OptimizationService>(), sp.GetRequiredService<HibernationService>());
+            model.ConfigureSession(sp.GetRequiredService<ISettingsService>());
+            return model;
+        });
         services.AddSingleton<IHardwareWmi, HardwareWmi>();
         services.AddSingleton<IWindowsFacts, WindowsFacts>();
         services.AddSingleton<IMemoryFacts, WindowsMemoryFacts>();
@@ -307,14 +350,6 @@ public partial class App : Application
         WinCoreManager.Services.Uninstaller.ProgramIconService.DefaultInventory =
             Services.GetRequiredService<IProgramInventoryService>();
         LocalizationService.Current.Apply(Services.GetRequiredService<ISettingsService>().Settings.Language);
-        DiagnosticTrace.SetStage("startup.portable-lease");
-        if (handoff is null && !(e.Args is [UpdateReadiness.Option, var sessionPipe, var sessionJob, _]
-                ? JoinUpdateSession(sessionPipe, sessionJob) : AcquirePortableLease()))
-        {
-            Shutdown(1);
-            return;
-        }
-
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
@@ -327,14 +362,16 @@ public partial class App : Application
 
         DiagnosticTrace.SetStage("startup.main-window");
         var mainWindow = Services.GetRequiredService<MainWindow>();
+        mainWindow.UpdateSessionPending = _updateSession is not null;
         MainWindow = mainWindow;
+        mainWindow.EnableBackground();
         mainWindow.ShutdownStarted += StopStartup;
         mainWindow.Closed += (_, _) => StopStartup();
         if (handoff is not null)
         {
             if (!AdministratorRestart.Accept(handoff) || !AcquireInstance() || !AcquirePortableLease())
             {
-                Shutdown(1);
+                ShutdownApplication(1);
                 return;
             }
             ((MainViewModel)mainWindow.DataContext).OpenAdministratorPage(handoff.Page);
@@ -378,16 +415,7 @@ public partial class App : Application
             [UpdateReadiness.Option, _, _, var version] => version,
             _ => null,
         };
-        if (previousVersion is not null &&
-            UpdateVersion.TryParse(previousVersion, out var updatedFrom) &&
-            updatedFrom.CompareTo(GitHubReleases.InstalledVersion) < 0)
-        {
-            selfUpdate.NotifyUpdatedFrom(updatedFrom);
-        }
-        _ = Dispatcher.InvokeAsync(() =>
-        {
-            if (CanContinueStartup) selfUpdate.CheckOnStartupIfEnabled();
-        }, DispatcherPriority.ApplicationIdle);
+        var updatedFrom = ParsePreviousVersion(previousVersion);
         if (Services.GetRequiredService<ISettingsService>() is SettingsService { LoadProblem: { } problem })
         {
             EndSplash();
@@ -396,16 +424,50 @@ public partial class App : Application
         }
 
         DiagnosticTrace.SetStage("startup.dashboard");
-        _ = Dispatcher.InvokeAsync(FinishStartupAsync, DispatcherPriority.Background);
+        var startupUpdate = handoff is null && StartupUpdateAllowed(e.Args) ? selfUpdate : null;
+        _ = Dispatcher.InvokeAsync(() => FinishStartupAsync(startupUpdate, selfUpdate, updatedFrom), DispatcherPriority.Background);
     }
 
-    private async Task FinishStartupAsync()
+    private bool ChooseInitialLanguage(SettingsService settings, Models.AppTheme theme)
+    {
+        var previousShutdownMode = ShutdownMode;
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        try
+        {
+            ThemeResources.Install(Resources, theme);
+            WindowEffects.Initialize();
+            var dialog = new InitialLanguageWindow(settings.TrySaveInitialLanguage);
+            try { return dialog.ShowDialog() == true; }
+            finally
+            {
+                if (ReferenceEquals(MainWindow, dialog)) MainWindow = null;
+            }
+        }
+        finally { ShutdownMode = previousShutdownMode; }
+    }
+
+    private static UpdateVersion? ParsePreviousVersion(string? previous) =>
+        UpdateVersion.TryParse(previous, out var version) && version.CompareTo(GitHubReleases.InstalledVersion) < 0
+            ? version : null;
+
+    internal static bool StartupUpdateAllowed(string[] args) => args.FirstOrDefault() is not
+        (UpdateReadiness.Option or UpdateReadiness.ResumePreviousOption or "--updated-from" or AdministratorHandoff.Option);
+
+    private async Task FinishStartupAsync(SelfUpdateViewModel? startupUpdate, SelfUpdateViewModel selfUpdate, UpdateVersion? updatedFrom)
     {
         if (!CanContinueStartup) return;
         try
         {
-            var initialization = InitializeDashboardAsync();
-            await (_splash is { } splash ? splash.WaitUntilReadyAsync(initialization) : initialization);
+            await InitializeDashboardAsync();
+            if (CanContinueStartup && startupUpdate is { CheckOnStartup: true } && _cloaked is not null &&
+                _splash is { IsAvailable: true } splash)
+            {
+                using var cancel = new CancellationTokenSource();
+                _startupUpdateCancellation = cancel;
+                if (!splash.IsAvailable) cancel.Cancel();
+                try { await startupUpdate.UpdateOnStartupAsync(splash.ReportUpdate, cancel.Token); }
+                finally { _startupUpdateCancellation = null; }
+            }
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -414,7 +476,7 @@ public partial class App : Application
             if (_updateSession is not null)
             {
                 StopStartup();
-                Shutdown(1);
+                ShutdownApplication(1);
                 return;
             }
             EndSplash();
@@ -423,7 +485,12 @@ public partial class App : Application
         if (!CanContinueStartup) return;
         _startupReady = true;
         EndSplash();
-        ConfirmUpdateSession();
+        if (_updateSession is null) StartOptionalSensorCheck();
+        else ConfirmUpdateSession(selfUpdate, updatedFrom);
+    }
+
+    private void StartOptionalSensorCheck()
+    {
 
         // The optional sensor check can adopt a pre-existing installation and write a preference.
         // Keep that operation out of the splash interval so its close guard cannot strand the window.
@@ -451,8 +518,6 @@ public partial class App : Application
 
         try
         {
-            splash.Report(LocalizationService.Current["Splash.Ready"]);
-            splash.BringToFront();
             if (WindowEffects.SetCloaked(window, false))
             {
                 _cloaked = null;
@@ -487,7 +552,7 @@ public partial class App : Application
     }
 
     // Confirms after the main window was revealed, once the dispatcher is idle again; never for a hidden window.
-    private void ConfirmUpdateSession()
+    private void ConfirmUpdateSession(SelfUpdateViewModel selfUpdate, UpdateVersion? updatedFrom)
     {
         if (_updateSession is null) return;
         _ = Dispatcher.InvokeAsync(async () =>
@@ -507,10 +572,16 @@ public partial class App : Application
             if (!committed && !UpdateCommittedOnDisk())
             {
                 // Unconfirmed: the helper is stopping this instance and restoring the previous version.
-                Shutdown(1);
+                ShutdownApplication(1);
                 return;
             }
             await AdoptPortableLeaseAsync();
+            if (CanContinueStartup && _portableLease is not null && MainWindow is MainWindow window)
+            {
+                window.UpdateSessionPending = false;
+                if (updatedFrom is { } previous) selfUpdate.NotifyUpdatedFrom(previous);
+                StartOptionalSensorCheck();
+            }
         }, DispatcherPriority.ContextIdle);
     }
 
@@ -529,7 +600,7 @@ public partial class App : Application
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException) { break; }
             if (_portableLease is null) await Task.Delay(100);
         }
-        if (CanContinueStartup && _portableLease is null && !AcquirePortableLease()) Shutdown(1);
+        if (CanContinueStartup && _portableLease is null && !AcquirePortableLease()) ShutdownApplication(1);
     }
 
     private void AbandonUpdateSession()
@@ -542,11 +613,25 @@ public partial class App : Application
     private void StopStartup()
     {
         _shuttingDown = true;
+        _startupUpdateCancellation?.Cancel();
         _cloaked = null;
         var splash = _splash;
         _splash = null;
         try { AbandonUpdateSession(); }
         finally { splash?.Close(); }
+    }
+
+    internal void ShutdownApplication(int exitCode = 0)
+    {
+        (MainWindow as MainWindow)?.PrepareApplicationShutdown(WindowCloseReason.Application);
+        Shutdown(exitCode);
+    }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        base.OnSessionEnding(e);
+        if (!e.Cancel)
+            (MainWindow as MainWindow)?.PrepareApplicationShutdown(WindowCloseReason.WindowsSession);
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -558,6 +643,7 @@ public partial class App : Application
             DispatcherUnhandledException -= OnDispatcherUnhandledException;
             AppDomain.CurrentDomain.UnhandledException -= OnDomainUnhandledException;
             TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
+            Services?.GetService<OptimizationService>()?.Dispose();
             try { _portableLease?.Dispose(); }
             finally
             {
@@ -635,7 +721,7 @@ public partial class App : Application
                 GitHubReleases.InstalledVersion.CompareTo(expected) != 0 ||
                 (dataContract is not null && dataContract != PortableUpdateTransaction.DataContract.ToString(System.Globalization.CultureInfo.InvariantCulture)))
             {
-                Shutdown(2);
+                ShutdownApplication(2);
                 return;
             }
 
@@ -661,19 +747,19 @@ public partial class App : Application
             var culture = System.Globalization.CultureInfo.GetCultureInfo(LocalizationService.English);
             if (LocalizationService.Resources.GetResourceSet(culture, true, false) is null)
             {
-                Shutdown(2);
+                ShutdownApplication(2);
                 return;
             }
 
             var themes = new ThemeService(new SettingsService(), this);
             themes.Apply(Models.AppTheme.Light);
             themes.Apply(Models.AppTheme.Dark);
-            Shutdown();
+            ShutdownApplication();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or UpdateException or
             InvalidDataException or InvalidOperationException or BadImageFormatException or FormatException)
         {
-            Shutdown(2);
+            ShutdownApplication(2);
         }
     }
 
@@ -696,12 +782,12 @@ public partial class App : Application
                 using var release = new System.IO.Compression.ZipArchive(input, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true);
                 RecoveryDeclaration.VerifyArchive(release, ReleaseTrust.PublisherPublicKey!);
             }
-            Shutdown();
+            ShutdownApplication();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UpdateException or
             ArgumentException or InvalidDataException)
         {
-            Shutdown(2);
+            ShutdownApplication(2);
         }
         finally
         {
@@ -742,7 +828,7 @@ public partial class App : Application
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         // A failure that keeps recurring would reopen the dialog forever; close after the user has seen it once.
-        if (ShowFatalError("dispatcher", e.Exception)) Shutdown(1);
+        if (ShowFatalError("dispatcher", e.Exception)) ShutdownApplication(1);
         e.Handled = true;
     }
 

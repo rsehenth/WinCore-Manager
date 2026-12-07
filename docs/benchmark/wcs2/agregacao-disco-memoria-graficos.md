@@ -1,7 +1,7 @@
 ﻿# Proposta de referências WCS-2 (agregação automática)
 
 - Execuções: 6 · máquinas: 1 · motores: 1.0.0 · metodologias: WCS-1
-- Fontes: "C:\Users\sehen\AppData\Local\Temp\commandcode\D--Testes-Projects-WinCore-Manager\8f646c52-b675-44aa-8c94-ad92aab41386\scratchpad\wcs2-final3\execucao-1.json", "C:\Users\sehen\AppData\Local\Temp\commandcode\D--Testes-Projects-WinCore-Manager\8f646c52-b675-44aa-8c94-ad92aab41386\scratchpad\wcs2-final4\execucao-1.json", "C:\Users\sehen\AppData\Local\Temp\commandcode\D--Testes-Projects-WinCore-Manager\8f646c52-b675-44aa-8c94-ad92aab41386\scratchpad\wcs2-final4\execucao-2.json", "C:\Users\sehen\AppData\Local\Temp\commandcode\D--Testes-Projects-WinCore-Manager\8f646c52-b675-44aa-8c94-ad92aab41386\scratchpad\parciais\parcial-1.json", "C:\Users\sehen\AppData\Local\Temp\commandcode\D--Testes-Projects-WinCore-Manager\8f646c52-b675-44aa-8c94-ad92aab41386\scratchpad\parciais\parcial-2.json", "C:\Users\sehen\AppData\Local\Temp\commandcode\D--Testes-Projects-WinCore-Manager\8f646c52-b675-44aa-8c94-ad92aab41386\scratchpad\parciais\parcial-3.json"
+- Fontes: "wcs2-final3\execucao-1.json", "wcs2-final4\execucao-1.json", "wcs2-final4\execucao-2.json", "parciais\parcial-1.json", "parciais\parcial-2.json", "parciais\parcial-3.json"
 
 | Métrica | Unidade | 12th Gen Intel(R) Core(TM) i7-12700KF · 32 GB | Proposta | Dispersão por máquina |
 | --- | --- | --- | --- | --- |

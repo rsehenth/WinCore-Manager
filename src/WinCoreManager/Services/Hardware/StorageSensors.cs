@@ -13,6 +13,8 @@ internal sealed class StorageSensors(IHardwareWmi wmi, IDiskTemperatures tempera
     private long _lastRead;
     public string Category => LocalizationService.Source("Message.Storage");
     public TimeSpan Interval => TimeSpan.FromSeconds(45);
+    public SensorDemand Demand => SensorDemand.Full | SensorDemand.Processes;
+    public bool RefreshOnDemandChange => true;
 
     public SensorBatch Read(CancellationToken token)
     {
@@ -22,6 +24,39 @@ internal sealed class StorageSensors(IHardwareWmi wmi, IDiskTemperatures tempera
         _lastRead = Stopwatch.GetTimestamp();
         return _lastBatch;
     }
+
+    public SensorBatch Read(CancellationToken token, SensorDemand demand)
+    {
+        if ((demand & SensorDemand.Full) != 0) return Read(token);
+        var activity = ReadActivity(token);
+        var time = DateTimeOffset.Now;
+        var groups = activity.Rows.Where(row => DiskNumber(row.Text("Name")).HasValue)
+            .GroupBy(row => DiskNumber(row.Text("Name")))
+            .Where(rows => rows.Count() == 1)
+            .Select(rows =>
+            {
+                var id = $"disk/activity/{rows.Key}";
+                var row = rows.Single();
+                var metrics = new List<HardwareReading>();
+                if (row.Number("PercentIdleTime") is <= 100 and { } idle)
+                    metrics.Add(HardwareReading.Create(id, LocalizationService.Source("Sensors.DiskActive"),
+                        100d - idle, ActivitySource, time, "%"));
+                AddRate("Sensors.DiskRead", "DiskReadBytesPersec");
+                AddRate("Sensors.DiskWrite", "DiskWriteBytesPersec");
+                return new SensorGroup(id, row.Text("Name") ?? id, metrics);
+
+                void AddRate(string label, string column)
+                {
+                    if (row.Number(column) is { } bytes)
+                        metrics.Add(HardwareReading.Create(id, LocalizationService.Source(label), bytes, ActivitySource, time, "B/s"));
+                }
+            }).ToArray();
+        return new(groups, []);
+    }
+
+    private WmiResult ReadActivity(CancellationToken token) =>
+        wmi.Read(HardwareWmi.Cim, "Win32_PerfFormattedData_PerfDisk_PhysicalDisk",
+            "Name,PercentIdleTime,DiskReadBytesPersec,DiskWriteBytesPersec", token);
 
     private SensorBatch ReadDisks(CancellationToken token)
     {
@@ -33,8 +68,7 @@ internal sealed class StorageSensors(IHardwareWmi wmi, IDiskTemperatures tempera
         var notices = new List<SensorNotice>();
         var targets = disks.Rows.Where(disk => disk.UInt("Number").HasValue).GroupBy(disk => disk.UInt("Number")!.Value)
             .Where(group => group.Count() == 1).Select(group => group.Single()).ToArray();
-        var activity = wmi.Read(HardwareWmi.Cim, "Win32_PerfFormattedData_PerfDisk_PhysicalDisk",
-            "Name,PercentIdleTime,DiskReadBytesPersec,DiskWriteBytesPersec", token);
+        var activity = ReadActivity(token);
         var activityRows = activity.Rows.Select(row => (Number: DiskNumber(row.Text("Name")), Row: row))
             .Where(entry => entry.Number.HasValue).GroupBy(entry => entry.Number!.Value)
             .Where(group => group.Count() == 1).ToDictionary(group => group.Key, group => group.Single().Row);
@@ -78,30 +112,8 @@ internal sealed class StorageSensors(IHardwareWmi wmi, IDiskTemperatures tempera
             if (native.Values.Count == 0 && sample?.Celsius is { } composite)
                 fields.Add(HardwareReading.Create(id, temperatureLabel, (double)composite,
                     sample.TemperatureSource ?? sample.Source, sampleTime, "°C") with { Thermal = thermal });
-            if (sample is { Health: not DiskHealthState.Unknown })
-                fields.Add(HardwareReading.Create(id, LocalizationService.Source(bus == 17 ? "Sensors.NvmeHealth" : "DiskHealth.SmartLabel"),
-                    ConditionLabel(sample.Health), sample.Source, sampleTime) with { LocalizeValue = true });
-            if (ata && sample is { RemainingLife: { } remaining, WearSource: { } source })
-                fields.Add(HardwareReading.Create(id, LocalizationService.Source("DiskHealth.LifeLabel"), (double)remaining, source, sampleTime, "%"));
-            if (ata && sample is not null)
-            {
-                foreach (var metric in sample.Metrics)
-                {
-                    if (metric.Count is not { } count) continue;
-                    if (metric.Label == "Wear" && count > 100)
-                        fields.Add(HardwareReading.Create(id, wearLabel, metric.Raw, metric.Source ?? sample.Source, sampleTime));
-                    else
-                    {
-                        var (label, unit) = metric.Label switch
-                        {
-                            "Wear" => (wearLabel, "%"),
-                            "PowerHours" => (hoursLabel, "h"),
-                            _ => (LocalizationService.Source($"DiskHealth.Metric.{metric.Label}"), "")
-                        };
-                        fields.Add(HardwareReading.Create(id, label, (double)count, metric.Source ?? sample.Source, sampleTime, unit));
-                    }
-                }
-            }
+            // SMART diagnostics remain available in Disk Health. Keep WMI counters below:
+            // their sources and semantics can differ from similarly named SMART attributes.
 
             var counters = wmi.Associated(HardwareWmi.Storage, disk.Path, "MSFT_DiskToStorageReliabilityCounter",
                 "MSFT_StorageReliabilityCounter", CounterColumns, token);
@@ -129,14 +141,6 @@ internal sealed class StorageSensors(IHardwareWmi wmi, IDiskTemperatures tempera
                         with { Thermal = unit == "°C" ? thermal : null });
                 }
             }
-            if (bus == 17 && sample is not null)
-            {
-                if (fields.All(field => field.Label != wearLabel) && sample.Metrics.FirstOrDefault(metric => metric.Label == "Wear") is { } wear)
-                    fields.Add(HardwareReading.Create(id, wearLabel, wear.Raw, sample.Source, sampleTime));
-                if (fields.All(field => field.Label != hoursLabel) && sample.Metrics.FirstOrDefault(metric => metric.Label == "PowerHours") is { } hours)
-                    fields.Add(HardwareReading.Create(id, hoursLabel, hours.Raw, sample.Source, sampleTime));
-            }
-
             if (activityRows.TryGetValue(number, out var performance))
             {
                 if (performance.Number("PercentIdleTime") is <= 100 and { } idle)

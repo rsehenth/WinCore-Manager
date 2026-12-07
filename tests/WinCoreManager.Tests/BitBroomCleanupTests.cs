@@ -212,12 +212,12 @@ public sealed class BitBroomCleanupTests
     {
         using var lab = new Lab();
         for (var i = 0; i < 40; i++) lab.Put($@"local\Temp\app\{i}.bin");
+        lab.Put(@"local\Google\Chrome\User Data\Default\Cache\fixture");
         using var scan = new CancellationTokenSource();
         using var clean = new CancellationTokenSource();
         var history = new FakeHistoryService();
-        var (service, _) = Service(lab.Catalog(_ => false), history);
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ReadAsync(scan.Token,
-            new InlineProgress<CleanupProgress>(_ => scan.Cancel())));
+        var (service, _) = Service(lab.Catalog(_ => { scan.Cancel(); return false; }), history);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ReadAsync(scan.Token));
         var snapshot = await service.ReadAsync();
         var row = Assert.Single(snapshot.Categories, item => item.Id == CleanupFiles.UserTemp);
         await service.CleanFilesAsync(snapshot, [row], true, clean.Token,

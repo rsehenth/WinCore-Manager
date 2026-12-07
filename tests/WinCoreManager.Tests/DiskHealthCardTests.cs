@@ -108,22 +108,47 @@ public sealed class DiskHealthCardTests
         });
 
     [Fact]
-    public Task Request_from_another_page_scrolls_sensors_to_drive_health() => WpfTestThread.Run(async () =>
+    public Task Disk_health_precedes_windows_events_in_maintenance() => WpfTestThread.Run(() =>
     {
-        var model = new DiskHealthViewModel(new DiskHealthService(_ => Rc3FunctionalTests.TestDisks(), TimeProvider.System));
-        await model.LoadAsync(false);
-        var sensors = new SensorPanelViewModel(new HardwareTestScheduler()) { DiskHealthRequested = true };
-        var panel = new SensorPanel { DataContext = sensors };
-        ((DiskHealthCard)panel.FindName("DiskSection")).DataContext = model;
-        var window = new Window { Content = panel, Width = 900, Height = 600, ShowInTaskbar = false };
+        var page = new MaintenancePage();
+        var events = Assert.IsType<Border>(page.FindName("WindowsEventsCard"));
+        var disks = Assert.IsType<DiskHealthCard>(page.FindName("DiskSection"));
+        var parent = Assert.IsType<StackPanel>(events.Parent);
+        Assert.Equal(parent.Children.IndexOf(disks) + 1, parent.Children.IndexOf(events));
+        Assert.True(disks.Detailed);
+        Assert.Null(new SensorPanel().FindName("DiskSection"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Shortcut_keeps_drive_health_in_view_when_disks_arrive_after_navigation() => WpfTestThread.Run(async () =>
+    {
+        using var release = new ManualResetEventSlim();
+        var disks = new DiskHealthViewModel(new DiskHealthService(token =>
+        {
+            release.Wait(token);
+            return Rc3FunctionalTests.TestDisks();
+        }, TimeProvider.System));
+        var events = new WindowsEventsViewModel(() =>
+            Task.FromResult(new Services.WindowsEventsResult([], [], false)));
+        var model = new MaintenanceViewModel(
+            new Services.MaintenanceService(new Services.HistoryService(new TestSettings())), events) { DiskHealthRequested = true };
+        var page = new MaintenancePage { DataContext = model };
+        var card = (DiskHealthCard)page.FindName("DiskSection");
+        card.DataContext = disks;
+        var window = new Window { Content = page, Width = 900, Height = 520, ShowInTaskbar = false, Opacity = 0 };
         try
         {
             window.Show();
             await Task.Delay(300);
-            Assert.False(sensors.DiskHealthRequested);
-            Assert.True(Assert.IsType<ScrollViewer>(panel.FindName("SensorScroll")).VerticalOffset > 0);
+            release.Set();
+            await Task.Delay(600);
+            Assert.False(model.DiskHealthRequested);
+            var scroll = (ScrollViewer)page.FindName("PageScroll");
+            var top = card.TranslatePoint(default, (UIElement)scroll.Content).Y;
+            Assert.InRange(scroll.VerticalOffset, Math.Min(top, scroll.ScrollableHeight) - 2, Math.Min(top, scroll.ScrollableHeight) + 2);
         }
-        finally { window.Close(); }
+        finally { release.Set(); window.Close(); }
     });
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject

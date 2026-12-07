@@ -2,6 +2,7 @@ using WinCoreManager.Localization;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using WinCoreManager.Services.Functional;
 
 namespace WinCoreManager.Services.WindowsFeatures;
 
@@ -16,10 +17,14 @@ internal sealed class WindowsTweakPlatform : ITweakPlatform
         if (!address.Valid) throw new ArgumentException(nameof(address));
         if (address.Setting == TweakSetting.ActivePlan || address.IsTimeout) return WindowsPowerSettings.Read(address);
 
+        if (!WindowsOptimizationPlatform.MatchesInteractiveUser())
+            return new(address, TweakService.Label(address.Setting), null, [], LocalizationService.Source("Optimization.WrongUser"));
         var value = IsShell(address.Setting) ? ReadShell(address.Setting) : ReadEffect(address.Setting);
-        var restricted = IsShell(address.Setting) && ShellManaged(address.Setting);
+        var restricted = address.Setting == TweakSetting.ControlAnimation
+            ? AnimationRestriction() : IsShell(address.Setting) && ShellManaged(address.Setting)
+                ? LocalizationService.Source("Message.ManagedByFileExplorerPolicy") : null;
         return new(address, TweakService.Label(address.Setting), new(value ? 1u : 0u), TweakService.ToggleChoices,
-            restricted ? LocalizationService.Source("Message.ManagedByFileExplorerPolicy") : null);
+            restricted);
     }
 
     public void Write(TweakAddress address, TweakValue before, TweakValue value)
@@ -40,6 +45,13 @@ internal sealed class WindowsTweakPlatform : ITweakPlatform
     }
 
     private static bool IsShell(TweakSetting setting) => setting >= TweakSetting.Thumbnails;
+
+    private static string? AnimationRestriction() => WindowsManagementAuthority.Read() switch
+    {
+        ManagementAuthority.Local => null,
+        ManagementAuthority.Organization => LocalizationService.Source("Optimization.Organization"),
+        _ => LocalizationService.Source("Optimization.AuthorityUnknown"),
+    };
 
     private static readonly Dictionary<TweakSetting, (uint Get, uint Set, bool UseUiParam)> Effects = new()
     {

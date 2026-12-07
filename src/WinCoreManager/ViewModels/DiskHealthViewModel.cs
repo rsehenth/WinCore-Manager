@@ -7,6 +7,10 @@ namespace WinCoreManager.ViewModels;
 
 internal sealed partial class DiskHealthViewModel(DiskHealthService service, ThermalSession? thermal = null) : ObservableObject
 {
+    private long _readGeneration;
+    private int _refreshes;
+    private readonly CancellationTokenSource _stopping = new();
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Subtitle))]
     private string? _status = LocalizationService.Source("DiskHealth.Loading");
@@ -26,20 +30,36 @@ internal sealed partial class DiskHealthViewModel(DiskHealthService service, The
     [RelayCommand]
     private Task RefreshAsync() => LoadAsync(true);
 
-    internal async Task LoadAsync(bool refresh)
+    internal void Stop()
     {
+        ++_readGeneration;
+        _stopping.Cancel();
+    }
+
+    internal async Task LoadAsync(bool refresh, CancellationToken cancellationToken = default)
+    {
+        if (_stopping.IsCancellationRequested || cancellationToken.IsCancellationRequested || (!refresh && _refreshes != 0)) return;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
+        var generation = refresh ? ++_readGeneration : _readGeneration;
+        if (refresh) _refreshes++;
         if (refresh || Disks.Count == 0)
             Status = LocalizationService.Source("DiskHealth.Loading");
         try
         {
-            var report = await service.ReadAsync(refresh);
+            var report = await service.ReadAsync(refresh, linked.Token);
+            if (linked.IsCancellationRequested || generation != _readGeneration) return;
             Disks = report.Disks.Select(disk => new DiskHealthRow(disk) { ThermalState = Classify(disk) }).ToArray();
             Status = Disks.Count != 0 ? null : report.State == ReadingState.NoReading
                 ? LocalizationService.Source("DiskHealth.Empty") : HardwareReading.StateLabel(report.State);
         }
+        catch (OperationCanceledException) when (linked.IsCancellationRequested) { }
         catch (Exception ex) when (ex is TimeoutException or OperationCanceledException or InvalidOperationException)
         {
-            Status = LocalizationService.Source("DiskHealth.Timeout");
+            if (generation == _readGeneration) Status = LocalizationService.Source("DiskHealth.Timeout");
+        }
+        finally
+        {
+            if (refresh) _refreshes--;
         }
     }
 }

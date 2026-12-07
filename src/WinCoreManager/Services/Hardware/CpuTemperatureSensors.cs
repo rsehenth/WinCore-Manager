@@ -19,7 +19,9 @@ internal sealed class CpuTemperatureSensors(Func<ICpuTemperatureSession> open) :
     public string Category => LocalizationService.Source("Sensors.CpuTemperature");
     public TimeSpan Interval => TimeSpan.Zero;
 
-    public SensorBatch Read(CancellationToken token)
+    public SensorBatch Read(CancellationToken token) => Read(token, SensorDemand.Full);
+
+    public SensorBatch Read(CancellationToken token, SensorDemand demand)
     {
         token.ThrowIfCancellationRequested();
         try
@@ -30,7 +32,7 @@ internal sealed class CpuTemperatureSensors(Func<ICpuTemperatureSession> open) :
             {
                 var packages = _session.Read(token);
                 if (packages.Count > 0)
-                    return new(packages.Select(Render).ToArray(), []);
+                    return new(packages.Select(package => Render(package, (demand & SensorDemand.Full) != 0)).ToArray(), []);
                 return Unavailable(ReadingState.Unsupported, "Sensors.CpuPackageUnsupported");
             }
         }
@@ -46,14 +48,14 @@ internal sealed class CpuTemperatureSensors(Func<ICpuTemperatureSession> open) :
     private SensorBatch Unavailable(ReadingState state, string reason) =>
         new([new("cpu/temperature", Category, [Reading("cpu/temperature", "CPU Package", null, state, reason)])], []);
 
-    private SensorGroup Render(CpuPackageSample package)
+    private SensorGroup Render(CpuPackageSample package, bool full)
     {
         var id = $"cpu/temperature{package.Id}";
         HardwareReading Classified(string label, float? celsius) =>
             Reading(id, label, celsius, ReadingState.NoReading, "Sensors.CpuPackageUnavailable")
                 with { Thermal = ThermalPolicy.Cpu(id, label, package.TjMax) };
         var main = Classified("CPU Package", package.Package);
-        var cores = package.Cores
+        var cores = !full ? [] : package.Cores
             .Select(core => Classified(core.Name, core.Celsius))
             .Where(reading => reading.State == ReadingState.Available).ToArray();
         return new(id, Category + " · " + package.Name, [main])

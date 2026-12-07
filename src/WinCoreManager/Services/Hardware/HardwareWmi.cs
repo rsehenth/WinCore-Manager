@@ -44,16 +44,17 @@ internal sealed class HardwareWmi : IHardwareWmi
     public const string Storage = @"root\Microsoft\Windows\Storage";
     public const string Monitor = @"root\wmi";
     private const int MaxRows = 512;
+    internal const int MaxGpuEngineRows = 4096;
 
     public WmiResult Read(string scope, string className, string columns, CancellationToken token, string? filter = null)
-        => Query(scope, $"SELECT {columns} FROM {className}{(filter is null ? "" : $" WHERE {filter}")}", columns, token);
+        => Query(scope, $"SELECT {columns} FROM {className}{(filter is null ? "" : $" WHERE {filter}")}", columns, token, scope == Cim && className == WindowsGpuEngineSensors.EngineClass ? MaxGpuEngineRows : MaxRows);
 
     public WmiResult Associated(string scope, string path, string association, string resultClass, string columns, CancellationToken token)
     {
         // Paths come only from WMI. Reject delimiters that could escape the association expression.
         if (path.Length == 0 || path.IndexOfAny(['{', '}', '\r', '\n']) >= 0)
             return new(ReadingState.NoReading, []);
-        return Query(scope, $"ASSOCIATORS OF {{{path}}} WHERE AssocClass={association} ResultClass={resultClass}", columns, token);
+        return Query(scope, $"ASSOCIATORS OF {{{path}}} WHERE AssocClass={association} ResultClass={resultClass}", columns, token, MaxRows);
     }
 
     internal static string? RelativePath(object? reference)
@@ -63,7 +64,7 @@ internal sealed class HardwareWmi : IHardwareWmi
         catch (Exception error) when (error is ArgumentException or ManagementException or COMException) { return null; }
     }
 
-    private static WmiResult Query(string scope, string query, string columns, CancellationToken token)
+    private static WmiResult Query(string scope, string query, string columns, CancellationToken token, int maxRows)
     {
         token.ThrowIfCancellationRequested();
         var properties = columns.Split(',', StringSplitOptions.TrimEntries);
@@ -78,11 +79,11 @@ internal sealed class HardwareWmi : IHardwareWmi
                 using (item)
                 {
                     token.ThrowIfCancellationRequested();
+                    if (rows.Count == maxRows) return new(ReadingState.Available, rows, Truncated: true);
                     var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
                     foreach (var key in properties)
                         values[key] = item.Properties[key]?.Value;
                     rows.Add(new(item.Path.RelativePath ?? "", values));
-                    if (rows.Count == MaxRows) return new(ReadingState.Available, rows, Truncated: true);
                 }
             }
             return new(rows.Count > 0 ? ReadingState.Available : ReadingState.NoReading, rows);

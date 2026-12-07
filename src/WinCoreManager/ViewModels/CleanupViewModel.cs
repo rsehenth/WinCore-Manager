@@ -53,6 +53,11 @@ public partial class CleanupViewModel : ViewModelBase
     private readonly IWindowsFeatureConfirmation _confirmation;
     private CleanupSnapshot _snapshot = new(null, [], false, "");
     private bool _analysisCompleted;
+    private readonly CleanupAnalysisTimings _analysisTimings = new();
+    private CleanupAnalysis? _activeAnalysis;
+    private CancellationToken _analysisToken;
+    internal TimeProvider AnalysisClock { get; init; } = TimeProvider.System;
+    internal Action<string, TimeSpan>? CategoryMeasured { get; init; }
 
     public IReadOnlyList<CleanupRow> Categories { get; private set; } = [];
     [ObservableProperty] private IReadOnlyList<CleanupRow> _directCategories = [];
@@ -74,6 +79,8 @@ public partial class CleanupViewModel : ViewModelBase
     [ObservableProperty] private int _progressValue;
     [ObservableProperty] private int _progressMaximum = 1;
     [ObservableProperty] private bool _progressIndeterminate = true;
+    [ObservableProperty] private CleanupAnalysisProgress? _analysisProgress;
+    [ObservableProperty] private LocalizedMessages _analysisResult = new();
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowOperationProgress))]
     private bool _isAnalyzing;
@@ -120,14 +127,6 @@ public partial class CleanupViewModel : ViewModelBase
         Message = "";
         HasResultDetails = false;
         try { await LoadAsync(token); }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        { Message = LocalizationService.Source("Message.CleanupStopped"); Status = new(); }
-        catch (Exception ex)
-        {
-            DiagnosticTrace.Operation("cleanup.analysis", ex, "analysis failed");
-            Message = LocalizationService.Source("Cleanup.AnalysisFailed");
-            Status = new();
-        }
         finally { IsBusy = false; }
     }
 
@@ -197,17 +196,30 @@ public partial class CleanupViewModel : ViewModelBase
         }
     }
 
-    private bool CanCancel() => IsBusy && !EmptyNativeCommand.IsRunning;
+    private bool CanCancel() => IsBusy && !EmptyNativeCommand.IsRunning && !_analysisToken.IsCancellationRequested;
 
     [RelayCommand(CanExecute = nameof(CanCancel))]
     private void Cancel()
     {
         RefreshCommand.Cancel();
         EmptyCommand.Cancel();
+        SampleAnalysis();
+        CancelCommand.NotifyCanExecuteChanged();
+    }
+
+    internal void SampleAnalysis()
+    {
+        if (_activeAnalysis is { } analysis)
+            AnalysisProgress = analysis.Read(_analysisToken.IsCancellationRequested);
     }
 
     private async Task LoadAsync(CancellationToken token = default)
     {
+        ++_progressGeneration;
+        var analysis = _activeAnalysis = new(AnalysisClock, _analysisTimings, CategoryMeasured);
+        _analysisToken = token;
+        AnalysisResult = new();
+        SampleAnalysis();
         IsAnalyzing = true;
         _analysisCompleted = false;
         foreach (var previous in Categories) previous.PropertyChanged -= OnSelectionChanged;
@@ -223,19 +235,50 @@ public partial class CleanupViewModel : ViewModelBase
         EstimateText = "";
         HasEstimate = false;
         UpdateSelection();
-        Status = new("Cleanup.Scanning");
+        Status = new();
         var generation = ++_volumeGeneration;
         try
         {
             var volumeProgress = new Progress<(WindowsVolume? Volume, string Status)>(result =>
             {
-                if (generation == _volumeGeneration && IsAnalyzing) SetVolume(result.Volume);
+                if (generation == _volumeGeneration && IsAnalyzing && !token.IsCancellationRequested) SetVolume(result.Volume);
             });
-            var snapshot = await _service.ReadAsync(token, TrackProgress(), volumeProgress);
+            var snapshot = await _service.ReadAsync(token, analysis, volumeProgress);
+            token.ThrowIfCancellationRequested();
             _analysisCompleted = true;
             SetSnapshot(snapshot);
+            var partial = snapshot.StatusKey is "Message.TheWindowsVolumeCouldNotBeIdentified"
+                or "Message.TheDiskCleanupCatalogIsUnavailable";
+            partial = analysis.Finish(partial);
+            AnalysisResult = new(partial ? "Cleanup.AnalysisPartial"
+                : DirectCategories.All(row => !row.Selectable) ? "Cleanup.AnalysisNoCategories"
+                : "Cleanup.AnalysisComplete");
         }
-        finally { ++_volumeGeneration; IsAnalyzing = false; }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            _analysisTimings.Record(null);
+            ReportAnalysisFailure("Message.CleanupStopped");
+        }
+        catch (Exception ex)
+        {
+            _analysisTimings.Record(null);
+            DiagnosticTrace.Operation("cleanup.analysis", ex, "analysis failed");
+            ReportAnalysisFailure("Cleanup.AnalysisFailed");
+        }
+        finally
+        {
+            ++_volumeGeneration;
+            _activeAnalysis = null;
+            _analysisToken = default;
+            AnalysisProgress = null;
+            IsAnalyzing = false;
+        }
+    }
+
+    private void ReportAnalysisFailure(string key)
+    {
+        if (Message.Length == 0) Message = LocalizationService.Source(key);
+        else AnalysisResult = new(key);
     }
 
     private int _volumeGeneration;

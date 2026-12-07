@@ -11,6 +11,7 @@ internal partial class LocalizedDialog : Window
     private LocalizedDialog(Window? owner, string title, string message, string acceptKey, bool confirmation, string? dismissKey = null)
     {
         InitializeComponent();
+        if (owner is MainWindow mainWindow) mainWindow.RevealForInteraction();
         if (owner?.IsVisible == true)
         {
             Owner = owner;
@@ -37,7 +38,10 @@ internal partial class LocalizedDialog : Window
     public string Message { get; }
 
     public static bool Confirm(Window? owner, string title, string message, string acceptKey = "Common.Confirm", string? dismissKey = null) =>
-        new LocalizedDialog(owner, title, message, acceptKey, true, dismissKey).ShowDialog() == true;
+        CreateConfirmation(owner, title, message, acceptKey, dismissKey).ShowDialog() == true;
+
+    internal static LocalizedDialog CreateConfirmation(Window? owner, string title, string message, string acceptKey, string? dismissKey = null) =>
+        new(owner, title, message, acceptKey, true, dismissKey);
 
     public static void Inform(Window? owner, string title, string message) =>
         new LocalizedDialog(owner, title, message, "Common.OK", false).ShowDialog();

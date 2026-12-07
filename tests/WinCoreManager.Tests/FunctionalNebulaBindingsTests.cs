@@ -87,27 +87,19 @@ public sealed partial class FunctionalRc4OperationsTests
                 await Visit(model.Essentials, () => appHub.RefreshCommand.ExecutionTask);
                 var appView = Assert.Single(Visuals<AppHubView>(window));
                 Assert.Same(appHub, appView.DataContext);
-                Assert.Equal(72, appHub.Groups.Sum(group => group.Apps.Count));
-                Assert.Equal(12, appHub.Groups.Count);
-                var categoryExpanders = Visuals<Expander>(appView).Where(expander => expander.DataContext is AppHubGroup).ToArray();
-                Assert.Equal(12, categoryExpanders.Length);
-                Assert.True(categoryExpanders[0].IsExpanded);
-                Assert.All(categoryExpanders.Skip(1), expander => Assert.False(expander.IsExpanded));
-                var peer = (IExpandCollapseProvider)FrameworkElementAutomationPeer.CreatePeerForElement(categoryExpanders[0])
-                    .GetPattern(PatternInterface.ExpandCollapse);
-                var selectedCard = ((AppHubGroup)categoryExpanders[0].DataContext).Apps.First(card => card.CanSelect);
+                var categories = Assert.IsType<ListBox>(appView.FindName("CategoryList"));
+                Assert.True(categories.IsVisible);
+                var catalog = Assert.IsType<ListBox>(appView.FindName("CatalogApps"));
+                Assert.Equal(74, catalog.Items.Count);
+                Assert.True(VirtualizingPanel.GetIsVirtualizing(catalog));
+                Assert.Null(appView.FindName("CategoryCombo"));
+                var selectedCard = appHub.CatalogCards.First(card => card.CanSelect);
                 selectedCard.IsSelected = true;
-                peer.Collapse();
-                Assert.False(categoryExpanders[0].IsExpanded);
-                Assert.True(selectedCard.IsSelected);
-                peer.Expand();
-                Assert.True(categoryExpanders[0].IsExpanded);
-                Assert.False(categoryExpanders[1].IsExpanded);
+                Assert.Contains(selectedCard, appHub.Selected);
                 selectedCard.IsSelected = false;
                 appHub.SelectedFilter = AppHubFilter.OfficialLinks;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                Assert.All(Visuals<Expander>(appView).Where(expander => expander.DataContext is AppHubGroup),
-                    expander => Assert.True(expander.IsExpanded));
+                Assert.InRange(catalog.Items.Count, 1, 73);
                 appHub.SelectedFilter = AppHubFilter.All;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Assert.Contains(Visuals<TextBlock>(appView), text => text.Text == LocalizationService.Current.Format("AppHub.SelectedCount", 0));
@@ -118,7 +110,8 @@ public sealed partial class FunctionalRc4OperationsTests
                 window.Width = window.MinWidth;
                 window.Height = window.MinHeight;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                var catalogScroll = Assert.IsType<ScrollViewer>(appView.FindName("CardScroller"));
+                Assert.True(categories.IsVisible);
+                var catalogScroll = Assert.Single(Visuals<ScrollViewer>(catalog));
                 Assert.True(catalogScroll.ViewportHeight >= 100, $"Catalog viewport: {catalogScroll.ViewportHeight:F1} DIP");
                 window.Width = width;
                 window.Height = 690;
@@ -135,8 +128,7 @@ public sealed partial class FunctionalRc4OperationsTests
                 await Visit(privacy, () => privacy.RefreshCommand.ExecutionTask);
                 var privacyView = Assert.Single(Visuals<PrivacyView>(window));
                 privacyViewForCapture = privacyView;
-                // "Publicação de atividades" foi removida do catálogo (v1.0): 7 controles.
-                Assert.Equal(7, privacy.Presentation.Tracking.Concat(privacy.Presentation.Permissions).Sum(group => group.Settings.Count));
+                Assert.Equal(8, privacy.Presentation.Tracking.Concat(privacy.Presentation.Permissions).Sum(group => group.Settings.Count));
                 var privacyTabs = Assert.IsType<TabControl>(privacyView.FindName("Tabs"));
                 Assert.Equal(5, privacyTabs.Items.Count);
                 Assert.Equal(LocalizationService.Current["Privacy.TabServices"],
@@ -148,7 +140,7 @@ public sealed partial class FunctionalRc4OperationsTests
                     privacy.Presentation.SelectedTab = tab;
                     await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                     var switches = Visuals<WinCoreManager.Components.ConfirmedSwitch>(privacyView).Where(toggle => toggle.IsVisible).ToArray();
-                    Assert.Equal(tab == 1 ? 5 : 2, switches.Length);
+                    Assert.Equal(tab == 1 ? 6 : 2, switches.Length);
                     foreach (var toggle in switches)
                     {
                         var label = Assert.Single(Visuals<TextBlock>(toggle));
@@ -158,7 +150,7 @@ public sealed partial class FunctionalRc4OperationsTests
                         Assert.True(bounds.Right <= toggle.ActualWidth + 1 && bounds.Bottom <= toggle.ActualHeight + 1);
                     }
                     var details = Visuals<Expander>(privacyView).Where(expander => expander.IsVisible && expander.DataContext is PrivacySetting).ToArray();
-                    Assert.Equal(tab == 1 ? 5 : 2, details.Length);
+                    Assert.Equal(tab == 1 ? 6 : 2, details.Length);
                     Assert.All(details, expander => Assert.False(expander.IsExpanded));
                     Assert.All(details, expander => Assert.Equal(LocalizationService.Current["Privacy.TechnicalDetails"], expander.Header));
                     details[0].IsExpanded = true;
@@ -280,7 +272,7 @@ public sealed partial class FunctionalRc4OperationsTests
         var store = new WinGetInterruptionStore(Path.Combine(_root, "integration-receipts"));
         essentials.TryReservePackageChange = model.Uninstallers.TryReservePackageChange = Reserve(store);
         await appHub.RefreshCommand.ExecuteAsync(null);
-        var entries = appHub.Groups.SelectMany(group => group.Apps).ToArray();
+        var entries = appHub.CatalogCards.ToArray();
         var git = entries.Single(app => app.Name == "Git");
         var installed = entries.Single(row => row.Key == "vscode");
         Assert.True(installed.Installed);

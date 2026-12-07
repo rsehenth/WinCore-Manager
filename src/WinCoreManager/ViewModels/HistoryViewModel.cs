@@ -22,6 +22,7 @@ public sealed record HistoryStatusOption(string Label, HistoryStatus? Value)
 public partial class HistoryViewModel : ViewModelBase
 {
     private readonly IHistoryService _history;
+    internal IHistoryService Storage => _history;
     private bool _reloadRequested;
 
     public HistoryViewModel(IHistoryService history)
@@ -45,6 +46,7 @@ public partial class HistoryViewModel : ViewModelBase
         new(LocalizationService.Source("Functional.AppInstall"), HistoryType.AppInstall),
         new(LocalizationService.Source("Functional.Privacy"), HistoryType.Privacy),
         new(LocalizationService.Source("Message.BackgroundApps"), HistoryType.BackgroundApps),
+        new(LocalizationService.Source("ProcessMonitor.Title"), HistoryType.ProcessMonitor),
     };
 
     public IReadOnlyList<HistoryStatusOption> StatusOptions { get; } = new List<HistoryStatusOption>

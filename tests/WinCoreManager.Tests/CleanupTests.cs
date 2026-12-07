@@ -5,6 +5,7 @@ using WinCoreManager.Views;
 using WinCoreManager.Components;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace WinCoreManager.Tests;
 
@@ -33,9 +34,15 @@ public sealed class CleanupTests
             Assert.Empty(page.Categories);
             view.UpdateLayout();
             var scroll = Assert.IsType<ScrollViewer>(view.FindName("CleanupScroll"));
+            loading.BringIntoView();
+            view.UpdateLayout();
             var position = loading.TranslatePoint(new Point(0, loading.ActualHeight), scroll);
             Assert.InRange(position.Y, 0, scroll.ActualHeight);
-            var loader = Assert.Single(Assert.Single(loading.Children.OfType<DockPanel>()).Children.OfType<WinCoreLoader>());
+            var bar = Assert.IsType<ProgressBar>(view.FindName("CleanupAnalysisBar"));
+            bar.BringIntoView();
+            view.UpdateLayout();
+            Assert.True(bar.IsIndeterminate);
+            var loader = Assert.IsType<WinCoreLoader>(bar.Template.FindName("loader", bar));
             Assert.Equal(3, loader.Children.Count);
             Assert.Equal(SystemParameters.ClientAreaAnimation, loader.IsAnimating);
             Assert.Equal(1, platform.Reads);
@@ -43,6 +50,12 @@ public sealed class CleanupTests
             await task;
             Assert.False(page.IsAnalyzing);
             Assert.Equal(Visibility.Collapsed, loading.Visibility);
+            Assert.Null(loader.PulseClock);
+            foreach (var dot in loader.Children.OfType<System.Windows.Shapes.Ellipse>())
+            {
+                Assert.False(dot.HasAnimatedProperties);
+                Assert.False(((ScaleTransform)dot.RenderTransform).HasAnimatedProperties);
+            }
             Assert.NotEmpty(page.Categories);
         }
         finally { platform.Release.Set(); window.Close(); }
@@ -74,9 +87,12 @@ public sealed class CleanupTests
         var cancelled = page.RefreshCommand.ExecuteAsync(null);
         Assert.Empty(page.Categories);
         page.CancelCommand.Execute(null);
+        Assert.True(page.AnalysisProgress!.IsCancelling);
+        Assert.False(page.AnalysisProgress.ShowBar);
         platform.Release.Set();
         await cancelled;
         Assert.False(page.IsAnalyzing);
+        Assert.Null(page.AnalysisProgress);
         Assert.False(page.EmptyCommand.CanExecute(null));
         Assert.False(page.EmptyNativeCommand.CanExecute(null));
         Assert.Contains("interromp", page.Message, StringComparison.OrdinalIgnoreCase);

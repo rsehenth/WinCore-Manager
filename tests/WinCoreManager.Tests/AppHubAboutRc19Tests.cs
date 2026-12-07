@@ -164,12 +164,14 @@ public sealed partial class StartupPresentationTests
                 var about = Assert.Single(Descendants<AboutPage>(window));
                 var grid = Assert.IsType<TileGrid>(about.FindName("FeatureGrid"));
                 var modules = grid.Children.Cast<HeaderedContentControl>().ToArray();
-                Assert.Equal(17, modules.Length);
+                Assert.Equal(19, modules.Length);
                 Assert.Equal(locale["About.FeatureDashboard"], modules[0].Header);
                 Assert.Equal(locale["Functional.Drivers"], modules[2].Header);
                 Assert.Equal(locale["Functional.Privacy"], modules[9].Header);
-                Assert.Equal(locale.Format("About.FeatureEssentialsDetails", EssentialAppCatalog.Apps.Count),
-                    Assert.IsType<TextBlock>(modules[13].Content).Text);
+                AssertModule("ProcessMonitor.Title", locale["About.FeatureProcessMonitorDetails"]);
+                AssertModule("Widget.Title", locale["About.FeatureWidgetDetails"]);
+                AssertModule("About.FeatureEssentials",
+                    locale.Format("About.FeatureEssentialsDetails", EssentialAppCatalog.Apps.Count));
                 Assert.All(modules, module =>
                 {
                     Assert.IsAssignableFrom<Geometry>(module.Tag);
@@ -186,6 +188,12 @@ public sealed partial class StartupPresentationTests
                 Assert.Equal(0, scroll.ScrollableWidth);
                 await CaptureRc19((FrameworkElement)window.Content, $"{prefix}-sobre");
                 await CaptureRc19((FrameworkElement)scroll.Content, $"{prefix}-sobre-inteiro");
+
+                void AssertModule(string headerKey, string expectedDescription)
+                {
+                    var module = Assert.Single(modules, module => Equals(module.Header, locale[headerKey]));
+                    Assert.Equal(expectedDescription, Assert.IsType<TextBlock>(module.Content).Text);
+                }
             }
             finally
             {

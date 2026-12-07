@@ -1,6 +1,8 @@
 # Logos locais da Central de Apps
 
-Este registro descreve a situação da Etapa 8B. Para as substituições e ressalvas da RC.21, consulte [Etapa 5](rc21-etapa5.md).
+A RC.22 incorpora 47 arquivos PNG de `src/WinCoreManager/Assets/AppLogos/` para identificar aplicativos na Central de Apps. A arte de Stirling PDF permanece em um recurso separado, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
+
+A tabela e as observações abaixo registram a Etapa 8B. O conjunto atual inclui sete IDs além dos 40 registrados naquela etapa: `framework35`, `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` e `ventoy`. A procedência e o licenciamento das imagens acrescentadas ou substituídas após a Etapa 8B não foram verificados.
 
 O WinCore Manager é um software gratuito. A Central de Apps usa logos de terceiros apenas para
 identificar visualmente os aplicativos que ela oferece por meio das respectivas fontes de download.
@@ -10,7 +12,7 @@ A licença do WinCore Manager não concede direitos sobre essas marcas.
 
 ## Procedência conhecida
 
-As 40 imagens de `src/WinCoreManager/Assets/AppLogos/` foram fornecidas pelo proprietário do projeto
+As 40 imagens do inventário histórico foram fornecidas pelo proprietário do projeto
 (registro de 2026-12-04). A página de origem de cada uma e um texto de licença não foram informados.
 Nenhuma licença ou autorização foi verificada para elas.
 
@@ -25,10 +27,9 @@ Vêm da revisão de ícones anterior do projeto e não foram reavaliadas agora.
 | `telegram`, `inkscape`, `peazip` | Registrados como carregáveis pelo próprio editor, sem redistribuição. |
 | `tor-browser` | A [política de marca](https://www.torproject.org/about/trademark/) pede verificação da permissão para uso por terceiros. |
 
-## Imagens não incorporadas
+## Imagens descartadas na Etapa 8B
 
-Identificação visual na Etapa 8B: as três são de outro produto e não são apresentadas como logo do
-aplicativo. Os três seguem no fallback vetorial até haver substituição.
+A revisão visual da Etapa 8B descartou os três arquivos recebidos abaixo. O inventário da RC.22 contém recursos atuais para `vc-aio` e `klite`. A tabela registra os arquivos avaliados naquela etapa.
 
 | ID | Arquivo recebido | O que a imagem mostra |
 |---|---|---|
@@ -54,7 +55,7 @@ Nenhuma marca foi recolorida, distorcida ou redesenhada.
   branco. O fundo ligado aos quatro cantos foi removido (tolerância 12) e as bordas antialiasadas
   viraram transparência parcial na cor da marca. Legível nos dois temas, sem placa.
 - **Ampliação**: apenas `virtualbox` (200×171, 1,12×).
-- Os 40 arquivos somam **1.020.217 bytes**; nenhum passa de 200 KB.
+- Os 40 arquivos do inventário histórico somavam **1.020.217 bytes**; nenhum passa de 200 KB.
 
 ## Arquivos
 

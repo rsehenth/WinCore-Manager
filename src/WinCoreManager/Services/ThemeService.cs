@@ -87,6 +87,11 @@ internal static class ThemeResources
             merged.Add(new ResourceDictionary { Source = new Uri(Base + "Controls.xaml") });
         }
 
+        if (!merged.Any(d => d.Source?.OriginalString.EndsWith("/FeatureStyles.xaml", StringComparison.Ordinal) == true))
+        {
+            merged.Add(new ResourceDictionary { Source = new Uri(Base + "FeatureStyles.xaml") });
+        }
+
         Current = theme;
         ThemeBrushes.Refresh(resources);
     }

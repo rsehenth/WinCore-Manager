@@ -55,13 +55,13 @@ internal static partial class Program
             Descendants<Button>(window).First(button => button.IsVisible && ReferenceEquals(button.Command, command) &&
                 ReferenceEquals(button.CommandParameter, parameter));
 
-        void RecordButton(ICommand command, bool enabled, string? reasonKey = null, object? parameter = null)
+        void RecordButton(ICommand command, bool enabled, string? reasonKey = null, object? parameter = null, params object[] arguments)
         {
             var button = FindButton(command, parameter);
             if (button.IsEnabled != enabled) throw new InvalidOperationException($"Unexpected button state: {button.Content}");
             if (reasonKey is not null)
             {
-                var reason = LocalizationService.Current[reasonKey];
+                var reason = arguments.Length == 0 ? LocalizationService.Current[reasonKey] : LocalizationService.Current.Format(reasonKey, arguments);
                 if (button.ToolTip as string != reason || AutomationProperties.GetHelpText(button) != reason ||
                     !ToolTipService.GetShowOnDisabled(button))
                     throw new InvalidOperationException($"Missing localized text: {reason}");
@@ -127,8 +127,16 @@ internal static partial class Program
             await NavigateAsync(uninstall);
             uninstall.AllSelected = true;
             RecordButton(uninstall.RefreshCommand, true);
-            RecordButton(uninstall.UninstallSelectedCommand, false, "Message.Uninstaller.UpdateRunning");
+            // RC.22: the reason names the item and queue position, in the display language.
+            var updating = LocalizationService.Current.Format("UpdateOperation.QueuePosition", "Atlas Notes", 1, 1);
+            RecordButton(uninstall.UninstallSelectedCommand, false, "Message.Uninstaller.UpdateRunningItem", null, updating);
             Capture("06-update-uninstall-available");
+            await NavigateAsync(maintenance);
+            RecordButton(maintenance.RunToolCommand, false, "Message.Uninstaller.UpdateRunningItem", repair, updating);
+            RecordButton(maintenance.RunToolCommand, true, parameter: verify);
+            FindButton(maintenance.RunToolCommand, repair).BringIntoView();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Capture("06a-update-repair-reason");
 
             await NavigateAsync(maintenance);
             maintenance.ConfirmHandler = _ => Task.FromResult(true);
@@ -193,6 +201,7 @@ internal static partial class Program
         public Rc20Gate Servicing { get; } = new();
         public Rc20Gate Uninstall { get; } = new();
         public Rc20Gate Update { get; } = new();
+        public Rc20Gate Repair { get; } = new();
         public string? ExecutablePath => null;
         public WinGetAvailability LastDetection => new() { IsInstalled = true, Version = "1.12.0" };
         public Task<WinGetAvailability> DetectAsync(CancellationToken cancellationToken = default) => Task.FromResult(LastDetection);
@@ -231,6 +240,7 @@ internal static partial class Program
         {
             Rc20Gate gate;
             if (arguments == "/verifyonly") gate = Servicing;
+            else if (arguments == "/scannow") gate = Repair;
             else if (arguments == "/flushdns") gate = ++_maintenanceStarts == 1 ? FirstMaintenance : SecondMaintenance;
             else throw new InvalidOperationException("Unexpected maintenance fixture command.");
             await gate.WaitAsync(token);

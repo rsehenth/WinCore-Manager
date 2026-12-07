@@ -62,7 +62,7 @@ public sealed class PrivacyServiceManagementTests : IDisposable
         Assert.Equal(LocalizationServiceText("Privacy.Blocked.Mdm"), new PrivacySetting(clipboard, false).UnavailableReason);
         Assert.All(rows.Where(row => row.Option.Id != "clipboard-sync"), row =>
         {
-            Assert.True(row.CanApply);
+            Assert.Equal(!row.Option.RestoreOnly, row.CanApply);
             Assert.Equal(PrivacyOrigin.None, row.Origin);
         });
     }

@@ -341,8 +341,6 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <!-- Ponto principal da Saúde dos Discos: um cartão por unidade física. -->
-                <v:DiskHealthCard x:Name="DiskSection" Detailed="True" Margin="0,8,0,8" />
                 <Expander Header="{loc:Loc Sensors.Simple.Advanced}" Margin="0,8,0,12" HorizontalContentAlignment="Stretch">
                     <StackPanel Margin="0,7,0,0">
                         <WrapPanel>

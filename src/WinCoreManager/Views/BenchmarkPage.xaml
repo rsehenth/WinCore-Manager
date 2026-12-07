@@ -6,10 +6,6 @@
              xmlns:loc="clr-namespace:WinCoreManager.Localization">
     <UserControl.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/WinCoreManager;component/Themes/FeatureStyles.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-
             <!-- Tipografia do módulo: um título por seção, números tabulares grandes, unidade pequena ao lado. -->
             <Style x:Key="Panel" TargetType="Border" BasedOn="{StaticResource CardBorder}">
                 <Setter Property="Padding" Value="18,14" />

@@ -6,14 +6,6 @@
              xmlns:c="clr-namespace:WinCoreManager.Components"
              xmlns:v="clr-namespace:WinCoreManager.Views">
     <!-- Evolução de Views/StartupPage.xaml: mesmos bindings e comandos de StartupViewModel; Impact é o único campo novo. -->
-    <UserControl.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/WinCoreManager;component/Themes/FeatureStyles.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </UserControl.Resources>
-
     <Grid Margin="{StaticResource PagePadding}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

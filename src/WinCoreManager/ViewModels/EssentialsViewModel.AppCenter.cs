@@ -85,7 +85,7 @@ public partial class EssentialsViewModel
     public async Task<BitmapSource?> LoadAppIconAsync(string id, CancellationToken token)
     {
         // As seis imagens foram escolhidas pelo proprietário para estes cartões.
-        if (id is "opera" or "uv" or "vc-aio" or "klite" or "framework35" or "soulseek" &&
+        if (id is "opera-gx" or "rufus" or "ventoy" or "opera" or "uv" or "vc-aio" or "klite" or "framework35" or "soulseek" &&
             EssentialApp.BundledArt(id) is { } chosen) return chosen;
         if (EssentialAppCatalog.Apps.FirstOrDefault(app => app.Id == id) is { } app &&
             await LoadRecommendedInstalledIconAsync(app.ProductName, token).ConfigureAwait(false) is { } installed) return installed;

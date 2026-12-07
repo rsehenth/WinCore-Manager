@@ -12,7 +12,9 @@ internal sealed unsafe partial class WindowsPerformanceSensors(IMemoryFacts memo
     public string Category => LocalizationService.Source("Message.ProcessorAndMemory");
     public TimeSpan Interval => TimeSpan.Zero;
 
-    public SensorBatch Read(CancellationToken token)
+    public SensorBatch Read(CancellationToken token) => Read(token, SensorDemand.Full);
+
+    public SensorBatch Read(CancellationToken token, SensorDemand demand)
     {
         token.ThrowIfCancellationRequested();
         const string cpu = "cpu/system";
@@ -28,7 +30,7 @@ internal sealed unsafe partial class WindowsPerformanceSensors(IMemoryFacts memo
         else
             cpuValues.Add(HardwareReading.Create(cpu, LocalizationService.Source("Message.TotalUtilization"), null, "Windows GetSystemTimes", time, "%",
                 _singleGroup ? ReadingState.Error : ReadingState.Unsupported));
-        var speed = ReadClock();
+        var speed = (demand & SensorDemand.Full) != 0 ? ReadClock() : null;
         if (speed.HasValue)
             cpuValues.Add(HardwareReading.Create(cpu, LocalizationService.Source("Message.AverageClockReportedByWindows"), speed, "Windows ProcessorInformation", time, "MHz"));
         var groups = new List<SensorGroup> { new(cpu, LocalizationService.Source("Message.ProcessorSystemUtilization"), cpuValues) };
@@ -37,14 +39,18 @@ internal sealed unsafe partial class WindowsPerformanceSensors(IMemoryFacts memo
             new(LocalizationService.Source("Message.ProcessorAndMotherboard"), ReadingState.Unsupported, LocalizationService.Source("Sensors.OtherBoardReadings")),
             new(LocalizationService.Source("Message.MemoryModules"), ReadingState.Unsupported, LocalizationService.Source("Message.WindowsReportsMemoryUsageAndAvailabilityModuleTemperature"))
         };
-        if (memory.Read() is { } sample)
+        var sample = memory.Read();
+        if (sample is not null)
             groups.Add(new(ram, LocalizationService.Source("Message.MemoryRAM"), [
                 HardwareReading.Create(ram, LocalizationService.Source("Message.Utilization"), (double)sample.Load, "Windows GlobalMemoryStatusEx", time, "%"),
                 HardwareReading.Create(ram, LocalizationService.Source("Message.Available"), sample.Available, "Windows GlobalMemoryStatusEx", time, "B")
             ]));
         else
             notices.Add(new(LocalizationService.Source("Message.MemoryRAM"), ReadingState.Error, LocalizationService.Source("Message.WindowsDidNotReturnMemoryCounters")));
-        return new(groups, notices);
+        return new(groups, notices)
+        {
+            Memory = sample is null || (demand & (SensorDemand.Widget | SensorDemand.Processes)) == 0 ? null : new(sample, time)
+        };
     }
 
     internal readonly record struct CpuTimes(ulong Idle, ulong Kernel, ulong User);

@@ -17,6 +17,7 @@ namespace WinCoreManager.Services.SelfUpdate;
 internal static class UpdateReadiness
 {
     public const string Option = "--wincore-update-session";
+    internal const string ResumePreviousOption = "--wincore-update-resume-previous";
     private const string NamePrefix = "WinCore.Update.";
     private const string Challenge = "WCU1";
     private const string Ready = "READY";

@@ -1,7 +1,7 @@
 <Project>
   <!-- Product metadata. SensorHost and SensorSetup keep their own protocol version in their project files. -->
   <PropertyGroup>
-    <Version Condition="'$(Version)' == ''">1.0.0-rc.21</Version>
+    <Version Condition="'$(Version)' == ''">1.0.0-rc.22</Version>
     <Company>Lucas Sehnem</Company>
     <Copyright>Copyright (c) 2026 Lucas Sehnem</Copyright>
   </PropertyGroup>

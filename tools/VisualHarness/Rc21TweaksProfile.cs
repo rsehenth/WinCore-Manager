@@ -41,6 +41,7 @@ internal static partial class Program
     {
         var trace = App.Services!.GetRequiredService<TweaksProfileTrace>();
         var model = vm.Tweaks;
+        if (Args.ContainsKey("expanded-tweaks")) model.GetType().GetProperty("OptimizationExpanded")?.SetValue(model, true);
         var apps = model.BackgroundApps!;
         var tweaks = vm.NavItems.Single(item => item.ViewModel == model);
         var dashboard = vm.NavItems.Single(item => item.ViewModel == vm.Dashboard);
@@ -135,7 +136,8 @@ internal static partial class Program
                         gc.FragmentedBytes, gc.TotalCommittedBytes, gc.PinnedObjectsCount,
                         gc.GenerationInfo.Length > 3 ? gc.GenerationInfo[3].SizeAfterBytes : 0,
                         GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2), GC.GetTotalPauseDuration().TotalMilliseconds,
-                        process.HandleCount, process.Threads.Count, privateWorkingSet.HasValue ? (long?)memory.SharedCommit : null));
+                        process.HandleCount, process.Threads.Count, privateWorkingSet.HasValue ? (long?)memory.SharedCommit : null,
+                        GC.GetTotalAllocatedBytes()));
                 }
                 while (await timer.WaitForNextTickAsync(stop.Token));
             }
@@ -183,6 +185,8 @@ internal static partial class Program
                 await Task.Delay(100);
             }
             await Task.Delay(3300);
+            await NavigateAsync(history, "finalAway");
+            await Task.Delay(2500);
         }
         finally
         {
@@ -315,7 +319,7 @@ internal static partial class Program
     private sealed record ProcessSample(double At, double CpuMilliseconds, long WorkingSet, long? PrivateWorkingSet,
         long PrivateBytes, long ManagedBytes, long HeapAfterLastGc, long FragmentedBytes, long GcCommittedBytes,
         long PinnedObjects, long LohAfterLastGc, int Gc0, int Gc1, int Gc2, double GcPauseMs, int Handles, int Threads,
-        long? SharedCommit);
+        long? SharedCommit, long TotalAllocatedBytes);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct ExtendedMemoryCounters
@@ -379,7 +383,7 @@ internal static partial class Program
         public TweakReading Read(TweakAddress address) => trace.Measure($"setting.{address.Setting}", () =>
         {
             TweakChoice[] choices = address.Setting == TweakSetting.ActivePlan
-                ? [new(TweakValue.ForPlan(Plan), "Balanced (fixture)"), new(TweakValue.ForPlan(SecondPlan), "Fast (fixture)")]
+                ? [new(TweakValue.ForPlan(Plan), Demo("Balanced", "Equilibrado")), new(TweakValue.ForPlan(SecondPlan), Demo("High performance", "Alto desempenho"))]
                 : address.IsTimeout ? [new(new(600), "10 min"), new(new(1200), "20 min")] : [.. TweakService.ToggleChoices];
             return new TweakReading(address, TweakService.Label(address.Setting), choices[0].Value, choices);
         }, address.Setting switch { TweakSetting.ActivePlan => 180, TweakSetting.FileExtensions => 35, _ => 0 });
@@ -397,12 +401,13 @@ internal static partial class Program
     {
         public bool DisabledByPolicy() => false;
         public IReadOnlyList<RawRestorePoint> Read(CancellationToken token = default) => trace.Measure<IReadOnlyList<RawRestorePoint>>("restore.wmi",
-            () => [new("20261123153000.000000-180", "WinCore fixture")], 260);
+            () => [new("20261123153000.000000-180", "WinCore Manager")], 260);
     }
 
     private sealed class ProfileBackgroundApps(TweaksProfileTrace trace) : IBackgroundAppsPlatform
     {
         private const string Publisher = "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US";
+        public bool SupportsDirectPreference => !Args.ContainsKey("rc22-etapa15-capture");
 
         public TaskCompletionSource PackagesStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource FinishCapture { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -421,6 +426,11 @@ internal static partial class Program
                     new("Microsoft.WindowsCalculator_8wekyb3d8bbwe", "Microsoft.WindowsCalculator_1.0.0.0_x64__8wekyb3d8bbwe", Publisher, null, ""),
                     new("Microsoft.WindowsCamera_8wekyb3d8bbwe", "Microsoft.WindowsCamera_1.0.0.0_x64__8wekyb3d8bbwe", Publisher, null, ""),
                 ];
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                trace.Mark("apps.appx.cancel");
+                throw;
             }
             finally { trace.Mark("apps.appx.end"); }
         }

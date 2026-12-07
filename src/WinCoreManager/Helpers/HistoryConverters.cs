@@ -62,6 +62,7 @@ public sealed class HistoryTypeToLabelConverter : IValueConverter
                 HistoryType.Tweak => LocalizationService.Source("Message.Tweaks"),
                 HistoryType.ResidueCleanup => LocalizationService.Source("Message.LeftoverCleanup"),
                 HistoryType.BackgroundApps => LocalizationService.Source("Message.BackgroundApps"),
+                HistoryType.ProcessMonitor => LocalizationService.Source("ProcessMonitor.Title"),
                 _ => string.Empty,
             }
             : string.Empty;

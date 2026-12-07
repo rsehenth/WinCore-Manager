@@ -196,15 +196,24 @@ internal static partial class Program
 
         private static HardwareDevice Device(string id, HardwareKind kind, string name, params (string Key, object? Value, string Unit)[] fields)
         {
-            var device = new InventoryDevice(id, kind, name, DateTimeOffset.Now);
+            var device = new InventoryDevice(id, kind, PublicName(name), DateTimeOffset.Now);
             foreach (var (key, value, unit) in fields)
             {
                 var source = key == "Message.Chipset" && value is null
                     ? LocalizationService.Source("Hardware.ChipsetUnidentified") : "Fixture";
-                device.Add(LocalizationService.Source(key), value, source, unit);
+                device.Add(LocalizationService.Source(key), value is string text ? PublicName(text) : value,
+                    Args.ContainsKey("readme") && source == "Fixture" ? "Demo" : source, unit);
             }
             return device.Build();
         }
+
+        // README screenshots only: neutral product names instead of the layout-test ones.
+        private static string PublicName(string name) => !Args.ContainsKey("readme") ? name : name switch
+        {
+            "CPU A" => "Example CPU 12-core", "GPU Atlas" => "Example GPU 12 GB", "GPU Érable" => "Example integrated GPU",
+            "SSD Orchard" => "Example NVMe 1 TB", "HDD Atlas" => "Example HDD 750 GB", "Orchard Atlas-640" => "Example Z690 board",
+            "Atlas-640" => "Example Z690 board", "Orchard" => "Contoso", "Orchard Firmware" => "Contoso Firmware", _ => name,
+        };
 
         private static HardwareSection Section(string key, params HardwareDevice[] devices) =>
             InventoryText.Section(LocalizationService.Source(key), devices, ReadingState.Available);

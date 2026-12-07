@@ -4,9 +4,12 @@ using WinCoreManager.Services.Startup;
 
 namespace WinCoreManager.Services.WindowsFeatures;
 
-internal sealed class WindowsTweakJournal(string root) : ITweakJournal
+internal sealed class WindowsTweakJournal(string root, string? ownerSid = null) : ITweakJournal
 {
-    private string Journal => Path.Combine(root, "last-change.json");
+    private string Journal => Path.Combine(root, ownerSid is null ? "last-change.json" : $"animation-{ownerSid}.json");
+
+    public ITweakJournal For(TweakSetting setting) => setting == TweakSetting.ControlAnimation
+        ? new WindowsTweakJournal(root, WindowsSessionCapabilities.CurrentUserSid()) : this;
 
     public IDisposable Lock()
     {
@@ -43,8 +46,9 @@ internal sealed class WindowsTweakJournal(string root) : ITweakJournal
         StartupJournalFile.Save(Journal, state, replace: true);
     }
 
-    private static bool Valid(TweakChange? change) => change is null || (change.Address?.Valid == true
+    private bool Valid(TweakChange? change) => change is null || (change.Address?.Valid == true
         && change.Before?.ValidFor(change.Address) == true && change.After?.ValidFor(change.Address) == true
+        && (ownerSid is null || change.Address.Setting == TweakSetting.ControlAnimation)
         && change.Before != change.After);
 
     private sealed class JournalLock(IDisposable pins, IDisposable file) : IDisposable

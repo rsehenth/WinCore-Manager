@@ -30,7 +30,7 @@ internal static partial class Program
             }).Distinct().Order(StringComparer.Ordinal).ToList();
         File.WriteAllLines(Path.Combine(directory, $"{tag}-icones.tsv"), rows);
 
-        var scroller = (ScrollViewer)hub.FindName("CardScroller")!;
+        var scroller = Descendant<ScrollViewer>((ListBox)hub.FindName("CatalogApps")!);
         var step = Math.Max(1, scroller.ViewportHeight - 40);
         var pages = (int)Math.Ceiling(scroller.ScrollableHeight / step) + 1;
         for (var page = 0; page < pages; page++)

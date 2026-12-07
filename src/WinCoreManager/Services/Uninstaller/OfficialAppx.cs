@@ -176,11 +176,58 @@ internal static class OfficialAppx
 
     internal static Task<IReadOnlyList<OptionalPackage>?> ReadAllAsync(CancellationToken token) => ReadInventoryAsync(token, true);
 
-    private static async Task<IReadOnlyList<OptionalPackage>?> ReadInventoryAsync(CancellationToken token, bool includeAll)
+    internal static string BuildCurrentBackgroundAppsScript(IReadOnlyCollection<string> families)
+    {
+        foreach (var family in families)
+            if (!Services.WindowsFeatures.WindowsBackgroundAppsPlatform.ValidFamily(family))
+                throw new ArgumentException("Invalid package family.", nameof(families));
+        return PackagePolicy + "\n$targetFamilies = [Collections.Generic.HashSet[string]]::new([string[]]@(" +
+            string.Join(", ", families.Select(family => $"'{family}'")) + "), [StringComparer]::OrdinalIgnoreCase)\n" + """
+            try {
+                $localPackages = @(Get-InventoryPackages $false)
+                $dependencies = Get-ExternalDependencies $localPackages
+                $seen = @{}
+                $rows = @(foreach ($p in $localPackages) {
+                    $family = [string]$p.PackageFamilyName
+                    if (-not $targetFamilies.Contains($family) -or -not (Test-Identity $p.PackageFullName $family $false) -or
+                        $p.IsFramework -or $p.IsResourcePackage -or $p.IsBundle -or $p.IsOptional -or $p.IsPartiallyStaged -or
+                        $seen.ContainsKey($p.PackageFullName)) { continue }
+                    $seen[$p.PackageFullName] = $true
+                    $protection = Get-Protection $p $dependencies
+                    [pscustomobject]@{
+                        Family = $family
+                        FullName = [string]$p.PackageFullName
+                        Publisher = [string]$p.Publisher
+                        Version = [string]$p.Version
+                        IsMain = $true
+                        Eligible = ($protection -eq '')
+                        Protection = $protection
+                        InstallLocation = [string]$p.InstallLocation
+                        IconIdentity = $null
+                        Current = $true
+                        Registered = $true
+                        Provisioned = @()
+                        Inbox = $false
+                        AllUsersKnown = $false
+                        AllUsersProtection = $null
+                    }
+                })
+                ConvertTo-Json -InputObject $rows -Depth 3 -Compress
+            } catch { Write-Details $_; exit 29 }
+            """;
+    }
+
+    internal static Task<IReadOnlyList<OptionalPackage>?> ReadCurrentBackgroundAppsAsync(IReadOnlyCollection<string> families, CancellationToken token) =>
+        RunInventoryScriptAsync(BuildCurrentBackgroundAppsScript(families), token);
+
+    private static Task<IReadOnlyList<OptionalPackage>?> ReadInventoryAsync(CancellationToken token, bool includeAll) =>
+        RunInventoryScriptAsync(BuildInventoryScript(includeAll), token);
+
+    private static async Task<IReadOnlyList<OptionalPackage>?> RunInventoryScriptAsync(string script, CancellationToken token)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(60));
-        var run = await ProcessRunner.RunAsync(CreateStartInfo(LoadAppx + BuildInventoryScript(includeAll)),
+        var run = await ProcessRunner.RunAsync(CreateStartInfo(LoadAppx + script),
             cancellationToken: deadline.Token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         if (run.Errors.Count > 0)

@@ -91,7 +91,7 @@ public sealed class HomologacaoTests
             "ViewModels.DiskFact", "ViewModels.DashboardGauge", "ViewModels.PrivacyFinding", "Models.MaintenanceToolDef",
             "Services.Hardware.HardwareSection", "Services.Hardware.SensorNotice",
             "Services.Hardware.HardwareReading", "Services.Hardware.SensorGroup",
-            "Models.HistoryRecord", "ViewModels.StartupStatusOption", "ViewModels.AppHubGroup", "ViewModels.AppHubKit",
+            "Models.HistoryRecord", "ViewModels.StartupStatusOption", "ViewModels.AppHubKit",
             "ViewModels.AppHubCard", "ViewModels.AppHubQueueRow", "ViewModels.AppHubHistoryRow", "ViewModels.DriverPlanRow",
             "ViewModels.DriverUpdateRow", "ViewModels.DriverDeviceRow", "ViewModels.DriverBackupRow", "ViewModels.DriverHistoryRow",
             "ViewModels.PrivacySettingGroup", "ViewModels.PrivacyHistoryRow", "ViewModels.TweakRow", "ViewModels.ResidueItemRow",

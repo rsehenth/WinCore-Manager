@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Win32;
 using WinCoreManager.Services.Startup;
@@ -8,25 +9,19 @@ using WinCoreManager.Services.Functional;
 
 namespace WinCoreManager.Services.WindowsFeatures;
 
-/// <summary>
-/// Leitura e gravação reais das permissões de segundo plano do Windows, pelos mesmos valores que a
-/// Configuração do Windows usa:
-/// - HKCU\...\BackgroundAccessApplications\&lt;PFN&gt;: Disabled e DisabledByUser (por aplicativo);
-/// - HKCU\...\BackgroundAccessApplications\GlobalUserDisabled: interruptor global do usuário;
-/// - HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy: LetAppsRunInBackground (0 = controle do
-///   usuário, 1 = forçar permitir, 2 = forçar bloquear) e as listas por pacote de GPO/MDM.
-/// O inventário empacotado reutiliza o script Appx compartilhado do desinstalador, com a mesma
-/// classificação de proteção (NonRemovable, dependências e metadados).
-/// </summary>
+/// <summary>Inventário de pacotes e leitura das políticas de aplicativos em segundo plano.</summary>
 internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
 {
+    public bool SupportsDirectPreference => false;
+
     private const string AccessRoot = @"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications";
     private const string PolicyRoot = @"SOFTWARE\Policies\Microsoft\Windows\AppPrivacy";
     private const string MdmPolicyRoot = @"SOFTWARE\Microsoft\PolicyManager\current\device\Privacy";
 
     public async Task<IReadOnlyList<PackagedBackgroundApp>?> ReadPackagedAppsAsync(CancellationToken token)
     {
-        var rows = await OfficialAppx.ReadAllAsync(token).ConfigureAwait(false);
+        if (!WindowsOptimizationPlatform.MatchesInteractiveUser()) return null;
+        var rows = await OfficialAppx.ReadCurrentBackgroundAppsAsync(BackgroundAppsService.BackgroundAppFamilies, token).ConfigureAwait(false);
         if (rows is null) return null;
         return rows.Where(row => row.IsMain && row.Current && row.Family.Length > 0 && row.FullName.Length > 0)
             .Select(row => new PackagedBackgroundApp(row.Family, row.FullName, row.Publisher, row.Protection, row.InstallLocation ?? ""))
@@ -39,12 +34,13 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
         var rootWithSeparator = root + Path.DirectorySeparatorChar;
         var fullNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         List<BackgroundRunningProcess> processes = [];
+        var buffer = new char[1024];
         foreach (var process in Process.GetProcesses())
         {
-            string? path = null;
-            try { path = process.MainModule?.FileName; }
-            catch (Exception ex) when (StartupErrors.Expected(ex)) { }
-            finally { process.Dispose(); }
+            var pid = process.Id;
+            process.Dispose();
+            if (pid <= 4) continue;
+            var path = TryQueryProcessPath(pid, buffer);
             if (path is not { Length: > 0 }) continue;
             if (path.StartsWith(rootWithSeparator, StringComparison.OrdinalIgnoreCase))
             {
@@ -62,9 +58,38 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
         return new(fullNames, processes);
     }
 
+    private static string? TryQueryProcessPath(int pid, char[] buffer)
+    {
+        var handle = OpenProcess(0x1000, false, (uint)pid); // PROCESS_QUERY_LIMITED_INFORMATION
+        if (handle == 0) return null;
+        try
+        {
+            var length = (uint)buffer.Length;
+            return QueryFullProcessImageNameW(handle, 0, buffer, ref length) && length > 0
+                ? new string(buffer, 0, (int)length)
+                : null;
+        }
+        finally { _ = CloseHandle(handle); }
+    }
+
+    [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern nint OpenProcess(uint desiredAccess, [MarshalAs(UnmanagedType.Bool)] bool inheritHandle, uint processId);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool QueryFullProcessImageNameW(nint process, uint flags, [Out] char[] exeName, ref uint size);
+
+    [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(nint handle);
+
     public BackgroundAppsPolicy ReadPolicy(CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
+        if (!WindowsOptimizationPlatform.MatchesInteractiveUser()) throw new UnauthorizedAccessException();
         int? letApps = null;
         using (var key = Registry.LocalMachine.OpenSubKey(PolicyRoot))
         {
@@ -83,11 +108,13 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
             if (raw is not null and not int) throw new InvalidDataException("Invalid global background policy.");
             global = raw is int disabled && disabled != 0;
         }
-        var forceAllow = ReadPolicyPackages("LetAppsRunInBackground_ForceAllowThesePackages");
-        var forceDeny = ReadPolicyPackages("LetAppsRunInBackground_ForceDenyThesePackages");
-        foreach (var family in ReadMdmPackages("LetAppsRunInBackground_ForceAllowThesePackages")) forceAllow.Add(family);
-        foreach (var family in ReadMdmPackages("LetAppsRunInBackground_ForceDenyThesePackages")) forceDeny.Add(family);
-        return new(global, letApps, forceAllow, forceDeny, mdmLetApps, environment);
+        var forceAllow = ReadPolicyPackages("LetAppsRunInBackground_ForceAllowTheseApps");
+        var forceDeny = ReadPolicyPackages("LetAppsRunInBackground_ForceDenyTheseApps");
+        foreach (var family in ReadMdmPackages("LetAppsRunInBackground_ForceAllowTheseApps")) forceAllow.Add(family);
+        foreach (var family in ReadMdmPackages("LetAppsRunInBackground_ForceDenyTheseApps")) forceDeny.Add(family);
+        var userControl = ReadPolicyPackages("LetAppsRunInBackground_UserInControlOfTheseApps");
+        foreach (var family in ReadMdmPackages("LetAppsRunInBackground_UserInControlOfTheseApps")) userControl.Add(family);
+        return new(global, letApps, forceAllow, forceDeny, mdmLetApps, environment) { UserInControl = userControl };
     }
 
     /// <summary>Política MDM de privacidade (Intune/PolicyManager). ProviderSet=1 comprova que o
@@ -194,54 +221,12 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
         }
     }
 
-    public BackgroundAppPermission? ReadPermission(string family)
-    {
-        ValidateFamily(family);
-        using var key = Registry.CurrentUser.OpenSubKey($@"{AccessRoot}\{family}");
-        if (key is null) return null;
-        var disabled = ReadFlag(key, "Disabled");
-        var byUser = ReadFlag(key, "DisabledByUser");
-        if (disabled is > 0 || byUser is > 0) return BackgroundAppPermission.Blocked;
-        if (disabled == 0 || byUser == 0) return BackgroundAppPermission.Allowed;
-        return null;
-    }
+    public BackgroundAppPermission? ReadPermission(string family) => throw new NotSupportedException();
 
-    public bool WritePermission(string family, BackgroundAppPermission permission)
-    {
-        ValidateFamily(family);
-        using (var key = Registry.CurrentUser.CreateSubKey($@"{AccessRoot}\{family}", RegistryKeyPermissionCheck.ReadWriteSubTree))
-        {
-            switch (permission)
-            {
-                case BackgroundAppPermission.Allowed:
-                    key.SetValue("Disabled", 0, RegistryValueKind.DWord);
-                    key.DeleteValue("DisabledByUser", throwOnMissingValue: false);
-                    break;
-                case BackgroundAppPermission.Blocked:
-                    key.SetValue("Disabled", 1, RegistryValueKind.DWord);
-                    break;
-                case BackgroundAppPermission.ManagedByWindows:
-                    key.DeleteValue("Disabled", throwOnMissingValue: false);
-                    key.DeleteValue("DisabledByUser", throwOnMissingValue: false);
-                    break;
-                default:
-                    return false;
-            }
-        }
-        // Revalidação real: relê do Registro; sem valor explícito o estado é "gerenciado pelo Windows".
-        return (ReadPermission(family) ?? BackgroundAppPermission.ManagedByWindows) == permission;
-    }
+    public bool WritePermission(string family, BackgroundAppPermission permission) => throw new NotSupportedException();
 
     internal static string WindowsAppsRoot() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WindowsApps");
-
-    private static int? ReadFlag(RegistryKey key, string name)
-    {
-        var value = key.GetValue(name);
-        if (value is null) return null;
-        if (value is not int number) throw new InvalidDataException();
-        return number;
-    }
 
     private static HashSet<string> ReadPolicyPackages(string name)
     {
@@ -253,7 +238,7 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
     private static IReadOnlySet<string> ReadMdmPackages(string name)
     {
         using var key = Registry.LocalMachine.OpenSubKey(MdmPolicyRoot);
-        return ReadPackageList(key, name);
+        return key?.GetValue(name + "_ProviderSet") is 1 ? ReadPackageList(key, name) : [];
     }
 
     private static HashSet<string> ReadPackageList(RegistryKey? key, string name)
@@ -268,7 +253,8 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
                 }
                 break;
             case string package when package.Length > 0:
-                set.Add(package);
+                foreach (var item in package.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                    if (ValidFamily(item)) set.Add(item);
                 break;
             case null:
             case string:
@@ -279,14 +265,12 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
         return set;
     }
 
-    /// <summary>Package Family Name é nome de subchave do Registro: valida formato e proíbe separadores.</summary>
-    private static void ValidateFamily(string family)
+    internal static bool ValidFamily(string family)
     {
-        if (family.Length is 0 or > 255 || !family.Contains('_') ||
-            family.IndexOfAny(['\\', '/', '*', '?', '"', '<', '>', '|', ':']) >= 0 || family.Any(char.IsControl))
-        {
-            throw new ArgumentException(nameof(family));
-        }
+        var separator = family.LastIndexOf('_');
+        return separator is >= 3 and <= 50 && family.Length - separator == 14
+            && family[..separator].All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '.' or '-')
+            && family[(separator + 1)..].All(char.IsAsciiLetterOrDigit);
     }
 }
 

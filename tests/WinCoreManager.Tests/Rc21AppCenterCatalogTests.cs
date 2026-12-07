@@ -47,7 +47,15 @@ public sealed class Rc21AppCenterCatalogTests
     [Fact]
     public void Catalog_and_legacy_kit_keep_distinct_identities()
     {
-        Assert.Equal(72, EssentialAppCatalog.Apps.Count);
+        Assert.Equal(74, EssentialAppCatalog.Apps.Count);
+        Assert.Equal(74, EssentialAppCatalog.Apps.Select(app => app.Id).Distinct(StringComparer.Ordinal).Count());
+        foreach (var (id, package) in new[] { ("rufus", "Rufus.Rufus"), ("ventoy", "Ventoy.Ventoy") })
+        {
+            Assert.Equal(AppCategory.Utilities, Assert.Single(EssentialAppCatalog.Apps, app => app.Id == id).Category);
+            Assert.Equal(package, AppCenterCatalog.PackageFor(id)?.Id);
+            Assert.Equal("winget", AppCenterCatalog.PackageFor(id)?.Source);
+        }
+        Assert.Single(EssentialAppCatalog.Apps, app => app.Id == "opera-gx");
         Assert.DoesNotContain(EssentialAppCatalog.Apps, app => app.Id == "vc-redist");
         Assert.Null(AppCenterCatalog.PackageFor("vc-redist"));
         var legacy = Assert.Single(AppCenterCatalog.ConvertLegacyKit(["vc-redist"]));
@@ -58,6 +66,22 @@ public sealed class Rc21AppCenterCatalogTests
         Assert.Null(AppCenterCatalog.PackageFor("soulseek"));
         Assert.Equal(AppCategory.Utilities, Assert.Single(EssentialAppCatalog.Apps, app => app.Id == "soulseek").Category);
     }
+
+    [Fact]
+    public Task Portable_descriptions_are_localized_without_corruption() => WpfTestThread.Run(() =>
+    {
+        try
+        {
+            LocalizationService.Current.Apply("pt-BR");
+            Assert.Equal("Ferramenta para criar unidades USB inicializ\u00e1veis a partir de imagens ISO, utilizada na instala\u00e7\u00e3o e recupera\u00e7\u00e3o de sistemas operacionais.", EssentialAppCatalog.Apps.Single(app => app.Id == "rufus").Description);
+            Assert.Equal("Ferramenta para criar unidades USB multiboot, permitindo inicializar diferentes imagens de sistemas operacionais sem precisar formatar novamente a unidade a cada imagem adicionada.", EssentialAppCatalog.Apps.Single(app => app.Id == "ventoy").Description);
+            LocalizationService.Current.Apply("en-US");
+            Assert.Equal("Utility for creating bootable USB drives from ISO images, used for operating system installation and recovery.", EssentialAppCatalog.Apps.Single(app => app.Id == "rufus").Description);
+            Assert.Equal("Tool for creating multiboot USB drives, allowing different operating system images to be booted without reformatting the drive for each additional image.", EssentialAppCatalog.Apps.Single(app => app.Id == "ventoy").Description);
+        }
+        finally { LocalizationService.Current.Apply("pt-BR"); }
+        return Task.CompletedTask;
+    });
 
     [Fact]
     public void Saved_legacy_kit_migrates_without_changing_its_winget_target()

@@ -12,7 +12,7 @@ public interface IEssentialNavigation
 
 internal sealed class EssentialNavigation : IEssentialNavigation
 {
-    internal const string AdvancedRecoveryPage = "https://sergeistrelec.name/";
+    internal const string AdvancedRecoveryPage = "https://filecr.com/windows/winpe-sergei-strelec/?id=707297448000";
     internal bool OpenAdvancedRecoveryPage() => Open(AdvancedRecoveryPage);
 
     private const string ActivationSettings = "ms-settings:activation";

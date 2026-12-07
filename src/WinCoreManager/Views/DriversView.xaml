@@ -4,14 +4,6 @@
              xmlns:h="clr-namespace:WinCoreManager.Helpers"
              xmlns:loc="clr-namespace:WinCoreManager.Localization"
              xmlns:c="clr-namespace:WinCoreManager.Components">
-    <UserControl.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/WinCoreManager;component/Themes/FeatureStyles.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </UserControl.Resources>
-
     <Grid Margin="{StaticResource PagePadding}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

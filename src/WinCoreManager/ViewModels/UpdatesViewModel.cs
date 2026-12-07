@@ -1,6 +1,7 @@
 using WinCoreManager.Localization;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Models;
@@ -89,6 +90,7 @@ public partial class UpdatesViewModel : ViewModelBase
     private string _statusText = LocalizationService.Source("Message.Loading");
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PackageActivityReason))]
     private string _currentOperation = string.Empty;
 
     [ObservableProperty]
@@ -345,7 +347,6 @@ public partial class UpdatesViewModel : ViewModelBase
                 Results.Add(attempt);
                 processed++;
                 RemainingUpdates = selected.Count - processed;
-                FinishOperation(outcome.status, outcome.message);
                 switch (outcome.status)
                 {
                     case UpdateRowStatus.Success:
@@ -362,6 +363,9 @@ public partial class UpdatesViewModel : ViewModelBase
                         failures++;
                         break;
                 }
+                QueueProcessed = processed;
+                QueueSucceeded = successes;
+                FinishOperation(outcome.status, outcome.message);
 
                 if (!row.CanSelect)
                 {
@@ -416,6 +420,10 @@ public partial class UpdatesViewModel : ViewModelBase
                 RefreshInterruptionState();
                 _closeCompletion?.TrySetResult();
                 _closeCompletion = null;
+                // Only a queue that installed everything it was given may start a scheduled uninstall.
+                BatchFinished?.Invoke(HasInterruptedUpdate || inconclusive > 0 ? UpdateQueueOutcome.Uncertain
+                    : ct.IsCancellationRequested || cancelled > 0 || processed < selected.Count ? UpdateQueueOutcome.Stopped
+                    : failures > 0 ? UpdateQueueOutcome.Failed : UpdateQueueOutcome.Completed);
             }
         }
     }
@@ -453,8 +461,8 @@ public partial class UpdatesViewModel : ViewModelBase
         if (_updateCts is not null)
         {
             OperationStatus = LocalizationService.Source("UpdateOperation.QueueStopping");
-            ShowDownloadProgress = false;
         }
+        else ScanProgress = L("UpdateOperation.Progress.CancellingScan");
         UpdateOperationPanel();
     }
 
@@ -509,7 +517,7 @@ public partial class UpdatesViewModel : ViewModelBase
             details.Add(LocalizationService.Source(WinGetAttemptDecision.RecoveryNote(decision.PendingReason)));
 
         row.Status = status;
-        var message = string.Join(Environment.NewLine, details);
+        var message = string.Join('\n', details);
         AppendLog($"{row.Name} \u2014 {message}");
         return (status, message);
     }
@@ -558,9 +566,14 @@ public partial class UpdatesViewModel : ViewModelBase
         var ct = cancellation.Token;
         IsCancelRequested = false;
 
+        _scanStarted = Stopwatch.GetTimestamp();
+        _elapsedSeconds = 0;
+        ScanElapsed = "00:00:00";
+        ScanProgress = L("Message.CheckingForAvailableUpdates");
         IsScanning = true;
         StatusText = LocalizationService.Source("Message.DetectingWinGet");
         CurrentOperation = StatusText;
+        StartProgressTimer();
 
         try
         {
@@ -574,6 +587,7 @@ public partial class UpdatesViewModel : ViewModelBase
 
             StatusText = LocalizationService.Source("Message.CheckingForAvailableUpdates");
             CurrentOperation = StatusText;
+            ScanProgress = L("UpdateOperation.Progress.QueryingSources");
 
             var scan = await _winGet.ListUpdatesAsync(ct).ConfigureAwait(true);
             ct.ThrowIfCancellationRequested();
@@ -585,6 +599,7 @@ public partial class UpdatesViewModel : ViewModelBase
                 return false;
             }
 
+            ScanProgress = L("UpdateOperation.Progress.PublishingResults");
             var selected = preserveSelection
                 ? VisibleSelectableRows.Where(row => row.IsSelected).Select(row => (row.Source, row.Id)).ToHashSet()
                 : null;
@@ -631,6 +646,7 @@ public partial class UpdatesViewModel : ViewModelBase
         }
         finally
         {
+            _operationTimer?.Stop();
             _scanCts = null;
             RecountSelected();
             NotifySummaryChanged();

@@ -515,6 +515,10 @@ public partial class DiskSpaceWindow : Window
         EmptyText.Visibility = result is null && !busy ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    // Shutdown asks a running analysis to stop; it is read-only, so nothing waits for it.
+    internal bool IsAnalyzing => scanCancellation is not null;
+    internal void CancelAnalysis() => Cancel();
+
     private void Cancel()
     {
         if (scanCancellation is not { IsCancellationRequested: false } cancel)

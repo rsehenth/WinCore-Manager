@@ -7,6 +7,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
+using WinCoreManager.Components;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Views;
@@ -40,6 +41,7 @@ public partial class UpdatesPage : UserControl
             FitDetailsRow();
         };
         DetailsArea.SizeChanged += (_, _) => FitUpdateControls();
+        UpdateControlsScroll.ScrollChanged += (_, _) => RefreshProgressViewport();
         UpdatesSplitter.DragCompleted += (_, e) => { if (!e.Canceled) SaveSplit(); };
         UpdatesSplitter.AddHandler(KeyDownEvent, new KeyEventHandler((_, e) =>
         {
@@ -124,6 +126,7 @@ public partial class UpdatesPage : UserControl
         }
         var announcement = e.PropertyName switch
         {
+            nameof(UpdatesViewModel.ScanProgress) => UpdateScanStatus,
             nameof(UpdatesViewModel.OperationStatus) => UpdateOperationStatus,
             nameof(UpdatesViewModel.BatchSummary) => UpdateBatchSummary,
             nameof(UpdatesViewModel.ResumeReview) => ResumeReviewStatus,
@@ -134,7 +137,7 @@ public partial class UpdatesPage : UserControl
         if (announcement is not null && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
             Dispatcher.InvokeAsync(() =>
             {
-                if (announcement.IsVisible && announcement.Text.Length > 0)
+                if (ReferenceEquals(sender, _viewModel) && announcement.IsLoaded && announcement.IsVisible && announcement.Text.Length > 0)
                     UIElementAutomationPeer.CreatePeerForElement(announcement)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
             }, DispatcherPriority.Background);
     }
@@ -151,7 +154,7 @@ public partial class UpdatesPage : UserControl
     private void FitDetailsRow()
     {
         var compactRecovery = _compact && _viewModel?.HasInterruptedUpdate == true;
-        var operationShown = _viewModel?.HasOperation == true;
+        var operationShown = _viewModel?.HasUpdateControls == true;
         ListRow.MinHeight = _compact && (compactRecovery || operationShown) ? 84 : 110;
         DetailsRow.MinHeight = !_detailsVisible ? 0
             : operationShown && !compactRecovery ? Math.Clamp(ActualHeight * 0.43, 146, 250)
@@ -170,11 +173,33 @@ public partial class UpdatesPage : UserControl
         var showLog = _viewModel?.ShowLog == true;
         LogSplitter.Visibility = showLog && _viewModel?.HasUpdateControls == true ? Visibility.Visible : Visibility.Collapsed;
         var available = DetailsArea.ActualHeight;
-        var reservedForTabs = _compact && _viewModel?.HasOperation == true ? 62 : 96;
+        var activeProgress = _viewModel?.IsBusy == true;
+        var reservedForTabs = _compact && activeProgress ? 42 : _compact && _viewModel?.HasOperation == true ? 62 : 96;
+        var share = activeProgress && _compact ? Math.Max(_controlsShare, 0.7) : _controlsShare;
         // Keep both the operation controls and the selected detail tab usable in shorter windows.
         UpdateControlsScroll.MaxHeight = showLog
-            ? Math.Max(0, Math.Min(available * _controlsShare, available - reservedForTabs - LogSplitter.Height))
+            ? Math.Max(0, Math.Min(available * share, available - reservedForTabs - LogSplitter.Height))
             : available;
+    }
+
+    private void RefreshProgressViewport()
+    {
+        if (_viewModel?.IsBusy != true) return;
+        PauseClippedLoader(UpdateScanProgress);
+        PauseClippedLoader(UpdateIndeterminateProgress);
+        PauseClippedLoader(UpdateDownloadProgress);
+    }
+
+    private void PauseClippedLoader(ProgressBar bar)
+    {
+        if (!bar.IsVisible || bar.Template?.FindName("loader", bar) is not WinCoreLoader loader) return;
+        var top = bar.TranslatePoint(new Point(), UpdateControlsScroll).Y;
+        var clipped = bar.IsIndeterminate && (top >= UpdateControlsScroll.ViewportHeight || top + bar.ActualHeight <= 0);
+        var paused = loader.ReadLocalValue(VisibilityProperty) is Visibility.Hidden;
+        if (clipped && !paused)
+            loader.SetValue(VisibilityProperty, Visibility.Hidden);
+        else if (!clipped && paused)
+            loader.ClearValue(VisibilityProperty);
     }
 
     private void SaveLogSplit()
@@ -196,6 +221,8 @@ public partial class UpdatesPage : UserControl
             _compact = compact;
             PageGrid.Margin = compact ? new Thickness(16, 12, 16, 12) : _pagePadding;
             PageHeading.FontSize = compact ? 20 : 30;
+            if (compact) UpdatesHeaderStatus.TextWrapping = TextWrapping.NoWrap;
+            else UpdatesHeaderStatus.ClearValue(TextBlock.TextWrappingProperty);
             Header.Tag = compact ? null : FindResource("Art.updates");
             PackagesGrid.RowHeight = compact ? 38 : 46;
             FitUpdateControls();

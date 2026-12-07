@@ -54,11 +54,20 @@ switch (args[0])
         return 0;
     case "download-progress":
         Console.OutputEncoding = Encoding.UTF8;
-        Console.WriteLine("Downloading synthetic payload");
+        Console.Write("Baix");
+        Console.Out.Flush();
+        await Task.Delay(40);
+        Console.WriteLine("ando https://example.invalid/payload");
         Console.Write("\r\u001b[32m██▒ 40.0 MB / 200 MB\u001b[0m\r");
         Console.Out.Flush();
         await Task.Delay(TimeSpan.FromMilliseconds(700));
-        Console.Write("\r███▒ 85.4 MB / 200 MB\r");
+        Console.Write("\r███▒ 65,0 MB / 200 MB\r\u001b[3");
+        Console.Out.Flush();
+        await Task.Delay(TimeSpan.FromMilliseconds(700));
+        Console.Write("2m███▒ 85,");
+        Console.Out.Flush();
+        await Task.Delay(40);
+        Console.Write("4 MB / 200 MB\u001b[0m\r");
         Console.Out.Flush();
         await Task.Delay(TimeSpan.FromSeconds(15));
         return 0;
@@ -71,9 +80,10 @@ switch (args[0])
         }
         return 0;
     case "flood-live":
+        Console.WriteLine("Downloading https://example.invalid/fixture");
         for (var index = 0; index < 1_200; index++)
         {
-            Console.WriteLine($"Downloading fixture update {index}");
+            Console.WriteLine($"fixture stdout {index}");
             Console.Error.WriteLine($"fixture stderr {index}");
             await Task.Delay(25);
         }

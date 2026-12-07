@@ -1,8 +1,11 @@
 using System.Windows;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Win32;
 using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Functional;
+using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
 
@@ -15,8 +18,10 @@ public partial class MainWindow : Window
     public static readonly DependencyProperty IsUpdateBannerCompactProperty = IsUpdateBannerCompactPropertyKey.DependencyProperty;
     public bool IsUpdateBannerCompact => (bool)GetValue(IsUpdateBannerCompactProperty);
 
-    internal bool CanCloseForUpdate => _shutdownCleanup is null && OperationsIdle && DataContext is MainViewModel viewModel &&
-        !viewModel.Updates.PackageChangesBlockedNow;
+    internal bool UpdateSessionPending { get; set; }
+    internal bool CanCloseForUpdate => _shutdownCleanup is null && !ShutdownPending && !UpdateSessionPending &&
+        OperationsIdle && DataContext is MainViewModel viewModel &&
+        !viewModel.Updates.PackageChangesBlockedNow && !viewModel.ProcessMonitor.ActionInProgress;
 
     private bool OperationsIdle => DataContext is MainViewModel viewModel &&
         OtherOperationsIdle(viewModel) && !viewModel.Updates.IsBusy && !viewModel.Updates.IsCheckingInterruption &&
@@ -35,17 +40,15 @@ public partial class MainWindow : Window
         viewModel.Drivers?.BackupCommand.IsRunning != true && viewModel.Drivers?.InstallCommand.IsRunning != true;
 
     internal bool CanCloseNormally => OperationsIdle
-        && DataContext is MainViewModel viewModel && !viewModel.Settings.SelfUpdate.IsApplying;
+        && DataContext is MainViewModel viewModel && !viewModel.Settings.SelfUpdate.IsApplying && !viewModel.ProcessMonitor.ActionInProgress;
 
-    internal Func<IReadOnlyList<string>, string?>? ChooseUpdateCloseAction { get; set; }
-    internal Func<bool>? ConfirmObservationClose { get; set; }
     internal event Action? ShutdownStarted;
     private readonly TaskCompletionSource _windowClosed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Task? _shutdownCleanup;
 
     internal Task CloseForUpdateAsync()
     {
-        Close();
+        CloseWithReason(WindowCloseReason.Update);
         return _shutdownCleanup is null ? Task.CompletedTask : _windowClosed.Task;
     }
     private bool _askingAboutClose;
@@ -55,9 +58,18 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = viewModel;
+        viewModel.ProcessMonitor.OperationsIdle = () => OperationsIdle && !ShutdownPending && !_askingAboutClose &&
+            !UpdateSessionPending && !viewModel.Settings.SelfUpdate.IsApplying && !viewModel.Updates.PackageChangesBlockedNow &&
+            IsVisible && WindowState != WindowState.Minimized && viewModel.CurrentViewModel == viewModel.ProcessMonitor;
+        viewModel.ProcessMonitor.OpenSensors = viewModel.OpenSensors;
+        viewModel.Settings.AttachWidget(viewModel.Sensors, viewModel.Hardware);
+        viewModel.Settings.RequestOpenSettings = () => ExecuteTrayCommand(TrayCommand.Settings);
         viewModel.Settings.RequestAdministratorRestart = () => RestartAsAdministratorAsync(viewModel);
         viewModel.Settings.RequestAdministratorRestartFromDashboard = () => RestartAsAdministratorAsync(viewModel, skipConfirmation: true);
         viewModel.Sensors.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
+        // Accepting a close discards a scheduled uninstall before anything else can start it.
+        viewModel.Uninstallers.ShutdownPending = () => ShutdownPending;
+        ShutdownAccepted += viewModel.Uninstallers.DiscardScheduledForShutdown;
         viewModel.Startup.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
         viewModel.Maintenance.CancelConfirmHandler ??= (title, message) => Task.FromResult(
             LocalizedDialog.Confirm(this, title, message, "Maintenance.CancelTerminate"));
@@ -73,10 +85,13 @@ public partial class MainWindow : Window
         viewModel.Essentials.AppHub?.UpdateAvailability();
         if (viewModel.Privacy is { } privacy)
         {
+            privacy.Presentation.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
             privacy.ConfirmChange = (option, undo) => LocalizedDialog.Confirm(this,
                 loc[$"Functional.PrivacyName.{option.Id}"], string.Join(Environment.NewLine + Environment.NewLine,
                     undo ? loc["Functional.PrivacyUndoConfirm"] : loc[$"Functional.PrivacyEffect.{option.Id}"],
                     loc[option.DeviceScope ? "Functional.ScopeDevice" : "Functional.ScopeUser"],
+                    loc[undo ? "Privacy16.ConfirmRestore" : "Privacy16.ConfirmPolicy"],
+                    option.Id == "advertising-id" ? loc["Privacy16.Impact.advertising-id"] : "",
                     loc["Functional.PrivacyVerifyNote"]), undo ? "Common.Undo" : "Functional.ApplyPrivacy");
             privacy.ConfirmServiceChange = (service, target) => LocalizedDialog.Confirm(this,
                 $"{loc[$"Privacy.Service.{service.Name}.Name"]} ({service.Name})", string.Join(Environment.NewLine + Environment.NewLine,
@@ -110,21 +125,59 @@ public partial class MainWindow : Window
 
         // Painel e Sensores compartilham a mesma sessão de monitoramento; nas demais telas ela é liberada.
         // O Benchmark mantém a sessão ligada por conta própria (HoldMonitoring) enquanto um teste roda.
-        void UpdateSensors() => viewModel.Sensors.SetActive(IsActive && WindowState != WindowState.Minimized
+        void UpdateSensors() => viewModel.Sensors.SetActive(IsVisible && IsActive && WindowState != WindowState.Minimized
             && (viewModel.CurrentViewModel == viewModel.Sensors || viewModel.CurrentViewModel == viewModel.Dashboard
                 || (viewModel.Benchmark is not null && viewModel.CurrentViewModel == viewModel.Benchmark)));
+        void UpdateMonitor() => viewModel.ProcessMonitor.SetActive(IsVisible && WindowState != WindowState.Minimized
+            && viewModel.CurrentViewModel == viewModel.ProcessMonitor);
+        void UpdateSettingsVisibility()
+        {
+            var visible = IsVisible && WindowState != WindowState.Minimized;
+            if (viewModel.CurrentViewModel == viewModel.Tweaks && viewModel.Tweaks.Page.ShowSelector)
+            {
+                if (visible) _ = viewModel.Tweaks.OpenAsync();
+                else viewModel.Tweaks.SuspendQueries(immediate: true);
+            }
+            if (viewModel.CurrentViewModel == viewModel.Privacy && viewModel.Privacy?.Page.TracksSession == true)
+            {
+                if (visible) viewModel.Privacy.Open();
+                else viewModel.Privacy.Leave();
+            }
+        }
+        void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
+        {
+            if (e.Reason is not (SessionSwitchReason.SessionLogon or SessionSwitchReason.SessionLogoff or
+                SessionSwitchReason.ConsoleConnect or SessionSwitchReason.ConsoleDisconnect or
+                SessionSwitchReason.RemoteConnect or SessionSwitchReason.RemoteDisconnect or SessionSwitchReason.SessionUnlock)) return;
+            _ = Dispatcher.InvokeAsync(() =>
+            {
+                if (_windowClosed.Task.IsCompleted) return;
+                App.Services?.GetService<OptimizationService>()?.InvalidateEnvironment();
+                viewModel.Tweaks.InvalidateSessionContext();
+                viewModel.Privacy?.InvalidateSessionContext();
+            });
+        }
         void OnNavigationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(MainViewModel.CurrentViewModel))
+            {
                 UpdateSensors();
+                UpdateMonitor();
+            }
         }
 
         viewModel.PropertyChanged += OnNavigationChanged;
+        var observeSession = viewModel.Tweaks.Page.ShowSelector || viewModel.Privacy?.Page.TracksSession == true;
+        if (observeSession) SystemEvents.SessionSwitch += OnSessionSwitch;
         Deactivated += (_, _) => viewModel.Sensors.SetActive(false);
-        StateChanged += (_, _) => UpdateSensors();
+        IsVisibleChanged += (_, _) => { UpdateSensors(); UpdateMonitor(); UpdateSettingsVisibility(); };
+        StateChanged += (_, _) => { UpdateSensors(); UpdateMonitor(); UpdateSettingsVisibility(); };
         Closed += (_, _) =>
         {
             viewModel.PropertyChanged -= OnNavigationChanged;
+            if (observeSession) SystemEvents.SessionSwitch -= OnSessionSwitch;
+            viewModel.Privacy?.StopReads();
+            ReleaseBackgroundResources();
             _shutdownCleanup ??= StopMonitoringAsync(viewModel);
             _windowClosed.TrySetResult();
         };
@@ -150,100 +203,64 @@ public partial class MainWindow : Window
             UpdateSensors();
             viewModel.Dashboard.Activation.RefreshOnReturn();
             viewModel.Updates.RefreshInterruptionState();
+            viewModel.Privacy?.RefreshAfterNativeSettings();
+            viewModel.Tweaks.RefreshAfterNativeSettings();
         };
         Closing += async (_, e) =>
         {
+            var reason = _closeReason;
+            if (reason is WindowCloseReason.Application or WindowCloseReason.WindowsSession) return;
             if (_restartingAsAdministrator) { e.Cancel = true; return; }
             if (_shutdownCleanup is { } cleanup)
             {
                 e.Cancel = !cleanup.IsCompleted;
                 return;
             }
-            if (CanCloseNormally)
+            var plan = CollectShutdownPlan();
+            var offerBackground = reason == WindowCloseReason.Window && _createTray is not null && IsVisible;
+            var transferred = reason is WindowCloseReason.Update or WindowCloseReason.AdministratorRestart;
+            if (transferred || (!offerBackground && CanCloseNormally && !plan.RequiresConfirmation))
             {
+                if (transferred) ShutdownAccepted?.Invoke();
+                foreach (var operation in plan.Operations) operation.Stop?.Invoke(); // Read-only analyses only.
                 ShutdownStarted?.Invoke();
+                ReleaseBackgroundResources();
                 _shutdownCleanup = StopMonitoringAsync(viewModel);
                 if (_shutdownCleanup.IsCompleted) return;
                 e.Cancel = true;
                 IsEnabled = false;
                 await _shutdownCleanup;
-                await Dispatcher.InvokeAsync(Close);
+                await Dispatcher.InvokeAsync(() => CloseWithReason(WindowCloseReason.WindDown));
                 return;
             }
             e.Cancel = true;
             if (_askingAboutClose) return;
             _askingAboutClose = true;
+            if (offerBackground || (reason == WindowCloseReason.Tray && IsInBackground))
+            {
+                // WPF cannot hide or show this Window while it is raising Closing.
+                await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Normal);
+                if (_backgroundResourcesReleased) { _askingAboutClose = false; return; }
+            }
+            Task closing;
             try
             {
-                if (LocalWritesIdle(viewModel) && !viewModel.Updates.IsBusy && !viewModel.Updates.IsCheckingInterruption &&
-                    !viewModel.Settings.SelfUpdate.IsApplying &&
-                    (viewModel.Maintenance.IsRunning || viewModel.Uninstallers.IsUninstalling))
-                {
-                    var maintenance = viewModel.Maintenance;
-                    var uninstallers = viewModel.Uninstallers;
-                    Task?[] pending = [maintenance.RunFullRepairCommand.ExecutionTask,
-                        maintenance.RunToolCommand.ExecutionTask, maintenance.OpenNativeToolCommand.ExecutionTask,
-                        uninstallers.UninstallSelectedCommand.ExecutionTask];
-                    var active = pending.OfType<Task>().Where(task => !task.IsCompleted).ToArray();
-                    if (active.Length > 0 && (ConfirmObservationClose?.Invoke() ?? LocalizedDialog.Confirm(this, Title,
-                            LocalizationService.Source("Message.CloseAfterObservationWarning"), "Message.CloseAfterObservation")))
-                    {
-                        if (maintenance.IsRunning && maintenance.CancelCommand.CanExecute(null)) maintenance.CancelCommand.Execute(null);
-                        maintenance.StopNativeObservation();
-                        if (uninstallers.IsUninstalling && uninstallers.CancelUninstallCommand.CanExecute(null)) uninstallers.CancelUninstallCommand.Execute(null);
-                        try { await Task.WhenAll(active); }
-                        catch (Exception error) when (error is not OutOfMemoryException)
-                        {
-                            DiagnosticTrace.Operation("shutdown.observation", error, "an observed operation ended with an error");
-                        }
-                        if (CanCloseNormally) await Dispatcher.InvokeAsync(Close);
-                    }
-                    return;
-                }
-
-                if (!OtherOperationsIdle(viewModel) || viewModel.Settings.SelfUpdate.IsApplying || !viewModel.Updates.IsUpdating)
-                {
-                    LocalizedDialog.Inform(this, Title, LocalizationService.Source("Message.WaitForTheOperationBeforeClosing"));
-                    return;
-                }
-
-                var updates = viewModel.Updates;
-                var choices = new List<string>();
-                if (updates.CanCancelQueueForClose) choices.Add("UpdateOperation.CancelQueue");
-                if (updates.CanForceForClose) choices.Add("UpdateOperation.Force");
-                if (updates.CanCloseWithoutWaiting) choices.Add("UpdateOperation.CloseWithoutWaiting");
-                var selected = ChooseUpdateCloseAction is { } choose ? choose(choices) :
-                    LocalizedDialog.Choose(this, Title, LocalizationService.Source("UpdateOperation.CloseWarning"), "UpdateOperation.KeepWaiting", choices);
-
-                switch (selected)
-                {
-                    case "UpdateOperation.CancelQueue":
-                        updates.CancelUpdateCommand.Execute(null);
-                        break;
-                    case "UpdateOperation.Force":
-                        if (updates.ConfirmForce(this)) updates.CancelUpdateCommand.Execute(null);
-                        break;
-                    case "UpdateOperation.CloseWithoutWaiting":
-                        if (LocalizedDialog.Confirm(this, Title, LocalizationService.Source("UpdateOperation.CloseWithoutWaitingWarning"),
-                                "UpdateOperation.CloseWithoutWaiting") && updates.DetachForClose() is { } completion)
-                        {
-                            await completion;
-                            if (CanCloseNormally) await Dispatcher.InvokeAsync(Close);
-                        }
-                        break;
-                }
+                if (reason == WindowCloseReason.Tray && plan.RequiresConfirmation) RevealForInteraction();
+                closing = AskAndCloseAsync(offerBackground);
             }
             finally { _askingAboutClose = false; }
+            await closing;
         };
     }
 
     private static async Task StopMonitoringAsync(MainViewModel viewModel)
     {
+        App.Services?.GetService<DiskHealthViewModel>()?.Stop();
         viewModel.Tweaks.StopQueries();
         try
         {
             await Task.WhenAll(viewModel.Benchmark?.ShutdownAsync() ?? Task.CompletedTask,
-                viewModel.Sensors.CloseAsync()).WaitAsync(TimeSpan.FromSeconds(15));
+                viewModel.Sensors.CloseAsync(), viewModel.ProcessMonitor.CloseAsync()).WaitAsync(TimeSpan.FromSeconds(15));
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -272,7 +289,7 @@ public partial class MainWindow : Window
             selection is null ? viewModel.AdministratorReturnPage : AdministratorPage.Drivers, CanRestart, selection); }
         finally { IsEnabled = true; _restartingAsAdministrator = false; }
 
-        if (result == AdministratorRestartResult.Transferred) Close();
+        if (result == AdministratorRestartResult.Transferred) CloseWithReason(WindowCloseReason.AdministratorRestart);
         else if (result == AdministratorRestartResult.Failed)
             LocalizedDialog.Inform(this, loc["Administrator.Required"], loc["Administrator.RestartFailed"]);
     }

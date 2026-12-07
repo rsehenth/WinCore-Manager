@@ -112,8 +112,8 @@ public sealed class TelemetryRc4Tests
         Assert.Equal(new (uint, string?)[] { (1, first), (2, second) }, probe.Calls);
         Assert.Contains(batch.Groups[0].Readings, field => field.Unit == "°C" && Equals(field.Value, 37d) && field.Source == WindowsSmart.SctSource);
         Assert.Contains(batch.Groups[1].Readings, field => field.Unit == "°C" && Equals(field.Value, 33d) && field.Source == WindowsSmart.SctSource);
-        Assert.Contains(batch.Groups[0].Readings, field => field.Unit == "%" && Equals(field.Value, 99d));
-        Assert.Contains(batch.Groups[1].Readings, field => field.Unit == "%" && Equals(field.Value, 98d));
+        // RC.22: a vida útil SMART fica em Saúde dos discos (Manutenção), não nos cartões de Sensores.
+        Assert.All(batch.Groups, group => Assert.DoesNotContain(group.Readings, field => field.Source == WindowsSmart.AtaEnduranceSource));
     }
 
     [Fact]

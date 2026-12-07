@@ -16,7 +16,7 @@ using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.Services;
 
-internal enum AdministratorPage { Settings, Sensors, Drivers, Startup, Privacy, Maintenance, Uninstaller, Dashboard, ResidueCleanup }
+internal enum AdministratorPage { Settings, Sensors, Drivers, Startup, Privacy, Maintenance, Uninstaller, Dashboard, ResidueCleanup, Tweaks }
 internal enum AdministratorRestartResult { Transferred, Cancelled, Failed }
 
 /// <summary>

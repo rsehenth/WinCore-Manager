@@ -54,6 +54,8 @@ internal static class AppCenterCatalog
         ["vscodium"] = "VSCodium.VSCodium",
         ["postman"] = "Postman.Postman",
         ["virtualbox"] = "Oracle.VirtualBox",
+        ["rufus"] = "Rufus.Rufus",
+        ["ventoy"] = "Ventoy.Ventoy",
         ["7zip"] = "7zip.7zip",
         ["peazip"] = "Giorgiotani.Peazip",
         ["adwcleaner"] = "Malwarebytes.AdwCleaner",

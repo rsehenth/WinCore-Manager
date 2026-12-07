@@ -13,6 +13,8 @@ public partial class MaintenanceViewModel : ViewModelBase
 {
     public WindowsEventsViewModel WindowsEvents { get; }
 
+    internal bool DiskHealthRequested { get; set; }
+
     private const int MaxLogLines = 600;
 
     private readonly MaintenanceService _maintenance;
@@ -153,6 +155,10 @@ public partial class MaintenanceViewModel : ViewModelBase
 
     private string? ServicingBusyReason => ServicingGate?.Owner is { } owner
         ? LocalizationService.Source("Message.Servicing.Busy", owner) : null;
+
+    internal string ActiveToolName => _terminationTitle;
+    // Repairs confirm termination because stopping them can leave components half rewritten.
+    internal bool RunningRepair => IsRunning && _confirmsTermination && !ObservingNativeTool;
 
     internal string? ToolDisabledReason(MaintenanceToolDef tool) => tool.SharesPackageChangeResources
         ? PackageOperationDisabledReason : tool.UsesServicingStack ? ServicingOperationDisabledReason : null;
