@@ -118,7 +118,11 @@ public sealed class ProcessMonitorAuditTests
             var self = Assert.Single(frame.Samples, s => s.Id.Pid == Environment.ProcessId);
             var (selfPlan, selfOutcome) = actions.Prepare(self, ProcessAction.Terminate, CancellationToken.None);
             Assert.Null(selfPlan);
-            Assert.Equal(ProcessOutcome.Blocked, selfOutcome);
+            // The native token check rejects elevated targets before the executable policy.
+            using var selfHandle = ProcessNative.Open(ProcessNative.Query, false, self.Id.Pid);
+            Assert.False(selfHandle.IsInvalid);
+            var selfElevated = Assert.IsType<bool>(ProcessNative.Identity(selfHandle).Elevated);
+            Assert.Equal(selfElevated ? ProcessOutcome.ElevatedTarget : ProcessOutcome.Blocked, selfOutcome);
 
             var labSample = Assert.Single(frame.Samples, s => s.Id.Pid == lab.Id);
             Assert.True(labSample.Id.Verified);

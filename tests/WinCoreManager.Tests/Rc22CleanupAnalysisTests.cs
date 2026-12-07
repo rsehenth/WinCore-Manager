@@ -139,9 +139,12 @@ public sealed class Rc22CleanupAnalysisTests
             Assert.True(cleanup.AnalysisProgress!.IsIndeterminate);
             await PumpLayout();
             var view = Assert.IsType<CleanupPage>(FindPage(window));
-            var volume = Assert.IsType<Border>(view.FindName("WindowsVolumeCard"));
-            var space = Assert.IsType<Border>(view.FindName("AdvancedSpaceCard"));
-            var sections = Assert.IsType<SplitPanel>(view.FindName("CleanupSections"));
+            // The desktop work area can cap the shell window at less than the two-column width.
+            var layout = new CleanupPage { DataContext = cleanup };
+            LayoutAt(layout, new Size(1280, 820));
+            var volume = Assert.IsType<Border>(layout.FindName("WindowsVolumeCard"));
+            var space = Assert.IsType<Border>(layout.FindName("AdvancedSpaceCard"));
+            var sections = Assert.IsType<SplitPanel>(layout.FindName("CleanupSections"));
             var stack = Assert.IsType<StackPanel>(space.Parent);
             Assert.Equal(stack.Children.IndexOf(volume) + 1, stack.Children.IndexOf(space));
             Assert.Equal(stack.Children.IndexOf(space) + 1, stack.Children.IndexOf(sections));
@@ -149,12 +152,13 @@ public sealed class Rc22CleanupAnalysisTests
             Assert.Equal(volume.ActualWidth, space.ActualWidth);
             var children = sections.Children;
             Assert.True(children[1].TranslatePoint(new Point(), sections).X > 0);
-            window.Width = 840;
-            window.Height = 420;
-            await PumpLayout();
+            LayoutAt(layout, new Size(840, 420));
             Assert.Equal(0, children[1].TranslatePoint(new Point(), sections).X);
             Assert.True(children[1].TranslatePoint(new Point(), sections).Y > 0);
 
+            window.Width = 840;
+            window.Height = 420;
+            await PumpLayout();
             await fixture.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
             var bar = Assert.IsType<ProgressBar>(view.FindName("CleanupAnalysisBar"));
             bar.ApplyTemplate();
@@ -247,6 +251,13 @@ public sealed class Rc22CleanupAnalysisTests
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
             if (FindPage(VisualTreeHelper.GetChild(root, i)) is { } page) return page;
         return null;
+    }
+
+    private static void LayoutAt(FrameworkElement element, Size viewport)
+    {
+        element.Measure(viewport);
+        element.Arrange(new Rect(viewport));
+        element.UpdateLayout();
     }
 
     private static async Task PumpLayout() => await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
