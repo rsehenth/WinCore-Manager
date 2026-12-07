@@ -12,6 +12,7 @@ public enum HistoryType
     AppInstall = 7,
     Privacy = 8,
     BackgroundApps = 9,
+    ProcessMonitor = 10,
 }
 
 public enum HistoryStatus

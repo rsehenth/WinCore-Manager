@@ -42,6 +42,19 @@ public partial class SettingsViewModel : ViewModelBase
 
     public SelfUpdateViewModel SelfUpdate { get; }
 
+    public bool AskBeforeClosing
+    {
+        get => _settings.Settings.AskBeforeClosing;
+        set
+        {
+            var previous = AskBeforeClosing;
+            if (value == previous) return;
+            _settings.Settings.AskBeforeClosing = value;
+            if (!SaveWithNote(string.Empty)) _settings.Settings.AskBeforeClosing = previous;
+            OnPropertyChanged();
+        }
+    }
+
     public AdvancedSensorsViewModel? Advanced { get; }
 
     public SettingsViewModel(ISettingsService settings, IHistoryService history, IWinGetService winGet, IThemeService? theme = null,

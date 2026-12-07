@@ -203,7 +203,7 @@ public sealed partial class StartupPresentationTests
         {
             var state = new ScreenFixture();
             var vm = state.CreateMain();
-            Assert.Equal(new[] { "Painel", "Atualizações", "Manutenção", "Desinstalador", "Inicializar", "Limpeza", "Tweaks", "Meu Computador", "Sensores", "Central de Apps", "Histórico", "Configurações" },
+            Assert.Equal(new[] { "Painel", "Atualizações", "Manutenção", "Desinstalador", "Inicializar", "Limpeza", "Tweaks", "Meu Computador", "Sensores", "Monitor de Processos", "Central de Apps", "Histórico", "Configurações" },
                 vm.NavItems.Select(item => item.Title));
             var window = new MainWindow(vm) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
             window.Show();
@@ -316,7 +316,7 @@ public sealed partial class StartupPresentationTests
             {
                 window.Show();
                 var layout = new[] { typeof(DashboardPage), typeof(UpdatesPage), typeof(MaintenancePage), typeof(UninstallersPage),
-                    typeof(StartupPage), typeof(CleanupPage), typeof(TweaksPage), typeof(HardwarePage), typeof(SensorPanel), typeof(BenchmarkPage), typeof(EssentialsPage),
+                    typeof(StartupPage), typeof(CleanupPage), typeof(TweaksPage), typeof(HardwarePage), typeof(SensorPanel), typeof(ProcessMonitorPage), typeof(BenchmarkPage), typeof(EssentialsPage),
                     typeof(HistoryPage), typeof(SettingsPage), typeof(AboutPage) };
                 var items = vm.NavItems.Append(vm.AboutNavItem).ToArray();
                 Assert.Equal(layout.Length, items.Length);
@@ -348,7 +348,7 @@ public sealed partial class StartupPresentationTests
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 var page = Assert.Single(Descendants<EssentialsPage>(window));
                 var cards = Assert.IsType<ItemsControl>(page.FindName("AppCards"));
-                Assert.Equal(72, cards.Items.Count);
+                Assert.Equal(74, cards.Items.Count);
                 var search = Assert.IsType<TextBox>(page.FindName("EssentialsSearch"));
                 var filter = Assert.IsType<ComboBox>(page.FindName("CategoryFilter"));
                 Assert.Same(filter, search.PredictFocus(FocusNavigationDirection.Right));
@@ -421,9 +421,10 @@ public sealed partial class StartupPresentationTests
 
             foreach (var (item, pageType) in new (NavItem, Type)[]
             {
-                (vm.NavItems[0], typeof(DashboardPage)), (vm.NavItems[9], typeof(EssentialsPage)),
+                (vm.NavItems[0], typeof(DashboardPage)), (vm.NavItems[9], typeof(ProcessMonitorPage)),
+                (vm.NavItems[10], typeof(EssentialsPage)),
                 (vm.NavItems[3], typeof(UninstallersPage)), (vm.NavItems[7], typeof(HardwarePage)),
-                (vm.NavItems[10], typeof(HistoryPage)), (vm.NavItems[11], typeof(SettingsPage)),
+                (vm.NavItems[11], typeof(HistoryPage)), (vm.NavItems[12], typeof(SettingsPage)),
                 (vm.AboutNavItem, typeof(AboutPage)),
             })
             {
@@ -468,10 +469,17 @@ public sealed partial class StartupPresentationTests
             Assert.False(vm.Maintenance.RunToolCommand.CanExecute(vm.Maintenance.Tools.Single(tool => tool.Key == "dism_restorehealth")));
             Assert.False(vm.Maintenance.RunToolCommand.CanExecute(vm.Maintenance.Tools.Single(tool => tool.Key == "sfc_scannow")));
             Assert.False(vm.Maintenance.RunFullRepairCommand.CanExecute(null));
-            window.ChooseUpdateCloseAction = choices => { Assert.Contains("UpdateOperation.CancelQueue", choices); return null; };
+            window.ChooseCloseAction = plan =>
+            {
+                // RC.22: one live plan; the queue accepts only a stop request, and Force stays on the Updates page.
+                var queue = Assert.Single(plan.Relevant);
+                Assert.Equal(ShutdownBehavior.CancelRequest, queue.Behavior);
+                Assert.Equal([ShutdownPlan.Keep, ShutdownPlan.CancelAndClose], plan.Actions);
+                return ShutdownPlan.Keep;
+            };
             window.Close();
-            Assert.True(window.IsVisible && !window.CanCloseNormally);
-            window.ChooseUpdateCloseAction = _ => "UpdateOperation.CancelQueue";
+            Assert.True(window.IsVisible && !window.CanCloseNormally && !vm.Updates.IsCancelRequested);
+            window.ChooseCloseAction = _ => ShutdownPlan.CancelAndClose;
             window.Close();
             await WinGetCancellationTests.WaitUntilAsync(() => vm.Updates.ShowForce);
             Assert.True(window.IsVisible && vm.Updates.IsCancelRequested);
@@ -525,7 +533,7 @@ public sealed partial class StartupPresentationTests
             }
             finally
             {
-                window.Close();
+                if (PresentationSource.FromVisual(window) is not null) window.Close();
                 locale.Apply(previous);
                 ThemeResources.Install(Application.Current.Resources, AppTheme.Dark);
             }
@@ -558,17 +566,14 @@ public sealed partial class StartupPresentationTests
         {
             vm.Updates.CancelUpdateCommand.Execute(null);
             await WinGetCancellationTests.WaitUntilAsync(() => vm.Updates.CanCloseWithoutWaiting);
-            window.ChooseUpdateCloseAction = choices =>
+            window.ChooseCloseAction = plan =>
             {
-                Assert.Contains("UpdateOperation.Force", choices);
-                Assert.Contains("UpdateOperation.CloseWithoutWaiting", choices);
-                return "UpdateOperation.CloseWithoutWaiting";
+                // The detach warning is part of the single close dialog; no second confirmation.
+                Assert.Contains(ShutdownPlan.CloseWithoutWaiting, plan.Actions);
+                Assert.DoesNotContain("UpdateOperation.Force", plan.Actions);
+                Assert.Contains(LocalizationService.Current["UpdateOperation.CloseWithoutWaitingWarning"], plan.Notes);
+                return ShutdownPlan.CloseWithoutWaiting;
             };
-            _ = Dispatcher.CurrentDispatcher.BeginInvoke(() =>
-            {
-                var dialog = Assert.Single(window.OwnedWindows.OfType<LocalizedDialog>());
-                Assert.IsType<Button>(dialog.FindName("AcceptButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            });
             window.Close();
             await closed.Task.WaitAsync(TimeSpan.FromSeconds(8));
             await batch;
@@ -629,11 +634,11 @@ public sealed partial class StartupPresentationTests
         new ScreenFixture().CreateMain(history: history, essentials: essentials, privacy: privacy, drivers: drivers,
             windowsApps: windowsApps, executor: executor);
 
-    internal static MainViewModel CreateFixtureMain(SettingsViewModel? settings = null) =>
-        new ScreenFixture().CreateMain(viewSettings: settings);
+    internal static MainViewModel CreateFixtureMain(SettingsViewModel? settings = null, CleanupViewModel? cleanup = null) =>
+        new ScreenFixture().CreateMain(viewSettings: settings, cleanup: cleanup);
 
     [Fact]
-    public Task Tweaks_keeps_shell_navigation_available_and_cancels_only_its_reads_on_close() => WpfTestThread.Run(async () =>
+    public Task Tweaks_keeps_navigation_available_and_cancels_its_reads_when_leaving() => WpfTestThread.Run(async () =>
     {
         using var platform = new TweaksResponsivenessTests.DelayedApps();
         platform.ResetPackages(ignoreCancellation: true);
@@ -648,6 +653,7 @@ public sealed partial class StartupPresentationTests
         var item = vm.NavItems.Single(nav => nav.ViewModel == tweaks);
         item.IsSelected = true;
         var read = tweaks.OpenAsync();
+        Task? reopened = null;
         try
         {
             await platform.PackagesEntered.Task.WaitAsync(TimeSpan.FromSeconds(4));
@@ -662,11 +668,12 @@ public sealed partial class StartupPresentationTests
                 Assert.Single(Descendants<TweaksPage>(window));
             }, DispatcherPriority.Input).Task.WaitAsync(TimeSpan.FromSeconds(2));
 
-            Assert.Same(read, tweaks.OpenAsync());
+            reopened = tweaks.OpenAsync();
+            Assert.NotSame(read, reopened);
             Assert.Equal(1, platform.PackageReads);
             Assert.True(window.CanCloseNormally);
             Assert.True(window.CanCloseForUpdate);
-            Assert.False(platform.PackageToken.IsCancellationRequested);
+            Assert.True(platform.PackageToken.IsCancellationRequested);
             window.Close();
             await closed.Task.WaitAsync(TimeSpan.FromSeconds(4));
             Assert.True(platform.PackageToken.IsCancellationRequested);
@@ -676,6 +683,7 @@ public sealed partial class StartupPresentationTests
         {
             platform.Packages.TrySetResult([]);
             await read.WaitAsync(TimeSpan.FromSeconds(5));
+            if (reopened is not null) await reopened.WaitAsync(TimeSpan.FromSeconds(5));
             if (!closed.Task.IsCompleted) window.Close();
         }
 
@@ -711,7 +719,7 @@ public sealed partial class StartupPresentationTests
             PrivacyViewModel? privacy = null, DriversViewModel? drivers = null,
             Func<UninstallersViewModel, WindowsAppsViewModel>? windowsApps = null, IUninstallExecutor? executor = null,
             SettingsViewModel? viewSettings = null, BenchmarkViewModel? benchmark = null, MaintenanceService? maintenanceService = null,
-            TweaksViewModel? tweaks = null)
+            TweaksViewModel? tweaks = null, CleanupViewModel? cleanup = null)
         {
             history ??= new FakeHistoryService();
             var winGet = service ?? new OfflineWinGet();
@@ -731,7 +739,7 @@ public sealed partial class StartupPresentationTests
             var hardware = new HardwareViewModel(new HardwareTestInventory(), new HardwareTestScheduler());
             viewSettings ??= new SettingsViewModel(Settings, history, winGet, null, null,
                 new SelfUpdateViewModel(Settings, NoReleaseChecks, GitHubReleases.InstalledVersion, Settings.DataDirectory));
-            return new(dashboard, updates, maintenance, uninstallers, Startup, features.CleanupPage, tweaks ?? features.TweaksPage, hardware, essentials ?? new(essentialNavigation), historyPage,
+            return new(dashboard, updates, maintenance, uninstallers, Startup, cleanup ?? features.CleanupPage, tweaks ?? features.TweaksPage, hardware, essentials ?? new(essentialNavigation), historyPage,
                 viewSettings, About, privacy, drivers, windowsApps?.Invoke(uninstallers), benchmark);
         }
     }

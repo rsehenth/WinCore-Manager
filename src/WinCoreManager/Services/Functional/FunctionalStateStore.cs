@@ -33,7 +33,7 @@ internal sealed class FunctionalStateStore(string root, bool machineScoped = fal
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return null; }
         if (!StartupPaths.IsSafeFile(file) || machineScoped && !MachineUninstallPolicy.IsProtectedImagePath(file))
             throw new InvalidDataException("State file is not trusted.");
-        using var stream = WindowsStartupFileMove.OpenVerifiedFileForRead(file);
+        using var stream = WindowsStartupFileMove.OpenVerifiedFileForRead(file, allowReplacement: true);
         if (stream.Length < 2 || stream.Length > maximumBytes) throw new InvalidDataException("Invalid state file size.");
         return JsonSerializer.Deserialize<T>(stream) ?? throw new InvalidDataException("Invalid state file.");
     }

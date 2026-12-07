@@ -4,7 +4,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
-using Microsoft.Extensions.DependencyInjection;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Views;
@@ -39,11 +38,6 @@ public partial class SensorPanel : UserControl
         {
             ((INotifyCollectionChanged)SensorGroups.Items).CollectionChanged += OnGroupsChanged;
             Watch();
-            if (DataContext is SensorPanelViewModel { DiskHealthRequested: true } model)
-            {
-                model.DiskHealthRequested = false;
-                ShowDiskHealth();
-            }
         };
         // As linhas são atualizadas no lugar; o foco só precisa de destino quando o sensor deixa de existir.
         AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnGotFocus), true);
@@ -150,17 +144,9 @@ public partial class SensorPanel : UserControl
 
     private void OnRowChanged(object? sender, NotifyCollectionChangedEventArgs e) => RestoreFocusIfLost();
 
-    private void OnShowDiskHealth(object sender, RoutedEventArgs e) => ShowDiskHealth();
-
-    private async void ShowDiskHealth()
+    private void OnShowDiskHealth(object sender, RoutedEventArgs e)
     {
-        // Sem os cartões carregados a página ainda é curta demais para rolar até o título da seção.
-        if (App.Services?.GetService<DiskHealthViewModel>() is { } disks)
-            await disks.LoadAsync(false);
-        await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
-        if (!IsLoaded) return;
-        if (SensorScroll.Content is UIElement content && DiskSection.IsDescendantOf(content))
-            SensorScroll.ScrollToVerticalOffset(DiskSection.TranslatePoint(default, content).Y);
-        if (IsKeyboardFocusWithin) DiskSection.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        if (Window.GetWindow(this)?.DataContext is MainViewModel main)
+            main.OpenDiskHealth();
     }
 }

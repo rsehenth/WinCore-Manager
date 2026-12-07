@@ -123,6 +123,7 @@ public sealed record BackgroundAppsPolicy(
     int? MdmLetAppsRunInBackground,
     BackgroundManagedEnvironment ManagedEnvironment)
 {
+    internal IReadOnlySet<string> UserInControl { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public static BackgroundAppsPolicy Default { get; } = new(false, null,
         new HashSet<string>(StringComparer.OrdinalIgnoreCase), new HashSet<string>(StringComparer.OrdinalIgnoreCase),
         null, BackgroundManagedEnvironment.Personal);
@@ -143,6 +144,7 @@ public sealed record BackgroundRunningState(IReadOnlySet<string> PackageFullName
 
 public interface IBackgroundAppsPlatform
 {
+    bool SupportsDirectPreference => true;
     /// <summary>Pacotes principais com classificação de proteção; null quando o inventário empacotado não está disponível.</summary>
     Task<IReadOnlyList<PackagedBackgroundApp>?> ReadPackagedAppsAsync(CancellationToken token);
 
@@ -179,6 +181,7 @@ public sealed class BackgroundAppsService(
     IHistoryService history)
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
+    internal bool SupportsDirectPreference => platform.SupportsDirectPreference;
 
     public async Task<BackgroundAppsSnapshot> ReadAsync(CancellationToken token = default)
     {
@@ -193,9 +196,21 @@ public sealed class BackgroundAppsService(
 
     private async Task<BackgroundAppsSnapshot> ReadSnapshotAsync(CancellationToken token)
     {
-        var policy = TryReadPolicy(out var policyFailed, token);
-        token.ThrowIfCancellationRequested();
-        var packaged = await ReadPackagedAsync(token).ConfigureAwait(false);
+        var policyTask = Task.Run(() =>
+        {
+            try { return (Policy: TryReadPolicy(out var failed, token), Failed: failed); }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            { return (Policy: BackgroundAppsPolicy.Default, Failed: false); }
+        }, token);
+        IReadOnlyList<PackagedBackgroundApp>? packaged;
+        try { packaged = await ReadPackagedAsync(token).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            try { await policyTask.ConfigureAwait(false); }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            throw;
+        }
+        var (policy, policyFailed) = await policyTask.ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         List<BackgroundAppInfo> apps = [];
         List<string> status = [];
@@ -230,7 +245,9 @@ public sealed class BackgroundAppsService(
                     // controle bloqueado. Exceto quando a política explicitamente devolve o
                     // controle ao usuário (0). Conta corporativa apenas cadastrada e
                     // computador pessoal permanecem editáveis.
-                    Restriction = state is BackgroundAppState.ManagedByWindows or BackgroundAppState.Allowed or BackgroundAppState.Blocked
+                    Restriction = !platform.SupportsDirectPreference && state == BackgroundAppState.Unknown
+                        ? "Optimization.BackgroundNative"
+                        : state is BackgroundAppState.ManagedByWindows or BackgroundAppState.Allowed or BackgroundAppState.Blocked
                         && ManagedControl(policy.ManagedEnvironment)
                         && (policy.ManagedEnvironment == BackgroundManagedEnvironment.Unknown ||
                             policy.LetAppsRunInBackground is not 0 && policy.MdmLetAppsRunInBackground is not 0)
@@ -241,7 +258,8 @@ public sealed class BackgroundAppsService(
 
         token.ThrowIfCancellationRequested();
         if (policy.GlobalDisabled && packaged is not null) status.Add("Message.BackgroundGloballyDisabled");
-        var (undo, conflict) = ResolveUndo();
+        var (undo, conflict) = platform.SupportsDirectPreference ? ResolveUndo() : (null, false);
+        if (!platform.SupportsDirectPreference && !policyFailed && HasLegacyBackup()) status.Add("Optimization.BackgroundLegacy");
         if (conflict) status.Add("Message.APreviousChangeNeedsReviewItsRecoveryRecord");
 
         token.ThrowIfCancellationRequested();
@@ -259,6 +277,7 @@ public sealed class BackgroundAppsService(
     private async Task<WindowsActionResult> ChangeAsync(IReadOnlyList<BackgroundAppsChange> changes, bool confirmed, bool undo)
     {
         if (!confirmed) return new(false, LocalizationService.Source("Message.ChangeCanceled"));
+        if (!platform.SupportsDirectPreference) return new(false, LocalizationService.Source("Optimization.BackgroundNative"));
         if (changes is not { Count: > 0 } || changes.Any(change => !change.Valid))
             return new(false, LocalizationService.Source("Message.InvalidSettingOrValue"));
 
@@ -416,6 +435,12 @@ public sealed class BackgroundAppsService(
         }
     }
 
+    private bool HasLegacyBackup()
+    {
+        try { return journal.Read() is { Last.Count: > 0 } or { Pending.Count: > 0 }; }
+        catch (Exception ex) when (Expected(ex) || ex is JsonException) { return true; }
+    }
+
     private (IReadOnlyList<BackgroundAppsChange>? Last, bool Conflict) Resolve(BackgroundAppsJournalState saved)
     {
         if (saved.Pending is not { Count: > 0 }) return (ValidBatch(saved.Last), false);
@@ -436,6 +461,7 @@ public sealed class BackgroundAppsService(
         if (policyFailed) return BackgroundAppState.Unknown;
         if (PolicyStateFor(row.Family, policy) is { } imposed) return imposed;
         if (policy.GlobalDisabled) return BackgroundAppState.BlockedGlobally;
+        if (!platform.SupportsDirectPreference) return BackgroundAppState.Unknown;
         try
         {
             return platform.ReadPermission(row.Family) switch
@@ -459,6 +485,8 @@ public sealed class BackgroundAppsService(
         if (NotUserControl(policy.LetAppsRunInBackground) || NotUserControl(policy.MdmLetAppsRunInBackground)) return BackgroundAppState.Unknown;
         if (policy.LetAppsRunInBackground is int gpo && policy.MdmLetAppsRunInBackground is int mdm && gpo != mdm)
             return BackgroundAppState.Unknown;
+        if (policy.UserInControl.Contains(family))
+            return policy.ForceAllow.Contains(family) || policy.ForceDeny.Contains(family) ? BackgroundAppState.Unknown : null;
         if (policy.ForceDeny.Contains(family) && policy.ForceAllow.Contains(family)) return BackgroundAppState.Unknown;
         if (policy.ForceDeny.Contains(family)) return BackgroundAppState.BlockedByPolicy;
         if (policy.ForceAllow.Contains(family)) return BackgroundAppState.AllowedByPolicy;
@@ -481,7 +509,7 @@ public sealed class BackgroundAppsService(
             or BackgroundManagedEnvironment.MdmManaged
             or BackgroundManagedEnvironment.Unknown;
 
-    private static readonly HashSet<string> BackgroundAppFamilies = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> BackgroundAppFamilies = new(StringComparer.OrdinalIgnoreCase)
     {
         "Microsoft.WindowsCamera_8wekyb3d8bbwe", "Microsoft.WindowsCalculator_8wekyb3d8bbwe",
         "Microsoft.BingWeather_8wekyb3d8bbwe", "Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe",

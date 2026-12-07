@@ -13,6 +13,14 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.ViewModels;
 
+internal enum StartupUpdatePhase
+{
+    Checking, Current, CheckFailed, Available, Preparing, Downloading, Verifying, Handoff
+}
+
+internal readonly record struct StartupUpdateStatus(StartupUpdatePhase Phase, string? Version = null,
+    UpdateTransfer? Transfer = null);
+
 public sealed partial class SelfUpdateViewModel : ObservableObject
 {
     private static readonly Lazy<GitHubReleases> DefaultClient = new(GitHubReleases.Create);
@@ -30,6 +38,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     private DateTimeOffset _lastCheck;
     private UpdateChannel _channel;
     private bool _checkOnStartup;
+    private bool _startupAttempted;
     private bool _bannerDismissed;
     private bool _hasStartupNotice;
     private string? _updatedFrom;
@@ -112,9 +121,32 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     public bool IsApplying => IsBusy && State != UpdateState.Checking;
     public bool IsIdle => !IsBusy;
 
-    public void CheckOnStartupIfEnabled()
+    internal async Task UpdateOnStartupAsync(Action<StartupUpdateStatus> report, CancellationToken token)
     {
-        if (CheckOnStartup && !HasStartupNotice) CheckIfStale();
+        if (_startupAttempted || !CheckOnStartup || HasStartupNotice || !CanCheck() || token.IsCancellationRequested) return;
+        _startupAttempted = true;
+        report(new(StartupUpdatePhase.Checking));
+        var result = await CheckCoreAsync(token, startup: true);
+        if (token.IsCancellationRequested) return;
+        switch (State)
+        {
+            case UpdateState.Current or UpdateState.LocalBuild:
+            case UpdateState.ReleaseUnavailable when result?.NoEligibleRelease == true:
+                report(new(StartupUpdatePhase.Current));
+                break;
+            case UpdateState.RepositoryUnavailable or UpdateState.ReleaseUnavailable or UpdateState.InvalidResponse or UpdateState.NotConfigured
+                or UpdateState.Network or UpdateState.Timeout or UpdateState.GitHubUnavailable or UpdateState.RateLimited:
+                report(new(StartupUpdatePhase.CheckFailed));
+                ShowStartupNotice();
+                break;
+            default:
+                if (HasNewerRelease)
+                    report(new(StartupUpdatePhase.Available, AvailableVersion));
+                if (State == UpdateState.Available)
+                    await ApplyCoreAsync(token, report);
+                if (State != UpdateState.Ready && !token.IsCancellationRequested) ShowStartupNotice();
+                break;
+        }
     }
 
     public void CheckIfStale()
@@ -126,10 +158,15 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     internal void NotifyUpdatedFrom(UpdateVersion previous)
     {
         _updatedFrom = previous.ToString();
-        _bannerDismissed = false;
-        _hasStartupNotice = true;
         State = UpdateState.Updated;
         OnPropertyChanged(nameof(StatusText));
+        ShowStartupNotice();
+    }
+
+    private void ShowStartupNotice()
+    {
+        _bannerDismissed = false;
+        _hasStartupNotice = true;
         OnPropertyChanged(nameof(HasStartupNotice));
         OnPropertyChanged(nameof(ShowBanner));
         OnPropertyChanged(nameof(BannerTitleText));
@@ -145,7 +182,6 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     public bool HasNewerRelease => _release?.Version.CompareTo(_installed) > 0;
     private bool HasManualAccess => HasNewerRelease && HasReleasePage && !SupportsAutomaticInstall && _sessionBlock is null;
     public bool ShowOfficialDownload => HasManualAccess && !_session.IsElevated;
-    public bool ShowCheckAction => !SupportsAutomaticInstall && !ShowOfficialDownload && !HasManualOffer;
     public bool HasReleaseNotes => !string.IsNullOrWhiteSpace(ReleaseNotes);
     public bool HasReleasePage => _releasePage is not null;
     public bool IsDownloading => State == UpdateState.Downloading;
@@ -154,7 +190,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     public string BannerTitleText => HasOffer
         ? LocalizationService.Source("Updater.BannerAvailable", AvailableVersion)
         : LocalizationService.Source("Updater.Title");
-    public LocalizedMessages BannerDismissText => new(State == UpdateState.Updated && !HasOffer ? "UI.Close" : "Updater.Later");
+    public LocalizedMessages BannerDismissText => new(HasOffer ? "Updater.Later" : "UI.Close");
 
     public bool SupportsAutomaticInstall => _offer is { HasSignature: true } offer && offer.Version.CompareTo(_installed) > 0 &&
         RuntimeInformation.ProcessArchitecture == Architecture.X64 &&
@@ -203,7 +239,8 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         UpdateState.OperationActive => "Message.WaitForTheOperationBeforeClosing",
         UpdateState.Downloaded => "Message.Updater.Downloaded",
         UpdateState.RepositoryUnavailable or UpdateState.ReleaseUnavailable => "Updater.Simple.NoRelease",
-        UpdateState.InsufficientSpace or UpdateState.CannotWrite or UpdateState.VerificationFailed => $"Message.Updater.{State}",
+        UpdateState.InsufficientSpace or UpdateState.CannotWrite or UpdateState.VerificationFailed
+            or UpdateState.PreviouslyRolledBack => $"Message.Updater.{State}",
         UpdateState.RateLimited or UpdateState.Network or UpdateState.Timeout or UpdateState.GitHubUnavailable
             when HasOffer => "Updater.Simple.DownloadFailed",
         UpdateState.InvalidResponse or UpdateState.NotConfigured or UpdateState.RateLimited or UpdateState.Network
@@ -227,7 +264,9 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     private bool CanDownload() => HasManualOffer && !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanCheck), IncludeCancelCommand = true)]
-    private async Task CheckAsync(CancellationToken token)
+    private Task CheckAsync(CancellationToken token) => CheckCoreAsync(token, startup: false);
+
+    private async Task<UpdateCheck?> CheckCoreAsync(CancellationToken token, bool startup)
     {
         IsBusy = true;
         _hasStartupNotice = false;
@@ -236,17 +275,22 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         OnPropertyChanged(nameof(HasStartupNotice));
         try
         {
-            var result = await _releases.CheckAsync(_installed, _channel, token);
+            var channel = _channel;
+            var result = startup
+                ? await Task.Run(() => _releases.CheckAsync(_installed, channel, token, TimeSpan.FromSeconds(3)), token)
+                : await _releases.CheckAsync(_installed, channel, token);
             _lastCheck = DateTimeOffset.UtcNow;
             if (result.Offer is not null) _bannerDismissed = false;
             _sessionBlock = result.Release?.Version.CompareTo(_installed) > 0 ? _session.GetBlock() : null;
             var state = result.State == UpdateState.Available && result.Offer is { } offer
                 ? _sessionBlock ?? EvaluateOfferState(offer) : result.State;
             SetRelease(result, state);
+            return result;
         }
         catch (OperationCanceledException)
         {
             State = UpdateState.Canceled;
+            return null;
         }
         finally
         {
@@ -265,7 +309,9 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanApplyUpdate), IncludeCancelCommand = true)]
-    private async Task ApplyUpdateAsync(CancellationToken token)
+    private Task ApplyUpdateAsync(CancellationToken token) => ApplyCoreAsync(token, null);
+
+    private async Task ApplyCoreAsync(CancellationToken token, Action<StartupUpdateStatus>? startup)
     {
         if (!CanApplyUpdate() || _offer is not { } offer) return;
         if (!CanCloseForUpdateNow())
@@ -281,9 +327,28 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         var coordinator = new PortableUpdateCoordinator(_releases, _publisherPublicKey, _appDirectory, _isLegacySetup, _session);
         try
         {
-            var progress = new Progress<double>(value => Progress = value);
-            var phase = new Progress<UpdateState>(state => { if (State == UpdateState.Downloading) State = state; });
-            runner = await Task.Run(() => coordinator.PrepareAsync(offer, progress, token, phase), token);
+            startup?.Invoke(new(StartupUpdatePhase.Preparing, AvailableVersion));
+            var reportingTransfer = true;
+            var progress = startup is null ? new Progress<double>(value => Progress = value) : null;
+            var transfer = startup is null ? null : new Progress<UpdateTransfer>(sample =>
+            {
+                if (!reportingTransfer || State != UpdateState.Downloading) return;
+                Progress = sample.Fraction;
+                startup(new(StartupUpdatePhase.Downloading, AvailableVersion, sample));
+            });
+            var phase = new Progress<UpdateState>(state =>
+            {
+                if (!reportingTransfer || State != UpdateState.Downloading) return;
+                State = state;
+                startup?.Invoke(new(state == UpdateState.Downloading ? StartupUpdatePhase.Downloading
+                    : StartupUpdatePhase.Verifying, AvailableVersion));
+            });
+            try
+            {
+                runner = await Task.Run(() => coordinator.PrepareAsync(offer, progress, token, phase, transfer,
+                    startup: startup is not null), token);
+            }
+            finally { reportingTransfer = false; }
             token.ThrowIfCancellationRequested();
             if (!CanCloseForUpdateNow())
             {
@@ -291,7 +356,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
                 return;
             }
             State = UpdateState.Ready;
-            if (!(ConfirmUpdate?.Invoke(offer) ?? ConfirmWithDialog(offer)))
+            if (startup is null && !(ConfirmUpdate?.Invoke(offer) ?? ConfirmWithDialog(offer)))
             {
                 State = UpdateState.Canceled;
                 return;
@@ -303,20 +368,18 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
                 return;
             }
 
+            startup?.Invoke(new(StartupUpdatePhase.Handoff, AvailableVersion));
             if (LaunchHelper is { } launch) launch(runner, offer.Version);
             else
             {
                 using var handoff = await coordinator.LaunchAsync(runner, offer.Version, token);
-                if (handoff is not null)
+                token.ThrowIfCancellationRequested();
+                if (!CanCloseForUpdateNow())
                 {
-                    token.ThrowIfCancellationRequested();
-                    if (!CanCloseForUpdateNow())
-                    {
-                        State = UpdateState.OperationActive;
-                        return;
-                    }
-                    handoff.Authorize();
+                    State = UpdateState.OperationActive;
+                    return;
                 }
+                handoff.Authorize();
             }
             launched = true;
             State = UpdateState.Ready;
@@ -491,7 +554,6 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         OnPropertyChanged(nameof(HasOffer));
         OnPropertyChanged(nameof(HasNewerRelease));
         OnPropertyChanged(nameof(ShowOfficialDownload));
-        OnPropertyChanged(nameof(ShowCheckAction));
         OnPropertyChanged(nameof(SimpleStatusText));
         OnPropertyChanged(nameof(HasRelease));
         OnPropertyChanged(nameof(SupportsAutomaticInstall));

@@ -50,7 +50,13 @@ public partial class BenchmarkPage : UserControl
         {
             if (DataContext is BenchmarkViewModel { SelectedTab: 6, IsBusy: false } vm && IsVisible) vm.RefreshReadiness();
         };
-        Loaded += (_, _) => readiness.Start();
+        void UpdateReadinessTimer()
+        {
+            if (IsLoaded && IsVisible) readiness.Start();
+            else readiness.Stop();
+        }
+        Loaded += (_, _) => UpdateReadinessTimer();
+        IsVisibleChanged += (_, _) => UpdateReadinessTimer();
         Unloaded += (_, _) => readiness.Stop();
         Loaded += (_, _) =>
         {

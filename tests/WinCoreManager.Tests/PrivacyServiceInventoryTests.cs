@@ -73,7 +73,7 @@ public class PrivacyServiceInventoryTests
 
         var rows = await service.ReadAsync(CancellationToken.None);
 
-        Assert.Equal(7, rows.Count);
+        Assert.Equal(8, rows.Count);
         Assert.All(rows, row => Assert.Equal(ManagementAuthority.Organization, row.Authority));
         Assert.All(rows, row => Assert.Equal(PrivacyPolicyState.Unconfigured, row.State));
         Assert.Equal(PrivacyPreference.FeedbackDaily, rows.Single(row => row.Option.Id == "feedback-requests").Preference);

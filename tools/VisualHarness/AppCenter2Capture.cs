@@ -110,6 +110,8 @@ internal static partial class Program
     {
         private static readonly (string Id, string Name, string? Version, string? Publisher)[] Packages =
         [
+            ("Rufus.Rufus", "Rufus", "4.16", "pbatard"),
+            ("Ventoy.Ventoy", "Ventoy", "1.1.18", "Ventoy"),
             ("VideoLAN.VLC", "VLC media player", "3.0.24", "VideoLAN"),
             ("HandBrake.HandBrake", "HandBrake", null, null),
             ("OBSProject.OBSStudio", "OBS Studio", null, null),

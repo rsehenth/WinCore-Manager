@@ -2,12 +2,15 @@ using System.IO;
 using System.Management;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
+using System.Text.Json;
 using Microsoft.Win32;
 using WinCoreManager.Services.Startup;
+using WinCoreManager.Services.WindowsFeatures;
 
 namespace WinCoreManager.Services.Functional;
 
-public sealed record PrivacyOption(string Id, bool DeviceScope, int MinimumBuild, bool EnterpriseOnly = false);
+public sealed record PrivacyOption(string Id, bool DeviceScope, int MinimumBuild, bool EnterpriseOnly = false, bool RestoreOnly = false,
+    int? MinimumApplyBuild = null);
 public enum PrivacyPolicyState { Unconfigured, Restricted, ConfiguredExternally, PendingRecovery, Unavailable }
 public enum PrivacyOrigin { None, WinCore, Policy, Mdm }
 public enum PrivacyPreference { Unknown, FeedbackNever, FeedbackAutomatic, FeedbackOther, FeedbackAlways, FeedbackDaily, FeedbackWeekly }
@@ -18,6 +21,7 @@ public sealed record PrivacyReading(PrivacyOption Option, PrivacyPolicyState Sta
     public PrivacyOrigin Origin { get; init; }
     internal OperationAccess Access { get; init; } = OperationAccess.Unsupported;
     internal ManagementAuthority Authority { get; init; } = ManagementAuthority.Unknown;
+    internal bool HasReceipt { get; init; }
 }
 public enum PrivacyChangeStatus { Applied, Undone, Cancelled, Conflict, Unavailable, Failed, Unconfirmed }
 public enum ProtectionState { Enabled, Disabled, Unknown }
@@ -26,7 +30,11 @@ public sealed record ProtectionReading(string Id, ProtectionState State, string 
 internal interface IPrivacyPlatform
 {
     bool CanWrite(PrivacyOption option);
+    bool SupportsNewPolicy(PrivacyOption option) => !option.RestoreOnly;
     OperationAccess Access(PrivacyOption option) => CanWrite(option) ? OperationAccess.Available : OperationAccess.Unsupported;
+    Func<PrivacyOption, bool, OperationAccess> ReadAccess(ManagementAuthority authority) => (option, _) => Access(option);
+    string UserSid() => WindowsSessionCapabilities.CurrentUserSid();
+    bool CompetingPolicy(PrivacyOption option) => false;
     int? Read(PrivacyOption option);
     PrivacyPreference ReadPreference(PrivacyOption option) => PrivacyPreference.Unknown;
     ManagementAuthority ReadAuthority() => ManagementAuthority.Unknown;
@@ -36,49 +44,63 @@ internal interface IPrivacyPlatform
 
 internal sealed class PrivacyService(IPrivacyPlatform platform, FunctionalStateStore userStore, FunctionalStateStore machineStore)
 {
-    private sealed record Backup(int Version, string Id, int? Before, int After);
+    // v1 journals recorded an absent value and wrote a DWORD. v2 binds the same invariant to the operator SID.
+    private sealed record Backup(int Version, string Id, int? Before, int After, string? Owner = null);
     internal static IReadOnlyList<PrivacyOption> Options { get; } = Array.AsReadOnly<PrivacyOption>(
     [
         new("advertising-id", true, 14393),
         new("optional-diagnostics", true, 19041),
         new("tailored-experiences", false, 15063),
-        new("windows-tips", true, 14393, EnterpriseOnly: true),
+        new("windows-tips", true, 14393, EnterpriseOnly: true, RestoreOnly: true),
         new("feedback-requests", true, 14393),
-        new("writing-personalization", true, 14393),
+        new("writing-personalization", true, 14393, MinimumApplyBuild: 17763),
         new("clipboard-sync", true, 17763),
+        new("cloud-search", true, 16299),
     ]);
 
     internal Task<IReadOnlyList<PrivacyReading>> ReadAsync(CancellationToken token) =>
-        Task.Run<IReadOnlyList<PrivacyReading>>(() => Options.Select(option =>
+        Task.Run<IReadOnlyList<PrivacyReading>>(() =>
         {
-            token.ThrowIfCancellationRequested();
-            try
+            var owner = platform.UserSid();
+            var authority = platform.ReadAuthority();
+            var accessFor = platform.ReadAccess(authority);
+            return Options.Select(option =>
             {
-                var current = platform.Read(option);
-                var access = platform.Access(option);
-                var writable = access == OperationAccess.Available;
-                var backup = ReadBackup(Store(option), option);
-                var restricted = current == WindowsPrivacyPlatform.RestrictedValue(option);
-                var mdm = platform.MdmConfigured(option);
-                var origin = backup is not null && current == backup.After ? PrivacyOrigin.WinCore
-                    : mdm ? PrivacyOrigin.Mdm : current is not null ? PrivacyOrigin.Policy : PrivacyOrigin.None;
-                var state = backup is not null && current != backup.After ? PrivacyPolicyState.PendingRecovery
-                    : restricted && backup is not null ? PrivacyPolicyState.Restricted
-                    : current is null ? PrivacyPolicyState.Unconfigured : PrivacyPolicyState.ConfiguredExternally;
-                return new PrivacyReading(option, state, writable && backup is null && current is null,
-                    writable && backup is not null && (current == backup.After || current == backup.Before))
-                { Access = (current is not null || mdm) && backup is null ? OperationAccess.PolicyManaged : access,
-                    Preference = platform.ReadPreference(option), Authority = platform.ReadAuthority(),
-                    PolicyValue = current, Origin = origin };
-            }
-            catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidDataException)
-            { return new PrivacyReading(option, PrivacyPolicyState.Unavailable, false, false); }
-        }).ToArray(), token);
+                token.ThrowIfCancellationRequested();
+                try
+                {
+                    if (accessFor(option, false) == OperationAccess.WrongUser)
+                        return new PrivacyReading(option, PrivacyPolicyState.Unavailable, false, false) { Access = OperationAccess.WrongUser };
+                    var mdm = platform.MdmConfigured(option);
+                    var competing = platform.CompetingPolicy(option);
+                    var access = competing ? OperationAccess.PolicyManaged : accessFor(option, mdm);
+                    var current = platform.Read(option);
+                    var backup = ReadBackup(Store(option), option);
+                    var owned = backup is not null && Owns(backup, owner);
+                    var writable = access == OperationAccess.Available && !mdm;
+                    var applied = owned && current == backup!.After;
+                    var origin = mdm ? PrivacyOrigin.Mdm : competing ? PrivacyOrigin.Policy : applied ? PrivacyOrigin.WinCore
+                        : current is not null ? PrivacyOrigin.Policy : PrivacyOrigin.None;
+                    var state = backup is not null && (!applied || mdm || competing) ? PrivacyPolicyState.PendingRecovery
+                        : applied ? PrivacyPolicyState.Restricted
+                        : current is not null || mdm || competing ? PrivacyPolicyState.ConfiguredExternally : PrivacyPolicyState.Unconfigured;
+                    return new PrivacyReading(option, state, writable && backup is null && current is null && platform.SupportsNewPolicy(option),
+                        writable && owned && (current == backup!.After || current == backup.Before))
+                    {
+                        Access = (current is not null || mdm) && backup is null ? OperationAccess.PolicyManaged : access,
+                        Preference = platform.ReadPreference(option), Authority = authority,
+                        PolicyValue = current, Origin = origin, HasReceipt = backup is not null,
+                    };
+                }
+                catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidDataException or JsonException)
+                { return new PrivacyReading(option, PrivacyPolicyState.Unavailable, false, false); }
+            }).ToArray();
+        }, token);
 
     internal Task<PrivacyChangeStatus> ChangeAsync(string id, bool undo, Func<PrivacyOption, bool, bool> confirm, CancellationToken token)
     {
         var option = Options.SingleOrDefault(x => x.Id == id);
-        if (option is null) return Task.FromResult(PrivacyChangeStatus.Unavailable);
+        if (option is null || !undo && !platform.SupportsNewPolicy(option)) return Task.FromResult(PrivacyChangeStatus.Unavailable);
         if (token.IsCancellationRequested || !confirm(option, undo)) return Task.FromResult(PrivacyChangeStatus.Cancelled);
         return Task.Run(() => Change(option, undo, token), CancellationToken.None);
     }
@@ -89,7 +111,9 @@ internal sealed class PrivacyService(IPrivacyPlatform platform, FunctionalStateS
         try
         {
             token.ThrowIfCancellationRequested();
-            if (!platform.CanWrite(option)) return PrivacyChangeStatus.Unavailable;
+            if (!platform.CanWrite(option) || platform.MdmConfigured(option) || platform.CompetingPolicy(option))
+                return PrivacyChangeStatus.Unavailable;
+            var owner = platform.UserSid();
             var store = Store(option);
             using var held = store.Lock();
             var backup = ReadBackup(store, option);
@@ -98,11 +122,14 @@ internal sealed class PrivacyService(IPrivacyPlatform platform, FunctionalStateS
 
             if (undo)
             {
-                if (backup is null || current != backup.After && current != backup.Before)
+                if (backup is null || !Owns(backup, owner) || current != backup.After && current != backup.Before)
                     return PrivacyChangeStatus.Conflict;
+                if (platform.UserSid() != owner || !platform.CanWrite(option) || platform.MdmConfigured(option) || platform.CompetingPolicy(option))
+                    return PrivacyChangeStatus.Unavailable;
                 journalled = true;
-                if (current != backup.Before &&
-                    (!platform.CompareExchange(option, backup.After, backup.Before) || platform.Read(option) != backup.Before))
+                if (current != backup.Before && !platform.CompareExchange(option, backup.After, backup.Before))
+                    return PrivacyChangeStatus.Unconfirmed;
+                if (platform.Read(option) != backup.Before || platform.UserSid() != owner || platform.MdmConfigured(option) || platform.CompetingPolicy(option))
                     return PrivacyChangeStatus.Unconfirmed;
                 store.Delete(option.Id);
                 return PrivacyChangeStatus.Undone;
@@ -111,31 +138,35 @@ internal sealed class PrivacyService(IPrivacyPlatform platform, FunctionalStateS
             // A pre-existing policy is managed elsewhere. Only claim unconfigured values.
             if (backup is not null || current is not null) return PrivacyChangeStatus.Conflict;
             var after = WindowsPrivacyPlatform.RestrictedValue(option);
-            store.Save(option.Id, new Backup(1, option.Id, current, after));
+            store.Save(option.Id, new Backup(2, option.Id, current, after, owner));
             journalled = true;
             if (token.IsCancellationRequested)
             {
                 store.Delete(option.Id);
                 return PrivacyChangeStatus.Cancelled;
             }
-            if (!platform.CompareExchange(option, current, after))
+            if (platform.UserSid() != owner || !platform.CanWrite(option) || platform.MdmConfigured(option) || platform.CompetingPolicy(option) ||
+                !platform.CompareExchange(option, current, after))
             {
                 store.Delete(option.Id);
                 return PrivacyChangeStatus.Conflict;
             }
-            return platform.Read(option) == after ? PrivacyChangeStatus.Applied : PrivacyChangeStatus.Unconfirmed;
+            return platform.Read(option) == after && platform.UserSid() == owner && !platform.MdmConfigured(option) && !platform.CompetingPolicy(option)
+                ? PrivacyChangeStatus.Applied : PrivacyChangeStatus.Unconfirmed;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { return PrivacyChangeStatus.Cancelled; }
-        catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidDataException)
+        catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidDataException or JsonException)
         { return journalled ? PrivacyChangeStatus.Unconfirmed : PrivacyChangeStatus.Failed; }
     }
 
     private FunctionalStateStore Store(PrivacyOption option) => option.DeviceScope ? machineStore : userStore;
+    private static bool Owns(Backup backup, string owner) => backup.Version == 1 || backup.Owner == owner;
 
     private static Backup? ReadBackup(FunctionalStateStore store, PrivacyOption option)
     {
         var backup = store.Read<Backup>(option.Id);
-        if (backup is not null && (backup.Version != 1 || backup.Id != option.Id || backup.Before is not null ||
+        if (backup is not null && (backup.Version is not (1 or 2) || backup.Id != option.Id || backup.Before is not null ||
+            backup.Version == 2 && string.IsNullOrEmpty(backup.Owner) ||
             backup.After != WindowsPrivacyPlatform.RestrictedValue(option)))
             throw new InvalidDataException("Invalid privacy backup.");
         return backup;
@@ -155,6 +186,7 @@ internal sealed class WindowsPrivacyPlatform : IPrivacyPlatform
         "windows-tips" => (Cloud, "DisableSoftLanding", 1),
         "feedback-requests" => (DataCollection, "DoNotShowFeedbackNotifications", 1),
         "clipboard-sync" => (Policy + "System", "AllowCrossDeviceClipboard", 0),
+        "cloud-search" => (Policy + "Windows Search", "AllowCloudSearch", 0),
         "writing-personalization" => (@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\TextInput", "AllowLinguisticDataCollection", 0),
         _ => throw new ArgumentException(nameof(id)),
     };
@@ -170,32 +202,42 @@ internal sealed class WindowsPrivacyPlatform : IPrivacyPlatform
         "feedback-requests" => ("Experience", "DoNotShowFeedbackNotifications"),
         "writing-personalization" => ("TextInput", "AllowLinguisticDataCollection"),
         "clipboard-sync" => ("Privacy", "AllowCrossDeviceClipboard"),
+        "cloud-search" => ("Search", "AllowCloudSearch"),
         _ => throw new ArgumentException(nameof(id)),
     };
 
     public bool CanWrite(PrivacyOption option) => Access(option) == OperationAccess.Available;
+    public bool SupportsNewPolicy(PrivacyOption option) => CanApplyOnBuild(option, System.Environment.OSVersion.Version.Build);
     public ManagementAuthority ReadAuthority() => WindowsManagementAuthority.Read();
 
     public OperationAccess Access(PrivacyOption option)
     {
-        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, option.MinimumBuild)) return OperationAccess.Unsupported;
-        using var root = Open(RegistryHive.LocalMachine);
-        using var version = root.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
-        var edition = version?.GetValue("EditionID") as string ?? "";
-        if (version?.GetValue("InstallationType") is not "Client") return OperationAccess.Unsupported;
-        var enterprise = edition.StartsWith("Enterprise", StringComparison.OrdinalIgnoreCase) ||
-            edition.StartsWith("Education", StringComparison.OrdinalIgnoreCase) ||
-            edition.StartsWith("IoTEnterprise", StringComparison.OrdinalIgnoreCase);
-        if (!enterprise && (option.EnterpriseOnly || !edition.StartsWith("Professional", StringComparison.OrdinalIgnoreCase)))
-            return OperationAccess.Unsupported;
-        bool? mdm;
-        try { mdm = MdmConfigured(option); }
-        catch (Exception ex) when (StartupErrors.Expected(ex)) { mdm = null; }
-        var session = WindowsSessionCapabilities.AdministratorAccess;
-        if (session == OperationAccess.Available && !option.DeviceScope && !WindowsSessionCapabilities.CanUseDesktopUser())
-            session = OperationAccess.WrongUser;
-        return Authorize(WindowsManagementAuthority.Read(), mdm, session);
+        try
+        {
+            var read = ReadAccess(ReadAuthority());
+            var access = read(option, false);
+            return access is OperationAccess.Available or OperationAccess.RequiresElevation
+                ? CompetingPolicy(option) ? OperationAccess.PolicyManaged : read(option, MdmConfigured(option))
+                : access;
+        }
+        catch (Exception ex) when (StartupErrors.Expected(ex)) { return OperationAccess.NotHomologated; }
     }
+
+    public Func<PrivacyOption, bool, OperationAccess> ReadAccess(ManagementAuthority authority)
+    {
+        var environment = new WindowsOptimizationPlatform().Environment();
+        var session = WindowsSessionCapabilities.AdministratorAccess;
+        return (option, mdm) => !environment.DesktopMatches ? OperationAccess.WrongUser
+            : !SupportsPolicy(option, environment) ? OperationAccess.Unsupported
+            : Authorize(authority, mdm, session);
+    }
+
+    internal static bool SupportsPolicy(PrivacyOption option, OptimizationEnvironment environment) =>
+        environment.WindowsClient && environment.Build >= option.MinimumBuild &&
+        (option.EnterpriseOnly ? environment.EnterpriseExperiencePolicies : environment.AdministrativePoliciesSupported);
+
+    internal static bool CanApplyOnBuild(PrivacyOption option, int build) =>
+        !option.RestoreOnly && build >= (option.MinimumApplyBuild ?? option.MinimumBuild);
 
     // Decisão por opção: não há precedência universal entre GPO e MDM, então qualquer fonte
     // administrativa da própria opção bloqueia; um valor já presente é tratado no serviço.
@@ -217,6 +259,15 @@ internal sealed class WindowsPrivacyPlatform : IPrivacyPlatform
             if (key?.GetValue(name) is not null || key?.GetValue(name + "_ProviderSet") is not null) return true;
         }
         return false;
+    }
+
+    public bool CompetingPolicy(PrivacyOption option)
+    {
+        // Diagnostic policy also exists at user scope. Keep the user's GPO separate from MDM.
+        if (option.Id != "optional-diagnostics") return false;
+        using var root = Open(RegistryHive.CurrentUser);
+        using var policy = root.OpenSubKey(DataCollection);
+        return policy?.GetValue("AllowTelemetry") is not null;
     }
 
     public int? Read(PrivacyOption option)
@@ -253,9 +304,11 @@ internal sealed class WindowsPrivacyPlatform : IPrivacyPlatform
 
     public bool CompareExchange(PrivacyOption option, int? expected, int? desired)
     {
-        if (!CanWrite(option) || !PrivacyService.Options.Contains(option) ||
+        if (!PrivacyService.Options.Contains(option) ||
+            desired is not null && !SupportsNewPolicy(option) ||
             !(expected is null && desired == RestrictedValue(option) || desired is null && expected == RestrictedValue(option)))
             return false;
+        if (!CanWrite(option)) return false;
         var (path, name, _) = Address(option.Id);
         using var root = Open(option.DeviceScope ? RegistryHive.LocalMachine : RegistryHive.CurrentUser);
         using var key = desired is null ? root.OpenSubKey(path, writable: true) : root.CreateSubKey(path, writable: true);

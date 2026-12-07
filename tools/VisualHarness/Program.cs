@@ -53,7 +53,19 @@ internal static partial class Program
             return ProbeRc20HardwareAsync(Args["out"]).GetAwaiter().GetResult();
         if (Args.ContainsKey("rc21-tweaks-readonly"))
             return MeasureRc21TweaksHostAsync(Args["out"]).GetAwaiter().GetResult();
-        if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos")) Args["out"] = Path.GetFullPath(Args["out"]);
+        if (Args.ContainsKey("rc22-etapa15-readonly"))
+            return ReadEtapa15HostAsync(Args["out"]).GetAwaiter().GetResult();
+        if (Args.ContainsKey("rc22-etapa16-readonly"))
+            return ReadEtapa16HostAsync(Args["out"]).GetAwaiter().GetResult();
+        if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc22-updates-progress"))
+            Args["out"] = Path.GetFullPath(Args["out"]);
+        if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
+        {
+            var evidence = Path.GetFullPath(Args["out"]);
+            Directory.CreateDirectory(evidence);
+            DiagnosticTrace.ConfigureCrashDirectory(evidence);
+            App.FatalDialog = message => File.WriteAllText(Path.Combine(evidence, "fatal-dialog.txt"), message);
+        }
         var app = new App(services =>
         {
             if (!Args.ContainsKey("functional-nebula"))
@@ -81,15 +93,32 @@ internal static partial class Program
             }
             if (Args.ContainsKey("rc21-tweaks-profile") || Args.ContainsKey("rc21-tweaks-capture"))
                 ConfigureRc21Tweaks(services);
-            if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc21-appcenter")) ConfigureAppCenter2Capture(services);
+            if (Args.ContainsKey("rc22-etapa15-capture"))
+                ConfigureEtapa15Capture(services);
+            if (Args.ContainsKey("rc22-etapa16-capture") || Args.ContainsKey("rc22-etapa16-profile"))
+                ConfigureEtapa16(services);
+            if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
+                ConfigureEtapa16B(services);
+            if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc21-appcenter") || Args.ContainsKey("rc22-appcenter")) ConfigureAppCenter2Capture(services);
             if (Args.ContainsKey("nebula") || Args.ContainsKey("rc20-cleanup")) ConfigureNebula(services);
+            if (Args.ContainsKey("rc22-cleanup")) ConfigureRc22Cleanup(services);
             if (Args.ContainsKey("advanced-nebula")) ConfigureAdvancedCapture(services);
             if (Args.ContainsKey("readme")) ConfigureReadmeCapture(services);
-            if (Args.ContainsKey("rc20-concurrency")) ConfigureRc20Concurrency(services);
+            if (Args.ContainsKey("rc20-concurrency") || Args.ContainsKey("rc22-shutdown"))
+                ConfigureRc20Concurrency(services);
+            if (Args.ContainsKey("rc22-widget") || Args.ContainsKey("rc22-process-monitor"))
+                services.AddSingleton<ISensorScheduler, WidgetCaptureSensors>();
             if (Args.ContainsKey("rc20-maintenance-summary")) ConfigureRc20MaintenanceSummary(services);
-            if (Args.ContainsKey("rc20-uninstaller")) ConfigureRc20Uninstaller(services);
+            if (Args.ContainsKey("rc20-uninstaller") || Args.ContainsKey("rc22-etapa19c")) ConfigureRc20Uninstaller(services);
             if (Args.ContainsKey("rc20-hardware")) ConfigureRc20Hardware(services);
             if (Args.ContainsKey("rc20-sensors")) ConfigureRc20Sensors(services);
+            if (Args.ContainsKey("rc22-disk-health")) ConfigureRc22DiskHealth(services);
+            if (Args.ContainsKey("rc22-disk-profile")) services.AddSingleton<IDiskHealthProbe>(DiskProbe);
+            if (Args.ContainsKey("rc22-updates-progress"))
+            {
+                services.AddSingleton<UpdateProgressFixture>();
+                services.AddSingleton<IWinGetService>(sp => sp.GetRequiredService<UpdateProgressFixture>());
+            }
             if (Args.ContainsKey("activation-fixture"))
             {
                 services.AddSingleton<IWindowsActivationService, FixtureActivation>();
@@ -105,7 +134,7 @@ internal static partial class Program
                 exit = 1;
                 File.WriteAllText(Path.Combine(Args["out"], "harness-error.txt"), ex.ToString());
             }
-            finally { app.Shutdown(exit); }
+            finally { app.ShutdownApplication(exit); }
         }));
         return app.Run();
     }
@@ -140,6 +169,54 @@ internal static partial class Program
         window.Width = double.Parse(size[0]); window.Height = double.Parse(size[1]);
         await Settle(300);
 
+        if (Args.ContainsKey("rc22-etapa19c"))
+        {
+            await CaptureEtapa19CAsync(window, vm, outDir, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc22-startup-update"))
+        {
+            await CaptureRc22StartupUpdateAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc22-widget"))
+        {
+            await CaptureRc22WidgetAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc22-process-monitor") || Args.ContainsKey("rc22-process-profile"))
+        {
+            await CaptureRc22ProcessMonitorAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc22-updates-progress"))
+        {
+            await CaptureRc22UpdateProgressAsync(window, vm, outDir, tag, scale, Args.ContainsKey("profile"));
+            return;
+        }
+
+        if (Args.ContainsKey("rc22-disk-profile"))
+        {
+            await ProfileRc22DiskHealthAsync(vm, outDir, tag);
+            return;
+        }
+
+        if (Args.ContainsKey("rc22-disk-health"))
+        {
+            await CaptureRc22DiskHealthAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc22-cleanup"))
+        {
+            await CaptureRc22CleanupAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
         if (Args.ContainsKey("rc21-maintenance"))
         {
             await CaptureRc21MaintenanceAsync(window, vm, outDir, tag, scale);
@@ -149,6 +226,31 @@ internal static partial class Program
         if (Args.ContainsKey("rc21-tweaks-profile"))
         {
             await ProfileRc21TweaksAsync(window, vm, outDir);
+            return;
+        }
+        if (Args.ContainsKey("rc22-etapa15-capture"))
+        {
+            await CaptureEtapa15Async(window, vm, outDir, tag, scale);
+            return;
+        }
+        if (Args.ContainsKey("rc22-etapa16-capture"))
+        {
+            await CaptureEtapa16Async(window, vm, outDir, tag, scale);
+            return;
+        }
+        if (Args.ContainsKey("rc22-etapa16-profile"))
+        {
+            await ProfileEtapa16Async(window, vm, outDir);
+            return;
+        }
+        if (Args.ContainsKey("rc22-etapa16b-capture"))
+        {
+            await CaptureEtapa16BAsync(window, vm, outDir, scale);
+            return;
+        }
+        if (Args.ContainsKey("rc22-etapa16b-profile"))
+        {
+            await ProfileEtapa16BAsync(window, vm, outDir);
             return;
         }
         if (Args.ContainsKey("rc21-tweaks-capture"))
@@ -163,6 +265,12 @@ internal static partial class Program
             return;
         }
 
+        if (Args.ContainsKey("rc22-appcenter"))
+        {
+            await CaptureRc22AppCenterAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
         if (Args.ContainsKey("rc21-appcenter"))
         {
             await CaptureRc21AppCenterAsync(window, vm, outDir, tag, scale);
@@ -172,6 +280,12 @@ internal static partial class Program
         if (Args.ContainsKey("rc20-applogos"))
         {
             await CaptureRc20AppLogosAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("rc22-shutdown"))
+        {
+            await CaptureRc22ShutdownAsync(window, vm, outDir, tag, scale);
             return;
         }
 
@@ -419,7 +533,7 @@ internal static partial class Program
 
     private static string Slug(string s) => new string(s.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray()).Trim('-');
 
-    private static void Shot(FrameworkElement el, string path, double scale)
+    private static void Shot(FrameworkElement el, string path, double scale, Brush? backdrop = null)
     {
         el.UpdateLayout();
         var w = Math.Max(1, (int)Math.Ceiling(el.ActualWidth * scale));
@@ -428,7 +542,7 @@ internal static partial class Program
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
         {
-            dc.DrawRectangle((Brush)Application.Current.FindResource("WindowBgBrush"), null, new Rect(0, 0, el.ActualWidth, el.ActualHeight));
+            dc.DrawRectangle(backdrop ?? (Brush)Application.Current.FindResource("WindowBgBrush"), null, new Rect(0, 0, el.ActualWidth, el.ActualHeight));
             var area = new Rect(0, 0, el.ActualWidth, el.ActualHeight);
             dc.DrawRectangle(new VisualBrush(el) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = area, ViewportUnits = BrushMappingMode.Absolute, Viewport = area }, null, area);
         }

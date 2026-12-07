@@ -1,131 +1,256 @@
 English | [Português (Brasil)](docs/README.pt-BR.md)
 
 <p align="center">
-  <img src="src/WinCoreManager/Assets/logo.png" alt="WinCore Manager logo" width="140">
+  <img src="src/WinCoreManager/Assets/Nebula/banner.png" alt="" width="100%">
+</p>
+
+<p align="center">
+  <img src="src/WinCoreManager/Assets/logo.png" alt="WinCore Manager logo" width="120">
 </p>
 
 <h1 align="center">WinCore Manager</h1>
 
-<p align="center">Supervised maintenance and diagnostics for Windows 10 and 11, in one portable app.</p>
+<p align="center">Supervised maintenance, diagnostics and monitoring for Windows 10 and 11, in one portable app.</p>
 
-WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings and hardware information into a single window. It reads first, shows what it found and asks for confirmation before it changes anything. It is written in C# with WPF on .NET 10.
+WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings, hardware information, process monitoring and benchmarks into one window. It reads first, shows what it found and asks before it changes your system. The one change it makes on its own is updating itself, which you can [turn off](#updating-wincore-manager). It is written in C# with WPF on .NET 10.
 
-**Status: release candidate.** The latest published pre-release is [v1.0.0-rc.19](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.19). This source tree prepares [v1.0.0-rc.20](docs/releases/v1.0.0-rc.20.md). Read [Known limitations](#known-limitations) before using it.
+**Status: release candidate (pre-release).** This page describes **1.0.0-rc.22**. It is not a stable version. The [releases page](https://github.com/rsehenth/WinCore-Manager/releases) shows what has been published; until 1.0.0-rc.22 is listed there, the newest download is [1.0.0-rc.21](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.21), which lacks some of what is described here. Read [Known limitations](#known-limitations) before you use it.
 
-**Contents:** [Screenshots](#screenshots), [Features](#features), [Installation](#portable-installation), [Requirements](#system-requirements), [Security](#security-and-permissions), [App updates](#updating-wincore-manager), [Languages and themes](#languages-and-themes), [Limitations](#known-limitations), [Build](#build-from-source), [License](#license), [Author](#author)
+**Contents:** [Goals](#goals), [What is new](#what-is-new-in-100-rc22), [Screenshots](#screenshots), [Features](#features), [Requirements](#system-requirements-and-compatibility), [Download](#download-and-portable-use), [Updates](#updating-wincore-manager), [Security and privacy](#security-and-privacy), [Limitations](#known-limitations), [Technology](#technology), [Build](#build-from-source), [Links](#official-links), [License](#license)
+
+## Goals
+
+- Put common Windows upkeep in one place, using Windows' own tools (WinGet, Windows Update, SFC, DISM, CHKDSK) instead of replacing them.
+- Show what was read, what could not be read and what would change, before changing it.
+- Keep changes reversible where Windows allows it, with a local history of what was done.
+- Work as a portable app, with no account and no telemetry.
+
+WinCore Manager is not an antivirus and does not replace Microsoft Defender or other security tools.
+
+## What is new in 1.0.0-rc.22
+
+- Automatic update on startup, on by default and can be turned off. Portable packages are authenticated with an ECDSA P-256 signature, with recovery and rollback.
+- Run in the background from the system tray, with a customizable monitoring widget and an optional "always close" preference.
+- Process Monitor: CPU, memory, GPU use and GPU memory per process where Windows reports them, global network traffic, recommendations and supervised closing of eligible apps.
+- Tweaks with Basic and Advanced modes, a larger Privacy & Security catalog, an explanation for each listed service and shortcuts to Windows' own settings pages.
+- Real loading progress, readings reused during the session and clearer progress in Updates and Cleanup.
+- Drive health in Maintenance, App Center with 74 apps and a category sidebar, and lower resource use.
+- A bilingual language choice on the first start of a new copy.
+
+The full list is in the [changelog](CHANGELOG.md) and the [release notes](docs/releases/v1.0.0-rc.22.md).
 
 ## Screenshots
 
-Real captures of the application built from this source tree (not of the published rc.14 download), running on Windows 11 without administrator rights. Hardware, drive and installed-app names are covered with solid bars. Select an image to see it at full size.
+The images show the 1.0.0-rc.22 pages, rendered by the repository's visual harness with **demonstration data**: the hardware, apps, processes and readings are invented. The native title bar is not included. Select an image to see it at full size.
 
-![Dashboard with CPU, memory, GPU and disk gauges, Windows status and shortcuts (Dark theme)](docs/assets/screenshots/dashboard-dark.png)
+![Dashboard with CPU, memory, GPU and disk gauges, Windows status, drive health and recent activity (Dark theme)](docs/assets/screenshots/en/dashboard.webp)
 
+<details>
+<summary><b>Themes, first start and startup screen</b></summary>
+<br>
 <table>
   <tr>
-    <td width="50%" valign="top"><a href="docs/assets/screenshots/dashboard-light.png"><img src="docs/assets/screenshots/dashboard-light.png" alt="Dashboard in the Light theme"></a><br><b>Dashboard (Light)</b></td>
-    <td width="50%" valign="top"><a href="docs/assets/screenshots/cleanup-light.png"><img src="docs/assets/screenshots/cleanup-light.png" alt="Cleanup page with disk usage and the size of each cleanup category"></a><br><b>Cleanup</b></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/dashboard-light.webp"><img src="docs/assets/screenshots/en/dashboard-light.webp" alt="Dashboard, Light theme"></a><br><sub>Dashboard, Light theme</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/splash.webp"><img src="docs/assets/screenshots/en/splash.webp" alt="Startup screen"></a><br><sub>Startup screen</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><a href="docs/assets/screenshots/maintenance-dark.png"><img src="docs/assets/screenshots/maintenance-dark.png" alt="Maintenance page with Full Repair, SFC, DISM, CHKDSK, DNS and drive health"></a><br><b>Maintenance</b></td>
-    <td width="50%" valign="top"><a href="docs/assets/screenshots/uninstaller-light.png"><img src="docs/assets/screenshots/uninstaller-light.png" alt="Uninstaller with summary cards and the installed app table"></a><br><b>Uninstaller</b></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><a href="docs/assets/screenshots/startup-light.png"><img src="docs/assets/screenshots/startup-light.png" alt="Startup page with entry counts, sources and on/off switches"></a><br><b>Startup</b></td>
-    <td width="50%" valign="top"><a href="docs/assets/screenshots/updates-dark.png"><img src="docs/assets/screenshots/updates-dark.png" alt="Updates page with the list of available WinGet updates and the log"></a><br><b>Updates</b></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><a href="docs/assets/screenshots/app-center-dark.png"><img src="docs/assets/screenshots/app-center-dark.png" alt="App Center with recommended apps, categories and the selection panel"></a><br><b>App Center</b></td>
-    <td width="50%" valign="top"><a href="docs/assets/screenshots/tweaks-light.png"><img src="docs/assets/screenshots/tweaks-light.png" alt="Tweaks page with power and File Explorer settings"></a><br><b>Tweaks</b></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><a href="docs/assets/screenshots/computer-light.png"><img src="docs/assets/screenshots/computer-light.png" alt="My Computer with summary cards and expandable hardware categories"></a><br><b>My Computer</b></td>
-    <td width="50%" valign="top"><a href="docs/assets/screenshots/settings-dark.png"><img src="docs/assets/screenshots/settings-dark.png" alt="Settings with theme, language and WinCore updates"></a><br><b>Settings</b></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><a href="docs/assets/screenshots/about-light.png"><img src="docs/assets/screenshots/about-light.png" alt="About page with the application identity and feature list"></a><br><b>About</b></td>
-    <td width="50%" valign="top" align="center"><img src="docs/assets/screenshots/splash-light.png" alt="Splash screen in the Light theme" width="300"><br><img src="docs/assets/screenshots/splash-dark.png" alt="Splash screen in the Dark theme" width="300"><br><b>Splash screen</b></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/first-run-language.webp"><img src="docs/assets/screenshots/en/first-run-language.webp" alt="First-start language selection" width="300"></a><br><sub>First-start language selection</sub></td>
   </tr>
 </table>
+</details>
+
+<details>
+<summary><b>Updates and drivers</b></summary>
+<br>
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/updates.webp"><img src="docs/assets/screenshots/en/updates.webp" alt="Updates"></a><br><sub>Updates</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/drivers.webp"><img src="docs/assets/screenshots/en/drivers.webp" alt="Driver Updater"></a><br><sub>Driver Updater</sub></td>
+  </tr>
+</table>
+</details>
+
+<details>
+<summary><b>Maintenance, uninstalling and startup</b></summary>
+<br>
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/maintenance.webp"><img src="docs/assets/screenshots/en/maintenance.webp" alt="Maintenance"></a><br><sub>Maintenance</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/disk-health.webp"><img src="docs/assets/screenshots/en/disk-health.webp" alt="Drive health"></a><br><sub>Drive health</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/uninstaller.webp"><img src="docs/assets/screenshots/en/uninstaller.webp" alt="Uninstaller"></a><br><sub>Uninstaller</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/startup.webp"><img src="docs/assets/screenshots/en/startup.webp" alt="Startup"></a><br><sub>Startup</sub></td>
+  </tr>
+</table>
+</details>
+
+<details>
+<summary><b>Cleanup and space analysis</b></summary>
+<br>
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/cleanup.webp"><img src="docs/assets/screenshots/en/cleanup.webp" alt="Cleanup"></a><br><sub>Cleanup</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/space-analysis.webp"><img src="docs/assets/screenshots/en/space-analysis.webp" alt="Advanced Space Analysis"></a><br><sub>Advanced Space Analysis</sub></td>
+  </tr>
+</table>
+</details>
+
+<details>
+<summary><b>Tweaks, privacy and services</b></summary>
+<br>
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/tweaks-basic.webp"><img src="docs/assets/screenshots/en/tweaks-basic.webp" alt="Tweaks, Basic"></a><br><sub>Tweaks, Basic</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/tweaks-advanced.webp"><img src="docs/assets/screenshots/en/tweaks-advanced.webp" alt="Tweaks, Advanced"></a><br><sub>Tweaks, Advanced</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/privacy.webp"><img src="docs/assets/screenshots/en/privacy.webp" alt="Privacy &amp; Security"></a><br><sub>Privacy &amp; Security</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/services.webp"><img src="docs/assets/screenshots/en/services.webp" alt="Service explanation"></a><br><sub>Service explanation</sub></td>
+  </tr>
+</table>
+</details>
+
+<details>
+<summary><b>Hardware and monitoring</b></summary>
+<br>
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/my-computer.webp"><img src="docs/assets/screenshots/en/my-computer.webp" alt="My Computer"></a><br><sub>My Computer</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/sensors.webp"><img src="docs/assets/screenshots/en/sensors.webp" alt="Sensors"></a><br><sub>Sensors</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/process-overview.webp"><img src="docs/assets/screenshots/en/process-overview.webp" alt="Process Monitor, overview"></a><br><sub>Process Monitor, overview</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/process-list.webp"><img src="docs/assets/screenshots/en/process-list.webp" alt="Process Monitor, processes"></a><br><sub>Process Monitor, processes</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/process-recommendations.webp"><img src="docs/assets/screenshots/en/process-recommendations.webp" alt="Process Monitor, recommendations"></a><br><sub>Process Monitor, recommendations</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/widget.webp"><img src="docs/assets/screenshots/en/widget.webp" alt="WinCore Monitor widget" width="300"></a><br><sub>WinCore Monitor widget</sub></td>
+  </tr>
+</table>
+</details>
+
+<details>
+<summary><b>Benchmark, App Center and Settings</b></summary>
+<br>
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/benchmark.webp"><img src="docs/assets/screenshots/en/benchmark.webp" alt="Benchmark"></a><br><sub>Benchmark</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/app-center.webp"><img src="docs/assets/screenshots/en/app-center.webp" alt="App Center"></a><br><sub>App Center</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/settings.webp"><img src="docs/assets/screenshots/en/settings.webp" alt="Settings"></a><br><sub>Settings</sub></td>
+  </tr>
+</table>
+</details>
 
 ## Features
 
 ### Dashboard
 
-Live gauges for CPU, memory, GPU and system drive usage, Windows edition and activation status, a hardware summary, drive health, recent activity and shortcuts to the main areas.
+Live gauges for CPU, memory, GPU and system drive, Windows edition and activation, a hardware summary, drive health, recent Windows alerts, recent activity and shortcuts. The performance card can also show the offline hardware estimate or your last compatible benchmark; viewing it never starts a test.
 
 ### Updates
 
-- Finds application updates through WinGet, with summary cards, a filter and a log.
-- You review the selected queue before it starts and follow each package, with the current phase and diagnostics on failure.
+- Finds application updates through WinGet, with summary cards, filter and log.
+- You review the queue before it starts. Progress is shown for the check, for the queue and for each package phase; a percentage appears only when WinGet reports sizes.
 - Updates can be hidden, and interrupted operations have supervised recovery.
+- Uninstalling does not run alongside an update queue. You can schedule it to start after the queue.
 
 ### Driver Updater
 
 - Lists installed drivers and connected devices.
-- Queries Windows Update only when you select **Check for updates**. Windows Update is the single source; WinCore keeps no driver catalog.
-- Separates offers from installable updates and explains why an offer cannot be selected.
+- Queries Windows Update only when you ask. Windows Update is the only source; WinCore keeps no driver catalog.
+- Separates offers from installable updates and says why an offer cannot be selected.
 - Exports third-party (OEM) driver packages as a backup.
-- Installs selected updates after confirmation, with administrator rights: it exports the applicable OEM packages, requests a restore point when Windows allows it and checks the installed version.
+- Installs the selected updates after confirmation, as administrator: it exports the applicable OEM packages, requests a restore point when Windows allows it and checks the installed version.
 
 ### Maintenance
 
-- SFC VerifyOnly and Scannow, DISM CheckHealth, ScanHealth and RestoreHealth, CHKDSK `/scan` and DNS cache flush, each after confirmation and with administrator rights.
-- **Full Repair** runs DISM RestoreHealth and then SFC Scannow if DISM succeeds.
-- Cancellation is reported at once, with a wait counter. Checks stop; a repair is interrupted only after you confirm an explicit warning, and only the process WinCore started is ended. A step that cannot be interrupted safely finishes, and no further step starts.
-- Drive health with SMART or NVMe data where Windows exposes it.
+- SFC VerifyOnly and Scannow, DISM CheckHealth, ScanHealth and RestoreHealth, CHKDSK `/scan` and DNS cache flush, each after confirmation and with administrator rights. **Full Repair** runs DISM RestoreHealth and then SFC Scannow.
+- Cancellation is reported at once. A step that cannot be interrupted safely finishes, and no further step starts.
+- Opens the Windows Malicious Software Removal Tool and Windows Memory Diagnostic.
+
+**Drive health.** Condition, temperature, remaining life, wear, power-on hours and reallocated or pending sectors, where the drive and Windows expose them. Reading only; no destructive test.
+
+**Windows events.** Read-only list of relevant events with filters, grouped occurrences, the original messages, a plain explanation and export to a TXT file.
 
 ### Uninstaller
 
-- Lists installed programs, with technical components kept apart, and runs their own uninstallers one at a time.
-- Verifies the Registry and Windows Installer context. For machine-wide executable uninstallers it checks Windows permissions on the file and its folder, and ties your confirmation to the file's digest. Entries that fail these checks stay blocked.
-- Looks for leftovers afterwards. Eligible files go to quarantine and eligible Registry keys are backed up before removal.
-- Eligible leftover folders in ProgramData can be sent to the Recycle Bin one at a time (supervised): WinCore checks path, ownership and contents again, never falls back to permanent deletion, and asks again after elevation. See the [restore limitation](#known-limitations).
-- Has a separate view for removing eligible optional Windows apps.
+- Lists installed programs, with technical components apart, and runs their own uninstallers one at a time.
+- Checks the Registry and Windows Installer context. Entries that fail the checks stay blocked.
+- Looks for leftovers. Eligible files go to quarantine, eligible Registry keys are backed up first, and eligible ProgramData folders can go to the Recycle Bin one at a time.
+- Has a separate view to remove eligible optional Windows apps.
 
 ### Startup
 
-Shows Registry Run entries, Startup folder shortcuts, scheduled tasks and Store app startup tasks. Eligible entries can be turned off and back on. Others are read only or open in Windows. Entries that affect all users need administrator rights.
+Registry Run entries, Startup folder shortcuts, scheduled tasks and Store app startup tasks. Eligible entries can be turned off and on again; others are read only or open in Windows. Entries for all users need administrator rights.
 
-### Cleanup and space analysis
+### Cleanup
 
-- Measures temporary files and caches by category (Windows, browsers, applications, development tools), shows a preview and removes only what you select and confirm.
-- Handles the Recycle Bin and opens Windows Disk Cleanup.
-- **Advanced Space Analysis** scans a drive or folder, ranks and maps space use, and can confirm duplicate files by SHA-256 for you to review.
+Measures temporary files and caches by category, shows a preview and removes only what you select and confirm. While the first category is being scanned you see real counts of files and folders; after that the bar tracks finished categories. Also handles the Recycle Bin and opens Windows Disk Cleanup.
+
+**Advanced Space Analysis** scans a drive or folder, maps and ranks space use and can confirm duplicate files by SHA-256 for you to review. It never deletes anything on its own.
 
 ### Tweaks
 
-Power plan, display and sleep timeouts, File Explorer options for file extensions and hidden items, System Restore information and a shortcut to Windows performance options. Changes made here can be undone where the page offers it.
+- **Basic:** power plan, display and sleep timeouts, File Explorer options, System Restore information, Windows performance options and background app permissions.
+- **Advanced:** adds game background capture, search indexing, Widgets, Edge background and startup boost, Delivery Optimization, suggestions, sync, appearance and hibernation, with the current state where it can be read. Most of these open the matching Windows or Edge settings page; hibernation can be changed and restored from WinCore.
 
 ### Privacy & Security
 
-- Seven Windows privacy policies: advertising ID, optional diagnostic data, tailored experiences, Windows tips, feedback requests, writing personalization and clipboard sync. Changing them requires administrator rights and each change can be undone.
+- One catalog by category: diagnostics, advertising and personalization, search, app permissions, clipboard, Windows features and more. Each item says whether WinCore changes it directly or Windows does.
+- Direct policy changes need administrator rights and can be undone.
 - Reads Microsoft Defender, SmartScreen, firewall and UAC status without changing them.
+- **Services:** lists 15 Windows services, each with what it does, what you lose by disabling it and what to consider. Where eligible, you can change the startup type or start, stop or restart it, with administrator rights. Windows Biometric Service is protected and cannot be changed.
 
-### My Computer
+### My Computer and Sensors
 
-Windows and hardware inventory: processor, graphics, memory, storage, motherboard and firmware, network, displays and more. Browse it by category or as a persistent, expandable **Full list**.
+- **My Computer:** inventory of Windows, processor, graphics, memory, storage, motherboard, firmware, network and displays, by category or as a full list, with export to TXT.
+- **Sensors:** processor use and clock, memory, drive temperatures and health, and NVIDIA temperature, clocks, power, video memory and fans where the driver reports them. CPU temperature on supported Intel processors needs WinCore running as administrator and the [PawnIO](https://pawnio.eu/) 2.2 or later driver already installed. Missing readings are shown as unavailable.
 
-### Sensors
+### Process Monitor
 
-- Processor utilization and clock, memory use, and drive health and temperatures.
-- NVIDIA temperature, clocks, power, video memory and fans where the driver reports them, and GPU utilization from Windows.
-- CPU temperature on supported Intel processors only when WinCore runs as administrator and the [PawnIO](https://pawnio.eu/) 2.2 or later driver is already installed. Unavailable readings are shown as unavailable.
+- **Overview:** CPU, memory, GPU, busiest disk and global network traffic, plus the processes that stand out.
+- **Processes:** list, app groups or tree, with search, filters and details: CPU, working set, private memory, I/O, and GPU use and GPU memory where Windows reports them.
+- **Recommendations:** based on what was observed, with possible consequences.
+- **Actions:** close an app normally, end a process or end a process tree, only for eligible apps whose identity can be verified. Forced actions need confirmation. System, protected, unknown and other users' processes stay blocked. Requested actions are recorded in the history.
+
+Network use per process is **not** available; only the total for the physical adapters.
+
+### Background, tray and widget
+
+- Closing the window asks whether to exit or keep running in the system tray. **Always close WinCore Manager** stops the question; Settings brings it back. Minimizing works as usual.
+- The tray menu opens the app, shows or hides the widget and exits.
+- **WinCore Monitor widget:** CPU, GPU, memory and Windows volume with recent graphs and temperatures where available. Drag it anywhere, set opacity, keep it on top and switch its theme.
+- If something is running when you exit, a single confirmation lists the operations and offers only safe options.
+
+### Benchmark
+
+Processor, graphics, memory, disk and network tests with a local history and the WinCore Score ([WCS-1 method](docs/BENCHMARK.md), in Portuguese). Benchmarks measure speed. The separate **stress test** loads the processor, graphics or both, with thermal protection; there is **no** memory or disk stress test. The internet test runs only when you ask and moves up to 200 MB in each direction.
 
 ### App Center
 
-- 30 recommended apps by category. Many install directly through WinGet or the Microsoft Store; the others link to the publisher.
-- Searches the `winget` and `msstore` sources by name or exact ID.
-- Checks which apps are already installed only when you select **Check installed**.
-- Multiple selection, saved kits, install queue and history. You review the list before anything starts.
-- Can enable .NET Framework 3.5 through Windows servicing on supported builds.
+74 recommended apps with a category sidebar. Many install through WinGet or the Microsoft Store; others link to the publisher or need a manual download. You can search the `winget` and `msstore` sources, check what is installed, save kits and review the install queue before it starts. .NET Framework 3.5 can be enabled on supported Windows builds.
 
-### History, Settings and About
+### History, Settings and languages
 
-A searchable local record of operations and results, with configurable retention. Settings cover theme, language, restarting as administrator, WinCore updates and where data is stored. About shows the version and a short description of each area.
+- A searchable local history of operations and results, with configurable retention.
+- Settings: administrator mode, theme, widget, closing behavior, language, updates and storage.
+- English (United States) and Portuguese (Brazil), chosen on [first start](#first-start-and-language) and switched immediately in Settings. Light (default) and Dark themes, and Windows high contrast.
 
-## Portable installation
+## System requirements and compatibility
 
-WinCore Manager is distributed as a self-contained Windows x64 portable ZIP. There is no installer.
+- Windows 10 or 11, 64-bit (x64).
+- No .NET installation: the runtime is included.
+- [WinGet](https://learn.microsoft.com/windows/package-manager/winget/) (App Installer) 1.12.470 or later for Updates and App Center installations.
+- Microsoft Edge WebView2 Runtime for the graphics benchmark.
+- Administrator rights for maintenance, device policies, services, driver backup and installation, and entries that affect all users.
+- Which settings, readings and actions appear depends on the Windows version and edition, policy, hardware and drivers. For example, Widgets settings are Windows 11 only and Recall depends on supported hardware.
+
+## Download and portable use
+
+WinCore Manager is a self-contained Windows x64 portable ZIP. There is no installer.
 
 1. From the [releases page](https://github.com/rsehenth/WinCore-Manager/releases), download `WinCoreManager-<version>-win-x64-portable.zip` and `SHA256SUMS.txt`.
 2. Compare the hash with the line for that file in `SHA256SUMS.txt`:
@@ -134,39 +259,61 @@ WinCore Manager is distributed as a self-contained Windows x64 portable ZIP. The
    Get-FileHash .\WinCoreManager-*-win-x64-portable.zip -Algorithm SHA256
    ```
 
-3. Extract it into a **new folder you can write to**, for example `D:\Apps\WinCoreManager`. Do not extract into `%ProgramFiles%` or over an older copy.
-4. Open `WinCoreManager\WinCoreManager.exe`. Starting the app does not request administrator rights.
+3. Extract into a **new folder you can write to**, for example `D:\Apps\WinCoreManager`. Do not use `%ProgramFiles%` and do not extract over an older copy.
+4. Open `WinCoreManager\WinCoreManager.exe`. A new copy asks for the [language](#first-start-and-language) first.
 
-The binaries are not Authenticode-signed, so Windows SmartScreen may warn about an unknown publisher. This is a reputation warning, not a malware detection: see [docs/SIGNING.md](docs/SIGNING.md) for exactly what it is, how releases get signed, and how to verify a download yourself.
+The binaries are **not Authenticode-signed**, so SmartScreen may warn about an unknown publisher. See [docs/SIGNING.md](docs/SIGNING.md) (in Portuguese).
+
+### First start and language
+
+On the first start of a new copy, a bilingual window appears before the startup screen and asks for **English** or **Português**.
+
+- The choice is saved in `settings.json`. The startup screen and the main window use it, and you are not asked again. You can change it later in Settings.
+- Closing the window or pressing Esc ends the startup without saving a choice.
+- Automatic updating starts only after you confirm. The single-instance and interrupted-update recovery checks still run before the window.
+- If you already use WinCore, your preferences are kept and you are not asked. Older settings without a language keep the previous default, Portuguese (Brazil).
+
+### Administrator mode
+
+WinCore starts with your normal permissions. When something needs more, it says so and Windows asks through UAC. The Dashboard and Settings can restart it as administrator; the sidebar shows the current mode. In an administrator session, WinGet runs under your standard desktop account when Windows can provide it.
 
 ### Moving from an older version
 
-Builds up to `0.2.0-rc.5` need one manual migration.
+From 1.0.0-rc.21, once rc.22 is published: **Settings → WinCore Manager updates → Check for updates**, then download and install. rc.21 asks for confirmation; automatic installation starts with rc.22.
 
-**From an older portable copy:** close the app, extract the new ZIP into a new folder, then copy `settings.json` and the whole `Data\` folder into the new `WinCoreManager\` folder. Leave the new binaries and `WinCoreManager.package.sha256*` files untouched. Check your history and preferences before deleting the old folder.
+<details>
+<summary>From a copy that cannot update itself, or from 0.2.0-rc.5</summary>
 
-**From the old `0.2.0-rc.5` installer:**
+**From an older portable copy:** close it, extract the new ZIP into a new folder, then copy `settings.json` and the whole `Data\` folder into the new `WinCoreManager\` folder. Leave the new binaries and `WinCoreManager.package.sha256*` files as they are.
 
-1. Close the app and extract the new ZIP into a new folder, outside the installation folders.
+**From the old 0.2.0-rc.5 installer:**
+
+1. Close the app and extract the new ZIP outside the installation folders.
 2. Copy `%LOCALAPPDATA%\WinCoreManager\settings.json` next to `WinCoreManager.exe` and set `"PortableMode": true` in it.
 3. Copy `history.db` (with `history.db-wal` and `history.db-shm` if present), `Quarantine\`, `AppKits\` and `AppIconCache\` into `WinCoreManager\Data\`.
-4. Leave the other backups where they are; the portable app keeps using them. After checking the new copy, uninstall the old entry and choose **No** if asked to delete `%LOCALAPPDATA%\WinCoreManager`.
+4. After checking the new copy, uninstall the old entry and choose **No** if asked to delete `%LOCALAPPDATA%\WinCoreManager`.
 
-## System requirements
+</details>
 
-- Windows 10 or 11, 64-bit (x64).
-- No .NET installation: the runtime is included in the ZIP.
-- [WinGet](https://learn.microsoft.com/windows/package-manager/winget/) (Microsoft App Installer) 1.12.470 or later for Updates and App Center installations.
-- Administrator rights for maintenance, device-wide policies, driver backup and installation, and entries that affect all users.
+## Updating WinCore Manager
 
-## Security and permissions
+**Automatically update on startup** is on by default, including for people who already had the startup check enabled. With it on, WinCore checks the official GitHub Releases when it opens, downloads an eligible update, verifies it and installs it **without asking again**, then restarts. Turn it off in Settings to stop automatic checks at startup. Checking and installing by hand stays available, with confirmation.
 
-- The app starts with your current permissions. When something needs more, it says so and Windows asks through UAC. The Dashboard and Settings can restart it as administrator.
-- Operations that change the system ask for confirmation. Windows policy can still block them.
-- In an administrator session, WinGet runs under your standard desktop account when Windows can provide it, and otherwise in the elevated context.
-- The optional **SensorHost** service, meant for CPU and motherboard temperatures without elevating the app, cannot be installed in this version: its setup requires a production Authenticode signature.
-- **P-256** authenticates WinCore update packages. The v1.0.0-rc.18 release includes a P-256 signature for the portable ZIP. **Authenticode** identifies the publisher to Windows. Published binaries still lack Authenticode.
-- There is no account and no telemetry. The app uses the network for its own update check (which you can turn off), WinGet, Windows Update driver searches, app icons and the links you open.
+- Installation requires an authenticated copy (with the publisher's P-256 public key and a signed package manifest), a release with a `.zip.sig` signature, and a portable folder WinCore can replace.
+- The ZIP size, SHA-256, P-256 signature, manifest, version and channel are checked. Downgrades are refused.
+- Current files are backed up first. A failed update is rolled back, including when the new version does not open, and `Recovery\WinCoreManager.Recover.exe` handles interrupted ones ([recovery guide](tasks/RECUPERACAO-RECOVERY.md), in Portuguese). Settings and `Data\` are kept.
+- If an update cannot be applied safely (offline, verification failure, an operation that must not be interrupted, no suitable session), the installed version starts normally.
+- UAC and other Windows protections are not bypassed. From an administrator session, the update needs the same desktop account and WinCore reopens in standard mode.
+- Closing the startup screen postpones the update.
+
+**P-256 is not Authenticode.** The P-256 signature lets WinCore authenticate its own update packages. It does not sign the executable for Windows, and the published binaries have no Authenticode signature.
+
+## Security and privacy
+
+- Operations that change your system ask for confirmation. Windows policy can still block them. The automatic self-update above is the exception, governed by its own setting.
+- There is no account and no telemetry. The network is used for the update check and download, WinGet and the Microsoft Store, Windows Update driver searches, app icons, the internet speed test when you run it, and links you open.
+- The history, preferences and backups stay on your computer. The Process Monitor history stores executable name, PID, action, time and result, not paths, arguments or samples.
+- The optional **SensorHost** service cannot be installed in this version: its setup requires a production Authenticode signature.
 
 | Data | Location |
 | --- | --- |
@@ -174,42 +321,30 @@ Builds up to `0.2.0-rc.5` need one manual migration.
 | History, quarantine, kits and icon cache | `Data\` beside the executable, or `%LOCALAPPDATA%\WinCoreManager` outside portable mode |
 | Leftover folders on their way to the Recycle Bin | `%ProgramFiles%\WinCoreManager.RecycleStaging` (elevated) or `%LOCALAPPDATA%\WinCoreManager\RecycleStaging` |
 | Update staging and recovery | `.wincore-update\` and `Recovery\` in the application folder |
-| Interrupted WinGet operations, and startup, privacy, tweak and sensor backups | `%LOCALAPPDATA%\WinCoreManager`, `%APPDATA%\WinCoreManager\StartupBackups` and, for machine-wide changes, `%ProgramFiles%` |
+| Interrupted WinGet operations; startup, privacy, tweak and sensor backups | `%LOCALAPPDATA%\WinCoreManager`, `%APPDATA%\WinCoreManager\StartupBackups` and, for machine-wide changes, `%ProgramFiles%` |
 
 Report vulnerabilities as described in the [security policy](SECURITY.md).
 
-## Updating WinCore Manager
-
-- WinCore checks the official GitHub Releases at startup (optional) or when you ask, on the Stable or Prerelease channel. A publisher-pinned copy prefers a compatible signed offer; otherwise it offers a compatible Windows x64 portable ZIP. Nothing is applied without your confirmation.
-- Applying an update inside the app requires all of the following: a build that carries the publisher's ECDSA P-256 public key, a signed package manifest in your copy, a `.zip.sig` signature on the release, and a session without administrator rights.
-- When they are met, the ZIP size, SHA-256, signature and manifest are verified, the current files are backed up and replaced, and the app restarts. A failed update is rolled back, including when the new version does not open its main window, and `Recovery\WinCoreManager.Recover.exe` handles interrupted ones ([recovery guide, in Portuguese](tasks/RECUPERACAO-RECOVERY.md)). Your settings and `Data\` are kept. The recovery helper is checked against a publisher-signed declaration before it is relied on.
-- **The published 1.0.0-rc.14 cannot install updates by itself.** It detects newer versions, and **Download ZIP** in Settings saves the package to a folder you choose, with real download progress and a cancel button. You install it by extracting it yourself. In an administrator session the download button is not offered.
-- The size and SHA-256 of that download are checked against the metadata GitHub reports. This is an integrity check, not a publisher signature: it does not prove who built the file.
-- The release gate requires a version that matches its tag (`X.Y.Z` or `X.Y.Z-rc.N`), the production P-256 signing identity and its approved fingerprint.
-- Migrate manually from an unpinned build to a verified, authenticated build. Later compatible signed updates can be installed from inside the app after you confirm.
-
-## Languages and themes
-
-- English (United States) and Portuguese (Brazil), switched immediately in Settings.
-- Light (default) and Dark themes. The app also follows Windows high contrast mode.
-- A splash screen with the WinCore logo shows start-up progress in your theme and language while the main window loads.
-
 ## Known limitations
 
-- RC.20 validation, thermal and App Center coverage limits are described in the [release notes](docs/releases/v1.0.0-rc.20.md). Manual confirmation of the concurrency fix remains pending.
-
-- Release candidate; the publicly released Windows binaries do not have Authenticode signatures.
-- In-app update installation requires an authenticated build and signed releases.
-- Version `0.2.0-rc.5` checks only stable releases and has no signed manifest, so moving from it is manual.
-- SensorHost setup is blocked. Motherboard temperatures are not shown, and CPU temperature needs the conditions described in [Sensors](#sensors).
-- Validation relies on automated tests and checks on a real PC. Driver installation, app installation, real uninstalls, startup changes and repairs have not been signed off across physical hardware. Keep a backup or restore point.
-- Leftover folders go to the Recycle Bin from a protected staging folder. After that, Explorer's **Restore** puts the folder back in the staging folder, not in its original ProgramData location. Move it back by hand if you need it there.
+- Release candidate. The published Windows binaries have no Authenticode signature.
+- No per-process network monitoring, and no memory or disk stress test.
+- Per-process GPU figures depend on Windows performance counters and can be unavailable.
+- CPU temperature needs the conditions in [My Computer and Sensors](#my-computer-and-sensors). Motherboard temperatures are not shown.
+- Validation relies on automated tests and the owner's checks on real hardware. Driver installation, repairs, uninstalls, startup, policy and service changes have not been signed off across a range of machines. Keep a backup or restore point.
+- Compatibility with the minimum WinGet version (1.12.470) was checked in source code, not by running that version.
+- Leftover folders go to the Recycle Bin from a protected staging folder, so Explorer's **Restore** returns them there, not to their original location.
 - A driver restore point depends on Windows accepting the request.
-- Readings and available actions vary with hardware, drivers, Windows edition and policy.
+- On the Dashboard, **Continue in standard mode** does not hide the administrator card.
+- Version 0.2.0-rc.5 checks only stable releases and has no signed manifest, so moving from it is manual.
+
+## Technology
+
+C# and WPF on .NET 10, self-contained for Windows x64. Main components: CommunityToolkit.Mvvm, SQLite (Microsoft.Data.Sqlite), LibreHardwareMonitorLib, Microsoft Edge WebView2, WinGet, the Windows Update Agent and WMI. Licenses are in the [third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## Build from source
 
-You need Windows, the .NET SDK version pinned in [global.json](global.json) and, for the release script, the Visual C++ build tools (native AOT helper).
+You need Windows, the .NET SDK pinned in [global.json](global.json) and, for the release script, the Visual C++ build tools (native AOT helper).
 
 ```powershell
 dotnet restore WinCoreManager.sln
@@ -225,7 +360,7 @@ dotnet test WinCoreManager.sln -c Release --no-build -- xUnit.ParallelizeTestCol
 
 Run test collections in series: WPF and localization tests share process state. Three cross-volume quarantine tests need `WINCORE_QUARANTINE_SECOND_VOLUME` set to a local NTFS volume other than the `TEMP` one.
 
-Build the portable ZIP, the corresponding source ZIP and `SHA256SUMS.txt`:
+Build the portable ZIP, the source ZIP and `SHA256SUMS.txt`:
 
 ```powershell
 .\tools\New-PortableRelease.ps1
@@ -239,20 +374,36 @@ For an authenticated release with an external P-256 signer (the private key stay
   -PortableSigner $ExternalP256SignerPath -ApprovedSpkiSha256 $ApprovedSpkiSha256
 ```
 
-Signed publication is subject to `tools/Assert-ReleaseGate.ps1` and the release checks. `-PublishedBuild` requires P-256 signing and the approved SPKI SHA-256 fingerprint (`-ApprovedSpkiSha256`). It checks the clean checkout, official `main` and the exact commit's `ci.yml` push run before and after the build. The publication script checks the sources against that commit, verifies the signed portable ZIP and its Published build metadata, and requires the local and remote tag to resolve to the same commit before publication. See the [P-256 release guide](docs/UPDATER-P256.md).
+Signed publication is subject to `tools/Assert-ReleaseGate.ps1` and the release checks; see the [P-256 release guide](docs/UPDATER-P256.md) (in Portuguese).
 
 | Path | Contents |
 | --- | --- |
 | `src/` | WPF application, SensorHost projects and the update and recovery helper |
 | `tests/`, `tools/` | Automated tests, packaging scripts and verification harnesses |
 | `distribution/Licencas/` | License texts bundled in the portable ZIP |
-| `docs/` | Portuguese README, licensing and design notes, screenshots |
+| `docs/` | Portuguese README, release notes, licensing and design notes, screenshots |
 
-Contributions and bug reports are welcome. See the [contribution guide](CONTRIBUTING.md) and remove personal data from logs and screenshots before attaching them to an [issue](https://github.com/rsehenth/WinCore-Manager/issues).
+Contributions and bug reports are welcome: see the [contribution guide](CONTRIBUTING.md), and remove personal data from logs and screenshots before attaching them.
+
+## Official links
+
+- [Repository](https://github.com/rsehenth/WinCore-Manager)
+- [Releases and downloads](https://github.com/rsehenth/WinCore-Manager/releases)
+- [Issues](https://github.com/rsehenth/WinCore-Manager/issues)
+- [Security policy](SECURITY.md)
+- [Changelog](CHANGELOG.md)
 
 ## License
 
-The combined WinCore Manager application is distributed under the [GNU General Public License version 3](LICENSE). Each release provides the corresponding source ZIP next to the portable ZIP. Components keep their own notices and terms: see [distribution and source instructions](docs/LICENSING.md), [third-party notices](THIRD-PARTY-NOTICES.md) and the [original MIT notice](LICENSE-WinCore-Original-MIT.txt) for earlier WinCore code. Changes are listed in the [changelog](CHANGELOG.md).
+The combined WinCore Manager application is distributed under the [GNU General Public License version 3](LICENSE). Each release provides the matching source ZIP next to the portable ZIP. Components keep their own notices and terms: see [distribution and source instructions](docs/LICENSING.md), [third-party notices](THIRD-PARTY-NOTICES.md) and the [original MIT notice](LICENSE-WinCore-Original-MIT.txt) for earlier WinCore code.
+
+### Third-party trademarks and software
+
+WinCore Manager is a free, independent, non-commercial project. Third-party names, trademarks, logos and software belong to their respective owners and are shown only for identification and reference.
+
+WinCore Manager claims no ownership, official representation, sponsorship or affiliation with the developers of the products shown.
+
+Third-party software remains subject to its own licenses and terms of use.
 
 ## Author
 

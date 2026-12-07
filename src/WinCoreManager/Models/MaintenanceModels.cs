@@ -76,7 +76,7 @@ public sealed class MaintenanceToolDef
 
     public bool RequiresElevation { get; }
 
-    // Resource matrix (docs/rc20-correcao-concorrencia.md):
+    // Maintenance resource compatibility:
     // - SFC and DISM open servicing sessions, so they exclude other servicing users (WindowsServicingGate).
     // - Only repairs rewrite protected Windows components; an arbitrary installer or uninstaller may
     //   replace shared components meanwhile, so repairs alone hold the package-change reservation.

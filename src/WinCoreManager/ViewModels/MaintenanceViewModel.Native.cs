@@ -1,7 +1,9 @@
+using System.Windows;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Views;
 
 namespace WinCoreManager.ViewModels;
 
@@ -11,11 +13,21 @@ public partial class MaintenanceViewModel
 {
     internal EssentialNavigation RecoveryNavigation { get; set; } = new();
 
+    internal Func<bool>? ConfirmRecoveryNavigation { get; set; }
+
     [RelayCommand]
     private void OpenAdvancedRecoveryPage()
     {
+        if (!(ConfirmRecoveryNavigation?.Invoke() ?? ConfirmExternalRecoveryPage())) return;
         if (!RecoveryNavigation.OpenAdvancedRecoveryPage())
             StatusText = LocalizationService.Source("Essentials.OpenFailed");
+    }
+
+    private static bool ConfirmExternalRecoveryPage()
+    {
+        var loc = LocalizationService.Current;
+        return LocalizedDialog.Confirm(Application.Current?.MainWindow, loc["Maintenance.AdvancedRecovery.ExternalTitle"],
+            loc["Maintenance.AdvancedRecovery.ExternalMessage"], "Message.Yes", "Message.No");
     }
 
     internal TryReserveNativeWindow? TryReserveNativeWindow { get; set; }
@@ -24,6 +36,7 @@ public partial class MaintenanceViewModel
     internal NativeMaintenanceLauncher NativeLauncher { get; set; } = new();
     private CancellationTokenSource? _nativeObservation;
     internal void StopNativeObservation() => _nativeObservation?.Cancel();
+    internal bool ObservingNativeTool => OpenNativeToolCommand.IsRunning;
 
     private bool CanOpenNativeTool(string? tool) => !IsRunning && tool is "mrt" or "memory";
 
@@ -53,6 +66,7 @@ public partial class MaintenanceViewModel
             StatusText = LocalizationService.Source("Maintenance.Native.Conflict");
             return;
         }
+        _terminationTitle = name;
         IsRunning = true;
         PackageConflictRunning = true;
         using var observation = new CancellationTokenSource(TimeSpan.FromMinutes(2));

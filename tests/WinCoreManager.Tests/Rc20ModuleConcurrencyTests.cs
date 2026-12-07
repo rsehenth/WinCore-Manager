@@ -55,7 +55,7 @@ public sealed partial class StartupPresentationTests
     {
         var fixture = await ConcurrentModules.CreateAsync();
         var window = fixture.Window;
-        window.ConfirmObservationClose = () => true;
+        window.ChooseCloseAction = _ => ShutdownPlan.CancelAndClose;
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         window.Closed += (_, _) => closed.TrySetResult();
         var maintenance = fixture.Start("maintenance");
@@ -364,7 +364,7 @@ public sealed partial class StartupPresentationTests
 
         private ConcurrentModules()
         {
-            var shell = new ScreenFixture();
+            var shell = Shell = new ScreenFixture();
             History = new HistoryService(shell.Settings);
             Maintenance = new MaintenanceService(History) { ExecutorOverride = (_, _, token) => _gates["maintenance"].RunAsync(token) };
             WinGet = new WinGetOperationFixture(1)
@@ -381,10 +381,14 @@ public sealed partial class StartupPresentationTests
         }
 
         public MainViewModel Main { get; }
+        public ScreenFixture Shell { get; }
+        public static InstalledProgram EditorProgram => Msi;
+        /// <summary>Replaces the inventory the next scans read (version changes, external removal).</summary>
+        public IReadOnlyList<InstalledProgram>? Programs { get; set; }
         public MainWindow Window { get; }
         public MaintenanceService Maintenance { get; }
         public HistoryService History { get; }
-        private WinGetOperationFixture WinGet { get; }
+        public WinGetOperationFixture WinGet { get; }
 
         // Etapa 3 used only Flush DNS here, the one tool that never reserved anything, which hid the SFC/DISM/CHKDSK block.
         public string MaintenanceTool { get; set; } = "flushdns";
@@ -408,9 +412,10 @@ public sealed partial class StartupPresentationTests
             };
         }
 
-        public static async Task<ConcurrentModules> CreateAsync()
+        public static async Task<ConcurrentModules> CreateAsync(IReadOnlyList<WinGetPackage>? updates = null)
         {
             var fixture = new ConcurrentModules();
+            if (updates is not null) fixture.WinGet.Packages = updates;
             await fixture.Main.Uninstallers.LoadCommand.ExecuteAsync(null);
             await fixture.Main.Updates.LoadCommand.ExecuteAsync(null);
             fixture.Main.Uninstallers.AllSelected = true;
@@ -477,7 +482,7 @@ public sealed partial class StartupPresentationTests
         public async Task<IReadOnlyList<InstalledProgram>> GetInstalledProgramsAsync(CancellationToken cancellationToken = default)
         {
             if (_holdInventory) await _gates["uninstall scan"].RunAsync(cancellationToken);
-            return [Msi];
+            return Programs ?? [Msi];
         }
 
         public async Task<UninstallExecutionResult> ExecuteAsync(UninstallPlan plan, Action<string>? onOutputLine,

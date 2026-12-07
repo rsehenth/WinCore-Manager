@@ -5,6 +5,8 @@ namespace WinCoreManager.Models;
 
 public sealed class AppSettings
 {
+    internal const int DefaultWidgetOpacity = 90;
+    internal const int MinimumWidgetOpacity = 55;
     public int WinGetInactivitySeconds { get; set; } = 120;
 
     public bool PortableMode { get; set; }
@@ -15,7 +17,9 @@ public sealed class AppSettings
 
     public string? UpdateChannel { get; set; }
 
+    // Keep the persisted key so installations that already opted out stay opted out.
     public bool CheckUpdatesOnStartup { get; set; } = true;
+    public bool AskBeforeClosing { get; set; } = true;
 
     /// <summary>Skin escolhida ("Dark" ou "Light"). Texto, não enum: um valor inválido no arquivo não pode descartar as outras preferências.</summary>
     public string? Theme { get; set; }
@@ -26,6 +30,11 @@ public sealed class AppSettings
     public List<HiddenUpdate> HiddenUpdates { get; set; } = [];
     public double? UpdatesListRatio { get; set; }
     public bool HardwareFullList { get; set; }
+    public string? TweaksMode { get; set; }
+    public int WidgetOpacity { get; set; } = DefaultWidgetOpacity;
+    public bool WidgetAlwaysOnTop { get; set; }
+    public int? WidgetX { get; set; }
+    public int? WidgetY { get; set; }
 }
 
 public sealed record HiddenUpdate(string Name, string Id, string Source);

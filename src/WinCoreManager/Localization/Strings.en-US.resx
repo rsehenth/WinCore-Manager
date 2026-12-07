@@ -2779,7 +2779,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Updater.Channel" xml:space="preserve"><value>Channel</value></data>
   <data name="Updater.ChannelStable" xml:space="preserve"><value>Stable</value></data>
   <data name="Updater.ChannelPrerelease" xml:space="preserve"><value>Prerelease</value></data>
-  <data name="Updater.CheckOnStartup" xml:space="preserve"><value>Check for updates when opening WinCore Manager</value></data>
+  <data name="Updater.CheckOnStartup" xml:space="preserve"><value>Automatically update on startup</value></data>
   <data name="Updater.BannerAvailable" xml:space="preserve"><value>New version available: {0}</value></data>
   <data name="Updater.OpenUpdater" xml:space="preserve"><value>Open updater</value></data>
   <data name="Updater.HelperRolledBack" xml:space="preserve"><value>Could not complete the update. The previous version was automatically restored and verified.</value></data>
@@ -4137,7 +4137,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.Uninstaller.NoSelection" xml:space="preserve"><value>Select an app’s checkbox to uninstall it.</value></data>
   <data name="Uninstaller.ProgramsToRemove" xml:space="preserve"><value>Apps to uninstall</value></data>
   <data name="Message.Uninstaller.OperationRunning" xml:space="preserve"><value>Wait for the current uninstall operation to finish.</value></data>
-  <data name="Message.Uninstaller.UpdateRunning" xml:space="preserve"><value>Wait for the updates currently installing to finish.</value></data>
+  <data name="Message.Uninstaller.UpdateRunning" xml:space="preserve"><value>The update queue is running. App changes and repairs are unavailable until the queue ends.</value></data>
+  <data name="Message.Uninstaller.UpdateRunningItem" xml:space="preserve"><value>Update in progress: {0}. App changes and repairs are unavailable until the update queue ends, because WinGet downloads and installs each package in the same process.</value></data>
   <data name="Message.Uninstaller.RecoveryRunning" xml:space="preserve"><value>Wait for Updates to finish checking the pending operation.</value></data>
   <data name="Message.Uninstaller.UpdateScanning" xml:space="preserve"><value>Wait for the current update scan to finish.</value></data>
   <data name="Message.Uninstaller.MachineExecutable" xml:space="preserve"><value>WinCore cannot verify elevation or completion for this machine-wide EXE uninstaller. Use Windows Installed apps, then refresh the inventory.</value></data>
@@ -4213,6 +4214,20 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Cleanup.CategoryResult" xml:space="preserve"><value>{0} · {1} removed, {2} skipped, {3} failed, {4} remaining · {5} ({6} bytes)</value></data>
   <data name="Cleanup.PreviewCount" xml:space="preserve"><value>File preview ({0} of {1})</value></data>
   <data name="Cleanup.SingleItem" xml:space="preserve"><value>1 item</value></data>
+  <data name="Cleanup.AnalysisProgressName" xml:space="preserve"><value>Cleanup analysis progress by category</value></data>
+  <data name="Cleanup.AnalysisPreparing" xml:space="preserve"><value>Preparing analysis…</value></data>
+  <data name="Cleanup.AnalysisFinalizing" xml:space="preserve"><value>Finalizing results…</value></data>
+  <data name="Cleanup.AnalysisCategory" xml:space="preserve"><value>Scanning: {0}</value></data>
+  <data name="Cleanup.AnalysisCategoryPair" xml:space="preserve"><value>Scanning: {0} and {1}</value></data>
+  <data name="Cleanup.AnalysisCount" xml:space="preserve"><value>{0} of {1} categories checked</value></data>
+  <data name="Cleanup.AnalysisElapsed" xml:space="preserve"><value>Elapsed: {0}</value></data>
+  <data name="Cleanup.AnalysisEstimating" xml:space="preserve"><value>Estimating time remaining...</value></data>
+  <data name="Cleanup.AnalysisEtaUnknown" xml:space="preserve"><value>Time remaining unavailable</value></data>
+  <data name="Cleanup.AnalysisEta" xml:space="preserve"><value>Estimated time remaining: {0}</value></data>
+  <data name="Cleanup.AnalysisCancelling" xml:space="preserve"><value>Cancellation requested…</value></data>
+  <data name="Cleanup.AnalysisComplete" xml:space="preserve"><value>Analysis complete. Results are available.</value></data>
+  <data name="Cleanup.AnalysisPartial" xml:space="preserve"><value>Analysis complete with incomplete checks. Review the available results.</value></data>
+  <data name="Cleanup.AnalysisNoCategories" xml:space="preserve"><value>Analysis complete. No eligible categories.</value></data>
   <data name="Cleanup.Scanning" xml:space="preserve"><value>Scanning cleanup categories…</value></data>
   <data name="Cleanup.ScanningHint" xml:space="preserve"><value>This may take a few seconds, depending on the number of files.</value></data>
   <data name="Cleanup.AnalysisFailed" xml:space="preserve"><value>Cleanup categories could not be analyzed. Please try again.</value></data>
@@ -4294,24 +4309,24 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="About.Published" xml:space="preserve"><value>Published build</value></data>
   <data name="About.Development" xml:space="preserve"><value>Development build</value></data>
   <data name="About.FeatureDashboard" xml:space="preserve"><value>Dashboard</value></data>
-  <data name="About.FeatureDashboardDetails" xml:space="preserve"><value>Tracks live performance, drive health, and recent Windows alerts.</value></data>
+  <data name="About.FeatureDashboardDetails" xml:space="preserve"><value>Tracks computer resources and performance, drive health, and Windows alerts.</value></data>
   <data name="About.FeatureEssentials" xml:space="preserve"><value>App Center</value></data>
-  <data name="About.FeatureEssentialsDetails" xml:space="preserve"><value>Offers {0} recommended apps by category, WinGet search, kits, supervised installation, a queue, and history.</value></data>
+  <data name="About.FeatureEssentialsDetails" xml:space="preserve"><value>Offers {0} recommended apps by category, with search, kits, WinGet, a queue, supervised installation, and history.</value></data>
   <data name="About.FeatureSettings" xml:space="preserve"><value>Settings</value></data>
-  <data name="About.FeatureSettingsDetails" xml:space="preserve"><value>Lets you choose the theme, language, data location, and history retention.</value></data>
+  <data name="About.FeatureSettingsDetails" xml:space="preserve"><value>Controls appearance, language, Administrator mode, the widget, automatic updates, closing behavior, and data management.</value></data>
   <data name="About.FeatureUpdater" xml:space="preserve"><value>WinCore updates</value></data>
-  <data name="About.FeatureUpdaterDetails" xml:space="preserve"><value>Checks the official GitHub repository for releases. In-app installation requires a compatible build and a portable package authenticated with a P-256 signature.</value></data>
-  <data name="About.FeatureUpdatesDetails" xml:space="preserve"><value>Finds app updates through WinGet. You can review the queue, install updates, and track the results.</value></data>
+  <data name="About.FeatureUpdaterDetails" xml:space="preserve"><value>Automatic updates are on by default and can be customized. WinCore checks the official GitHub repository, verifies P-256 signatures on compatible portable packages, and provides safe recovery.</value></data>
+  <data name="About.FeatureUpdatesDetails" xml:space="preserve"><value>Finds app updates with WinGet, with queue review, supervised installation, and results.</value></data>
   <data name="About.FeatureDriversDetails" xml:space="preserve"><value>Checks Windows Update, lets you review and install eligible drivers, and exports driver backups.</value></data>
-  <data name="About.FeatureMaintenanceDetails" xml:space="preserve"><value>Runs Windows diagnostics and repairs, clears the DNS cache, and shows Windows events with TXT export.</value></data>
-  <data name="About.FeatureUninstallerDetails" xml:space="preserve"><value>Lets you review and remove programs and eligible optional Windows apps, and look for leftovers.</value></data>
-  <data name="About.FeatureStartupDetails" xml:space="preserve"><value>Shows what starts with Windows. You can disable and re-enable eligible entries.</value></data>
-  <data name="About.FeatureCleanupDetails" xml:space="preserve"><value>Scans temporary files, caches, and other categories. Shows a preview before you confirm cleanup.</value></data>
-  <data name="About.FeatureTweaksDetails" xml:space="preserve"><value>Adjusts power and Windows settings, including background permissions for eligible built-in apps.</value></data>
-  <data name="About.FeaturePrivacyDetails" xml:space="preserve"><value>Shows protection status, offers reversible privacy settings, and lets you manage eligible services with confirmation and history.</value></data>
-  <data name="About.FeatureComputerDetails" xml:space="preserve"><value>Shows detailed hardware, storage, and operating system information.</value></data>
-  <data name="About.FeatureBenchmarkDetails" xml:space="preserve"><value>Tests CPU, graphics, memory, storage, and network. Includes WinCore Score, hardware estimates, supervised stress tests, and history.</value></data>
-  <data name="About.FeatureHistoryDetails" xml:space="preserve"><value>Keeps a local record of operations and their results.</value></data>
+  <data name="About.FeatureMaintenanceDetails" xml:space="preserve"><value>Brings together Windows diagnostics, repairs and built-in tools, DNS cache flushing, drive health, and event viewing and export.</value></data>
+  <data name="About.FeatureUninstallerDetails" xml:space="preserve"><value>Lets you review and remove eligible programs and optional Windows apps, and check for possible leftovers.</value></data>
+  <data name="About.FeatureStartupDetails" xml:space="preserve"><value>Shows what starts with Windows and lets you disable and re-enable eligible entries.</value></data>
+  <data name="About.FeatureCleanupDetails" xml:space="preserve"><value>Scans eligible files with measured progress. Preview and select items before confirming supervised cleanup.</value></data>
+  <data name="About.FeatureTweaksDetails" xml:space="preserve"><value>Basic and Advanced modes offer power options, Windows tweaks, and performance settings, with restoration where supported.</value></data>
+  <data name="About.FeaturePrivacyDetails" xml:space="preserve"><value>Brings together privacy preferences, permissions, policies, protections, and native settings. Manage eligible services with confirmation, history, and restoration where available.</value></data>
+  <data name="About.FeatureComputerDetails" xml:space="preserve"><value>Shows an inventory of hardware, storage, and the operating system.</value></data>
+  <data name="About.FeatureBenchmarkDetails" xml:space="preserve"><value>Benchmarks CPU, GPU, memory, drives, and network. Includes WinCore Score, hardware estimates, and history. Separate supervised stress tests cover CPU, GPU, or both.</value></data>
+  <data name="About.FeatureHistoryDetails" xml:space="preserve"><value>Keeps a local record of operations and their results for review.</value></data>
   <data name="About.OperationsNotice" xml:space="preserve"><value>Review and confirm supervised operations. Some actions require administrator privileges. History stays on this computer. The P-256 signature covers the portable package and its manifests. Executables may be distributed without an Authenticode signature.</value></data>
   <data name="UpdatesDiagnostics.CopyDiagnosis" xml:space="preserve"><value>Copy diagnosis</value></data>
   <data name="UpdatesDiagnostics.CopyLog" xml:space="preserve"><value>Copy full log</value></data>
@@ -4939,9 +4954,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Sensors.GpuUsage" xml:space="preserve"><value>Busiest GPU engine utilization</value></data>
   <data name="Sensors.GpuUsageMissing" xml:space="preserve"><value>Windows did not expose a utilization counter associated with this GPU.</value></data>
   <data name="About.FeatureAdvanced" xml:space="preserve"><value>Advanced Space Analysis</value></data>
-  <data name="About.FeatureAdvancedDetails" xml:space="preserve"><value>Ranks folders and files by size, maps disk usage, and identifies potential duplicates.</value></data>
+  <data name="About.FeatureAdvancedDetails" xml:space="preserve"><value>Analyzes drives, folders, and large files, flags possible duplicates, and maps disk usage.</value></data>
   <data name="About.FeatureSensors" xml:space="preserve"><value>Sensors</value></data>
-  <data name="About.FeatureSensorsDetails" xml:space="preserve"><value>Tracks telemetry, temperatures, and drive health as readings are available.</value></data>
+  <data name="About.FeatureSensorsDetails" xml:space="preserve"><value>Tracks utilization, temperatures, and drive health according to available sources.</value></data>
   <data name="DiskSpace.Rerun" xml:space="preserve"><value>Run again</value></data>
   <data name="Sensors.AvailableCount" xml:space="preserve"><value>Components with readings: {0:N0}</value></data>
   <data name="Sensors.NoticeCount" xml:space="preserve"><value>Notices: {0:N0}</value></data>
@@ -5725,9 +5740,15 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Maintenance.CancelTerminate" xml:space="preserve"><value>Interrupt now</value></data>
   <data name="Maintenance.PhaseRepairing" xml:space="preserve"><value>Repair phase in progress (recorded in this run's CBS.log).</value></data>
   <data name="Maintenance.CbsSummary" xml:space="preserve"><value>CBS.log summary for this run: {0} repair(es) reported, {1} item(s) not repaired.</value></data>
-  <data name="Splash.Services" xml:space="preserve"><value>Initializing services...</value></data>
+  <data name="InitialLanguage.Prompt" xml:space="preserve"><value>Choose your language</value></data>
+  <data name="InitialLanguage.LanguageName" xml:space="preserve"><value>English</value></data>
+  <data name="InitialLanguage.Option" xml:space="preserve"><value>English, en-US</value></data>
+  <data name="InitialLanguage.ChangeLater" xml:space="preserve"><value>You can change this later in Settings.</value></data>
+  <data name="InitialLanguage.SaveError" xml:space="preserve"><value>Couldn't save your language. Check that the settings location is writable, then try again.</value></data>
+  <data name="InitialLanguage.Continue" xml:space="preserve"><value>Continue / Continuar</value></data>
+  <data name="Splash.Services" xml:space="preserve"><value>Starting WinCore Manager...</value></data>
   <data name="Splash.Interface" xml:space="preserve"><value>Preparing interface...</value></data>
-  <data name="Splash.Dashboard" xml:space="preserve"><value>Preparing dashboard...</value></data>
+  <data name="Splash.Dashboard" xml:space="preserve"><value>Preparing the Dashboard...</value></data>
   <data name="Splash.Ready" xml:space="preserve"><value>Ready.</value></data>
   <data name="ResidueAdvanced.Supervised.RemoveButton" xml:space="preserve"><value>Remove leftover</value></data>
   <data name="ResidueAdvanced.Supervised.RemoveButtonToolTip" xml:space="preserve"><value>Sends this leftover folder to the Recycle Bin (supervised, reversible operation)</value></data>
@@ -5799,7 +5820,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.BackgroundPartiallyConfirmed" xml:space="preserve"><value>Some changes could not be confirmed. Refresh and check the states before trying again.</value></data>
   <data name="Message.BackgroundChangesNotConfirmed" xml:space="preserve"><value>Windows did not confirm the requested changes. Nothing was reported as applied.</value></data>
   <data name="Tweaks.BackgroundTitle" xml:space="preserve"><value>Background apps</value></data>
-  <data name="Tweaks.BackgroundDescription" xml:space="preserve"><value>See which apps can run background activity, their real running state, and manage per-app permissions with confirmation and restore.</value></data>
+  <data name="Tweaks.BackgroundDescription" xml:space="preserve"><value>Review apps and observed activity. Adjust permissions in Windows for each eligible app. Restrictions may delay notifications, mail, communication, and sync.</value></data>
   <data name="Tweaks.BackgroundSearch" xml:space="preserve"><value>Search app</value></data>
   <data name="Tweaks.BackgroundFilter" xml:space="preserve"><value>Filter by state</value></data>
   <data name="Tweaks.BackgroundFilterAll" xml:space="preserve"><value>All states</value></data>
@@ -5824,7 +5845,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdatesDiagnostics.Phase" xml:space="preserve"><value>Stage</value></data>
   <data name="UpdatesDiagnostics.Retry" xml:space="preserve"><value>Try again</value></data>
   <data name="Uninstaller.MsiServiceDate" xml:space="preserve"><value>{0} (install or servicing)</value></data>
-  <data name="DiskHealth.OpenInSensors" xml:space="preserve"><value>View in Sensors</value></data>
+  <data name="DiskHealth.OpenInSensors" xml:space="preserve"><value>View in Maintenance</value></data>
   <data name="DiskSpace.Hero.Description" xml:space="preserve"><value>Analyze drives and folders, and find large files and possible duplicates.</value></data>
   <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Read-only: no file is deleted automatically.</value></data>
   <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analyze space</value></data>
@@ -6830,4 +6851,963 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Maintenance.Summary.Native.Result.AccessDenied" xml:space="preserve"><value>Windows denied opening the tool.</value></data>
   <data name="Maintenance.Summary.Native.Status.StartFailed" xml:space="preserve"><value>Failed to open</value></data>
   <data name="Maintenance.Summary.Native.Result.StartFailed" xml:space="preserve"><value>The tool could not be opened; check the log.</value></data>
+  <data name="Shutdown.KeepUsing" xml:space="preserve"><value>Keep using WinCore</value></data>
+  <data name="Shutdown.CancelAndClose" xml:space="preserve"><value>Cancel and close</value></data>
+  <data name="Shutdown.CloseAnyway" xml:space="preserve"><value>Close anyway</value></data>
+  <data name="Shutdown.DiscardAndClose" xml:space="preserve"><value>Discard and close</value></data>
+  <data name="Shutdown.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Shutdown.HeaderOne" xml:space="preserve"><value>An operation is running:</value></data>
+  <data name="Shutdown.HeaderMany" xml:space="preserve"><value>{0} operations are running:</value></data>
+  <data name="Shutdown.NoteExternal" xml:space="preserve"><value>Some Windows processes may keep running after WinCore Manager closes. WinCore closes once each operation ends or stops being observed.</value></data>
+  <data name="Shutdown.NoteScheduled" xml:space="preserve"><value>An uninstall is scheduled ({0}). It will be discarded when WinCore Manager closes.</value></data>
+  <data name="Shutdown.QuestionCritical" xml:space="preserve"><value>A critical operation is running. Wait for it to finish before closing WinCore Manager.</value></data>
+  <data name="Shutdown.QuestionCancelOne" xml:space="preserve"><value>Would you like to request cancellation and close WinCore Manager?</value></data>
+  <data name="Shutdown.QuestionCancelMany" xml:space="preserve"><value>Would you like to request cancellation of these operations and close WinCore Manager?</value></data>
+  <data name="Shutdown.QuestionObservation" xml:space="preserve"><value>WinCore Manager will only stop following the Windows tool, which stays open. Close anyway?</value></data>
+  <data name="Shutdown.QuestionDiscard" xml:space="preserve"><value>Discard the scheduled uninstall and close WinCore Manager?</value></data>
+  <data name="Shutdown.QuestionFinished" xml:space="preserve"><value>The operations have finished. Close WinCore Manager?</value></data>
+  <data name="Shutdown.ModuleSelfUpdate" xml:space="preserve"><value>WinCore Manager updater</value></data>
+  <data name="Shutdown.ModuleApp" xml:space="preserve"><value>App changes</value></data>
+  <data name="Shutdown.OpUpdateItem" xml:space="preserve"><value>updating {0}</value></data>
+  <data name="Shutdown.OpUpdateQueue" xml:space="preserve"><value>update queue running</value></data>
+  <data name="Shutdown.OpUpdateSearch" xml:space="preserve"><value>checking for available updates</value></data>
+  <data name="Shutdown.OpRecovery" xml:space="preserve"><value>checking a pending operation</value></data>
+  <data name="Shutdown.OpNativeTool" xml:space="preserve"><value>{0} is open; WinCore only follows its window</value></data>
+  <data name="Shutdown.OpRepair" xml:space="preserve"><value>{0}: repair in progress</value></data>
+  <data name="Shutdown.OpTool" xml:space="preserve"><value>{0} running</value></data>
+  <data name="Shutdown.OpUninstall" xml:space="preserve"><value>uninstall in progress</value></data>
+  <data name="Shutdown.OpInventory" xml:space="preserve"><value>reading installed apps</value></data>
+  <data name="Shutdown.OpWindowsApps" xml:space="preserve"><value>removing Windows apps</value></data>
+  <data name="Shutdown.OpCleanupEmpty" xml:space="preserve"><value>cleaning files</value></data>
+  <data name="Shutdown.OpCleanupAnalysis" xml:space="preserve"><value>analyzing files</value></data>
+  <data name="Shutdown.OpSpaceAnalysis" xml:space="preserve"><value>analyzing disk space</value></data>
+  <data name="Shutdown.OpApply" xml:space="preserve"><value>applying a change</value></data>
+  <data name="Shutdown.OpDriverBackup" xml:space="preserve"><value>backing up drivers</value></data>
+  <data name="Shutdown.OpDriverInstall" xml:space="preserve"><value>installing drivers</value></data>
+  <data name="Shutdown.OpAppInstall" xml:space="preserve"><value>installing apps</value></data>
+  <data name="Shutdown.OpClearHistory" xml:space="preserve"><value>clearing history</value></data>
+  <data name="Shutdown.OpBenchmark" xml:space="preserve"><value>running a performance test</value></data>
+  <data name="Shutdown.OpSelfUpdate" xml:space="preserve"><value>applying the update</value></data>
+  <data name="Shutdown.OpUnknown" xml:space="preserve"><value>app change in progress</value></data>
+  <data name="Uninstaller.ScheduleAfterUpdates" xml:space="preserve"><value>Uninstall after updates</value></data>
+  <data name="Uninstaller.CancelSchedule" xml:space="preserve"><value>Cancel schedule</value></data>
+  <data name="Uninstaller.ScheduleConfirm" xml:space="preserve"><value>Schedule uninstall</value></data>
+  <data name="Message.Uninstaller.ScheduleQuestion" xml:space="preserve"><value>Uninstall {0} automatically after the updates finish?</value></data>
+  <data name="Message.Uninstaller.ScheduleNotice" xml:space="preserve"><value>The uninstall does not start now. It starts automatically when the update queue finishes, if the app and the conditions are still valid. The schedule exists only while WinCore Manager stays open and can be cancelled at any time.</value></data>
+  <data name="Message.Uninstaller.ScheduleExists" xml:space="preserve"><value>An uninstall is already scheduled. Cancel it before scheduling another.</value></data>
+  <data name="Message.Uninstaller.ScheduleUnavailable" xml:space="preserve"><value>Scheduling is only available while the update queue holds the installation resources.</value></data>
+  <data name="Message.Uninstaller.ScheduleOneApp" xml:space="preserve"><value>Scheduling accepts one app at a time. Select only one.</value></data>
+  <data name="Message.Uninstaller.ScheduleIdentity" xml:space="preserve"><value>This app lacks enough identification to be checked again after the updates.</value></data>
+  <data name="Message.Uninstaller.ScheduleDeclined" xml:space="preserve"><value>Schedule not confirmed. Nothing was scheduled.</value></data>
+  <data name="Message.Uninstaller.ScheduleNotRegistered" xml:space="preserve"><value>The state changed during the confirmation. Nothing was scheduled.</value></data>
+  <data name="Message.Uninstaller.ScheduleRegistered" xml:space="preserve"><value>Uninstall of {0} scheduled for after the updates.</value></data>
+  <data name="Message.Uninstaller.ScheduledWaitingUpdates" xml:space="preserve"><value>Scheduled uninstall: {0}. Waiting for the updates to finish.</value></data>
+  <data name="Message.Uninstaller.ScheduledVerifying" xml:space="preserve"><value>Scheduled uninstall: {0}. Checking the app before starting.</value></data>
+  <data name="Message.Uninstaller.ScheduledWaitingResources" xml:space="preserve"><value>Scheduled uninstall: {0}. Waiting for the installation resources to be released.</value></data>
+  <data name="Message.Uninstaller.ScheduleCancelled" xml:space="preserve"><value>Schedule for {0} cancelled.</value></data>
+  <data name="Message.Uninstaller.ScheduleShutdown" xml:space="preserve"><value>Schedule for {0} discarded when closing WinCore Manager.</value></data>
+  <data name="Message.Uninstaller.ScheduleQueueStopped" xml:space="preserve"><value>The update queue was stopped. The schedule for {0} was discarded.</value></data>
+  <data name="Message.Uninstaller.ScheduleQueueFailed" xml:space="preserve"><value>An update failed. The schedule for {0} was discarded; review Updates before uninstalling.</value></data>
+  <data name="Message.Uninstaller.ScheduleQueueUncertain" xml:space="preserve"><value>The update queue ended with a result to review. The schedule for {0} was discarded.</value></data>
+  <data name="Message.Uninstaller.ScheduleInventory" xml:space="preserve"><value>Installed apps could not be read. The schedule for {0} was discarded.</value></data>
+  <data name="Message.Uninstaller.ScheduleMissing" xml:space="preserve"><value>{0} is no longer installed. The schedule was discarded.</value></data>
+  <data name="Message.Uninstaller.ScheduleChanged" xml:space="preserve"><value>{0} changed since it was confirmed (version, identity, scope or uninstall command). The schedule was discarded; confirm again if you still want to uninstall it.</value></data>
+  <data name="Message.Uninstaller.ScheduleInstallerBusy" xml:space="preserve"><value>Windows Installer is busy with another program. The schedule for {0} was discarded.</value></data>
+  <data name="Message.Uninstaller.ScheduleSelectionChanged" xml:space="preserve"><value>The selection changed or the list was reloaded. The schedule for {0} was cancelled.</value></data>
+  <data name="Message.Uninstaller.ScheduleStarting" xml:space="preserve"><value>Starting the scheduled uninstall of {0}.</value></data>
+  <data name="Essentials.App.rufus" xml:space="preserve"><value>Utility for creating bootable USB drives from ISO images, used for operating system installation and recovery.</value></data>
+  <data name="Essentials.App.ventoy" xml:space="preserve"><value>Tool for creating multiboot USB drives, allowing different operating system images to be booted without reformatting the drive for each additional image.</value></data>
+  <data name="UpdateOperation.Progress.QueryingSources" xml:space="preserve"><value>Querying WinGet sources…</value></data>
+  <data name="UpdateOperation.Progress.PublishingResults" xml:space="preserve"><value>Processing results…</value></data>
+  <data name="UpdateOperation.Progress.CancellingScan" xml:space="preserve"><value>Cancelling the scan…</value></data>
+  <data name="UpdateOperation.Progress.Scan" xml:space="preserve"><value>Update scan progress</value></data>
+  <data name="UpdateOperation.Progress.QueueName" xml:space="preserve"><value>Overall update queue progress</value></data>
+  <data name="UpdateOperation.Progress.Queue" xml:space="preserve"><value>{0} of {1} processed · {2} succeeded</value></data>
+  <data name="UpdateOperation.Progress.ItemElapsed" xml:space="preserve"><value>Item elapsed {0}</value></data>
+  <data name="UpdateOperation.Progress.Processing" xml:space="preserve"><value>Processing the update…</value></data>
+  <data name="UpdateOperation.Progress.HashVerified" xml:space="preserve"><value>Installer integrity verified</value></data>
+  <data name="UpdateOperation.Progress.HashMismatch" xml:space="preserve"><value>Installer integrity check failed</value></data>
+  <data name="UpdateOperation.Progress.WaitingForInstaller" xml:space="preserve"><value>Waiting for the external installer…</value></data>
+  <data name="UpdateOperation.Progress.Dependencies" xml:space="preserve"><value>Processing dependencies…</value></data>
+  <data name="UpdateOperation.Progress.EtaUnavailable" xml:space="preserve"><value>Time remaining unavailable.</value></data>
+  <data name="UpdateOperation.Progress.DownloadAmount" xml:space="preserve"><value>≈{0} of {1}</value></data>
+  <data name="UpdateOperation.Progress.DownloadRate" xml:space="preserve"><value>About {0}/s</value></data>
+  <data name="Updater.CheckOnStartupDescription" xml:space="preserve"><value>Automatically checks for, downloads, and installs eligible, verified updates on startup when installation can proceed safely.</value></data>
+  <data name="Splash.Update.Checking" xml:space="preserve"><value>Checking for updates...</value></data>
+  <data name="Splash.Update.Current" xml:space="preserve"><value>No updates available.</value></data>
+  <data name="Splash.Update.CheckFailed" xml:space="preserve"><value>Unable to check for updates. Starting normally...</value></data>
+  <data name="Splash.Update.Available" xml:space="preserve"><value>A new version is available.</value></data>
+  <data name="Splash.Update.Preparing" xml:space="preserve"><value>Preparing the download...</value></data>
+  <data name="Splash.Update.Downloading" xml:space="preserve"><value>Downloading the new version...</value></data>
+  <data name="Splash.Update.Verifying" xml:space="preserve"><value>Verifying update integrity...</value></data>
+  <data name="Splash.Update.Handoff" xml:space="preserve"><value>Preparing to install version {0}...</value></data>
+  <data name="Splash.Update.Versions" xml:space="preserve"><value>Current version {0} · New version {1}</value></data>
+  <data name="Splash.Update.Transfer" xml:space="preserve"><value>{0:N0} / {1:N0} bytes · {2:P1} of download</value></data>
+  <data name="Splash.Update.Rate" xml:space="preserve"><value>{0}/s · About {1:g} left</value></data>
+  <data name="Updater.HelperInstalling" xml:space="preserve"><value>Installing the update to version {0}...</value></data>
+  <data name="Updater.HelperReopening" xml:space="preserve"><value>Preparing to reopen...</value></data>
+  <data name="Message.Updater.PreviouslyRolledBack" xml:space="preserve"><value>An earlier installation of this version was rolled back. You can retry from Settings.</value></data>
+  <data name="Tray.CloseQuestion" xml:space="preserve"><value>How would you like to close WinCore Manager?</value></data>
+  <data name="Tray.CloseExplanation" xml:space="preserve"><value>You can exit the application completely or keep it available in the background in the system tray.</value></data>
+  <data name="Tray.RunInBackground" xml:space="preserve"><value>Run in background</value></data>
+  <data name="Tray.ExitCompletely" xml:space="preserve"><value>Exit completely</value></data>
+  <data name="Tray.Open" xml:space="preserve"><value>Open WinCore Manager</value></data>
+  <data name="Tray.EnableWidget" xml:space="preserve"><value>Enable monitoring Widget</value></data>
+  <data name="Tray.DisableWidget" xml:space="preserve"><value>Disable monitoring Widget</value></data>
+  <data name="Tray.Exit" xml:space="preserve"><value>Exit WinCore Manager</value></data>
+  <data name="Tray.NotificationTitle" xml:space="preserve"><value>WinCore Manager is running in the background</value></data>
+  <data name="Tray.NotificationBody" xml:space="preserve"><value>WinCore Manager remains available in the system tray. Click its icon near the clock to open the application, enable the Widget or exit completely.</value></data>
+  <data name="Tray.Unavailable" xml:space="preserve"><value>The system tray is unavailable. WinCore Manager remains open.</value></data>
+  <data name="Tray.BackgroundBlocked" xml:space="preserve"><value>Wait for the operation that needs this window, or close the secondary window, before running in the background.</value></data>
+  <data name="Tray.BackgroundContinues" xml:space="preserve"><value>Operations that can continue safely and scheduled actions are preserved in the background.</value></data>
+  <data name="Widget.Title" xml:space="preserve"><value>Monitoring Widget</value></data>
+  <data name="Widget.Enable" xml:space="preserve"><value>Enable monitoring Widget</value></data>
+  <data name="Widget.Close" xml:space="preserve"><value>Close Widget</value></data>
+  <data name="Widget.AlwaysOnTop" xml:space="preserve"><value>Always on top</value></data>
+  <data name="Widget.Opacity" xml:space="preserve"><value>Opacity</value></data>
+  <data name="Widget.ResetPosition" xml:space="preserve"><value>Reset position</value></data>
+  <data name="Widget.ResetAppearance" xml:space="preserve"><value>Reset appearance</value></data>
+  <data name="Widget.SettingsSaved" xml:space="preserve"><value>Widget settings saved.</value></data>
+  <data name="Widget.OpenFailed" xml:space="preserve"><value>The Widget could not be opened.</value></data>
+  <data name="Widget.Cpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="Widget.Gpu" xml:space="preserve"><value>GPU</value></data>
+  <data name="Widget.Ram" xml:space="preserve"><value>RAM</value></data>
+  <data name="Widget.WindowsVolume" xml:space="preserve"><value>Windows volume</value></data>
+  <data name="Widget.Usage" xml:space="preserve"><value>Usage</value></data>
+  <data name="Widget.Temperature" xml:space="preserve"><value>Temperature</value></data>
+  <data name="Widget.Occupied" xml:space="preserve"><value>Used space</value></data>
+  <data name="Widget.Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Widget.UsedTotal" xml:space="preserve"><value>{0} used of {1}</value></data>
+  <data name="Widget.VolumeDetails" xml:space="preserve"><value>{0} · {1} used · {2} free · {3} total</value></data>
+  <data name="Widget.Brand" xml:space="preserve"><value>WinCore Monitor</value></data>
+  <data name="Widget.Subtitle" xml:space="preserve"><value>Real-time monitoring</value></data>
+  <data name="Widget.OpenSettings" xml:space="preserve"><value>Open Widget settings</value></data>
+  <data name="Widget.History" xml:space="preserve"><value>Recent history</value></data>
+  <data name="Widget.NoGpuTelemetry" xml:space="preserve"><value>No compatible GPU telemetry</value></data>
+  <data name="Widget.UsedSlashTotal" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="Widget.VolumeUsedTotal" xml:space="preserve"><value>{0} used · {1} total</value></data>
+  <data name="Widget.FreeSpace" xml:space="preserve"><value>{0} free</value></data>
+  <data name="Widget.StatusActive" xml:space="preserve"><value>Monitoring active</value></data>
+  <data name="Widget.StatusIdle" xml:space="preserve"><value>No recent readings</value></data>
+  <data name="Widget.Description" xml:space="preserve"><value>Compact window with CPU, GPU, RAM and the Windows volume, updated in real time.</value></data>
+  <data name="Widget.OpacityHint" xml:space="preserve"><value>Opacity applies to the surfaces; text and graphs stay sharp.</value></data>
+  <data name="Widget.ThemeToLight" xml:space="preserve"><value>Switch to light theme</value></data>
+  <data name="Widget.ThemeToDark" xml:space="preserve"><value>Switch to dark theme</value></data>
+  <data name="ProcessMonitor.Title" xml:space="preserve"><value>Process Monitor</value></data>
+  <data name="ProcessMonitor.Overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="ProcessMonitor.Processes" xml:space="preserve"><value>Processes</value></data>
+  <data name="ProcessMonitor.Recommendations" xml:space="preserve"><value>Recommendations</value></data>
+  <data name="ProcessMonitor.History" xml:space="preserve"><value>History</value></data>
+  <data name="ProcessMonitor.Cpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="ProcessMonitor.Memory" xml:space="preserve"><value>RAM</value></data>
+  <data name="ProcessMonitor.Gpu" xml:space="preserve"><value>GPU</value></data>
+  <data name="ProcessMonitor.Disk" xml:space="preserve"><value>Busiest disk</value></data>
+  <data name="ProcessMonitor.Network" xml:space="preserve"><value>Network</value></data>
+  <data name="ProcessMonitor.NetworkNote" xml:space="preserve"><value>The monitor does not collect the network events needed to attribute bytes to each process.</value></data>
+  <data name="ProcessMonitor.MemoryTotals" xml:space="preserve"><value>{0} used · {1} available · {2} total</value></data>
+  <data name="ProcessMonitor.Uptime" xml:space="preserve"><value>Uptime</value></data>
+  <data name="ProcessMonitor.Highlights" xml:space="preserve"><value>Process highlights</value></data>
+  <data name="ProcessMonitor.HighlightHint" xml:space="preserve"><value>Leaders are relative. Compare usage with expected activity.</value></data>
+  <data name="ProcessMonitor.CpuNow" xml:space="preserve"><value>Highest current CPU</value></data>
+  <data name="ProcessMonitor.CpuSustained" xml:space="preserve"><value>Highest sustained CPU</value></data>
+  <data name="ProcessMonitor.WorkingSet" xml:space="preserve"><value>Working Set (RAM)</value></data>
+  <data name="ProcessMonitor.Private" xml:space="preserve"><value>Private committed memory</value></data>
+  <data name="ProcessMonitor.Io" xml:space="preserve"><value>Total I/O</value></data>
+  <data name="ProcessMonitor.Read" xml:space="preserve"><value>I/O read</value></data>
+  <data name="ProcessMonitor.Write" xml:space="preserve"><value>I/O write</value></data>
+  <data name="ProcessMonitor.ProcessVram" xml:space="preserve"><value>Dedicated GPU memory</value></data>
+  <data name="ProcessMonitor.Name" xml:space="preserve"><value>Friendly name</value></data>
+  <data name="ProcessMonitor.Executable" xml:space="preserve"><value>Executable</value></data>
+  <data name="ProcessMonitor.ProtectionLabel" xml:space="preserve"><value>Protection</value></data>
+  <data name="ProcessMonitor.State" xml:space="preserve"><value>State</value></data>
+  <data name="ProcessMonitor.Hung" xml:space="preserve"><value>Not responding</value></data>
+  <data name="ProcessMonitor.Responsive" xml:space="preserve"><value>Window responds</value></data>
+  <data name="ProcessMonitor.Exited" xml:space="preserve"><value>Process exited</value></data>
+  <data name="ProcessMonitor.Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="ProcessMonitor.Incomplete" xml:space="preserve"><value>Inventory incomplete. The previous list was retained.</value></data>
+  <data name="ProcessMonitor.CaptureFailed" xml:space="preserve"><value>Collection failed. Use Refresh to retry.</value></data>
+  <data name="ProcessMonitor.ProcessCount" xml:space="preserve"><value>{0} processes</value></data>
+  <data name="ProcessMonitor.Search" xml:space="preserve"><value>Search by name or PID</value></data>
+  <data name="ProcessMonitor.Filter" xml:space="preserve"><value>Filter processes</value></data>
+  <data name="ProcessMonitor.Layout" xml:space="preserve"><value>List view</value></data>
+  <data name="ProcessMonitor.All" xml:space="preserve"><value>All</value></data>
+  <data name="ProcessMonitor.Apps" xml:space="preserve"><value>Apps</value></data>
+  <data name="ProcessMonitor.Background" xml:space="preserve"><value>Background</value></data>
+  <data name="ProcessMonitor.Windows" xml:space="preserve"><value>Windows</value></data>
+  <data name="ProcessMonitor.Protected" xml:space="preserve"><value>Protected</value></data>
+  <data name="ProcessMonitor.Unknown" xml:space="preserve"><value>Unidentified</value></data>
+  <data name="ProcessMonitor.Flat" xml:space="preserve"><value>List</value></data>
+  <data name="ProcessMonitor.ByApp" xml:space="preserve"><value>By app</value></data>
+  <data name="ProcessMonitor.TreeView" xml:space="preserve"><value>Process tree</value></data>
+  <data name="ProcessMonitor.Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="ProcessMonitor.Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="ProcessMonitor.Resume" xml:space="preserve"><value>Resume</value></data>
+  <data name="ProcessMonitor.PauseHint" xml:space="preserve"><value>Pauses samples and disables actions until resumed.</value></data>
+  <data name="ProcessMonitor.Columns" xml:space="preserve"><value>Columns</value></data>
+  <data name="ProcessMonitor.Details" xml:space="preserve"><value>Process details</value></data>
+  <data name="ProcessMonitor.Parent" xml:space="preserve"><value>Verified parent</value></data>
+  <data name="ProcessMonitor.Created" xml:space="preserve"><value>Created</value></data>
+  <data name="ProcessMonitor.Session" xml:space="preserve"><value>Session</value></data>
+  <data name="ProcessMonitor.Owner" xml:space="preserve"><value>User SID</value></data>
+  <data name="ProcessMonitor.Path" xml:space="preserve"><value>Path</value></data>
+  <data name="ProcessMonitor.Company" xml:space="preserve"><value>Reported company</value></data>
+  <data name="ProcessMonitor.Description" xml:space="preserve"><value>Description</value></data>
+  <data name="ProcessMonitor.Signature" xml:space="preserve"><value>File signature</value></data>
+  <data name="ProcessMonitor.Threads" xml:space="preserve"><value>Threads</value></data>
+  <data name="ProcessMonitor.Handles" xml:space="preserve"><value>Handles</value></data>
+  <data name="ProcessMonitor.CpuHistory" xml:space="preserve"><value>Recent CPU history — 0 to 100% scale</value></data>
+  <data name="ProcessMonitor.Sensors" xml:space="preserve"><value>Open Sensors</value></data>
+  <data name="ProcessMonitor.Protection.Unverified" xml:space="preserve"><value>Protection unverified</value></data>
+  <data name="ProcessMonitor.Protection.Critical" xml:space="preserve"><value>Critical Windows process</value></data>
+  <data name="ProcessMonitor.Protection.Protected" xml:space="preserve"><value>Protected by policy</value></data>
+  <data name="ProcessMonitor.Protection.Restricted" xml:space="preserve"><value>Restricted access</value></data>
+  <data name="ProcessMonitor.Protection.Candidate" xml:space="preserve"><value>Requires validation</value></data>
+  <data name="ProcessMonitor.Identity.Insufficient" xml:space="preserve"><value>Insufficient information</value></data>
+  <data name="ProcessMonitor.Identity.Unidentified" xml:space="preserve"><value>Unidentified</value></data>
+  <data name="ProcessMonitor.Identity.Metadata" xml:space="preserve"><value>Metadata available</value></data>
+  <data name="ProcessMonitor.Identity.Incompatible" xml:space="preserve"><value>Identity differs from local knowledge</value></data>
+  <data name="ProcessMonitor.Identity.Windows" xml:space="preserve"><value>Identified Windows component</value></data>
+  <data name="ProcessMonitor.Identity.Application" xml:space="preserve"><value>Identified app</value></data>
+  <data name="ProcessMonitor.Identity.WinCore" xml:space="preserve"><value>WinCore Manager itself</value></data>
+  <data name="ProcessMonitor.Signature.Unavailable" xml:space="preserve"><value>Verification unavailable</value></data>
+  <data name="ProcessMonitor.Signature.Verified" xml:space="preserve"><value>Valid under local policy and cache</value></data>
+  <data name="ProcessMonitor.Signature.NoEmbeddedSignature" xml:space="preserve"><value>No recognized embedded signature</value></data>
+  <data name="ProcessMonitor.Signature.NotVerified" xml:space="preserve"><value>Signature did not validate locally</value></data>
+  <data name="ProcessMonitor.AdviceLimit" xml:space="preserve"><value>Analysis uses up to 20 CPU samples. Usage may be expected and its cause depends on what the app is doing. Closing can interrupt tasks and lose data.</value></data>
+  <data name="ProcessMonitor.Advice.Insufficient" xml:space="preserve"><value>There are not enough samples yet or no pattern warrants attention.</value></data>
+  <data name="ProcessMonitor.Advice.Persistent" xml:space="preserve"><value>CPU use remained elevated across several samples.</value></data>
+  <data name="ProcessMonitor.Advice.Spike" xml:space="preserve"><value>The current sample shows a CPU spike.</value></data>
+  <data name="ProcessMonitor.Advice.Check" xml:space="preserve"><value>Check whether resource intensive work is underway and let it finish when possible.</value></data>
+  <data name="ProcessMonitor.Advice.Unknown" xml:space="preserve"><value>Check the executable origin, path and properties. Available evidence is insufficient to confirm the identity.</value></data>
+  <data name="ProcessMonitor.Advice.Memory" xml:space="preserve"><value>Windows reports 90% or more RAM use. Review apps you can spare and close them normally after saving your work.</value></data>
+  <data name="ProcessMonitor.Advice.Browser" xml:space="preserve"><value>Browsers can use more RAM with multiple tabs and extensions. Review the ones you are not using.</value></data>
+  <data name="ProcessMonitor.Advice.Sync" xml:space="preserve"><value>Check whether files are syncing. Ending the app can interrupt active transfers.</value></data>
+  <data name="ProcessMonitor.Advice.Steam" xml:space="preserve"><value>Check for downloads, games or updates. Ending the app can interrupt them.</value></data>
+  <data name="ProcessMonitor.Advice.Defender" xml:space="preserve"><value>Open Windows Security to see whether a scan is in progress.</value></data>
+  <data name="ProcessMonitor.Advice.Update" xml:space="preserve"><value>Check Windows Update and let it finish when applicable.</value></data>
+  <data name="ProcessMonitor.Advice.Explorer" xml:space="preserve"><value>File Explorer manages files and may host the desktop. Check for active file operations.</value></data>
+  <data name="ProcessMonitor.Advice.Service" xml:space="preserve"><value>This component starts or hosts Windows services. Use the Services console to inspect their status.</value></data>
+  <data name="ProcessMonitor.Advice.Security" xml:space="preserve"><value>This component supports Windows security. Consult Windows Security.</value></data>
+  <data name="ProcessMonitor.Advice.Driver" xml:space="preserve"><value>This component supports the desktop or a driver. Consult Sensors and Windows diagnostics.</value></data>
+  <data name="ProcessMonitor.Advice.Communication" xml:space="preserve"><value>Review active calls, screen sharing and transfers before closing.</value></data>
+  <data name="ProcessMonitor.Advice.WinCore" xml:space="preserve"><value>This process runs WinCore operations and its interface. Use the app's own exit command.</value></data>
+  <data name="ProcessMonitor.Action.Close" xml:space="preserve"><value>Close app</value></data>
+  <data name="ProcessMonitor.Action.Terminate" xml:space="preserve"><value>End process</value></data>
+  <data name="ProcessMonitor.Action.Tree" xml:space="preserve"><value>End tree</value></data>
+  <data name="ProcessMonitor.Action.Available" xml:space="preserve"><value>The identity will be verified again when you request an action.</value></data>
+  <data name="ProcessMonitor.Action.Policy" xml:space="preserve"><value>Policy requires verified identity and app, the same session and user, and no protection or conflicting operation.</value></data>
+  <data name="ProcessMonitor.ConfirmRisk" xml:space="preserve"><value>Unsaved data can be lost. Confirm the targets below. The set will be checked again before acting.</value></data>
+  <data name="ProcessMonitor.Outcome.Closed" xml:space="preserve"><value>Normal exit confirmed</value></data>
+  <data name="ProcessMonitor.Outcome.Terminated" xml:space="preserve"><value>Forced exit confirmed</value></data>
+  <data name="ProcessMonitor.Outcome.AlreadyExited" xml:space="preserve"><value>Already exited</value></data>
+  <data name="ProcessMonitor.Outcome.Blocked" xml:space="preserve"><value>Blocked by protection policy</value></data>
+  <data name="ProcessMonitor.Outcome.AccessDenied" xml:space="preserve"><value>Access denied</value></data>
+  <data name="ProcessMonitor.Outcome.Changed" xml:space="preserve"><value>Identity or tree changed. The action was cancelled.</value></data>
+  <data name="ProcessMonitor.Outcome.Busy" xml:space="preserve"><value>The action requires an active page and no conflicting operation.</value></data>
+  <data name="ProcessMonitor.Outcome.NoWindow" xml:space="preserve"><value>No window available to close</value></data>
+  <data name="ProcessMonitor.Outcome.Unresponsive" xml:space="preserve"><value>The window is not responding</value></data>
+  <data name="ProcessMonitor.Outcome.Unconfirmed" xml:space="preserve"><value>Request sent. Exit is still unconfirmed.</value></data>
+  <data name="ProcessMonitor.Outcome.Failed" xml:space="preserve"><value>Action failed</value></data>
+  <data name="ProcessMonitor.Outcome.Cancelled" xml:space="preserve"><value>Action cancelled</value></data>
+  <data name="ProcessMonitor.Outcome.Partial" xml:space="preserve"><value>Partial termination. See the results for each process.</value></data>
+  <data name="ProcessMonitor.Outcome.Skipped" xml:space="preserve"><value>Skipped after another tree member failed</value></data>
+  <data name="ProcessMonitor.HistoryFailed" xml:space="preserve"><value>Action history is unavailable.</value></data>
+  <data name="ProcessMonitor.ConfirmingAction" xml:space="preserve"><value>Checking the result of the requested action</value></data>
+  <data name="ProcessMonitor.Pid" xml:space="preserve"><value>PID</value></data>
+  <data name="ProcessMonitor.StateTip" xml:space="preserve"><value>Live: collecting every 1.5 s. Paused: showing the last sample. Updating: reading now. Data unavailable: the last capture failed or was incomplete.</value></data>
+  <data name="ProcessMonitor.State.Live" xml:space="preserve"><value>Live</value></data>
+  <data name="ProcessMonitor.State.Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="ProcessMonitor.State.Updating" xml:space="preserve"><value>Updating</value></data>
+  <data name="ProcessMonitor.State.Unavailable" xml:space="preserve"><value>Data unavailable</value></data>
+  <data name="ProcessMonitor.Subtitle" xml:space="preserve"><value>See in real time what is using your PC.</value></data>
+  <data name="ProcessMonitor.SampleSummary" xml:space="preserve"><value>Last {0} samples · average {1} · peak {2}</value></data>
+  <data name="ProcessMonitor.NoData" xml:space="preserve"><value>No data</value></data>
+  <data name="ProcessMonitor.LatestSample" xml:space="preserve"><value>latest sample</value></data>
+  <data name="ProcessMonitor.SamplesAgo" xml:space="preserve"><value>{0} samples ago</value></data>
+  <data name="ProcessMonitor.NoSample" xml:space="preserve"><value>No measurement in this sample</value></data>
+  <data name="ProcessMonitor.DiskNote" xml:space="preserve"><value>How busy the most active drive is. This is activity, not used space.</value></data>
+  <data name="ProcessMonitor.Highlight.Persistent" xml:space="preserve"><value>Persistent use</value></data>
+  <data name="ProcessMonitor.Highlight.Relative" xml:space="preserve"><value>Highest relative use — not a problem by itself</value></data>
+  <data name="ProcessMonitor.Highlight.NoneHung" xml:space="preserve"><value>No app is unresponsive</value></data>
+  <data name="ProcessMonitor.Highlight.Explain.CpuNow" xml:space="preserve"><value>Share of the total CPU this process used in the latest sample.</value></data>
+  <data name="ProcessMonitor.Highlight.Explain.CpuSustained" xml:space="preserve"><value>Average over the recent window, shown only when use stayed elevated.</value></data>
+  <data name="ProcessMonitor.Highlight.Explain.WorkingSet" xml:space="preserve"><value>RAM currently held by this process, including shared pages, compared with installed RAM.</value></data>
+  <data name="ProcessMonitor.Highlight.Explain.Gpu" xml:space="preserve"><value>Use of the busiest GPU engine by this process.</value></data>
+  <data name="ProcessMonitor.Highlight.Explain.Io" xml:space="preserve"><value>Bytes read and written per second across files, devices and other I/O. It is not disk activity alone, so no bar is shown.</value></data>
+  <data name="ProcessMonitor.Highlight.Explain.Hung" xml:space="preserve"><value>Windows reports these windows as not answering. They may recover on their own.</value></data>
+  <data name="ProcessMonitor.OfTotalCpu" xml:space="preserve"><value>of total CPU</value></data>
+  <data name="ProcessMonitor.OfInstalledRam" xml:space="preserve"><value>of installed RAM</value></data>
+  <data name="ProcessMonitor.OfGpuEngine" xml:space="preserve"><value>of the busiest GPU engine</value></data>
+  <data name="ProcessMonitor.Rec.ObservedMemory" xml:space="preserve"><value>Physical RAM is {0}% in use.</value></data>
+  <data name="ProcessMonitor.Rec.Why.Memory" xml:space="preserve"><value>When RAM is almost full, Windows moves data to disk and apps can slow down.</value></data>
+  <data name="ProcessMonitor.Rec.Cons.Memory" xml:space="preserve"><value>Closing apps frees RAM. Unsaved work in them can be lost, so save first and close normally.</value></data>
+  <data name="ProcessMonitor.Rec.Why.Browser" xml:space="preserve"><value>Browsers keep each tab and extension in memory.</value></data>
+  <data name="ProcessMonitor.Rec.Cons.Close" xml:space="preserve"><value>Closing normally lets the app offer to save. Forcing it to end can lose unsaved data and interrupt tasks in progress.</value></data>
+  <data name="ProcessMonitor.Rec.ObservedPersistent" xml:space="preserve"><value>Average CPU of {0} across {1} recent samples.</value></data>
+  <data name="ProcessMonitor.Rec.ObservedSpike" xml:space="preserve"><value>The latest sample shows {0} CPU. No persistent pattern is confirmed yet.</value></data>
+  <data name="ProcessMonitor.Rec.ObservedUnknown" xml:space="preserve"><value>The identity could not be confirmed locally.</value></data>
+  <data name="ProcessMonitor.Rec.Why.Unknown" xml:space="preserve"><value>Without enough evidence, WinCore does not label this process as safe or unsafe.</value></data>
+  <data name="ProcessMonitor.Rec.Cons.Unknown" xml:space="preserve"><value>A missing signature is not proof of a threat. Nothing is ended automatically.</value></data>
+  <data name="ProcessMonitor.Rec.Cons.None" xml:space="preserve"><value>Nothing needs to be done now. Keep watching if you notice slowness.</value></data>
+  <data name="ProcessMonitor.Kind.Recommendation" xml:space="preserve"><value>Recommendation</value></data>
+  <data name="ProcessMonitor.Kind.Observation" xml:space="preserve"><value>Observation</value></data>
+  <data name="ProcessMonitor.Kind.Limitation" xml:space="preserve"><value>Limitation</value></data>
+  <data name="ProcessMonitor.Rec.Observed" xml:space="preserve"><value>What was observed</value></data>
+  <data name="ProcessMonitor.Rec.WhyLabel" xml:space="preserve"><value>Why it deserves attention</value></data>
+  <data name="ProcessMonitor.Rec.TodoLabel" xml:space="preserve"><value>What you can do</value></data>
+  <data name="ProcessMonitor.Rec.ConsLabel" xml:space="preserve"><value>Possible consequences</value></data>
+  <data name="ProcessMonitor.Rec.LimitTitle" xml:space="preserve"><value>Limits of this analysis</value></data>
+  <data name="ProcessMonitor.Protection.Explain.Unverified" xml:space="preserve"><value>Protection could not be verified, so actions stay off.</value></data>
+  <data name="ProcessMonitor.Protection.Explain.Critical" xml:space="preserve"><value>Windows treats this process as critical. Ending it could crash or shut down the system.</value></data>
+  <data name="ProcessMonitor.Protection.Explain.Protected" xml:space="preserve"><value>Protected by policy: Windows components, security tools, services and WinCore itself cannot be ended from here.</value></data>
+  <data name="ProcessMonitor.Protection.Explain.Restricted" xml:space="preserve"><value>Windows denied access to inspect this process, so it cannot be acted on.</value></data>
+  <data name="ProcessMonitor.Protection.Explain.Candidate" xml:space="preserve"><value>No protection was found, but actions stay off until the identity is verified.</value></data>
+  <data name="ProcessMonitor.Identity" xml:space="preserve"><value>Identification</value></data>
+  <data name="ProcessMonitor.Results.Header" xml:space="preserve"><value>Results by process</value></data>
+  <data name="ProcessMonitor.Confirm.Forced" xml:space="preserve"><value>Forced end — this is not a normal close.</value></data>
+  <data name="ProcessMonitor.Confirm.CountOne" xml:space="preserve"><value>1 process will be ended.</value></data>
+  <data name="ProcessMonitor.Confirm.Count" xml:space="preserve"><value>{0} processes will be ended, child processes before their parents.</value></data>
+  <data name="ProcessMonitor.Confirm.NoProtected" xml:space="preserve"><value>The policy found no protected process in this set.</value></data>
+  <data name="ProcessMonitor.History.Result.Success" xml:space="preserve"><value>Completed</value></data>
+  <data name="ProcessMonitor.History.Result.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="ProcessMonitor.History.Result.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="ProcessMonitor.History.Result.Partial" xml:space="preserve"><value>Partial</value></data>
+  <data name="ProcessMonitor.History.Result.Unconfirmed" xml:space="preserve"><value>Not confirmed</value></data>
+  <data name="ProcessMonitor.History.Result.Blocked" xml:space="preserve"><value>Blocked</value></data>
+  <data name="ProcessMonitor.History.Empty" xml:space="preserve"><value>No actions yet. Actions requested here appear in this list.</value></data>
+  <data name="ProcessMonitor.Details.Empty" xml:space="preserve"><value>Select a process to see its details and actions.</value></data>
+  <data name="ProcessMonitor.Details.Essentials" xml:space="preserve"><value>Essentials</value></data>
+  <data name="ProcessMonitor.Details.Advanced" xml:space="preserve"><value>Advanced technical details</value></data>
+  <data name="ProcessMonitor.Details.Resources" xml:space="preserve"><value>Resources in use</value></data>
+  <data name="ProcessMonitor.Details.Purpose" xml:space="preserve"><value>What it is for</value></data>
+  <data name="ProcessMonitor.Tip.Cpu" xml:space="preserve"><value>Share of all logical processors this process used in the last interval.</value></data>
+  <data name="ProcessMonitor.Tip.WorkingSet" xml:space="preserve"><value>Working Set: physical RAM currently held by the process, including shared pages. It is not the same as committed memory.</value></data>
+  <data name="ProcessMonitor.Tip.Private" xml:space="preserve"><value>Private committed memory: memory reserved for this process alone. It may not be resident in RAM.</value></data>
+  <data name="ProcessMonitor.Tip.Io" xml:space="preserve"><value>Total I/O: bytes read and written per second across files, devices and other I/O. It is not exclusive disk activity.</value></data>
+  <data name="ProcessMonitor.Tip.Gpu" xml:space="preserve"><value>Use of the busiest GPU engine by this process. Unavailable when the provider has no counter for it.</value></data>
+  <data name="ProcessMonitor.Tip.Pid" xml:space="preserve"><value>Process ID. A PID can be reused after a process exits, so WinCore also checks the creation time.</value></data>
+  <data name="ProcessMonitor.Tip.Protection" xml:space="preserve"><value>Whether policy allows actions on this process. Being eligible is not a recommendation to end it.</value></data>
+  <data name="ProcessMonitor.Tip.State" xml:space="preserve"><value>Responsiveness of the main window, when Windows can observe it.</value></data>
+  <data name="ProcessMonitor.Tree.Parent" xml:space="preserve"><value>Parent process</value></data>
+  <data name="ProcessMonitor.Tree.Child" xml:space="preserve"><value>Child process</value></data>
+  <data name="ProcessMonitor.Tree.Single" xml:space="preserve"><value>Single process</value></data>
+  <data name="ProcessMonitor.Tree.Children" xml:space="preserve"><value>{0} child processes</value></data>
+  <data name="ProcessMonitor.Group.Logical" xml:space="preserve"><value>App group</value></data>
+  <data name="ProcessMonitor.Group.Tip" xml:space="preserve"><value>A logical group of processes of the same app. Grouping is only a view and never authorizes ending them.</value></data>
+  <data name="ProcessMonitor.Action.CloseHint" xml:space="preserve"><value>Asks the app to close normally; it can offer to save your work.</value></data>
+  <data name="ProcessMonitor.Action.TerminateHint" xml:space="preserve"><value>Forces the process to end now. Unsaved data is lost.</value></data>
+  <data name="ProcessMonitor.Action.TreeHint" xml:space="preserve"><value>Forces the process and its verified child processes to end, children first. Unsaved data is lost.</value></data>
+  <data name="ProcessMonitor.Action.SensorsHint" xml:space="preserve"><value>Opens the Sensors page. Nothing is ended.</value></data>
+  <data name="ProcessMonitor.ViewDetails" xml:space="preserve"><value>View details</value></data>
+  <data name="ProcessMonitor.SearchHint" xml:space="preserve"><value>Search by name or PID</value></data>
+  <data name="ProcessMonitor.Scale" xml:space="preserve"><value>Scale 0–100%</value></data>
+  <data name="Optimization.Games" xml:space="preserve">
+    <value>Gaming</value>
+  </data>
+  <data name="Optimization.SearchCategory" xml:space="preserve">
+    <value>Search and indexing</value>
+  </data>
+  <data name="Optimization.Appearance" xml:space="preserve">
+    <value>Appearance and personalization</value>
+  </data>
+  <data name="Optimization.Apps" xml:space="preserve">
+    <value>Browser</value>
+  </data>
+  <data name="Optimization.Network" xml:space="preserve">
+    <value>Network and updates</value>
+  </data>
+  <data name="Optimization.Accounts" xml:space="preserve">
+    <value>Account and sync</value>
+  </data>
+  <data name="Optimization.Energy" xml:space="preserve">
+    <value>Advanced power</value>
+  </data>
+  <data name="Optimization.Unknown" xml:space="preserve">
+    <value>Unknown state</value>
+  </data>
+  <data name="Optimization.Enabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="Optimization.Disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="Optimization.NotConfigured" xml:space="preserve">
+    <value>Not configured</value>
+  </data>
+  <data name="Optimization.Partial" xml:space="preserve">
+    <value>Partially applied</value>
+  </data>
+  <data name="Optimization.Managed" xml:space="preserve">
+    <value>Managed by policy</value>
+  </data>
+  <data name="Optimization.Unsupported" xml:space="preserve">
+    <value>Not supported</value>
+  </data>
+  <data name="Optimization.Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="Optimization.Pending" xml:space="preserve">
+    <value>Pending activation</value>
+  </data>
+  <data name="Optimization.Observed" xml:space="preserve">
+    <value>State observed</value>
+  </data>
+  <data name="Optimization.UserScope" xml:space="preserve">
+    <value>Interactive user</value>
+  </data>
+  <data name="Optimization.DeviceScope" xml:space="preserve">
+    <value>Device</value>
+  </data>
+  <data name="Optimization.OpenSettings" xml:space="preserve">
+    <value>Open settings</value>
+  </data>
+  <data name="Optimization.OpenFor" xml:space="preserve">
+    <value>Open settings for {0}</value>
+  </data>
+  <data name="Optimization.WrongUser" xml:space="preserve">
+    <value>WinCore is running under a different account, or the interactive session could not be verified.</value>
+  </data>
+  <data name="Optimization.OpenFailed" xml:space="preserve">
+    <value>Could not open settings in the interactive session.</value>
+  </data>
+  <data name="Optimization.Organization" xml:space="preserve">
+    <value>Direct changes are blocked on this organization-managed device.</value>
+  </data>
+  <data name="Optimization.AuthorityUnknown" xml:space="preserve">
+    <value>The management authority for this device could not be verified.</value>
+  </data>
+  <data name="Optimization.PolicyDisallows" xml:space="preserve">
+    <value>The recorded policy disallows the feature.</value>
+  </data>
+  <data name="Optimization.PolicyAllows" xml:space="preserve">
+    <value>The recorded policy allows the feature. The user preference may still be separate.</value>
+  </data>
+  <data name="Optimization.PolicyConflict" xml:space="preserve">
+    <value>Policy sources disagree or contain an unknown value.</value>
+  </data>
+  <data name="Optimization.PackageSettings" xml:space="preserve">
+    <value>App options</value>
+  </data>
+  <data name="Optimization.BackgroundSettings" xml:space="preserve">
+    <value>Open Windows permissions</value>
+  </data>
+  <data name="Optimization.BackgroundNative" xml:space="preserve">
+    <value>Check the effective permission in this app’s settings. Windows shows the option for eligible apps.</value>
+  </data>
+  <data name="Optimization.DeliveryRefresh" xml:space="preserve">
+    <value>Select Refresh to check the active mode and its provider.</value>
+  </data>
+  <data name="Optimization.DeliveryCdn" xml:space="preserve">
+    <value>HTTP downloads with peer sharing off.</value>
+  </data>
+  <data name="Optimization.DeliveryLan" xml:space="preserve">
+    <value>Sharing with the local network.</value>
+  </data>
+  <data name="Optimization.DeliveryGroup" xml:space="preserve">
+    <value>Sharing with the configured group.</value>
+  </data>
+  <data name="Optimization.DeliveryInternet" xml:space="preserve">
+    <value>Sharing with the local network and over the internet.</value>
+  </data>
+  <data name="Optimization.DeliverySimple" xml:space="preserve">
+    <value>Simple mode with peer sharing off.</value>
+  </data>
+  <data name="Optimization.EdgeMandatory" xml:space="preserve">
+    <value>A mandatory registry policy was found. Check the effective policy at edge://policy.</value>
+  </data>
+  <data name="Optimization.EdgeRecommended" xml:space="preserve">
+    <value>A recommended policy was found. The browser may allow the user to override it.</value>
+  </data>
+  <data name="Optimization.EdgePolicyPage" xml:space="preserve">
+    <value>Check the preference in Edge and the effective policies at edge://policy.</value>
+  </data>
+  <data name="Optimization.SearchStopped" xml:space="preserve">
+    <value>The Windows Search service is stopped.</value>
+  </data>
+  <data name="Optimization.SearchServiceTransition" xml:space="preserve">
+    <value>The Windows Search service is in transition or paused.</value>
+  </data>
+  <data name="Optimization.IndexIdle" xml:space="preserve">
+    <value>Idle</value>
+  </data>
+  <data name="Optimization.IndexPaused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="Optimization.IndexRecovering" xml:space="preserve">
+    <value>Recovering</value>
+  </data>
+  <data name="Optimization.IndexCrawling" xml:space="preserve">
+    <value>Indexing</value>
+  </data>
+  <data name="Optimization.IndexNotifying" xml:space="preserve">
+    <value>Processing index notifications</value>
+  </data>
+  <data name="Optimization.IndexStopping" xml:space="preserve">
+    <value>Shutting down</value>
+  </data>
+  <data name="Optimization.IndexDetails" xml:space="preserve">
+    <value>Catalog: {0}. Indexed items: {1:N0}.</value>
+  </data>
+  <data name="Optimization.HiberFileAbsent" xml:space="preserve">
+    <value>absent</value>
+  </data>
+  <data name="Optimization.HiberFileFull" xml:space="preserve">
+    <value>full</value>
+  </data>
+  <data name="Optimization.HiberFileReduced" xml:space="preserve">
+    <value>reduced, supports Fast Startup</value>
+  </data>
+  <data name="Optimization.HiberSizeAutomatic" xml:space="preserve">
+    <value>automatic</value>
+  </data>
+  <data name="Optimization.HiberSizePercent" xml:space="preserve">
+    <value>configured at {0}% of physical memory</value>
+  </data>
+  <data name="Optimization.HiberBootAvailable" xml:space="preserve">
+    <value>supported by the reported capabilities</value>
+  </data>
+  <data name="Optimization.HiberBootUnavailable" xml:space="preserve">
+    <value>unavailable in the reported capabilities</value>
+  </data>
+  <data name="Optimization.HiberDetails" xml:space="preserve">
+    <value>Hibernation file: {0}. Configured size: {1}. Fast Startup: {2}.</value>
+  </data>
+  <data name="Optimization.RestorePrevious" xml:space="preserve">
+    <value>Restore previous setting</value>
+  </data>
+  <data name="Optimization.RestoreFirst" xml:space="preserve">
+    <value>Restore the previous setting before requesting another change.</value>
+  </data>
+  <data name="Optimization.AnimationConfirm" xml:space="preserve">
+    <value>Current state: {0}
+Requested: {1}
+
+{2}</value>
+  </data>
+  <data name="Optimization.Captures" xml:space="preserve">
+    <value>Background game capture</value>
+  </data>
+  <data name="Optimization.Captures.Description" xml:space="preserve">
+    <value>In Captures, adjust Record what happened to reduce background recording activity.</value>
+  </data>
+  <data name="Optimization.Captures.Consequences" xml:space="preserve">
+    <value>Turning off background capture prevents saving footage from before the shortcut. Manual recording, Game Bar, and Game Mode have their own controls.</value>
+  </data>
+  <data name="Optimization.Search" xml:space="preserve">
+    <value>Windows Search indexing scope</value>
+  </data>
+  <data name="Optimization.Search.Description" xml:space="preserve">
+    <value>In Search, open Searching Windows. Review the available Classic and Enhanced modes, indexed locations, and exclusions.</value>
+  </data>
+  <data name="Optimization.Search.Consequences" xml:space="preserve">
+    <value>A smaller scope can reduce indexing work. File Explorer and apps that rely on the index may show fewer results.</value>
+  </data>
+  <data name="Optimization.Widgets" xml:space="preserve">
+    <value>Windows Widgets button</value>
+  </data>
+  <data name="Optimization.Widgets.Description" xml:space="preserve">
+    <value>Under Taskbar items, hide the button to free up space on the taskbar.</value>
+  </data>
+  <data name="Optimization.Widgets.Consequences" xml:space="preserve">
+    <value>Hiding is a visual change. Disabling the feature entirely is a device policy on supported Windows 11 editions.</value>
+  </data>
+  <data name="Optimization.EdgeBackground" xml:space="preserve">
+    <value>Microsoft Edge background apps</value>
+  </data>
+  <data name="Optimization.EdgeBackground.Description" xml:space="preserve">
+    <value>In Edge System and performance, adjust whether apps and extensions keep running after the browser closes.</value>
+  </data>
+  <data name="Optimization.EdgeBackground.Consequences" xml:space="preserve">
+    <value>Turning it off may reduce activity after you close Edge and interrupt work performed by some extensions.</value>
+  </data>
+  <data name="Optimization.EdgeStartup" xml:space="preserve">
+    <value>Microsoft Edge Startup Boost</value>
+  </data>
+  <data name="Optimization.EdgeStartup.Description" xml:space="preserve">
+    <value>Startup Boost can start Edge processes when you sign in to make the first browser launch faster.</value>
+  </data>
+  <data name="Optimization.EdgeStartup.Consequences" xml:space="preserve">
+    <value>Turning it off may reduce sign-in activity and make Edge take longer to open.</value>
+  </data>
+  <data name="Optimization.DeliveryOptimization" xml:space="preserve">
+    <value>Delivery Optimization</value>
+  </data>
+  <data name="Optimization.DeliveryOptimization.Description" xml:space="preserve">
+    <value>Choose sharing with other devices on the local network or internet where available. Windows offers bandwidth limits in advanced options.</value>
+  </data>
+  <data name="Optimization.DeliveryOptimization.Consequences" xml:space="preserve">
+    <value>Turning off sharing preserves Windows Update downloads. Bandwidth limits may make downloads take longer.</value>
+  </data>
+  <data name="Optimization.Start" xml:space="preserve">
+    <value>Promotional Start suggestions</value>
+  </data>
+  <data name="Optimization.Start.Description" xml:space="preserve">
+    <value>In Personalization &gt; Start, look for the optional suggestions or recommendations setting available on this version.</value>
+  </data>
+  <data name="Optimization.Start.Consequences" xml:space="preserve">
+    <value>This setting may reduce some suggested content. Recent items, search, and other recommendations have separate preferences.</value>
+  </data>
+  <data name="Optimization.WindowsSuggestions" xml:space="preserve">
+    <value>Tips, welcome experience, and promotional notifications</value>
+  </data>
+  <data name="Optimization.WindowsSuggestions.Description" xml:space="preserve">
+    <value>In Notifications, review the additional settings for tips, suggestions, and the welcome experience.</value>
+  </data>
+  <data name="Optimization.WindowsSuggestions.Consequences" xml:space="preserve">
+    <value>Adjust the relevant additional settings and keep system and security notifications enabled.</value>
+  </data>
+  <data name="Optimization.Sync" xml:space="preserve">
+    <value>Preferences across devices</value>
+  </data>
+  <data name="Optimization.Sync.Description" xml:space="preserve">
+    <value>Review the account preferences in Windows Backup or Sync your settings, depending on the version.</value>
+  </data>
+  <data name="Optimization.Sync.Consequences" xml:space="preserve">
+    <value>Turning off a category stops those preferences following the account. OneDrive files and the clipboard have their own settings.</value>
+  </data>
+  <data name="Optimization.Transparency" xml:space="preserve">
+    <value>Windows transparency effects</value>
+  </data>
+  <data name="Optimization.Transparency.Description" xml:space="preserve">
+    <value>This preference changes the appearance of Windows surfaces that honor transparency effects.</value>
+  </data>
+  <data name="Optimization.Transparency.Consequences" xml:space="preserve">
+    <value>Surfaces may appear solid. The expected difference is primarily visual.</value>
+  </data>
+  <data name="Optimization.Animation" xml:space="preserve">
+    <value>Windows control animations</value>
+  </data>
+  <data name="Optimization.Animation.Description" xml:space="preserve">
+    <value>Adjusts motion in supported content areas for the interactive user.</value>
+  </data>
+  <data name="Optimization.Animation.Consequences" xml:space="preserve">
+    <value>The interface may feel more responsive. Some apps may reflect the change after they are reopened.</value>
+  </data>
+  <data name="Optimization.Hibernation" xml:space="preserve">
+    <value>Hibernation</value>
+  </data>
+  <data name="Optimization.Hibernation.Description" xml:space="preserve">
+    <value>Check availability and the file type. Use Windows power options to show Hibernate in the menu when it is available.</value>
+  </data>
+  <data name="Optimization.Hibernation.Consequences" xml:space="preserve">
+    <value>Disabling hibernation with powercfg requires administrator approval and can disable Fast Startup and hybrid sleep. Record the size and type before making changes.</value>
+  </data>
+  <data name="Optimization.DisableHibernation" xml:space="preserve">
+    <value>Disable hibernation</value>
+  </data>
+  <data name="Optimization.HibernationBlocked" xml:space="preserve">
+    <value>WinCore cannot change this hibernation profile with verifiable recovery.</value>
+  </data>
+  <data name="Optimization.HibernationEdition" xml:space="preserve">
+    <value>On this edition, use Windows power options or native administration.</value>
+  </data>
+  <data name="Optimization.HibernationPolicy" xml:space="preserve">
+    <value>A power policy or the management authority blocks direct changes.</value>
+  </data>
+  <data name="Optimization.HibernationElevate" xml:space="preserve">
+    <value>Restart WinCore as administrator to review the change on this device.</value>
+  </data>
+  <data name="Optimization.HibernationReversible" xml:space="preserve">
+    <value>Full file with automatic sizing. WinCore will save the state before disabling it.</value>
+  </data>
+  <data name="Optimization.HibernationRestorable" xml:space="preserve">
+    <value>The previous configuration is saved, and the current state still matches the verified change.</value>
+  </data>
+  <data name="Optimization.HibernationNative" xml:space="preserve">
+    <value>Direct changes are unavailable for this profile. Use Power Options to adjust the settings it offers.</value>
+  </data>
+  <data name="Optimization.HibernationDisableConfirm" xml:space="preserve">
+    <value>Hibernation will be disabled for the entire device. This may turn off Fast Startup and affect hybrid sleep. Open apps and existing sessions will remain open.</value>
+  </data>
+  <data name="Optimization.HibernationRestoreConfirm" xml:space="preserve">
+    <value>WinCore will verify the current state and try to restore the recorded hibernation configuration on this device.</value>
+  </data>
+  <data name="Optimization.BackgroundLegacy" xml:space="preserve"><value>A previous permissions record exists. Review the state and restore it in native settings when needed.</value></data>
+  <data name="Optimization.StartPolicy" xml:space="preserve"><value>A policy is recorded for personalized websites in Recommended. Other suggestions have separate settings.</value></data>
+  <data name="Optimization.TipsAndWelcomePolicy" xml:space="preserve"><value>Policies for tips and the welcome experience were found. Check additional options directly in Windows.</value></data>
+  <data name="Optimization.TipsPolicy" xml:space="preserve"><value>A Windows tips policy was found. Check the remaining options in Notifications.</value></data>
+  <data name="Optimization.WelcomePolicy" xml:space="preserve"><value>A welcome experience policy was found. Check the remaining options in Notifications.</value></data>
+  <data name="Optimization.SyncPolicy" xml:space="preserve"><value>A preferences sync policy was found. Check its effect and the available categories in Settings.</value></data>
+  <data name="Optimization.AdditionalSettings" xml:space="preserve"><value>More Windows settings</value></data>
+  <data name="Privacy16.PersonalTab" xml:space="preserve"><value>Data &amp; search</value></data>
+  <data name="Privacy16.DeviceTab" xml:space="preserve"><value>Access &amp; features</value></data>
+  <data name="Privacy16.CategoryLabel" xml:space="preserve"><value>Privacy category</value></data>
+  <data name="Privacy16.Category.Diagnostics" xml:space="preserve"><value>Diagnostics and data collection</value></data>
+  <data name="Privacy16.Category.Personalization" xml:space="preserve"><value>Advertising and personalization</value></data>
+  <data name="Privacy16.Category.SearchAndHistory" xml:space="preserve"><value>History and search</value></data>
+  <data name="Privacy16.Category.AppPermissions" xml:space="preserve"><value>App permissions</value></data>
+  <data name="Privacy16.Category.Clipboard" xml:space="preserve"><value>Clipboard</value></data>
+  <data name="Privacy16.Category.Recall" xml:space="preserve"><value>Microsoft Recall</value></data>
+  <data name="Privacy16.Category.Network" xml:space="preserve"><value>Network and sharing</value></data>
+  <data name="Privacy16.AdministrativePolicy" xml:space="preserve"><value>Administrative policy and details</value></data>
+  <data name="Privacy16.ApplyPolicy" xml:space="preserve"><value>Apply restriction policy</value></data>
+  <data name="Privacy16.RestorePolicy" xml:space="preserve"><value>Restore previous policy</value></data>
+  <data name="Privacy16.Elevate" xml:space="preserve"><value>Restart as administrator</value></data>
+  <data name="Privacy16.ConfirmPolicy" xml:space="preserve"><value>This is a local administrative policy. To change just your preference, use Windows Settings.</value></data>
+  <data name="Privacy16.ConfirmRestore" xml:space="preserve"><value>Restore reinstates the recorded configuration. Deleted data and previous identifiers cannot be recovered.</value></data>
+  <data name="Privacy16.ReadDetail" xml:space="preserve"><value>Check status</value></data>
+  <data name="Privacy16.OpenFailed" xml:space="preserve"><value>Windows Settings could not be opened in the current session.</value></data>
+  <data name="Privacy16.Reading" xml:space="preserve"><value>Checking status</value></data>
+  <data name="Privacy16.State.Unknown" xml:space="preserve"><value>Effective state unknown</value></data>
+  <data name="Privacy16.State.On" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Privacy16.State.Off" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Privacy16.State.Unsupported" xml:space="preserve"><value>Unsupported on this version</value></data>
+  <data name="Privacy16.State.Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Privacy16.State.Managed" xml:space="preserve"><value>Policy detected</value></data>
+  <data name="Privacy16.State.Partial" xml:space="preserve"><value>Partial state</value></data>
+  <data name="Privacy16.State.NotConfigured" xml:space="preserve"><value>Policy not configured</value></data>
+  <data name="Privacy16.State.Observed" xml:space="preserve"><value>State observed</value></data>
+  <data name="Privacy16.WrongUser" xml:space="preserve"><value>The WinCore account differs from the interactive session account or could not be validated.</value></data>
+  <data name="Privacy16.PolicyDetected" xml:space="preserve"><value>Administrative settings were found. Effective preferences may depend on the edition, account and other policies.</value></data>
+  <data name="Privacy16.DiagnosticsPolicy" xml:space="preserve"><value>Diagnostic policies were found. The effective level could not be confirmed.</value></data>
+  <data name="Privacy16.DiagnosticsPolicyRequired" xml:space="preserve"><value>The observed policy limits Windows to required diagnostic data.</value></data>
+  <data name="Privacy16.DiagnosticsPolicyOff" xml:space="preserve"><value>The observed policy turns off Windows diagnostic data on this edition. Other services may still communicate.</value></data>
+  <data name="Privacy16.DiagnosticsPolicyOptional" xml:space="preserve"><value>The observed policy allows optional data. Check the effective preference in Windows.</value></data>
+  <data name="Privacy16.ActivityLegacy" xml:space="preserve"><value>This version may show the legacy sync option. Check availability and local storage in Settings.</value></data>
+  <data name="Privacy16.ActivityLocal" xml:space="preserve"><value>The old option to send activity history to Microsoft was discontinued on this version. Check local storage in Settings.</value></data>
+  <data name="Privacy16.AppPolicy" xml:space="preserve"><value>A device or packaged app policy was found. Settings shows the available per-app and desktop controls.</value></data>
+  <data name="Privacy16.SpotlightPolicy" xml:space="preserve"><value>A policy was found. It may apply to only one Spotlight surface.</value></data>
+  <data name="Privacy16.EffectiveOn" xml:space="preserve"><value>The Windows API reports that the feature is enabled for this session.</value></data>
+  <data name="Privacy16.EffectiveOff" xml:space="preserve"><value>The Windows API reports that the feature is disabled for this session.</value></data>
+  <data name="Privacy16.ProbeOnDemand" xml:space="preserve"><value>Check status on demand.</value></data>
+  <data name="Privacy16.RecallComponentEnabled" xml:space="preserve"><value>Component installed and enabled.</value></data>
+  <data name="Privacy16.RecallComponentDisabled" xml:space="preserve"><value>Component installed and disabled.</value></data>
+  <data name="Privacy16.RecallComponentAbsent" xml:space="preserve"><value>The Windows query found no component.</value></data>
+  <data name="Privacy16.RecallComponentUnknown" xml:space="preserve"><value>Component state unknown.</value></data>
+  <data name="Privacy16.RecallDisallowed" xml:space="preserve"><value>The observed policy makes Recall unavailable. Check Windows to confirm.</value></data>
+  <data name="Privacy16.RecallSavingForbidden" xml:space="preserve"><value>The observed policy prevents snapshot saving. Current saving activity was not queried.</value></data>
+  <data name="Privacy16.RecallSavingPermitted" xml:space="preserve"><value>The observed policy lets the user choose to save snapshots. Check consent and activity in Windows.</value></data>
+  <data name="Privacy16.RecallConsentUnknown" xml:space="preserve"><value>Check hardware compatibility, saving permission, consent and active snapshot saving in Windows.</value></data>
+  <data name="Privacy16.Native.Diagnostics" xml:space="preserve"><value>Windows diagnostics</value></data>
+  <data name="Privacy16.Native.General" xml:space="preserve"><value>Windows privacy preferences</value></data>
+  <data name="Privacy16.Native.Activity" xml:space="preserve"><value>Windows activity history</value></data>
+  <data name="Privacy16.Native.Typing" xml:space="preserve"><value>Windows dictionary and input</value></data>
+  <data name="Privacy16.Native.Speech" xml:space="preserve"><value>Windows online speech</value></data>
+  <data name="Privacy16.Native.Search" xml:space="preserve"><value>Windows Search settings</value></data>
+  <data name="Privacy16.Native.LockScreen" xml:space="preserve"><value>Windows lock screen</value></data>
+  <data name="Privacy16.Native.Background" xml:space="preserve"><value>Windows background</value></data>
+  <data name="Privacy16.Native.Clipboard" xml:space="preserve"><value>Windows clipboard settings</value></data>
+  <data name="Privacy16.Native.Location" xml:space="preserve"><value>Windows location settings</value></data>
+  <data name="Privacy16.Native.Camera" xml:space="preserve"><value>Windows camera settings</value></data>
+  <data name="Privacy16.Native.Microphone" xml:space="preserve"><value>Windows microphone settings</value></data>
+  <data name="Privacy16.Native.AppNotifications" xml:space="preserve"><value>Windows notification access</value></data>
+  <data name="Privacy16.Native.Notifications" xml:space="preserve"><value>Open Windows notifications settings</value></data>
+  <data name="Privacy16.Native.Recall" xml:space="preserve"><value>Windows privacy settings</value></data>
+  <data name="Privacy16.Native.Delivery" xml:space="preserve"><value>Windows Delivery Optimization</value></data>
+  <data name="Privacy16.Name.optional-diagnostics" xml:space="preserve"><value>Optional diagnostic data</value></data>
+  <data name="Privacy16.Description.optional-diagnostics" xml:space="preserve"><value>Limit additional data Windows uses for analysis and improvements. Set your personal preference in Diagnostics &amp; feedback.</value></data>
+  <data name="Privacy16.Impact.optional-diagnostics" xml:space="preserve"><value>Required data continues at the applicable level. The restriction preserves Windows Update and other Microsoft communications.</value></data>
+  <data name="Privacy16.Name.feedback-requests" xml:space="preserve"><value>Feedback requests</value></data>
+  <data name="Privacy16.Description.feedback-requests" xml:space="preserve"><value>Choose how often Windows may ask for feedback.</value></data>
+  <data name="Privacy16.Impact.feedback-requests" xml:space="preserve"><value>Prompt frequency is independent of diagnostic data sharing.</value></data>
+  <data name="Privacy16.Name.writing-personalization" xml:space="preserve"><value>Inking and typing diagnostics</value></data>
+  <data name="Privacy16.Description.writing-personalization" xml:space="preserve"><value>Control optional input samples in Diagnostics. The personal dictionary, input personalization and online speech recognition have separate settings.</value></data>
+  <data name="Privacy16.Impact.writing-personalization" xml:space="preserve"><value>The diagnostic policy preserves the keyboard, dictation, accessibility and dictionary. Deleting a dictionary in Windows is permanent.</value></data>
+  <data name="Privacy16.Name.advertising-id" xml:space="preserve"><value>Advertising ID</value></data>
+  <data name="Privacy16.Description.advertising-id" xml:space="preserve"><value>Limit the identifier used to personalize ads. Look for General or Recommendations &amp; offers in Windows. Ads may still appear.</value></data>
+  <data name="Privacy16.Impact.advertising-id" xml:space="preserve"><value>Turning this off may reset the identifier. Restoring the setting may generate a new ID and cannot recover the previous one.</value></data>
+  <data name="Privacy16.Name.tailored-experiences" xml:space="preserve"><value>Personalized offers</value></data>
+  <data name="Privacy16.Description.tailored-experiences" xml:space="preserve"><value>Limit the use of diagnostic data for recommendations. Look for Personalized offers or Tailored experiences, depending on your version.</value></data>
+  <data name="Privacy16.Impact.tailored-experiences" xml:space="preserve"><value>The status covers the use of diagnostic data. Other recommendations, ads and personalization sources may continue.</value></data>
+  <data name="Privacy16.Name.spotlight" xml:space="preserve"><value>Windows Spotlight</value></data>
+  <data name="Privacy16.Description.spotlight" xml:space="preserve"><value>Manage lock screen pictures and, on Windows 11, desktop pictures separately. Options vary by edition and version.</value></data>
+  <data name="Privacy16.Impact.spotlight" xml:space="preserve"><value>Where available, manage lock screen promotional content separately from the picture. General Windows tips and welcome options are in Tweaks.</value></data>
+  <data name="Privacy16.Name.windows-tips" xml:space="preserve"><value>Previous Windows tips policy</value></data>
+  <data name="Privacy16.Description.windows-tips" xml:space="preserve"><value>Restore the configuration recorded by an earlier version of WinCore.</value></data>
+  <data name="Privacy16.Impact.windows-tips" xml:space="preserve"><value>Use Tweaks to manage tips and welcome notifications.</value></data>
+  <data name="Privacy16.Name.activity-history" xml:space="preserve"><value>Activity history</value></data>
+  <data name="Privacy16.Description.activity-history" xml:space="preserve"><value>Control local activity storage in your installed Windows version.</value></data>
+  <data name="Privacy16.Impact.activity-history" xml:space="preserve"><value>Turning it off may limit features that use activity history. Clearing is a separate action, and deleted data cannot be recovered here.</value></data>
+  <data name="Privacy16.Name.web-search" xml:space="preserve"><value>Web results in Start search</value></data>
+  <data name="Privacy16.Description.web-search" xml:space="preserve"><value>Check the search options for your version. Some regions offer web provider controls, depending on the installed providers.</value></data>
+  <data name="Privacy16.Impact.web-search" xml:space="preserve"><value>Options vary by build, edition and region. SafeSearch filters content. Local search and its index remain available.</value></data>
+  <data name="Privacy16.Name.cloud-search" xml:space="preserve"><value>Cloud content search</value></data>
+  <data name="Privacy16.Description.cloud-search" xml:space="preserve"><value>A Microsoft account includes sources like personal OneDrive and Outlook. Work or school search includes OneDrive for Business, Outlook and SharePoint.</value></data>
+  <data name="Privacy16.Impact.cloud-search" xml:space="preserve"><value>Windows lets you choose by account type. The optional policy restricts both sources on the device while preserving accounts, files and OneDrive syncing.</value></data>
+  <data name="Privacy16.Name.search-history" xml:space="preserve"><value>Search history</value></data>
+  <data name="Privacy16.Description.search-history" xml:space="preserve"><value>Control searches stored on this device. Check Microsoft/Bing or the work or school account for the corresponding online history.</value></data>
+  <data name="Privacy16.Impact.search-history" xml:space="preserve"><value>Clearing history is a separate Windows or account action. WinCore cannot recover deleted searches.</value></data>
+  <data name="Privacy16.Name.location" xml:space="preserve"><value>Location</value></data>
+  <data name="Privacy16.Description.location" xml:space="preserve"><value>Review device, user and packaged app permissions. Windows lists the desktop controls available on this version.</value></data>
+  <data name="Privacy16.Impact.location" xml:space="preserve"><value>Restrictions may affect maps and dependent apps. Some programs can infer location by other means, such as an IP address.</value></data>
+  <data name="Privacy16.Name.camera" xml:space="preserve"><value>Camera</value></data>
+  <data name="Privacy16.Description.camera" xml:space="preserve"><value>Review global access, per-packaged-app controls and the desktop app option. Windows resolves app identities.</value></data>
+  <data name="Privacy16.Impact.camera" xml:space="preserve"><value>Restrictions may affect video and calls. Windows Hello uses its own protections, and this setting does not disable the physical device.</value></data>
+  <data name="Privacy16.Name.microphone" xml:space="preserve"><value>Microphone</value></data>
+  <data name="Privacy16.Description.microphone" xml:space="preserve"><value>Review global access, per-packaged-app controls and the desktop app option.</value></data>
+  <data name="Privacy16.Impact.microphone" xml:space="preserve"><value>Restrictions may affect calls, recording and speech recognition. The physical device stays available to Windows.</value></data>
+  <data name="Privacy16.Name.notifications" xml:space="preserve"><value>Notification access and display</value></data>
+  <data name="Privacy16.Description.notifications" xml:space="preserve"><value>Access lets compatible apps read notifications. Display controls senders and presentation in Windows.</value></data>
+  <data name="Privacy16.Impact.notifications" xml:space="preserve"><value>Review senders individually. Promotional tips are in Tweaks. Security notifications and the WinCore tray use separate controls.</value></data>
+  <data name="Privacy16.Name.clipboard-sync" xml:space="preserve"><value>Clipboard sync</value></data>
+  <data name="Privacy16.Description.clipboard-sync" xml:space="preserve"><value>Control sharing between devices using the same Microsoft or Microsoft Entra account, when policy permits.</value></data>
+  <data name="Privacy16.Impact.clipboard-sync" xml:space="preserve"><value>Local copy and paste and local history have separate controls. Applying the policy stops new sharing.</value></data>
+  <data name="Privacy16.Name.clipboard-history" xml:space="preserve"><value>Local clipboard history</value></data>
+  <data name="Privacy16.Description.clipboard-history" xml:space="preserve"><value>Use Settings to control the storage behind Win+V. Copy and paste remains available.</value></data>
+  <data name="Privacy16.Impact.clipboard-history" xml:space="preserve"><value>History can become unavailable when disabled. Retention of existing entries is not guaranteed. WinCore cannot recover removed items.</value></data>
+  <data name="Privacy16.Name.recall" xml:space="preserve"><value>Microsoft Recall</value></data>
+  <data name="Privacy16.Description.recall" xml:space="preserve"><value>On eligible Copilot+ PCs, open Privacy &amp; security and look for Recall &amp; snapshots. It depends on hardware, build, rollout, Windows Hello and consent.</value></data>
+  <data name="Privacy16.Impact.recall" xml:space="preserve"><value>Policies and native commands can permanently delete snapshots. Review the native controls before changing snapshot saving.</value></data>
+  <data name="Privacy16.Name.delivery-optimization" xml:space="preserve"><value>Delivery Optimization peer sharing</value></data>
+  <data name="Privacy16.Description.delivery-optimization" xml:space="preserve"><value>Check the active mode and its source. In Settings, choose local, internet or no peer sharing, as permitted by policy.</value></data>
+  <data name="Privacy16.Impact.delivery-optimization" xml:space="preserve"><value>Changing peer sharing preserves normal Windows Update downloads. This control is shared with Tweaks.</value></data>
+  <data name="Functional.PrivacyName.cloud-search" xml:space="preserve"><value>Cloud content search</value></data>
+  <data name="Functional.PrivacyDescription.cloud-search" xml:space="preserve"><value>A Microsoft account includes sources like personal OneDrive and Outlook. Work or school search includes OneDrive for Business, Outlook and SharePoint.</value></data>
+  <data name="Functional.PrivacyEffect.cloud-search" xml:space="preserve"><value>Windows lets you choose by account type. The optional policy restricts both sources on the device while preserving accounts, files and OneDrive syncing.</value></data>
+  <data name="Privacy.Switch.cloud-search" xml:space="preserve"><value>Restrict cloud search</value></data>
+  <data name="Privacy16.ReadAt" xml:space="preserve"><value>Controls last checked at {0}</value></data>
+  <data name="Privacy16.DiagnosticsPreferencesPolicy" xml:space="preserve"><value>A policy controls whether the user can edit the diagnostics preference. Check the current level in Settings.</value></data>
+  <data name="Privacy16.RecoveryRequired" xml:space="preserve"><value>The receipt was kept. A configuration, identity, or policy mismatch prevents automatic restoration.</value></data>
+  <data name="SettingsPage.Mode" xml:space="preserve"><value>View mode</value></data>
+  <data name="SettingsPage.Basic" xml:space="preserve"><value>Basic</value></data>
+  <data name="SettingsPage.Advanced" xml:space="preserve"><value>Advanced</value></data>
+  <data name="SettingsPage.BasicDescription" xml:space="preserve"><value>Core controls and access to recovery.</value></data>
+  <data name="SettingsPage.AdvancedDescription" xml:space="preserve"><value>Core controls, additional settings and Windows details.</value></data>
+  <data name="SettingsPage.Loading" xml:space="preserve"><value>Loading system information</value></data>
+  <data name="SettingsPage.Steps" xml:space="preserve"><value>{0} of {1} steps complete</value></data>
+  <data name="SettingsPage.ReadAt" xml:space="preserve"><value>Last checked at {0:T}</value></data>
+  <data name="SettingsPage.Stale" xml:space="preserve"><value>Results are from the last check. Refresh to verify the current state.</value></data>
+  <data name="SettingsPage.Partial" xml:space="preserve"><value>Some information is unavailable.</value></data>
+  <data name="SettingsPage.PreferenceError" xml:space="preserve"><value>The selected mode could not be saved.</value></data>
+  <data name="SettingsPage.Recovery" xml:space="preserve"><value>Advanced settings with recovery records</value></data>
+  <data name="SettingsPage.ReadDelivery" xml:space="preserve"><value>Check Delivery Optimization</value></data>
+  <data name="SettingsPage.Writing" xml:space="preserve"><value>Change in progress</value></data>
+  <data name="SettingsPage.Phase.Power" xml:space="preserve"><value>Checking power plans</value></data>
+  <data name="SettingsPage.Phase.Folders" xml:space="preserve"><value>Reading folder preferences</value></data>
+  <data name="SettingsPage.Phase.Visual" xml:space="preserve"><value>Checking performance options</value></data>
+  <data name="SettingsPage.Phase.Protection" xml:space="preserve"><value>Checking System Protection</value></data>
+  <data name="SettingsPage.Phase.Recovery" xml:space="preserve"><value>Checking recovery records</value></data>
+  <data name="SettingsPage.Phase.RestorePoints" xml:space="preserve"><value>Checking restore points</value></data>
+  <data name="SettingsPage.Phase.Animation" xml:space="preserve"><value>Checking animations and recovery</value></data>
+  <data name="SettingsPage.Phase.Hibernation" xml:space="preserve"><value>Checking hibernation and recovery</value></data>
+  <data name="SettingsPage.Phase.Background" xml:space="preserve"><value>Checking background apps</value></data>
+  <data name="SettingsPage.Phase.PrivacyPolicies" xml:space="preserve"><value>Checking policies and recovery records</value></data>
+  <data name="SettingsPage.Phase.PrivacyControls" xml:space="preserve"><value>Identifying Windows and checking preferences</value></data>
+  <data name="SettingsPage.Phase.PrivacyProtection" xml:space="preserve"><value>Checking Windows protections</value></data>
+  <data name="SettingsPage.Phase.PrivacyHistory" xml:space="preserve"><value>Reading change history</value></data>
+  <data name="SettingsPage.Consequences" xml:space="preserve"><value>Consequences</value></data>
+  <data name="SettingsPage.Kind.Direct" xml:space="preserve"><value>Changed directly by WinCore</value></data>
+  <data name="SettingsPage.Kind.Windows" xml:space="preserve"><value>Opens Windows Settings</value></data>
+  <data name="SettingsPage.Kind.Edge" xml:space="preserve"><value>Opens Microsoft Edge settings</value></data>
+  <data name="SettingsPage.Kind.Mixed" xml:space="preserve"><value>Changed directly or through Windows Settings, depending on the item</value></data>
+  <data name="Optimization.OpenEdge" xml:space="preserve"><value>Open in Edge</value></data>
+  <data name="SettingsPage.UnavailableSteps" xml:space="preserve"><value>Unavailable: {0}</value></data>
+  <data name="Tray.AlwaysClose" xml:space="preserve"><value>Always close WinCore Manager</value></data>
+  <data name="Tray.AskBeforeClosing" xml:space="preserve"><value>Ask before closing</value></data>
+  <data name="Tray.AskBeforeClosingDescription" xml:space="preserve"><value>Allows you to choose between closing WinCore Manager or keeping it running in the background.</value></data>
+  <data name="Maintenance.AdvancedRecovery.ExternalTitle" xml:space="preserve"><value>Open external website</value></data>
+  <data name="Maintenance.AdvancedRecovery.ExternalMessage" xml:space="preserve"><value>The link provided by WinCore Manager opens FileCR (filecr.com), a site suggested as a source of updated downloads of WinPE Sergei Strelec.
+
+This is an unofficial third-party site with no affiliation with WinCore Manager. WinCore makes no guarantees about file availability, updates, or integrity.
+
+You can also search for WinPE Sergei Strelec using your preferred search engine.
+
+Would you like to open the website?</value></data>
+  <data name="Cleanup.AnalysisExamined" xml:space="preserve"><value>{0:N0} files · {1:N0} folders examined · {2:N0} eligible items · {3} identified</value></data>
+  <data name="ProcessMonitor.ProcessGpuShared" xml:space="preserve"><value>Shared GPU memory</value></data>
+  <data name="Privacy16.WindowsNotifications" xml:space="preserve"><value>Windows notifications</value></data>
+  <data name="Privacy16.WindowsNotificationsDescription" xml:space="preserve"><value>Manage app notifications, system alerts, and display preferences directly in Windows Settings.</value></data>
+  <data name="ProcessMonitor.Action.Checking" xml:space="preserve"><value>Checking process identity and permissions.</value></data>
+  <data name="ProcessMonitor.Outcome.IntegrityMismatch" xml:space="preserve"><value>The process integrity level is unknown or incompatible with this session.</value></data>
+  <data name="ProcessMonitor.Outcome.ImageUnverified" xml:space="preserve"><value>The executable or application identity could not be verified.</value></data>
+  <data name="ProcessMonitor.Outcome.DifferentOwner" xml:space="preserve"><value>The process belongs to another user.</value></data>
+  <data name="ProcessMonitor.Outcome.DifferentSession" xml:space="preserve"><value>The process belongs to another session or to a service session.</value></data>
+  <data name="ProcessMonitor.Outcome.ElevatedTarget" xml:space="preserve"><value>The process was started with elevation.</value></data>
+  <data name="Settings.Execution.Standard" xml:space="preserve"><value>Running in Standard Mode</value></data>
+  <data name="Settings.Execution.Admin" xml:space="preserve"><value>Running in Administrator Mode</value></data>
+  <data name="About.FeatureProcessMonitorDetails" xml:space="preserve"><value>Monitors CPU, RAM, GPU where supported, and I/O in real time. Shows process details and recommendations and supports supervised termination of eligible apps.</value></data>
+  <data name="About.FeatureWidgetDetails" xml:space="preserve"><value>Displays real-time desktop telemetry with a customizable appearance and background operation when allowed.</value></data>
+  <data name="Privacy.Service.DiagTrack.Summary" xml:space="preserve"><value>Collects and transmits diagnostic and usage data according to Windows settings and policies.</value></data>
+  <data name="Privacy.Service.DiagTrack.Enabled" xml:space="preserve"><value>Windows uses it when permitted events are recorded or sent. Keeping it enabled supports diagnostics and helps identify problems, with data collection and some background work.</value></data>
+  <data name="Privacy.Service.DiagTrack.Disabled" xml:space="preserve"><value>Disabling it may reduce certain transmissions and background activity while limiting diagnostics. Other Windows data sources remain subject to their own settings.</value></data>
+  <data name="Privacy.Service.DiagTrack.Guidance" xml:space="preserve"><value>On a resource-constrained PC, the impact depends on observed activity. Review Windows diagnostic data settings first.</value></data>
+  <data name="Privacy.Service.dmwappushservice.Summary" xml:space="preserve"><value>Routes WAP push messages used by device management.</value></data>
+  <data name="Privacy.Service.dmwappushservice.Enabled" xml:space="preserve"><value>On enrolled devices, push messages can trigger an organization sync. Keeping it enabled permits this and processes messages as needed.</value></data>
+  <data name="Privacy.Service.dmwappushservice.Disabled" xml:space="preserve"><value>Disabling it can avoid this processing, but management push notifications may stop triggering sync. Policy or administrative actions can be delayed.</value></data>
+  <data name="Privacy.Service.dmwappushservice.Guidance" xml:space="preserve"><value>The impact on unenrolled personal PCs is usually small. On work or school computers, check with the responsible team.</value></data>
+  <data name="Privacy.Service.RetailDemo.Summary" xml:space="preserve"><value>Runs the Windows retail demonstration mode.</value></data>
+  <data name="Privacy.Service.RetailDemo.Enabled" xml:space="preserve"><value>Windows uses this service on devices set up as store displays. Keeping it enabled allows demo content and tasks, which use resources while running.</value></data>
+  <data name="Privacy.Service.RetailDemo.Disabled" xml:space="preserve"><value>Disabling it prevents this service from running and can break the demo experience on display units.</value></data>
+  <data name="Privacy.Service.RetailDemo.Guidance" xml:space="preserve"><value>Expect little impact in everyday use outside demo mode. On a retail display, keep the configuration set for the device.</value></data>
+  <data name="Privacy.Service.MapsBroker.Summary" xml:space="preserve"><value>Lets applications access maps downloaded for offline use.</value></data>
+  <data name="Privacy.Service.MapsBroker.Enabled" xml:space="preserve"><value>The service can start when an app requests local maps. Keeping it enabled supports offline access and involves reading map data on demand.</value></data>
+  <data name="Privacy.Service.MapsBroker.Disabled" xml:space="preserve"><value>Disabling it avoids this service’s work, but apps that depend on downloaded maps can lose that feature. Downloaded files are retained.</value></data>
+  <data name="Privacy.Service.MapsBroker.Guidance" xml:space="preserve"><value>Consider whether any app uses offline maps and whether your Windows version still offers the feature. The cost while unused is usually small.</value></data>
+  <data name="Privacy.Service.RemoteRegistry.Summary" xml:space="preserve"><value>Allows authorized network access to this computer’s registry.</value></data>
+  <data name="Privacy.Service.RemoteRegistry.Enabled" xml:space="preserve"><value>Inventory, support, and remote administration tools can use it. Keeping it available supports those tasks and exposes an additional remote entry point subject to permissions.</value></data>
+  <data name="Privacy.Service.RemoteRegistry.Disabled" xml:space="preserve"><value>Disabling it reduces that remote surface and prevents administration that depends on it. Local registry editing remains available subject to permissions.</value></data>
+  <data name="Privacy.Service.RemoteRegistry.Guidance" xml:space="preserve"><value>Performance gains tend to be small. Check dependencies with IT before changing a managed computer.</value></data>
+  <data name="Privacy.Service.WerSvc.Summary" xml:space="preserve"><value>Generates reports when apps or Windows components fail or hang.</value></data>
+  <data name="Privacy.Service.WerSvc.Enabled" xml:space="preserve"><value>Windows triggers it on errors. Keeping it enabled supports reports, logs, and possible solutions. Depending on policy, crash details can be collected or sent.</value></data>
+  <data name="Privacy.Service.WerSvc.Disabled" xml:space="preserve"><value>Blocking the service would reduce that collection and crash-time work, while making troubleshooting harder and potentially suppressing reports or repair results.</value></data>
+  <data name="Privacy.Service.WerSvc.Guidance" xml:space="preserve"><value>Costs are concentrated around failures. Review diagnostic and error reporting settings to control submission. WinCore keeps startup choices that leave the feature available.</value></data>
+  <data name="Privacy.Service.Spooler.Summary" xml:space="preserve"><value>Queues print jobs and delivers them to printers.</value></data>
+  <data name="Privacy.Service.Spooler.Enabled" xml:space="preserve"><value>It is used for physical, shared, or virtual printers such as Microsoft Print to PDF. Keeping it available supports printing and queue management, which use disk and memory.</value></data>
+  <data name="Privacy.Service.Spooler.Disabled" xml:space="preserve"><value>On a PC that never prints, disabling can reduce service exposure and avoid spooler work. Printers and print-to-PDF features may stop working.</value></data>
+  <data name="Privacy.Service.Spooler.Guidance" xml:space="preserve"><value>Check virtual printers too. WinCore limits the options when it finds printers or dependencies, or cannot verify their state.</value></data>
+  <data name="Privacy.Service.SysMain.Summary" xml:space="preserve"><value>Preloads data for frequently used apps.</value></data>
+  <data name="Privacy.Service.SysMain.Enabled" xml:space="preserve"><value>Windows may cache data based on usage. This can shorten some launch times, with disk reads and memory that the system can reclaim.</value></data>
+  <data name="Privacy.Service.SysMain.Disabled" xml:space="preserve"><value>Disabling may reduce background reads if the service is causing contention. Some apps may then take longer to open.</value></data>
+  <data name="Privacy.Service.SysMain.Guidance" xml:space="preserve"><value>Measure disk activity under your real workload before changing it. The effect depends on storage and applications.</value></data>
+  <data name="Privacy.Service.WSearch.Summary" xml:space="preserve"><value>Indexes files, properties, and content to speed up searches.</value></data>
+  <data name="Privacy.Service.WSearch.Enabled" xml:space="preserve"><value>Windows updates the index when watched locations change, especially after setup or large batches of new files. The index speeds searches, at a disk and CPU cost while indexing.</value></data>
+  <data name="Privacy.Service.WSearch.Disabled" xml:space="preserve"><value>Disabling stops indexer activity. Search may become slower or incomplete, including in apps that use the index, such as some Outlook versions.</value></data>
+  <data name="Privacy.Service.WSearch.Guidance" xml:space="preserve"><value>If indexing is heavy, review indexed locations first. The index can contain text from files chosen for indexing.</value></data>
+  <data name="Privacy.Service.XboxGipSvc.Summary" xml:space="preserve"><value>Supports management of compatible Xbox accessories.</value></data>
+  <data name="Privacy.Service.XboxGipSvc.Enabled" xml:space="preserve"><value>It is used when compatible accessories and apps need to communicate. Keeping it available preserves setup and management features, with work on demand.</value></data>
+  <data name="Privacy.Service.XboxGipSvc.Disabled" xml:space="preserve"><value>Disabling avoids this activity on PCs without Xbox accessories. Some controllers or configuration features may stop behaving as expected.</value></data>
+  <data name="Privacy.Service.XboxGipSvc.Guidance" xml:space="preserve"><value>If you use Xbox controllers, check connectivity and Xbox Accessories features before changing it. The idle impact may be small.</value></data>
+  <data name="Privacy.Service.XblAuthManager.Summary" xml:space="preserve"><value>Supports authentication and authorization for Xbox Live services.</value></data>
+  <data name="Privacy.Service.XblAuthManager.Enabled" xml:space="preserve"><value>Compatible games and apps rely on it for sign-in or access validation. Keeping it enabled supports those features and involves authentication activity when needed.</value></data>
+  <data name="Privacy.Service.XblAuthManager.Disabled" xml:space="preserve"><value>Disabling avoids this service’s activity but can block Xbox Live sign-in or account-linked game features.</value></data>
+  <data name="Privacy.Service.XblAuthManager.Guidance" xml:space="preserve"><value>If you use Xbox games or Game Pass, keep the service available. Performance impact depends on actual authentication activity.</value></data>
+  <data name="Privacy.Service.XblGameSave.Summary" xml:space="preserve"><value>Synchronizes saved games for Xbox Live-compatible titles.</value></data>
+  <data name="Privacy.Service.XblGameSave.Enabled" xml:space="preserve"><value>It uploads or retrieves account-linked progress. Keeping it enabled supports continuity across devices, with disk and network activity during sync.</value></data>
+  <data name="Privacy.Service.XblGameSave.Disabled" xml:space="preserve"><value>Disabling can avoid save transfers through this service. Progress may fall out of sync across devices or become unavailable from the cloud in games that rely on it.</value></data>
+  <data name="Privacy.Service.XblGameSave.Guidance" xml:space="preserve"><value>Before changing it, check whether your games rely on this sync. Resource savings depend on how often and how much data is synced.</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.Summary" xml:space="preserve"><value>Supports Xbox Live networking features on Windows.</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.Enabled" xml:space="preserve"><value>Compatible games and apps can use it in online sessions. Keeping it available preserves connectivity and involves network activity in those scenarios.</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.Disabled" xml:space="preserve"><value>Disabling avoids this service’s work but can affect online multiplayer and other Xbox connectivity features. Other PC connections use their own networking components.</value></data>
+  <data name="Privacy.Service.XboxNetApiSvc.Guidance" xml:space="preserve"><value>If you play online, check the titles you use. Savings are usually small without active Xbox sessions.</value></data>
+  <data name="Privacy.Service.lfsvc.Summary" xml:space="preserve"><value>Provides device location and geolocation events.</value></data>
+  <data name="Privacy.Service.lfsvc.Enabled" xml:space="preserve"><value>Windows or an authorized app uses it to request location. It enables location features and can process network or GPS signals when available.</value></data>
+  <data name="Privacy.Service.lfsvc.Disabled" xml:space="preserve"><value>Disabling reduces requests handled by the service but can affect automatic location, geofencing, and Find my device. Websites and apps can still infer location by other means.</value></data>
+  <data name="Privacy.Service.lfsvc.Guidance" xml:space="preserve"><value>For per-app privacy, review location permissions. Resource use depends on how often location is requested.</value></data>
+  <data name="Privacy.Service.PhoneSvc.Summary" xml:space="preserve"><value>Manages telephony state on the Windows device.</value></data>
+  <data name="Privacy.Service.PhoneSvc.Enabled" xml:space="preserve"><value>Telephony components use it to track calls or line state. Keeping it available preserves those integrations.</value></data>
+  <data name="Privacy.Service.PhoneSvc.Disabled" xml:space="preserve"><value>Disabling avoids service activity but features that depend on telephony state may fail, depending on the device and apps.</value></data>
+  <data name="Privacy.Service.PhoneSvc.Guidance" xml:space="preserve"><value>On PCs without telephony use, the cost is usually small. Check any calling features you use before changing it.</value></data>
+  <data name="Privacy.Service.WbioSrvc.Summary" xml:space="preserve"><value>Manages biometric devices used by Windows, such as fingerprint and facial recognition hardware.</value></data>
+  <data name="Privacy.Service.WbioSrvc.Enabled" xml:space="preserve"><value>It is used for biometric enrollment and verification. Keeping it available supports biometric Windows Hello sign-in and requires processing during enrollment or use.</value></data>
+  <data name="Privacy.Service.WbioSrvc.Disabled" xml:space="preserve"><value>Blocking the service would avoid these operations and may prevent biometric sign-in. Always verify an alternative method, such as a PIN or password, according to your setup.</value></data>
+  <data name="Privacy.Service.WbioSrvc.Guidance" xml:space="preserve"><value>To stop using biometrics, manage sign-in methods in Windows. WinCore protects this service to preserve authentication features.</value></data>
+  <data name="Privacy.Services.WhenEnabled" xml:space="preserve"><value>While enabled</value></data>
+  <data name="Privacy.Services.WhenDisabled" xml:space="preserve"><value>If disabled</value></data>
+  <data name="Privacy.Services.Guidance" xml:space="preserve"><value>What to consider</value></data>
+  <data name="ProcessMonitor.Initial.Title" xml:space="preserve"><value>Preparing Process Monitor</value></data>
+  <data name="ProcessMonitor.Initial.Description" xml:space="preserve"><value>WinCore Manager is identifying running processes and preparing performance information.</value></data>
+  <data name="ProcessMonitor.Initial.Identify" xml:space="preserve"><value>Identifying processes</value></data>
+  <data name="ProcessMonitor.Initial.Examine" xml:space="preserve"><value>Examining processes</value></data>
+  <data name="ProcessMonitor.Initial.Counts" xml:space="preserve"><value>{0} identified · {1} examined</value></data>
+  <data name="ProcessMonitor.PreviousInventory" xml:space="preserve"><value>Previous inventory</value></data>
+  <data name="ProcessMonitor.GlobalNetwork" xml:space="preserve"><value>Global network</value></data>
+  <data name="ProcessMonitor.GlobalNetworkNote" xml:space="preserve"><value>Traffic on the computer’s physical adapters.</value></data>
+  <data name="ProcessMonitor.NetworkReceive" xml:space="preserve"><value>Received&#10;{0}</value></data>
+  <data name="ProcessMonitor.NetworkSend" xml:space="preserve"><value>Sent&#10;{0}</value></data>
+  <data name="ProcessMonitor.DedicatedGpuUsed" xml:space="preserve"><value>{0} · Dedicated memory in use: {1}</value></data>
+  <data name="ProcessMonitor.Metric.Waiting" xml:space="preserve"><value>Waiting for sample</value></data>
+  <data name="ProcessMonitor.Metric.Unsupported" xml:space="preserve"><value>Source unsupported</value></data>
+  <data name="ProcessMonitor.Metric.ReadFailed" xml:space="preserve"><value>Read failed</value></data>
+  <data name="ProcessMonitor.Metric.Stale" xml:space="preserve"><value>Stale sample</value></data>
+  <data name="ProcessMonitor.Metric.NoEngine" xml:space="preserve"><value>No sample for this PID</value></data>
+  <data name="ProcessMonitor.Highlight.NoPersistent" xml:space="preserve"><value>No process with sustained high CPU usage.</value></data>
+  <data name="ProcessMonitor.Highlight.CpuSampling" xml:space="preserve"><value>Collecting samples to assess sustained CPU usage.</value></data>
+  <data name="ProcessMonitor.Highlight.HungUnknown" xml:space="preserve"><value>Unresponsive app status is unknown.</value></data>
+  <data name="ProcessMonitor.Highlight.GpuUnsupported" xml:space="preserve"><value>Per-process GPU: source unsupported.</value></data>
+  <data name="ProcessMonitor.Highlight.GpuReadFailed" xml:space="preserve"><value>Per-process GPU: counter read failed.</value></data>
+  <data name="ProcessMonitor.Highlight.GpuNoMatch" xml:space="preserve"><value>Per-process GPU: no samples matched current processes.</value></data>
+  <data name="ProcessMonitor.Highlight.GpuWaiting" xml:space="preserve"><value>Per-process GPU: waiting for the first sample.</value></data>
+  <data name="ProcessMonitor.Highlight.GpuIdle" xml:space="preserve"><value>Per-process GPU: 0% in matched samples.</value></data>
+  <data name="ProcessMonitor.Highlight.NoActiveGpu" xml:space="preserve"><value>No activity in matched samples</value></data>
+  <data name="ProcessMonitor.Highlight.NoCurrentGpu" xml:space="preserve"><value>No current reading</value></data>
 </root>

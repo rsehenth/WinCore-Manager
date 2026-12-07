@@ -18,6 +18,11 @@ internal sealed unsafe class WindowsSmart : IDiskHealthProbe
     private const int SectorLength = 512;
     private readonly object _gate = new();
     private readonly Dictionary<uint, (string Serial, uint? Bus, bool Mechanical, DiskHealthSample Sample)> _cache = [];
+    private readonly TimeProvider _clock;
+
+    public WindowsSmart() : this(TimeProvider.System) { }
+
+    internal WindowsSmart(TimeProvider clock) => _clock = clock;
 
     public DiskHealthSample Read(uint number, string? privateSerial, uint? bus, bool mechanical)
     {
@@ -31,17 +36,25 @@ internal sealed unsafe class WindowsSmart : IDiskHealthProbe
         if (identity != ReadingState.Available)
             return Unknown(identity) with { UnavailableReason = identity == ReadingState.NoReading ? "DiskHealth.IdentityUnavailable" : null };
 
+        return Cached(number, privateSerial, bus, mechanical, () =>
+        {
+            var native = WindowsDiskTemperatures.ReadNative(disk);
+            return (bus == 17 ? ReadNvme(disk, native) : ReadAta(disk, bus, mechanical, native)) with { NativeTemperature = native };
+        });
+    }
+
+    // Identity is verified on the handle before this point; only the data queries in acquire are reused.
+    internal DiskHealthSample Cached(uint number, string privateSerial, uint? bus, bool mechanical, Func<DiskHealthSample> acquire)
+    {
         lock (_gate)
         {
-            var now = DateTimeOffset.UtcNow;
+            var now = _clock.GetUtcNow();
             if (_cache.TryGetValue(number, out var entry) && entry.Bus == bus && entry.Mechanical == mechanical
                 && string.Equals(entry.Serial, privateSerial, StringComparison.OrdinalIgnoreCase)
                 && entry.Sample.CollectedAt is { } prior && now >= prior && now - prior < TimeSpan.FromSeconds(10))
                 return entry.Sample;
 
-            var native = WindowsDiskTemperatures.ReadNative(disk);
-            var result = bus == 17 ? ReadNvme(disk, native) : ReadAta(disk, bus, mechanical, native);
-            result = result with { NativeTemperature = native, CollectedAt = DateTimeOffset.UtcNow };
+            var result = acquire() with { CollectedAt = _clock.GetUtcNow() };
             if (_cache.Count >= 64) _cache.Clear();
             _cache[number] = (privateSerial, bus, mechanical, result);
             return result;

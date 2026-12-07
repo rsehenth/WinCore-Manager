@@ -10,6 +10,11 @@ public interface IHistoryService
 {
     Task AddAsync(HistoryRecord record);
 
+    async Task AddRangeAsync(IReadOnlyList<HistoryRecord> records)
+    {
+        foreach (var record in records) await AddAsync(record).ConfigureAwait(false);
+    }
+
     Task<IReadOnlyList<HistoryRecord>> QueryAsync(HistoryFilter filter);
 
     Task<IReadOnlyList<HistoryRecord>> RecentAsync(int count);
@@ -36,26 +41,37 @@ public sealed class HistoryService : IHistoryService
         _databasePath = settingsService.HistoryDatabasePath;
     }
 
-    public Task AddAsync(HistoryRecord record) => WriteAsync(() =>
+    public Task AddAsync(HistoryRecord record) => AddRangeAsync([record]);
+
+    public Task AddRangeAsync(IReadOnlyList<HistoryRecord> records) => WriteAsync(() =>
     {
         using var connection = OpenConnection();
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText =
             """
             INSERT INTO history (timestamp, type, target, details, status, exit_code, message, duration_ms, version_from, version_to)
             VALUES (@timestamp, @type, @target, @details, @status, @exit_code, @message, @duration_ms, @version_from, @version_to);
             """;
-        command.Parameters.AddWithValue("@timestamp", record.Timestamp.ToString("O"));
-        command.Parameters.AddWithValue("@type", (int)record.Type);
-        command.Parameters.AddWithValue("@target", record.Target);
-        command.Parameters.AddWithValue("@details", record.Details);
-        command.Parameters.AddWithValue("@status", (int)record.Status);
-        command.Parameters.AddWithValue("@exit_code", record.ExitCode ?? (object)DBNull.Value);
-        command.Parameters.AddWithValue("@message", record.Message);
-        command.Parameters.AddWithValue("@duration_ms", record.DurationMs ?? (object)DBNull.Value);
-        command.Parameters.AddWithValue("@version_from", record.VersionFrom);
-        command.Parameters.AddWithValue("@version_to", record.VersionTo);
-        return command.ExecuteNonQuery();
+        var count = 0;
+        foreach (var record in records)
+        {
+            command.Parameters.Clear();
+            command.Parameters.AddWithValue("@timestamp", record.Timestamp.ToString("O"));
+            command.Parameters.AddWithValue("@type", (int)record.Type);
+            command.Parameters.AddWithValue("@target", record.Target);
+            command.Parameters.AddWithValue("@details", record.Details);
+            command.Parameters.AddWithValue("@status", (int)record.Status);
+            command.Parameters.AddWithValue("@exit_code", record.ExitCode ?? (object)DBNull.Value);
+            command.Parameters.AddWithValue("@message", record.Message);
+            command.Parameters.AddWithValue("@duration_ms", record.DurationMs ?? (object)DBNull.Value);
+            command.Parameters.AddWithValue("@version_from", record.VersionFrom);
+            command.Parameters.AddWithValue("@version_to", record.VersionTo);
+            count += command.ExecuteNonQuery();
+        }
+        transaction.Commit();
+        return count;
     });
 
     public Task<IReadOnlyList<HistoryRecord>> QueryAsync(HistoryFilter filter) => Task.Run<IReadOnlyList<HistoryRecord>>(() =>

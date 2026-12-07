@@ -1,6 +1,59 @@
 # Changelog
 
-## 1.0.0-rc.21 - Unreleased
+## 1.0.0-rc.22 - Unreleased (pre-release)
+
+Changes since the published 1.0.0-rc.21.
+
+### Added
+
+- **Process Monitor:** overview with CPU, memory, GPU, busiest disk and global network traffic; process list, app groups and tree with icons and details; CPU, working set, private memory, I/O, GPU use and GPU memory per process where Windows reports them; local recommendations; and a history of requested actions. Close, end process and end tree are limited to eligible apps with a verified identity. There is no per-process network monitoring.
+- **Background execution and system tray:** choose between exiting and keeping the app in the tray, with a tray menu and notification.
+- **WinCore Monitor widget:** CPU, GPU, memory and Windows volume with recent graphs and available temperatures; draggable, with opacity, always on top, theme toggle and reset.
+- **Always close WinCore Manager** option in the close dialog, and **Ask before closing** in Settings to bring the question back.
+- **Tweaks Basic and Advanced modes.** Advanced adds game capture, search indexing, Widgets, Edge background and startup boost, Delivery Optimization, suggestions, sync, appearance and hibernation, mostly as shortcuts to Windows or Edge settings.
+- Larger **Privacy & Security** catalog, including permissions, search, clipboard and Windows features, with shortcuts to native settings pages.
+- An explanation for each listed service: use, benefits, effects of disabling it and what to consider.
+- More apps in App Center, now 74.
+- Contextual close confirmation that lists the running operations and offers only safe choices.
+- Scheduling an uninstall to run after the update queue.
+- Progress for the update check, the queue and each package phase.
+- **First-start language selection:** a new copy shows a bilingual English and Português window before the startup screen. The choice is saved in `settings.json`; closing the window ends the startup without saving, and automatic updating starts only after confirming. Existing users keep their preferences, and older settings without a language keep Portuguese (Brazil).
+
+### Changed
+
+- **`CheckUpdatesOnStartup` has a new meaning.** With it enabled (the default, and kept for people who already had it on), startup checks, downloads, verifies and **installs** an eligible update without a WinCore confirmation, then restarts. Previously it only checked. It can be turned off in Settings as **Automatically update on startup**; manual installation still asks for confirmation. Closing the startup screen postpones the update.
+- **Privacy & Security uses one catalog** by category instead of two modes. The old `PrivacyMode` preference is ignored.
+- Windows notifications are a shortcut to the Windows settings page; the earlier Windows tips policy and its restore stay in a collapsed section of the same card.
+- **Process action eligibility** now matches verified product and publisher against the app catalog, outside the System, Drivers and Security categories, instead of four fixed profiles.
+- Detailed drive health moved to Maintenance, before Windows events; Sensors keeps summary cards and a shortcut.
+- Advanced Space Analysis sits below the Windows volume card, full width.
+- App Center keeps a category sidebar beside one continuous list.
+- Settings shows the execution mode first, followed by appearance and widget. About describes the current modules.
+- External links in Maintenance ask for confirmation before opening.
+
+### Improved
+
+- Real loading progress in Tweaks, Privacy and Process Monitor, with readings reused during the session.
+- Cleanup shows real counts while the first category is scanned, then progress by finished category.
+- Clearer states for unavailable, stale and missing readings in Process Monitor.
+- Keyboard navigation, localization and layout in the new pages.
+
+### Fixed
+
+- The reason an update queue blocks package changes is now explained.
+- A scheduled uninstall is revalidated after waiting for a reservation.
+- Stability fixes found during review in the new features: process action lifecycle and tree results, concurrent icon loading, startup screen cancellation, Services after loading, invalidation of Tweaks readings and reading of state files.
+
+### Security
+
+- Automatic startup updates use the same authenticated path as manual ones: P-256 signature and publisher key, SHA-256, package identity and eligibility, channel and downgrade checks, single instance, interactive session, recovery and rollback. Windows and UAC protections are unchanged.
+- Process actions revalidate PID and creation time, file, owner, session, integrity and protection, refuse a tree when any member cannot be verified, and require confirmation for forced actions.
+
+### Performance
+
+- Lower startup time, startup CPU and working set in controlled comparisons with 1.0.0-rc.21, fewer allocations in Tweaks and Privacy, and no memory growth in realistic navigation tests. Scope and figures, including one increase in Dashboard CPU, are in the [release notes](docs/releases/v1.0.0-rc.22.md).
+
+## 1.0.0-rc.21 - 2026-12-05 (pre-release)
 
 ### Added and changed
 
@@ -16,7 +69,7 @@
 
 See the [bilingual release notes](docs/releases/v1.0.0-rc.21.md) for controlled performance measurements and outstanding validation.
 
-## 1.0.0-rc.20 - Unreleased
+## 1.0.0-rc.20 - 2026-12-04 (pre-release)
 
 ### Added and changed
 
@@ -32,7 +85,7 @@ See the [bilingual release notes](docs/releases/v1.0.0-rc.21.md) for controlled 
 
 See the [bilingual release notes](docs/releases/v1.0.0-rc.20.md) for validation and known limitations.
 
-## 1.0.0-rc.19 - pre-release
+## 1.0.0-rc.19 - 2026-12-04 (pre-release)
 
 ### Added
 
@@ -80,7 +133,7 @@ See the [bilingual release notes](docs/releases/v1.0.0-rc.19.md) for the remaini
 ### Known limitations
 
 - Real Windows validation of privacy changes, service startup changes and service run controls is required before publication. [Validation matrix](docs/rc18-privacy-services.md#homologação-obrigatória-antes-da-publicação)
-- Eleven App Center entries lack a verified product or product-family logo on clean installations. [Coverage and sources](docs/APPCENTER-EXPANSAO.md#cobertura-medida)
+- Eleven App Center entries lack a verified product or product-family logo on clean installations. [Coverage and sources](docs/APPCENTER-EXPANSAO.md#cobertura-medida-pela-sonda-de-serviço)
 - Scores that include the processor are labeled provisional in the interface, history and exports.
 - GPU temperature, clock, power and VRAM are read only on NVIDIA (NVML). Without a reliable temperature reading, graphics stress is blocked. WebGL2 scoring remains available on compatible AMD and Intel adapters, pending real-hardware validation.
 - Processor reference values are provisional. The .NET kernels differ from StellarHub's CPython kernels, so processor points are not comparable to the StellarHub Score. The first empirical collection covered one machine. Full validation on the required hardware matrix remains pending.

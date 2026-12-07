@@ -33,7 +33,7 @@ public partial class TweaksViewModel : ViewModelBase
     private readonly TweakService _service;
     private readonly RestorePointService _restore;
     private readonly IWindowsFeatureConfirmation _confirmation;
-    private readonly CancellationTokenSource _queries = new();
+    private CancellationTokenSource _queries = new();
     private Task? _opening;
     private Task? _powerRead;
     private Task? _folderRead;
@@ -45,6 +45,8 @@ public partial class TweaksViewModel : ViewModelBase
     private TweakSetting? _changingSetting;
     private int _undoRevision;
     private bool _stopped;
+    private bool _active = true;
+    private bool _restoreQueryAvailable;
 
     [ObservableProperty] private IReadOnlyList<TweakRow> _power = [];
     [ObservableProperty] private IReadOnlyList<TweakRow> _folderOptions = [];
@@ -106,7 +108,8 @@ public partial class TweaksViewModel : ViewModelBase
     public bool CanEditPower => !_stopped && !IsPowerLoading && !IsChanging;
     public bool CanEditFolders => !_stopped && !IsFolderLoading && !IsChanging;
     public bool IsBusy => IsPowerLoading || IsFolderLoading || IsPerformanceLoading || IsProtectionLoading || IsRestoreLoading
-        || IsUndoLoading || IsChanging || BackgroundApps?.IsBusy == true;
+        || IsUndoLoading || IsChanging || IsOptimizationLoading || IsAnimationLoading || IsHibernationLoading
+        || BackgroundApps?.IsBusy == true;
 
     public TweaksViewModel(TweakService service, RestorePointService restore, IWindowsFeatureConfirmation confirmation,
         BackgroundAppsViewModel? backgroundApps = null)
@@ -116,6 +119,7 @@ public partial class TweaksViewModel : ViewModelBase
         _restore = restore;
         _confirmation = confirmation;
         BackgroundApps = backgroundApps;
+        Page = new(RefreshCommand);
     }
 
     private static bool IsPower(TweakSetting setting) => setting <= TweakSetting.SleepDc;
@@ -132,22 +136,60 @@ public partial class TweaksViewModel : ViewModelBase
 
     private bool CanOpenProtection() => !_stopped && !IsProtectionLoading && ProtectionAvailable;
 
-    internal Task OpenAsync() => _opening is { IsCompleted: false } ? _opening : _opening = RefreshPageAsync(force: false);
+    internal Task OpenAsync()
+    {
+        _active = true;
+        if (Page.ShowSelector)
+        {
+            BackgroundApps?.ResumeSessionQueries();
+            _ = LoadAdvancedIfNeededAsync();
+            return OpenSessionAsync();
+        }
+        return _opening is { IsCompleted: false } ? _opening : _opening = RefreshPageAsync(force: false);
+    }
+
+    internal void SuspendQueries(bool immediate = false)
+    {
+        if (!_active || _stopped) return;
+        _active = false;
+        if (Page.ShowSelector)
+        {
+            BackgroundApps?.SuspendSessionQueries(immediate);
+            CancelDelivery();
+            return;
+        }
+        BackgroundApps?.SuspendQueries();
+        _queries.Cancel();
+        _queries.Dispose();
+        _queries = new();
+        _opening = _powerRead = _folderRead = _visualRead = _protectionRead = _restoreRead = _undoRead = null;
+        _optimizationRead = _animationRead = _hibernationRead = null;
+        IsPowerLoading = IsFolderLoading = IsPerformanceLoading = IsProtectionLoading = IsRestoreLoading
+            = IsUndoLoading = IsOptimizationLoading = IsAnimationLoading = IsHibernationLoading = false;
+    }
 
     internal void StopQueries()
     {
         if (_stopped) return;
         _stopped = true;
+        CancelDelivery();
         BackgroundApps?.StopQueries();
         _queries.Cancel();
         _queries.Dispose();
+        _completed.Clear();
     }
 
     [RelayCommand]
     private Task RefreshAsync()
     {
         Message = "";
-        return RefreshPageAsync(force: true);
+        if (!Page.ShowSelector) return RefreshPageAsync(force: true);
+        if (_opening is { IsCompleted: false }) return _opening;
+        if (!_active || _stopped || IsChanging) return Task.CompletedTask;
+        _completed.Clear();
+        _advancedLoaded = false;
+        _optimization?.InvalidateDelivery();
+        return Task.WhenAll(_opening = LoadSessionAsync(force: true), LoadAdvancedIfNeededAsync());
     }
 
     private Task RefreshPageAsync(bool force)
@@ -158,6 +200,7 @@ public partial class TweaksViewModel : ViewModelBase
         return Task.WhenAll(settings,
             ReadOnce(ref _visualRead, LoadVisualToolAsync), ReadOnce(ref _protectionRead, LoadProtectionToolAsync),
             ReadOnce(ref _restoreRead, LoadRestoreAsync),
+            RefreshOptimizationAsync(force),
             (force ? BackgroundApps?.RefreshAsync() : BackgroundApps?.RefreshIfStaleAsync()) ?? Task.CompletedTask);
     }
 
@@ -194,9 +237,12 @@ public partial class TweaksViewModel : ViewModelBase
             _undoRevision++;
             PublishUndo(null, "");
             var result = await change();
-            var affected = IsPower(setting) ? _powerRead = LoadPowerAsync()
-                : IsFolderOption(setting) ? _folderRead = LoadFoldersAsync() : Task.CompletedTask;
-            await Task.WhenAll(affected, _undoRead = LoadUndoAsync());
+            var affected = IsPower(setting)
+                ? _powerRead = ReloadPhaseAsync("SettingsPage.Phase.Power", LoadPowerAsync, () => Power.Any(row => row.Reading.Current is not null))
+                : IsFolderOption(setting)
+                    ? _folderRead = ReloadPhaseAsync("SettingsPage.Phase.Folders", LoadFoldersAsync, () => FolderOptions.Any(row => row.Reading.Current is not null))
+                    : Task.CompletedTask;
+            await Task.WhenAll(affected, _undoRead = ReloadPhaseAsync("SettingsPage.Phase.Recovery", LoadUndoAsync, () => !Status.Keys.Any()));
             Message = result.Message;
         }
         finally { IsChanging = false; _changingSetting = null; }
@@ -211,6 +257,11 @@ public partial class TweaksViewModel : ViewModelBase
     private async Task OpenToolAsync(WindowsTool tool)
     {
         var result = await Task.Run(() => _service.OpenTool(tool));
+        if (result.Success && Page.ShowSelector)
+        {
+            _nativeSettingsOpened = true;
+            InvalidatePhase(tool == WindowsTool.Performance ? "SettingsPage.Phase.Animation" : "SettingsPage.Phase.RestorePoints");
+        }
         if (!_stopped) Message = result.Message;
     }
 
@@ -286,8 +337,9 @@ public partial class TweaksViewModel : ViewModelBase
     private async Task LoadAsync<T>(Func<CancellationToken, Task<T>> read, Action<T> publish, Action fail,
         Action<bool>? busy = null, [System.Runtime.CompilerServices.CallerMemberName] string category = "")
     {
-        if (_stopped) return;
-        var token = _queries.Token;
+        if (_stopped || !_active) return;
+        var queries = _queries;
+        var token = queries.Token;
         busy?.Invoke(true);
         try
         {
@@ -301,7 +353,7 @@ public partial class TweaksViewModel : ViewModelBase
             DiagnosticTrace.Operation("tweaks." + category, error, "Windows settings query failed");
             if (!token.IsCancellationRequested) fail();
         }
-        finally { busy?.Invoke(false); }
+        finally { if (ReferenceEquals(queries, _queries)) busy?.Invoke(false); }
     }
 
     private IReadOnlyList<TweakRow> ReplaceRows(IReadOnlyList<TweakRow> previous, IReadOnlyList<TweakReading> readings)
@@ -332,6 +384,7 @@ public partial class TweaksViewModel : ViewModelBase
 
     private void ShowRestore(RestorePointInfo info)
     {
+        _restoreQueryAvailable = info.State is RestoreQueryState.Found or RestoreQueryState.Empty or RestoreQueryState.Disabled;
         var protection = LocalizationService.Source("Message.CheckTheProtectionStatusOfEachVolumeIn");
         RestoreStatus = info.State switch
         {

@@ -219,6 +219,15 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
+            <!-- S1: offered only while the update queue is what blocks a normal uninstall. -->
+            <Button x:Name="ScheduleUninstallButton" Padding="12,0" Margin="0,0,8,6" VerticalAlignment="Center"
+                    Content="{loc:Loc Uninstaller.ScheduleAfterUpdates}"
+                    AutomationProperties.Name="{loc:Loc Uninstaller.ScheduleAfterUpdates}"
+                    AutomationProperties.HelpText="{loc:Localized ScheduleDisabledReason}"
+                    Command="{Binding ScheduleUninstallAfterUpdatesCommand}"
+                    ToolTip="{loc:Localized ScheduleDisabledReason, NullText={x:Null}}"
+                    ToolTipService.ShowOnDisabled="True"
+                    Visibility="{Binding ShowScheduleUninstall, Converter={StaticResource BoolToVis}}" />
             <Button Content="{loc:Loc Optional.Open}" Click="OnOptionalApps" Margin="0,0,0,6" />
         </WrapPanel>
         </StackPanel>
@@ -226,6 +235,21 @@
                    Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,4"
                    AutomationProperties.LiveSetting="Polite"
                    Visibility="{Binding UninstallSelectedDisabledReason, Converter={StaticResource NullToCollapsed}}" />
+        <Border x:Name="ScheduledUninstallPanel" Margin="0,2,0,6" Padding="12,8" CornerRadius="8"
+                Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                Visibility="{Binding HasScheduledUninstall, Converter={StaticResource BoolToVis}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Padding="12,0" Margin="12,0,0,0" VerticalAlignment="Center"
+                        Content="{loc:Loc Uninstaller.CancelSchedule}"
+                        AutomationProperties.Name="{loc:Loc Uninstaller.CancelSchedule}"
+                        Command="{Binding CancelScheduledUninstallCommand}" />
+                <TextBlock Text="{loc:Localized ScheduledUninstallText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+        </Border>
+        <TextBlock x:Name="ScheduleNoticeText" Text="{loc:Localized ScheduleNotice}" Style="{StaticResource CaptionText}"
+                   TextWrapping="Wrap" Margin="0,0,0,4" AutomationProperties.LiveSetting="Polite"
+                   Visibility="{Binding ScheduleNotice, Converter={StaticResource NullToCollapsed}}" />
         </StackPanel>
 
         <!-- Lista de programas + estado vazio -->

@@ -171,8 +171,6 @@ internal static partial class Program
         Check(vm.ThermalAlerts.Count == 3 && section.IsVisible, "Navigation lost the alerts.");
         await Capture("12-apos-navegacao");
 
-        var disks = (FrameworkElement)page.FindName("DiskSection");
-        await Capture("13-saude-dos-discos", Offset(disks));
         Check(scroll.ExtentWidth <= scroll.ViewportWidth + 1, "The page scrolls horizontally.");
 
         var other = loc.CultureName == "pt-BR" ? "en-US" : "pt-BR";

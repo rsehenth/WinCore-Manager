@@ -16,7 +16,10 @@ internal sealed record CleanupRoot(string Category, string Path, string Extensio
     bool IncludeSubfolders, string? FilePrefix = null);
 internal sealed record CleanupFileScan(CleanupFiles Owner, IReadOnlyList<CleanupRoot> Roots, IReadOnlyList<string> Preview,
     Dictionary<Guid, CleanupFileIdentity> Targets, Dictionary<Guid, CleanupDirectoryIdentity> Folders, int Count,
-    UserTempLocation? Temp = null, CleanupDirectoryIdentity? TempRoot = null);
+    UserTempLocation? Temp = null, CleanupDirectoryIdentity? TempRoot = null)
+{
+    internal bool IsPartial { get; init; }
+}
 internal sealed record CleanupCategoryResult(string Category, int Removed, int Skipped, int Failed, int Remaining,
     long Recovered, IReadOnlyList<string> Details, int RemovedFolders);
 internal sealed record CleanupFileResult(IReadOnlyList<CleanupCategoryResult> Categories, bool Cancelled)
@@ -83,23 +86,31 @@ internal sealed class CleanupFiles
         new([], CleanupCatalog.Rules(local, roaming), previewLimit, isRunning ?? IsProcessRunning,
             new(resolveTemp ?? (() => UserTempAccess.Resolve("fixture", local))));
 
-    internal IReadOnlyList<CleanupCategory> Scan(CancellationToken token, IProgress<CleanupProgress>? progress = null)
+    internal IReadOnlyList<CleanupCategory> Scan(CancellationToken token, CleanupAnalysis? analysis = null)
     {
         token.ThrowIfCancellationRequested();
         var definitions = CleanupCatalog.Definitions.Where(item => _userTemp is not null && item.Id == UserTemp
             || _rules.Any(rule => rule.Category == item.Id)
             || _explicitRoots.Any(root => root.Category == item.Id)).ToArray();
+        analysis?.SetTotal(definitions.Length);
         var byCategory = definitions.ToDictionary(item => item.Id, _ => new List<CleanupRoot>(), StringComparer.Ordinal);
         var partial = new HashSet<string>(StringComparer.Ordinal);
         var accepted = new List<CleanupRoot>();
         var now = DateTime.UtcNow;
+        var tempDefinition = _userTemp is null ? null : definitions.Single(item => item.Id == UserTemp);
+        if (tempDefinition is not null)
+        {
+            analysis?.Enter(CleanupAnalysisPhase.UserTemp);
+            analysis?.StartCategory(tempDefinition.NameKey);
+        }
         var temp = _userTemp?.Run(location =>
         {
-            var definition = definitions.Single(item => item.Id == UserTemp);
             if (location is not null) Add(new(UserTemp, location.Path, "", TimeSpan.FromDays(7), true));
-            return ScanCategory(definition, byCategory[UserTemp], location is null || partial.Contains(UserTemp),
-                now, token, location);
+            return ScanCategory(tempDefinition!, byCategory[UserTemp], location is null || partial.Contains(UserTemp),
+                now, token, location, analysis);
         });
+        if (temp is not null) analysis?.EndCategory(tempDefinition!.NameKey, temp.FileScan!.IsPartial);
+        analysis?.Enter(CleanupAnalysisPhase.Resolving);
         foreach (var root in _explicitRoots) Add(root);
         foreach (var rule in _rules)
         {
@@ -107,8 +118,7 @@ internal sealed class CleanupFiles
             CleanupCatalog.Resolve(rule, token, Add, () => partial.Add(rule.Category));
         }
 
-        var completed = temp is null ? 0 : 1;
-        if (temp is not null) progress?.Report(new(completed, definitions.Length));
+        analysis?.Enter(CleanupAnalysisPhase.Categories);
         var rows = new CleanupCategory[definitions.Length];
         Parallel.For(0, definitions.Length, new ParallelOptions { CancellationToken = token, MaxDegreeOfParallelism = 2 }, index =>
         {
@@ -118,8 +128,10 @@ internal sealed class CleanupFiles
                 rows[index] = temp;
                 return;
             }
-            rows[index] = ScanCategory(definition, byCategory[definition.Id], partial.Contains(definition.Id), now, token);
-            progress?.Report(new(Interlocked.Increment(ref completed), definitions.Length));
+            analysis?.StartCategory(definition.NameKey);
+            var row = ScanCategory(definition, byCategory[definition.Id], partial.Contains(definition.Id), now, token, analysis: analysis);
+            rows[index] = row;
+            analysis?.EndCategory(definition.NameKey, row.FileScan!.IsPartial);
         });
         return rows;
 
@@ -139,12 +151,13 @@ internal sealed class CleanupFiles
     }
 
     private CleanupCategory ScanCategory(CleanupDefinition definition, IReadOnlyList<CleanupRoot> roots, bool partial,
-        DateTime now, CancellationToken token, UserTempLocation? temp = null)
+        DateTime now, CancellationToken token, UserTempLocation? temp = null, CleanupAnalysis? analysis = null)
     {
         var targets = new Dictionary<Guid, CleanupFileIdentity>();
         var folders = new Dictionary<Guid, CleanupDirectoryIdentity>();
         var preview = new List<string>();
         var stats = new WalkStats { Partial = partial };
+        long lastFiles = 0, lastDirectories = 0, lastItems = 0, lastBytes = 0;
         long bytes = 0;
         foreach (var root in roots)
         {
@@ -179,8 +192,13 @@ internal sealed class CleanupFiles
                 if (ResidueFileGuard.ReadCleanupDirectoryIdentity(handle, entry.FullName) == identity &&
                     folders.TryAdd(PathKey(entry.FullName), identity))
                     Remember(entry.FullName);
-            }, protectedPath: temp is null ? null : temp.Protects);
+            }, protectedPath: temp is null ? null : temp.Protects,
+                onEntry: analysis is null ? null : () =>
+                {
+                    if (stats.Visited == 2 || stats.Visited % 32 == 0) Publish();
+                });
         }
+        Publish();
         var count = targets.Count + folders.Count;
         var active = definition.Process is { } process && targets.Count != 0 && _isRunning(process);
         var availability = active ? "Cleanup.AppRunning" : stats.Partial || stats.Limit ? "Message.CleanupPartial"
@@ -191,8 +209,17 @@ internal sealed class CleanupFiles
             count > 0 && !active, LocalizationService.Source(availability), measured ? targets.Count : null)
         {
             Folders = measured && definition.Id == UserTemp ? folders.Count : null,
-            FileScan = new(this, roots, preview.AsReadOnly(), targets, folders, count, temp, stats.Root),
+            FileScan = new(this, roots, preview.AsReadOnly(), targets, folders, count, temp, stats.Root)
+            { IsPartial = stats.Partial || stats.Limit },
         };
+
+        void Publish()
+        {
+            if (analysis is null) return;
+            var items = targets.Count + folders.Count;
+            analysis.AddWork(stats.Files - lastFiles, stats.Directories - lastDirectories, items - lastItems, bytes - lastBytes);
+            (lastFiles, lastDirectories, lastItems, lastBytes) = (stats.Files, stats.Directories, items, bytes);
+        }
 
         void Remember(string path)
         {
@@ -340,7 +367,7 @@ internal sealed class CleanupFiles
 
     private static void Walk(CleanupRoot root, WalkStats stats, CancellationToken token, Action<FileSystemInfo> file,
         Func<bool>? finished = null, Action<FileSystemInfo, CleanupDirectoryIdentity>? emptyDirectory = null,
-        CleanupDirectoryIdentity? expectedRoot = null, Func<string, bool>? protectedPath = null)
+        CleanupDirectoryIdentity? expectedRoot = null, Func<string, bool>? protectedPath = null, Action? onEntry = null)
     {
         if (stats.Limit || finished?.Invoke() == true) return;
         token.ThrowIfCancellationRequested();
@@ -380,13 +407,21 @@ internal sealed class CleanupFiles
                     token.ThrowIfCancellationRequested();
                     if (stats.Limit || finished?.Invoke() == true) break;
                     if (++stats.Visited > MaxVisited) { stats.Limit = true; break; }
+                    var attributes = entry.Attributes;
+                    var isDirectory = (attributes & FileAttributes.Directory) != 0;
+                    if (onEntry is not null)
+                    {
+                        if (isDirectory) stats.Directories++;
+                        else stats.Files++;
+                        onEntry();
+                    }
                     if (ProtectedNames.Contains(entry.Name) || Protected(entry.FullName)) continue;
-                    if ((entry.Attributes & FileAttributes.Directory) == 0)
+                    if (!isDirectory)
                     {
                         if (Matches(root, entry.Name)) file(entry);
                         continue;
                     }
-                    if (!root.IncludeSubfolders || (entry.Attributes & IndirectAttributes) != 0) continue;
+                    if (!root.IncludeSubfolders || (attributes & IndirectAttributes) != 0) continue;
                     if (depth == MaxDepth) { stats.Partial = true; continue; }
                     try
                     {
@@ -474,7 +509,7 @@ internal sealed class CleanupFiles
     private sealed class WalkStats
     {
         internal bool Partial, Detected, Limit;
-        internal int Visited;
+        internal int Visited, Files, Directories;
         internal CleanupDirectoryIdentity? Root;
     }
 }

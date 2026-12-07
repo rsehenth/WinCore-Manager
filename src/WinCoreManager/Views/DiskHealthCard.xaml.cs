@@ -8,6 +8,7 @@ namespace WinCoreManager.Views;
 public partial class DiskHealthCard : UserControl
 {
     private const double TwoColumnWidth = 700;
+    private CancellationTokenSource? _loading;
 
     /// <summary>Versão de Sensores: um disco por linha, com contadores e origem da leitura.</summary>
     public static readonly DependencyProperty DetailedProperty =
@@ -29,6 +30,7 @@ public partial class DiskHealthCard : UserControl
     {
         InitializeComponent();
         Loaded += OnLoaded;
+        Unloaded += (_, _) => { _loading?.Cancel(); _loading?.Dispose(); _loading = null; };
         // A altura também muda quando os discos chegam, então este evento cobre largura e quantidade.
         DiskList.SizeChanged += (_, _) => ArrangeColumns();
     }
@@ -65,7 +67,10 @@ public partial class DiskHealthCard : UserControl
         if (App.Services?.GetService<DiskHealthViewModel>() is not { } model)
             return;
         DataContext = model;
-        await model.LoadAsync(false);
+        _loading?.Cancel();
+        _loading?.Dispose();
+        _loading = new CancellationTokenSource();
+        await model.LoadAsync(false, _loading.Token);
     }
 
     private void OnOpenInSensors(object sender, RoutedEventArgs e)

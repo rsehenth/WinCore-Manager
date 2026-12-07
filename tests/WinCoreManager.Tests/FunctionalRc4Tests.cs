@@ -28,7 +28,7 @@ public sealed class FunctionalRc4Tests
     [Fact]
     public void Privacy_has_a_fixed_catalog_without_security_setters()
     {
-        Assert.Equal(7, PrivacyService.Options.Count);
+        Assert.Equal(8, PrivacyService.Options.Count);
         Assert.DoesNotContain(PrivacyService.Options, option => option.Id == "defender");
         // "Publicação de atividades" foi removida do catálogo a pedido do produto (v1.0).
         Assert.DoesNotContain(PrivacyService.Options, option => option.Id == "activity-history");

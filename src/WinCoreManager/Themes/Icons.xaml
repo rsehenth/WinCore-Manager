@@ -27,6 +27,10 @@
     <Geometry x:Key="Icon.Shield">M12 2 L21 6 V12 Q21 18 12 22 Q3 18 3 12 V6 Z M7 12 L10 15 17 8</Geometry>
     <Geometry x:Key="Icon.Bolt">M13 2 L4 14 H11 L10 22 20 10 H13 Z</Geometry>
     <Geometry x:Key="Icon.Calendar">M3 5 H21 V21 H3 Z M3 10 H21 M7 2 V7 M17 2 V7 M7 14 H10 M14 14 H17 M7 17 H10</Geometry>
+    <Geometry x:Key="Icon.Pin">M12 17 V22 M8 3 H16 M9 3 V10 L6 14 H18 L15 10 V3</Geometry>
+    <Geometry x:Key="Icon.Close">M6 6 L18 18 M18 6 L6 18</Geometry>
+    <Geometry x:Key="Icon.Sun">M16 12 A4 4 0 1 1 8 12 A4 4 0 1 1 16 12 M12 2 V4 M12 20 V22 M2 12 H4 M20 12 H22 M4.9 4.9 L6.3 6.3 M17.7 17.7 L19.1 19.1 M4.9 19.1 L6.3 17.7 M17.7 6.3 L19.1 4.9</Geometry>
+    <Geometry x:Key="Icon.Moon">M21 12.8 A9 9 0 1 1 11.2 3 A7 7 0 0 0 21 12.8 Z</Geometry>
     <Geometry x:Key="Icon.Chart">M5 21 V13 M12 21 V3 M19 21 V9</Geometry>
     <Geometry x:Key="Icon.Warning">M12 3 L22 21 H2 Z M12 9 V15 M12 18 V18.2</Geometry>
 
@@ -108,6 +112,9 @@
     <BitmapImage x:Key="Art.app.mediahuman" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/mediahuman.png" />
     <BitmapImage x:Key="Art.app.misterdownload" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/misterdownload.png" />
     <BitmapImage x:Key="Art.app.notepad-plus-plus" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/notepad-plus-plus.png" />
+    <BitmapImage x:Key="Art.app.opera-gx" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/opera-gx.png" />
+    <BitmapImage x:Key="Art.app.rufus" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/rufus.png" />
+    <BitmapImage x:Key="Art.app.ventoy" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/ventoy.png" />
     <BitmapImage x:Key="Art.app.opera" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/opera.png" />
     <BitmapImage x:Key="Art.app.peazip" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/peazip.png" />
     <BitmapImage x:Key="Art.app.postman" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/postman.png" />

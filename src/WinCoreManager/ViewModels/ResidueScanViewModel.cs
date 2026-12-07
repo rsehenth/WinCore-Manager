@@ -891,7 +891,11 @@ public partial class ResidueScanViewModel : ViewModelBase
         {
             case AdministratorRestartResult.Transferred:
                 AppendLog(LocalizationService.Source("Message.Supervised.ElevationTransferred"));
-                Post(() => Application.Current?.Shutdown());
+                Post(() =>
+                {
+                    if (Application.Current is App app) app.ShutdownApplication();
+                    else Application.Current?.Shutdown();
+                });
                 break;
 
             case AdministratorRestartResult.Cancelled:

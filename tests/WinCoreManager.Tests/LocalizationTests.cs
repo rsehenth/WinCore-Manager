@@ -21,6 +21,27 @@ public class LocalizationTests
     private static readonly CultureInfo Portuguese = CultureInfo.GetCultureInfo("pt-BR");
 
     [Theory]
+    [InlineData("Summary")]
+    [InlineData("Enabled")]
+    [InlineData("Disabled")]
+    [InlineData("Guidance")]
+    public void Privacy_service_guidance_is_specific_and_localized_for_the_entire_catalog(string section)
+    {
+        var catalog = WinCoreManager.Services.Functional.PrivacyServiceInventory.Catalog;
+        Assert.Equal(16, catalog.Length);
+        var localized = catalog.Select(name => $"Privacy.Service.{name}.{section}").Select(key =>
+        {
+            var source = LocalizationService.Source(key);
+            Assert.NotEqual(key, source);
+            var english = LocalizationService.Resources.GetString(key, English);
+            Assert.NotNull(english);
+            Assert.NotEqual(source, english);
+            return english;
+        });
+        Assert.Equal(catalog.Length, localized.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Theory]
     [InlineData("Atual · 5 minutos", "Current · 5 minutes")]
     [InlineData("Atual · Nunca", "Current · Never")]
     public void Current_value_line_is_fully_translated(string source, string expected) =>

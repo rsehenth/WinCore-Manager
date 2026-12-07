@@ -31,6 +31,7 @@ public sealed partial class PrivacyViewModel : ViewModelBase
         _history = history;
         _readProtection = readProtection ?? WindowsProtectionInventory.ReadAsync;
         Title = LocalizationService.Source("Functional.Privacy");
+        Page = new(RefreshCommand);
         Presentation = new(this);
     }
 
@@ -52,8 +53,24 @@ public sealed partial class PrivacyViewModel : ViewModelBase
         Error = null;
         try
         {
-            Options = [];
-            Protections = [];
+            if (Page.TracksSession)
+            {
+                if (!_reusePrivacyPhases)
+                {
+                    _privacyPhases.Clear();
+                    _servicesSnapshot = false;
+                    _controlsService?.InvalidateDelivery();
+                }
+                await LoadSessionAsync(token);
+                if (!token.IsCancellationRequested) OpenServicesTab();
+                return;
+            }
+            if (HasExpandedControls)
+            {
+                await Task.WhenAll(RefreshControlStateAsync(token), RefreshOverviewAsync(token));
+                if (Presentation.SelectedTab == 3) await ReadServicesForTabAsync(token);
+                return;
+            }
             Options = await _service.ReadAsync(token);
             Protections = await _readProtection(token);
             ServicesRead = _services is null ? [] : await _services.ReadAsync(token);
@@ -72,19 +89,34 @@ public sealed partial class PrivacyViewModel : ViewModelBase
 
     private async Task ChangeAsync(string id, bool undo, CancellationToken token)
     {
-        if (IsChanging || RefreshCommand.IsRunning || ConfirmChange is not { } confirm) return;
+        if (IsChanging || RefreshCommand.IsRunning || ReadingServices || ConfirmChange is not { } confirm) return;
         var previous = Options.FirstOrDefault(row => row.Option.Id == id);
         if (previous is null || !(undo ? previous.CanUndo : previous.CanApply)) return;
         IsChanging = true;
+        var context = _privacyContext;
         Error = null;
         LastChange = null;
         try
         {
             LastChange = await _service.ChangeAsync(id, undo, confirm, token);
-            try { Options = await _service.ReadAsync(CancellationToken.None); }
+            if (context != _privacyContext)
+            {
+                if (LastChange != PrivacyChangeStatus.Cancelled && _history is not null)
+                    await RecordChangeAsync(id, previous.State, null, LastChange.Value);
+                return;
+            }
+            try
+            {
+                var options = await _service.ReadAsync(CancellationToken.None);
+                if (context != _privacyContext) return;
+                Options = options;
+                if (HasExpandedControls && _privacyOpen) await RefreshControlStateAsync(CancellationToken.None);
+                else if (Page.TracksSession) _privacyPhases.Remove("SettingsPage.Phase.PrivacyControls");
+            }
             catch (Exception ex) when (StartupErrors.Expected(ex) || ex is ManagementException or InvalidOperationException)
             {
                 Options = [];
+                _privacyPhases.Remove("SettingsPage.Phase.PrivacyPolicies");
                 Error = "PrivacyReadFailed";
             }
             if (LastChange != PrivacyChangeStatus.Cancelled && _history is not null)
@@ -96,7 +128,7 @@ public sealed partial class PrivacyViewModel : ViewModelBase
         }
         catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidOperationException)
         { Error = "PrivacyResult.Failed"; }
-        finally { IsChanging = false; }
+        finally { IsChanging = false; ResumeAfterContextChange(context); }
     }
 
     /// <summary>Confirmação humana para iniciar, parar ou reiniciar.</summary>
@@ -124,10 +156,11 @@ public sealed partial class PrivacyViewModel : ViewModelBase
     /// <param name="describe">Chave do texto gravado no histórico como "de" e "para".</param>
     private async Task RunServiceAsync(string name, Func<Task<ServiceChangeStatus>> operation, Func<ServiceReading, string> describe, bool control)
     {
-        if (IsChanging || RefreshCommand.IsRunning || _services is null) return;
+        if (IsChanging || RefreshCommand.IsRunning || ReadingServices || _services is null) return;
         var previous = ServicesRead.FirstOrDefault(row => row.Name == name);
         if (previous is null) return;
         IsChanging = true;
+        var context = _privacyContext;
         Error = null;
         LastChange = null;
         LastServiceChange = null;
@@ -135,10 +168,17 @@ public sealed partial class PrivacyViewModel : ViewModelBase
         try
         {
             LastServiceChange = await operation();
-            try { ServicesRead = await _services.ReadAsync(CancellationToken.None); }
+            if (context != _privacyContext) return;
+            try
+            {
+                var services = await _services.ReadAsync(CancellationToken.None);
+                if (context != _privacyContext) return;
+                ServicesRead = services;
+            }
             catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidOperationException)
             {
                 ServicesRead = [];
+                _servicesSnapshot = false;
                 Error = "PrivacyReadFailed";
             }
             if (LastServiceChange != ServiceChangeStatus.Cancelled && _history is not null)
@@ -147,7 +187,7 @@ public sealed partial class PrivacyViewModel : ViewModelBase
         }
         catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidOperationException)
         { Error = "PrivacyResult.Failed"; }
-        finally { IsChanging = false; }
+        finally { IsChanging = false; ResumeAfterContextChange(context); }
     }
 
     private async Task RecordServiceChangeAsync(ServiceReading before, ServiceReading? after, ServiceChangeStatus status, Func<ServiceReading, string> describe)
@@ -207,12 +247,14 @@ public sealed partial class PrivacyViewModel : ViewModelBase
         { Error ??= "PrivacyHistoryWriteFailed"; }
     }
 
-    private async Task ReadHistoryAsync()
+    private async Task ReadHistoryAsync(CancellationToken token = default)
     {
         if (_history is null) return;
         try
         {
-            HistoryRows = await _history.QueryAsync(new() { Type = HistoryType.Privacy });
+            var history = await _history.QueryAsync(new() { Type = HistoryType.Privacy });
+            token.ThrowIfCancellationRequested();
+            HistoryRows = history;
             HistoryRead = true;
         }
         catch (Exception ex) when (StartupErrors.Expected(ex) || ex is SqliteException)

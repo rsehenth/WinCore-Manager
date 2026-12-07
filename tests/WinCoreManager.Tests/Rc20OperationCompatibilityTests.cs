@@ -372,7 +372,7 @@ public sealed partial class StartupPresentationTests
         var fixture = await ConcurrentModules.CreateAsync();
         fixture.MaintenanceTool = "sfc_verifyonly";
         var window = fixture.Window;
-        window.ConfirmObservationClose = () => true;
+        window.ChooseCloseAction = _ => ShutdownPlan.CancelAndClose;
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         window.Closed += (_, _) => closed.TrySetResult();
         var verify = fixture.Start("maintenance");

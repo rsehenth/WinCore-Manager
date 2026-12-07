@@ -21,7 +21,6 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
     }
 
     // Pedido de outra página: a visão rola até a seção de discos quando for criada.
-    internal bool DiskHealthRequested { get; set; }
     internal Func<Task>? RequestAdministratorRestart { get; set; }
     public AdvancedSensorsViewModel? Advanced { get; internal set; }
     public bool CanRestartForSensors => !Environment.IsPrivilegedProcess && Host?.CpuAccessRequiresElevation == true && CpuTemperature is null;
@@ -57,6 +56,36 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
     private bool _closed;
     private bool _pausedByUser;
     private int _holds;
+    private Action<SensorSnapshot>? _widgetSample;
+    private Action<SensorSnapshot>? _processSample;
+    private int _demand;
+    private bool FullMonitoring => (!_pausedByUser && _active) || _holds > 0;
+
+    internal IDisposable SubscribeProcessMonitor(Action<SensorSnapshot> sample)
+    {
+        if (_closed || _processSample is not null) throw new InvalidOperationException();
+        _processSample = sample;
+        ApplyState();
+        return new Releaser(() =>
+        {
+            if (_processSample != sample) return;
+            _processSample = null;
+            if (!_closed) ApplyState();
+        });
+    }
+
+    internal IDisposable SubscribeWidget(Action<SensorSnapshot> sample)
+    {
+        if (_closed || _widgetSample is not null) throw new InvalidOperationException("Widget telemetry already subscribed or closed.");
+        _widgetSample = sample;
+        ApplyState();
+        return new Releaser(() =>
+        {
+            if (_widgetSample != sample) return;
+            _widgetSample = null;
+            if (!_closed) ApplyState();
+        });
+    }
 
     /// <summary>Momento da última leitura publicada em <see cref="Groups"/>.</summary>
     internal DateTimeOffset? SnapshotAt { get; private set; }
@@ -118,6 +147,8 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
     public Task CloseAsync()
     {
         _closed = true;
+        _processSample = null;
+        _widgetSample = null;
         _monitor?.Cancel();
         return _running;
     }
@@ -133,21 +164,30 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
 
     private void ApplyState()
     {
-        if ((_pausedByUser || !_active) && _holds == 0)
+        var full = FullMonitoring;
+        var widget = _widgetSample is not null;
+        var processes = _processSample is not null;
+        var wasFull = ((SensorDemand)Volatile.Read(ref _demand) & SensorDemand.Full) != 0;
+        Volatile.Write(ref _demand, (int)(SensorDemand.Common | (full ? SensorDemand.Full : 0) |
+            (widget ? SensorDemand.Widget : 0) | (processes ? SensorDemand.Processes : 0)));
+        if (!full)
         {
-            _monitor?.Cancel();
+            if (!widget && !processes) _monitor?.Cancel();
             Host = null;
-            _thermal.Interrupt();
-            Groups = Groups.Where(g => !g.Id.StartsWith("board/temperature", StringComparison.Ordinal)
-                && !g.Readings.Concat(g.CpuCoreReadings).Any(r => r.Source == HostTemperatures.Source)).ToArray();
+            if (wasFull)
+            {
+                _thermal.Interrupt();
+                Groups = Groups.Where(g => !g.Id.StartsWith("board/temperature", StringComparison.Ordinal)
+                    && !g.Readings.Concat(g.CpuCoreReadings).Any(r => r.Source == HostTemperatures.Source)).ToArray();
+            }
             Status = _pausedByUser ? LocalizationService.Source("Message.MonitoringPaused") : LocalizationService.Source("Message.MonitoringPausedWhileTheWindowIsInactive");
-            return;
+            if (!widget && !processes) return;
         }
         if (_monitor is { IsCancellationRequested: false }) return;
         var previous = _running;
         var monitor = new CancellationTokenSource();
         _monitor = monitor;
-        Status = LocalizationService.Source("Message.WaitingForAReading");
+        if (full) Status = LocalizationService.Source("Message.WaitingForAReading");
         _running = MonitorAsync(previous, monitor);
     }
 
@@ -158,9 +198,15 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
         {
             await previous;
             token.ThrowIfCancellationRequested();
-            await foreach (var snapshot in scheduler.ObserveAsync(token))
+            var snapshots = scheduler is SensorScheduler shared
+                ? shared.ObserveAsync(token, () => (SensorDemand)Volatile.Read(ref _demand))
+                : scheduler.ObserveAsync(token);
+            await foreach (var snapshot in snapshots)
             {
                 if (token.IsCancellationRequested) break;
+                _widgetSample?.Invoke(snapshot.ProcessGpu is null ? snapshot : snapshot with { ProcessGpu = null });
+                _processSample?.Invoke(snapshot);
+                if (!FullMonitoring) continue;
                 SnapshotAt = snapshot.UpdatedAt;
                 Groups = _thermal.Annotate(snapshot.Groups, snapshot.UpdatedAt);
                 Notices = snapshot.Notices;

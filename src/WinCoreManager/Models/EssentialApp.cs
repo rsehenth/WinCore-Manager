@@ -112,6 +112,8 @@ internal static class EssentialAppCatalog
         new("vscodium", "VSCodium", AppCategory.Development, new("https://vscodium.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "VSCodium"),
         new("postman", "Postman", AppCategory.Development, new("https://www.postman.com/downloads/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Postman"),
         new("virtualbox", "Oracle VM VirtualBox", AppCategory.Development, new("https://www.virtualbox.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Oracle"),
+        new("rufus", "Rufus", AppCategory.Utilities, new("https://rufus.ie/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Pete Batard"),
+        new("ventoy", "Ventoy", AppCategory.Utilities, new("https://www.ventoy.net/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Ventoy"),
         new("soulseek", "Soulseek", AppCategory.Utilities, new("https://www.slsknet.org/news/node/1"), AppOrigin.Vendor, AppNote.ThirdParty),
         new("7zip", "7-Zip", AppCategory.Utilities, new("https://www.7-zip.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Igor Pavlov"),
         new("peazip", "PeaZip", AppCategory.Utilities, new("https://peazip.github.io/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Giorgio Tani"),

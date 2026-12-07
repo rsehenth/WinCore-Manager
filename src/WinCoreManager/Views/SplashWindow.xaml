@@ -3,12 +3,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:WinCoreManager.Components"
         Title="WinCore Manager"
-        Width="540" Height="360"
+        Width="540" Height="390"
         WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
         ShowInTaskbar="False" WindowStartupLocation="CenterScreen"
         UseLayoutRounding="True" FontFamily="Segoe UI Variable Text, Segoe UI">
     <!-- Os tokens da skin são carregados aqui pelo construtor: a janela vive em outra thread e não usa os recursos do aplicativo. -->
-    <Grid Width="500" Height="320">
+    <Grid Width="500" Height="350">
         <Border CornerRadius="13" Background="{DynamicResource WindowBgBrush}">
             <Border.Effect>
                 <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.35"
@@ -18,7 +18,7 @@
 
         <Grid>
             <Grid.Clip>
-                <RectangleGeometry Rect="0,0,500,320" RadiusX="13" RadiusY="13" />
+                <RectangleGeometry Rect="0,0,500,350" RadiusX="13" RadiusY="13" />
             </Grid.Clip>
 
             <Image x:Name="Mountains" Width="500" Height="304" VerticalAlignment="Bottom" Margin="0,0,0,-96"
@@ -43,7 +43,7 @@
             </Ellipse>
 
             <StackPanel VerticalAlignment="Top" Margin="0,24,0,0">
-                <Image Width="124" Height="124" RenderOptions.BitmapScalingMode="HighQuality"
+                <Image Width="108" Height="108" RenderOptions.BitmapScalingMode="HighQuality"
                        AutomationProperties.Name="WinCore Manager">
                     <Image.Source>
                         <BitmapImage UriSource="pack://application:,,,/WinCoreManager;component/Assets/logo.png"
@@ -58,14 +58,21 @@
             </StackPanel>
 
             <StackPanel VerticalAlignment="Bottom" Margin="28,0,28,22">
-                <DockPanel Margin="0,0,0,10">
-                    <TextBlock x:Name="Version" DockPanel.Dock="Right" FontSize="12"
+                <TextBlock x:Name="Status" FontSize="14" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" />
+                <TextBlock x:Name="TransferDetails" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}" Visibility="Collapsed" />
+                <Grid Height="13" Margin="0,8,0,8">
+                    <c:WinCoreLoader x:Name="Loader" Variant="Splash" />
+                    <ProgressBar x:Name="TransferProgress" Height="6" Maximum="1" Visibility="Collapsed"
+                                 Foreground="{DynamicResource ProgressFillBrush}" />
+                </Grid>
+                <DockPanel>
+                    <TextBlock x:Name="Version" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <TextBlock x:Name="Status" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"
-                               TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
                 </DockPanel>
-                <!-- Sem progresso numérico confiável: só o carregador e a etapa na mensagem acima. -->
-                <c:WinCoreLoader x:Name="Loader" Variant="Splash" />
             </StackPanel>
         </Grid>
 

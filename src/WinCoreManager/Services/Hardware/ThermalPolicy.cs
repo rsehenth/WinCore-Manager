@@ -14,7 +14,7 @@ public enum StorageMedia { Unknown, Ssd, Hdd }
 /// </summary>
 public sealed record ThermalSensor(string ComponentKey, string Key, ThermalPart Part, double ElevatedAt, double CriticalAt);
 
-/// <summary>Alertas preventivos do WinCore (docs/rc20-etapa7.md). Não são limites de desligamento nem do benchmark.</summary>
+/// <summary>Alertas preventivos do WinCore. Não são limites de desligamento nem do benchmark.</summary>
 internal static class ThermalPolicy
 {
     private const double LowBelow = 20;

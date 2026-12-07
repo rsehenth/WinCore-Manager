@@ -26,6 +26,7 @@ public partial class MainViewModel : ObservableObject
     public TweaksViewModel Tweaks { get; }
     public HardwareViewModel Hardware { get; }
     public SensorPanelViewModel Sensors { get; }
+    public ProcessMonitorViewModel ProcessMonitor { get; }
     public EssentialsViewModel Essentials { get; }
     public PrivacyViewModel? Privacy { get; }
     public DriversViewModel? Drivers { get; }
@@ -78,6 +79,7 @@ public partial class MainViewModel : ObservableObject
         Drivers = drivers;
         WindowsApps = windowsApps;
         History = history;
+        ProcessMonitor = new(Sensors, history.Storage);
         Settings = settings;
         Sensors.Advanced = settings.Advanced;
         About = about;
@@ -93,6 +95,7 @@ public partial class MainViewModel : ObservableObject
             new(LocalizationService.Source("Message.Tweaks"), "Art.tweaks", Tweaks, false, OnNavSelected),
             new(LocalizationService.Source("Message.MyComputer"), "Art.my_computer", Hardware, false, OnNavSelected),
             new(LocalizationService.Source("UI.Sensors"), "Art.sensors", Sensors, false, OnNavSelected),
+            new(LocalizationService.Source("ProcessMonitor.Title"), "Art.performance_settings", ProcessMonitor, false, OnNavSelected),
             new(LocalizationService.Source("Message.Essentials"), "Art.central_apps", Essentials, false, OnNavSelected),
             new(LocalizationService.Source("Message.History"), "Art.history", History, false, OnNavSelected),
             new(LocalizationService.Source("Message.Settings"), "Art.settings_main", Settings, false, OnNavSelected),
@@ -103,7 +106,7 @@ public partial class MainViewModel : ObservableObject
         {
             Benchmark = benchmark;
             benchmark.Telemetry = new SensorPanelTelemetry(Sensors, System.Windows.Threading.Dispatcher.CurrentDispatcher);
-            navigation.Insert(navigation.FindIndex(item => item.ViewModel == Sensors) + 1,
+            navigation.Insert(navigation.FindIndex(item => item.ViewModel == ProcessMonitor) + 1,
                 new(LocalizationService.Source("Benchmark.Title"), "Art.performance_settings", benchmark, false, OnNavSelected));
         }
         if (privacy is not null)
@@ -124,6 +127,9 @@ public partial class MainViewModel : ObservableObject
         Uninstallers.PackageChangesBlocked = Maintenance.PackageChangesBlocked = () => Updates.PackageChangesBlockedNow;
         Uninstallers.PendingPackageChangeHint = Maintenance.PendingPackageChangeHint = () => Updates.PendingPackageChangeHint;
         Uninstallers.PackageActivityReason = () => Updates.PackageActivityReason;
+        // S1: a scheduled uninstall waits for the queue's real outcome, never for a polled state.
+        Uninstallers.UpdateQueueHoldsPackages = () => Updates.QueueIsOnlyPackageBlocker;
+        Updates.BatchFinished += Uninstallers.OnUpdateQueueFinished;
         Maintenance.PackageActivityReason = () => Updates.PackageActivityReason ??
             (Uninstallers.IsUninstalling ? LocalizationService.Source("Message.PackageAction.UninstallRunning") : null);
         Essentials.HasPackageRecovery = () => Updates.HasInterruptedUpdate;
@@ -131,7 +137,7 @@ public partial class MainViewModel : ObservableObject
         Essentials.TryReservePackageChange = Uninstallers.TryReservePackageChange =
             Maintenance.TryReservePackageChange = Updates.TryReservePackageChange;
         // Operation-level compatibility: SFC/DISM share only the servicing stack with the few app
-        // operations that call DISM; everything else coexists (docs/rc20-correcao-concorrencia.md).
+        // operations that call DISM; everything else coexists.
         Essentials.ServicingGate = Uninstallers.ServicingGate = Maintenance.ServicingGate = ServicingGate;
         Maintenance.UncertainPackageChange = () => Updates.HasInterruptedUpdate;
         Maintenance.TryReserveNativeWindow = Updates.TryReserveNativeWindow;
@@ -219,8 +225,8 @@ public partial class MainViewModel : ObservableObject
 
     internal void OpenDiskHealth()
     {
-        Sensors.DiskHealthRequested = true;
-        OpenSensors();
+        Maintenance.DiskHealthRequested = true;
+        OnNavigateRequested(Maintenance);
     }
 
     internal AdministratorPage AdministratorReturnPage => CurrentViewModel switch
@@ -230,6 +236,7 @@ public partial class MainViewModel : ObservableObject
         DriversViewModel => AdministratorPage.Drivers,
         StartupViewModel => AdministratorPage.Startup,
         PrivacyViewModel => AdministratorPage.Privacy,
+        TweaksViewModel => AdministratorPage.Tweaks,
         MaintenanceViewModel => AdministratorPage.Maintenance,
         UninstallersViewModel => AdministratorPage.Uninstaller,
         _ => AdministratorPage.Settings,
@@ -242,6 +249,7 @@ public partial class MainViewModel : ObservableObject
         AdministratorPage.Drivers => Drivers,
         AdministratorPage.Startup => Startup,
         AdministratorPage.Privacy => Privacy,
+        AdministratorPage.Tweaks => Tweaks,
         AdministratorPage.Maintenance => Maintenance,
         AdministratorPage.Uninstaller => Uninstallers,
         AdministratorPage.ResidueCleanup => Uninstallers,
@@ -270,6 +278,8 @@ public partial class MainViewModel : ObservableObject
 
     private void OnNavSelected(NavItem item)
     {
+        if (CurrentViewModel == Tweaks && item.ViewModel != Tweaks) Tweaks.SuspendQueries();
+        if (CurrentViewModel is PrivacyViewModel previousPrivacy && previousPrivacy != item.ViewModel) previousPrivacy.Leave();
         if (item.ViewModel == Updates) Updates.RefreshInterruptionState();
         foreach (var other in NavItems.Append(AboutNavItem))
             if (other != item) other.IsSelected = false;
@@ -294,17 +304,13 @@ public partial class MainViewModel : ObservableObject
         {
             essentials.OpenAppCenterCommand.Execute(null);
         }
-        else if (item.ViewModel is PrivacyViewModel privacy && privacy.RefreshCommand.CanExecute(null))
+        else if (item.ViewModel is PrivacyViewModel privacy)
         {
-            privacy.RefreshCommand.Execute(null);
+            privacy.Open();
         }
         else if (item.ViewModel is DriversViewModel drivers)
         {
             drivers.Open();
-        }
-        else if (item.ViewModel is SettingsViewModel settings)
-        {
-            settings.SelfUpdate.CheckIfStale();
         }
         else if (item.ViewModel is TweaksViewModel tweaks)
         {

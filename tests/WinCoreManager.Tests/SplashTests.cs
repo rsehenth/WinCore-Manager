@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Media;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
+using WinCoreManager.Services.SelfUpdate;
+using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
@@ -9,37 +11,55 @@ namespace WinCoreManager.Tests;
 public class SplashTests
 {
     [Fact]
-    public Task Splash_stays_visible_for_at_least_2400_ms_when_loading_is_fast() => WpfTestThread.Run(async () =>
+    public Task Splash_uses_byte_progress_only_for_the_download_and_stops_on_close() => WpfTestThread.Run(() =>
     {
         var host = SplashHost.Start(() => Create(highContrast: true));
         try
         {
-            var ready = host.WaitUntilReadyAsync(Task.CompletedTask);
-            Assert.False(ready.IsCompleted);
-            await ready;
-            Assert.True(host.VisibleElapsed >= TimeSpan.FromMilliseconds(2400));
+            var window = host.Window!;
+            window.Dispatcher.Invoke(() =>
+            {
+                window.ShowUpdate(new(StartupUpdatePhase.Downloading, "1.2.4"));
+                Assert.True(window.Loader.IsVisible);
+                Assert.False(window.TransferProgress.IsVisible);
+                window.ShowUpdate(new(StartupUpdatePhase.Downloading, "1.2.4", new UpdateTransfer(15, 20, TimeSpan.FromSeconds(2))));
+                Assert.False(window.Loader.IsVisible);
+                Assert.True(window.TransferProgress.IsVisible);
+                Assert.Equal(.75, window.TransferProgress.Value);
+                Assert.Contains("bytes", window.TransferDetails.Text);
+                window.ShowUpdate(new(StartupUpdatePhase.Downloading, "1.2.4", new UpdateTransfer(9999, 10000, TimeSpan.FromSeconds(2))));
+                Assert.StartsWith(LocalizationService.Current.Format("Splash.Update.Transfer", 9999L, 10000L, .999),
+                    window.TransferDetails.Text, StringComparison.Ordinal);
+                window.ShowUpdate(new(StartupUpdatePhase.Verifying, "1.2.4"));
+                Assert.False(window.TransferProgress.IsVisible);
+                Assert.False(window.TransferDetails.IsVisible);
+                Assert.True(window.Loader.IsVisible);
+            });
         }
         finally { host.Close(); }
         Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
+        return Task.CompletedTask;
     });
 
     [Fact]
-    public Task Splash_waits_for_minimum_time_and_background_initialization() => WpfTestThread.Run(async () =>
+    public Task Closing_the_splash_during_a_startup_update_defers_it() => WpfTestThread.Run(() =>
     {
-        var host = SplashHost.Start(() => Create(highContrast: true));
-        var initialization = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var started = System.Diagnostics.Stopwatch.StartNew();
-        try
+        var deferred = 0;
+        var host = SplashHost.Start(() => new SplashWindow(AppTheme.Dark, "tagline", "1.2.3", "first", true)
         {
-            var ready = host.WaitUntilReadyAsync(initialization.Task);
-            await Task.Delay(2500);
-            Assert.False(ready.IsCompleted);
-            initialization.SetResult();
-            await ready;
-            Assert.True(started.Elapsed >= TimeSpan.FromMilliseconds(2400));
-        }
-        finally { host.Close(); }
+            ShowActivated = false, Opacity = 0, CancelStartupUpdate = () => Interlocked.Increment(ref deferred),
+        });
+        var window = host.Window!;
+        // Alt+F4 reaches the borderless splash as WM_CLOSE; the user must not lose the deferral with it.
+        window.Dispatcher.Invoke(() =>
+        {
+            window.ShowUpdate(new(StartupUpdatePhase.Downloading, "1.2.4"));
+            Assert.Null(window.FindName("Defer"));
+            window.Close();
+        });
         Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
+        Assert.Equal(1, Volatile.Read(ref deferred));
+        return Task.CompletedTask;
     });
 
     [Theory]
@@ -101,7 +121,6 @@ public class SplashTests
         Assert.True(processed.Wait(TimeSpan.FromSeconds(5)));
         Assert.Equal("second", seen);
 
-        host.BringToFront();
         host.Close();
         host.Close();
         Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
@@ -116,7 +135,6 @@ public class SplashTests
         var host = SplashHost.Start(() => throw new InvalidOperationException("broken splash"));
         Assert.Null(host.Window);
         host.Report("ignored");
-        host.BringToFront();
         host.Close();
         Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
         return Task.CompletedTask;

@@ -13,12 +13,19 @@ namespace WinCoreManager.Localization;
 [MarkupExtensionReturnType(typeof(object))]
 public sealed class LocExtension(string key) : MarkupExtension
 {
-    public override object ProvideValue(IServiceProvider serviceProvider) =>
-        new Binding($"[{key}]")
+    public string? Culture { get; set; }
+
+    public override object ProvideValue(IServiceProvider serviceProvider)
+    {
+        if (Culture is { } culture)
+            return LocalizationService.Resources.GetString(key, CultureInfo.GetCultureInfo(culture)) ?? key;
+
+        return new Binding($"[{key}]")
         {
             Source = LocalizationService.Current,
             Mode = BindingMode.OneWay,
         }.ProvideValue(serviceProvider);
+    }
 }
 
 [MarkupExtensionReturnType(typeof(object))]
@@ -194,14 +201,17 @@ internal static partial class PresentationText
         formatted = template.Key is "Message.ThemeChangedTo0" or "Message.Current0" ||
             (index == 0 && template.Key is "Message.0IncompleteScan" or "Message.0PartialStatus" or
                 "Message.0CouldNotVerifyThePath" or "Message.0AFileCouldNotBeRead" or
-                "Message.TheClassificationChangedTo0SinceThePreview") ||
+                "Message.TheClassificationChangedTo0SinceThePreview" or "Message.Uninstaller.UpdateRunningItem") ||
             (index == 1 && template.Key == "Message.RestoreFailed01") ||
             (index == 0 && template.Key == "Cleanup.CategoryResult") ||
+            (index == 0 && template.Key == "Optimization.IndexDetails") ||
+            template.Key is "Optimization.AnimationConfirm" or "Optimization.HiberDetails" ||
             (index == 2 && template.Key == "Message.ResidueHistoryDetails" && text == LocalizationService.Source("Message.ResidueHistoryNoBackups")) ||
             (LocalizedMeasurement().IsMatch(text) && template.Key is "Message.Capacity0Used1Free2" or
                 "Message.PotentialSavings0SizesAvailableFor1Of" or "Message.0CategorySelectedEstimatedSize1" or
                 "Message.0CategoriesSelectedEstimatedSize1" or "Cleanup.Result" or "Cleanup.ResultWithFolders" or
-                "Cleanup.CategoryResult" or "Message.MemoryInstalledAmount" or "Dashboard.Free" or "Dashboard.DiskSpace")
+                "Cleanup.CategoryResult" or "Message.MemoryInstalledAmount" or "Dashboard.Free" or "Dashboard.DiskSpace" or
+                "UpdateOperation.Progress.DownloadAmount" or "UpdateOperation.Progress.DownloadRate")
             ? Translate(text, culture, depth + 1)
             : text;
         return true;
@@ -232,6 +242,8 @@ internal static partial class PresentationText
                 !key.StartsWith("Sensors.", StringComparison.Ordinal) &&
                 !key.StartsWith("ResidueAdvanced.", StringComparison.Ordinal) &&
                 !key.StartsWith("Functional.", StringComparison.Ordinal) &&
+                !key.StartsWith("Optimization.", StringComparison.Ordinal) &&
+                !key.StartsWith("SettingsPage.", StringComparison.Ordinal) &&
                 !key.StartsWith("Optional.", StringComparison.Ordinal) &&
                 !key.StartsWith("Hardware.Chipset", StringComparison.Ordinal) &&
                 key is not ("Hardware.Motherboard" or "Hardware.Firmware" or "Hardware.ReportSaved" or
@@ -239,6 +251,10 @@ internal static partial class PresentationText
                 !key.StartsWith("Uninstaller.", StringComparison.Ordinal) &&
                 !key.StartsWith("Updater.", StringComparison.Ordinal) &&
                 !key.StartsWith("Dashboard.", StringComparison.Ordinal) &&
+                !key.StartsWith("ProcessMonitor.Initial.", StringComparison.Ordinal) &&
+                !key.StartsWith("ProcessMonitor.Action.", StringComparison.Ordinal) &&
+                !key.StartsWith("ProcessMonitor.Outcome.", StringComparison.Ordinal) &&
+                key != "ProcessMonitor.Title" &&
                 !key.StartsWith("Advanced.", StringComparison.Ordinal) &&
                 !key.StartsWith("WindowsCard.", StringComparison.Ordinal))
             {

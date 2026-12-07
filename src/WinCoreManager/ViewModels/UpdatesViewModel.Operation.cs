@@ -24,6 +24,10 @@ public partial class UpdatesViewModel
     internal Func<string, string, bool>? ConfirmUnknownBattleNetUpdate { get; set; }
     internal Func<WinGetPackage, string, string?>? ChooseBattleNetUpdateLocation { get; set; }
 
+    /// <summary>True while the update queue, and nothing else, holds the package reservation.</summary>
+    internal bool QueueIsOnlyPackageBlocker => IsUpdating && !HasInterruptedUpdate && !IsCheckingInterruption &&
+        _reservedExternalChange is null;
+    internal event Action<UpdateQueueOutcome>? BatchFinished;
     internal bool PackageChangesBlockedNow => BlocksPackageChanges || _interruptionStore?.HasReceipt == true;
     internal bool HasExternalReservation => _reservedExternalChange is not null;
     internal bool TryReserveNativeWindow(out IDisposable? lease)
@@ -40,7 +44,10 @@ public partial class UpdatesViewModel
             return false;
         }
     }
-    internal string? PackageActivityReason => IsUpdating ? L("Message.Uninstaller.UpdateRunning")
+    // WinGet downloads and installs in one process, so the reservation spans every phase; name the item instead.
+    internal string? PackageActivityReason => IsUpdating ? (CurrentOperation.Length > 0
+            ? LocalizationService.Source("Message.Uninstaller.UpdateRunningItem", CurrentOperation)
+            : L("Message.Uninstaller.UpdateRunning"))
         : IsCheckingInterruption ? L("Message.Uninstaller.RecoveryRunning")
         : _reservedExternalChange == PackageChangeKind.AppInstall ? L("Message.PackageAction.InstallRunning")
         : null;
@@ -212,6 +219,23 @@ public partial class UpdatesViewModel
     [ObservableProperty] private string _downloadSize = string.Empty;
     [ObservableProperty] private string _downloadRate = string.Empty;
     [ObservableProperty] private string _downloadEta = string.Empty;
+    [ObservableProperty] private string _scanProgress = string.Empty;
+    [ObservableProperty] private string _scanElapsed = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(QueueProgressText))]
+    private int _queueTotal;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(QueueProgressText))]
+    private int _queueProcessed;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(QueueProgressText))]
+    private int _queueSucceeded;
+    public string QueueProgressText => LocalizationService.Source("UpdateOperation.Progress.Queue", QueueProcessed, QueueTotal, QueueSucceeded);
+
+    private long _scanStarted;
+    private long _elapsedSeconds;
+    private WinGetDownloadSample? _displayedDownload;
+    private static readonly string[] TransferUnits = ["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"];
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PackageChangeBlockReason))]
     [NotifyPropertyChangedFor(nameof(PendingPackageChangeHint))]
@@ -266,6 +290,8 @@ public partial class UpdatesViewModel
 
     private void PrepareBatchPanel(int total)
     {
+        QueueTotal = total;
+        QueueProcessed = QueueSucceeded = 0;
         RemainingUpdates = total;
         BatchSummary = ResumeReview = string.Empty;
         ResumeDifferences = [];
@@ -274,6 +300,7 @@ public partial class UpdatesViewModel
         OperationStalled = OperationInterrupted = false;
         OperationStatus = LocalizationService.Source("UpdateOperation.Waiting");
         SetDownloadProgress(false, null);
+        ShowActiveProgress = true;
         HasOperation = true;
     }
 
@@ -293,17 +320,36 @@ public partial class UpdatesViewModel
         CurrentOperation = OperationTitle = LocalizationService.Source("UpdateOperation.QueuePosition", row.Name, position, total);
         OperationStatus = LocalizationService.Source("UpdateOperation.Waiting");
         OperationElapsed = "00:00:00";
+        _elapsedSeconds = 0;
         OperationLastMessage = string.Empty;
         OperationResult = string.Empty;
         OperationStalled = OperationInterrupted = false;
         SetDownloadProgress(false, null);
         HasOperation = true;
+        ShowActiveProgress = true;
         RefreshOperationActions();
-        _operationTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background,
-            (_, _) => UpdateOperationPanel(), Dispatcher.CurrentDispatcher);
-        _operationTimer.Start();
+        StartProgressTimer();
         return operation;
     }
+
+    private void StartProgressTimer()
+    {
+        _operationTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background,
+            (_, _) =>
+            {
+                if (IsScanning)
+                {
+                    var seconds = (long)Stopwatch.GetElapsedTime(_scanStarted).TotalSeconds;
+                    if (seconds == _elapsedSeconds) return;
+                    _elapsedSeconds = seconds;
+                    ScanElapsed = FormatElapsed(seconds);
+                }
+                else UpdateOperationPanel();
+            }, Dispatcher.CurrentDispatcher);
+        _operationTimer.Start();
+    }
+
+    private static string FormatElapsed(long seconds) => $"{seconds / 3600:00}:{seconds / 60 % 60:00}:{seconds % 60:00}";
 
     private void UpdateOperationPanel()
     {
@@ -312,19 +358,27 @@ public partial class UpdatesViewModel
         foreach (var line in lines) AppendLogOnUi(line);
         if (message is not null) OperationLastMessage = message;
 
-        var elapsed = operation.Clock.Elapsed;
-        OperationElapsed = $"{(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}";
+        var seconds = (long)operation.Clock.Elapsed.TotalSeconds;
+        if (seconds != _elapsedSeconds)
+        {
+            _elapsedSeconds = seconds;
+            OperationElapsed = FormatElapsed(seconds);
+        }
         var state = operation.Control.State;
-        ShowActiveProgress = IsUpdating && state != WinGetControlState.Finished;
-        var downloading = !IsCancelRequested && ShowActiveProgress && phase == "UpdateOperation.Downloading";
+        ShowActiveProgress = IsUpdating && (operation.IsConfirming ||
+            state is WinGetControlState.Waiting or WinGetControlState.Running or WinGetControlState.Cancelling);
+        var activePhase = operation.IsConfirming ? "UpdateOperation.Confirming"
+            : phase == "UpdateOperation.Waiting" && state == WinGetControlState.Running
+                ? "UpdateOperation.Progress.Processing" : phase;
+        var downloading = !IsCancelRequested && ShowActiveProgress && activePhase == "UpdateOperation.Downloading";
         SetDownloadProgress(downloading, downloading ? sample : null);
         if (IsCancelRequested)
         {
             OperationStatus = LocalizationService.Source("UpdateOperation.QueueStopping");
         }
-        else if (state != WinGetControlState.Finished)
+        else if (ShowActiveProgress)
         {
-            OperationStatus = LocalizationService.Source(phase);
+            OperationStatus = LocalizationService.Source(activePhase);
         }
         var inactivitySeconds = Math.Clamp(_settings?.Settings.WinGetInactivitySeconds ?? 120, 1, 600);
         OperationStalled = state is WinGetControlState.Waiting or WinGetControlState.Running &&
@@ -334,21 +388,32 @@ public partial class UpdatesViewModel
 
     private void SetDownloadProgress(bool visible, WinGetDownloadSample? sample)
     {
+        if (visible == ShowDownloadProgress && sample == _displayedDownload) return;
+        _displayedDownload = sample;
         DownloadIndeterminate = sample is null;
         DownloadPercent = sample?.Percent ?? 0;
         DownloadPercentage = sample is null ? string.Empty : LocalizationService.Source("UpdateOperation.DownloadPercentage", Math.Floor(DownloadPercent));
-        const double megabyte = StorageSize.Megabyte;
-        const double gigabyte = StorageSize.Gigabyte;
-        var scale = sample?.Total >= gigabyte ? gigabyte : megabyte;
-        var unit = scale == gigabyte ? "GB" : "MB";
         DownloadSize = sample is { } progress
-            ? LocalizationService.Source("UpdateOperation.DownloadAmount", progress.Downloaded / scale, unit, progress.Total / scale, unit)
+            ? LocalizationService.Source("UpdateOperation.Progress.DownloadAmount", FormatTransferSize(progress.Downloaded), FormatTransferSize(progress.Total))
             : string.Empty;
-        DownloadRate = sample?.BytesPerSecond is { } rate && rate >= megabyte / 100
-            ? LocalizationService.Source("UpdateOperation.DownloadRate", rate / megabyte) : string.Empty;
-        DownloadEta = DownloadRate.Length > 0 && sample?.RemainingSeconds is { } seconds && seconds is > 0 and <= 86_400
-            ? LocalizationService.Source("UpdateOperation.DownloadEta", Math.Ceiling(seconds)) : string.Empty;
+        DownloadRate = sample?.BytesPerSecond is { } rate
+            ? LocalizationService.Source("UpdateOperation.Progress.DownloadRate", FormatTransferSize(rate)) : string.Empty;
+        DownloadEta = !visible || sample is { Percent: >= 100 } ? string.Empty
+            : sample?.RemainingSeconds is double seconds && seconds is > 0 and <= 86_400
+                ? LocalizationService.Source("UpdateOperation.DownloadEta", Math.Ceiling(seconds))
+                : LocalizationService.Source("UpdateOperation.Progress.EtaUnavailable");
         ShowDownloadProgress = visible;
+    }
+
+    private static string FormatTransferSize(double bytes)
+    {
+        var unit = 0;
+        while (bytes >= 1024 && unit < TransferUnits.Length - 1)
+        {
+            bytes /= 1024;
+            unit++;
+        }
+        return string.Format(LocalizationService.SourceCulture, "{0:0.##} {1}", bytes, TransferUnits[unit]);
     }
 
     private async Task<(ProcessRunResult Result, string? InstalledVersion, WinGetAttemptDecision Decision, bool HistoryHandled)> RunControlledItemAsync(
@@ -388,9 +453,8 @@ public partial class UpdatesViewModel
             operation.Control.State = WinGetControlState.Finished;
             if (!result.StartFailed && !(result.Interrupted && operation.Control.BatchStopRequested) && !operation.Control.DetachRequested)
             {
-                SetDownloadProgress(false, null);
-                if (!IsCancelRequested) OperationStatus = LocalizationService.Source("UpdateOperation.Confirming");
-                RefreshOperationActions();
+                operation.IsConfirming = true;
+                UpdateOperationPanel();
                 installed = await ReadVersionAsync(controlled, package);
             }
         }
@@ -484,7 +548,11 @@ public partial class UpdatesViewModel
 
     private void FinishOperation(UpdateRowStatus status, string message)
     {
-        if (_operation is { } operation) operation.Control.State = WinGetControlState.Finished;
+        if (_operation is { } operation)
+        {
+            operation.IsConfirming = false;
+            operation.Control.State = WinGetControlState.Finished;
+        }
         UpdateOperationPanel();
         OperationInterrupted = status == UpdateRowStatus.Interrupted || status == UpdateRowStatus.Cancelled && HasInterruptedUpdate;
         if (!IsCancelRequested) OperationStatus = LocalizationService.Source(HasInterruptedUpdate &&
@@ -506,6 +574,7 @@ public partial class UpdatesViewModel
         _operation = null;
         OperationStalled = false;
         ShowActiveProgress = false;
+        SetDownloadProgress(false, null);
         RefreshOperationActions();
     }
 
@@ -586,13 +655,16 @@ public partial class UpdatesViewModel
             Title = LocalizationService.Current.Format(key, package.Name), Multiselect = false,
         };
         if (suggested is not null) dialog.InitialDirectory = suggested;
-        return dialog.ShowDialog(Application.Current?.MainWindow) == true ? dialog.FolderName : null;
+        var owner = Application.Current?.MainWindow;
+        if (owner is MainWindow mainWindow) mainWindow.RevealForInteraction();
+        return dialog.ShowDialog(owner) == true ? dialog.FolderName : null;
     }
 
     private sealed class UpdateOperation(WinGetProcessControl control)
     {
         internal Stopwatch Clock { get; } = Stopwatch.StartNew();
         internal WinGetProcessControl Control { get; } = control;
+        internal bool IsConfirming { get; set; }
         internal Guid? ReceiptId { get; set; }
         internal UpdateOutput Output { get; } = new();
     }
@@ -615,13 +687,21 @@ public partial class UpdatesViewModel
                 line = WinGetDownloadProgress.StripControls(line);
                 _activity = Stopwatch.GetTimestamp();
                 if (_phase == "UpdateOperation.Downloading" && _download.Observe(line, _activity)) return;
+                if (WinGetDownloadProgress.IsUnmeasuredFrame(line))
+                {
+                    _download.Reset();
+                    return;
+                }
                 if (WinGetDownloadProgress.IsByteProgress(line)) return;
                 if (IsProgressNoise(line)) return;
                 _latest = line;
                 if (_lines.Count == 80) _lines.Dequeue();
                 _lines.Enqueue(line);
-                if (WinGetService.FindProgressPhase(line) is { } phase && phase != _phase)
+                if (WinGetDownloadProgress.FindUpdatePhase(line) is { } phase)
                 {
+                    // A child installer's own URL activity is not the WinGet transfer.
+                    // The CLI can begin another transfer after reporting installer completion.
+                    if (_phase == "UpdateOperation.Installing" && phase == "UpdateOperation.Downloading") return;
                     _phase = phase;
                     _download.Reset();
                 }
@@ -632,7 +712,7 @@ public partial class UpdatesViewModel
         {
             lock (_lock)
             {
-                var snapshot = (_lines.ToArray(), _latest, _activity, _phase, _download.Read(Stopwatch.GetTimestamp()));
+                var snapshot = (_lines.Count == 0 ? [] : _lines.ToArray(), _latest, _activity, _phase, _download.Read(Stopwatch.GetTimestamp()));
                 _lines.Clear();
                 return snapshot;
             }
@@ -641,3 +721,4 @@ public partial class UpdatesViewModel
     }
 }
 
+internal enum UpdateQueueOutcome { Completed, Stopped, Failed, Uncertain }

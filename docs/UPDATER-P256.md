@@ -1,5 +1,9 @@
 # Updater portátil P-256
 
+## Estado em `1.0.0-rc.22`
+
+Com **Atualizar automaticamente ao iniciar** ativada (padrão, preferência `CheckUpdatesOnStartup`), a abertura verifica, baixa, valida e aplica a atualização elegível **sem confirmação própria**, pelo mesmo coordenador autenticado descrito neste documento. A preferência pode ser desativada nas Configurações. A verificação e a instalação manuais mantêm a confirmação. Em uma cópia nova, a consulta automática só começa depois da confirmação do idioma; a verificação de instância única e de transação interrompida precede essa janela. Fechar a tela de abertura adia a atualização; quando a instalação não pode ocorrer com segurança, a versão instalada abre normalmente. As seções abaixo registram o histórico e continuam valendo para as verificações de pacote, a recuperação e o modelo de privilégios; onde falam em confirmação antes de instalar, referem-se ao fluxo manual. [Notas da RC.22](releases/v1.0.0-rc.22.md)
+
 ## Estado em `1.0.0-rc.14`
 
 A rc.14 foi publicada sem chave pública incorporada, sem assinatura de manifesto e sem `.zip.sig`: a instalação automática fica bloqueada e a troca de versão é manual, por ZIP.
@@ -14,7 +18,7 @@ Nas versões autenticadas, a chave pública P-256 é incorporada ao aplicativo e
 
 As seções de validação local abaixo registram ensaios de laboratório feitos com os pacotes `1.0.0-rc.7` e `1.0.0-rc.8`, que não foram publicados, e com chaves descartáveis.
 
-O empacotador gera o ZIP Windows x64 e aceita um assinador externo. Ele incorpora a mesma chave pública no aplicativo e no helper, assina o manifesto antes de compactar e assina o ZIP final. A verificação local pelo executável extraído precisa passar antes de o script entregar os artefatos. A versão configurada no checkout é `1.0.0-rc.18`. As versões usadas em laboratório não reservam a próxima versão de produção. [Empacotador](../tools/New-PortableRelease.ps1) · [Verificador](../src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs)
+O empacotador gera o ZIP Windows x64 e aceita um assinador externo. Ele incorpora a mesma chave pública no aplicativo e no helper, assina o manifesto antes de compactar e assina o ZIP final. A verificação local pelo executável extraído precisa passar antes de o script entregar os artefatos. A versão do checkout é definida em [Directory.Build.props](../Directory.Build.props). As versões usadas em laboratório não reservam a próxima versão de produção. [Empacotador](../tools/New-PortableRelease.ps1) · [Verificador](../src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs)
 
 | Item | Contrato |
 | --- | --- |
@@ -292,7 +296,7 @@ O modo -LegacyUnsigned é explícito e restrito às versões legadas até 1.0.0-
 3. Nas releases seguintes, use uma versão superior elegível para o canal e o mesmo par de produção. A release oficial deve trazer o ZIP, o `.zip.sig`, o ZIP de código-fonte correspondente e `SHA256SUMS.txt`. Após a publicação autorizada, confira nome, estado `uploaded`, tamanho, URL e `digest` do ZIP na API do GitHub e o asset de assinatura de 64 bytes. Para candidato de pré-lançamento, selecione o canal de pré-lançamento na cópia instalada. [Assets da API de releases](https://docs.github.com/en/rest/releases/assets)
 4. Selecione **Baixar e atualizar**. O aplicativo mostra o progresso em bytes e confere tamanho, SHA-256, assinaturas, hashes do payload e a versão SemVer, incluindo o pré-lançamento. Quando a preparação termina, escolha **Instalar atualização** para autorizar o fechamento e a troca. O helper aguarda a saída, refaz a autenticação, mantém backup dos binários, preserva `Data/`, `settings.json` e os dados do perfil, e verifica a nova instalação antes de reabri-la. Uma falha na troca ou na verificação aciona a recuperação. [Consentimento na interface](../src/WinCoreManager/ViewModels/SelfUpdateViewModel.cs) · [Recuperação](../tasks/RECUPERACAO-RECOVERY.md)
 
-O mesmo fluxo está disponível quando a aplicação foi elevada com a conta da área de trabalho. A preparação usa o token padrão dessa sessão. Após a confirmação do usuário, o helper padrão verifica que consegue aguardar o processo elevado e solicita autorização para seguir antes do fechamento. O helper aplica e reabre o WinCore em modo padrão. Se as contas forem diferentes, se o token padrão estiver indisponível ou se a raiz exigir privilégios adicionais, o atualizador informa o motivo. A consulta de versão e as notas continuam disponíveis. [Modelo de privilégios](rc21-etapa2.md)
+O mesmo fluxo está disponível quando a aplicação foi elevada com a conta da área de trabalho. A preparação usa o token padrão dessa sessão. Após a confirmação do usuário, o helper padrão verifica que consegue aguardar o processo elevado e solicita autorização para seguir antes do fechamento. O helper aplica e reabre o WinCore em modo padrão. Se as contas forem diferentes, se o token padrão estiver indisponível ou se a raiz exigir privilégios adicionais, o atualizador informa o motivo. A consulta de versão e as notas continuam disponíveis. [Modelo de privilégios](../src/WinCoreManager/Services/SelfUpdate/PortableUpdateSession.cs)
 
 ### Ensaio da transição
 

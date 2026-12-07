@@ -1,0 +1,102 @@
+<Window x:Class="WinCoreManager.Views.MonitoringWidget" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:WinCoreManager.Localization"
+        Icon="pack://application:,,,/WinCoreManager;component/Assets/app.ico"
+        Title="{loc:Loc Widget.Title}" ShowInTaskbar="False" ShowActivated="False"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" SizeToContent="Height" Width="336"
+        FontFamily="{StaticResource FontUi}" Foreground="{DynamicResource TextPrimaryBrush}"
+        Language="{Binding Language, Source={x:Static loc:LocalizationService.Current}}"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <Style x:Key="WidgetFocus">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Rectangle Margin="-1" RadiusX="9" RadiusY="9" StrokeThickness="2"
+                                   Stroke="{DynamicResource AccentBrush}" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <ControlTemplate x:Key="WidgetButton" TargetType="ButtonBase">
+            <Border x:Name="Plate" Width="28" Height="28" CornerRadius="8" Background="Transparent" Padding="0">
+                <Path x:Name="Glyph" Data="{TemplateBinding Tag}" Stretch="Uniform" Width="14" Height="14"
+                      Stroke="{TemplateBinding Foreground}" StrokeThickness="1.6" StrokeStartLineCap="Round"
+                      StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Plate" Property="Background" Value="{DynamicResource HoverLayerBrush}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Plate" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                </Trigger>
+                <Trigger Property="ToggleButton.IsChecked" Value="True">
+                    <Setter TargetName="Plate" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="WidgetIconButton" TargetType="Button">
+            <Setter Property="Template" Value="{StaticResource WidgetButton}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource WidgetFocus}" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style x:Key="WidgetToggleButton" TargetType="ToggleButton">
+            <Setter Property="Template" Value="{StaticResource WidgetButton}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource WidgetFocus}" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Border x:Name="Backdrop" CornerRadius="16" Background="{DynamicResource WindowBgBrush}"
+                BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" />
+        <DockPanel Margin="12,12,12,10">
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Background="Transparent" Cursor="SizeAll" MouseLeftButtonDown="DragHeader">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="34" Height="34" CornerRadius="10" Margin="0,0,10,0" Background="{DynamicResource AccentSubtleBrush}"
+                                BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1">
+                            <Image Source="pack://application:,,,/WinCoreManager;component/Assets/app.ico" Width="22" Height="22"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{loc:Loc Widget.Brand}" FontSize="14" FontWeight="SemiBold" />
+                            <TextBlock Text="{loc:Loc Widget.Subtitle}" FontSize="11" Margin="0,1,0,0"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" KeyboardNavigation.TabNavigation="Local">
+                    <Button x:Name="ThemeButton" Style="{StaticResource WidgetIconButton}" Click="ToggleTheme" />
+                    <ToggleButton x:Name="PinButton" Style="{StaticResource WidgetToggleButton}" Tag="{StaticResource Icon.Pin}"
+                                  IsChecked="{Binding WidgetAlwaysOnTop, Mode=TwoWay}"
+                                  AutomationProperties.Name="{loc:Loc Widget.AlwaysOnTop}" ToolTip="{loc:Loc Widget.AlwaysOnTop}" />
+                    <Button Style="{StaticResource WidgetIconButton}" Click="OpenSettings"
+                            Tag="{StaticResource Icon.Settings}"
+                            AutomationProperties.Name="{loc:Loc Widget.OpenSettings}" ToolTip="{loc:Loc Widget.OpenSettings}" />
+                    <Button Style="{StaticResource WidgetIconButton}" Click="CloseWidget" Tag="{StaticResource Icon.Close}"
+                            AutomationProperties.Name="{loc:Loc Widget.Close}" ToolTip="{loc:Loc Widget.Close}" />
+                </StackPanel>
+            </Grid>
+            <Grid DockPanel.Dock="Bottom" Margin="2,6,2,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse x:Name="StatusDot" Width="7" Height="7" Margin="0,1,6,0" Fill="{DynamicResource SuccessBrush}" />
+                    <TextBlock x:Name="StatusText" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+                <TextBlock Text="WinCore Manager" FontSize="11" HorizontalAlignment="Right" Foreground="{DynamicResource TextMutedBrush}" />
+            </Grid>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <StackPanel x:Name="Cards" />
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</Window>

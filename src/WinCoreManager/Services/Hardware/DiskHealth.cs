@@ -43,7 +43,10 @@ internal sealed class DiskHealthService
     private DateTimeOffset cachedAt;
 
     public DiskHealthService(WindowsStorageProvider storage, IDiskHealthProbe probe)
-        : this(token => Read(storage, probe, token), TimeProvider.System) { }
+        : this(storage, probe, TimeProvider.System) { }
+
+    internal DiskHealthService(WindowsStorageProvider storage, IDiskHealthProbe probe, TimeProvider clock)
+        : this(token => Read(storage, probe, token), clock) { }
 
     internal DiskHealthService(Func<CancellationToken, DiskHealthReport> read, TimeProvider clock, TimeSpan? waitLimit = null)
     {
@@ -51,6 +54,10 @@ internal sealed class DiskHealthService
         this.clock = clock;
         this.waitLimit = waitLimit ?? TimeSpan.FromSeconds(15);
     }
+
+    // Cancelling a consumer does not cancel the shared device acquisition.
+    internal Task<DiskHealthReport> ReadAsync(bool refresh, CancellationToken cancellationToken) =>
+        ReadAsync(refresh).WaitAsync(cancellationToken);
 
     internal Task<DiskHealthReport> ReadAsync(bool refresh)
     {

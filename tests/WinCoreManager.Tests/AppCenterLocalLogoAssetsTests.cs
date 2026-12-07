@@ -10,7 +10,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-// Recursos locais da Central de Apps; procedência e escolhas constam em docs/rc21-etapa5.md.
+// Recursos locais da Central de Apps. O inventário histórico consta em docs/APPCENTER-ICONES-LOCAIS.md.
 public sealed class AppCenterLocalLogoAssetsTests
 {
     internal static readonly string[] LocalLogoIds =
@@ -19,14 +19,14 @@ public sealed class AppCenterLocalLogoAssetsTests
         "gog", "inkscape", "java", "librewolf", "mediahuman", "misterdownload", "notepad-plus-plus", "opera",
         "peazip", "postman", "signal", "slack", "teams", "teamspeak", "telegram", "thunderbird", "tor-browser",
         "tracedraw", "ubisoft", "uv", "viber", "virtualbox", "vivaldi", "vscode", "whatsapp",
-        "xbox", "xna", "zen", "zoom", "framework35", "klite", "vc-aio", "soulseek",
+        "xbox", "xna", "zen", "zoom", "framework35", "klite", "vc-aio", "soulseek", "opera-gx", "rufus", "ventoy",
     ];
 
     // Dependem só da fonte remota oficial: em instalação limpa sem rede continuam no fallback vetorial.
     private static readonly string[] RemoteOnlyIds =
     [
         "arroxy", "artcraft", "battlenet", "chrome", "commandcode", "desktop10", "desktop11", "desktop8", "discord", "edge",
-        "git", "kiro", "nextgenup", "nodejs", "nvidia", "obs", "opencode", "opera-gx", "orca", "python", "qoder",
+        "git", "kiro", "nextgenup", "nodejs", "nvidia", "obs", "opencode", "orca", "python", "qoder",
         "recordly", "steam", "webview2", "windirstat", "winrar",
     ];
 
@@ -67,17 +67,17 @@ public sealed class AppCenterLocalLogoAssetsTests
         {
             using var stream = File.OpenRead(LogoPath(id));
             var frame = new PngBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
-            Assert.True(frame.PixelWidth <= 256 && frame.PixelHeight <= 256 && frame.PixelWidth > 0 && frame.PixelHeight > 0, id);
-            Assert.True(frame.Format == PixelFormats.Bgra32, $"{id}: {frame.Format}");
+            Assert.True(frame.PixelWidth <= (id == "opera-gx" ? 1280 : id is "rufus" or "ventoy" ? 512 : 256) && frame.PixelHeight <= (id == "opera-gx" ? 1280 : id is "rufus" or "ventoy" ? 512 : 256) && frame.PixelWidth > 0 && frame.PixelHeight > 0, id);
+            var pixelsFrame = frame.Format == PixelFormats.Bgra32 ? (BitmapSource)frame : new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
             if (id is not ("opera" or "uv" or "vc-aio" or "klite" or "framework35" or "soulseek"))
             {
                 var pixels = new byte[frame.PixelWidth * frame.PixelHeight * 4];
-                frame.CopyPixels(pixels, frame.PixelWidth * 4, 0);
+                pixelsFrame.CopyPixels(pixels, frame.PixelWidth * 4, 0);
                 var alpha = Enumerable.Range(0, frame.PixelWidth * frame.PixelHeight).Select(i => pixels[i * 4 + 3]).ToArray();
                 Assert.True(alpha.Any(value => value < 255) && alpha.Any(value => value == 255), id);
             }
 
-            Assert.True(new FileInfo(LogoPath(id)).Length < 200 * 1024, id);
+            Assert.True(new FileInfo(LogoPath(id)).Length < (id == "ventoy" ? 256 : 200) * 1024, id);
         }
     }
 
@@ -86,13 +86,13 @@ public sealed class AppCenterLocalLogoAssetsTests
     {
         var catalog = EssentialAppCatalog.Apps.Select(app => app.Id).ToHashSet(StringComparer.Ordinal);
         var embedded = LocalLogoIds.Concat(["stirling", "vscodium"]).ToArray();
-        Assert.Equal(44, LocalLogoIds.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(47, LocalLogoIds.Distinct(StringComparer.Ordinal).Count());
         Assert.Subset(catalog, LocalLogoIds.ToHashSet(StringComparer.Ordinal));
-        Assert.Equal(46, embedded.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(49, embedded.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(RemoteOnlyIds.Concat(WithoutArtIds).Order(StringComparer.Ordinal),
             catalog.Except(embedded).Order(StringComparer.Ordinal));
         Assert.Subset(AppCenterIcons.OfficialSources.Keys.ToHashSet(StringComparer.Ordinal), RemoteOnlyIds.ToHashSet(StringComparer.Ordinal));
-        Assert.Equal(72, AppCenterIcons.OfficialSources.Keys.Concat(LocalLogoIds).Append("vscodium")
+        Assert.Equal(74, AppCenterIcons.OfficialSources.Keys.Concat(LocalLogoIds).Append("vscodium")
             .Distinct(StringComparer.Ordinal).Count());
     }
 

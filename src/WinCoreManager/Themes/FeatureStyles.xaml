@@ -2,12 +2,9 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:h="clr-namespace:WinCoreManager.Helpers">
     <!--
-      Complementos locais das telas novas. Tudo o que já existe vem de Controls.xaml; nenhuma cor literal.
-      Depende de Controls.xaml já carregado no aplicativo (ou no harness).
+      Complementos compartilhados das telas de recursos. Carregado uma única vez nos recursos da aplicação
+      (App.xaml e ThemeResources.Install) após Controls.xaml, evitando re-parsing por navegação.
     -->
-    <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="pack://application:,,,/WinCoreManager;component/Themes/Controls.xaml" />
-    </ResourceDictionary.MergedDictionaries>
 
     <BooleanToVisibilityConverter x:Key="Show" />
     <h:InverseBooleanToVisibilityConverter x:Key="Hide" />

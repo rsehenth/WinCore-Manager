@@ -93,8 +93,11 @@ public sealed class Updates14BTests
 
         var next = start + 2 * Stopwatch.Frequency;
         Assert.True(meter.Observe("██░ 62.0 MB / 200 MB", next));
+        Assert.Null(meter.Read(next)!.Value.RemainingSeconds);
+        next += 2 * Stopwatch.Frequency;
+        Assert.True(meter.Observe("██░ 74.0 MB / 200 MB", next));
         Assert.Equal(6 * (1 << 20), meter.Read(next)!.Value.BytesPerSecond);
-        Assert.Equal(23, meter.Read(next)!.Value.RemainingSeconds);
+        Assert.Equal(21, meter.Read(next)!.Value.RemainingSeconds);
         Assert.Null(meter.Read(next + 6 * Stopwatch.Frequency)!.Value.BytesPerSecond);
         Assert.True(meter.Observe("20.0 MB / 1.25 GB", next));
         Assert.Null(meter.Read(next)!.Value.BytesPerSecond);
@@ -120,7 +123,7 @@ public sealed class Updates14BTests
             Assert.True(vm.ShowDownloadProgress);
             Assert.False(vm.DownloadIndeterminate);
             Assert.InRange(vm.DownloadPercent, 42.6, 42.8);
-            Assert.Contains("89,5 MB / 209,7 MB", vm.DownloadSize);
+            Assert.Equal("≈85,4 MiB de 200 MiB", vm.DownloadSize);
             Assert.DoesNotContain(vm.LogLines, line => line.Contains("▒", StringComparison.Ordinal));
         }
         finally
@@ -366,7 +369,7 @@ public sealed class Updates14BTests
             Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(status));
             Assert.Equal(english ? "Preparing" : "Preparando", status.Text);
 
-            service.Output!("Downloading synthetic file");
+            service.Output!("Downloading https://example.invalid/fixture");
             await WaitForStatus("Downloading");
             Assert.True(progress.IsIndeterminate && progress.IsVisible);
             await CaptureAsync(page, $"indeterminado-{theme}-{language}");
@@ -376,16 +379,18 @@ public sealed class Updates14BTests
             Assert.False(progress.IsIndeterminate);
             Assert.InRange(progress.Value, 42.0, 42.1);
             Assert.Equal(english ? "Download progress" : "Progresso do download", AutomationProperties.GetName(progress));
-            Assert.Equal(english ? "89.5 MB of 213.0 MB" : "89,5 MB / 213,0 MB", AutomationProperties.GetHelpText(progress));
+            Assert.Equal(english ? "≈85.4 MiB of 203.1 MiB" : "≈85,4 MiB de 203,1 MiB", AutomationProperties.GetHelpText(progress));
             var range = Assert.IsAssignableFrom<IRangeValueProvider>(new ProgressBarAutomationPeer(progress).GetPattern(PatternInterface.RangeValue));
             Assert.Equal(progress.Value, range.Value);
             await Task.Delay(550);
             service.Output("██░ 88.0 MB / 203.1 MB");
-            await WinGetCancellationTests.WaitUntilAsync(() => vm.DownloadEta.Length > 0);
+            await Task.Delay(550);
+            service.Output("██░ 90.0 MB / 203.1 MB");
+            await WinGetCancellationTests.WaitUntilAsync(() => vm.DownloadRate.Length > 0);
             await CaptureAsync(page, $"download-{theme}-{language}");
 
             service.Output("Successfully verified installer hash");
-            await WaitForStatus("Verifying");
+            await WaitForStatus("Progress.HashVerified");
             Assert.False(progress.IsVisible);
             Assert.Equal(0, vm.DownloadPercent);
             service.Output("Starting package install...");
@@ -402,6 +407,8 @@ public sealed class Updates14BTests
             release.TrySetResult();
             await run;
             await WaitForStatus("QueueStopped");
+            Assert.Contains(LocalizationService.Current["Message.CanceledByTheUser"],
+                PresentationText.Translate(vm.OperationResult, LocalizationService.Current.Culture));
             Assert.False(button.IsVisible);
             await CaptureAsync(page, $"fila-interrompida-{theme}-{language}");
 

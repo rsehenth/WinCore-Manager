@@ -30,6 +30,7 @@ public sealed class SettingsService : ISettingsService
     private readonly string _localSettingsPath;
     private readonly IOException? _portableLoadError;
     private readonly IOException? _localLoadError;
+    private bool _hasUserSettings;
     private bool _portableMarkerActive;
 
     public SettingsService() : this(AppContext.BaseDirectory,
@@ -42,10 +43,12 @@ public sealed class SettingsService : ISettingsService
         // Modo portátil: settings.json junto ao executável.
         _portableSettingsPath = Path.Combine(executableDirectory, SettingsFileName);
         _localSettingsPath = Path.Combine(localDataDirectory, SettingsFileName);
-        var portableSettings = Load(_portableSettingsPath, defaultPortableMode: true, out _portableLoadError);
+        var portableSettings = Load(_portableSettingsPath, defaultPortableMode: true, out _portableLoadError, out var markerOnly);
         var portable = portableSettings?.PortableMode == true;
         _portableMarkerActive = portable;
-        Settings = portable ? portableSettings! : Load(_localSettingsPath, defaultPortableMode: false, out _localLoadError) ?? new AppSettings();
+        var saved = portable ? portableSettings : Load(_localSettingsPath, defaultPortableMode: false, out _localLoadError, out _);
+        _hasUserSettings = saved is not null && !(portable && markerOnly);
+        Settings = saved ?? new AppSettings();
         Settings.PortableMode = portable;
         DataDirectory = portable ? Path.Combine(executableDirectory, "Data") : localDataDirectory;
         HistoryDatabasePath = Path.Combine(DataDirectory, "history.db");
@@ -58,6 +61,34 @@ public sealed class SettingsService : ISettingsService
     public string HistoryDatabasePath { get; }
 
     internal string? LoadProblem => (_portableLoadError ?? _localLoadError)?.Message;
+
+    // A distribuição portátil inclui somente o marcador. Histórico e cache identificam uso
+    // anterior mesmo se uma versão antiga nunca chegou a gravar preferências.
+    internal bool NeedsInitialLanguageSelection => !_hasUserSettings && LoadProblem is null &&
+        !File.Exists(HistoryDatabasePath) && !Directory.Exists(Path.Combine(DataDirectory, "IconCache"));
+
+    internal bool TrySaveInitialLanguage(string language)
+    {
+        if (!NeedsInitialLanguageSelection || language is not (LocalizationService.English or LocalizationService.Portuguese))
+            return false;
+
+        var previous = Settings.Language;
+        Settings.Language = language;
+        try
+        {
+            // Cópias instaladas em diretórios diferentes podem compartilhar as preferências locais.
+            // Permita substituir apenas o marcador portátil, protegido pela instância dessa cópia.
+            SaveAtomically(_portableMarkerActive ? _portableSettingsPath : _localSettingsPath, overwrite: _portableMarkerActive);
+            _hasUserSettings = true;
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Settings.Language = previous;
+            DiagnosticTrace.Operation("startup.language", error, "language preference was not saved");
+            return false;
+        }
+    }
 
     public void Save()
     {
@@ -73,7 +104,7 @@ public sealed class SettingsService : ISettingsService
             }
             if (_portableMarkerActive)
             {
-                _ = Load(_localSettingsPath, defaultPortableMode: false, out var targetError);
+                _ = Load(_localSettingsPath, defaultPortableMode: false, out var targetError, out _);
                 if (targetError is not null) throw targetError;
             }
         }
@@ -87,9 +118,10 @@ public sealed class SettingsService : ISettingsService
         }
 
         _portableMarkerActive = Settings.PortableMode;
+        _hasUserSettings = true;
     }
 
-    private void SaveAtomically(string path)
+    private void SaveAtomically(string path, bool overwrite = true)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -102,7 +134,7 @@ public sealed class SettingsService : ISettingsService
                 stream.Flush(flushToDisk: true);
             }
 
-            File.Move(temporaryPath, path, overwrite: true);
+            File.Move(temporaryPath, path, overwrite);
         }
         finally
         {
@@ -117,9 +149,10 @@ public sealed class SettingsService : ISettingsService
         }
     }
 
-    private static AppSettings? Load(string path, bool defaultPortableMode, out IOException? loadError)
+    private static AppSettings? Load(string path, bool defaultPortableMode, out IOException? loadError, out bool markerOnly)
     {
         loadError = null;
+        markerOnly = false;
         try
         {
             using var document = JsonDocument.Parse(File.ReadAllText(path));
@@ -130,6 +163,7 @@ public sealed class SettingsService : ISettingsService
                 && mode.ValueKind is JsonValueKind.True or JsonValueKind.False)
             {
                 loaded.PortableMode = mode.GetBoolean();
+                markerOnly = loaded.PortableMode && root.GetPropertyCount() == 1;
             }
 
             if (root.TryGetProperty(nameof(AppSettings.HistoryRetentionDays), out var retention)
@@ -146,10 +180,16 @@ public sealed class SettingsService : ISettingsService
             loaded.Language = ReadString(root, nameof(AppSettings.Language));
             loaded.OfficialRepositoryUrl = ReadString(root, nameof(AppSettings.OfficialRepositoryUrl));
             loaded.UpdateChannel = ReadString(root, nameof(AppSettings.UpdateChannel));
+            loaded.TweaksMode = ReadMode(root, nameof(AppSettings.TweaksMode));
             if (root.TryGetProperty(nameof(AppSettings.CheckUpdatesOnStartup), out var checkOnStartup)
                 && checkOnStartup.ValueKind is JsonValueKind.True or JsonValueKind.False)
             {
                 loaded.CheckUpdatesOnStartup = checkOnStartup.GetBoolean();
+            }
+            if (root.TryGetProperty(nameof(AppSettings.AskBeforeClosing), out var askBeforeClosing)
+                && askBeforeClosing.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                loaded.AskBeforeClosing = askBeforeClosing.GetBoolean();
             }
             if (root.TryGetProperty(nameof(AppSettings.UpdatesListRatio), out var ratio)
                 && ratio.ValueKind == JsonValueKind.Number && ratio.TryGetDouble(out var weight)
@@ -160,6 +200,17 @@ public sealed class SettingsService : ISettingsService
             if (root.TryGetProperty(nameof(AppSettings.HardwareFullList), out var fullList) &&
                 fullList.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 loaded.HardwareFullList = fullList.GetBoolean();
+            if (ReadInt(root, nameof(AppSettings.WidgetOpacity)) is >= AppSettings.MinimumWidgetOpacity and <= 100 and var opacity)
+                loaded.WidgetOpacity = opacity;
+            if (root.TryGetProperty(nameof(AppSettings.WidgetAlwaysOnTop), out var topmost) &&
+                topmost.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                loaded.WidgetAlwaysOnTop = topmost.GetBoolean();
+            if (ReadInt(root, nameof(AppSettings.WidgetX)) is { } x &&
+                ReadInt(root, nameof(AppSettings.WidgetY)) is { } y)
+            {
+                loaded.WidgetX = x;
+                loaded.WidgetY = y;
+            }
             if (root.TryGetProperty(nameof(AppSettings.HiddenUpdates), out var hidden)
                 && hidden.ValueKind == JsonValueKind.Array)
             {
@@ -190,4 +241,11 @@ public sealed class SettingsService : ISettingsService
 
     private static string? ReadString(JsonElement root, string key) =>
         root.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static string? ReadMode(JsonElement root, string key) =>
+        ReadString(root, key) is ("Basic" or "Advanced") and var mode ? mode : null;
+
+    private static int? ReadInt(JsonElement root, string key) =>
+        root.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)
+            ? number : null;
 }

@@ -1,0 +1,670 @@
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Threading;
+using WinCoreManager.Localization;
+using WinCoreManager.Models;
+using WinCoreManager.Services;
+using WinCoreManager.Services.Functional;
+using WinCoreManager.Services.Hardware;
+using WinCoreManager.Services.ProcessMonitor;
+using WinCoreManager.Services.WindowsFeatures;
+using WinCoreManager.ViewModels;
+using WinCoreManager.Views;
+
+namespace WinCoreManager.Tests;
+
+// Etapa 19B: independent audit regression tests for P1/P2 fixes and post-homologation verification.
+public sealed class Stage19BAuditTests
+{
+    [Fact]
+    public async Task Splash_close_marks_host_unavailable_before_cancel_callback_runs()
+    {
+        var sawUnavailable = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        SplashHost? host = null;
+        host = SplashHost.Start(() => new SplashWindow(AppTheme.Dark, "Tagline", "1.0.0-rc.22", "Starting", highContrast: false)
+        {
+            CancelStartupUpdate = () => sawUnavailable.TrySetResult(host is not null && !host.IsAvailable)
+        });
+        Assert.True(host.IsAvailable);
+
+        // Simulate user closing splash (Alt+F4 / WM_CLOSE) directly on the splash window.
+        host.Window!.Dispatcher.Invoke(() => host.Window.Close());
+        Assert.True(await sawUnavailable.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.False(host.IsAvailable);
+        Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
+    public void ProcessMetadata_icon_cache_is_thread_safe_and_uses_lru_eviction_above_capacity()
+    {
+        var sourceExe = Path.Combine(AppContext.BaseDirectory, "WinCoreManager.exe");
+        Assert.True(File.Exists(sourceExe));
+        var temp = CreateTemp("icons-lru");
+        try
+        {
+            // Create 200 distinct files (> IconCapacity = 192), each with its own NTFS FileIndex.
+            var files = new string[200];
+            for (var i = 0; i < files.Length; i++)
+            {
+                var target = Path.Combine(temp, $"app_{i:D3}.exe");
+                File.Copy(sourceExe, target);
+                files[i] = target;
+            }
+
+            var metadata = new ProcessMetadata();
+            // Fill cache to exact capacity (0..191).
+            var firstIcon = metadata.ReadProcessIcon(files[0], CancellationToken.None);
+            Assert.NotNull(firstIcon);
+            Assert.True(firstIcon!.IsFrozen);
+            var secondIcon = metadata.ReadProcessIcon(files[1], CancellationToken.None);
+            Assert.NotNull(secondIcon);
+            for (var i = 2; i < 192; i++)
+                Assert.NotNull(metadata.ReadProcessIcon(files[i], CancellationToken.None));
+
+            // Promote files[0] as MRU before exceeding capacity.
+            var promoted = metadata.ReadProcessIcon(files[0], CancellationToken.None);
+            Assert.Same(firstIcon, promoted);
+
+            // Insert 8 more distinct executables (192..199): LRU evicts 1..8, NOT 0 and NOT 192..198!
+            var tailIcons = new ImageSource?[8];
+            for (var i = 0; i < 8; i++)
+                tailIcons[i] = metadata.ReadProcessIcon(files[192 + i], CancellationToken.None);
+
+            // files[0] (promoted) and files[192] (recent) must still be exact cached instances!
+            Assert.Same(firstIcon, metadata.ReadProcessIcon(files[0], CancellationToken.None));
+            Assert.Same(tailIcons[0], metadata.ReadProcessIcon(files[192], CancellationToken.None));
+            // files[1] was the LRU entry and must have been evicted (re-extracted as a new BitmapSource).
+            var reloadedSecond = metadata.ReadProcessIcon(files[1], CancellationToken.None);
+            Assert.NotNull(reloadedSecond);
+            Assert.NotSame(secondIcon, reloadedSecond);
+
+            // Concurrent hammer across 8 threads with mixed distinct files and invalid paths.
+            Parallel.For(0, 400, new ParallelOptions { MaxDegreeOfParallelism = 8 }, i =>
+            {
+                var path = i % 19 == 0 ? @"\\localhost\C$\Windows\System32\cmd.exe" : files[i % files.Length];
+                var icon = metadata.ReadProcessIcon(path, CancellationToken.None);
+                if (i % 19 == 0) Assert.Null(icon);
+                else Assert.True(icon is { IsFrozen: true });
+            });
+        }
+        finally { TryDelete(temp); }
+    }
+
+    [Fact]
+    public Task ProcessMonitor_icons_handle_many_distinct_exes_rapid_switches_and_recommendations_reuse() => WpfTestThread.Run(async () =>
+    {
+        var sourceExe = Path.Combine(AppContext.BaseDirectory, "WinCoreManager.exe");
+        Assert.True(File.Exists(sourceExe));
+        var temp = CreateTemp("icons-vm");
+        var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), new FakeHistoryService());
+        try
+        {
+            const int distinctCount = 205;
+            var paths = new string[distinctCount];
+            for (var i = 0; i < distinctCount; i++)
+            {
+                var copy = Path.Combine(temp, $"proc_{i:D3}.exe");
+                File.Copy(sourceExe, copy);
+                paths[i] = copy;
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            var samples = Enumerable.Range(0, distinctCount).Select(i =>
+                ProcessMonitorTests.Sample(60000 + i, now.AddHours(-1).ToFileTime()) with
+                {
+                    Executable = $"proc_{i:D3}.exe",
+                    Path = paths[i],
+                    Cpu = i == 0 ? 92.0 : 1.0
+                }).Append(ProcessMonitorTests.Sample(69999, now.AddHours(-1).ToFileTime()) with
+                {
+                    Executable = "remote.exe",
+                    Path = @"\\server\share\remote.exe"
+                }).ToArray();
+
+            monitor.Paused = true;
+            monitor.SetActive(true);
+            monitor.Apply(new(now, 1, samples, true));
+
+            // Rapidly cycle tabs, filters, and active state to stress cancellation + worker serialization.
+            for (var cycle = 0; cycle < 5; cycle++)
+            {
+                monitor.Tab = 1;
+                monitor.Filter = cycle % 2;
+                monitor.Tab = 2;
+                monitor.SetActive(false);
+                monitor.SetActive(true);
+            }
+
+            monitor.Filter = 0;
+            monitor.Tab = 1;
+            await monitor.WaitForIconsAsync().WaitAsync(TimeSpan.FromSeconds(30));
+
+            // All 205 distinct local executables got frozen icons without selecting any row; UNC kept null fallback.
+            Assert.Null(monitor.Selected);
+            var localRows = monitor.CurrentRows.Where(r => r.Pid < 69999).ToArray();
+            Assert.Equal(distinctCount, localRows.Length);
+            Assert.All(localRows, r => Assert.True(r.Icon is { IsFrozen: true }));
+            var remoteRow = monitor.CurrentRows.Single(r => r.Pid == 69999);
+            Assert.Null(remoteRow.Icon);
+
+            // Push enough high CPU frames to trigger a recommendation on proc_000 and verify icon reuse on Tab 2.
+            for (var f = 2; f <= 12; f++)
+                monitor.Apply(new(now.AddSeconds(f), f, samples, true));
+            monitor.Tab = 2;
+            await monitor.WaitForIconsAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            var rec = Assert.Single(monitor.Recommendations, card => card.Row?.Pid == 60000);
+            Assert.Same(localRows[0].Icon, rec.Icon);
+        }
+        finally
+        {
+            await monitor.CloseAsync();
+            TryDelete(temp);
+        }
+    });
+
+    [Fact]
+    public void ProcessMonitor_kill_policy_validates_brave_catalog_apps_and_blocks_spoofing_or_wrong_context()
+    {
+        var braveProfile = ProcessKnowledge.Find("brave.exe")!;
+        Assert.True(braveProfile.Locations.Length >= 2);
+        var owner = ("S-1-5-21-100", (int?)1, (bool?)false);
+        var braveMeta = new FileMetadata("Brave Browser", "Brave Software, Inc.", "Brave Software, Inc.", SignatureState.Verified, null);
+        var braveMetaNoComma = braveMeta with { Company = "Brave Software Inc." };
+
+        // Brave works in both Program Files and LocalAppData, including sandboxed job children.
+        foreach (var location in braveProfile.Locations)
+        {
+            var sample = ProcessMonitorTests.Sample(7001, 100) with { Executable = "brave.exe", Path = location };
+            Assert.Equal(ProcessOutcome.Ready, ProcessActions.Decide(sample, location, ProcessProtection.Candidate, owner, owner, inJob: true));
+            Assert.True(ProcessKnowledge.IsDesktopApplication(sample, braveMeta));
+            Assert.True(ProcessKnowledge.IsDesktopApplication(sample, braveMetaNoComma));
+        }
+
+        // Spoofed path or untrusted publisher for Brave is refused.
+        var spoofBrave = ProcessMonitorTests.Sample(7002, 100) with { Executable = "brave.exe", Path = @"C:\Temp\brave.exe" };
+        Assert.Equal(ProcessOutcome.Blocked, ProcessActions.Decide(spoofBrave, spoofBrave.Path, ProcessProtection.Candidate, owner, owner, false));
+        Assert.False(ProcessKnowledge.IsDesktopApplication(spoofBrave, braveMeta));
+
+        // Per-user installer in LocalAppData for an uncatalogued app is refused.
+        var userInstaller = ProcessMonitorTests.Sample(7003, 100) with
+        {
+            Executable = "setup.exe",
+            Path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Temp\setup.exe")
+        };
+        Assert.Equal(ProcessOutcome.Blocked, ProcessActions.Decide(userInstaller, userInstaller.Path, ProcessProtection.Candidate, owner, owner, false));
+
+        // Security, Drivers, and System catalog entries remain blocked even if signed in Program Files.
+        var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        var secSample = ProcessMonitorTests.Sample(7004, 100) with { Executable = "adw.exe", Path = Path.Combine(pf, @"Malwarebytes\adw.exe") };
+        var secMeta = new FileMetadata("AdwCleaner", "Malwarebytes", "Malwarebytes", SignatureState.Verified, null) { Product = "Malwarebytes AdwCleaner" };
+        Assert.False(ProcessKnowledge.IsDesktopApplication(secSample, secMeta));
+
+        // Non-interactive known profiles (Steam, Teams, OneDrive, Defender, Explorer) remain blocked.
+        foreach (var blockedExe in new[] { "steam.exe", "Teams.exe", "OneDrive.exe", "MsMpEng.exe", "explorer.exe" })
+        {
+            var profile = ProcessKnowledge.Find(blockedExe)!;
+            var loc = profile.Locations[0].EndsWith('\\') ? profile.Locations[0] + blockedExe : profile.Locations[0];
+            var s = ProcessMonitorTests.Sample(7005, 100) with { Executable = blockedExe, Path = loc };
+            var m = new FileMetadata(profile.Name, profile.Company, profile.Publisher, SignatureState.Verified, null) { Product = profile.Name };
+            Assert.False(ProcessKnowledge.IsDesktopApplication(s, m));
+        }
+
+        // Uncatalogued signed desktop app requires an interactive window; auxiliary without window gets NoWindow.
+        var appPath = Path.Combine(pf, @"WinRAR\WinRAR.exe");
+        var appSample = ProcessMonitorTests.Sample(7010, 100) with { Executable = "WinRAR.exe", Path = appPath };
+        var appMeta = new FileMetadata("WinRAR", "win.rar GmbH", "win.rar GmbH", SignatureState.Verified, null) { Product = "WinRAR" };
+        var runtime = new AuditRuntime(appSample, appMeta) { WindowHandle = 0 };
+        var actions = new ProcessActions(new FixedInventory(appSample), new ProcessMetadata(), runtime);
+        Assert.Equal((ProcessOutcome.NoWindow, ProcessOutcome.NoWindow), actions.CheckTarget(appSample, CancellationToken.None));
+
+        // With window present, eligible; wrong owner/session/elevated/integrity report exact outcomes.
+        runtime.WindowHandle = 0x1234;
+        Assert.Equal((ProcessOutcome.Ready, ProcessOutcome.Ready), actions.CheckTarget(appSample, CancellationToken.None));
+
+        runtime.TargetIdentity = ("S-1-5-21-OTHER", 1, false);
+        Assert.Equal(ProcessOutcome.DifferentOwner, actions.CheckTarget(appSample, CancellationToken.None).Terminate);
+
+        runtime.TargetIdentity = ("S-1-5-21-100", 2, false);
+        Assert.Equal(ProcessOutcome.DifferentSession, actions.CheckTarget(appSample, CancellationToken.None).Terminate);
+
+        runtime.TargetIdentity = ("S-1-5-21-100", 1, true);
+        Assert.Equal(ProcessOutcome.ElevatedTarget, actions.CheckTarget(appSample, CancellationToken.None).Terminate);
+
+        runtime.TargetIdentity = ("S-1-5-21-100", 1, false);
+        runtime.TargetIntegrity = 0x3000;
+        Assert.Equal(ProcessOutcome.IntegrityMismatch, actions.CheckTarget(appSample, CancellationToken.None).Terminate);
+    }
+
+    [Fact]
+    public async Task ProcessMonitor_tree_enforces_limit_protected_descendant_mutation_and_sqlite_partial_history()
+    {
+        var temp = CreateTemp("pm-tree-sqlite");
+        try
+        {
+            var braveProfile = ProcessKnowledge.Find("brave.exe")!;
+            var bravePath = braveProfile.Locations[0];
+            var braveMeta = new FileMetadata("Brave", "Brave Software, Inc.", "Brave Software, Inc.", SignatureState.Verified, null);
+            var root = ProcessMonitorTests.Sample(8000, 100) with { Executable = "brave.exe", Path = bravePath };
+
+            // 1) Tree exceeding 32 processes is refused conservatively.
+            var tooMany = new List<ProcessSample> { root };
+            for (var i = 1; i <= 32; i++)
+                tooMany.Add(ProcessMonitorTests.Sample(8000 + i, 100 + i, 8000) with { Executable = "brave.exe", Path = bravePath });
+            var rtLimit = new AuditRuntime(tooMany, braveMeta);
+            var actLimit = new ProcessActions(new FixedInventory(tooMany), new ProcessMetadata(), rtLimit);
+            Assert.Equal(ProcessOutcome.Blocked, actLimit.Prepare(root, ProcessAction.Tree, CancellationToken.None).Outcome);
+
+            // 2) Protected descendant refuses the entire tree.
+            var protectedChild = ProcessMonitorTests.Sample(8101, 110, 8000) with
+            {
+                Executable = "brave.exe",
+                Path = bravePath,
+                Protection = ProcessProtection.Protected
+            };
+            var rtProt = new AuditRuntime([root, protectedChild], braveMeta);
+            rtProt.ProtectionByPid[8101] = ProcessProtection.Protected;
+            var actProt = new ProcessActions(new FixedInventory([root, protectedChild]), new ProcessMetadata(), rtProt);
+            Assert.Equal(ProcessOutcome.Blocked, actProt.Prepare(root, ProcessAction.Tree, CancellationToken.None).Outcome);
+
+            // 3) Tree mutation between Prepare and ExecuteAsync returns Changed without terminating anything.
+            var child1 = ProcessMonitorTests.Sample(8201, 110, 8000) with { Executable = "brave.exe", Path = bravePath };
+            var child2 = ProcessMonitorTests.Sample(8202, 120, 8000) with { Executable = "brave.exe", Path = bravePath };
+            var mutInv = new MutableInventory([root, child1]);
+            var rtMut = new AuditRuntime([root, child1, child2], braveMeta);
+            var actMut = new ProcessActions(mutInv, new ProcessMetadata(), rtMut);
+            var prepared = actMut.Prepare(root, ProcessAction.Tree, CancellationToken.None);
+            Assert.Equal(ProcessOutcome.Ready, prepared.Outcome);
+            mutInv.Samples = [root, child1, child2]; // Tree mutated during confirmation!
+            var mutResults = await actMut.ExecuteAsync(prepared.Plan!, cb => Task.FromResult(cb()), () => true, CancellationToken.None);
+            Assert.Equal(ProcessOutcome.Changed, Assert.Single(mutResults).Outcome);
+            Assert.Empty(rtMut.TerminatedPids);
+
+            // 4) Partial tree termination (child2 succeeds first in reversed plan, child1 denied -> root skipped) recorded in real SQLite HistoryService.
+            var settings = new SettingsService(temp, temp);
+            var history = new HistoryService(settings);
+            var rtPartial = new AuditRuntime([root, child1, child2], braveMeta);
+            rtPartial.TerminateErrorByPid[8201] = 5; // AccessDenied on second member in reversed plan ([8202, 8201, 8000])
+            var invPartial = new FixedInventory([root, child1, child2]);
+            await WpfTestThread.Run(async () =>
+            {
+                var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), history, invPartial, rtPartial)
+                {
+                    OperationsIdle = () => true
+                };
+                monitor.Apply(new(DateTimeOffset.UtcNow, 1, [root, child1, child2], true));
+                monitor.Selected = monitor.CurrentRows.Single(r => r.Pid == 8000);
+                monitor.SetActive(true);
+                await monitor.ActAsync(ProcessAction.Tree, (_, _) => true);
+                await monitor.CloseAsync();
+            });
+
+            var saved = await history.QueryAsync(new() { Type = HistoryType.ProcessMonitor, Limit = 20 });
+            Assert.Contains(saved, r => r.Status == HistoryStatus.Interrupted && r.Message == LocalizationService.Source("ProcessMonitor.Outcome.Partial"));
+            Assert.Contains(saved, r => r.Target.Contains("8202", StringComparison.Ordinal) && r.Status == HistoryStatus.Success);
+            Assert.Contains(saved, r => r.Target.Contains("8201", StringComparison.Ordinal) && r.Status == HistoryStatus.Failure);
+            Assert.Contains(saved, r => r.Target.Contains("8000", StringComparison.Ordinal) && r.Message == LocalizationService.Source("ProcessMonitor.Outcome.Skipped"));
+            Assert.DoesNotContain(8000, rtPartial.TerminatedPids);
+        }
+        finally { TryDelete(temp); }
+    }
+
+    [Fact]
+    public void Wddm_gpu_memory_sums_multiple_adapters_and_rejects_duplicates_overflow_or_unsupported_driver()
+    {
+        var wmi = new StubGpuWmi
+        {
+            MemoryResult = new(ReadingState.Available,
+            [
+                // PID 100 across two distinct adapters -> summed cleanly (dedicated and shared separate).
+                Row("pid_100_luid_0x00000000_0x00010001_phys_0", 1024UL, 256UL),
+                Row("pid_100_luid_0x00000000_0x00010002_phys_0", 2048UL, 512UL),
+                // PID 200 has duplicate instance -> rejected (no double counting).
+                Row("pid_200_luid_0x00000000_0x00010001_phys_0", 4096UL, 128UL),
+                Row("pid_200_luid_0x00000000_0x00010001_phys_0", 4096UL, 128UL),
+                // PID 300 has ulong overflow -> rejected (never wraps around).
+                Row("pid_300_luid_0x00000000_0x00010001_phys_0", ulong.MaxValue - 10, 0UL),
+                Row("pid_300_luid_0x00000000_0x00010002_phys_0", 100UL, 0UL),
+                // PID 400 has missing SharedUsage -> rejected (never reported as 0).
+                new("p400", new Dictionary<string, object?> { ["Name"] = "pid_400_luid_0x00000000_0x00010001_phys_0", ["DedicatedUsage"] = 512UL, ["SharedUsage"] = null }),
+            ])
+        };
+
+        var sensor = new WindowsGpuEngineSensors(new EmptyGraphics(), wmi);
+        var batch = sensor.Read(CancellationToken.None, SensorDemand.Processes);
+        Assert.NotNull(batch.ProcessGpu?.Memory);
+        var mem = batch.ProcessGpu!.Memory!;
+        Assert.Equal(new ProcessGpuMemory(3072UL, 768UL), mem[100]);
+        Assert.False(mem.ContainsKey(200));
+        Assert.False(mem.ContainsKey(300));
+        Assert.False(mem.ContainsKey(400));
+
+        // Unsupported driver / missing WMI class returns null memory gracefully without throwing.
+        wmi.MemoryResult = new(ReadingState.Unsupported, []);
+        var unsupported = sensor.Read(CancellationToken.None, SensorDemand.Processes);
+        Assert.Null(unsupported.ProcessGpu?.Memory);
+
+        static WmiRow Row(string name, ulong ded, ulong shr) => new(name, new Dictionary<string, object?>
+        {
+            ["Name"] = name,
+            ["DedicatedUsage"] = ded,
+            ["SharedUsage"] = shr
+        });
+    }
+
+    [Fact]
+    public Task Close_preference_never_bypasses_critical_operations_and_hides_always_close_when_op_starts() => WpfTestThread.Run(() =>
+    {
+        var criticalActive = false;
+        var criticalOp = new ShutdownOperation("maintenance.repair", "Message.Maintenance", "Repair", ShutdownBehavior.Critical, () => criticalActive);
+        var dialog = new ShutdownDialog(null, () => criticalActive ? new([criticalOp]) : new([]), () => true);
+        try
+        {
+            Assert.Equal(Visibility.Visible, dialog.AlwaysClose.Visibility);
+            dialog.AlwaysClose.IsChecked = true;
+
+            // Concurrent critical operation starts while dialog is open -> Refresh hides & unchecks AlwaysClose.
+            criticalActive = true;
+            dialog.Refresh();
+            Assert.Equal(Visibility.Collapsed, dialog.AlwaysClose.Visibility);
+            Assert.False(dialog.AlwaysClose.IsChecked);
+            Assert.False(dialog.AlwaysCloseSelected);
+        }
+        finally { dialog.Close(); }
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Tweaks_real_wpf_page_expands_advanced_controls_visibly_without_windows_writes() => WpfTestThread.Run(async () =>
+    {
+        var temp = CreateTemp("tweaks-wpf");
+        try
+        {
+            var history = new FakeHistoryService();
+            var fixture = new WindowsFeaturesFixture(history);
+            var guardedPlatform = new WriteCountingTweakPlatform(fixture.System);
+            var tweakService = new TweakService(guardedPlatform, fixture.Journal, history, fixture.Tools);
+            var optPlatform = new StubOptimizationPlatform();
+            var optService = new OptimizationService(optPlatform, sessionCaching: true);
+            var settings = new SettingsService(temp, temp);
+            var model = new TweaksViewModel(tweakService, fixture.Restore, fixture.Confirmation);
+            model.AttachOptimization(optService);
+            model.ConfigureSession(settings);
+
+            var page = new TweaksPage { DataContext = model };
+            var window = new Window { Content = page, Width = 1280, Height = 820, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+            window.Show();
+            try
+            {
+                await model.OpenAsync().WaitAsync(TimeSpan.FromSeconds(5));
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                window.UpdateLayout();
+
+                // Default is Basic; OptimizationExpansion is collapsed and not visible.
+                Assert.True(model.Page.Basic);
+                Assert.False(model.Page.Advanced);
+                var expansion = Assert.IsType<Expander>(page.FindName("OptimizationExpansion"));
+                Assert.False(expansion.IsVisible);
+
+                // Click Advanced segmented RadioButton in the real WPF toolbar.
+                var toolbar = Assert.Single(StartupPresentationTests.Descendants<SettingsPageToolbar>(page));
+                var advancedBtn = Assert.IsType<RadioButton>(toolbar.FindName("AdvancedMode"));
+                var basicBtn = Assert.IsType<RadioButton>(toolbar.FindName("BasicMode"));
+                advancedBtn.IsChecked = true;
+                await model.AdvancedRead.WaitAsync(TimeSpan.FromSeconds(5));
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                window.UpdateLayout();
+
+                Assert.True(model.Page.Advanced);
+                Assert.True(model.OptimizationExpanded);
+                Assert.True(expansion.IsExpanded);
+                Assert.True(expansion.IsVisible);
+                Assert.NotEmpty(model.OptimizationGroups);
+                var groupExpanders = StartupPresentationTests.Descendants<Expander>(expansion)
+                    .Where(exp => exp.DataContext is OptimizationGroup).ToArray();
+                Assert.NotEmpty(groupExpanders);
+                Assert.All(groupExpanders, exp => Assert.True(exp.IsVisible));
+
+                // Preference persisted to disk, zero Windows writes occurred.
+                Assert.Equal("Advanced", new SettingsService(temp, temp).Settings.TweaksMode);
+                Assert.Equal(0, guardedPlatform.Writes);
+
+                // Toggle back to Basic: section collapses and hides without re-running completed snapshots.
+                basicBtn.IsChecked = true;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                window.UpdateLayout();
+                Assert.False(model.Page.Advanced);
+                Assert.False(model.OptimizationExpanded);
+                Assert.False(expansion.IsVisible);
+                Assert.Equal(0, guardedPlatform.Writes);
+            }
+            finally
+            {
+                model.StopQueries();
+                window.Close();
+            }
+        }
+        finally { TryDelete(temp); }
+    });
+
+    [Theory]
+    [InlineData("pt-BR", "FileCR", "terceiros", "não oficial")]
+    [InlineData("en-US", "FileCR", "third-party", "unofficial")]
+    public void Maintenance_winpe_modal_identifies_third_party_source_and_requires_standard_desktop(string lang, string host, string thirdParty, string unofficial)
+    {
+        var loc = LocalizationService.Current;
+        var previous = loc.Culture.Name;
+        try
+        {
+            loc.Apply(lang);
+            var msg = loc["Maintenance.AdvancedRecovery.ExternalMessage"];
+            Assert.Contains(host, msg, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(thirdParty, msg, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(unofficial, msg, StringComparison.OrdinalIgnoreCase);
+            Assert.True(EssentialNavigation.RequiresStandardDesktop(EssentialNavigation.AdvancedRecoveryPage));
+            Assert.Equal("https://filecr.com/windows/winpe-sergei-strelec/?id=707297448000", EssentialNavigation.AdvancedRecoveryPage);
+        }
+        finally { loc.Apply(previous); }
+    }
+
+    [Fact]
+    public Task Privacy_unified_catalog_hides_mode_selector_and_distinguishes_notification_uris() => WpfTestThread.Run(async () =>
+    {
+        var temp = CreateTemp("priv-unified");
+        try
+        {
+            var openedUris = new List<string>();
+            var controlsPlatform = new RecordingPrivacyControlsPlatform(openedUris);
+            var optService = new OptimizationService(new StubOptimizationPlatform(), sessionCaching: true);
+            var model = new PrivacyViewModel(
+                new PrivacyService(new MinimalPrivacyPlatform(), new(Path.Combine(temp, "u")), new(Path.Combine(temp, "d"))),
+                _ => Task.FromResult<IReadOnlyList<ProtectionReading>>([]))
+                .WithControls(new PrivacyControlsService(controlsPlatform, optService));
+            model.ConfigureSession();
+
+            Assert.True(model.Page.TracksSession);
+            Assert.False(model.Page.ShowSelector);
+            Assert.Equal(19, PrivacyControls.Catalog.Count);
+
+            model.Open();
+            await model.RefreshCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(5));
+
+            var tips = PrivacyControls.Catalog.Single(c => c.Id == "windows-tips");
+            var appNotif = PrivacyControls.Catalog.Single(c => c.Id == "notifications");
+            Assert.True(model.OpenControl(tips, PrivacyDestination.Notifications));
+            Assert.True(model.OpenControl(appNotif, PrivacyDestination.AppNotifications));
+            Assert.Equal(["ms-settings:notifications", "ms-settings:privacy-notifications"], openedUris);
+
+            var view = new PrivacyView { DataContext = model.Presentation };
+            var window = new Window { Content = view, Width = 1060, Height = 620, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+            window.Show();
+            try
+            {
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                window.UpdateLayout();
+                var toolbar = Assert.Single(StartupPresentationTests.Descendants<SettingsPageToolbar>(view));
+                var basicMode = Assert.IsType<RadioButton>(toolbar.FindName("BasicMode"));
+                Assert.False(basicMode.IsVisible);
+            }
+            finally
+            {
+                model.StopReads();
+                window.Close();
+            }
+        }
+        finally { TryDelete(temp); }
+    });
+
+    private static string CreateTemp(string tag) =>
+        Directory.CreateTempSubdirectory($"wincore-stage19b-{tag}-").FullName;
+
+    private static void TryDelete(string path)
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            try { if (Directory.Exists(path)) Directory.Delete(path, recursive: true); return; }
+            catch (Exception) when (i < 4) { Thread.Sleep(50); }
+            catch (Exception) { return; }
+        }
+    }
+
+    private sealed class FixedInventory(params IReadOnlyList<ProcessSample> samples) : IProcessInventory
+    {
+        public ProcessFrame Read(CancellationToken token, bool includeWindows = true) =>
+            new(DateTimeOffset.UtcNow, 1, samples, true);
+    }
+
+    private sealed class MutableInventory(IReadOnlyList<ProcessSample> initial) : IProcessInventory
+    {
+        public IReadOnlyList<ProcessSample> Samples { get; set; } = initial;
+        public ProcessFrame Read(CancellationToken token, bool includeWindows = true) =>
+            new(DateTimeOffset.UtcNow, 1, Samples, true);
+    }
+
+    private sealed class AuditRuntime : IProcessActionRuntime
+    {
+        private readonly Dictionary<int, ProcessSample> _samples;
+        private readonly FileMetadata _meta;
+        public (string? Owner, int? Session, bool? Elevated) CurrentIdentity { get; set; } = ("S-1-5-21-100", 1, false);
+        public (string? Owner, int? Session, bool? Elevated) TargetIdentity { get; set; } = ("S-1-5-21-100", 1, false);
+        public uint? CurrentIntegrity { get; set; } = 0x2000;
+        public uint? TargetIntegrity { get; set; } = 0x2000;
+        public nint WindowHandle { get; set; } = 0x1000;
+        public Dictionary<int, ProcessProtection> ProtectionByPid { get; } = [];
+        public Dictionary<int, int> TerminateErrorByPid { get; } = [];
+        public HashSet<int> TerminatedPids { get; } = [];
+        private readonly HashSet<int> _exited = [];
+
+        public AuditRuntime(ProcessSample single, FileMetadata meta) : this([single], meta) { }
+        public AuditRuntime(IReadOnlyList<ProcessSample> samples, FileMetadata meta)
+        {
+            _samples = samples.ToDictionary(s => s.Id.Pid);
+            _meta = meta;
+        }
+
+        private sealed class Handle(int pid) : IProcessTargetHandle { public int Pid => pid; public void Dispose() { } }
+        private sealed class Pin : IDisposable { public void Dispose() { } }
+
+        public (IProcessTargetHandle? Handle, int ErrorCode) OpenProcess(uint rights, int pid) =>
+            _samples.ContainsKey(pid) ? (new Handle(pid), 0) : (null, 87);
+        public uint WaitExited(IProcessTargetHandle handle, uint milliseconds) =>
+            _exited.Contains(((Handle)handle).Pid) ? 0u : ProcessNative.Pending;
+        public bool TryReadCreated(IProcessTargetHandle handle, out long created)
+        {
+            var ok = _samples.TryGetValue(((Handle)handle).Pid, out var s);
+            created = ok ? s!.Id.Created : 0;
+            return ok;
+        }
+        public string? ReadImagePath(IProcessTargetHandle handle) => _samples[((Handle)handle).Pid].Path;
+        public ProcessProtection ReadProtection(IProcessTargetHandle handle) =>
+            ProtectionByPid.GetValueOrDefault(((Handle)handle).Pid, ProcessProtection.Candidate);
+        public (string? Owner, int? Session, bool? Elevated) ReadCurrentIdentity() => CurrentIdentity;
+        public (string? Owner, int? Session, bool? Elevated) ReadTargetIdentity(IProcessTargetHandle handle) => TargetIdentity;
+        public (uint? Current, uint? Target) ReadIntegrity(IProcessTargetHandle handle) => (CurrentIntegrity, TargetIntegrity);
+        public bool? IsInJob(IProcessTargetHandle handle) => false;
+        public (IDisposable? ImagePin, FileMetadata? Metadata) OpenAndIdentifyImage(ProcessIdentity id, string path,
+            ProcessMetadata metadata, CancellationToken token) => (new Pin(), _meta);
+        public nint FindWindow(int pid, CancellationToken token) => WindowHandle;
+        public bool IsWindowAliveForPid(nint window, int pid) => window != 0 && window == WindowHandle;
+        public bool IsWindowHung(nint window) => false;
+        public bool RequestClose(nint window, out int errorCode) { errorCode = 0; return true; }
+        public bool Terminate(IProcessTargetHandle handle, out int errorCode)
+        {
+            var pid = ((Handle)handle).Pid;
+            if (TerminateErrorByPid.TryGetValue(pid, out errorCode)) return false;
+            errorCode = 0;
+            TerminatedPids.Add(pid);
+            _exited.Add(pid);
+            return true;
+        }
+    }
+
+    private sealed class EmptyGraphics : IGraphicsAdapters
+    {
+        public IReadOnlyList<DxgiAdapter> Read(CancellationToken token) => [];
+    }
+
+    private sealed class StubGpuWmi : IHardwareWmi
+    {
+        public WmiResult MemoryResult { get; set; } = new(ReadingState.NoReading, []);
+        public WmiResult Read(string scope, string className, string columns, CancellationToken token, string? filter = null) =>
+            className.EndsWith("GPUProcessMemory", StringComparison.Ordinal) ? MemoryResult : new(ReadingState.NoReading, []);
+        public WmiResult Associated(string scope, string path, string association, string resultClass, string columns, CancellationToken token) =>
+            new(ReadingState.NoReading, []);
+    }
+
+    private sealed class NullSensors : ISensorScheduler
+    {
+        public async IAsyncEnumerable<SensorSnapshot> ObserveAsync([EnumeratorCancellation] CancellationToken token)
+        {
+            await Task.Delay(Timeout.Infinite, token);
+            yield break;
+        }
+    }
+
+    private sealed class WriteCountingTweakPlatform(ITweakPlatform inner) : ITweakPlatform
+    {
+        public int Writes { get; private set; }
+        public Guid ReadActivePlan() => inner.ReadActivePlan();
+        public bool HasBattery() => inner.HasBattery();
+        public TweakReading Read(TweakAddress address) => inner.Read(address);
+        public void Write(TweakAddress address, TweakValue before, TweakValue value)
+        {
+            Writes++;
+            inner.Write(address, before, value);
+        }
+    }
+
+    private sealed class StubOptimizationPlatform : IOptimizationPlatform
+    {
+        public OptimizationEnvironment Environment() => new(26100, true, true, true);
+        public OptimizationObservation Read(OptimizationDefinition definition, OptimizationEnvironment environment) => OptimizationObservation.Unknown;
+        public bool Open(string destination) => true;
+        public Task<OptimizationObservation> ReadDeliveryAsync(CancellationToken token) => Task.FromResult(OptimizationObservation.Unknown);
+    }
+
+    private sealed class MinimalPrivacyPlatform : IPrivacyPlatform
+    {
+        public bool CanWrite(PrivacyOption option) => true;
+        public ManagementAuthority ReadAuthority() => ManagementAuthority.Local;
+        public OperationAccess Access(PrivacyOption option) => OperationAccess.Available;
+        public bool MdmConfigured(PrivacyOption option) => false;
+        public int? Read(PrivacyOption option) => null;
+        public PrivacyPreference ReadPreference(PrivacyOption option) => PrivacyPreference.Unknown;
+        public bool CompareExchange(PrivacyOption option, int? expected, int? desired) => true;
+    }
+
+    private sealed class RecordingPrivacyControlsPlatform(List<string> opened) : IPrivacyControlsPlatform
+    {
+        public OptimizationEnvironment Environment() => new(26100, true, true, true);
+        public Task<IReadOnlyList<PrivacyControlReading>> ReadAsync(OptimizationEnvironment environment, CancellationToken token) =>
+            Task.FromResult<IReadOnlyList<PrivacyControlReading>>(PrivacyControls.Catalog
+                .Select(c => new PrivacyControlReading(c, PrivacySignal.NotConfigured, CanOpen: true)).ToArray());
+        public PrivacyControlReading ReadRecall(PrivacyControl control, OptimizationEnvironment environment, CancellationToken token) =>
+            new(control, PrivacySignal.NotConfigured, CanOpen: true);
+        public bool Open(string uri) { opened.Add(uri); return true; }
+    }
+}

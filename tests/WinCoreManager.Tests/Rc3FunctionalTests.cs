@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using WinCoreManager.Models;
+using WinCoreManager.ViewModels;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.Services.Uninstaller;
 
@@ -92,6 +93,81 @@ public sealed class Rc3FunctionalTests
         Assert.Equal(2, attempts);
         Assert.Equal(2, diskCount(disks));
         static int diskCount(DiskHealthReport report) => report.Disks.Select(disk => disk.Device.Id).Distinct().Count();
+    }
+
+    [Fact]
+    public async Task Cancelling_one_consumer_keeps_the_shared_read_alive()
+    {
+        using var release = new ManualResetEventSlim();
+        using var started = new ManualResetEventSlim();
+        using var cancellation = new CancellationTokenSource();
+        var calls = 0;
+        var report = TestDisks();
+        var service = new DiskHealthService(token =>
+        {
+            Interlocked.Increment(ref calls);
+            started.Set();
+            release.Wait(token);
+            return report;
+        }, TimeProvider.System);
+        var first = service.ReadAsync(false, cancellation.Token);
+        Assert.True(started.Wait(TimeSpan.FromSeconds(2)));
+        var other = service.ReadAsync(false);
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
+        release.Set();
+        Assert.Same(report, await other);
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public async Task Shutdown_discards_the_result_of_an_unfinished_read()
+    {
+        using var release = new ManualResetEventSlim();
+        using var started = new ManualResetEventSlim();
+        var service = new DiskHealthService(token =>
+        {
+            started.Set();
+            release.Wait(token);
+            return TestDisks();
+        }, TimeProvider.System);
+        var model = new DiskHealthViewModel(service);
+        var read = model.LoadAsync(true);
+        Assert.True(started.Wait(TimeSpan.FromSeconds(2)));
+        model.Stop();
+        await read;
+        release.Set();
+        Assert.Empty(model.Disks);
+    }
+
+    [Fact]
+    public async Task Passive_navigation_does_not_overwrite_an_active_refresh()
+    {
+        using var release = new ManualResetEventSlim();
+        using var started = new ManualResetEventSlim();
+        var clock = new TestClock();
+        var first = TestDisks();
+        var newer = new DiskHealthReport(ReadingState.Available,
+            [new(new HardwareDevice("disk/4", HardwareKind.Disk, "New", []),
+                new(ReadingState.Restricted, DiskHealthState.Unknown, "", []))]);
+        var count = 0;
+        var service = new DiskHealthService(token =>
+        {
+            if (Interlocked.Increment(ref count) == 1) return first;
+            started.Set();
+            release.Wait(token);
+            return newer;
+        }, clock);
+        var model = new DiskHealthViewModel(service);
+        await model.LoadAsync(false);
+        clock.Now += TimeSpan.FromSeconds(12);
+        var refresh = model.LoadAsync(true);
+        Assert.True(started.Wait(TimeSpan.FromSeconds(2)));
+        await model.LoadAsync(false);
+        release.Set();
+        await refresh;
+        Assert.Equal("New", Assert.Single(model.Disks).Model);
+        Assert.Equal(2, count);
     }
 
     [Fact]

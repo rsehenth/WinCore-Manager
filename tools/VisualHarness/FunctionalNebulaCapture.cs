@@ -88,7 +88,7 @@ internal static partial class Program
 
         File.WriteAllLines(Path.Combine(output, tag + "-leituras.txt"),
         [
-            $"WinGet suportados: {apps.Groups.Sum(group => group.Apps.Count)}; detectados: {apps.Groups.SelectMany(group => group.Apps).Count(row => row.Installed)}",
+            $"WinGet suportados: {apps.CatalogCards.Count}; detectados: {apps.CatalogCards.Count(row => row.Installed)}",
             $"Inicializar: {model.Startup.Rows.Count}",
             $"Políticas: {privacy.Options.Count}; leituras de proteção: {privacy.Protections.Count}",
             $"Appx disponível: {windowsApps.InventoryAvailable}; pacotes: {windowsApps.Apps.Count}; elegíveis: {windowsApps.Apps.Count(row => row.CanRemove)}",

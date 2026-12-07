@@ -10,6 +10,7 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <h:ResourceKeyConverter x:Key="IconByKey" />
         <v:CleanupGroupSizeConverter x:Key="GroupSize" />
+        <v:CleanupAnalysisTextConverter x:Key="AnalysisText" />
         <CollectionViewSource x:Key="GroupedCategories" Source="{Binding DirectCategories}">
             <CollectionViewSource.GroupDescriptions>
                 <data:PropertyGroupDescription PropertyName="Group" />
@@ -28,7 +29,7 @@
             </HeaderedContentControl>
 
             <!-- Volume do Windows: capacidade e ocupação reais; potencial = soma das categorias medidas. -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+            <Border x:Name="WindowsVolumeCard" Style="{StaticResource CardBorder}" Margin="0,0,0,14">
                 <StackPanel>
                     <h:SplitPanel Breakpoint="720" Ratio="0.68">
                         <DockPanel VerticalAlignment="Center">
@@ -54,20 +55,46 @@
                 </StackPanel>
             </Border>
 
-            <h:SplitPanel Breakpoint="880" SecondWidth="310">
+            <!-- Destaque da análise de espaço (somente leitura). -->
+            <Border x:Name="AdvancedSpaceCard" Style="{StaticResource CardBorder}" Margin="0,0,0,14" Padding="20,18"
+                    Background="{DynamicResource TileBlueBrush}" BorderBrush="{DynamicResource AccentBorderBrush}">
+                <h:SplitPanel Breakpoint="720" Ratio="0.72">
+                    <DockPanel VerticalAlignment="Center">
+                        <Image Source="{StaticResource Art.storage}" Style="{StaticResource ArtIcon}" Width="56" Height="56" Margin="0,0,18,0" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{loc:Loc DiskSpace.Open}" Style="{StaticResource SectionText}" FontSize="18" TextWrapping="Wrap"
+                                       AutomationProperties.HeadingLevel="Level2" />
+                            <TextBlock Text="{loc:Loc DiskSpace.Hero.Description}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock Text="{loc:Loc DiskSpace.Hero.ReadOnly}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                    <Button x:Name="AnalyzeSpaceButton" Style="{StaticResource PrimaryButton}" Click="OnAnalyzeSpace"
+                            AutomationProperties.Name="{loc:Loc DiskSpace.Open}" Content="{loc:Loc DiskSpace.Hero.Action}"
+                            MinWidth="180" MinHeight="40" Margin="0,8,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                </h:SplitPanel>
+            </Border>
+
+            <h:SplitPanel x:Name="CleanupSections" Breakpoint="880" SecondWidth="310">
                 <!-- Categorias de limpeza direta -->
                 <StackPanel>
-                    <Border Style="{StaticResource CardBorder}">
+                    <Border x:Name="CleanupDirectCard" Style="{StaticResource CardBorder}">
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Cleanup.DirectSection}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
                             <StackPanel x:Name="CleanupLoading" Margin="0,8,0,4"
                                         Visibility="{Binding IsAnalyzing, Converter={StaticResource BoolToVis}}"
                                         AutomationProperties.LiveSetting="Polite">
-                                <DockPanel>
-                                    <c:WinCoreLoader Variant="Small" HorizontalAlignment="Left" Margin="0,0,10,0" />
-                                    <TextBlock Text="{loc:Loc Cleanup.Scanning}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                </DockPanel>
-                                <TextBlock Text="{loc:Loc Cleanup.ScanningHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="{loc:Loc Cleanup.Scanning}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AnalysisProgress.IsCancelling}" Value="True">
+                                                    <Setter Property="Text" Value="{loc:Loc Cleanup.AnalysisCancelling}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </StackPanel>
                             <ProgressBar Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue, Mode=OneWay}"
                                          IsIndeterminate="{Binding ProgressIndeterminate}" Height="8" Margin="0,8,0,0"
@@ -81,11 +108,28 @@
                                 </TextBlock.Style>
                             </TextBlock>
                             <TextBlock Text="{loc:Localized Message}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Localized AnalysisResult}" Style="{StaticResource OptionalText}"
+                                       AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
                             <TextBlock Text="{loc:Localized SelectionText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                             <WrapPanel IsEnabled="{Binding CanInteract}" Margin="0,10,0,2">
                                 <Button Content="{loc:Loc Cleanup.SelectAll}" Command="{Binding SetSelectionCommand}" CommandParameter="all" Margin="0,0,8,4" />
                                 <Button Content="{loc:Loc Cleanup.DeselectAll}" Command="{Binding SetSelectionCommand}" CommandParameter="none" Margin="0,0,8,4" />
                             </WrapPanel>
+                            <StackPanel x:Name="CleanupAnalysisPanel" Margin="0,6,0,6"
+                                        Visibility="{Binding IsAnalyzing, Converter={StaticResource BoolToVis}}">
+                                <ProgressBar x:Name="CleanupAnalysisBar" Height="8" c:WinCoreLoader.Variant="Small"
+                                             IsVisibleChanged="OnAnalysisVisibilityChanged"
+                                             Maximum="{Binding AnalysisProgress.Maximum, FallbackValue=1}"
+                                             Value="{Binding AnalysisProgress.Value, Mode=OneWay, FallbackValue=0}"
+                                             IsIndeterminate="{Binding AnalysisProgress.IsIndeterminate, FallbackValue=False}"
+                                             Visibility="{Binding AnalysisProgress.ShowBar, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"
+                                             AutomationProperties.Name="{loc:Loc Cleanup.AnalysisProgressName}"
+                                             AutomationProperties.ItemStatus="{Binding Text, ElementName=CleanupAnalysisDetails}" />
+                                <TextBlock x:Name="CleanupAnalysisDetails" Text="{loc:Localized AnalysisProgress, Converter={StaticResource AnalysisText}, Translate=False}"
+                                           Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                <Button x:Name="CancelCleanupAnalysis" Content="{loc:Loc UI.Cancel}" Command="{Binding CancelCommand}"
+                                        HorizontalAlignment="Left" Margin="0,8,0,0" />
+                            </StackPanel>
                             <Expander Margin="0,6,0,0" Visibility="{Binding HasResultDetails, Converter={StaticResource BoolToVis}}">
                                 <Expander.Header>
                                     <TextBlock Text="{loc:Loc Cleanup.ResultDetails}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
@@ -182,50 +226,6 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Limpeza executada pelo próprio Windows -->
-                    <Border Style="{StaticResource CardBorder}" Margin="0,14,0,0">
-                        <StackPanel>
-                            <DockPanel Margin="0,0,0,6">
-                                <Image Source="{StaticResource Art.system_os}" Style="{StaticResource ArtIcon}" Width="22" Height="22" Margin="0,0,10,0" />
-                                <TextBlock Text="{loc:Loc Cleanup.NativeSection}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
-                            </DockPanel>
-                            <TextBlock Text="{loc:Loc Cleanup.NativeDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                            <Button x:Name="OpenDiskCleanup" Content="{loc:Loc UI.OpenWindowsDiskCleanup}"
-                                    Command="{Binding OpenNativeCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
-                            <Expander x:Name="NativeDelegated" Margin="0,10,0,0">
-                                <Expander.Header>
-                                    <TextBlock Text="{loc:Loc UI.DiskCleanupCategories}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                                </Expander.Header>
-                                <ItemsControl x:Name="NativeCleanupCategories" ItemsSource="{Binding NativeCategories}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Margin="8,6,0,4">
-                                                <TextBlock Text="{loc:Localized Name}" TextWrapping="Wrap" FontWeight="SemiBold" />
-                                                <TextBlock Text="{loc:Localized Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                                <TextBlock Text="{loc:Localized Category.Availability}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Expander>
-                            <StackPanel Margin="0,12,0,0" Visibility="{Binding HasRecycle, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="{loc:Loc Message.RecycleBin}" FontWeight="SemiBold" />
-                                <TextBlock Text="{loc:Loc Cleanup.RecycleDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                <TextBlock Text="{loc:Localized Recycle.Category.Availability}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                <WrapPanel Margin="0,4,0,4">
-                                    <TextBlock Text="{loc:Localized Recycle.Size}" Margin="0,0,12,0" />
-                                    <TextBlock Text="{loc:Localized Recycle.ItemCount}" Style="{StaticResource CaptionText}" />
-                                </WrapPanel>
-                                <WrapPanel Margin="0,4,0,0">
-                                    <Button Content="{loc:Loc Message.CleanupRecyclePreview}" Command="{Binding PreviewRecycleBinCommand}" Margin="0,0,8,4" />
-                                    <Button x:Name="EmptyNativeRecycleButton" Content="{loc:Loc UI.EmptySelectedRecycleBin}" Command="{Binding EmptyNativeCommand}"
-                                            Style="{StaticResource DangerOutlineButton}" Margin="0,0,0,4" />
-                                </WrapPanel>
-                                <CheckBox Content="{loc:Loc Cleanup.SelectRecycle}" IsChecked="{Binding Recycle.IsSelected, Mode=TwoWay}"
-                                          IsEnabled="{Binding Recycle.Selectable}" Margin="0,3,0,0" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
                 </StackPanel>
 
                 <!-- Estimativa da seleção: o único botão que limpa abre a revisão antes de excluir. -->
@@ -264,33 +264,59 @@
                     </Border>
                     <Border Style="{StaticResource CardBorder}" Margin="0,14,0,0">
                         <StackPanel>
-                            <TextBlock Text="{loc:Localized Status}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,8" />
                             <Button Content="{loc:Loc Message.CleanupAnalyze}" Command="{Binding RefreshCommand}" />
                             <Button Content="{loc:Loc UI.Cancel}" Command="{Binding CancelCommand}" Margin="0,8,0,0"
-                                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                                    Visibility="{Binding ShowOperationProgress, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
             </h:SplitPanel>
 
-            <!-- Destaque da análise de espaço (somente leitura). -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14" Padding="20,18"
-                    Background="{DynamicResource TileBlueBrush}" BorderBrush="{DynamicResource AccentBorderBrush}">
-                <h:SplitPanel Breakpoint="720" Ratio="0.72">
-                    <DockPanel VerticalAlignment="Center">
-                        <Image Source="{StaticResource Art.storage}" Style="{StaticResource ArtIcon}" Width="56" Height="56" Margin="0,0,18,0" />
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{loc:Loc DiskSpace.Open}" Style="{StaticResource SectionText}" FontSize="18" TextWrapping="Wrap"
-                                       AutomationProperties.HeadingLevel="Level2" />
-                            <TextBlock Text="{loc:Loc DiskSpace.Hero.Description}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                            <TextBlock Text="{loc:Loc DiskSpace.Hero.ReadOnly}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                        </StackPanel>
+            <!-- Limpeza executada pelo próprio Windows -->
+            <Border Style="{StaticResource CardBorder}" Margin="0,14,0,0">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                        <Image Source="{StaticResource Art.system_os}" Style="{StaticResource ArtIcon}" Width="22" Height="22" Margin="0,0,10,0" />
+                        <TextBlock Text="{loc:Loc Cleanup.NativeSection}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
                     </DockPanel>
-                    <Button x:Name="AnalyzeSpaceButton" Style="{StaticResource PrimaryButton}" Click="OnAnalyzeSpace"
-                            AutomationProperties.Name="{loc:Loc DiskSpace.Open}" Content="{loc:Loc DiskSpace.Hero.Action}"
-                            MinWidth="180" MinHeight="40" Margin="0,8,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                </h:SplitPanel>
+                    <TextBlock Text="{loc:Loc Cleanup.NativeDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                    <Button x:Name="OpenDiskCleanup" Content="{loc:Loc UI.OpenWindowsDiskCleanup}"
+                            Command="{Binding OpenNativeCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                    <Expander x:Name="NativeDelegated" Margin="0,10,0,0">
+                        <Expander.Header>
+                            <TextBlock Text="{loc:Loc UI.DiskCleanupCategories}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                        </Expander.Header>
+                        <ItemsControl x:Name="NativeCleanupCategories" ItemsSource="{Binding NativeCategories}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="8,6,0,4">
+                                        <TextBlock Text="{loc:Localized Name}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                        <TextBlock Text="{loc:Localized Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{loc:Localized Category.Availability}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Expander>
+                    <StackPanel Margin="0,12,0,0" Visibility="{Binding HasRecycle, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{loc:Loc Message.RecycleBin}" FontWeight="SemiBold" />
+                        <TextBlock Text="{loc:Loc Cleanup.RecycleDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                        <TextBlock Text="{loc:Localized Recycle.Category.Availability}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                        <WrapPanel Margin="0,4,0,4">
+                            <TextBlock Text="{loc:Localized Recycle.Size}" Margin="0,0,12,0" />
+                            <TextBlock Text="{loc:Localized Recycle.ItemCount}" Style="{StaticResource CaptionText}" />
+                        </WrapPanel>
+                        <WrapPanel Margin="0,4,0,0">
+                            <Button Content="{loc:Loc Message.CleanupRecyclePreview}" Command="{Binding PreviewRecycleBinCommand}" Margin="0,0,8,4" />
+                            <Button x:Name="EmptyNativeRecycleButton" Content="{loc:Loc UI.EmptySelectedRecycleBin}" Command="{Binding EmptyNativeCommand}"
+                                    Style="{StaticResource DangerOutlineButton}" Margin="0,0,0,4" />
+                        </WrapPanel>
+                        <CheckBox Content="{loc:Loc Cleanup.SelectRecycle}" IsChecked="{Binding Recycle.IsSelected, Mode=TwoWay}"
+                                  IsEnabled="{Binding Recycle.Selectable}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </StackPanel>
             </Border>
+
 
         </StackPanel>
     </ScrollViewer>

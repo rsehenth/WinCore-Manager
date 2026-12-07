@@ -63,6 +63,10 @@
     <SolidColorBrush x:Key="InfoSubtleBrush" Color="#10294A" />
     <SolidColorBrush x:Key="PurpleBrush" Color="#B79CFF" />
     <SolidColorBrush x:Key="CyanBrush" Color="#28B9FF" />
+    <SolidColorBrush x:Key="WidgetCpuBrush" Color="#5CB2FF" />
+    <SolidColorBrush x:Key="WidgetGpuBrush" Color="#2DD4BF" />
+    <SolidColorBrush x:Key="WidgetRamBrush" Color="#B79CFF" />
+    <SolidColorBrush x:Key="WidgetDiskBrush" Color="#FFC46A" />
     <SolidColorBrush x:Key="GlowBorderBrush" Color="#2F8FE8" />
 
     <!-- painéis de arte: azul-marinho nas duas skins para os recortes comporem sem moldura -->

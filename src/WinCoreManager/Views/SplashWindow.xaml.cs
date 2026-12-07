@@ -1,15 +1,19 @@
 using System.Windows;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
-using System.Diagnostics;
+using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Views;
 
 /// <summary>Janela de inicialização. Não usa recursos do aplicativo, para poder rodar em thread própria.</summary>
 public partial class SplashWindow : Window
 {
+    private readonly string _installed;
+    internal Action? CancelStartupUpdate { get; init; }
+
     internal SplashWindow(AppTheme theme, string tagline, string version, string status, bool? highContrast = null)
     {
         // Antes de qualquer filho: a busca de recursos para nesta janela e nunca alcança Application.Resources.
@@ -22,6 +26,7 @@ public partial class SplashWindow : Window
         InitializeComponent();
 
         Tagline.Text = tagline;
+        _installed = version;
         Version.Text = "v" + version;
         Status.Text = status;
         if (contrast)
@@ -54,9 +59,44 @@ public partial class SplashWindow : Window
         set => Status.Text = value;
     }
 
+    internal void ShowUpdate(StartupUpdateStatus update)
+    {
+        var loc = LocalizationService.Current;
+        StatusText = update.Phase == StartupUpdatePhase.Handoff
+            ? loc.Format("Splash.Update.Handoff", update.Version)
+            : loc[$"Splash.Update.{update.Phase}"];
+        Version.Text = update.Version is { } target
+            ? loc.Format("Splash.Update.Versions", _installed, target)
+            : "v" + _installed;
+        var transfer = update.Phase == StartupUpdatePhase.Downloading ? update.Transfer : null;
+        var determinate = transfer is { Total: > 0 };
+        Loader.Visibility = determinate ? Visibility.Collapsed : Visibility.Visible;
+        TransferProgress.Visibility = TransferDetails.Visibility = determinate ? Visibility.Visible : Visibility.Collapsed;
+        if (determinate && transfer is { } sample)
+        {
+            TransferProgress.Value = sample.Fraction;
+            System.Windows.Automation.AutomationProperties.SetName(TransferProgress, loc["Updater.DownloadProgress"]);
+            var displayedFraction = Math.Floor(sample.Fraction * 1000) / 1000;
+            TransferDetails.Text = loc.Format("Splash.Update.Transfer", sample.Bytes, sample.Total, displayedFraction);
+            if (sample.Bytes > 0 && sample.Bytes < sample.Total && sample.Elapsed.TotalSeconds >= 1)
+            {
+                var rate = sample.Bytes / sample.Elapsed.TotalSeconds;
+                var remaining = TimeSpan.FromSeconds(Math.Ceiling((sample.Total - sample.Bytes) / rate));
+                TransferDetails.Text += " · " + loc.Format("Splash.Update.Rate", StorageSize.Format((ulong)rate, loc.Culture), remaining);
+            }
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        CancelStartupUpdate?.Invoke();
+    }
+
     /// <summary>Esmaece e fecha. Sem animações no Windows, fecha na hora.</summary>
     internal void FadeAndClose()
     {
+        Loader.Visibility = Visibility.Collapsed;
         if (!SystemParameters.ClientAreaAnimation)
         {
             Close();
@@ -82,7 +122,6 @@ internal sealed class SplashHost
     private readonly Thread _thread;
     private SplashWindow? _window;
     private int _closed;
-    private long _shownAt;
 
     private SplashHost(Func<SplashWindow> create, ManualResetEventSlim ready)
     {
@@ -98,11 +137,14 @@ internal sealed class SplashHost
                     dispatcher.BeginInvokeShutdown(DispatcherPriority.Normal);
                 };
                 var window = create();
-                window.Closed += (_, _) => dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);
+                window.Closed += (_, _) =>
+                {
+                    Interlocked.Exchange(ref _closed, 1);
+                    dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);
+                };
                 _window = window;
                 if (Volatile.Read(ref _closed) != 0) return;
                 window.Show();
-                _shownAt = Stopwatch.GetTimestamp();
                 ready.Set();
                 Dispatcher.Run();
             }
@@ -119,26 +161,7 @@ internal sealed class SplashHost
     }
 
     internal SplashWindow? Window => _window;
-    internal TimeSpan VisibleElapsed => Volatile.Read(ref _shownAt) is var shownAt && shownAt != 0
-        ? Stopwatch.GetElapsedTime(shownAt) : TimeSpan.Zero;
-
-    internal Task WaitUntilReadyAsync(Task initialization)
-    {
-        var shownAt = Volatile.Read(ref _shownAt);
-        if (shownAt == 0) return initialization;
-        return Task.WhenAll(initialization, WaitMinimumVisibleAsync(shownAt));
-    }
-
-    private static async Task WaitMinimumVisibleAsync(long shownAt)
-    {
-        var minimum = TimeSpan.FromMilliseconds(2400);
-        // Task.Delay truncates to whole ms and follows the coarse system tick, so it can end before the Stopwatch does.
-        for (var remaining = minimum - Stopwatch.GetElapsedTime(shownAt); remaining > TimeSpan.Zero;
-             remaining = minimum - Stopwatch.GetElapsedTime(shownAt))
-        {
-            await Task.Delay(remaining + TimeSpan.FromMilliseconds(1));
-        }
-    }
+    internal bool IsAvailable => Volatile.Read(ref _closed) == 0 && Volatile.Read(ref _window) is { Dispatcher.HasShutdownStarted: false };
 
     internal static SplashHost Start(Func<SplashWindow> create)
     {
@@ -151,19 +174,7 @@ internal sealed class SplashHost
     }
 
     internal void Report(string status) => Post(window => window.StatusText = status);
-
-    /// <summary>Fica acima da janela principal (que vai ser revelada por baixo) até o esmaecimento terminar.</summary>
-    internal void BringToFront()
-    {
-        if (_window is { } window && !window.Dispatcher.HasShutdownStarted)
-        {
-            try { window.Dispatcher.Invoke(() => window.Topmost = true, TimeSpan.FromMilliseconds(500)); }
-            catch (Exception error) when (error is TimeoutException or OperationCanceledException)
-            {
-                DiagnosticTrace.Operation("startup.splash", error, "splash stays behind");
-            }
-        }
-    }
+    internal void ReportUpdate(StartupUpdateStatus update) => Post(window => window.ShowUpdate(update));
 
     internal void Close()
     {

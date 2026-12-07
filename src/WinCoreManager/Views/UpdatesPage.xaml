@@ -66,7 +66,7 @@
                 <HeaderedContentControl.Header>
                     <StackPanel>
                         <TextBlock x:Name="PageHeading" Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" />
-            <TextBlock Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+            <TextBlock x:Name="UpdatesHeaderStatus" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
                        ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
                        AutomationProperties.LiveSetting="Polite">
                 <TextBlock.Style>
@@ -604,9 +604,9 @@
                           IsTabStop="True" FocusVisualStyle="{StaticResource FocusRing}"
                           AutomationProperties.Name="{loc:Loc UpdatesList.Details}">
                 <StackPanel TextElement.Foreground="{DynamicResource TextPrimaryBrush}">
-                    <Border
+                    <Border x:Name="UpdateScanPanel"
                             Style="{StaticResource CardBorder}"
-                            Padding="16,14"
+                            Padding="14,8"
                             Margin="0,0,0,4"
                             Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
@@ -615,17 +615,21 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{loc:Localized CurrentOperation}"
+                                <TextBlock x:Name="UpdateScanStatus" Text="{loc:Localized ScanProgress}"
                                         VerticalAlignment="Center"
-                                        TextTrimming="CharacterEllipsis" />
+                                        TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                                 <Button Grid.Column="1"
                                         Content="{loc:Loc Message.CancelScan}"
                                         Command="{Binding CancelUpdateCommand}"
                                         Margin="16,0,0,0" />
                             </Grid>
-                            <ProgressBar Margin="0,12,0,0"
-                                    AutomationProperties.Name="{loc:Loc UI.UpdateProgress}"
-                                    IsIndeterminate="True" />
+                            <DockPanel Margin="0,4,0,0" LastChildFill="True">
+                                <TextBlock DockPanel.Dock="Right" Text="{loc:Localized ScanElapsed, FormatKey=UpdateOperation.Elapsed, Translate=False}"
+                                           Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                <ProgressBar x:Name="UpdateScanProgress" IsIndeterminate="True"
+                                             AutomationProperties.Name="{loc:Loc UpdateOperation.Progress.Scan}"
+                                             AutomationProperties.HelpText="{loc:Localized ScanProgress}" />
+                            </DockPanel>
                         </StackPanel>
                     </Border>
                     <Border x:Name="UpdateOperationPanel" Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,0,0,4"
@@ -641,49 +645,50 @@
                                     <Button x:Name="ForceUpdateButton" Content="{loc:Loc UpdateOperation.Force}" Command="{Binding ForceUpdateCommand}"
                                             Visibility="{Binding ShowForce, Converter={StaticResource BoolToVis}}" Margin="6,0,0,0" />
                                 </WrapPanel>
-                                <TextBlock DockPanel.Dock="Right" Text="{loc:Localized OperationElapsed, FormatKey=UpdateOperation.Elapsed, Translate=False}"
-                                           Margin="12,0,0,0">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding OperationElapsed}" Value="">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding IsUpdating}" Value="True">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Text="{loc:Localized OperationTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                        ToolTip="{loc:Localized OperationTitle}" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Localized OperationTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                               ToolTip="{loc:Localized OperationTitle}" />
+                                    <TextBlock x:Name="UpdateOperationStatus" Text="{loc:Localized OperationStatus}" TextWrapping="Wrap"
+                                               AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
                             </DockPanel>
-                            <TextBlock x:Name="UpdateOperationStatus" Text="{loc:Localized OperationStatus}" TextWrapping="Wrap"
-                                       AutomationProperties.LiveSetting="Polite" />
                             <ProgressBar x:Name="UpdateIndeterminateProgress" Margin="0,5,0,4" IsIndeterminate="True"
                                          Visibility="{Binding ShowUnmeasuredProgress, Converter={StaticResource BoolToVis}}"
                                          AutomationProperties.Name="{loc:Loc UI.UpdateProgress}"
                                          AutomationProperties.HelpText="{loc:Localized OperationStatus}" />
                             <StackPanel Margin="0,4,0,4" Visibility="{Binding ShowDownloadProgress, Converter={StaticResource BoolToVis}}">
-                                <ProgressBar x:Name="UpdateDownloadProgress" Maximum="100" Value="{Binding DownloadPercent, Mode=OneWay}"
-                                             IsIndeterminate="{Binding DownloadIndeterminate}"
-                                             AutomationProperties.Name="{loc:Loc UpdateOperation.DownloadProgress}"
-                                             AutomationProperties.HelpText="{loc:Localized DownloadSize}" />
-                                <WrapPanel Margin="0,4,0,0">
+                                <DockPanel LastChildFill="True">
+                                    <TextBlock DockPanel.Dock="Right" Text="{loc:Localized DownloadEta}"
+                                               Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="8,0,0,0"
+                                               Visibility="{Binding DownloadIndeterminate, Converter={StaticResource BoolToVis}}" />
+                                    <ProgressBar x:Name="UpdateDownloadProgress" Maximum="100" Value="{Binding DownloadPercent, Mode=OneWay}"
+                                                 IsIndeterminate="{Binding DownloadIndeterminate}"
+                                                 AutomationProperties.Name="{loc:Loc UpdateOperation.DownloadProgress}"
+                                                 AutomationProperties.HelpText="{loc:Localized DownloadSize}" />
+                                </DockPanel>
+                                <WrapPanel Margin="0,4,0,0" Visibility="{Binding DownloadIndeterminate, Converter={StaticResource InverseBoolToVis}}">
                                     <TextBlock Text="{loc:Localized DownloadPercentage}" FontWeight="SemiBold" Margin="0,0,8,0" />
                                     <TextBlock Text="{loc:Localized DownloadSize}" Style="{StaticResource CaptionText}" Margin="0,0,8,0" />
                                     <TextBlock Text="{loc:Localized DownloadRate}" Style="{StaticResource CaptionText}" Margin="0,0,8,0" />
+                                    <TextBlock x:Name="UpdateDownloadEta" Text="{loc:Localized DownloadEta}" Style="{StaticResource CaptionText}" />
                                 </WrapPanel>
                             </StackPanel>
-                            <TextBlock Text="{loc:Localized RemainingUpdates, FormatKey=UpdateOperation.Remaining, Translate=False}"
-                                       Style="{StaticResource CaptionText}"
-                                       Visibility="{Binding IsUpdating, Converter={StaticResource BoolToVis}}" />
+                            <StackPanel Margin="0,2,0,2" Visibility="{Binding IsUpdating, Converter={StaticResource BoolToVis}}">
+                                <DockPanel LastChildFill="True">
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource CaptionText}" Margin="8,0,0,0"
+                                               Text="{loc:Localized OperationElapsed, FormatKey=UpdateOperation.Progress.ItemElapsed, Translate=False}" />
+                                    <TextBlock Text="{loc:Localized QueueProgressText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <ProgressBar x:Name="UpdateQueueProgress" Margin="0,2,0,0"
+                                             Maximum="{Binding QueueTotal}" Value="{Binding QueueProcessed, Mode=OneWay}"
+                                             AutomationProperties.Name="{loc:Loc UpdateOperation.Progress.QueueName}"
+                                             AutomationProperties.HelpText="{loc:Localized QueueProgressText}" />
+                            </StackPanel>
                             <TextBlock Text="{loc:Loc UpdateOperation.StallWarning}" TextWrapping="Wrap"
                                     Visibility="{Binding OperationStalled, Converter={StaticResource BoolToVis}}" />
                             <TextBlock Text="{loc:Localized OperationResult}" TextWrapping="Wrap"
                                        Style="{StaticResource OptionalCaptionText}" />
-                            <TextBlock x:Name="UpdateBatchSummary" Text="{loc:Localized BatchSummary}" Style="{StaticResource CaptionText}"
+                            <TextBlock x:Name="UpdateBatchSummary" Text="{loc:Localized BatchSummary}" Style="{StaticResource OptionalCaptionText}"
                                        TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                             <TextBlock Text="{loc:Localized SuspendedUpdateCount, FormatKey=UpdateOperation.SuspendedCount, Translate=False}"
                                        Style="{StaticResource CaptionText}"
@@ -692,6 +697,7 @@
                                     Visibility="{Binding ShowResumeUpdates, Converter={StaticResource BoolToVis}}"
                                     Command="{Binding ResumeUpdatesCommand}" HorizontalAlignment="Left" Margin="0,6,0,0" />
                             <TextBlock x:Name="ResumeReviewStatus" Text="{loc:Localized ResumeReview}" TextWrapping="Wrap"
+                                       Style="{StaticResource OptionalCaptionText}"
                                        AutomationProperties.LiveSetting="Polite" />
                             <ItemsControl ItemsSource="{Binding ResumeDifferences}">
                                 <ItemsControl.ItemTemplate>
