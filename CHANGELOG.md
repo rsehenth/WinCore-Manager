@@ -38,6 +38,8 @@ Changes since the published 1.0.0-rc.22.
 - The single-instance channel accepts one fixed activation message, is isolated by user, session and installation, rejects remote clients and only restores the existing window. It does not transfer paths, options or privileges, and process identity is checked through the kernel before any message is read.
 - Process action eligibility requires a verified Windows image and creation time, the same user and interactive session, a non-elevated target, a compatible integrity level, a local fixed drive, retained file handles and checks against protected Windows, security and WinCore processes.
 
+See the [bilingual release notes](docs/releases/v1.0.0-rc.23.md) for validation and pending physical checks.
+
 ## 1.0.0-rc.22 - 2026-12-07 (pre-release)
 
 Changes since the published 1.0.0-rc.21.
