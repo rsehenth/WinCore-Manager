@@ -1,19 +1,25 @@
 using WinCoreManager.Localization;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Helpers;
+using WinCoreManager.Models;
+using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.Services;
 
 internal static class ElevatedMaintenanceRunner
 {
+    internal const string WorkerOption = "--maintenance-worker";
+
     public static Task<ProcessRunResult> RunAsync(string executablePath, string arguments, Encoding encoding,
-        Action<string>? onOutputLine, CancellationToken cancellationToken, WinGetProcessControl? control = null)
+        Action<string>? onOutputLine, CancellationToken cancellationToken, WinGetProcessControl? control = null,
+        Action? onAwaitingAuthorization = null, Action? onStarted = null)
     {
         var tool = MaintenanceService.Tools.SingleOrDefault(candidate => candidate.RequiresElevation
             && string.Equals(candidate.SystemExecutable, executablePath, StringComparison.OrdinalIgnoreCase)
@@ -30,14 +36,29 @@ internal static class ElevatedMaintenanceRunner
             });
         }
 
+        var drive = tool.Key == "chkdsk_scan" ? arguments[..1] : null;
         return Task.Run(() => RunCoreAsync(tool.SystemExecutable, arguments, cancellationToken, elevate: true,
-            encoding, onOutputLine, control: control));
+            encoding, onOutputLine, control: control, workerToolKey: CanUseWinCoreWorker() ? tool.Key : null,
+            workerDrive: drive, terminateWorkerTool: tool.UserCancellable, observation: tool.UsesServicingStack ? ProcessObservationPolicy.Servicing : null,
+            onAwaitingAuthorization: onAwaitingAuthorization, onStarted: onStarted));
+    }
+
+    internal static bool CanUseWinCoreWorker()
+    {
+        var path = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return false;
+        var location = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+        var expected = Path.Combine(location, "WinCoreManager.exe");
+        return string.Equals(path, expected, StringComparison.OrdinalIgnoreCase) &&
+               ResidueFileGuard.ResolveLocalDirectory(location) is { } canonical &&
+               string.Equals(canonical, location, StringComparison.OrdinalIgnoreCase);
     }
 
     internal static async Task<ProcessRunResult> RunCoreAsync(
         string executablePath, string arguments, CancellationToken cancellationToken, bool elevate,
         Encoding? encoding = null, Action<string>? onOutputLine = null, ProcessObservationPolicy? observation = null,
-        WinGetProcessControl? control = null)
+        WinGetProcessControl? control = null, string? workerToolKey = null, string? workerDrive = null,
+        Action? onAwaitingAuthorization = null, Action? onStarted = null, bool terminateWorkerTool = true)
     {
         cancellationToken.ThrowIfCancellationRequested();
         // The elevated process writes only to a local pipe. It never reads requests from the UI
@@ -53,30 +74,23 @@ internal static class ElevatedMaintenanceRunner
         await using var controlPipe = new NamedPipeServerStream(
             pipeName + "-ctl", PipeDirection.Out, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
 
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
-            WorkingDirectory = Environment.SystemDirectory,
-            Verb = elevate ? "runas" : string.Empty,
-            UseShellExecute = elevate,
-            CreateNoWindow = !elevate,
-            RedirectStandardError = !elevate,
-            WindowStyle = ProcessWindowStyle.Hidden,
-        };
-        startInfo.ArgumentList.Add("-NoProfile");
-        startInfo.ArgumentList.Add("-NonInteractive");
-        startInfo.ArgumentList.Add("-EncodedCommand");
-        startInfo.ArgumentList.Add(BuildCommand(pipeName, completionMarker, executablePath, arguments,
-            (encoding ?? NativeMethods.OemEncoding).CodePage));
+        var startInfo = workerToolKey is not null
+            ? CreateWorkerStartInfo(Environment.ProcessPath!, Environment.ProcessId, pipeName, completionMarker, workerToolKey, workerDrive)
+            : CreatePowerShellStartInfo(pipeName, completionMarker, executablePath, arguments,
+                (encoding ?? NativeMethods.OemEncoding).CodePage, elevate, terminateWorkerTool);
 
         var stopwatch = Stopwatch.StartNew();
         cancellationToken.ThrowIfCancellationRequested();
         Process? started;
         try
         {
-            if (!elevate) started = Process.Start(startInfo);
+            if (!elevate)
+            {
+                started = Process.Start(startInfo);
+            }
             else
             {
+                onAwaitingAuthorization?.Invoke();
                 var launch = Task.Run(() => Process.Start(startInfo));
                 try { started = await launch.WaitAsync(TimeSpan.FromMinutes(2), cancellationToken).ConfigureAwait(false); }
                 catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
@@ -88,7 +102,16 @@ internal static class ElevatedMaintenanceRunner
                         if (completed.IsCompletedSuccessfully) completed.Result?.Dispose();
                         else _ = completed.Exception;
                     }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-                    return new ProcessRunResult { Interrupted = true, HasExitCode = false, DurationMs = stopwatch.ElapsedMilliseconds };
+                    var canceledBeforeStart = cancellationToken.IsCancellationRequested;
+                    return new ProcessRunResult
+                    {
+                        StartFailed = canceledBeforeStart,
+                        Cancelled = canceledBeforeStart,
+                        Interrupted = !canceledBeforeStart,
+                        HasExitCode = false,
+                        StartError = canceledBeforeStart ? LocalizationService.Source("Message.OperationCanceledBeforeItStarted") : null,
+                        DurationMs = stopwatch.ElapsedMilliseconds,
+                    };
                 }
             }
         }
@@ -110,12 +133,17 @@ internal static class ElevatedMaintenanceRunner
             return new ProcessRunResult { StartFailed = true, StartError = LocalizationService.Source("Message.CouldNotStartMaintenanceWithAdministratorPrivileges") };
         }
 
+        // Pin the launched identity until both pipes and the wait have completed.
+        _ = process.SafeHandle;
+        onStarted?.Invoke();
         control?.CaptureRoot(process);
         // Observe the delegated tool without terminating the launcher or its children.
         using var captureDeadline = new CancellationTokenSource();
-        await using var cancellationSignal = new CancellationSignal(controlPipe, process.Id, cancellationToken);
+        var outputConnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var output = new List<string>();
-        var capture = ReadOutputAsync(pipe, process.Id, output, onOutputLine, completionMarker, captureDeadline.Token);
+        var capture = ReadOutputAsync(pipe, process.Id, output, onOutputLine, completionMarker, outputConnected, captureDeadline.Token);
+        await using var cancellationSignal = new CancellationSignal(controlPipe, process.Id, cancellationToken,
+            outputConnection: outputConnected.Task);
         var diagnosticLines = new List<string>();
         var diagnostic = startInfo.RedirectStandardError
             ? ReadDiagnosticAsync(process.StandardError, diagnosticLines, captureDeadline.Token) : null;
@@ -155,12 +183,13 @@ internal static class ElevatedMaintenanceRunner
         // A cancellation is only reported as such when the wrapper exited AND confirmed (completion
         // marker, written after WaitForExit) that the controlled tool ended. Otherwise the tool may
         // still be alive and the run stays Interrupted, never "cancelled".
-        var cancelUnconfirmed = cancellationToken.IsCancellationRequested && !childCompleted;
+        if (observed.Exited && !childCompleted)
+            errors.Add(LocalizationService.Source("Message.ExternalProcessObservationEnded"));
         return new ProcessRunResult
         {
             ExitCode = observed.Exited ? process.ExitCode : -1,
             HasExitCode = observed.Exited,
-            Interrupted = !observed.Exited || cancelUnconfirmed,
+            Interrupted = !observed.Exited || !childCompleted,
             Cancelled = observed.Exited && cancellationToken.IsCancellationRequested && childCompleted,
             Observation = new(!observed.Exited ? ControlledProcessState.Active :
                     childCompleted ? ControlledProcessState.Exited : ControlledProcessState.NotObserved,
@@ -187,10 +216,10 @@ internal static class ElevatedMaintenanceRunner
         private int _sent;
 
         public CancellationSignal(NamedPipeServerStream pipe, int processId, CancellationToken cancellationToken,
-            TimeSpan? connectTimeout = null)
+            TimeSpan? connectTimeout = null, Task? outputConnection = null)
         {
             _pipe = pipe;
-            Connection = AcceptAsync(pipe, (uint)processId, connectTimeout ?? TimeSpan.FromSeconds(30), _lifetime.Token);
+            Connection = AcceptAsync(pipe, (uint)processId, connectTimeout ?? TimeSpan.FromSeconds(30), _lifetime.Token, outputConnection);
             // A cancellation requested before the wrapper connects is still delivered once it does.
             _registration = cancellationToken.Register(static state => _ = ((CancellationSignal)state!).SendAsync(), this);
         }
@@ -202,7 +231,7 @@ internal static class ElevatedMaintenanceRunner
         internal Task Sent { get; private set; } = Task.CompletedTask;
 
         private static async Task<bool> AcceptAsync(NamedPipeServerStream pipe, uint processId, TimeSpan timeout,
-            CancellationToken lifetime)
+            CancellationToken lifetime, Task? outputConnection)
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
             deadline.CancelAfter(timeout);
@@ -216,6 +245,8 @@ internal static class ElevatedMaintenanceRunner
                     await pipe.WaitForConnectionAsync(deadline.Token).ConfigureAwait(false);
                     if (GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var clientId) && clientId == processId)
                     {
+                        if (outputConnection is not null)
+                            await outputConnection.WaitAsync(deadline.Token).ConfigureAwait(false);
                         await pipe.WriteAsync(ReadyMessage, deadline.Token).ConfigureAwait(false);
                         ready = true;
                         return true;
@@ -276,13 +307,14 @@ internal static class ElevatedMaintenanceRunner
     private const string DrainedSuffix = "-drained";
 
     private static async Task<(bool Completed, bool Drained)> ReadOutputAsync(NamedPipeServerStream pipe, int processId, List<string> lines,
-        Action<string>? onOutputLine, string completionMarker, CancellationToken cancellationToken)
+        Action<string>? onOutputLine, string completionMarker, TaskCompletionSource connected, CancellationToken cancellationToken)
     {
         while (true)
         {
             await pipe.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
             if (GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var clientId) && clientId == (uint)processId)
             {
+                connected.TrySetResult();
                 break;
             }
 
@@ -291,18 +323,228 @@ internal static class ElevatedMaintenanceRunner
 
         using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
         var drainedMarker = completionMarker + DrainedSuffix;
+        var truncated = false;
         while (await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false) is { } line)
         {
             // The authenticated wrapper emits exactly one terminal marker, after the tool exits.
-            if (string.Equals(line, drainedMarker, StringComparison.Ordinal)) return (true, true);
+            if (string.Equals(line, drainedMarker, StringComparison.Ordinal)) return (true, !truncated);
             if (string.Equals(line, completionMarker, StringComparison.Ordinal)) return (true, false);
-            lines.Add(line);
+            if (!MaintenanceProgressParser.IsTransientProgressLine(line))
+            {
+                if (lines.Count < ProcessRunner.MaintenanceCaptureLines) lines.Add(line);
+                else truncated = true;
+            }
             onOutputLine?.Invoke(line);
         }
         return (false, false);
     }
 
-    private static string BuildCommand(string pipeName, string completionMarker, string executablePath, string arguments, int codePage)
+    private static ProcessStartInfo CreateWorkerStartInfo(string executablePath, int parentPid, string pipeName,
+        string completionMarker, string toolKey, string? driveLetter)
+    {
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = executablePath,
+            WorkingDirectory = Environment.SystemDirectory,
+            Verb = "runas",
+            UseShellExecute = true,
+            WindowStyle = ProcessWindowStyle.Hidden,
+        };
+        startInfo.ArgumentList.Add(WorkerOption);
+        using var parent = Process.GetCurrentProcess();
+        startInfo.ArgumentList.Add(parentPid.ToString(CultureInfo.InvariantCulture));
+        startInfo.ArgumentList.Add(parent.StartTime.ToFileTimeUtc().ToString(CultureInfo.InvariantCulture));
+        startInfo.ArgumentList.Add(pipeName);
+        startInfo.ArgumentList.Add(completionMarker);
+        startInfo.ArgumentList.Add(toolKey);
+        if (!string.IsNullOrWhiteSpace(driveLetter)) startInfo.ArgumentList.Add(driveLetter);
+        return startInfo;
+    }
+
+    private static ProcessStartInfo CreatePowerShellStartInfo(string pipeName, string completionMarker,
+        string executablePath, string arguments, int codePage, bool elevate, bool terminateTool)
+    {
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
+            WorkingDirectory = Environment.SystemDirectory,
+            Verb = elevate ? "runas" : string.Empty,
+            UseShellExecute = elevate,
+            CreateNoWindow = !elevate,
+            RedirectStandardError = !elevate,
+            WindowStyle = ProcessWindowStyle.Hidden,
+        };
+        startInfo.ArgumentList.Add("-NoProfile");
+        startInfo.ArgumentList.Add("-NonInteractive");
+        startInfo.ArgumentList.Add("-EncodedCommand");
+        startInfo.ArgumentList.Add(BuildCommand(pipeName, completionMarker, executablePath, arguments, codePage, terminateTool));
+        return startInfo;
+    }
+
+    internal static Task<int> ServeWorkerAsync(string[] args) => MaintenanceService.IsCurrentProcessElevated()
+        ? ServeWorkerCoreAsync(args)
+        : Task.FromResult(1);
+
+    internal static async Task<int> ServeWorkerCoreAsync(string[] args,
+        Func<MaintenanceToolDef, ProcessStartInfo, Action<string>?, Action<string>?, CancellationToken, Task<ProcessRunResult>>? execute = null)
+    {
+        if (args.Length is < 6 or > 7 || args[0] != WorkerOption ||
+            !int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var parentPid) || parentPid <= 0 ||
+            !long.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out var parentCreated) || parentCreated <= 0)
+        {
+            return 1;
+        }
+
+        var pipeName = args[3];
+        var completionMarker = args[4];
+        var toolKey = args[5];
+        if (!IsValidPipeToken(pipeName, "WinCoreManager-") ||
+            !IsValidPipeToken(completionMarker, "WinCoreManager-completed-"))
+        {
+            return 1;
+        }
+
+        var tool = MaintenanceService.Tools.SingleOrDefault(candidate => candidate.RequiresElevation && candidate.Key == toolKey);
+        if (tool is null) return 1;
+
+        string arguments;
+        if (tool.Key == "chkdsk_scan")
+        {
+            if (args.Length != 7 || !MaintenanceService.IsValidDriveLetter(args[6])) return 1;
+            arguments = $"{args[6].ToUpperInvariant()}: {tool.Arguments}";
+        }
+        else
+        {
+            if (args.Length != 6) return 1;
+            arguments = tool.Arguments;
+        }
+
+        using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.Out,
+            PipeOptions.Asynchronous, System.Security.Principal.TokenImpersonationLevel.Anonymous);
+        using var controlPipe = new NamedPipeClientStream(".", pipeName + "-ctl", PipeDirection.In,
+            PipeOptions.Asynchronous, System.Security.Principal.TokenImpersonationLevel.Anonymous);
+        try
+        {
+            using var parent = Process.GetProcessById(parentPid);
+            using var current = Process.GetCurrentProcess();
+            var identity = new WinGetProcessIdentity((uint)parentPid, parentCreated);
+            using var parentHandle = WinGetNative.OpenProcessForObservation(identity.Pid);
+            if (parentHandle.IsInvalid || parent.SessionId != current.SessionId ||
+                WinGetNative.CaptureIdentity(parentHandle, identity.Pid) != identity ||
+                !string.Equals(WinGetNative.ReadOriginalImage(identity), Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return 1;
+            }
+
+            await pipe.ConnectAsync(10_000).ConfigureAwait(false);
+            await controlPipe.ConnectAsync(10_000).ConfigureAwait(false);
+            if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var pipeServerPid) || pipeServerPid != (uint)parentPid ||
+                !GetNamedPipeServerProcessId(controlPipe.SafePipeHandle, out var ctlServerPid) || ctlServerPid != (uint)parentPid)
+            {
+                return 1;
+            }
+
+            var ready = new byte[1];
+            using var handshake = new CancellationTokenSource(10_000);
+            if (await controlPipe.ReadAsync(ready, handshake.Token).ConfigureAwait(false) != 1 || ready[0] != 1 || WinGetNative.HasExited(parentHandle, out _))
+                return 1;
+
+            await using var writer = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true };
+            using var controlReader = new StreamReader(controlPipe, Encoding.UTF8, leaveOpen: true);
+            var writeLock = new object();
+
+            void WriteLineSafe(string line)
+            {
+                lock (writeLock)
+                {
+                    try { writer.WriteLine(line); }
+                    catch (IOException) { }
+                    catch (ObjectDisposedException) { }
+                }
+            }
+
+            using var workerCts = new CancellationTokenSource();
+            using var finishedCts = new CancellationTokenSource();
+            var cancelWatch = WatchCancelAsync(controlReader, workerCts, finishedCts.Token);
+
+            try
+            {
+                if (execute is null && !File.Exists(tool.SystemExecutable))
+                {
+                    WriteLineSafe(LocalizationService.Source("Message.TheExecutable0WasNotFoundOnThis", tool.SystemExecutable));
+                    WriteLineSafe(completionMarker + DrainedSuffix);
+                    return 1;
+                }
+
+                var encoding = MaintenanceService.OutputEncoding(tool);
+                var startInfo = new ProcessStartInfo
+                {
+                    FileName = tool.SystemExecutable,
+                    WorkingDirectory = Environment.SystemDirectory,
+                    Arguments = arguments,
+                    StandardOutputEncoding = encoding,
+                    StandardErrorEncoding = encoding,
+                };
+
+                var result = execute is not null
+                    ? await execute(tool, startInfo, WriteLineSafe, WriteLineSafe, workerCts.Token).ConfigureAwait(false)
+                    : await ProcessRunner.RunObservedAsync(
+                        startInfo, WriteLineSafe, WriteLineSafe, workerCts.Token,
+                        terminateOnCancellation: tool.UserCancellable,
+                        observation: tool.UsesServicingStack ? ProcessObservationPolicy.Servicing : ProcessObservationPolicy.Maintenance,
+                        usePseudoConsole: MaintenanceService.UsesPseudoConsole(tool)).ConfigureAwait(false);
+
+                if (result.StartFailed && !string.IsNullOrWhiteSpace(result.StartError))
+                    WriteLineSafe(result.StartError);
+
+                if (result.HasExitCode && !result.Interrupted)
+                    WriteLineSafe(result.OutputIncomplete ? completionMarker : completionMarker + DrainedSuffix);
+
+                // The observation ended while the tool still runs: exiting would close its console and stop it.
+                if (result.HeldConsole is { } held) await held.ConfigureAwait(false);
+                return result.HasExitCode ? result.ExitCode : 1;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException)
+            {
+                WriteLineSafe(ex.Message);
+                return 1;
+            }
+            finally
+            {
+                finishedCts.Cancel();
+                try { await cancelWatch.ConfigureAwait(false); }
+                catch { }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or TimeoutException or OperationCanceledException or UnauthorizedAccessException or Win32Exception or ArgumentException or InvalidOperationException)
+        {
+            return 1;
+        }
+    }
+
+    private static async Task WatchCancelAsync(StreamReader reader, CancellationTokenSource cancel, CancellationToken finished)
+    {
+        try
+        {
+            while (await reader.ReadLineAsync(finished).ConfigureAwait(false) is { } signal)
+            {
+                if (string.Equals(signal, "cancel", StringComparison.Ordinal))
+                {
+                    cancel.Cancel();
+                    break;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException)
+        {
+            // Explicit cancel signal stops operations; pipe closure alone must not kill non-cancellable tools.
+        }
+    }
+
+    private static bool IsValidPipeToken(string value, string prefix) =>
+        value.StartsWith(prefix, StringComparison.Ordinal) && Guid.TryParseExact(value.AsSpan(prefix.Length), "N", out _);
+
+    private static string BuildCommand(string pipeName, string completionMarker, string executablePath, string arguments, int codePage, bool terminateTool)
     {
         static string Literal(string value) => "'" + value.Replace("'", "''") + "'";
 
@@ -359,8 +601,8 @@ internal static class ElevatedMaintenanceRunner
                             if (($null -ne $cancel) -and $cancel.IsCompleted) {
                                 $signal = $cancel.GetAwaiter().GetResult()
                                 $cancel = $null
-                                if ($signal -eq 'cancel') {
-                                    try { if (-not $child.HasExited) { Stop-Process -Id $child.Id -Force } } catch { }
+                                if ($signal -eq 'cancel' -and {{(terminateTool ? "$true" : "$false")}}) {
+                                    try { if (-not $child.HasExited) { $child.Kill() } } catch { }
                                 }
                             }
                             if ($child.HasExited) {
@@ -400,4 +642,9 @@ internal static class ElevatedMaintenanceRunner
     [DllImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetNamedPipeClientProcessId(SafePipeHandle pipe, out uint processId);
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint processId);
 }

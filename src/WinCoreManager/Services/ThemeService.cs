@@ -67,6 +67,8 @@ internal static class ThemeResources
 
     public static AppTheme Current { get; private set; } = AppTheme.Light;
 
+    internal static event Action<AppTheme>? Changed;
+
     public static void Install(ResourceDictionary resources, AppTheme theme, bool? highContrast = null)
     {
         var merged = resources.MergedDictionaries;
@@ -94,5 +96,6 @@ internal static class ThemeResources
 
         Current = theme;
         ThemeBrushes.Refresh(resources);
+        Changed?.Invoke(theme);
     }
 }

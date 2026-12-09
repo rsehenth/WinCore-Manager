@@ -273,7 +273,7 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
     internal sealed record WinGetReceiptOutcome(bool RootExited, ControlledProcessState ControlledProcesses,
         DelegatedProcessState Delegation, bool Interrupted, bool CancellationConfirmed, int? ExitCode,
         WinGetCompletionContract Contract = WinGetCompletionContract.None, bool RestartRequired = false,
-        WinGetPendingReason PendingReason = WinGetPendingReason.Unspecified);
+        WinGetPendingReason PendingReason = WinGetPendingReason.Unspecified, bool InventoryChangeVerified = false);
     private sealed record ReceiptData(ReceiptMetadata Operation, WinGetPackage? Package, WinGetProcessIdentity? Identity, string? Boot);
 
     internal sealed class Receipt(string path, FileStream? lease, WinGetPackage? package, WinGetProcessIdentity? identity,
@@ -354,7 +354,7 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
         }
 
         internal void RecordOutcome(ProcessRunResult run, WinGetPendingReason pendingReason = WinGetPendingReason.Unspecified,
-            bool certifyCompletion = false)
+            bool certifyCompletion = false, bool inventoryChangeVerified = false)
         {
             if (metadata is null) return;
             var restart = WinGetAttemptDecision.RequiresRestart(run);
@@ -367,7 +367,7 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
                 Stage = WinGetReceiptStage.Observed,
                 Outcome = new(run.HasExitCode, run.Observation.ControlledProcesses, run.Observation.Delegation,
                     run.Interrupted, run.Cancelled, run.HasExitCode ? run.ExitCode : null,
-                    contract, restart, pendingReason),
+                    contract, restart, pendingReason, inventoryChangeVerified),
             };
             Persist(overwrite: true);
         }

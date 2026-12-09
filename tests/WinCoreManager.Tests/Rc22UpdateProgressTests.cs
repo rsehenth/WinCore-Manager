@@ -143,7 +143,7 @@ public sealed class Rc22UpdateProgressTests
             output("██▒ 45%");
             await WaitFor(() => !vm.DownloadIndeterminate && vm.DownloadPercent == 45);
             Assert.Equal(string.Empty, vm.DownloadSize);
-            Assert.Equal(string.Empty, vm.DownloadRate);
+            Assert.Equal(LocalizationService.Source("UpdateOperation.Progress.EtaCalculating"), vm.DownloadRate);
             output("██▒ 35,0 MiB / 100 MiB");
             await WaitFor(() => vm.DownloadPercent == 35);
             output("Baixando https://example.invalid/another");

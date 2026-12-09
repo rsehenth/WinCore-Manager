@@ -816,6 +816,7 @@ public partial class UninstallersViewModel : ViewModelBase
     private UninstallerItemRow CreateInventoryRow(InstalledProgram program)
     {
         var row = new UninstallerItemRow(program);
+        row.WarmIconSources();
         if (row.Classification.Policy != RemovalPolicy.Blocked)
         {
             var plan = _planner.CreatePlan(program, silentPreferred: false);

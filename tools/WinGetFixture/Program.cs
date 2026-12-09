@@ -106,6 +106,33 @@ switch (args[0])
         if (args[0] == "conpty-complete") return 0;
         await Task.Delay(TimeSpan.FromSeconds(15));
         return 0;
+    case "maintenance-msvcrt-sfc":
+        FixtureProcess.InitMsvcrtUnicode();
+        FixtureProcess.WriteMsvcrtWide("Iniciando verificação de arquivos.\r\n");
+        FixtureProcess.WriteMsvcrtWide("Iniciando fase de verificação de verificação do sistema.\r\n");
+        FixtureProcess.WriteMsvcrtWide("Verificação 1% concluída.\r");
+        await Task.Delay(1500);
+        FixtureProcess.WriteMsvcrtWide("Verificação 39% concluída.\r");
+        await Task.Delay(120);
+        FixtureProcess.WriteMsvcrtWide("Verificação 100% concluída.\r\n");
+        FixtureProcess.WriteMsvcrtWide("A Proteção de Recursos do Windows não encontrou nenhuma violação de integridade.\r\n");
+        return 0;
+    case "maintenance-cr-fragmented":
+        Console.OutputEncoding = Encoding.UTF8;
+        Console.Write("Estágio 1: examinando a estrutura básica do sistema de arquivos...\r\n");
+        Console.Out.Flush();
+        Console.Write("Progresso: 10 de 100");
+        Console.Out.Flush();
+        await Task.Delay(80);
+        Console.Write(" concluídos; Estágio: 80%; Total: 12%; ETA: 0:02:15 \r");
+        Console.Out.Flush();
+        await Task.Delay(600);
+        Console.Write("Progresso: 20 de 100 concluídos; Estágio: 100%; Total: 35%; ETA: 0:01:20 \r");
+        Console.Out.Flush();
+        await Task.Delay(80);
+        Console.Write("O Windows examinou o sistema de arquivos e não encontrou problemas.\r\n");
+        Console.Out.Flush();
+        return 0;
     case "flood":
         Console.WriteLine("ready");
         for (var index = 0; index < 2_000; index++)
@@ -153,6 +180,26 @@ switch (args[0])
         Console.WriteLine(FixtureProcess.StartQuiet(args[1], args[2], args[0] == "quiet-delegate"));
         using (var wait = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
             while (!File.Exists(args[1])) await Task.Delay(20, wait.Token);
+        return 0;
+    case "brief-relay":
+        Console.ReadLine();
+        using (var relay = Process.Start(new ProcessStartInfo
+        {
+            FileName = Environment.ProcessPath!,
+            ArgumentList = { "brief-relay-child", args[1], args[2] },
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        })!)
+        {
+            await relay.WaitForExitAsync();
+        }
+        return 0;
+    case "brief-relay-child":
+        // Lives long enough for kernel NEW_PROCESS delivery, then exits well before a 250 ms tree poll.
+        await Task.Delay(40);
+        FixtureProcess.StartQuiet(args[1], args[2], breakaway: true);
+        using (var wait = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
+            while (!File.Exists(args[1])) await Task.Delay(10, wait.Token);
         return 0;
     case "wait-for-release":
         File.WriteAllText(args[1], Environment.ProcessId.ToString());
@@ -436,4 +483,14 @@ internal static class FixtureProcess
 
     [DllImport("kernel32.dll")]
     private static extern bool CloseHandle(nint handle);
+
+    internal static void InitMsvcrtUnicode() => _ = _setmode(1, 0x20000);
+
+    internal static void WriteMsvcrtWide(string text) => _ = wprintf("%s", text);
+
+    [DllImport("msvcrt.dll", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int _setmode(int fd, int mode);
+
+    [DllImport("msvcrt.dll", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
+    private static extern int wprintf(string format, string value);
 }

@@ -365,6 +365,13 @@ public partial class UpdatesViewModel : ViewModelBase
                 }
                 QueueProcessed = processed;
                 QueueSucceeded = successes;
+                QueueFailed = failures;
+                QueueInconclusive = inconclusive;
+                BatchSucceeded = successes;
+                BatchFailed = failures;
+                BatchCancelled = cancelled;
+                BatchInconclusive = inconclusive;
+                BatchNotStarted = selected.Count - processed;
                 FinishOperation(outcome.status, outcome.message);
 
                 if (!row.CanSelect)
@@ -394,9 +401,16 @@ public partial class UpdatesViewModel : ViewModelBase
                 CurrentOperation = string.Empty;
                 var remaining = selected.Count - processed;
                 PendingBatch = selected.Skip(processed).Select(row => row.Package).ToArray();
-                var needsReview = OperationInterrupted || HasInterruptedUpdate;
+                // A closed but unconfirmed item (inconclusive without a receipt) does not stop the queue: it is only reported.
+                var needsReview = HasInterruptedUpdate;
                 if ((ct.IsCancellationRequested || needsReview) && OperationStatus != L("UpdateOperation.RestartPending"))
                     OperationStatus = LocalizationService.Source(needsReview ? "UpdateOperation.QueueNeedsReview" : "UpdateOperation.QueueStopped");
+                else if (inconclusive > 0 && OperationStatus != L("UpdateOperation.RestartPending"))
+                    OperationStatus = L("UpdateOperation.QueueFinishedUnconfirmed");
+                // Every queued app gets an individual result; those never launched are reported as not started.
+                foreach (var pending in selected.Skip(processed))
+                    Results.Add(new UpdatePackageResult(pending.Name, pending.Id, L("UpdateOperation.NotStartedStatus"),
+                        OperationStatus, string.Empty, pending.InstalledVersion, pending.AvailableVersion, null, DateTimeOffset.Now));
                 if (!ct.IsCancellationRequested && HasInterruptedUpdate)
                     SaveSuspendedQueue(suspendedReceiptId, PendingBatch.ToArray(), packageBatch);
                 else if (handoffReceiptId is { } handoff)
@@ -407,6 +421,9 @@ public partial class UpdatesViewModel : ViewModelBase
                     { AppendLog(L("UpdateOperation.SuspendedQueueUnavailable")); }
                 }
                 RemainingUpdates = remaining;
+                BatchNotStarted = remaining;
+                QueueFailed = failures;
+                QueueInconclusive = inconclusive;
                 var summary = LocalizationService.Source("UpdateOperation.BatchTotals", successes, failures, cancelled, inconclusive, remaining);
                 BatchSummary = summary;
                 AppendLog(summary);
@@ -491,7 +508,7 @@ public partial class UpdatesViewModel : ViewModelBase
                 WinGetAttemptStatus.Cancelled when decision.KeepReceipt && IsCancelRequested => LocalizationService.Source("UpdateOperation.ExternalMayContinue"),
                 WinGetAttemptStatus.Cancelled => LocalizationService.Source("Message.CanceledByTheUser"),
                 WinGetAttemptStatus.Inconclusive when result.Interrupted => LocalizationService.Source("UpdateOperation.ExternalMayContinue"),
-                WinGetAttemptStatus.Inconclusive => LocalizationService.Source("UpdateOperation.VersionUnconfirmed", row.AvailableVersion, installedVersion ?? "\u2014"),
+                WinGetAttemptStatus.Inconclusive => UnconfirmedVersionMessage(decision, row.AvailableVersion, installedVersion),
                 _ when result.StartFailed => result.StartError ?? LocalizationService.Source("Message.CouldNotStartWinGet"),
                 _ => LocalizationService.Source("Message.Failed"),
             }
@@ -515,12 +532,19 @@ public partial class UpdatesViewModel : ViewModelBase
             details.Add(LocalizationService.Source("UpdateOperation.ExternalMayContinue"));
         if (decision.KeepReceipt)
             details.Add(LocalizationService.Source(WinGetAttemptDecision.RecoveryNote(decision.PendingReason)));
+        else if (decision.IsClosedUnconfirmed)
+            details.Add(L("UpdateOperation.UnconfirmedClosedNote"));
 
         row.Status = status;
         var message = string.Join('\n', details);
         AppendLog($"{row.Name} \u2014 {message}");
         return (status, message);
     }
+
+    private static string UnconfirmedVersionMessage(WinGetAttemptDecision decision, string expected, string? installed) =>
+        decision.PendingReason is WinGetPendingReason.InventoryPreexisting or WinGetPendingReason.InventoryBaselineUnavailable
+            ? LocalizationService.Source(WinGetAttemptDecision.RecoveryNote(decision.PendingReason))
+            : LocalizationService.Source("UpdateOperation.VersionUnconfirmed", expected, installed ?? "\u2014");
 
     private async Task<bool> RecordHistoryAsync(UpdateItemRow row, ProcessRunResult result, UpdateRowStatus status, string message, string? installedVersion)
     {

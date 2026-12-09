@@ -69,6 +69,11 @@ public partial class MaintenanceViewModel
         _terminationTitle = name;
         IsRunning = true;
         PackageConflictRunning = true;
+        BeginOperation(name, terminatesOnCancel: false, confirmsTermination: false,
+            compound: false, awaitingAuthorization: false,
+            phaseText: LocalizationService.Source("Maintenance.Phase.ObservingNative"));
+        OperationStateText = LocalizationService.Source("Maintenance.State.Observing");
+        LastActivityText = string.Empty;
         using var observation = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         _nativeObservation = observation;
         StartSummary(tool!, name);
@@ -84,7 +89,7 @@ public partial class MaintenanceViewModel
                 _ => "Maintenance.Native.Status.Failed",
             });
             StatusText = message;
-            AddLog($"{name}: {message}");
+            AppendLogLine(new($"{name}: {message}", false));
             FinishSummary(new(status switch
             {
                 NativeLaunchStatus.Opened => MaintenanceFinding.Inconclusive,
@@ -106,8 +111,7 @@ public partial class MaintenanceViewModel
         finally
         {
             _nativeObservation = null;
-            IsRunning = false;
-            PackageConflictRunning = false;
+            EndOperation();
         }
     }
 }

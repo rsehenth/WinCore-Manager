@@ -259,7 +259,7 @@ internal static class OfficialAppx
         if (run.Errors.Count > 0)
             DiagnosticTrace.Operation("uninstall.inventory.appx", new InvalidOperationException(string.Join(" ", run.Errors.Take(6))),
                 "Windows reported an AppX inventory error");
-        if (!run.HasExitCode || run.ExitCode != 0 || run.StartFailed || run.Cancelled || run.Interrupted)
+        if (!run.HasExitCode || run.ExitCode != 0 || run.StartFailed || run.Cancelled || run.Interrupted || run.OutputIncomplete)
         {
             DiagnosticTrace.Operation("uninstall.inventory.appx",
                 new System.ComponentModel.Win32Exception(run.StartErrorCode ?? (run.HasExitCode ? run.ExitCode : 1460)),

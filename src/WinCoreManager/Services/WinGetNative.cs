@@ -11,24 +11,70 @@ namespace WinCoreManager.Services;
 internal static partial class WinGetNative
 {
     private const int BasicAccountingInformation = 1;
+    private const int AssociateCompletionPortInformation = 7;
     private const int ExtendedLimitInformation = 9;
     private const uint BreakawayOk = 0x800;
+    private const uint JobMessageNewProcess = 6;
     private const uint CancelledExitCode = 1223;
 
-    internal static SafeFileHandle? TryCreateJob(SafeProcessHandle root, List<string> diagnostics)
+    internal static SafeFileHandle? TryCreateJob(SafeProcessHandle root, List<string> diagnostics,
+        out SafeFileHandle? notifications)
     {
+        notifications = null;
         var job = CreateJobObject(0, 0);
         // No kill-on-close. Allow installers that explicitly request breakaway to leave the job.
         var limits = new ExtendedLimits { Basic = new BasicLimits { Flags = BreakawayOk } };
-        if (!job.IsInvalid &&
-            SetInformationJobObject(job, ExtendedLimitInformation, ref limits, (uint)Marshal.SizeOf<ExtendedLimits>()) != 0 &&
-            AssignProcessToJobObject(job, root) != 0)
+        if (job.IsInvalid ||
+            SetInformationJobObject(job, ExtendedLimitInformation, ref limits, (uint)Marshal.SizeOf<ExtendedLimits>()) == 0)
+        {
+            var error = Marshal.GetLastPInvokeError();
+            diagnostics.Add(LocalizationService.Source("UpdateOperation.JobUnavailable", error));
+            job.Dispose();
+            return null;
+        }
+
+        // Kernel NEW_PROCESS events capture short-lived job children before they exit and leave breakaway orphans.
+        var port = CreateIoCompletionPort(new nint(-1), 0, 0, 1);
+        if (!port.IsInvalid)
+        {
+            var assoc = new AssociateCompletionPort { CompletionKey = 1, CompletionPort = port.DangerousGetHandle() };
+            if (SetJobCompletionPort(job, AssociateCompletionPortInformation, ref assoc, (uint)Marshal.SizeOf<AssociateCompletionPort>()) != 0)
+                notifications = port;
+            else
+                port.Dispose();
+        }
+        else
+        {
+            port.Dispose();
+        }
+
+        if (AssignProcessToJobObject(job, root) != 0)
             return job;
 
-        var error = Marshal.GetLastPInvokeError();
-        diagnostics.Add(LocalizationService.Source("UpdateOperation.JobUnavailable", error));
+        var assignError = Marshal.GetLastPInvokeError();
+        diagnostics.Add(LocalizationService.Source("UpdateOperation.JobUnavailable", assignError));
+        notifications?.Dispose();
+        notifications = null;
         job.Dispose();
         return null;
+    }
+
+    internal static IReadOnlyList<WinGetProcessIdentity> DrainNewJobMembers(SafeFileHandle? notifications, WinGetProcessIdentity root)
+    {
+        if (notifications is null || notifications.IsInvalid || notifications.IsClosed) return [];
+        List<WinGetProcessIdentity>? found = null;
+        for (var i = 0; i < 64; i++)
+        {
+            if (GetQueuedCompletionStatus(notifications, out var message, out _, out var overlapped, 0) == 0)
+                break;
+            if (message != JobMessageNewProcess) continue;
+            var pid = (uint)overlapped.ToInt64();
+            if (pid == 0 || pid == root.Pid || ReadIdentity(pid) is not { } identity || identity.Created < root.Created)
+                continue;
+            found ??= [];
+            found.Add(identity);
+        }
+        return found ?? (IReadOnlyList<WinGetProcessIdentity>)[];
     }
 
     internal static uint ActiveProcesses(SafeFileHandle job)
@@ -147,6 +193,9 @@ internal static partial class WinGetNative
         { return true; }
     }
 
+    internal static SafeProcessHandle OpenProcessForObservation(uint pid) =>
+        new(OpenProcess(0x00101000, 0, pid), ownsHandle: true); // Query limited information and synchronize.
+
     internal static string? ReadOriginalImage(WinGetProcessIdentity identity)
     {
         using var process = new SafeProcessHandle(OpenProcess(0x1000, 0, identity.Pid), ownsHandle: true);
@@ -215,6 +264,61 @@ internal static partial class WinGetNative
         }
         exitCode = -1;
         return false;
+    }
+
+    internal static async Task WaitForExitAsync(SafeProcessHandle process, CancellationToken token)
+    {
+        if (HasExited(process, out _)) return;
+        token.ThrowIfCancellationRequested();
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var waitHandle = new ProcessWaitHandle(process);
+        var registered = ThreadPool.RegisterWaitForSingleObject(
+            waitHandle,
+            static (state, _) => ((TaskCompletionSource)state!).TrySetResult(),
+            tcs,
+            Timeout.Infinite,
+            executeOnlyOnce: true);
+        try
+        {
+            using var cancel = token.Register(
+                static state =>
+                {
+                    var (completion, ct) = ((TaskCompletionSource, CancellationToken))state!;
+                    completion.TrySetCanceled(ct);
+                },
+                (tcs, token));
+            await tcs.Task.ConfigureAwait(false);
+        }
+        finally
+        {
+            registered.Unregister(null);
+        }
+    }
+
+    private sealed class ProcessWaitHandle : WaitHandle
+    {
+        private readonly SafeProcessHandle _process;
+        private bool _added;
+
+        internal ProcessWaitHandle(SafeProcessHandle process)
+        {
+            _process = process;
+            process.DangerousAddRef(ref _added);
+            SafeWaitHandle = new SafeWaitHandle(process.DangerousGetHandle(), ownsHandle: false);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            try { base.Dispose(disposing); }
+            finally
+            {
+                if (_added)
+                {
+                    _added = false;
+                    _process.DangerousRelease();
+                }
+            }
+        }
     }
 
     internal static bool TryStartPseudoConsole(ProcessStartInfo startInfo, out SafeProcessHandle? processHandle,
@@ -447,6 +551,13 @@ internal static partial class WinGetNative
     }
 
     [StructLayout(LayoutKind.Sequential)]
+    private struct AssociateCompletionPort
+    {
+        public nint CompletionKey;
+        public nint CompletionPort;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     private struct Accounting
     {
         public long TotalUserTime, TotalKernelTime, PeriodUserTime, PeriodKernelTime;
@@ -478,6 +589,16 @@ internal static partial class WinGetNative
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     private static partial int SetInformationJobObject(SafeFileHandle job, int kind, ref ExtendedLimits limits, uint length);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "SetInformationJobObject", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial int SetJobCompletionPort(SafeFileHandle job, int kind, ref AssociateCompletionPort port, uint length);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial SafeFileHandle CreateIoCompletionPort(nint fileHandle, nint existingCompletionPort, nuint completionKey, uint concurrentThreads);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial int GetQueuedCompletionStatus(SafeFileHandle completionPort, out uint bytesTransferred, out nuint completionKey, out nint overlapped, uint milliseconds);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     private static partial int AssignProcessToJobObject(SafeFileHandle job, SafeProcessHandle process);

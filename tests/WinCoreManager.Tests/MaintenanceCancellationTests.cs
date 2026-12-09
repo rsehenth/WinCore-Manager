@@ -61,7 +61,7 @@ public class MaintenanceCancellationTests
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Assert.Equal(Localization.LocalizationService.Current["UI.Cancel"], button.Content);
             Assert.True(button.IsVisible && button.IsEnabled);
-            Assert.Contains("00:00:00", detail.Text);
+            Assert.Contains("00:00", detail.Text);
             Assert.Equal(Localization.LocalizationService.Current["Maintenance.WaitingForOutput"], model.LastActivityText);
             Assert.True(model.ProgressIndeterminate);
 
@@ -72,7 +72,7 @@ public class MaintenanceCancellationTests
             Assert.False(button.IsEnabled);
             Assert.Equal(Localization.LocalizationService.Current["Maintenance.Cancelling"], button.Content);
             Assert.NotEmpty(detail.Text);
-            Assert.DoesNotContain("00:00:00", detail.Text);
+            Assert.DoesNotContain("00:00", detail.Text);
 
             release.SetResult(new ProcessRunResult { ExitCode = -1, Cancelled = true });
             await run;

@@ -3844,7 +3844,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
     <value>{0} · {1} of {2}</value>
   </data>
   <data name="UpdateOperation.Elapsed" xml:space="preserve">
-    <value>Elapsed {0}</value>
+    <value>Elapsed: {0}</value>
   </data>
   <data name="UpdateOperation.Waiting" xml:space="preserve">
     <value>Preparing</value>
@@ -3967,6 +3967,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.RecoveryDelegationUnknown" xml:space="preserve"><value>There is no verified completion evidence for work this installer may have delegated outside WinGet.</value></data>
   <data name="UpdateOperation.RecoveryFreshInventoryMissing" xml:space="preserve"><value>A fresh WinGet inventory check could not confirm the installed version.</value></data>
   <data name="UpdateOperation.RecoveryFreshInventoryMismatch" xml:space="preserve"><value>The version in the fresh WinGet inventory differs from the requested version.</value></data>
+  <data name="UpdateOperation.InventoryPreexisting" xml:space="preserve"><value>The command finished without error. The requested version was already listed before it ran. The upgrade remains unconfirmed.</value></data>
+  <data name="UpdateOperation.InventoryBaselineUnavailable" xml:space="preserve"><value>The command finished without error. The prior inventory was unavailable or incomplete. The upgrade remains unconfirmed.</value></data>
   <data name="UpdateOperation.RecoverySameSession" xml:space="preserve"><value>The recorded processes can be verified in this Windows session. No restart is needed.</value></data>
   <data name="UpdateOperation.RecoveryVersion" xml:space="preserve"><value>Inventory for {0} shows {1}. The expected version is {2}. Check that the app opens at the observed version, then record a manual review.</value></data>
   <data name="UpdateOperation.RecoveryBootUnavailable" xml:space="preserve"><value>The Windows boot session could not be verified. Check WMI availability and recheck.</value></data>
@@ -3976,6 +3978,13 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.UntrustedSource" xml:space="preserve"><value>The WinGet source configuration could not be validated. Allowed sources: official winget and msstore.</value></data>
   <data name="Message.ExternalProcessObservationEnded" xml:space="preserve"><value>The observation period ended. The external process may continue. Check its state in Windows before retrying.</value></data>
   <data name="UpdateOperation.BatchTotals" xml:space="preserve"><value>{0} succeeded, {1} failed, {2} canceled, {3} inconclusive, {4} not started.</value></data>
+  <data name="UpdateOperation.QueueHeading" xml:space="preserve"><value>Overall progress</value></data>
+  <data name="UpdateOperation.SummaryTotal" xml:space="preserve"><value>Total apps</value></data>
+  <data name="UpdateOperation.SummarySucceeded" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="UpdateOperation.SummaryFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="UpdateOperation.SummaryInconclusive" xml:space="preserve"><value>Inconclusive</value></data>
+  <data name="UpdateOperation.SummaryCancelled" xml:space="preserve"><value>Canceled</value></data>
+  <data name="UpdateOperation.SummaryNotStarted" xml:space="preserve"><value>Not started</value></data>
   <data name="UpdateOperation.ReviewVersion" xml:space="preserve"><value>Review interrupted operation</value></data>
   <data name="UpdateOperation.DismissWarning" xml:space="preserve"><value>Dismiss warning</value></data>
   <data name="UpdateOperation.DismissWarningConfirm" xml:space="preserve"><value>Dismissing this warning closes the pending operation and releases other operations. The installation outcome remains inconclusive. Confirm that you checked the app or installer logs, that the installers you observed have stopped, and that you accept the risk of unobserved delegated activity. Inventory checked. {0}</value></data>
@@ -4073,6 +4082,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.RecoveryInventoryPartial" xml:space="preserve"><value>Partial inventory available, with no matching receipt identity.</value></data>
   <data name="UpdateOperation.RecoveryInventoryUncorrelated" xml:space="preserve"><value>Available, with no matching receipt identity</value></data>
   <data name="UpdateOperation.RecoveryInventoryNotApplicable" xml:space="preserve"><value>Does not apply to the recorded operation</value></data>
+  <data name="UpdateOperation.Preparing" xml:space="preserve"><value>Preparing</value></data>
+  <data name="UpdateOperation.RecoveryInventoryNotChecked" xml:space="preserve"><value>Not checked: the automatic checks have ended. Check again to read the inventory</value></data>
   <data name="UpdateOperation.RecoveryStageUnknown" xml:space="preserve"><value>Intent recorded. Launch or outcome remains inconclusive.</value></data>
   <data name="UpdateOperation.RecoveryStagePrepared" xml:space="preserve"><value>Prepared before launch</value></data>
   <data name="UpdateOperation.RecoveryStageLaunchPending" xml:space="preserve"><value>Launch authorized. Start remains inconclusive.</value></data>
@@ -4121,12 +4132,12 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.QueueStopping" xml:space="preserve"><value>Requesting that updates stop...</value></data>
   <data name="UpdateOperation.QueueStopped" xml:space="preserve"><value>Queue stopped by the user. No further updates will start.</value></data>
   <data name="UpdateOperation.QueueNeedsReview" xml:space="preserve"><value>Queue stopped. One operation still needs review.</value></data>
+  <data name="UpdateOperation.QueueFinishedUnconfirmed" xml:space="preserve"><value>Queue finished. Some updates ended but the installed version was not confirmed; see the Results tab.</value></data>
+  <data name="UpdateOperation.NotStartedStatus" xml:space="preserve"><value>Not started</value></data>
+  <data name="UpdateOperation.UnconfirmedClosedNote" xml:space="preserve"><value>The installer finished and nothing is still running, but WinGet's inventory did not confirm the version after repeated checks. The queue moved on to the next app. Refresh the list to check the result.</value></data>
   <data name="UpdateOperation.Remaining" xml:space="preserve"><value>Remaining in queue: {0}</value></data>
   <data name="UpdateOperation.DownloadProgress" xml:space="preserve"><value>Download progress</value></data>
-  <data name="UpdateOperation.DownloadPercentage" xml:space="preserve"><value>≈{0}%</value></data>
   <data name="UpdateOperation.DownloadAmount" xml:space="preserve"><value>{0:N1} {1} of {2:N1} {3}</value></data>
-  <data name="UpdateOperation.DownloadRate" xml:space="preserve"><value>About {0:N1} MB/s</value></data>
-  <data name="UpdateOperation.DownloadEta" xml:space="preserve"><value>about {0} s remaining</value></data>
   <data name="UpdateOperation.Confirming" xml:space="preserve"><value>Confirming completion</value></data>
   <data name="UpdateOperation.ResumeRemaining" xml:space="preserve"><value>Resume remaining updates</value></data>
   <data name="UpdateOperation.ResumeReview" xml:space="preserve"><value>Inventory changed. Review the differences and your selection in the list before updating.</value></data>
@@ -5860,6 +5871,28 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Tweaks.BackgroundPermissionFor0" xml:space="preserve"><value>Background permission for {0}</value></data>
   <data name="Maintenance.WaitingForOutput" xml:space="preserve"><value>Waiting for tool output. This step may take several minutes.</value></data>
   <data name="Maintenance.LastActivity" xml:space="preserve"><value>Last message received: {0:HH:mm:ss}</value></data>
+  <data name="Maintenance.StateLabel" xml:space="preserve"><value>State:</value></data>
+  <data name="Maintenance.State.AwaitingAuthorization" xml:space="preserve"><value>Awaiting authorization</value></data>
+  <data name="Maintenance.State.Preparing" xml:space="preserve"><value>Preparing</value></data>
+  <data name="Maintenance.State.Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Maintenance.State.Cancelling" xml:space="preserve"><value>Cancelling</value></data>
+  <data name="Maintenance.State.Observing" xml:space="preserve"><value>Tool open</value></data>
+  <data name="Maintenance.Phase.AwaitingAuthorization" xml:space="preserve"><value>Waiting for administrator approval in Windows…</value></data>
+  <data name="Maintenance.Phase.Preparing" xml:space="preserve"><value>Preparing tool execution…</value></data>
+  <data name="Maintenance.Phase.SfcScan" xml:space="preserve"><value>Checking protected Windows files…</value></data>
+  <data name="Maintenance.Phase.SfcVerifying" xml:space="preserve"><value>System integrity verification phase in progress…</value></data>
+  <data name="Maintenance.Phase.DismCheck" xml:space="preserve"><value>Checking component store status…</value></data>
+  <data name="Maintenance.Phase.DismScan" xml:space="preserve"><value>Scanning component store…</value></data>
+  <data name="Maintenance.Phase.DismRestore" xml:space="preserve"><value>Restoring component store…</value></data>
+  <data name="Maintenance.Phase.Chkdsk" xml:space="preserve"><value>Scanning file system online…</value></data>
+  <data name="Maintenance.Phase.FlushDns" xml:space="preserve"><value>Flushing DNS resolver cache…</value></data>
+  <data name="Maintenance.Phase.ObservingNative" xml:space="preserve"><value>Waiting for the Windows tool window to close…</value></data>
+  <data name="Maintenance.Progress.OverallLabel" xml:space="preserve"><value>Overall progress:</value></data>
+  <data name="Maintenance.Progress.Step1" xml:space="preserve"><value>Step 1 of 2</value></data>
+  <data name="Maintenance.Progress.Step2" xml:space="preserve"><value>Step 2 of 2</value></data>
+  <data name="Maintenance.Progress.Step1Completed" xml:space="preserve"><value>1 of 2 steps completed</value></data>
+  <data name="Maintenance.Progress.RemainingLabel" xml:space="preserve"><value>Remaining:</value></data>
+  <data name="Maintenance.AuthorizationDeclined" xml:space="preserve"><value>{0}: administrator approval was canceled.</value></data>
   <data name="UpdatesDiagnostics.FailureHelp" xml:space="preserve"><value>Open failure details</value></data>
   <data name="UpdatesDiagnostics.FailureTitle" xml:space="preserve"><value>Diagnosis</value></data>
   <data name="UpdatesDiagnostics.FailureGuidance" xml:space="preserve"><value>The cause may be inconclusive. Check the message and code; close the app, check connectivity, and retry when safe.</value></data>
@@ -6938,24 +6971,27 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Message.Uninstaller.ScheduleStarting" xml:space="preserve"><value>Starting the scheduled uninstall of {0}.</value></data>
   <data name="Essentials.App.rufus" xml:space="preserve"><value>Utility for creating bootable USB drives from ISO images, used for operating system installation and recovery.</value></data>
   <data name="Essentials.App.ventoy" xml:space="preserve"><value>Tool for creating multiboot USB drives, allowing different operating system images to be booted without reformatting the drive for each additional image.</value></data>
-  <data name="UpdateOperation.Progress.QueryingSources" xml:space="preserve"><value>Querying WinGet sources…</value></data>
+  <data name="UpdateOperation.Progress.QueryingSources" xml:space="preserve"><value>Checking for available updates…</value></data>
   <data name="UpdateOperation.Progress.PublishingResults" xml:space="preserve"><value>Processing results…</value></data>
   <data name="UpdateOperation.Progress.CancellingScan" xml:space="preserve"><value>Cancelling the scan…</value></data>
   <data name="UpdateOperation.Progress.Scan" xml:space="preserve"><value>Update scan progress</value></data>
   <data name="UpdateOperation.Progress.QueueName" xml:space="preserve"><value>Overall update queue progress</value></data>
-  <data name="UpdateOperation.Progress.Queue" xml:space="preserve"><value>{0} of {1} processed · {2} succeeded</value></data>
-  <data name="UpdateOperation.Progress.ItemElapsed" xml:space="preserve"><value>Item elapsed {0}</value></data>
+  <data name="UpdateOperation.Progress.Queue" xml:space="preserve"><value>{0} of {1} processed</value></data>
   <data name="UpdateOperation.Progress.Processing" xml:space="preserve"><value>Processing the update…</value></data>
   <data name="UpdateOperation.Progress.HashVerified" xml:space="preserve"><value>Installer integrity verified</value></data>
   <data name="UpdateOperation.Progress.HashMismatch" xml:space="preserve"><value>Installer integrity check failed</value></data>
   <data name="UpdateOperation.Progress.WaitingForInstaller" xml:space="preserve"><value>Waiting for the external installer…</value></data>
   <data name="UpdateOperation.Progress.Dependencies" xml:space="preserve"><value>Processing dependencies…</value></data>
-  <data name="UpdateOperation.Progress.EtaUnavailable" xml:space="preserve"><value>Time remaining unavailable.</value></data>
-  <data name="UpdateOperation.Progress.EtaCalculating" xml:space="preserve"><value>Calculating time remaining...</value></data>
-  <data name="UpdateOperation.Progress.DownloadEta" xml:space="preserve"><value>about {0} remaining</value></data>
+  <data name="UpdateOperation.Progress.EtaUnavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="UpdateOperation.Progress.EtaCalculating" xml:space="preserve"><value>Calculating...</value></data>
+  <data name="UpdateOperation.Progress.DownloadMetric" xml:space="preserve"><value>Download:</value></data>
+  <data name="UpdateOperation.Progress.SpeedMetric" xml:space="preserve"><value>Speed:</value></data>
+  <data name="UpdateOperation.Progress.EtaMetric" xml:space="preserve"><value>ETA:</value></data>
+  <data name="UpdateOperation.Progress.ElapsedMetric" xml:space="preserve"><value>Elapsed:</value></data>
   <data name="UpdateOperation.Progress.ExactPercentage" xml:space="preserve"><value>{0}%</value></data>
-  <data name="UpdateOperation.Progress.DownloadAmount" xml:space="preserve"><value>≈{0} of {1}</value></data>
-  <data name="UpdateOperation.Progress.DownloadRate" xml:space="preserve"><value>About {0}/s</value></data>
+  <data name="UpdateOperation.Progress.CompactAmount" xml:space="preserve"><value>{0:N0} of {1:N0} {2}</value></data>
+  <data name="UpdateOperation.Progress.RateMegabytes" xml:space="preserve"><value>{0:N1} MB/s</value></data>
+  <data name="UpdateOperation.Progress.RateKilobytes" xml:space="preserve"><value>{0:N1} KB/s</value></data>
   <data name="Updater.CheckOnStartupDescription" xml:space="preserve"><value>Automatically checks for, downloads, and installs eligible, verified updates on startup when installation can proceed safely.</value></data>
   <data name="Splash.Components.Checking" xml:space="preserve"><value>Checking WinCore Manager components...</value></data>
   <data name="Splash.Components.Updating" xml:space="preserve"><value>Updating WinCore Manager components...</value></data>
@@ -6970,8 +7006,10 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Splash.Update.Verifying" xml:space="preserve"><value>Verifying update integrity...</value></data>
   <data name="Splash.Update.Handoff" xml:space="preserve"><value>Preparing to install version {0}...</value></data>
   <data name="Splash.Update.Versions" xml:space="preserve"><value>Current version {0} · New version {1}</value></data>
-  <data name="Splash.Update.Transfer" xml:space="preserve"><value>{0:N0} / {1:N0} bytes · {2:P1} of download</value></data>
-  <data name="Splash.Update.Rate" xml:space="preserve"><value>{0}/s · About {1:g} left</value></data>
+  <data name="Splash.Update.Speed" xml:space="preserve"><value>Speed: {0}</value></data>
+  <data name="Splash.Update.Eta" xml:space="preserve"><value>ETA: {0}</value></data>
+  <data name="Splash.Update.RateMegabytes" xml:space="preserve"><value>{0:N1} MB/s</value></data>
+  <data name="Splash.Update.RateKilobytes" xml:space="preserve"><value>{0:N1} KB/s</value></data>
   <data name="Updater.HelperInstalling" xml:space="preserve"><value>Installing the update to version {0}...</value></data>
   <data name="Updater.HelperReopening" xml:space="preserve"><value>Preparing to reopen...</value></data>
   <data name="Message.Updater.PreviouslyRolledBack" xml:space="preserve"><value>An earlier installation of this version was rolled back. You can retry from Settings.</value></data>

@@ -89,7 +89,7 @@ internal sealed class StartupStoreTaskSource : IStartupSource
             """);
         var result = ProcessRunner.RunAsync(start, cancellationToken: deadline.Token).GetAwaiter().GetResult();
         token.ThrowIfCancellationRequested();
-        if (result is { StartFailed: false, Cancelled: false, Interrupted: false, HasExitCode: true, ExitCode: 0 })
+        if (result is { StartFailed: false, Cancelled: false, Interrupted: false, HasExitCode: true, ExitCode: 0, OutputIncomplete: false })
         {
             var scan = JsonSerializer.Deserialize<Scan>(string.Join("", result.Output));
             if (scan?.Rows is not null)

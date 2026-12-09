@@ -250,19 +250,24 @@ public sealed class PackageCoordination12KTests
         finally { File.WriteAllText(release, ""); }
     });
 
-    [Fact]
-    public async Task SourceChangedAfterExportIsDeniedAtLaunchCheck()
+    [Theory]
+    [InlineData(2, 3)]
+    [InlineData(4, 4)]
+    public async Task SourceChangedAfterExportIsDeniedAtLaunchCheck(int changeAt, int expectedExports)
     {
         var exports = 0;
         var applied = false;
         var service = new WinGetService(() => "WinGetFixture.exe", (start, _, _, _, _) =>
         {
+            if (start.ArgumentList[0] == "list")
+                return Task.FromResult(new ProcessRunResult { Output =
+                    ["Name      Id           Version", "--------------------------------", "Fixture   Fixture.1    1.0"] });
             if (start.ArgumentList[0] != "source")
             {
                 applied = true;
                 return Task.FromResult(new ProcessRunResult());
             }
-            var endpoint = ++exports == 1 ? "https://cdn.winget.microsoft.com/cache" : "https://changed.invalid/cache";
+            var endpoint = ++exports < changeAt ? "https://cdn.winget.microsoft.com/cache" : "https://changed.invalid/cache";
             return Task.FromResult(new ProcessRunResult { Output = [
                 "{\"Name\":\"winget\",\"Arg\":\"" + endpoint + "\",\"Type\":\"Microsoft.PreIndexed.Package\","
                 + "\"Identifier\":\"Microsoft.Winget.Source_8wekyb3d8bbwe\",\"Data\":\"Microsoft.Winget.Source_8wekyb3d8bbwe\","
@@ -271,7 +276,7 @@ public sealed class PackageCoordination12KTests
         });
         var result = await service.UpgradePackageAsync(new WinGetPackage
             { Name = "Fixture", Id = "Fixture.1", AvailableVersion = "2.0", Source = "winget" }, null, default);
-        Assert.Equal(2, exports);
+        Assert.Equal(expectedExports, exports);
         Assert.False(applied);
         Assert.True(result.StartFailed);
     }

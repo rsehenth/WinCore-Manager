@@ -47,9 +47,9 @@ internal sealed class PackageChangeReservation : IDisposable
 
     internal bool RecordUninstallOutcome(ProcessRunResult run) => RecordOutcome(run);
 
-    internal bool RecordOutcome(ProcessRunResult run)
+    internal bool RecordOutcome(ProcessRunResult run, WinGetPendingReason pendingReason = WinGetPendingReason.Unspecified)
     {
-        try { _receipt.RecordOutcome(run); return true; }
+        try { _receipt.RecordOutcome(run, pendingReason); return true; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 
@@ -60,7 +60,7 @@ internal sealed class PackageChangeReservation : IDisposable
     {
         control ??= Control;
         return !run.Interrupted && (run.StartFailed && control.RootIdentity is null ||
-            run.HasExitCode && run.Observation.IsConclusive && !WinGetNative.WindowsInstallerBusy() &&
+            run.HasExitCode && run.Observation.IsConclusive && !control.HasActivityAtRelease() &&
             !WingetExitCodes.RequiresReboot(run.ExitCode) && !WingetExitCodes.InstallationInProgress(run.ExitCode) &&
             control.IdentityPersisted && control.IdentityPersistenceError is null);
     }

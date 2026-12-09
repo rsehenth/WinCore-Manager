@@ -15,19 +15,44 @@ internal static partial class ProgramIconSource
     [GeneratedRegex("^(unins|uninst|setup|update|crash|helper)", RegexOptions.IgnoreCase)]
     internal static partial Regex UninstallerLike();
 
-    internal static string? BestExecutable(string? location, string? name)
+    internal static string? BestExecutable(string? location, string? name) =>
+        BestExecutables(location, name, maxCandidates: 1).FirstOrDefault();
+
+    internal static IReadOnlyList<string> BestExecutables(string? location, string? name, int maxCandidates = 6)
     {
-        if (location is not { Length: > 0 and <= 1024 } || !Directory.Exists(location)) return null;
+        if (location is not { Length: > 0 and <= 1024 } ||
+            !StartupPaths.TryLocalPath(location, out var safeLocation) ||
+            !StartupPaths.IsSafeDirectory(safeLocation)) return [];
         try
         {
-            var preference = Normalize(name)[..Math.Min(6, Normalize(name).Length)];
-            return Directory.EnumerateFiles(location, "*.exe")
+            var target = Normalize(name);
+            var preference = target[..Math.Min(6, target.Length)];
+            var initials = Initials(name);
+            return [.. Directory.EnumerateFiles(safeLocation, "*.exe")
                 .Where(file => !UninstallerLike().IsMatch(Path.GetFileName(file)))
-                .OrderBy(file => !Normalize(Path.GetFileNameWithoutExtension(file)).StartsWith(preference, StringComparison.Ordinal))
+                .OrderBy(file => MatchRank(Normalize(Path.GetFileNameWithoutExtension(file)), target, preference, initials))
                 .ThenByDescending(FileSize)
-                .FirstOrDefault();
+                .Take(maxCandidates)];
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
+
+        static int MatchRank(string stem, string target, string preference, string initials)
+        {
+            if (target.Length >= 2 && stem == target) return 0;
+            if (preference.Length >= 2 && stem.StartsWith(preference, StringComparison.Ordinal)) return 1;
+            if (initials.Length >= 2 && (stem == initials || stem.StartsWith(initials, StringComparison.Ordinal))) return 2;
+            return 3;
+        }
+
+        static string Initials(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+            var chars = value.Split([' ', '-', '_', '.', '(', ')', '/'], StringSplitOptions.RemoveEmptyEntries)
+                .Where(word => word.Length > 0 && char.IsAsciiLetterOrDigit(word[0]))
+                .Select(word => char.ToLowerInvariant(word[0]))
+                .ToArray();
+            return chars.Length >= 2 ? new string(chars) : string.Empty;
+        }
 
         static long FileSize(string file)
         {
@@ -173,6 +198,38 @@ internal static partial class ProgramIconSource
 
     [GeneratedRegex("""("(?<exe>[^"\r\n]*\.exe)")|(?<exe>[\w.\-\\:]+\.exe)""", RegexOptions.IgnoreCase)]
     private static partial Regex ArgumentExecutableToken();
+
+    /// <summary>Caminhos locais completos citados nos argumentos de hosts do Windows
+    /// (cmd/powershell/wscript/rundll32/mshta), preservando a pasta original do alvo.</summary>
+    internal static IReadOnlyList<string> ArgumentPaths(string? arguments, string? name)
+    {
+        if (string.IsNullOrWhiteSpace(arguments)) return [];
+        var expanded = Environment.ExpandEnvironmentVariables(arguments);
+        var target = Normalize(name);
+        List<(string Path, int Priority)> candidates = [];
+
+        foreach (Match match in ArgumentTargetToken().Matches(expanded))
+        {
+            var raw = match.Groups["path"].Value.Trim();
+            if (raw.Length == 0) continue;
+            var comma = raw.LastIndexOf(',');
+            if (comma > 3 && !raw.AsSpan(comma + 1).ContainsAny('\\', '/'))
+                raw = raw[..comma].TrimEnd();
+            if (!StartupPaths.TryLocalPath(raw, out var fullPath)) continue;
+            var stem = Normalize(Path.GetFileNameWithoutExtension(fullPath));
+            var matchesTitle = target.Length >= 3 && stem.Length >= 3 &&
+                (stem == target || target.StartsWith(stem, StringComparison.Ordinal) || stem.StartsWith(target, StringComparison.Ordinal));
+            candidates.Add((fullPath, matchesTitle ? 0 : 1));
+        }
+
+        return [.. candidates
+            .OrderBy(item => item.Priority)
+            .Select(item => item.Path)
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    [GeneratedRegex("""("(?<path>[^"\r\n]+\.(?:exe|dll|cpl|ico|ps1|vbs|vbe|js|jse|bat|cmd|wsf|hta|lnk)(?:,[^"\r\n]*)?)")|(?<path>[A-Za-z]:\\[^\s"\r\n]+\.(?:exe|dll|cpl|ico|ps1|vbs|vbe|js|jse|bat|cmd|wsf|hta|lnk)(?:,[^\s"\r\n]*)?)""", RegexOptions.IgnoreCase)]
+    private static partial Regex ArgumentTargetToken();
 
     internal static string Normalize(string? value) =>
         Regex.Replace(value ?? "", "[^a-z0-9]", "", RegexOptions.IgnoreCase).ToLowerInvariant();

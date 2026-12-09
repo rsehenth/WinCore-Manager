@@ -119,11 +119,11 @@ public sealed class Updates14BTests
         var run = vm.UpdateSelectedCommand.ExecuteAsync(null);
         try
         {
-            await WinGetCancellationTests.WaitUntilAsync(() => vm.DownloadRate.Length > 0);
+            await WinGetCancellationTests.WaitUntilAsync(() => vm.DownloadRate.Contains("/s", StringComparison.Ordinal));
             Assert.True(vm.ShowDownloadProgress);
             Assert.False(vm.DownloadIndeterminate);
             Assert.InRange(vm.DownloadPercent, 42.6, 42.8);
-            Assert.Equal("≈85,4 MiB de 200 MiB", vm.DownloadSize);
+            Assert.Equal("85 / 200 MiB", vm.DownloadSize);
             Assert.DoesNotContain(vm.LogLines, line => line.Contains("▒", StringComparison.Ordinal));
         }
         finally
@@ -379,14 +379,14 @@ public sealed class Updates14BTests
             Assert.False(progress.IsIndeterminate);
             Assert.InRange(progress.Value, 42.0, 42.1);
             Assert.Equal(english ? "Download progress" : "Progresso do download", AutomationProperties.GetName(progress));
-            Assert.Equal(english ? "≈85.4 MiB of 203.1 MiB" : "≈85,4 MiB de 203,1 MiB", AutomationProperties.GetHelpText(progress));
+            Assert.Equal(english ? "85 of 203 MiB" : "85 / 203 MiB", AutomationProperties.GetHelpText(progress));
             var range = Assert.IsAssignableFrom<IRangeValueProvider>(new ProgressBarAutomationPeer(progress).GetPattern(PatternInterface.RangeValue));
             Assert.Equal(progress.Value, range.Value);
             await Task.Delay(550);
             service.Output("██░ 88.0 MB / 203.1 MB");
             await Task.Delay(550);
             service.Output("██░ 90.0 MB / 203.1 MB");
-            await WinGetCancellationTests.WaitUntilAsync(() => vm.DownloadRate.Length > 0);
+            await WinGetCancellationTests.WaitUntilAsync(() => vm.DownloadRate.Contains("/s", StringComparison.Ordinal));
             await CaptureAsync(page, $"download-{theme}-{language}");
 
             service.Output("Successfully verified installer hash");

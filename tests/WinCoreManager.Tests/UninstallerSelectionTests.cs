@@ -219,14 +219,17 @@ public class UninstallerSelectionTests
         finally
         {
             window.Close();
+            foreach (var dialog in Application.Current.Windows.OfType<UninstallConfirmDialog>().ToArray())
+                dialog.Close();
             ThemeResources.Install(Application.Current.Resources, AppTheme.Dark);
         }
 
         Task<string[]> ReadDialogAsync(bool accept, string? screenshot = null) => Dispatcher.CurrentDispatcher.InvokeAsync(() =>
         {
-            var dialog = Application.Current.Windows.OfType<UninstallConfirmDialog>().Single();
+            var dialogs = Application.Current.Windows.OfType<UninstallConfirmDialog>().ToArray();
             try
             {
+                var dialog = Assert.Single(dialogs);
                 dialog.UpdateLayout();
                 var request = Assert.IsType<UninstallConfirmationRequest>(dialog.DataContext);
                 var names = request.Programs.Select(program => program.Name).Order().ToArray();
@@ -249,7 +252,8 @@ public class UninstallerSelectionTests
             }
             finally
             {
-                if (dialog.IsVisible) dialog.DialogResult = false;
+                foreach (var dialog in dialogs)
+                    if (dialog.IsVisible) dialog.DialogResult = false;
             }
         }, DispatcherPriority.ApplicationIdle).Task;
     });

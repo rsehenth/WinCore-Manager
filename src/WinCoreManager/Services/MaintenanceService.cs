@@ -117,7 +117,8 @@ public sealed class MaintenanceService
 
     internal async Task<MaintenanceOutcome> RunAsync(MaintenanceToolDef tool, string? driveLetter,
         Action<string>? onOutputLine, CancellationToken cancellationToken, PackageChangeReservation? reservation,
-        Action<string>? onNotice = null)
+        Action<string>? onNotice = null, Action<MaintenanceToolDef>? onAwaitingAuthorization = null,
+        Action<MaintenanceToolDef>? onStarted = null)
     {
         ArgumentNullException.ThrowIfNull(tool);
         if (!Tools.Contains(tool))
@@ -133,7 +134,8 @@ public sealed class MaintenanceService
         IsBusy = true;
         try
         {
-            return await RunStepAsync(tool, driveLetter, onOutputLine, cancellationToken, reservation, onNotice).ConfigureAwait(false);
+            return await RunStepAsync(tool, driveLetter, onOutputLine, cancellationToken, reservation, onNotice,
+                onAwaitingAuthorization: onAwaitingAuthorization, onStarted: onStarted).ConfigureAwait(false);
         }
         finally
         {
@@ -151,7 +153,9 @@ public sealed class MaintenanceService
         CancellationToken cancellationToken) => RunFullRepairAsync(onOutputLine, cancellationToken, null);
 
     internal async Task<IReadOnlyList<MaintenanceOutcome>> RunFullRepairAsync(Action<string>? onOutputLine,
-        CancellationToken cancellationToken, PackageChangeReservation? reservation, Action<string>? onNotice = null)
+        CancellationToken cancellationToken, PackageChangeReservation? reservation, Action<string>? onNotice = null,
+        Action<MaintenanceToolDef>? onStepStarting = null, Action<MaintenanceToolDef>? onAwaitingAuthorization = null,
+        Action<MaintenanceToolDef>? onStepStarted = null)
     {
         var dism = Tools.First(t => t.Key == "dism_restorehealth");
         var sfc = Tools.First(t => t.Key == "sfc_scannow");
@@ -163,14 +167,17 @@ public sealed class MaintenanceService
         IsBusy = true;
         try
         {
-            var dismOutcome = await RunStepAsync(dism, null, onOutputLine, cancellationToken, reservation, onNotice).ConfigureAwait(false);
+            onStepStarting?.Invoke(dism);
+            var dismOutcome = await RunStepAsync(dism, null, onOutputLine, cancellationToken, reservation, onNotice,
+                onAwaitingAuthorization: onAwaitingAuthorization, onStarted: onStepStarted).ConfigureAwait(false);
             if (dismOutcome.Status != MaintenanceStatus.Success)
             {
                 return [dismOutcome];
             }
 
+            onStepStarting?.Invoke(sfc);
             var sfcOutcome = await RunStepAsync(sfc, null, onOutputLine, cancellationToken, reservation, onNotice,
-                subsequentStep: true).ConfigureAwait(false);
+                subsequentStep: true, onAwaitingAuthorization: onAwaitingAuthorization, onStarted: onStepStarted).ConfigureAwait(false);
             return [dismOutcome, sfcOutcome];
         }
         finally
@@ -182,7 +189,8 @@ public sealed class MaintenanceService
 
     private async Task<MaintenanceOutcome> RunStepAsync(
         MaintenanceToolDef tool, string? driveLetter, Action<string>? onOutputLine, CancellationToken cancellationToken,
-        PackageChangeReservation? reservation, Action<string>? onNotice, bool subsequentStep = false)
+        PackageChangeReservation? reservation, Action<string>? onNotice, bool subsequentStep = false,
+        Action<MaintenanceToolDef>? onAwaitingAuthorization = null, Action<MaintenanceToolDef>? onStarted = null)
     {
         var arguments = tool.Arguments;
         MaintenanceOutcome outcome;
@@ -205,8 +213,18 @@ public sealed class MaintenanceService
                 cancellationToken.ThrowIfCancellationRequested();
                 reservation?.PrepareMaintenanceStep(subsequentStep);
                 stepPrepared = true;
-                StatusChanged?.Invoke(MaintenanceStatus.Running, tool.DisplayName);
-                result = await ExecuteAsync(tool, arguments, onOutputLine, onNotice, cancellationToken, reservation?.Control).ConfigureAwait(false);
+                var requiresUac = ExecutorOverride is null && tool.RequiresElevation && !IsCurrentProcessElevated();
+                if (!requiresUac)
+                {
+                    StatusChanged?.Invoke(MaintenanceStatus.Running, tool.DisplayName);
+                }
+                result = await ExecuteAsync(tool, arguments, onOutputLine, onNotice, cancellationToken, reservation?.Control,
+                    () => onAwaitingAuthorization?.Invoke(tool),
+                    () =>
+                    {
+                        if (requiresUac) StatusChanged?.Invoke(MaintenanceStatus.Running, tool.DisplayName);
+                        onStarted?.Invoke(tool);
+                    }).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -252,10 +270,12 @@ public sealed class MaintenanceService
 
     private async Task<ProcessRunResult> ExecuteAsync(
         MaintenanceToolDef tool, string arguments, Action<string>? onOutputLine, Action<string>? onNotice,
-        CancellationToken cancellationToken, WinGetProcessControl? control)
+        CancellationToken cancellationToken, WinGetProcessControl? control,
+        Action? onAwaitingAuthorization, Action? onStarted)
     {
         if (ExecutorOverride is not null)
         {
+            onStarted?.Invoke();
             var fixture = await ExecutorOverride(tool.SystemExecutable, arguments, cancellationToken).ConfigureAwait(false);
             foreach (var line in fixture.Output.Concat(fixture.Errors))
                 onOutputLine?.Invoke(line);
@@ -274,8 +294,8 @@ public sealed class MaintenanceService
         var encoding = OutputEncoding(tool);
         if (tool.RequiresElevation && !IsCurrentProcessElevated())
         {
-            var result = await ElevatedMaintenanceRunner.RunAsync(tool.SystemExecutable, arguments, encoding, onOutputLine, cancellationToken, control)
-                .ConfigureAwait(false);
+            var result = await ElevatedMaintenanceRunner.RunAsync(tool.SystemExecutable, arguments, encoding, onOutputLine,
+                cancellationToken, control, onAwaitingAuthorization, onStarted).ConfigureAwait(false);
             foreach (var line in result.Errors)
             {
                 (onNotice ?? onOutputLine)?.Invoke(line);
@@ -293,8 +313,14 @@ public sealed class MaintenanceService
             StandardErrorEncoding = encoding,
         };
         return await ProcessRunner.RunObservedAsync(startInfo, onOutputLine, onOutputLine, cancellationToken,
-            terminateOnCancellation: tool.UserCancellable, observation: ProcessObservationPolicy.Maintenance, control: control).ConfigureAwait(false);
+            terminateOnCancellation: tool.UserCancellable, onStarted: onStarted,
+            observation: tool.UsesServicingStack ? ProcessObservationPolicy.Servicing : ProcessObservationPolicy.Maintenance, control: control,
+            usePseudoConsole: UsesPseudoConsole(tool)).ConfigureAwait(false);
     }
+
+    internal static bool UsesPseudoConsole(MaintenanceToolDef tool) =>
+        tool.UserCancellable && (tool.Key.StartsWith("sfc_", StringComparison.Ordinal) ||
+                                 tool.Key.StartsWith("dism_", StringComparison.Ordinal));
 
     internal static System.Text.Encoding OutputEncoding(MaintenanceToolDef tool) =>
         tool.Key is "sfc_scannow" or "sfc_verifyonly" ? System.Text.Encoding.Unicode : NativeMethods.OemEncoding;

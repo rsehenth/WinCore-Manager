@@ -254,7 +254,13 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
                         if (state == AppInstallState.Failed && run is { StartFailed: false, HasExitCode: true, ExitCode: 0 })
                         {
                             installed = await DetectPackageAsync(package, CancellationToken.None, afterInstall: true);
-                            if (installed.State == EssentialState.Installed)
+                            if (await Task.Run(control.HasActivityAtRelease))
+                            {
+                                hold = true;
+                                state = AppInstallState.Interrupted;
+                                if (control.LaunchIntentPersisted) lease.RecordOutcome(run, WinGetPendingReason.Active);
+                            }
+                            else if (installed.State == EssentialState.Installed)
                             {
                                 installedVersion = installed.Version;
                                 state = AppInstallState.Installed;
@@ -299,6 +305,12 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SqliteException)
                 { historyIncomplete = true; }
+
+                if (!hold && control.LaunchIntentPersisted && run is not null && await Task.Run(control.HasActivityAtRelease))
+                {
+                    hold = true;
+                    lease.RecordOutcome(run, WinGetPendingReason.Active);
+                }
             }
 
             if (!hold)

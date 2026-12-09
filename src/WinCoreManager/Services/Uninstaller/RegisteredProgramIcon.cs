@@ -22,10 +22,14 @@ internal static class RegisteredProgramIcon
     internal static Task<BitmapSource?> ReadAsync(string registration, CancellationToken token) =>
         Task.Run(() => Read(registration, token), token);
 
-    internal static bool TryParse(string registration, out string path, out int index)
+    internal static bool TryParse(string registration, out string path, out int index) =>
+        TryParseReadable(registration, out path, out index, out var extensionless) && !extensionless;
+
+    internal static bool TryParseReadable(string registration, out string path, out int index, out bool extensionless)
     {
         path = "";
         index = 0;
+        extensionless = false;
         if (registration.Length is < 1 or > 1024 || registration.Any(char.IsControl)) return false;
 
         var value = Environment.ExpandEnvironmentVariables(registration.Trim());
@@ -38,15 +42,31 @@ internal static class RegisteredProgramIcon
 
         if (value is ['"', .., '"']) value = value[1..^1];
         if (value.Contains('"') || !StartupPaths.TryLocalPath(value, out path)) return false;
-        return Path.GetExtension(path).ToUpperInvariant() is ".EXE" or ".ICO" or ".DLL" or ".CPL";
+        var extension = Path.GetExtension(path).ToUpperInvariant();
+        if (extension is ".EXE" or ".ICO" or ".DLL" or ".CPL") return true;
+        if (extension.Length == 0)
+        {
+            extensionless = true;
+            return true;
+        }
+        return false;
+    }
+
+    internal static bool CanServeAsFallbackCandidate(string? registration)
+    {
+        if (string.IsNullOrWhiteSpace(registration) ||
+            !TryParseReadable(registration, out var path, out _, out var extensionless)) return false;
+        return !extensionless || (StartupPaths.IsSafeFile(path) && IsVerifiedBinaryIconContainer(path));
     }
 
     internal static BitmapSource? Read(string registration, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (!TryParse(registration, out var path, out var index) || !StartupPaths.IsSafeFile(path)) return null;
+        if (!TryParseReadable(registration, out var path, out var index, out var extensionless) ||
+            !StartupPaths.IsSafeFile(path)) return null;
         var cached = ProgramIconCache.Decode(path, index, out var hit, out var negative);
         if (hit) return negative ? null : cached;
+        if (extensionless && !IsVerifiedBinaryIconContainer(path)) return null;
         try
         {
             // Reading an icon resource does not execute the file — the shell renders these icons for
@@ -56,6 +76,20 @@ internal static class RegisteredProgramIcon
             return image;
         }
         catch (Exception ex) when (StartupErrors.Expected(ex)) { return null; }
+    }
+
+    internal static bool IsVerifiedBinaryIconContainer(string path)
+    {
+        try
+        {
+            using var stream = WindowsStartupFileMove.OpenVerifiedFileForRead(path);
+            Span<byte> header = stackalloc byte[4];
+            if (stream.Length < 22 || stream.ReadAtLeast(header, 4, throwOnEndOfStream: false) < 4) return false;
+            var isIco = header[0] == 0 && header[1] == 0 && header[2] == 1 && header[3] == 0 && stream.Length <= 16 * 1024 * 1024;
+            var isPe = header[0] == (byte)'M' && header[1] == (byte)'Z' && stream.Length is >= 64 and <= 128 * 1024 * 1024;
+            return isIco || isPe;
+        }
+        catch (Exception ex) when (StartupErrors.Expected(ex)) { return false; }
     }
 
     internal static BitmapSource? Extract(string path, int index)

@@ -93,6 +93,10 @@ public partial class UpdatesViewModel
             RecoveryFeedback = L("UpdateOperation.RecoveryReceiptChanged");
     }
 
+    private const int MaxAutomaticInventoryReads = 3;
+    private int _automaticInventoryReads;
+    private string? _automaticInventoryReceipt;
+
     internal async Task RecheckInterruptionAsync(string? reviewedVersion = null, bool dismissWarning = false,
         bool userRequested = false)
     {
@@ -103,6 +107,7 @@ public partial class UpdatesViewModel
                 RecoveryFeedback = L(HasInterruptedUpdate ? "UpdateOperation.RecoveryIdentity" : "UpdateOperation.RecoveryAlreadyResolved");
             return;
         }
+        var automatic = !userRequested && !dismissWarning && reviewedVersion is null;
         IsCheckingInterruption = true;
         RecoveryFeedback = L(dismissWarning ? "UpdateOperation.RecoveryCheckingDismissal" : "UpdateOperation.RecoveryChecking");
         var presented = _presentedReview;
@@ -150,7 +155,7 @@ public partial class UpdatesViewModel
             if (survivors && !dismissWarning)
             {
                 RecoveryFeedback = L("UpdateOperation.RecoveryCheckingInventory");
-                inventory = await ReadRecoveryInventoryAsync(receipt, service);
+                inventory = await ReadInventoryAsync();
             }
             var releaseSurvivors = survivors && (dismissWarning || MatchesInstallation(receipt.Kind, inventory));
             var sameSessionReview = PackageChangeReview.CanReviewWithoutRestart(receipt, boot, activity, releaseSurvivors);
@@ -217,7 +222,7 @@ public partial class UpdatesViewModel
                 return;
             }
             RecoveryFeedback = L("UpdateOperation.RecoveryCheckingInventory");
-            if (!inventory.Ready) inventory = await ReadRecoveryInventoryAsync(receipt, service);
+            if (!inventory.Ready) inventory = await ReadInventoryAsync();
             if (await RecheckActivityAsync()) return;
             if (!inventory.Ready)
             {
@@ -229,6 +234,7 @@ public partial class UpdatesViewModel
 
             var verified = (!dismissWarning || !survivors) && MatchesInstallation(receipt.Kind, inventory) &&
                 receipt.Outcome is { RootExited: true, ExitCode: 0, Interrupted: false, CancellationConfirmed: false, RestartRequired: false } outcome &&
+                (receipt.Kind != PackageChangeKind.WinGet || outcome.InventoryChangeVerified) &&
                 (outcome.ControlledProcesses == ControlledProcessState.Exited ||
                     outcome is { ControlledProcesses: ControlledProcessState.Active, Delegation: DelegatedProcessState.KnownActive } &&
                     receipt.Delegates.Count > 0);
@@ -259,9 +265,22 @@ public partial class UpdatesViewModel
             await RefreshInventoryForRecoveryAsync();
             if (await RecheckActivityAsync())
                 return;
-            await ClearReviewedReceiptAsync(receipt, review.Verified ? "UpdateOperation.VerifiedRecoveryReleased" : dismissWarning
-                ? "UpdateOperation.DismissWarningReleased" : "UpdateOperation.RiskReviewReleased");
-            AppendLog(InterruptionNote);
+            // Dismissing a warning already states its effect in the confirmation and in History; the panel only
+            // reports outcomes that the person still needs to read. The session log keeps the internal record.
+            var released = review.Verified ? "UpdateOperation.VerifiedRecoveryReleased" : dismissWarning
+                ? "UpdateOperation.DismissWarningReleased" : "UpdateOperation.RiskReviewReleased";
+            await ClearReviewedReceiptAsync(receipt, released, present: review.Verified || !dismissWarning);
+            AppendLog(L(released));
+
+            // Timer ticks read the inventory a limited number of times per receipt; only the person can ask for more.
+            Task<RecoveryInventory> ReadInventoryAsync()
+            {
+                if (!automatic) { _automaticInventoryReads = 0; return ReadRecoveryInventoryAsync(receipt, service); }
+                if (_automaticInventoryReceipt != receipt.Fingerprint) { _automaticInventoryReceipt = receipt.Fingerprint; _automaticInventoryReads = 0; }
+                return ++_automaticInventoryReads > MaxAutomaticInventoryReads
+                    ? Task.FromResult(new RecoveryInventory(null, "UpdateOperation.RecoveryInventoryNotChecked", false))
+                    : ReadRecoveryInventoryAsync(receipt, service);
+            }
 
             async Task<bool> RecheckActivityAsync()
             {
@@ -437,13 +456,14 @@ public partial class UpdatesViewModel
         return false;
     }
 
-    private async Task ClearReviewedReceiptAsync(WinGetInterruptionStore.Receipt receipt, string message)
+    private async Task ClearReviewedReceiptAsync(WinGetInterruptionStore.Receipt receipt, string message, bool present = true)
     {
         if (!await CheckReceiptAsync(receipt, clear: true)) return;
         _unpersistedInterruption = false;
         HasInterruptedUpdate = false;
         InterruptionTarget = InterruptionState = InterruptionDetails = string.Empty;
-        SetInterruptionNote(message);
+        if (present) SetInterruptionNote(message);
+        else InterruptionNote = string.Empty;
     }
 
     private async Task<RecoveryInventory> ReadRecoveryInventoryAsync(WinGetInterruptionStore.Receipt receipt,

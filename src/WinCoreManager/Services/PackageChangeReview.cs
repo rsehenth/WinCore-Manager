@@ -27,6 +27,7 @@ internal sealed record PackageChangeReview(string Fingerprint, string Boot, stri
         uint? activeDelegatePid = null;
         var installerActivity = WinGetNative.WindowsInstallerBusy();
         var unknownDelegate = false;
+        var active = new List<WinGetProcessIdentity>();
         foreach (var process in known.Distinct())
         {
             var observed = Observe(process);
@@ -34,6 +35,7 @@ internal sealed record PackageChangeReview(string Fingerprint, string Boot, stri
             {
                 delegation = observed;
                 activeDelegatePid ??= process.Pid;
+                active.Add(process);
                 installerActivity |= WinGetNative.IsInstallerOrUnverified(process);
                 continue;
             }
@@ -45,7 +47,9 @@ internal sealed record PackageChangeReview(string Fingerprint, string Boot, stri
         // An MSI transaction in progress is concrete installer activity, whoever started it.
         if (installerActivity)
             delegation = PackageProcessState.Active;
-        return new(rootState, delegation, activeDelegatePid, installerActivity || unknownDelegate);
+        var onlyKnownPostInstallApps = receipt.Kind == PackageChangeKind.WinGet && receipt.Package is { } package &&
+            WinGetProcessControl.OnlyPostInstallAppAndConsoleHosts(active, WinGetPostInstallApp.For(package.Id, package.Source));
+        return new(rootState, delegation, activeDelegatePid, installerActivity || unknownDelegate, onlyKnownPostInstallApps);
 
         static PackageProcessState Observe(WinGetProcessIdentity identity) =>
             !WinGetNative.OriginalProcessMayStillBeActive(identity, out var error) ? PackageProcessState.Exited :
@@ -104,6 +108,7 @@ internal sealed record PackageChangeReview(string Fingerprint, string Boot, stri
                 ControlledProcesses: ControlledProcessState.Exited or ControlledProcessState.Active } } &&
         activity is { Root: PackageProcessState.Exited, Delegates: PackageProcessState.Active, ActiveDelegatePid: not null,
             InstallerActivityOrUnverified: false } &&
+        (receipt.Kind != PackageChangeKind.WinGet || activity.OnlyKnownPostInstallApps) &&
         !WinGetNative.WindowsInstallerBusy();
 
     internal static Func<string, bool?> UninstallEntryListed { get; set; } = name =>
@@ -145,7 +150,7 @@ internal sealed record PackageChangeReview(string Fingerprint, string Boot, stri
 
 internal enum PackageProcessState { Unknown, Active, Exited, Unverified }
 internal readonly record struct PackageActivity(PackageProcessState Root, PackageProcessState Delegates, uint? ActiveDelegatePid,
-    bool InstallerActivityOrUnverified = false)
+    bool InstallerActivityOrUnverified = false, bool OnlyKnownPostInstallApps = false)
 {
     internal bool ActivityMayRemain =>
         Root is PackageProcessState.Active or PackageProcessState.Unverified ||

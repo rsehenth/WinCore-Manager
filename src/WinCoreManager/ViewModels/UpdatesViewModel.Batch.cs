@@ -20,6 +20,12 @@ public partial class UpdatesViewModel
     internal Func<IReadOnlyList<WinGetPackage>, bool>? ReviewBatch { get; set; }
 
     [ObservableProperty] private int _remainingUpdates;
+    [ObservableProperty] private int _batchTotal;
+    [ObservableProperty] private int _batchSucceeded;
+    [ObservableProperty] private int _batchFailed;
+    [ObservableProperty] private int _batchCancelled;
+    [ObservableProperty] private int _batchInconclusive;
+    [ObservableProperty] private int _batchNotStarted;
     [ObservableProperty] private string _batchSummary = string.Empty;
     [ObservableProperty] private string _resumeReview = string.Empty;
     [ObservableProperty] private IReadOnlyList<string> _resumeDifferences = [];
@@ -213,4 +219,6 @@ public sealed record UpdatePackageResult(string Name, string Id, string Status, 
     bool HistoryExcerpt = false, bool LogTruncated = false, string? Phase = null)
 {
     public string Diagnosis => UpdatesViewModel.FormatDiagnosis(this);
+    public string VersionSummary => string.IsNullOrWhiteSpace(Installed) || string.IsNullOrWhiteSpace(TargetVersion)
+        ? string.Empty : $"{Installed} → {TargetVersion}";
 }

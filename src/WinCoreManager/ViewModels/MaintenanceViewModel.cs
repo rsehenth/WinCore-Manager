@@ -16,8 +16,10 @@ public partial class MaintenanceViewModel : ViewModelBase
     internal bool DiskHealthRequested { get; set; }
 
     private const int MaxLogLines = 600;
+    private static readonly TimeSpan UiDrainInterval = TimeSpan.FromMilliseconds(150);
 
     private readonly MaintenanceService _maintenance;
+    private readonly Dispatcher _dispatcher;
     private readonly SynchronizationContext _ui;
     private CancellationTokenSource? _cts;
     private string? _selectedDrive;
@@ -29,7 +31,8 @@ public partial class MaintenanceViewModel : ViewModelBase
         WindowsEvents = windowsEvents;
         Title = LocalizationService.Source("Message.Maintenance");
         _maintenance = maintenance;
-        _ui = new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher);
+        _dispatcher = Dispatcher.CurrentDispatcher;
+        _ui = new DispatcherSynchronizationContext(_dispatcher);
 
         foreach (var drive in MaintenanceService.GetFixedDriveLetters())
         {
@@ -37,7 +40,6 @@ public partial class MaintenanceViewModel : ViewModelBase
         }
 
         _selectedDrive = FixedDrives.Contains("C") ? "C" : FixedDrives.FirstOrDefault();
-        _maintenance.StatusChanged += OnServiceStatusChanged;
     }
 
     public Func<MaintenanceConfirmationRequest, Task<bool>>? ConfirmHandler { get; set; }
@@ -61,6 +63,7 @@ public partial class MaintenanceViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(RunFullRepairCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenNativeToolCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowCancelButton))]
     private bool _isRunning;
 
     [ObservableProperty]
@@ -70,12 +73,62 @@ public partial class MaintenanceViewModel : ViewModelBase
     /// <summary>Barra de progresso: percentual real reportado pela ferramenta, quando existir.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ProgressIndeterminate))]
+    [NotifyPropertyChangedFor(nameof(ProgressPercentText))]
     private bool _progressDeterminate;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ProgressPercentText))]
     private int _progressValue;
 
     public bool ProgressIndeterminate => !ProgressDeterminate;
+    public string ProgressPercentText => ProgressDeterminate
+        ? LocalizationService.Source("UpdateOperation.Progress.ExactPercentage", ProgressValue)
+        : string.Empty;
+
+    [ObservableProperty]
+    private bool _isCompoundOperation;
+
+    [ObservableProperty]
+    private string _compoundStepLabelText = string.Empty;
+
+    [ObservableProperty]
+    private string _compoundStepToolName = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCompoundCompletedCount))]
+    private string _compoundCompletedCountText = string.Empty;
+
+    public bool HasCompoundCompletedCount => CompoundCompletedCountText.Length > 0;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CompoundProgressIndeterminate))]
+    [NotifyPropertyChangedFor(nameof(CompoundPercentText))]
+    private bool _compoundProgressDeterminate;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CompoundPercentText))]
+    private int _compoundProgressValue;
+
+    public bool CompoundProgressIndeterminate => !CompoundProgressDeterminate;
+    public string CompoundPercentText => CompoundProgressDeterminate
+        ? LocalizationService.Source("UpdateOperation.Progress.ExactPercentage", CompoundProgressValue)
+        : string.Empty;
+
+    [ObservableProperty]
+    private bool _isAwaitingAuthorization;
+
+    [ObservableProperty]
+    private string _operationStateText = string.Empty;
+
+    [ObservableProperty]
+    private string _operationPhaseText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRemainingTime))]
+    private string _remainingTimeText = string.Empty;
+
+    public bool HasRemainingTime => RemainingTimeText.Length > 0;
+    public bool ShowCancelButton => IsRunning && !ObservingNativeTool;
 
     /// <summary>Atividade real do SFC no CBS.log desta execução (linhas [SR] com carimbo posterior ao início).</summary>
     [ObservableProperty]
@@ -89,6 +142,8 @@ public partial class MaintenanceViewModel : ViewModelBase
     private string _lastActivityText = string.Empty;
 
     private readonly Stopwatch _clock = new();
+    private readonly object _pendingLock = new();
+    private readonly Queue<MaintenanceLogLine> _pendingLogs = new();
     private DispatcherTimer? _ticker;
     private bool _terminatesOnCancel;
     private bool _confirmsTermination;
@@ -98,6 +153,15 @@ public partial class MaintenanceViewModel : ViewModelBase
     private CbsProgressMonitor? _cbsMonitor;
     private bool _repairPhaseAnnounced;
     private int _lastPercent = -1;
+    private int _compoundStepIndex;
+    private int? _pendingPercent;
+    private string? _pendingPhaseText;
+    private double? _pendingEtaSeconds;
+    private DateTime? _pendingActivityTime;
+    private bool _pendingCbsActivity;
+    private bool _pendingRepairPhase;
+    private long _lastDrainTimestamp;
+    private int _uiDrainScheduled;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunToolCommand))]
@@ -158,7 +222,8 @@ public partial class MaintenanceViewModel : ViewModelBase
 
     internal string ActiveToolName => _terminationTitle;
     // Repairs confirm termination because stopping them can leave components half rewritten.
-    internal bool RunningRepair => IsRunning && _confirmsTermination && !ObservingNativeTool;
+    internal bool RunningRepair => IsRunning && (IsCompoundOperation || _confirmsTermination) && !ObservingNativeTool;
+    internal bool RunningServicingDiagnostic => IsRunning && !RunningRepair && _runningTool?.UsesServicingStack == true;
 
     internal string? ToolDisabledReason(MaintenanceToolDef tool) => tool.SharesPackageChangeResources
         ? PackageOperationDisabledReason : tool.UsesServicingStack ? ServicingOperationDisabledReason : null;
@@ -211,7 +276,17 @@ public partial class MaintenanceViewModel : ViewModelBase
         using var cancellation = new CancellationTokenSource();
         _cts = cancellation;
         var drive = tool.Key == "chkdsk_scan" ? request.SelectedDrive : null;
-        StartSummary(tool.Key, drive is null ? tool.DisplayName : $"{tool.DisplayName} ({drive.ToUpperInvariant()}:)");
+        var displayTitle = drive is null ? tool.DisplayName : $"{tool.DisplayName} ({drive.ToUpperInvariant()}:)";
+        var requiresUac = _maintenance.ExecutorOverride is null && tool.RequiresElevation && !MaintenanceService.IsCurrentProcessElevated();
+        var operationStarted = false;
+        if (!requiresUac)
+        {
+            StartSummary(tool.Key, displayTitle);
+        }
+        else
+        {
+            Summary = new(tool.Key, displayTitle, new(MaintenanceFinding.Empty), []);
+        }
         IsRunning = true;
         PackageConflictRunning = tool.SharesPackageChangeResources;
 
@@ -220,20 +295,58 @@ public partial class MaintenanceViewModel : ViewModelBase
             // Termination requires the existing authorization and targets only the owned process.
             _runningTool = tool;
             _terminationTitle = tool.DisplayName;
-            BeginOperation(terminatesOnCancel: tool.UserCancellable);
-            _confirmsTermination = tool.ConfirmTermination;
-            StartCbsMonitor();
-            CurrentOperation = LocalizationService.Source("Message.Running0", tool.DisplayName);
-            StatusText = CurrentOperation;
-            AddLog(LocalizationService.Source("Message.0Started1HHMmSs", tool.DisplayName, DateTime.Now));
-            var arguments = drive is null ? tool.Arguments : $"{drive}: {tool.Arguments}";
-            AddLog(LocalizationService.Source("Message.MaintenanceCommandLine", tool.ExecutableName, arguments));
+            BeginOperation(displayTitle, terminatesOnCancel: tool.UserCancellable, confirmsTermination: tool.ConfirmTermination,
+                compound: false, awaitingAuthorization: requiresUac, phaseText: requiresUac ? null : DefaultPhaseText(tool));
+
+            void MarkStarted()
+            {
+                if (operationStarted) return;
+                operationStarted = true;
+                IsAwaitingAuthorization = false;
+                OperationStateText = LocalizationService.Source("Maintenance.State.Running");
+                OperationPhaseText = DefaultPhaseText(tool);
+                if (requiresUac)
+                {
+                    StartSummary(tool.Key, displayTitle);
+                    LastActivityText = LocalizationService.Source("Maintenance.WaitingForOutput");
+                    StatusText = LocalizationService.Source("Message.Running0", tool.DisplayName);
+                    _clock.Restart();
+                    UpdateOperationDetail();
+                }
+                StartCbsMonitor();
+                AppendLogLine(new(LocalizationService.Source("Message.0Started1HHMmSs", tool.DisplayName, DateTime.Now), false));
+                var arguments = drive is null ? tool.Arguments : $"{drive}: {tool.Arguments}";
+                AppendLogLine(new(LocalizationService.Source("Message.MaintenanceCommandLine", tool.ExecutableName, arguments), false));
+            }
+
+            if (!requiresUac)
+            {
+                StatusText = LocalizationService.Source("Message.Running0", tool.DisplayName);
+                MarkStarted();
+            }
+            else
+            {
+                StatusText = OperationPhaseText;
+            }
 
             var outcome = await _maintenance.RunAsync(
                 tool,
                 drive,
                 OnToolOutput,
-                cancellation.Token, reservation, AddNotice).ConfigureAwait(true);
+                cancellation.Token,
+                reservation,
+                AddNotice,
+                _ => RunOnUi(() =>
+                {
+                    if (operationStarted) return;
+                    IsAwaitingAuthorization = true;
+                    OperationStateText = LocalizationService.Source("Maintenance.State.AwaitingAuthorization");
+                    OperationPhaseText = LocalizationService.Source("Maintenance.Phase.AwaitingAuthorization");
+                    LastActivityText = OperationPhaseText;
+                }),
+                _ => RunOnUi(MarkStarted)).ConfigureAwait(true);
+
+            DrainPendingUpdates();
 
             // Toda saída conclusivamente observada libera o recibo — inclusive falha e
             // cancelamento. O recibo só sobrevive quando o processo pode continuar vivo
@@ -243,26 +356,32 @@ public partial class MaintenanceViewModel : ViewModelBase
             FinishSummary(MaintenanceInterpreter.Interpret(outcome));
             SetDiagnosticStatus();
 
-            if (outcome.Status == MaintenanceStatus.Cancelled)
+            if (!operationStarted && outcome.Status == MaintenanceStatus.Cancelled)
             {
-                AddLog(LocalizationService.Source("Message.0Canceled", tool.DisplayName));
+                AppendLogLine(new(LocalizationService.Source("Maintenance.AuthorizationDeclined", tool.DisplayName), false));
+            }
+            else if (outcome.Status == MaintenanceStatus.Cancelled)
+            {
+                AppendLogLine(new(LocalizationService.Source("Message.0Canceled", tool.DisplayName), false));
             }
             else
             {
-                AddLog(LocalizationService.Source("Message.0Finished1HHMmSs2", tool.DisplayName, DateTime.Now, outcome.Message));
+                AppendLogLine(new(LocalizationService.Source("Message.0Finished1HHMmSs2", tool.DisplayName, DateTime.Now, outcome.Message), false));
             }
         }
         catch (OperationCanceledException)
         {
+            DrainPendingUpdates();
             FinishSummary(new(MaintenanceFinding.Cancelled));
             StatusText = LocalizationService.Source("Message.0OperationCanceled", tool.DisplayName);
-            AddLog(LocalizationService.Source("Message.0Canceled", tool.DisplayName));
+            AppendLogLine(new(LocalizationService.Source("Message.0Canceled", tool.DisplayName), false));
         }
         catch (Exception ex)
         {
+            DrainPendingUpdates();
             FinishSummary(new(MaintenanceFinding.Interrupted));
             SetDiagnosticStatus();
-            AddLog($"{tool.DisplayName}: {ex.Message}");
+            AppendLogLine(new($"{tool.DisplayName}: {ex.Message}", false));
         }
         finally
         {
@@ -306,41 +425,120 @@ public partial class MaintenanceViewModel : ViewModelBase
         using var packageLease = reservation;
         using var cancellation = new CancellationTokenSource();
         _cts = cancellation;
-        StartSummary(MaintenanceSummary.FullRepairKey, null);
+        var fullTitle = LocalizationService.Source("UI.FullRepair");
+        var requiresUac = _maintenance.ExecutorOverride is null && !MaintenanceService.IsCurrentProcessElevated();
+        var repairStarted = false;
+        if (!requiresUac)
+        {
+            StartSummary(MaintenanceSummary.FullRepairKey, null);
+        }
+        else
+        {
+            Summary = new(MaintenanceSummary.FullRepairKey, null, new(MaintenanceFinding.Empty), []);
+        }
         PackageConflictRunning = IsRunning = true;
 
         try
         {
-            _runningTool = sfc;
-            _terminationTitle = LocalizationService.Source("Message.FullRepair");
-            BeginOperation(terminatesOnCancel: true);
-            _confirmsTermination = true;
-            StatusText = LocalizationService.Source("Message.RunningFullRepairDISMRestoreHealthSFCScannow");
-            AddLog(LocalizationService.Source("Message.FullRepairStarted0HHMmSs", DateTime.Now));
-            var outcomes = await _maintenance.RunFullRepairAsync(OnToolOutput, cancellation.Token, reservation, AddNotice).ConfigureAwait(true);
+            _runningTool = dism;
+            _terminationTitle = fullTitle;
+            BeginOperation(fullTitle, terminatesOnCancel: true, confirmsTermination: true,
+                compound: true, awaitingAuthorization: requiresUac,
+                phaseText: requiresUac ? null : DefaultPhaseText(dism));
+            _compoundStepIndex = 1;
+            ApplyCompoundStep(1, dism);
+            if (!requiresUac)
+            {
+                repairStarted = true;
+                StatusText = LocalizationService.Source("Message.RunningFullRepairDISMRestoreHealthSFCScannow");
+                AppendLogLine(new(LocalizationService.Source("Message.FullRepairStarted0HHMmSs", DateTime.Now), false));
+            }
+            else
+            {
+                StatusText = OperationPhaseText;
+            }
+
+            void OnStepStarting(MaintenanceToolDef stepTool) => RunOnUi(() =>
+            {
+                DrainPendingUpdates();
+                StopCbsMonitor();
+                _runningTool = stepTool;
+                _compoundStepIndex = stepTool.Key == "dism_restorehealth" ? 1 : 2;
+                ResetStepProgress();
+                ApplyCompoundStep(_compoundStepIndex, stepTool);
+                if (_compoundStepIndex == 2)
+                {
+                    CompoundProgressValue = 50;
+                    CompoundProgressDeterminate = true;
+                }
+                OperationPhaseText = DefaultPhaseText(stepTool);
+            });
+
+            void OnStepAwaitingAuth(MaintenanceToolDef stepTool) => RunOnUi(() =>
+            {
+                IsAwaitingAuthorization = true;
+                OperationStateText = LocalizationService.Source("Maintenance.State.AwaitingAuthorization");
+                OperationPhaseText = LocalizationService.Source("Maintenance.Phase.AwaitingAuthorization");
+                LastActivityText = LocalizationService.Source("Maintenance.Phase.AwaitingAuthorization");
+            });
+
+            void OnStepStarted(MaintenanceToolDef stepTool) => RunOnUi(() =>
+            {
+                IsAwaitingAuthorization = false;
+                if (!repairStarted)
+                {
+                    repairStarted = true;
+                    StartSummary(MaintenanceSummary.FullRepairKey, null);
+                    StatusText = LocalizationService.Source("Message.RunningFullRepairDISMRestoreHealthSFCScannow");
+                    AppendLogLine(new(LocalizationService.Source("Message.FullRepairStarted0HHMmSs", DateTime.Now), false));
+                    _clock.Restart();
+                    UpdateOperationDetail();
+                }
+                OperationStateText = LocalizationService.Source("Maintenance.State.Running");
+                OperationPhaseText = DefaultPhaseText(stepTool);
+                LastActivityText = LocalizationService.Source("Maintenance.WaitingForOutput");
+                StartCbsMonitor();
+            });
+
+            var outcomes = await _maintenance.RunFullRepairAsync(
+                OnToolOutput, cancellation.Token, reservation, AddNotice,
+                OnStepStarting, OnStepAwaitingAuth, OnStepStarted).ConfigureAwait(true);
+
+            DrainPendingUpdates();
+
             foreach (var outcome in outcomes)
             {
-                AddLog($"{outcome.Tool.DisplayName} · {outcome.Message}");
+                AppendLogLine(new($"{outcome.Tool.DisplayName} · {outcome.Message}", false));
             }
 
             if (outcomes.All(o => o.ExitObserved) && reservation is not null)
                 await reservation.CompleteAsync();
-            Summary = MaintenanceInterpreter.FullRepair(outcomes);
-            SetDiagnosticStatus();
-
-            AddLog(LocalizationService.Source("Message.FullRepairFinished0HHMmSs", DateTime.Now));
+            if (!repairStarted && outcomes is [{ Status: MaintenanceStatus.Cancelled }])
+            {
+                FinishSummary(new(MaintenanceFinding.Cancelled));
+                SetDiagnosticStatus();
+                AppendLogLine(new(LocalizationService.Source("Maintenance.AuthorizationDeclined", fullTitle), false));
+            }
+            else
+            {
+                Summary = MaintenanceInterpreter.FullRepair(outcomes);
+                SetDiagnosticStatus();
+                AppendLogLine(new(LocalizationService.Source("Message.FullRepairFinished0HHMmSs", DateTime.Now), false));
+            }
         }
         catch (OperationCanceledException)
         {
+            DrainPendingUpdates();
             FinishSummary(new(MaintenanceFinding.Cancelled));
             StatusText = LocalizationService.Source("Message.FullRepairCanceled");
-            AddLog(LocalizationService.Source("Message.FullRepairCanceled2"));
+            AppendLogLine(new(LocalizationService.Source("Message.FullRepairCanceled2"), false));
         }
         catch (Exception ex)
         {
+            DrainPendingUpdates();
             FinishSummary(new(MaintenanceFinding.Interrupted));
             SetDiagnosticStatus();
-            AddLog(LocalizationService.Source("Message.CompleteRepairFailed", ex.Message));
+            AppendLogLine(new(LocalizationService.Source("Message.CompleteRepairFailed", ex.Message), false));
         }
         finally
         {
@@ -355,7 +553,7 @@ public partial class MaintenanceViewModel : ViewModelBase
         if (_cancelPromptRunning || active is null || !CanCancel()) return;
         // Encerrar um reparo é uma decisão da pessoa: o aviso explica que o reparo pode ficar
         // pela metade. Verificações somente leitura são interrompidas sem confirmação.
-        if (_confirmsTermination)
+        if (_confirmsTermination && !IsAwaitingAuthorization)
         {
             if (CancelConfirmHandler is not { } confirm) return;
             _cancelPromptRunning = true;
@@ -374,35 +572,83 @@ public partial class MaintenanceViewModel : ViewModelBase
 
         if (!ReferenceEquals(active, _cts)) return;
         IsCancelRequested = true;
+        OperationStateText = LocalizationService.Source("Maintenance.State.Cancelling");
         var notice = LocalizationService.Source("Message.CancellationRequestedTheCurrentStepMayNeedTo");
         StatusText = notice;
-        AddLog(notice);
+        AppendLogLine(new(notice, false));
         _clock.Restart();
         UpdateOperationDetail();
         active.Cancel();
     }
 
-    private void BeginOperation(bool terminatesOnCancel)
+    private void BeginOperation(string displayTitle, bool terminatesOnCancel, bool confirmsTermination,
+        bool compound, bool awaitingAuthorization, string? phaseText)
     {
         IsCancelRequested = false;
         _terminatesOnCancel = terminatesOnCancel;
-        ProgressDeterminate = false;
-        ProgressValue = 0;
-        _lastPercent = -1;
-        _repairPhaseAnnounced = false;
-        LastActivityText = LocalizationService.Source("Maintenance.WaitingForOutput");
+        _confirmsTermination = confirmsTermination;
+        IsCompoundOperation = compound;
+        IsAwaitingAuthorization = awaitingAuthorization;
+        CurrentOperation = displayTitle;
+        OperationStateText = LocalizationService.Source(awaitingAuthorization
+            ? "Maintenance.State.AwaitingAuthorization"
+            : "Maintenance.State.Preparing");
+        OperationPhaseText = phaseText ?? LocalizationService.Source(awaitingAuthorization
+            ? "Maintenance.Phase.AwaitingAuthorization"
+            : "Maintenance.Phase.Preparing");
+        CompoundStepLabelText = CompoundStepToolName = CompoundCompletedCountText = string.Empty;
+        CompoundProgressDeterminate = false;
+        CompoundProgressValue = 0;
+        _compoundStepIndex = 0;
+        ResetStepProgress();
+        LastActivityText = awaitingAuthorization
+            ? LocalizationService.Source("Maintenance.Phase.AwaitingAuthorization")
+            : LocalizationService.Source("Maintenance.WaitingForOutput");
         _clock.Restart();
         UpdateOperationDetail();
-        _ticker ??= new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal,
-            (_, _) => UpdateOperationDetail(), Dispatcher.CurrentDispatcher);
+        _ticker ??= new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Normal,
+            (_, _) =>
+            {
+                DrainPendingUpdates();
+                UpdateOperationDetail();
+            }, _dispatcher);
         _ticker.Start();
+    }
+
+    private void ResetStepProgress()
+    {
+        lock (_pendingLock)
+        {
+            _pendingPercent = null;
+            _pendingPhaseText = null;
+            _pendingEtaSeconds = null;
+            _pendingActivityTime = null;
+            _pendingCbsActivity = false;
+            _pendingRepairPhase = false;
+        }
+        _lastPercent = -1;
+        ProgressDeterminate = false;
+        ProgressValue = 0;
+        RemainingTimeText = string.Empty;
     }
 
     private void EndOperation()
     {
         StopCbsMonitor();
+        DrainPendingUpdates();
         _ticker?.Stop();
         _cts = null;
+        _runningTool = null;
+        IsAwaitingAuthorization = false;
+        IsCompoundOperation = false;
+        CompoundProgressDeterminate = false;
+        CompoundProgressValue = 0;
+        CompoundStepLabelText = CompoundStepToolName = CompoundCompletedCountText = string.Empty;
+        ProgressDeterminate = false;
+        ProgressValue = 0;
+        RemainingTimeText = string.Empty;
+        OperationStateText = string.Empty;
+        OperationPhaseText = string.Empty;
         OperationDetail = CurrentOperation = string.Empty;
         IsRunning = false;
         PackageConflictRunning = false;
@@ -411,7 +657,7 @@ public partial class MaintenanceViewModel : ViewModelBase
     /// <summary>Só para ferramentas SFC: acompanha as linhas [SR] escritas no CBS.log por esta execução.</summary>
     private void StartCbsMonitor()
     {
-        if (_runningTool is null || !_runningTool.Key.StartsWith("sfc_", StringComparison.Ordinal)) return;
+        if (_cbsMonitor is not null || _runningTool is null || !_runningTool.Key.StartsWith("sfc_", StringComparison.Ordinal)) return;
         _cbsMonitor = new CbsProgressMonitor(OnCbsActivity, DateTime.Now);
     }
 
@@ -423,31 +669,36 @@ public partial class MaintenanceViewModel : ViewModelBase
         var (repaired, unrepaired, any) = monitor.Summary;
         if (any)
         {
-            AddLog(LocalizationService.Source("Maintenance.CbsSummary", repaired, unrepaired));
+            AppendLogLine(new(LocalizationService.Source("Maintenance.CbsSummary", repaired, unrepaired), false));
         }
     }
 
     private void OnCbsActivity(CbsProgressMonitor.CbsActivity activity)
     {
-        _ui.Post(_ =>
+        lock (_pendingLock)
         {
-            if (activity.RepairStarted && !_repairPhaseAnnounced)
-            {
-                _repairPhaseAnnounced = true;
-                AddLog(LocalizationService.Source("Maintenance.PhaseRepairing"));
-            }
-
-            HasCbsActivity = true;
-            OnToolOutput($"CBS: {activity.Line}");
-        }, null);
+            _pendingCbsActivity = true;
+            _pendingActivityTime = DateTime.Now;
+            if (activity.RepairStarted) _pendingRepairPhase = true;
+            EnqueuePendingLogLocked(new MaintenanceLogLine($"CBS: {activity.Line}", true));
+        }
+        ScheduleUiDrain();
     }
 
-    private void UpdateOperationDetail() => OperationDetail = !IsCancelRequested
-        ? LocalizationService.Source("Maintenance.Elapsed", _clock.Elapsed.ToString(@"hh\:mm\:ss"))
-        : LocalizationService.Source(_terminatesOnCancel ? "Maintenance.CancelStopping" : "Maintenance.CancelWaiting",
-            (int)_clock.Elapsed.TotalSeconds);
+    private void UpdateOperationDetail()
+    {
+        if (IsCancelRequested)
+        {
+            OperationDetail = LocalizationService.Source(_terminatesOnCancel ? "Maintenance.CancelStopping" : "Maintenance.CancelWaiting",
+                (int)_clock.Elapsed.TotalSeconds);
+            return;
+        }
 
-    private bool CanCancel() => IsRunning && !IsCancelRequested;
+        var elapsed = IsAwaitingAuthorization ? 0L : (long)_clock.Elapsed.TotalSeconds;
+        OperationDetail = LocalizationService.Source("Maintenance.Elapsed", UpdatesViewModel.FormatClock(elapsed));
+    }
+
+    private bool CanCancel() => IsRunning && !IsCancelRequested && !ObservingNativeTool;
 
     private MaintenanceConfirmationRequest BuildRequest(MaintenanceToolDef tool)
     {
@@ -485,45 +736,193 @@ public partial class MaintenanceViewModel : ViewModelBase
         return confirmed;
     }
 
-    private void OnServiceStatusChanged(MaintenanceStatus status, string toolName)
-    {
-        _ui.Post(_ =>
-        {
-            CurrentOperation = status == MaintenanceStatus.Running
-                ? LocalizationService.Source("Message.Running0", toolName)
-                : string.Empty;
-        }, null);
-    }
-
     private void OnToolOutput(string line)
     {
-        if (!string.IsNullOrWhiteSpace(line))
+        var clean = line.Contains('\x1b') ? WinGetDownloadProgress.StripControls(line) : line;
+        var toolKey = _runningTool?.Key ?? string.Empty;
+        var transient = MaintenanceProgressParser.IsTransientProgressLine(clean);
+
+        lock (_pendingLock)
         {
-            var received = DateTime.Now;
-            _ui.Post(_ => LastActivityText = LocalizationService.Source("Maintenance.LastActivity", received), null);
+            if (!string.IsNullOrWhiteSpace(clean))
+            {
+                _pendingActivityTime = DateTime.Now;
+            }
+
+            if (MaintenanceProgressParser.TryReadPercent(clean, out var percent) &&
+                (_pendingPercent is null || percent >= _pendingPercent))
+            {
+                _pendingPercent = percent;
+            }
+
+            if (MaintenanceProgressParser.TryReadEtaSeconds(clean, out var etaSeconds))
+            {
+                _pendingEtaSeconds = etaSeconds;
+            }
+
+            if (MaintenanceProgressParser.TryReadStageLine(clean, out var stageLine))
+            {
+                _pendingPhaseText = stageLine;
+            }
+            else if (MaintenanceProgressParser.TryReadPhaseKey(toolKey, clean) is { } phaseKey)
+            {
+                _pendingPhaseText = LocalizationService.Source(phaseKey);
+            }
+
+            if (!transient)
+            {
+                EnqueuePendingLogLocked(new MaintenanceLogLine(clean, Native: true));
+            }
         }
-        AddLog(line, native: true);
+
+        ScheduleUiDrain();
     }
 
-    private void AddNotice(string line) => AddLog(line);
-
-    private void AddLog(string line, bool native = false)
+    private void AddNotice(string line)
     {
+        lock (_pendingLock)
+        {
+            EnqueuePendingLogLocked(new MaintenanceLogLine(line, Native: false));
+        }
+        ScheduleUiDrain();
+    }
+
+    private void EnqueuePendingLogLocked(MaintenanceLogLine entry)
+    {
+        while (_pendingLogs.Count >= MaxLogLines)
+        {
+            _pendingLogs.Dequeue();
+        }
+        _pendingLogs.Enqueue(entry);
+    }
+
+    private void ScheduleUiDrain()
+    {
+        if (Stopwatch.GetElapsedTime(_lastDrainTimestamp) < UiDrainInterval) return;
+        if (Interlocked.Exchange(ref _uiDrainScheduled, 1) != 0) return;
         _ui.Post(_ =>
         {
-            // Percentual real reportado pela ferramenta (pt-BR/EN), sempre monotônico.
-            if (MaintenanceProgressParser.TryReadPercent(line, out var percent) && percent >= _lastPercent)
-            {
-                _lastPercent = percent;
-                ProgressValue = percent;
-                ProgressDeterminate = true;
-            }
-
-            LogLines.Add(new(line, native));
-            while (LogLines.Count > MaxLogLines)
-            {
-                LogLines.RemoveAt(0);
-            }
+            Interlocked.Exchange(ref _uiDrainScheduled, 0);
+            DrainPendingUpdates();
         }, null);
+    }
+
+    private void DrainPendingUpdates()
+    {
+        List<MaintenanceLogLine>? lines = null;
+        int? percent;
+        string? phase;
+        double? eta;
+        DateTime? activityTime;
+        bool cbsActivity;
+        bool repairPhase;
+
+        lock (_pendingLock)
+        {
+            _lastDrainTimestamp = Stopwatch.GetTimestamp();
+            if (_pendingLogs.Count > 0)
+            {
+                lines = [.. _pendingLogs];
+                _pendingLogs.Clear();
+            }
+            percent = _pendingPercent;
+            _pendingPercent = null;
+            phase = _pendingPhaseText;
+            _pendingPhaseText = null;
+            eta = _pendingEtaSeconds;
+            _pendingEtaSeconds = null;
+            activityTime = _pendingActivityTime;
+            _pendingActivityTime = null;
+            cbsActivity = _pendingCbsActivity;
+            _pendingCbsActivity = false;
+            repairPhase = _pendingRepairPhase;
+            _pendingRepairPhase = false;
+        }
+
+        if (repairPhase && !_repairPhaseAnnounced)
+        {
+            _repairPhaseAnnounced = true;
+            AppendLogLine(new(LocalizationService.Source("Maintenance.PhaseRepairing"), false));
+            OperationPhaseText = LocalizationService.Source("Maintenance.PhaseRepairing");
+        }
+
+        if (cbsActivity) HasCbsActivity = true;
+
+        if (phase is not null && !IsCancelRequested && !IsAwaitingAuthorization)
+        {
+            OperationPhaseText = phase;
+        }
+
+        if (percent is { } value && value >= _lastPercent)
+        {
+            _lastPercent = value;
+            ProgressValue = value;
+            ProgressDeterminate = true;
+            if (IsCompoundOperation)
+            {
+                var overall = _compoundStepIndex <= 1 ? value / 2 : 50 + value / 2;
+                CompoundProgressValue = Math.Clamp(overall, 0, 100);
+                CompoundProgressDeterminate = true;
+            }
+        }
+
+        if (eta is { } seconds && seconds > 0)
+        {
+            RemainingTimeText = UpdatesViewModel.FormatClock(seconds);
+        }
+        else if (ProgressDeterminate && ProgressValue >= 100)
+        {
+            RemainingTimeText = string.Empty;
+        }
+
+        if (activityTime is { } received)
+        {
+            LastActivityText = LocalizationService.Source("Maintenance.LastActivity", received);
+        }
+
+        if (lines is not null)
+        {
+            foreach (var entry in lines)
+            {
+                AppendLogLine(entry);
+            }
+        }
+    }
+
+    private void AppendLogLine(MaintenanceLogLine entry)
+    {
+        LogLines.Add(entry);
+        while (LogLines.Count > MaxLogLines)
+        {
+            LogLines.RemoveAt(0);
+        }
+    }
+
+    private void RunOnUi(Action action)
+    {
+        if (_dispatcher.CheckAccess()) action();
+        else _ui.Post(_ => action(), null);
+    }
+
+    private static string DefaultPhaseText(MaintenanceToolDef tool) => LocalizationService.Source(tool.Key switch
+    {
+        "sfc_verifyonly" or "sfc_scannow" => "Maintenance.Phase.SfcScan",
+        "dism_checkhealth" => "Maintenance.Phase.DismCheck",
+        "dism_scanhealth" => "Maintenance.Phase.DismScan",
+        "dism_restorehealth" => "Maintenance.Phase.DismRestore",
+        "chkdsk_scan" => "Maintenance.Phase.Chkdsk",
+        "flushdns" => "Maintenance.Phase.FlushDns",
+        _ => "Maintenance.Phase.Preparing",
+    });
+
+    private void ApplyCompoundStep(int step, MaintenanceToolDef tool)
+    {
+        CompoundStepLabelText = LocalizationService.Source(step <= 1
+            ? "Maintenance.Progress.Step1"
+            : "Maintenance.Progress.Step2");
+        CompoundStepToolName = tool.DisplayName;
+        CompoundCompletedCountText = step <= 1
+            ? string.Empty
+            : LocalizationService.Source("Maintenance.Progress.Step1Completed");
     }
 }

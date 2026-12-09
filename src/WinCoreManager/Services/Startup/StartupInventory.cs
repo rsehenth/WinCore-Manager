@@ -17,6 +17,9 @@ public sealed record StartupEntry(
     /// para localizar o aplicativo real por perto; o launcher nunca fornece o ícone.</summary>
     public string? IconLauncher { get; init; }
 
+    /// <summary>Ícone declarado explicitamente por um atalho (.lnk), apenas para exibição.</summary>
+    public string? IconLocation { get; init; }
+
     public bool CanChange => Source is StartupSource.UserFolder or StartupSource.UserRun or StartupSource.MachineRun32 or StartupSource.MachineRun64 or StartupSource.ScheduledTask or StartupSource.StoreTask && Fingerprint is not null
         && Protection is null && Status != StartupStatus.Unknown;
 }

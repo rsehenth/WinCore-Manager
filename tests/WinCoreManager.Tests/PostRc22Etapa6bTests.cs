@@ -162,9 +162,9 @@ public sealed class PostRc22Etapa6bTests
             output(RealWinGetConPtyFrames[10]);
             await Task.Delay(550);
             output(RealWinGetConPtyFrames[12]);
-            await WaitFor(() => vm.DownloadRate.Length > 0);
+            await WaitFor(() => vm.DownloadRate.Contains("MB/s", StringComparison.Ordinal));
             Assert.Contains("MB/s", vm.DownloadRate, StringComparison.Ordinal);
-            Assert.Contains("restantes", vm.DownloadEta, StringComparison.Ordinal);
+            Assert.Matches(@"^\d{2}:\d{2}(:\d{2})?$", vm.DownloadEta);
 
             // 100% downloaded is NOT completed.
             output(RealWinGetConPtyFrames[13]);
@@ -239,7 +239,7 @@ public sealed class PostRc22Etapa6bTests
         var run = vm.UpdateSelectedCommand.ExecuteAsync(null);
         try
         {
-            await WaitFor(() => vm.DownloadRate.Length > 0);
+            await WaitFor(() => vm.DownloadRate.Contains("/s", StringComparison.Ordinal));
             Assert.True(vm.ShowDownloadProgress);
             Assert.False(vm.DownloadIndeterminate);
             Assert.InRange(vm.DownloadPercent, 45, 100);
@@ -315,13 +315,12 @@ public sealed class PostRc22Etapa6bTests
             output("5 KB / 100 MB");
             await Task.Delay(600);
             output("10 KB / 100 MB");
-            await WaitFor(() => vm.DownloadRate.Length > 0);
-            // Slow download yields multi-hour ETA and KB/s rate, both translatable to EN-US.
+            await WaitFor(() => vm.DownloadRate.Contains("KB/s", StringComparison.Ordinal));
+            // Slow download yields a multi-hour ETA (HH:MM:SS) and a KB/s rate translatable to EN-US.
             var en = CultureInfo.GetCultureInfo(LocalizationService.English);
             Assert.Contains("KB/s", vm.DownloadRate, StringComparison.Ordinal);
-            Assert.Contains("About ", PresentationText.Translate(vm.DownloadRate, en), StringComparison.Ordinal);
-            Assert.Contains("about ", PresentationText.Translate(vm.DownloadEta, en), StringComparison.Ordinal);
-            Assert.Contains("h", vm.DownloadEta, StringComparison.Ordinal);
+            Assert.Matches(@"^\d+[.,]\d KB/s$", PresentationText.Translate(vm.DownloadRate, en));
+            Assert.Matches(@"^\d{2}:\d{2}:\d{2}$", vm.DownloadEta);
 
             first.SetResult(new() { Observation = WinGetOperationFixture.Complete });
             await WaitFor(() => service.Launched.Count == 2);
@@ -385,7 +384,7 @@ public sealed class PostRc22Etapa6bTests
             Assert.IsType<WinCoreMarquee>(bar.Template.FindName("marquee", bar));
             Assert.Null(bar.Template.FindName("loader", bar));
             Assert.True(bar.ActualWidth > 100);
-            Assert.Equal(language == "en-US" ? "Calculating time remaining..." : "Calculando tempo restante...", etaBlock.Text);
+            Assert.Equal(language == "en-US" ? "Calculating..." : "Calculando...", etaBlock.Text);
             Assert.DoesNotContain(Descendants<WinCoreLoader>(page), loader => loader.IsVisible);
 
             output("50.0 MB / 200 MB");
@@ -393,10 +392,10 @@ public sealed class PostRc22Etapa6bTests
             output("60.0 MB / 200 MB");
             await Task.Delay(600);
             output("70.0 MB / 200 MB");
-            await WaitFor(() => vm.DownloadRate.Length > 0);
+            await WaitFor(() => vm.DownloadRate.Contains("/s", StringComparison.Ordinal));
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             window.UpdateLayout();
-            Assert.Contains(language == "en-US" ? "remaining" : "restantes", etaBlock.Text, StringComparison.Ordinal);
+            Assert.Matches(@"^\d{2}:\d{2}(:\d{2})?$", etaBlock.Text);
 
             tcs.SetResult(new() { Observation = WinGetOperationFixture.Complete });
             await run.WaitAsync(TimeSpan.FromSeconds(5));

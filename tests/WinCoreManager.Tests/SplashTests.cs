@@ -19,23 +19,70 @@ public class SplashTests
         try
         {
             var window = host.Window!;
+            var loc = LocalizationService.Current;
+            var calculating = loc["UpdateOperation.Progress.EtaCalculating"];
             window.Dispatcher.Invoke(() =>
             {
+                // Before the first sample the horizontal bar is already horizontal and indeterminate.
                 window.ShowUpdate(new(StartupUpdatePhase.Downloading, "1.2.4"));
-                Assert.True(window.Loader.IsVisible);
-                Assert.False(window.TransferProgress.IsVisible);
-                window.ShowUpdate(new(StartupUpdatePhase.Downloading, "1.2.4", new UpdateTransfer(15, 20, TimeSpan.FromSeconds(2))));
                 Assert.False(window.Loader.IsVisible);
-                Assert.True(window.TransferProgress.IsVisible);
-                Assert.Equal(.75, window.TransferProgress.Value);
-                Assert.Contains("bytes", window.TransferDetails.Text);
-                window.ShowUpdate(new(StartupUpdatePhase.Downloading, "1.2.4", new UpdateTransfer(9999, 10000, TimeSpan.FromSeconds(2))));
-                Assert.StartsWith(LocalizationService.Current.Format("Splash.Update.Transfer", 9999L, 10000L, .999),
-                    window.TransferDetails.Text, StringComparison.Ordinal);
+                Assert.True(window.TransferProgress.IsVisible && window.TransferProgress.IsIndeterminate);
+                Assert.True(window.TransferMetrics.IsVisible);
+                Assert.False(window.TransferPercent.IsVisible);
+                Assert.Equal("", window.TransferAmount.Text);
+                Assert.Equal(loc.Format("Splash.Update.Speed", calculating), window.TransferRate.Text);
+                Assert.Equal(loc.Format("Splash.Update.Eta", calculating), window.TransferEta.Text);
+
+                // The downloader reports zero bytes against the known total before reading the stream.
+                window.ShowUpdate(new(StartupUpdatePhase.Downloading, "1.2.4",
+                    new UpdateTransfer(0, 20_000_000, TimeSpan.Zero)));
+                Assert.False(window.TransferProgress.IsIndeterminate);
+                Assert.Equal(0, window.TransferProgress.Value);
+                Assert.Equal("0%", window.TransferPercent.Text);
+                Assert.Equal("0 / 20 MB", window.TransferAmount.Text);
+                Assert.Equal(loc.Format("Splash.Update.Speed", calculating), window.TransferRate.Text);
+
+                // Progress percentage, amount, speed and ETA come from the measured sample only.
+                var sample = new UpdateTransfer(30_000_000, 86_000_000, TimeSpan.FromSeconds(4.5));
+                window.ShowUpdate(new(StartupUpdatePhase.Downloading, "1.2.4", sample));
+                Assert.Equal(sample.Fraction, window.TransferProgress.Value, 6);
+                Assert.Equal("35%", window.TransferPercent.Text);
+                Assert.Equal("30 / 86 MB", window.TransferAmount.Text);
+                Assert.Equal(loc.Format("Splash.Update.Speed", loc.Format("Splash.Update.RateMegabytes", 6.7)),
+                    window.TransferRate.Text);
+                Assert.Equal(loc.Format("Splash.Update.Eta", "00:09"), window.TransferEta.Text);
+                Assert.Equal(loc.Format("Splash.Update.Versions", "1.2.3", "1.2.4"), window.Version.Text);
+
+                // 100% is the end of the download, not of the installation: stale speed and ETA are removed.
+                window.ShowUpdate(new(StartupUpdatePhase.Downloading, "1.2.4",
+                    new UpdateTransfer(86_000_000, 86_000_000, TimeSpan.FromSeconds(13))));
+                Assert.Equal("100%", window.TransferPercent.Text);
+                Assert.Equal("86 / 86 MB", window.TransferAmount.Text);
+                Assert.Equal("", window.TransferRate.Text);
+                Assert.Equal("", window.TransferEta.Text);
+
+                // Unknown total: indeterminate bar, amount and speed only; no invented ETA.
+                window.ShowUpdate(new(StartupUpdatePhase.Downloading, "1.2.4",
+                    new UpdateTransfer(30_000_000, 0, TimeSpan.FromSeconds(4.5))));
+                Assert.True(window.TransferProgress.IsIndeterminate);
+                Assert.False(window.TransferPercent.IsVisible);
+                Assert.Equal("30 MB", window.TransferAmount.Text);
+                Assert.Contains("MB/s", window.TransferRate.Text, StringComparison.Ordinal);
+                Assert.Equal("", window.TransferEta.Text);
+
                 window.ShowUpdate(new(StartupUpdatePhase.Verifying, "1.2.4"));
                 Assert.False(window.TransferProgress.IsVisible);
                 Assert.False(window.TransferDetails.IsVisible);
+                Assert.False(window.TransferMetrics.IsVisible);
+                Assert.False(window.TransferPercent.IsVisible);
                 Assert.True(window.Loader.IsVisible);
+                Assert.Equal(loc.Format("Splash.Update.Versions", "1.2.3", "1.2.4"), window.Version.Text);
+
+                window.ShowUpdate(new(StartupUpdatePhase.Handoff, "1.2.4"));
+                Assert.False(window.TransferProgress.IsVisible);
+                Assert.True(window.Loader.IsVisible);
+                Assert.Equal(loc.Format("Splash.Update.Handoff", "1.2.4"), window.StatusText);
+                Assert.Equal(loc.Format("Splash.Update.Versions", "1.2.3", "1.2.4"), window.Version.Text);
             });
         }
         finally { host.Close(); }
@@ -183,6 +230,7 @@ public class SplashTests
     [InlineData("Splash.Components.Checking")]
     [InlineData("Splash.Components.Updating")]
     [InlineData("Splash.Components.WinGet")]
+    [InlineData("Splash.Update.Speed")]
     public void SplashMessagesExistInBothLanguages(string key)
     {
         var portuguese = LocalizationService.Resources.GetString(key, LocalizationService.SourceCulture);
@@ -190,6 +238,18 @@ public class SplashTests
         Assert.False(string.IsNullOrWhiteSpace(portuguese));
         Assert.False(string.IsNullOrWhiteSpace(english));
         Assert.NotEqual(portuguese, english);
+    }
+
+    [Theory]
+    [InlineData("Splash.Update.Eta")]
+    [InlineData("Splash.Update.RateMegabytes")]
+    [InlineData("Splash.Update.RateKilobytes")]
+    public void SplashNumberFormatsExistInBothLanguages(string key)
+    {
+        var portuguese = LocalizationService.Resources.GetString(key, LocalizationService.SourceCulture);
+        var english = LocalizationService.Resources.GetString(key, System.Globalization.CultureInfo.GetCultureInfo(LocalizationService.English));
+        Assert.False(string.IsNullOrWhiteSpace(portuguese));
+        Assert.False(string.IsNullOrWhiteSpace(english));
     }
 
 }

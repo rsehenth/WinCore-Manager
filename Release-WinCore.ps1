@@ -263,14 +263,40 @@ function Confirm-ReleaseArtifacts($Release) {
     }
 }
 
+function Resolve-CheckoutPreflight {
+    $script = Join-Path $tools 'Assert-ReleaseCheckout.ps1'
+    $checkout = & $script -RepositoryDirectory $repository -Remote $remote
+    if ($checkout.Status -ceq 'Current') {
+        Write-Host "Checkout: main $($checkout.Head), atualizado em relação ao main oficial."
+        return $checkout
+    }
+    if ($checkout.Status -cne 'Stale') { throw 'O checkout não está no estado esperado para preparar a release.' }
+    Write-Host 'Checkout: desatualizado em relação ao main oficial.'
+    Write-Host "Commit atual: $($checkout.Head)"
+    Write-Host "Commit oficial: $($checkout.RemoteCommit)"
+    if ((Read-Host 'Digite ATUALIZAR para buscar o main oficial e aplicar fast-forward') -cne 'ATUALIZAR') {
+        throw 'Atualização não autorizada. Atualize o checkout dedicado para o commit oficial e execute novamente. Nenhum artefato foi preparado.'
+    }
+    $updated = & $script -RepositoryDirectory $repository -Remote $remote -FastForward
+    Write-Host "Checkout atualizado: $($updated.PreviousHead) -> $($updated.Head)."
+    if ($updated.RestartRequired) {
+        $script:RestartRequired = $true
+        throw 'Os scripts do Release Automation mudaram nesta atualização. Feche esta janela e abra Release-WinCore.cmd novamente. Nenhum artefato foi preparado.'
+    }
+    return $updated
+}
+
 function Prepare-Release {
     Assert-StandardSession
+    Write-Host 'Etapa: validação do checkout oficial.'
+    $checkout = Resolve-CheckoutPreflight
     $commit = & (Join-Path $tools 'Assert-ReleaseGate.ps1')
     if ($commit -cnotmatch '^[0-9a-f]{40}$') { throw 'O gate não retornou um SHA aprovado.' }
+    Write-Host "CI: aprovado para o commit $commit."
     [xml] $props = Get-Content -LiteralPath (Join-Path $repository 'Directory.Build.props') -Raw
     $version = Get-ReleaseVersion $props.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
     $dotnet = Get-ReleaseDotnet
-    Write-Host "Versão $($version.Text) | SHA $commit"
+    Write-Host "Versão $($version.Text) | Tag v$($version.Text) | SHA $commit"
 
     $default = Join-Path $repository "artifacts\release-$($version.Text)"
     $choice = Read-Host "Pasta de saída ou de retomada [Enter para $default]"
@@ -287,6 +313,9 @@ function Prepare-Release {
             if ($LASTEXITCODE -ne 0) { throw 'Use uma pasta fora do checkout ou uma pasta de staging ignorada pelo Git.' }
         }
         Assert-NewReleaseVersion $version
+        Write-Host "Notas: lendo docs/releases/v$($version.Text).md no commit $commit."
+        $null = & (Join-Path $tools 'Get-ReleaseNotes.ps1') -RepositoryDirectory $repository -Version $version.Text -Commit $commit
+        Write-Host "Notas: válidas no commit $commit."
         Assert-BuildDependencies $dotnet
     }
     $publicKey = Resolve-LocalPath (Read-Host 'Caminho do arquivo SPKI público aprovado')
@@ -329,44 +358,10 @@ function Prepare-Release {
     return $release
 }
 
-function Get-OfficialReleaseNotes([string] $Version, [string] $Commit) {
-    $tag = "v$Version"
-    $relativePath = "docs/releases/$tag.md"
-    $entries = @(git.exe --no-replace-objects ls-tree --full-tree $Commit -- $relativePath)
-    if ($LASTEXITCODE -ne 0) { throw 'Não foi possível consultar as notas no commit aprovado.' }
-    if ($entries.Count -eq 0) {
-        throw "Notas oficiais ausentes em $relativePath no SHA $Commit. Os artefatos foram preservados."
-    }
-    $pattern = '^100(?:644|755) blob (?<object>[0-9a-f]{40})\t' + [regex]::Escape($relativePath) + '\z'
-    if ($entries.Count -ne 1 -or $entries[0] -cnotmatch $pattern) {
-        throw "As notas oficiais em $relativePath devem ser um arquivo comum versionado."
-    }
-
-    # Leia o blob aprovado diretamente, com UTF-8 explícito no Windows PowerShell 5.1.
-    $git = Get-Command git.exe -CommandType Application | Select-Object -First 1
-    $start = [Diagnostics.ProcessStartInfo]::new($git.Source, "--no-replace-objects cat-file blob $($Matches.object)")
-    $start.WorkingDirectory = $repository
-    $start.UseShellExecute = $false
-    $start.RedirectStandardOutput = $true
-    $start.StandardOutputEncoding = [Text.UTF8Encoding]::new($false, $true)
-    $process = [Diagnostics.Process]::Start($start)
-    try {
-        $notes = $process.StandardOutput.ReadToEnd()
-        $process.WaitForExit()
-        if ($process.ExitCode -ne 0) { throw "Não foi possível ler $relativePath do commit aprovado." }
-    } finally { $process.Dispose() }
-
-    $heading, $body = $notes.TrimStart([char]0xfeff).Trim() -split '\r?\n', 2
-    if ($heading -cne "# WinCore Manager $tag" -or [string]::IsNullOrWhiteSpace($body)) {
-        throw "Notas oficiais incompatíveis em $relativePath. Use o título '# WinCore Manager $tag' e inclua o conteúdo das notas."
-    }
-    return $notes
-}
-
 function Publish-VerifiedRelease($Release) {
     $tag = "v$($Release.Version)"
     $null = & (Join-Path $tools 'Assert-ReleaseGate.ps1') -Commit $Release.Commit
-    $notes = Get-OfficialReleaseNotes $Release.Version $Release.Commit
+    $notes = & (Join-Path $tools 'Get-ReleaseNotes.ps1') -RepositoryDirectory $repository -Version $Release.Version -Commit $Release.Commit
     Assert-NewReleaseVersion (Get-ReleaseVersion $Release.Version)
     & (Join-Path $tools 'Assert-ReleaseTag.ps1') -RepositoryDirectory $repository -Remote $remote -Tag $tag -Commit $Release.Commit
 
@@ -413,6 +408,7 @@ function Publish-VerifiedRelease($Release) {
 
 function Invoke-ReleaseMenu {
     $release = $null
+    $script:RestartRequired = $false
     while ($true) {
         Write-Host ''
         Write-Host 'WinCore Manager | Release oficial'
@@ -440,6 +436,7 @@ function Invoke-ReleaseMenu {
             }
         } catch {
             Write-Host "Operação interrompida. $($_.Exception.Message)" -ForegroundColor Red
+            if ($script:RestartRequired) { return }
         }
     }
 }

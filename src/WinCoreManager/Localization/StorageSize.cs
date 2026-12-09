@@ -28,6 +28,25 @@ internal static partial class StorageSize
         return $"{bytes.ToString(format, culture)} {Units[index]}";
     }
 
+    // Both values share the unit chosen by the total. The downloaded value is truncated so it never
+    // reaches the total before the last byte arrives.
+    internal static string FormatPair(decimal downloaded, decimal total, CultureInfo? culture = null)
+    {
+        culture ??= LocalizationService.Current.Culture;
+        var index = 0;
+        decimal scale = 1;
+        while (index < Units.Length - 1 && total / scale >= Kilobyte)
+        {
+            scale *= Kilobyte;
+            index++;
+        }
+        var unitValue = total / scale;
+        var decimals = index > 0 && unitValue < 10 ? 1 : 0;
+        var format = decimals == 0 ? "N0" : "N1";
+        var done = decimal.Round(downloaded / scale, decimals, MidpointRounding.ToZero);
+        return $"{done.ToString(format, culture)} / {unitValue.ToString(format, culture)} {Units[index]}";
+    }
+
     // Older history may contain explicit binary sizes in either supported locale.
     // Convert the value printed in the record without changing the stored text.
     internal static string ConvertLegacyHistory(string text, CultureInfo culture) =>

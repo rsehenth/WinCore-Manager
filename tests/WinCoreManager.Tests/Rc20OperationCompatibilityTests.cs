@@ -367,12 +367,17 @@ public sealed partial class StartupPresentationTests
     });
 
     [Fact]
-    public Task Rc20_close_waits_for_sfc_verifyonly_and_a_concurrent_uninstall() => WpfTestThread.Run(async () =>
+    public Task Rc20_close_is_refused_while_sfc_verifyonly_and_concurrent_uninstall_run() => WpfTestThread.Run(async () =>
     {
         var fixture = await ConcurrentModules.CreateAsync();
         fixture.MaintenanceTool = "sfc_verifyonly";
         var window = fixture.Window;
-        window.ChooseCloseAction = _ => ShutdownPlan.CancelAndClose;
+        window.ChooseCloseAction = plan =>
+        {
+            Assert.True(plan.HasCritical);
+            Assert.Null(plan.PrimaryAction);
+            return ShutdownPlan.CancelAndClose;
+        };
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         window.Closed += (_, _) => closed.TrySetResult();
         var verify = fixture.Start("maintenance");
@@ -388,6 +393,8 @@ public sealed partial class StartupPresentationTests
             Assert.False(closed.Task.IsCompleted);
             fixture.Release("maintenance");
             await verify;
+            Assert.False(closed.Task.IsCompleted);
+            window.Close();
             await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
         }
         finally

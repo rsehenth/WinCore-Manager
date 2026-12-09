@@ -28,6 +28,7 @@ internal static class ProgramIconService
     internal static void InvalidateInventory()
     {
         lock (InventoryGate) { _programs = null; }
+        StartMenuShortcutIcon.Invalidate();
     }
 
     /// <summary>Ícone do programa instalado casado pelo nome normalizado (port de _match, do updater).</summary>
@@ -69,34 +70,108 @@ internal static class ProgramIconService
     internal static async Task<BitmapSource?> ForStartupAsync(string? launcherPath, string? arguments,
         string? title, CancellationToken token)
     {
-        // A pasta do launcher (mesmo intermediário) orienta a busca; o arquivo do launcher nunca
-        // é extraído: os candidatos vêm dos argumentos, do nome do launcher e do título, e o
-        // FindExecutableNear exclui desinstaladores/atualizadores por nome.
-        var folder = launcherPath is { Length: > 0 } path ? Path.GetDirectoryName(path) : null;
-        if (folder is not null && StartupPaths.IsSafeDirectory(folder))
+        // 1) Alvos locais explícitos passados a hosts do Windows (cmd/powershell/wscript/rundll32/conhost):
+        //    preserva o diretório real do script, DLL ou executável em vez de procurar em System32.
+        foreach (var argPath in ProgramIconSource.ArgumentPaths(arguments, title))
         {
-            var names = new List<string>();
-            if (ProgramIconSource.ArgumentExecutable(arguments, title) is { Length: > 0 } fromArguments) names.Add(fromArguments);
-            var launcherName = Path.GetFileNameWithoutExtension(launcherPath);
-            if (launcherName is { Length: >= 3 } hint) names.Add(hint + ".exe");
-            if (title is { Length: >= 3 } display)
+            token.ThrowIfCancellationRequested();
+            if (IsDirectIconResource(argPath) && !IsIntermediaryTargetName(argPath))
             {
-                names.Add(Path.GetFileName(display
-                    .EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? display : display + ".exe"));
-                // Entradas de startup do Electron são nomeadas "electron.app.<Aplicativo>".
-                var lastDot = display.LastIndexOf('.');
-                if (lastDot is > 0 && lastDot < display.Length - 1) names.Add(display[(lastDot + 1)..] + ".exe");
+                if (await RegisteredProgramIcon.ReadAsync(argPath, token).ConfigureAwait(false) is { } direct)
+                    return direct;
             }
-            foreach (var name in names.Distinct(StringComparer.OrdinalIgnoreCase))
+            var argDir = Path.GetDirectoryName(argPath);
+            if (argDir is not null && !IsWindowsSystemDirectory(argDir) && StartupPaths.IsSafeDirectory(argDir))
             {
-                if (ProgramIconService.IsIntermediary(name)) continue; // update/setup nunca é o aplicativo
-                foreach (var executable in ExecutableCandidates(folder, name, token))
-                    if (await RegisteredProgramIcon.ReadAsync(executable, token).ConfigureAwait(false) is { } icon) return icon;
+                if (await ResolveFromDirectoryAsync(argDir, Path.GetFileNameWithoutExtension(argPath), arguments, title, token)
+                    .ConfigureAwait(false) is { } fromArgDir)
+                    return fromArgDir;
+                foreach (var sibling in ProgramIconSource.BestExecutables(argDir, title))
+                {
+                    if (IsIntermediary(sibling)) continue;
+                    if (await RegisteredProgramIcon.ReadAsync(sibling, token).ConfigureAwait(false) is { } siblingIcon)
+                        return siblingIcon;
+                }
             }
-            var near = ProgramIconSource.FindExecutableNear(folder, title, token);
-            if (near is not null && await RegisteredProgramIcon.ReadAsync(near, token).ConfigureAwait(false) is { } nearby) return nearby;
         }
-        return await ForInstalledNameAsync(title, DefaultInventory, token).ConfigureAwait(false);
+
+        // 2) Launcher local fora das pastas do Windows (ex.: Squirrel Update.exe em LocalAppData):
+        //    busca na vizinhança pelo executável citado nos argumentos, nome do launcher ou título.
+        var folder = launcherPath is { Length: > 0 } path ? Path.GetDirectoryName(path) : null;
+        if (folder is not null && !IsWindowsSystemDirectory(folder) && StartupPaths.IsSafeDirectory(folder))
+        {
+            if (await ResolveFromDirectoryAsync(folder, Path.GetFileNameWithoutExtension(launcherPath), arguments, title, token)
+                .ConfigureAwait(false) is { } fromLauncherDir)
+                return fromLauncherDir;
+        }
+
+        // 3) Correlação com o inventário instalado ou atalho exato do Menu Iniciar.
+        if (await ForInstalledNameAsync(title, DefaultInventory, token).ConfigureAwait(false) is { } installed)
+            return installed;
+
+        foreach (var candidate in StartMenuShortcutIcon.FindCandidates(installLocation: null, title))
+        {
+            token.ThrowIfCancellationRequested();
+            if (await RegisteredProgramIcon.ReadAsync(candidate, token).ConfigureAwait(false) is { } fromMenu)
+                return fromMenu;
+        }
+        return null;
+    }
+
+    private static async Task<BitmapSource?> ResolveFromDirectoryAsync(string folder, string? nameHint,
+        string? arguments, string? title, CancellationToken token)
+    {
+        var names = new List<string>();
+        if (ProgramIconSource.ArgumentExecutable(arguments, title) is { Length: > 0 } fromArguments) names.Add(fromArguments);
+        if (nameHint is { Length: >= 3 } hint) names.Add(hint + ".exe");
+        if (title is { Length: >= 3 } display)
+        {
+            names.Add(Path.GetFileName(display
+                .EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? display : display + ".exe"));
+            // Entradas de startup do Electron são nomeadas "electron.app.<Aplicativo>".
+            var lastDot = display.LastIndexOf('.');
+            if (lastDot is > 0 && lastDot < display.Length - 1) names.Add(display[(lastDot + 1)..] + ".exe");
+        }
+        foreach (var name in names.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (IsIntermediary(name)) continue; // update/setup nunca é o aplicativo
+            foreach (var executable in ExecutableCandidates(folder, name, token))
+                if (await RegisteredProgramIcon.ReadAsync(executable, token).ConfigureAwait(false) is { } icon) return icon;
+        }
+        var near = ProgramIconSource.FindExecutableNear(folder, title, token);
+        return near is not null ? await RegisteredProgramIcon.ReadAsync(near, token).ConfigureAwait(false) : null;
+    }
+
+    private static bool IsDirectIconResource(string path) =>
+        Path.GetExtension(path).ToUpperInvariant() is ".EXE" or ".DLL" or ".CPL" or ".ICO";
+
+    private static bool IsIntermediaryTargetName(string path)
+    {
+        var fileName = Path.GetFileName(path);
+        return ProgramIconSource.UninstallerLike().IsMatch(fileName) || StartupPaths.Indirect.Contains(fileName);
+    }
+
+    internal static bool IsWindowsSystemDirectory(string directory)
+    {
+        var normalized = Path.TrimEndingDirectorySeparator(directory);
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        if (windows is { Length: > 0 })
+        {
+            var winNorm = Path.TrimEndingDirectorySeparator(windows);
+            if (string.Equals(normalized, winNorm, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        string[] systemDirs =
+        [
+            Environment.GetFolderPath(Environment.SpecialFolder.System),
+            Environment.GetFolderPath(Environment.SpecialFolder.SystemX86),
+        ];
+        foreach (var sysDir in systemDirs)
+        {
+            if (sysDir is { Length: > 0 } &&
+                string.Equals(normalized, Path.TrimEndingDirectorySeparator(sysDir), StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
     }
 
     /// <summary>Candidatos ao executável citado: na pasta do launcher (e subpastas de um nível) e

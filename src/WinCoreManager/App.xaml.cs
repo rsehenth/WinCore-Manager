@@ -57,6 +57,11 @@ public partial class App : Application
             ShutdownApplication(StandardWinGetWorker.ServeAsync(e.Args).GetAwaiter().GetResult());
             return;
         }
+        if (e.Args.FirstOrDefault() == ElevatedMaintenanceRunner.WorkerOption)
+        {
+            ShutdownApplication(ElevatedMaintenanceRunner.ServeWorkerAsync(e.Args).GetAwaiter().GetResult());
+            return;
+        }
         DiagnosticTrace.EnableFromEnvironment();
 
         if (e.Args is ["--verify-wincore-package", var expectedVersion, .. var contract] && contract.Length <= 1)
@@ -505,7 +510,8 @@ public partial class App : Application
             ? version : null;
 
     internal static bool StartupUpdateAllowed(string[] args) => args.FirstOrDefault() is not
-        (UpdateReadiness.Option or UpdateReadiness.ResumePreviousOption or "--updated-from" or AdministratorHandoff.Option);
+        (UpdateReadiness.Option or UpdateReadiness.ResumePreviousOption or "--updated-from" or
+            AdministratorHandoff.Option or ElevatedMaintenanceRunner.WorkerOption);
 
     private async Task FinishStartupAsync(SelfUpdateViewModel? startupUpdate, SelfUpdateViewModel selfUpdate, UpdateVersion? updatedFrom)
     {

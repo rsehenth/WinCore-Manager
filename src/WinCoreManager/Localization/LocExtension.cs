@@ -212,8 +212,7 @@ internal static partial class PresentationText
             (LocalizedMeasurement().IsMatch(text) && template.Key is "Message.Capacity0Used1Free2" or
                 "Message.PotentialSavings0SizesAvailableFor1Of" or "Message.0CategorySelectedEstimatedSize1" or
                 "Message.0CategoriesSelectedEstimatedSize1" or "Cleanup.Result" or "Cleanup.ResultWithFolders" or
-                "Cleanup.CategoryResult" or "Message.MemoryInstalledAmount" or "Dashboard.Free" or "Dashboard.DiskSpace" or
-                "UpdateOperation.Progress.DownloadAmount" or "UpdateOperation.Progress.DownloadRate")
+                "Cleanup.CategoryResult" or "Message.MemoryInstalledAmount" or "Dashboard.Free" or "Dashboard.DiskSpace")
             ? Translate(text, culture, depth + 1)
             : text;
         return true;

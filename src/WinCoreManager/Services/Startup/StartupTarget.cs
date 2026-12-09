@@ -6,6 +6,12 @@ namespace WinCoreManager.Services.Startup;
 
 internal sealed record StartupTarget(string? Path, string? Arguments, string? Problem)
 {
+    /// <summary>Ícone declarado no atalho (.lnk) em formato "caminho,índice", usado apenas para exibição.</summary>
+    public string? IconLocation { get; init; }
+
+    /// <summary>Executável bruto do atalho quando o destino é um host intermediário (cmd/powershell/Update.exe).</summary>
+    public string? RawTargetPath { get; init; }
+
     public static StartupTarget Unresolved(string problem, string? arguments = null) => new(null, arguments, problem);
 }
 

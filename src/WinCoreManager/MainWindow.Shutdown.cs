@@ -50,8 +50,10 @@ public partial class MainWindow
             () => maintenance.ObservingNativeTool, maintenance.StopNativeObservation);
         Add("maintenance.repair", "Message.Maintenance", loc.Format("Shutdown.OpRepair", tool), ShutdownBehavior.Critical,
             () => maintenance.RunningRepair);
+        Add("maintenance.servicing", "Message.Maintenance", loc.Format("Shutdown.OpTool", tool), ShutdownBehavior.Critical,
+            () => maintenance.RunningServicingDiagnostic);
         Add("maintenance.tool", "Message.Maintenance", loc.Format("Shutdown.OpTool", tool), ShutdownBehavior.CancelRequest,
-            () => maintenance.IsRunning && !maintenance.ObservingNativeTool && !maintenance.RunningRepair,
+            () => maintenance.IsRunning && !maintenance.ObservingNativeTool && !maintenance.RunningRepair && !maintenance.RunningServicingDiagnostic,
             () => Run(maintenance.CancelCommand));
 
         var uninstallers = vm.Uninstallers;
@@ -112,7 +114,7 @@ public partial class MainWindow
     {
         var plan = CollectShutdownPlan();
         var settings = (DataContext as MainViewModel)?.Settings;
-        var askAboutBackground = offerBackground && (plan.OffersCloseWithoutWaiting || settings?.AskBeforeClosing != false);
+        var askAboutBackground = offerBackground && (plan.OffersCloseWithoutWaiting || plan.HasCritical || settings?.AskBeforeClosing != false);
         string? action;
         var alwaysClose = false;
         if (askAboutBackground)

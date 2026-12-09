@@ -58,9 +58,15 @@
             </StackPanel>
 
             <StackPanel VerticalAlignment="Bottom" Margin="28,0,28,22">
-                <TextBlock x:Name="Status" FontSize="14" FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
-                           AutomationProperties.LiveSetting="Polite" />
+                <DockPanel LastChildFill="True">
+                    <TextBlock x:Name="TransferPercent" DockPanel.Dock="Right" Margin="12,0,0,0" FontSize="13"
+                               FontWeight="SemiBold" VerticalAlignment="Top" Visibility="Collapsed"
+                               Typography.NumeralAlignment="Tabular"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock x:Name="Status" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite" />
+                </DockPanel>
                 <TextBlock x:Name="TransferDetails" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextSecondaryBrush}" Visibility="Collapsed" />
                 <Grid Height="13" Margin="0,8,0,8">
@@ -68,9 +74,26 @@
                     <ProgressBar x:Name="TransferProgress" Height="6" Maximum="1" Visibility="Collapsed"
                                  Foreground="{DynamicResource ProgressFillBrush}" />
                 </Grid>
+                <Grid x:Name="TransferMetrics" Margin="0,0,0,8" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="1.2*" />
+                        <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TransferAmount" Grid.Column="0" FontSize="12" TextTrimming="CharacterEllipsis"
+                               Typography.NumeralAlignment="Tabular"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock x:Name="TransferRate" Grid.Column="1" FontSize="12" HorizontalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock x:Name="TransferEta" Grid.Column="2" FontSize="12" HorizontalAlignment="Right"
+                               TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                </Grid>
                 <DockPanel>
                     <TextBlock x:Name="Version" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"
                                TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
+                               Typography.NumeralAlignment="Tabular"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
                 </DockPanel>
             </StackPanel>

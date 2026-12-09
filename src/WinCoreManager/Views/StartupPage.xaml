@@ -105,8 +105,11 @@
                                 <DataTemplate>
                                     <DockPanel VerticalAlignment="Center">
                                         <c:AppIcon DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,10,0" Title="{Binding Name}"
-                                                   FilePath="{Binding IconRegistration}" PackageRoot="{Binding PackageIconRoot}"
+                                                   FilePath="{Binding IconRegistration}" FallbackFilePath="{Binding IconFallback}"
+                                                   PackageRoot="{Binding PackageIconRoot}"
                                                    PackageApplicationId="{Binding PackageApplicationId}"
+                                                   PackageFamilyName="{Binding PackageFamilyName}"
+                                                   AllowGenericFallback="False"
                                                    LauncherPath="{Binding IconLauncher}" LauncherArguments="{Binding IconArguments}" />
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Style="{StaticResource Cell}" />
