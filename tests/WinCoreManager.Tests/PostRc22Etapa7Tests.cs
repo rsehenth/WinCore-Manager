@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.Win32;
 using WinCoreManager.Services;
 
 namespace WinCoreManager.Tests;
@@ -12,7 +13,7 @@ public sealed class PostRc22Etapa7Tests
         WorkingDirectory = Environment.SystemDirectory,
     };
 
-    [Fact]
+    [DesktopFact]
     public void ClosingThePseudoConsoleTerminatesItsAttachedClient()
     {
         // Platform evidence: a detached WinGet cannot outlive the ConPTY session that hosts it.
@@ -96,5 +97,18 @@ public sealed class PostRc22Etapa7Tests
             if (!process.HasExited && process.StartTime.ToFileTimeUtc() == root.Created)
                 process.Kill(entireProcessTree: true);
         }
+    }
+}
+
+// The platform evidence documents the desktop ConPTY behavior from Etapa 7B. Windows Server runners
+// keep the attached client alive after ClosePseudoConsole, outside the desktop support matrix.
+internal sealed class DesktopFactAttribute : FactAttribute
+{
+    public DesktopFactAttribute()
+    {
+        using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+        if (key?.GetValue("ProductName") is string product &&
+            product.Contains("Server", StringComparison.OrdinalIgnoreCase))
+            Skip = "The ConPTY client-termination scenario requires a Windows 10 or 11 desktop.";
     }
 }

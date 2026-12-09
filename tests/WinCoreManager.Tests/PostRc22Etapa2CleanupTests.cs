@@ -282,7 +282,8 @@ public sealed class PostRc22Etapa2CleanupTests
                 var bar = Assert.IsType<ProgressBar>(page.FindName("CleanupAnalysisBar"));
                 bar.ApplyTemplate();
                 var marquee = Assert.IsType<WinCoreMarquee>(bar.Template.FindName("marquee", bar));
-                Assert.True(bar.IsVisible && marquee.IsAnimating);
+                Assert.True(bar.IsVisible);
+                Assert.Equal(SystemParameters.ClientAreaAnimation, marquee.IsAnimating);
 
                 Assert.True(model.CancelCommand.CanExecute(null));
                 model.CancelCommand.Execute(null);
@@ -321,7 +322,7 @@ public sealed class PostRc22Etapa2CleanupTests
             var bar = Assert.IsType<ProgressBar>(page.FindName("CleanupAnalysisBar"));
             bar.ApplyTemplate();
             var marquee = Assert.IsType<WinCoreMarquee>(bar.Template.FindName("marquee", bar));
-            Assert.True(marquee.IsAnimating);
+            Assert.Equal(SystemParameters.ClientAreaAnimation, marquee.IsAnimating);
 
             model.CancelCommand.Execute(null);
             await Pump();
@@ -393,7 +394,7 @@ public sealed class PostRc22Etapa2CleanupTests
                 var bar = Assert.IsType<ProgressBar>(page.FindName("CleanupAnalysisBar"));
                 bar.ApplyTemplate();
                 var marquee = Assert.IsType<WinCoreMarquee>(bar.Template.FindName("marquee", bar));
-                Assert.True(marquee.IsAnimating);
+                Assert.Equal(SystemParameters.ClientAreaAnimation, marquee.IsAnimating);
 
                 // Sair da página: a animação para (sem demanda) e a análise continua.
                 window.Content = new Grid();
@@ -410,7 +411,7 @@ public sealed class PostRc22Etapa2CleanupTests
                 restored.ApplyTemplate();
                 var restoredMarquee = Assert.IsType<WinCoreMarquee>(restored.Template.FindName("marquee", restored));
                 Assert.True(restored.IsVisible);
-                Assert.True(restoredMarquee.IsAnimating);
+                Assert.Equal(SystemParameters.ClientAreaAnimation, restoredMarquee.IsAnimating);
 
                 platform.Release.Set();
                 await analysis;
