@@ -20,7 +20,7 @@ public sealed class SettingsPageSessionTests
     }
 
     [Fact]
-    public Task Legacy_Privacy_mode_is_ignored_and_Tweaks_defaults_to_basic() => WpfTestThread.Run(async () =>
+    public Task Legacy_Tweaks_mode_is_ignored_and_the_page_is_unified() => WpfTestThread.Run(async () =>
     {
         var locations = new TestSettings();
         Directory.CreateDirectory(locations.DataDirectory);
@@ -28,19 +28,18 @@ public sealed class SettingsPageSessionTests
         await File.WriteAllTextAsync(path, """{"Theme":"Light","TweaksMode":"Experimental","PrivacyMode":42}""");
         try
         {
-            var settings = new SettingsService(locations.DataDirectory + "-exe", locations.DataDirectory);
             var fixture = new WindowsFeaturesFixture();
             var privacy = new PrivacyViewModel(new(new PrivacyFixture(), new(locations.DataDirectory), new(locations.DataDirectory)));
-            fixture.TweaksPage.ConfigureSession(settings);
+            fixture.TweaksPage.ConfigureSession();
             privacy.ConfigureSession();
-            Assert.False(fixture.TweaksPage.Page.Advanced);
-            Assert.False(privacy.Page.ShowSelector);
-            fixture.TweaksPage.Page.ModeIndex = 1;
-            Assert.False(privacy.Page.ShowSelector);
+            Assert.True(fixture.TweaksPage.ShowOptimization == fixture.TweaksPage.HasOptimization);
+            Assert.True(privacy.Page.TracksSession);
             var reopened = new SettingsService(locations.DataDirectory + "-exe", locations.DataDirectory);
-            Assert.Equal("Advanced", reopened.Settings.TweaksMode);
-            Assert.DoesNotContain("PrivacyMode", await File.ReadAllTextAsync(path));
+            Assert.Null(reopened.Settings.TweaksMode);
             Assert.Equal("Light", reopened.Settings.Theme);
+            // A próxima gravação normaliza o arquivo e descarta a chave legada de Privacidade.
+            reopened.Save();
+            Assert.DoesNotContain("PrivacyMode", await File.ReadAllTextAsync(path));
             Assert.Empty(fixture.System.Writes);
             Assert.Empty(fixture.Confirmation.Requests);
         }
@@ -107,7 +106,7 @@ public sealed class SettingsPageSessionTests
         var fixture = new WindowsFeaturesFixture();
         using var restore = new BlockingRestore();
         var model = new TweaksViewModel(fixture.Tweaks, new(restore), fixture.Confirmation);
-        model.ConfigureSession(new TestSettings());
+        model.ConfigureSession();
         var first = model.OpenAsync();
         await restore.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
         model.SuspendQueries();
@@ -121,8 +120,6 @@ public sealed class SettingsPageSessionTests
         var rows = model.Power;
         model.SuspendQueries();
         await model.OpenAsync();
-        model.Page.ModeIndex = 1;
-        model.Page.ModeIndex = 0;
         Assert.Same(rows, model.Power);
         Assert.Equal(1, restore.Reads);
         await model.RefreshCommand.ExecuteAsync(null);

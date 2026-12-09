@@ -140,12 +140,14 @@ public sealed class CandidateSensorTests
                 bitmap.Render(panel);
                 Assert.Single(Assert.IsType<ItemsControl>(panel.FindName("SensorGroups")).Items);
                 Assert.Equal(1, vm.AvailableComponentCount);
-                var details = Assert.IsType<Button>(panel.FindName("SensorDetailsButton"));
-                Assert.True(details.Command.CanExecute(null));
-                details.Command.Execute(null);
-                Assert.True(vm.ShowDetails);
-                Assert.Equal(language == "en-US" ? "Hide sources" : "Ocultar fontes", details.Content);
-                Assert.Single(Assert.IsType<ItemsControl>(panel.FindName("SensorNotices")).Items);
+                // Pós-RC.22: a seção expansível de diagnóstico avançado e seu conteúdo exclusivo saíram da página.
+                Assert.Null(panel.FindName("AdvancedSection"));
+                Assert.Null(panel.FindName("SensorDetailsButton"));
+                Assert.Null(panel.FindName("SensorNotices"));
+                Assert.Empty(StartupPresentationTests.Descendants<Expander>(panel));
+                Assert.False(vm.ShowDetails);
+                // A coleta de indisponibilidades continua no modelo; apenas a exibição na página foi removida.
+                Assert.Single(vm.Notices);
                 Assert.Equal(0, Assert.IsType<ScrollViewer>(panel.FindName("SensorScroll")).ScrollableWidth);
                 var text = LocalizationService.Current;
                 Assert.Equal(language == "en-US" ? "App Center" : "Central de Apps", text["Message.Essentials"]);

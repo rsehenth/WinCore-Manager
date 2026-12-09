@@ -23,7 +23,12 @@ public partial class SplashWindow : Window
         {
             Source = new Uri($"pack://application:,,,/WinCoreManager;component/Themes/Tokens.{(contrast ? "HighContrast" : theme.ToString())}.xaml"),
         });
+        Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/WinCoreManager;component/Themes/MarqueeProgress.xaml"),
+        });
         InitializeComponent();
+        TransferProgress.Style = (Style)Resources["MarqueeProgressBar"];
 
         Tagline.Text = tagline;
         _installed = version;
@@ -71,6 +76,7 @@ public partial class SplashWindow : Window
         var transfer = update.Phase == StartupUpdatePhase.Downloading ? update.Transfer : null;
         var determinate = transfer is { Total: > 0 };
         Loader.Visibility = determinate ? Visibility.Collapsed : Visibility.Visible;
+        TransferProgress.IsIndeterminate = false;
         TransferProgress.Visibility = TransferDetails.Visibility = determinate ? Visibility.Visible : Visibility.Collapsed;
         if (determinate && transfer is { } sample)
         {
@@ -85,6 +91,21 @@ public partial class SplashWindow : Window
                 TransferDetails.Text += " · " + loc.Format("Splash.Update.Rate", StorageSize.Format((ulong)rate, loc.Culture), remaining);
             }
         }
+    }
+
+    internal void ShowComponents(WinGetComponentProgress progress)
+    {
+        var loc = LocalizationService.Current;
+        StatusText = loc[progress.Updating ? "Splash.Components.Updating" : "Splash.Components.Checking"];
+        Version.Text = "v" + _installed;
+        Loader.Visibility = Visibility.Collapsed;
+        TransferProgress.IsIndeterminate = progress.Fraction is null;
+        TransferProgress.Value = progress.Fraction ?? 0;
+        TransferProgress.Visibility = Visibility.Visible;
+        TransferDetails.Text = progress.Updating ? loc["Splash.Components.WinGet"] : "";
+        TransferDetails.Visibility = progress.Updating ? Visibility.Visible : Visibility.Collapsed;
+        System.Windows.Automation.AutomationProperties.SetName(TransferProgress,
+            progress.Updating ? TransferDetails.Text : StatusText);
     }
 
     protected override void OnClosed(EventArgs e)
@@ -175,6 +196,7 @@ internal sealed class SplashHost
 
     internal void Report(string status) => Post(window => window.StatusText = status);
     internal void ReportUpdate(StartupUpdateStatus update) => Post(window => window.ShowUpdate(update));
+    internal void ReportComponents(WinGetComponentProgress progress) => Post(window => window.ShowComponents(progress));
 
     internal void Close()
     {

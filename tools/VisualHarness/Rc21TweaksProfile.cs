@@ -41,7 +41,6 @@ internal static partial class Program
     {
         var trace = App.Services!.GetRequiredService<TweaksProfileTrace>();
         var model = vm.Tweaks;
-        if (Args.ContainsKey("expanded-tweaks")) model.GetType().GetProperty("OptimizationExpanded")?.SetValue(model, true);
         var apps = model.BackgroundApps!;
         var tweaks = vm.NavItems.Single(item => item.ViewModel == model);
         var dashboard = vm.NavItems.Single(item => item.ViewModel == vm.Dashboard);
@@ -222,44 +221,29 @@ internal static partial class Program
 
     private static async Task CaptureRc21TweaksAsync(MainWindow window, MainViewModel vm, string outDir, string tag, double scale)
     {
-        var platform = App.Services!.GetRequiredService<ProfileBackgroundApps>();
         var model = vm.Tweaks;
         vm.NavItems.Single(item => item.ViewModel == model).IsSelected = true;
-        try
-        {
-            await platform.PackagesStarted.Task.WaitAsync(TimeSpan.FromSeconds(6));
-            await Settle(250);
-            var page = Descendants<TweaksPage>(window).Single();
-            var scroll = (ScrollViewer)page.FindName("TweaksScroll");
-            var card = (FrameworkElement)page.FindName("BackgroundAppsCard");
-            var loading = (FrameworkElement)page.FindName("BackgroundAppsLoading");
-            var power = (ItemsControl)page.FindName("PowerRows");
-            var folder = (ItemsControl)page.FindName("FolderRows");
-            if (!loading.IsVisible || !power.IsEnabled || !power.HasItems || !folder.IsEnabled || !folder.HasItems)
-                throw new InvalidOperationException("The capture did not reach independent settings and a pending app inventory.");
+        await model.OpenAsync().WaitAsync(TimeSpan.FromSeconds(8));
+        await model.AdvancedRead.WaitAsync(TimeSpan.FromSeconds(8));
+        await Settle(250);
+        var page = Descendants<TweaksPage>(window).Single();
+        var scroll = (ScrollViewer)page.FindName("TweaksScroll");
+        var power = (ItemsControl)page.FindName("PowerRows");
+        var folder = (ItemsControl)page.FindName("FolderRows");
+        var options = (ItemsControl)page.FindName("OptimizationOptions");
+        if (!power.IsEnabled || !power.HasItems || !folder.IsEnabled || !folder.HasItems || options.Items.Count == 0)
+            throw new InvalidOperationException("The capture did not reach the unified settings page.");
 
-            Shot(window, Path.Combine(outDir, $"{tag}-pagina.png"), scale);
-            async Task ScrollToAppsAsync()
-            {
-                window.UpdateLayout();
-                scroll.ScrollToVerticalOffset(scroll.VerticalOffset + card.TranslatePoint(new Point(), scroll).Y - 12);
-                await Settle(100);
-            }
+        Shot(window, Path.Combine(outDir, $"{tag}-pagina.png"), scale);
 
-            await ScrollToAppsAsync();
-            var top = loading.TranslatePoint(new Point(), scroll).Y;
-            if (top < 0 || top + loading.ActualHeight > scroll.ViewportHeight)
-                throw new InvalidOperationException("The loading indicator is outside the visible viewport.");
-            Shot(window, Path.Combine(outDir, $"{tag}-carregando.png"), scale);
+        window.UpdateLayout();
+        scroll.ScrollToVerticalOffset(scroll.VerticalOffset + options.TranslatePoint(new Point(), scroll).Y - 12);
+        await Settle(120);
+        Shot(window, Path.Combine(outDir, $"{tag}-ajustes.png"), scale);
 
-            platform.FinishCapture.TrySetResult();
-            await model.OpenAsync().WaitAsync(TimeSpan.FromSeconds(6));
-            await ScrollToAppsAsync();
-            if (loading.IsVisible || model.BackgroundApps!.Visible.Count != 3)
-                throw new InvalidOperationException("The capture did not reach the completed app inventory.");
-            Shot(window, Path.Combine(outDir, $"{tag}-concluido.png"), scale);
-        }
-        finally { platform.FinishCapture.TrySetResult(); }
+        scroll.ScrollToTop();
+        await Settle(100);
+        Shot(window, Path.Combine(outDir, $"{tag}-inicio.png"), scale);
     }
 
     private static async Task<int> MeasureRc21TweaksHostAsync(string outDir)

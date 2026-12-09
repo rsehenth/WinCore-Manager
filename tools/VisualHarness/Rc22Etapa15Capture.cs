@@ -57,10 +57,8 @@ internal static partial class Program
             await settings.OpenAsync().WaitAsync(TimeSpan.FromSeconds(12));
             await settings.RefreshCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(12));
             var page = Descendants<TweaksPage>(window).Single();
-            var options = (ItemsControl)page.FindName("OptimizationOptions");
-            if (options.HasItems || settings.OptimizationGroups.Count == 0)
+            if (settings.OptimizationRows.Count == 0)
                 throw new InvalidOperationException("States should be ready before the optional cards are rendered.");
-            settings.OptimizationExpanded = true;
             var scroll = (ScrollViewer)page.FindName("TweaksScroll");
 
             async Task Capture(string suffix, FrameworkElement element)
@@ -78,7 +76,6 @@ internal static partial class Program
             Border Row(OptimizationSurface surface) => Descendants<Border>(page)
                 .First(element => element.DataContext is OptimizationRow row && row.Reading.Definition.Surface == surface);
             await Capture("animation-disabled", (FrameworkElement)page.FindName("AnimationOptions"));
-            await Capture("background-package", (FrameworkElement)page.FindName("BackgroundAppsCard"));
             await Capture("enabled", Row(OptimizationSurface.Transparency));
             await Capture("managed", Row(OptimizationSurface.EdgeBackground));
             await Capture("unconfigured", Row(OptimizationSurface.DeliveryOptimization));

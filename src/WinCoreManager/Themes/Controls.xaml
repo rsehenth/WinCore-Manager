@@ -6,6 +6,7 @@
 
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/WinCoreManager;component/Themes/Icons.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/WinCoreManager;component/Themes/MarqueeProgress.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <DataTemplate x:Key="LocalizedLabelTemplate">

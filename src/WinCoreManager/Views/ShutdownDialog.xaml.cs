@@ -90,7 +90,8 @@ internal partial class ShutdownDialog : Window
         AutomationProperties.SetName(OperationList, Plan.Header);
         var notes = Plan.Notes;
         if (_canBackground is not null && !canBackground) notes = [.. notes, loc["Tray.BackgroundBlocked"]];
-        else if (_canBackground is not null && Plan.RequiresConfirmation) notes = [.. notes, loc["Tray.BackgroundContinues"]];
+        else if (canBackground && Plan.RequiresConfirmation)
+            notes = [.. notes, loc[Plan.OffersCloseWithoutWaiting ? "UpdateOperation.BackgroundAfterCancellation" : "Tray.BackgroundContinues"]];
         NoteList.ItemsSource = notes;
         Question.Text = Plan.Question;
         Question.Visibility = _canBackground is null || Plan.RequiresConfirmation ? Visibility.Visible : Visibility.Collapsed;
@@ -103,7 +104,8 @@ internal partial class ShutdownDialog : Window
                 Plan.OffersCloseWithoutWaiting ? ShutdownPlan.CloseWithoutWaiting : null, ShutdownPlan.Keep }.OfType<string>();
         foreach (var action in actions)
         {
-            var label = _canBackground is null ? action : action == ShutdownPlan.Keep ? "Common.Cancel"
+            var label = Plan.OffersCloseWithoutWaiting && action == Plan.PrimaryAction ? "UpdateOperation.WaitAndExit"
+                : _canBackground is null ? action : action == ShutdownPlan.Keep ? "Common.Cancel"
                 : action == (Plan.PrimaryAction ?? ShutdownPlan.Close) ? "Tray.ExitCompletely" : action;
             var button = new Button
             {

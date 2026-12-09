@@ -184,12 +184,12 @@ public sealed class Stage17BOptimizationTests
     }
 
     [Fact]
-    public Task TweaksPage_lazy_materializes_animation_options_only_in_advanced_mode() => WpfTestThread.Run(() =>
+    public Task TweaksPage_materializes_animation_options_together_with_the_unified_page() => WpfTestThread.Run(() =>
     {
         var fixture = new WindowsFeaturesFixture();
         var model = fixture.TweaksPage;
         model.HasOptimization = true;
-        model.ConfigureSession(new InMemorySettings());
+        model.ConfigureSession();
         var page = new TweaksPage { DataContext = model };
         var window = new Window { Width = 1280, Height = 820, ShowInTaskbar = false, ShowActivated = false, Opacity = 0, Content = page };
         try
@@ -197,10 +197,6 @@ public sealed class Stage17BOptimizationTests
             window.Show();
             window.UpdateLayout();
             var animBorder = Assert.IsType<Border>(page.FindName("AnimationOptions"));
-            Assert.Empty(Descendants<ComboBox>(animBorder));
-
-            model.Page.ModeIndex = 1;
-            window.UpdateLayout();
             Assert.Single(Descendants<ComboBox>(animBorder));
         }
         finally { window.Close(); }

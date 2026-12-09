@@ -90,7 +90,7 @@ public sealed partial class WinGetService : IAppCatalogSource
         catch (OperationCanceledException) when (!token.IsCancellationRequested) { return (null, AppCatalogState.TimedOut); }
     }
 
-    private static bool IsCatalogNetworkError(int code) => (uint)code is
+    internal static bool IsCatalogNetworkError(int code) => (uint)code is
         0x80072EE2 or // timeout
         0x80072EE7 or // name resolution
         0x80072EFD or 0x80072EFE or 0x80072EFF or // connection

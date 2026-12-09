@@ -142,7 +142,7 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
                 return pin;
             pin.Dispose();
             return null;
-        });
+        }, usePseudoConsole: externalInstallerPossible && output is not null);
 
     private static readonly string[] InteractionTerms =
         ["press enter", "waiting for", "waiting on", "prompt", "pressione", "aguardando", "[y/n]", "[s/n]"];
@@ -169,9 +169,14 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
 
     public WinGetAvailability? LastDetection { get; private set; }
 
-    public async Task<WinGetAvailability> DetectAsync(CancellationToken cancellationToken = default)
+    public Task<WinGetAvailability> DetectAsync(CancellationToken cancellationToken = default) =>
+        DetectCoreAsync(_resolveExecutable, _run, cancellationToken);
+
+    private async Task<WinGetAvailability> DetectCoreAsync(Func<string?> resolveExecutable,
+        Func<ProcessStartInfo, Action<string>?, CancellationToken, WinGetProcessControl?, bool, Task<ProcessRunResult>> run,
+        CancellationToken cancellationToken)
     {
-        var path = await Task.Run(_resolveExecutable, cancellationToken).ConfigureAwait(false);
+        var path = await Task.Run(resolveExecutable, cancellationToken).ConfigureAwait(false);
         if (path is null)
         {
             ExecutablePath = null;
@@ -187,7 +192,7 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
 
         using var detectionDeadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         detectionDeadline.CancelAfter(TimeSpan.FromSeconds(10));
-        var result = await _run(startInfo, null, detectionDeadline.Token, null, false).ConfigureAwait(false);
+        var result = await run(startInfo, null, detectionDeadline.Token, null, false).ConfigureAwait(false);
 
         cancellationToken.ThrowIfCancellationRequested();
         if (detectionDeadline.IsCancellationRequested)
@@ -357,6 +362,11 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
     private async Task<ProcessRunResult> RunScopedAsync(ProcessStartInfo start, string source, Action<string>? output,
         CancellationToken token, WinGetProcessControl? control, bool externalInstallerPossible, Func<bool>? confirmLocation = null)
     {
+        FileStream? componentRead;
+        try { componentRead = _directUpgradeStore?.AcquireComponentRead(); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        { return PreflightFailure("UpdateOperation.ComponentMaintenanceBusy"); }
+        using var componentReadLease = componentRead;
         // Treat a changed or unreadable source between preflight and launch as a refusal.
         // The CLI still resolves the name independently. This does not lock the catalog configuration.
         if (await CheckSourceAsync(start.FileName, source, token).ConfigureAwait(false) is { } refusal) return refusal;

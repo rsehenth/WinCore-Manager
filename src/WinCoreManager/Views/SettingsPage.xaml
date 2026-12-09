@@ -121,12 +121,38 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+            <Border x:Name="StartupBehaviorSettings" Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                 <StackPanel>
                     <CheckBox Content="{loc:Loc Tray.AskBeforeClosing}" IsChecked="{Binding AskBeforeClosing}"
                               AutomationProperties.HelpText="{loc:Loc Tray.AskBeforeClosingDescription}" />
                     <TextBlock Text="{loc:Loc Tray.AskBeforeClosingDescription}" Style="{StaticResource CaptionText}"
                                TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <Border Style="{StaticResource Divider}" Margin="0,14,0,14" />
+                    <CheckBox x:Name="StartWithWindowsToggle"
+                              Content="{loc:Loc Settings.StartWithWindows}"
+                              IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
+                              IsEnabled="{Binding CanToggleStartWithWindows}"
+                              AutomationProperties.HelpText="{loc:Loc Settings.StartWithWindowsDescription}" />
+                    <TextBlock Text="{loc:Loc Settings.StartWithWindowsDescription}" Style="{StaticResource CaptionText}"
+                               TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <Border x:Name="StartWithWindowsNoticeBanner"
+                            Style="{StaticResource InfoBanner}"
+                            Margin="0,12,0,0"
+                            Visibility="{Binding HasWindowsStartupNote, Converter={StaticResource UpdateVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Localized WindowsStartupNote}"
+                                       Style="{StaticResource CaptionText}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite" />
+                            <Button x:Name="RemoveStaleWindowsStartupButton"
+                                    Content="{loc:Loc Settings.StartWithWindows.RemoveStale}"
+                                    Command="{Binding RemoveStaleWindowsStartupCommand}"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,10,0,0"
+                                    Visibility="{Binding CanRemoveStaleWindowsStartup, Converter={StaticResource UpdateVisibility}}" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
 

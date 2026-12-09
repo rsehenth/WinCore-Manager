@@ -85,13 +85,14 @@ public sealed class Rc22UpdateProgressTests
                 await entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 var bar = Assert.IsType<ProgressBar>(page.FindName("UpdateScanProgress"));
-                var loader = Assert.IsType<WinCoreLoader>(bar.Template.FindName("loader", bar));
+                var marquee = Assert.IsType<WinCoreMarquee>(bar.Template.FindName("marquee", bar));
+                Assert.Null(bar.Template.FindName("loader", bar));
                 Assert.True(bar.IsVisible && bar.IsIndeterminate);
-                Assert.Equal(SystemParameters.ClientAreaAnimation, loader.IsAnimating);
+                Assert.Equal(SystemParameters.ClientAreaAnimation, marquee.IsAnimating);
 
                 window.Content = new Grid();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                Assert.False(loader.IsAnimating);
+                Assert.False(marquee.IsAnimating);
                 window.Content = page;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Assert.True(bar.IsVisible && vm.IsScanning);
@@ -99,7 +100,7 @@ public sealed class Rc22UpdateProgressTests
                 vm.CancelUpdateCommand.Execute(null);
                 await scan.WaitAsync(TimeSpan.FromSeconds(3));
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                Assert.False(bar.IsVisible || loader.IsAnimating);
+                Assert.False(bar.IsVisible || marquee.IsAnimating);
                 Assert.Equal(2, vm.Rows.Count);
                 var elapsed = vm.ScanElapsed;
                 await Task.Delay(1100);
@@ -140,7 +141,9 @@ public sealed class Rc22UpdateProgressTests
             output("██▒ 25,0 MiB / 100 MiB");
             await WaitFor(() => vm.DownloadPercent == 25);
             output("██▒ 45%");
-            await WaitFor(() => vm.DownloadIndeterminate);
+            await WaitFor(() => !vm.DownloadIndeterminate && vm.DownloadPercent == 45);
+            Assert.Equal(string.Empty, vm.DownloadSize);
+            Assert.Equal(string.Empty, vm.DownloadRate);
             output("██▒ 35,0 MiB / 100 MiB");
             await WaitFor(() => vm.DownloadPercent == 35);
             output("Baixando https://example.invalid/another");

@@ -9,13 +9,20 @@ internal enum ProcessAction { Close, Terminate, Tree }
 internal enum ProcessOutcome
 {
     Ready, Closed, Terminated, AlreadyExited, Blocked, AccessDenied, Changed, Busy, NoWindow, Unresponsive,
-    Unconfirmed, Failed, Cancelled, Partial, Skipped, IntegrityMismatch, ImageUnverified, DifferentOwner, DifferentSession, ElevatedTarget
+    Unconfirmed, Failed, Cancelled, Partial, Skipped, IntegrityMismatch, ImageUnverified, DifferentOwner, DifferentSession, ElevatedTarget, SecurityUnverified, SecurityComponent
 }
 
 internal sealed record ProcessActionResult(ProcessSample Target, ProcessOutcome Outcome);
 internal sealed record ProcessPlan(ProcessAction Action, ProcessIdentity Root, IReadOnlyList<ProcessSample> Members)
 {
-    internal IReadOnlyDictionary<ProcessIdentity, ProcessImageStamp>? Images { get; init; }
+    internal IReadOnlyDictionary<ProcessIdentity, ProcessTargetStamp>? Targets { get; init; }
+}
+
+internal readonly record struct ProcessTargetStamp(ProcessImageStamp Image, string Owner, int Session, uint Integrity);
+
+internal sealed record ProcessPreparation(ProcessPlan? Plan, ProcessOutcome Outcome)
+{
+    internal ProcessSample? BlockedMember { get; init; }
 }
 
 internal interface IProcessActionRuntime
@@ -28,8 +35,8 @@ internal interface IProcessActionRuntime
     (string? Owner, int? Session, bool? Elevated) ReadCurrentIdentity();
     (string? Owner, int? Session, bool? Elevated) ReadTargetIdentity(IProcessTargetHandle handle);
     (uint? Current, uint? Target) ReadIntegrity(IProcessTargetHandle handle);
-    bool? IsInJob(IProcessTargetHandle handle);
-    (IDisposable? ImagePin, FileMetadata? Metadata) OpenAndIdentifyImage(ProcessIdentity id, string path, ProcessMetadata metadata, CancellationToken token);
+    IReadOnlyCollection<string>? ReadSecurityDirectories(CancellationToken token);
+    (IDisposable? ImagePin, FileMetadata? Metadata) OpenAndIdentifyImage(IProcessTargetHandle handle, ProcessIdentity id, string path, ProcessMetadata metadata, CancellationToken token);
     nint FindWindow(int pid, CancellationToken token);
     bool IsWindowAliveForPid(nint window, int pid);
     bool IsWindowHung(nint window);
@@ -83,15 +90,22 @@ internal sealed class WindowsProcessActionRuntime : IProcessActionRuntime
         return (current.IsInvalid ? null : ProcessNative.Integrity(current), ProcessNative.Integrity(Unwrap(handle)));
     }
 
-    public bool? IsInJob(IProcessTargetHandle handle) =>
-        ProcessNative.IsProcessInJob(Unwrap(handle), 0, out var inJob) ? inJob : null;
+    public IReadOnlyCollection<string>? ReadSecurityDirectories(CancellationToken token) =>
+        ProcessSecurity.ReadRegisteredDirectories(token);
 
-    public (IDisposable? ImagePin, FileMetadata? Metadata) OpenAndIdentifyImage(ProcessIdentity id, string path,
-        ProcessMetadata metadata, CancellationToken token)
+    public (IDisposable? ImagePin, FileMetadata? Metadata) OpenAndIdentifyImage(IProcessTargetHandle handle,
+        ProcessIdentity id, string path, ProcessMetadata metadata, CancellationToken token)
     {
-        var image = ProcessMetadata.LocalImage.Open(path, token);
+        var packageDirectory = ProcessKnowledge.IsDefaultWindowsAppsPath(path)
+            ? ProcessNative.PackageDirectory(Unwrap(handle)) : null;
+        var image = ProcessMetadata.LocalImage.Open(path, token, packageDirectory);
         if (image is null) return (null, null);
-        return (image, metadata.Read(id, path, token, image));
+        try { return (image, metadata.Read(id, path, token, image)); }
+        catch
+        {
+            image.Dispose();
+            throw;
+        }
     }
 
     public nint FindWindow(int pid, CancellationToken token) => ProcessNative.GetWindows(token).GetValueOrDefault(pid);
@@ -121,24 +135,27 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
     private readonly IProcessActionRuntime _runtime = runtime ?? WindowsProcessActionRuntime.Instance;
     internal const int MaximumTree = 32;
 
-    internal (ProcessPlan? Plan, ProcessOutcome Outcome) Prepare(ProcessSample selected, ProcessAction action,
+    internal ProcessPreparation Prepare(ProcessSample selected, ProcessAction action,
         CancellationToken token)
     {
-        if (!selected.Id.Verified) return (null, ProcessOutcome.Blocked);
+        if (!selected.Id.Verified) return new(null, ProcessOutcome.Blocked);
         var state = Capture(selected.Id, action, token);
-        if (state.Outcome != ProcessOutcome.Ready) return (null, state.Outcome);
+        if (state.Outcome != ProcessOutcome.Ready) return new(null, state.Outcome);
         var plan = state.Plan!;
-        var images = new Dictionary<ProcessIdentity, ProcessImageStamp>(plan.Members.Count);
+        if (!string.Equals(plan.Members[^1].Path, selected.Path, StringComparison.OrdinalIgnoreCase))
+            return new(null, ProcessOutcome.Changed);
+        var securityDirectories = new Lazy<IReadOnlyCollection<string>?>(() => _runtime.ReadSecurityDirectories(token));
+        var targets = new Dictionary<ProcessIdentity, ProcessTargetStamp>(plan.Members.Count);
         foreach (var member in plan.Members)
         {
-            var (lease, outcome) = Open(member, action, token, plan.Members[^1]);
+            var (lease, outcome) = Open(member, action, securityDirectories, token);
             using (lease)
             {
-                if (lease is null) return (null, outcome);
-                images.Add(member.Id, lease.Stamp);
+                if (lease is null) return new(null, outcome) { BlockedMember = member };
+                targets.Add(member.Id, lease.Stamp);
             }
         }
-        return (plan with { Images = images }, ProcessOutcome.Ready);
+        return new(plan with { Targets = targets }, ProcessOutcome.Ready);
     }
 
     // 'dispatch' runs the short decision and native request on the same Dispatcher that starts WinCore operations.
@@ -151,15 +168,16 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
         if (state.Outcome != ProcessOutcome.Ready) return [new(target, state.Outcome)];
         if (!SamePlan(state.Plan!, plan)) return [new(target, ProcessOutcome.Changed)];
 
+        var securityDirectories = new Lazy<IReadOnlyCollection<string>?>(() => _runtime.ReadSecurityDirectories(token));
         var leases = new List<(ProcessSample Member, TargetLease Lease)>();
         try
         {
             foreach (var member in state.Plan!.Members)
             {
-                var (lease, outcome) = Open(member, plan.Action, token, state.Plan.Members[^1]);
+                var (lease, outcome) = Open(member, plan.Action, securityDirectories, token);
                 if (lease is null) return [new(member, outcome)];
                 leases.Add((member, lease));
-                if (plan.Images?.TryGetValue(member.Id, out var stamp) == true && stamp != lease.Stamp)
+                if (plan.Targets?.TryGetValue(member.Id, out var stamp) != true || stamp != lease.Stamp)
                     return [new(member, ProcessOutcome.Changed)];
             }
             if (plan.Action == ProcessAction.Tree)
@@ -175,7 +193,7 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
                 if (!operationsIdle()) return [new(target, ProcessOutcome.Busy)];
                 // Refuse before the first action if any view of the bound handles has changed.
                 foreach (var (member, lease) in leases)
-                    if (Recheck(lease.Handle, member) is var eligibility && eligibility != ProcessOutcome.Ready)
+                    if (RecheckLease(lease, member) is var eligibility && eligibility != ProcessOutcome.Ready)
                         return [new(member, eligibility)];
 
                 var results = new List<ProcessActionResult>(leases.Count);
@@ -215,8 +233,18 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
         var byPid = new Dictionary<int, ProcessSample>(frame.Samples.Count);
         foreach (var sample in frame.Samples)
             if (!byPid.TryAdd(sample.Id.Pid, sample)) return (null, ProcessOutcome.Blocked);
+        // Protect the launcher chain too. Stop at a demonstrably newer use of a PID.
+        var ancestors = new HashSet<int>();
+        if (byPid.TryGetValue(Environment.ProcessId, out var own))
+        {
+            while (byPid.TryGetValue(own.ParentPid, out var parent) &&
+                (!parent.Id.Verified || !own.Id.Verified || parent.Id.Created <= own.Id.Created) &&
+                ancestors.Add(parent.Id.Pid))
+                own = parent;
+        }
         foreach (var member in members)
         {
+            if (ancestors.Contains(member.Id.Pid)) return (null, ProcessOutcome.Blocked);
             var current = member;
             while (byPid.TryGetValue(current.ParentPid, out var parent) && ProcessHierarchy.IsChild(parent, current))
             {
@@ -235,97 +263,103 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
     internal static bool ProtectedExecutable(string name) =>
         name.StartsWith("WinCore", StringComparison.OrdinalIgnoreCase) ||
         name.Equals("SensorHost.exe", StringComparison.OrdinalIgnoreCase) ||
-        name.Equals("PortableUpdater.exe", StringComparison.OrdinalIgnoreCase);
+        name.Equals("PortableUpdater.exe", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("MsMpEng.exe", StringComparison.OrdinalIgnoreCase);
 
     internal static ProcessOutcome Decide(ProcessSample member, string? livePath, ProcessProtection protection,
-        (string? Owner, int? Session, bool? Elevated) current, (string? Owner, int? Session, bool? Elevated) target,
-        bool? inJob)
+        (string? Owner, int? Session, bool? Elevated) current, (string? Owner, int? Session, bool? Elevated) target)
     {
         if (protection == ProcessProtection.Restricted) return ProcessOutcome.AccessDenied;
-        if (!member.Id.Verified || protection != ProcessProtection.Candidate || ProtectedExecutable(member.Executable) ||
-            member.Id.Pid == Environment.ProcessId || livePath is null || !string.Equals(member.Path, livePath, StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(Path.GetFileName(livePath), member.Executable, StringComparison.OrdinalIgnoreCase) ||
-            ProcessKnowledge.IsWindowsPath(livePath) ||
-            target.Elevated != false || target.Owner is null || target.Owner != current.Owner || target.Session is null or 0 ||
-            target.Session != current.Session || inJob is null)
+        if (!member.Id.Verified || protection != ProcessProtection.Candidate) return ProcessOutcome.Blocked;
+        if (current.Owner is null || current.Session is null || target.Owner is null ||
+            target.Session is null || target.Elevated is null) return ProcessOutcome.AccessDenied;
+        if (target.Owner != current.Owner) return ProcessOutcome.DifferentOwner;
+        if (target.Session != current.Session || target.Session == 0) return ProcessOutcome.DifferentSession;
+        if (target.Elevated == true) return ProcessOutcome.ElevatedTarget;
+        if (member.Id.Pid == Environment.ProcessId || member.IsMemoryCompression ||
+            ProtectedExecutable(member.Executable) || ProcessKnowledge.IsWindowsPath(livePath))
             return ProcessOutcome.Blocked;
-        var profile = ProcessKnowledge.Find(member.Executable);
-        if (profile is null ? !ProcessKnowledge.IsInstalledDesktopPath(livePath)
-            : !profile.Interactive || !ProcessKnowledge.MatchesPath(profile, livePath))
-            return ProcessOutcome.Blocked;
-        // Brave's validated sandbox children may be in jobs. Preserve the existing job restriction for other targets.
-        if (inJob == true && !(member.Executable.Equals("brave.exe", StringComparison.OrdinalIgnoreCase) &&
-            profile is { Kind: "Browser" }))
-            return ProcessOutcome.Blocked;
+        if (member.Path is null || livePath is null) return ProcessOutcome.ImageUnverified;
+        if (!string.Equals(member.Path, livePath, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(Path.GetFileName(livePath), member.Executable, StringComparison.OrdinalIgnoreCase))
+            return ProcessOutcome.Changed;
         return ProcessOutcome.Ready;
     }
 
-    private ProcessOutcome Recheck(IProcessTargetHandle handle, ProcessSample member)
+    private ProcessOutcome Recheck(IProcessTargetHandle handle, ProcessSample member, out ProcessTargetStamp stamp)
     {
+        stamp = default;
         var wait = _runtime.WaitExited(handle, 0);
         if (wait == 0) return ProcessOutcome.AlreadyExited;
         if (wait != ProcessNative.Pending || !_runtime.TryReadCreated(handle, out var created))
             return ProcessOutcome.AccessDenied;
         if (created != member.Id.Created) return ProcessOutcome.Changed;
-        var current = _runtime.ReadCurrentIdentity();
-        if (current.Owner is null) return ProcessOutcome.AccessDenied;
-        var protection = _runtime.ReadProtection(handle);
-        if (protection == ProcessProtection.Restricted) return ProcessOutcome.AccessDenied;
-        if (protection != ProcessProtection.Candidate) return ProcessOutcome.Blocked;
         var identity = _runtime.ReadTargetIdentity(handle);
-        if (identity.Owner is null || identity.Session is null || identity.Elevated is null)
-            return ProcessOutcome.AccessDenied;
-        if (identity.Owner != current.Owner) return ProcessOutcome.DifferentOwner;
-        if (identity.Session != current.Session || identity.Session == 0) return ProcessOutcome.DifferentSession;
-        if (identity.Elevated == true) return ProcessOutcome.ElevatedTarget;
-        var decision = Decide(member, _runtime.ReadImagePath(handle), protection, current, identity, _runtime.IsInJob(handle));
+        var decision = Decide(member, _runtime.ReadImagePath(handle), _runtime.ReadProtection(handle),
+            _runtime.ReadCurrentIdentity(), identity);
         if (decision != ProcessOutcome.Ready) return decision;
         var (own, target) = _runtime.ReadIntegrity(handle);
-        return own is not null && target is < 0x3000 && target <= own
-            ? ProcessOutcome.Ready : ProcessOutcome.IntegrityMismatch;
+        if (own is null || target is null || target >= 0x3000 || target > own) return ProcessOutcome.IntegrityMismatch;
+        stamp = new(default, identity.Owner!, identity.Session!.Value, target.Value);
+        return ProcessOutcome.Ready;
+    }
+
+    private ProcessOutcome RecheckLease(TargetLease lease, ProcessSample member)
+    {
+        var outcome = Recheck(lease.Handle, member, out var stamp);
+        if (outcome != ProcessOutcome.Ready) return outcome;
+        return lease.Stamp == (stamp with { Image = lease.Stamp.Image }) ? ProcessOutcome.Ready : ProcessOutcome.Changed;
     }
 
     internal (ProcessOutcome Close, ProcessOutcome Terminate) CheckTarget(ProcessSample member, CancellationToken token)
     {
-        var (close, closeOutcome) = Open(member, ProcessAction.Close, token);
-        using (close)
+        var securityDirectories = new Lazy<IReadOnlyCollection<string>?>(() => _runtime.ReadSecurityDirectories(token));
+        var (terminate, terminateOutcome) = Open(member, ProcessAction.Terminate, securityDirectories, token);
+        using (terminate)
         {
-            var (terminate, terminateOutcome) = Open(member, ProcessAction.Terminate, token);
-            using (terminate) return (closeOutcome, terminateOutcome);
+            // The same successful query authorizes evaluation of the window. If terminate
+            // access was denied, the less privileged close action can still be evaluated.
+            if (terminate is not null) return (CheckWindow(terminate, member, token), terminateOutcome);
+            if (terminateOutcome != ProcessOutcome.AccessDenied) return (terminateOutcome, terminateOutcome);
+            var (close, closeOutcome) = Open(member, ProcessAction.Close, securityDirectories, token);
+            using (close) return (closeOutcome, closeOutcome is ProcessOutcome.ElevatedTarget or ProcessOutcome.IntegrityMismatch or
+                    ProcessOutcome.DifferentOwner or ProcessOutcome.DifferentSession or ProcessOutcome.Blocked
+                        ? closeOutcome : terminateOutcome);
         }
     }
 
-    private (TargetLease? Lease, ProcessOutcome Outcome) Open(ProcessSample member, ProcessAction action, CancellationToken token,
-        ProcessSample? root = null)
+    private ProcessOutcome CheckWindow(TargetLease lease, ProcessSample member, CancellationToken token)
     {
+        lease.Window = _runtime.FindWindow(member.Id.Pid, token);
+        if (lease.Window == 0) return ProcessOutcome.NoWindow;
+        return _runtime.IsWindowHung(lease.Window) ? ProcessOutcome.Unresponsive : ProcessOutcome.Ready;
+    }
+
+    private (TargetLease? Lease, ProcessOutcome Outcome) Open(ProcessSample member, ProcessAction action,
+        Lazy<IReadOnlyCollection<string>?> securityDirectories, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
         var rights = ProcessNative.Query | ProcessNative.Synchronize | (action == ProcessAction.Close ? 0 : ProcessNative.TerminateRight);
         var (handle, error) = _runtime.OpenProcess(rights, member.Id.Pid);
-        if (handle is null) return (null, NativeError(error));
+        if (handle is null) return (null, error == 87 ? ProcessOutcome.AlreadyExited : NativeError(error));
         var lease = new TargetLease(handle);
         var keep = false;
         try
         {
-            var eligible = Recheck(handle, member);
+            var eligible = Recheck(handle, member, out var stamp);
             if (eligible != ProcessOutcome.Ready) return (null, eligible);
-            var (imagePin, fileMeta) = _runtime.OpenAndIdentifyImage(member.Id, member.Path!, metadata, token);
+            if (securityDirectories.Value is not { } registered) return (null, ProcessOutcome.SecurityUnverified);
+            if (ProcessSecurity.IsSecurityDirectory(member.Path!, registered)) return (null, ProcessOutcome.SecurityComponent);
+            var (imagePin, fileMeta) = _runtime.OpenAndIdentifyImage(handle, member.Id, member.Path!, metadata, token);
             lease.Image = imagePin;
-            if (lease.Image is null || !ProcessKnowledge.IsDesktopApplication(member, fileMeta))
+            if (lease.Image is null || fileMeta is null) return (null, ProcessOutcome.ImageUnverified);
+            if (ProcessSecurity.IsKnownSecurityProduct(fileMeta)) return (null, ProcessOutcome.SecurityComponent);
+            if (!ProcessKnowledge.HasExpectedDesktopPublisher(member.Executable, fileMeta))
                 return (null, ProcessOutcome.ImageUnverified);
-            lease.Stamp = fileMeta!.Stamp;
-            if (ProcessKnowledge.Find(member.Executable) is null)
-            {
-                // An uncatalogued process name needs evidence of an interactive instance of the signed desktop product.
-                var interactive = root is not null && string.Equals(root.Path, member.Path, StringComparison.OrdinalIgnoreCase)
-                    ? root : member;
-                if (_runtime.FindWindow(interactive.Id.Pid, token) == 0)
-                    return (null, ProcessOutcome.NoWindow);
-            }
-            if (action == ProcessAction.Close)
-            {
-                lease.Window = _runtime.FindWindow(member.Id.Pid, token);
-                if (lease.Window == 0) return (null, ProcessOutcome.NoWindow);
-                if (_runtime.IsWindowHung(lease.Window)) return (null, ProcessOutcome.Unresponsive);
-            }
+
+            lease.Stamp = stamp with { Image = fileMeta.Stamp };
+            if (action == ProcessAction.Close && CheckWindow(lease, member, token) is var window && window != ProcessOutcome.Ready)
+                return (null, window);
             keep = true;
             return (lease, ProcessOutcome.Ready);
         }
@@ -337,7 +371,7 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
 
     private ProcessOutcome Request(TargetLease lease, ProcessSample member, ProcessAction action)
     {
-        var outcome = Recheck(lease.Handle, member);
+        var outcome = RecheckLease(lease, member);
         if (outcome != ProcessOutcome.Ready) return outcome;
         int error;
         if (action == ProcessAction.Close)
@@ -354,7 +388,6 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
     private static ProcessOutcome NativeError(int error) => error switch
     {
         5 => ProcessOutcome.AccessDenied,
-        87 => ProcessOutcome.AlreadyExited,
         _ => ProcessOutcome.Failed
     };
 
@@ -375,7 +408,7 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
         internal IProcessTargetHandle Handle { get; } = handle;
         internal IDisposable? Image { get; set; }
         internal nint Window { get; set; }
-        internal ProcessImageStamp Stamp { get; set; }
+        internal ProcessTargetStamp Stamp { get; set; }
         public void Dispose()
         {
             Image?.Dispose();

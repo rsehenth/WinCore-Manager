@@ -449,6 +449,8 @@ public partial class UpdatesViewModel
     private async Task<RecoveryInventory> ReadRecoveryInventoryAsync(WinGetInterruptionStore.Receipt receipt,
         IControlledWinGetService service)
     {
+        if (receipt is { Kind: PackageChangeKind.AppInstall, Target: WinGetComponentCommands.Target, IsUnreadable: false })
+            return await ReadInterruptedWinGetComponentAsync(service);
         var candidate = receipt.Kind == PackageChangeKind.AppInstall && !receipt.IsUnreadable
             ? Services.Functional.AppCenterCatalog.PackageByIdentity(receipt.Target) : receipt.Package;
         if (candidate is { Id: { Length: > 0 } } package &&
@@ -485,6 +487,25 @@ public partial class UpdatesViewModel
                     : "UpdateOperation.RecoveryInventoryPartial", true);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException) { }
+        return new(null, "UpdateOperation.RecoveryInventoryUnavailable", false);
+    }
+
+    private static async Task<RecoveryInventory> ReadInterruptedWinGetComponentAsync(IControlledWinGetService service)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        try
+        {
+            var detect = service is WinGetService winGet ? winGet.DetectComponentAsync(timeout.Token) : service.DetectAsync(timeout.Token);
+            var current = await detect.WaitAsync(timeout.Token);
+            if (current.IsInstalled)
+                return new(current.Version, "UpdateOperation.RecoveryComponentVersion", true);
+            if (current.ExecutablePath is null && !current.UserContextUnavailable)
+                return new(null, "UpdateOperation.RecoveryInventoryUncorrelated", true);
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            DiagnosticTrace.Operation("winget.component-review", error, "version unavailable");
+        }
         return new(null, "UpdateOperation.RecoveryInventoryUnavailable", false);
     }
 

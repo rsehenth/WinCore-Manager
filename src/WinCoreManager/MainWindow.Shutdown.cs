@@ -12,7 +12,12 @@ public partial class MainWindow
     /// <summary>Raised once the person accepts closing, before any operation is asked to stop.</summary>
     internal event Action? ShutdownAccepted;
     private int _closeGeneration;
-    internal bool ShutdownPending { get; private set; }
+    private volatile bool _shutdownPending;
+    internal bool ShutdownPending
+    {
+        get => _shutdownPending;
+        private set => _shutdownPending = value;
+    }
 
     internal ShutdownPlan CollectShutdownPlan()
     {
@@ -71,7 +76,7 @@ public partial class MainWindow
         Add("startup.change", "Message.Startup", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,
             () => vm.Startup.ChangeCommand.IsRunning);
         Add("tweaks.change", "Message.Tweaks", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,
-            () => vm.Tweaks.IsChanging || vm.Tweaks.BackgroundApps?.IsChanging == true);
+            () => vm.Tweaks.IsChanging);
         Add("privacy.change", "Functional.Privacy", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,
             () => vm.Privacy?.IsChanging == true);
         Add("drivers.backup", "Functional.Drivers", loc["Shutdown.OpDriverBackup"], ShutdownBehavior.Critical,
@@ -107,7 +112,7 @@ public partial class MainWindow
     {
         var plan = CollectShutdownPlan();
         var settings = (DataContext as MainViewModel)?.Settings;
-        var askAboutBackground = offerBackground && settings?.AskBeforeClosing != false;
+        var askAboutBackground = offerBackground && (plan.OffersCloseWithoutWaiting || settings?.AskBeforeClosing != false);
         string? action;
         var alwaysClose = false;
         if (askAboutBackground)

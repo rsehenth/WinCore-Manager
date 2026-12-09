@@ -79,6 +79,7 @@ internal sealed class ShutdownPlan(IReadOnlyList<ShutdownOperation> operations, 
     public string Question => LocalizationService.Current[PrimaryAction switch
     {
         null => "Shutdown.QuestionCritical",
+        CancelAndClose when OffersCloseWithoutWaiting => "UpdateOperation.CancellationUnconfirmed",
         CancelAndClose => Operations.Count > 1 ? "Shutdown.QuestionCancelMany" : "Shutdown.QuestionCancelOne",
         CloseAnyway => "Shutdown.QuestionObservation",
         DiscardAndClose => "Shutdown.QuestionDiscard",

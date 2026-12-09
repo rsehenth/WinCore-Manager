@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Media;
+using WinCoreManager.Components;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
+using WinCoreManager.Services;
 using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
@@ -40,6 +42,39 @@ public class SplashTests
         Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
         return Task.CompletedTask;
     });
+
+    [Fact]
+    public Task Component_progress_switches_from_indeterminate_to_measured_and_preserves_portable_updater() =>
+        WpfTestThread.Run(() =>
+        {
+            var host = SplashHost.Start(() => Create());
+            try
+            {
+                var window = host.Window!;
+                window.Dispatcher.Invoke(() =>
+                {
+                    window.ShowComponents(new(false));
+                    Assert.True(window.TransferProgress.IsVisible && window.TransferProgress.IsIndeterminate);
+                    window.TransferProgress.ApplyTemplate();
+                    Assert.IsType<WinCoreMarquee>(window.TransferProgress.Template.FindName("marquee", window.TransferProgress));
+                    Assert.Equal(Visibility.Visible, Assert.IsType<System.Windows.Controls.Border>(
+                        window.TransferProgress.Template.FindName("PART_Track", window.TransferProgress)).Visibility);
+                    Assert.False(window.TransferDetails.IsVisible);
+                    window.ShowComponents(new(true, .4));
+                    Assert.True(window.TransferProgress.IsVisible && !window.TransferProgress.IsIndeterminate);
+                    Assert.Equal(.4, window.TransferProgress.Value);
+                    Assert.Equal(LocalizationService.Current["Splash.Components.WinGet"], window.TransferDetails.Text);
+                    window.ShowComponents(new(true));
+                    Assert.True(window.TransferProgress.IsIndeterminate);
+                    window.ShowUpdate(new(StartupUpdatePhase.Verifying, "1.2.4"));
+                    Assert.False(window.TransferProgress.IsVisible || window.TransferProgress.IsIndeterminate);
+                    Assert.True(window.Loader.IsVisible);
+                });
+            }
+            finally { host.Close(); }
+            Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
+            return Task.CompletedTask;
+        });
 
     [Fact]
     public Task Closing_the_splash_during_a_startup_update_defers_it() => WpfTestThread.Run(() =>
@@ -145,6 +180,9 @@ public class SplashTests
     [InlineData("Splash.Interface")]
     [InlineData("Splash.Dashboard")]
     [InlineData("Splash.Ready")]
+    [InlineData("Splash.Components.Checking")]
+    [InlineData("Splash.Components.Updating")]
+    [InlineData("Splash.Components.WinGet")]
     public void SplashMessagesExistInBothLanguages(string key)
     {
         var portuguese = LocalizationService.Resources.GetString(key, LocalizationService.SourceCulture);

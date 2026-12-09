@@ -71,6 +71,41 @@ switch (args[0])
         Console.Out.Flush();
         await Task.Delay(TimeSpan.FromSeconds(15));
         return 0;
+    case "conpty-progress":
+    case "conpty-complete":
+        Console.OutputEncoding = Encoding.UTF8;
+        Console.WriteLine("Encontrado Fixture App [Fixture.App] Versão 2.0");
+        Console.WriteLine("Baixando https://example.invalid/installer.msi");
+        if (FixtureProcess.IsConsoleOutput())
+        {
+            Console.Write("\u001b]9;4;3;0\u001b\\\r   - ");
+            Console.Out.Flush();
+            await Task.Delay(150);
+            Console.Write("\r   \\ ");
+            Console.Out.Flush();
+            await Task.Delay(150);
+            Console.Write("\r\u001b]9;4;1;20\u001b\\\u001b[38;2;0;120;212m████  20.0 MB / 100 MB\u001b[0m\r");
+            Console.Out.Flush();
+            await Task.Delay(600);
+            Console.Write("\r\u001b]9;4;1;45\u001b\\\u001b[38;2;0;120;212m████████▌  45.0 MB / 100 MB\u001b[0m\r");
+            Console.Out.Flush();
+            await Task.Delay(600);
+            Console.Write("\r\u001b]9;4;1;75\u001b\\\u001b[38;2;0;120;212m███████████████  75.0 MB / 100 MB\u001b[0m\r");
+            Console.Out.Flush();
+            await Task.Delay(600);
+            if (args[0] == "conpty-complete")
+            {
+                Console.Write("\r\u001b]9;4;1;100\u001b\\\u001b[38;2;0;120;212m██████████████████████████████  100 MB / 100 MB\u001b[0m\u001b]9;4;0;0\u001b\\\r\n");
+                Console.WriteLine("Hash do instalador verificado com êxito");
+                Console.WriteLine("Iniciando a instalação do pacote...");
+                await Task.Delay(250);
+                Console.WriteLine("Instalado com êxito");
+                return 0;
+            }
+        }
+        if (args[0] == "conpty-complete") return 0;
+        await Task.Delay(TimeSpan.FromSeconds(15));
+        return 0;
     case "flood":
         Console.WriteLine("ready");
         for (var index = 0; index < 2_000; index++)
@@ -94,7 +129,8 @@ switch (args[0])
         await Task.Delay(250);
         using (var child = Process.Start(new ProcessStartInfo
         {
-            FileName = Environment.ProcessPath!, ArgumentList = { "silent" }, UseShellExecute = false, CreateNoWindow = true,
+            FileName = Environment.ProcessPath!, ArgumentList = { "silent" }, UseShellExecute = false,
+            CreateNoWindow = args is not ["child", "attached"],
         })!)
         {
             Console.WriteLine($"child {child.Id}");
@@ -132,6 +168,8 @@ switch (args[0])
         return await UninstallFixture.RunAsync(args);
     case "administrator-handoff":
         return await AdministratorHandoffFixture.RunAsync(args);
+    case "single-instance-probe":
+        return await SingleInstanceProbeFixture.RunAsync(args);
     default:
         return 9;
 }
@@ -167,6 +205,141 @@ internal static class AdministratorHandoffFixture
             return 0;
         }
         catch (Exception error) when (error is IOException or OperationCanceledException) { return 9; }
+    }
+}
+
+internal static class SingleInstanceProbeFixture
+{
+    [DllImport("advapi32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ImpersonateAnonymousToken(nint thread);
+
+    [DllImport("advapi32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool RevertToSelf();
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    private static extern nint GetCurrentThread();
+
+    [DllImport("kernel32.dll", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern nint CreateFileW(string name, uint access, uint share, nint attributes,
+        uint creation, uint flags, nint template);
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(nint handle);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MandatoryLabel
+    {
+        internal nint Sid;
+        internal uint Attributes;
+    }
+
+    [DllImport("advapi32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetTokenInformation(Microsoft.Win32.SafeHandles.SafeAccessTokenHandle token,
+        int informationClass, ref MandatoryLabel label, int length);
+
+    private static int ExpectAccessDenied(string pipeName)
+    {
+        using var client = SingleInstanceChannel.CreateClient(pipeName);
+        try { client.Connect(2000); }
+        catch (UnauthorizedAccessException) { return 0; }
+        return 4;
+    }
+
+    internal static async Task<int> RunAsync(string[] args)
+    {
+        if (args.Length < 3) return 9;
+        var pipeName = args[1];
+        var mode = args[2];
+        try
+        {
+            if (mode == "different-image-server")
+            {
+                using var rogue = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1,
+                    PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                Console.WriteLine("ready");
+                await rogue.WaitForConnectionAsync(timeout.Token);
+                return await rogue.ReadAsync(new byte[1], timeout.Token) == 0 ? 0 : 4;
+            }
+
+            if (mode == "activate")
+            {
+                var result = await SingleInstanceChannel.SendActivationAsync(
+                    pipeName,
+                    TimeSpan.FromSeconds(3),
+                    isTrustedServer: _ => true,
+                    allowForeground: _ => { });
+                Console.WriteLine(result.ToString());
+                return result == ActivationSendResult.Activated ? 0 : result == ActivationSendResult.ShuttingDown ? 2 : 1;
+            }
+
+            if (mode == "anonymous-client")
+            {
+                var path = $@"\\.\pipe\{pipeName}";
+                nint handle;
+                int error;
+                if (!ImpersonateAnonymousToken(GetCurrentThread())) return 5;
+                try
+                {
+                    handle = CreateFileW(path, 3, 0, 0, 3, 0, 0);
+                    error = Marshal.GetLastPInvokeError();
+                }
+                finally { if (!RevertToSelf()) Environment.FailFast("Cannot revert disposable probe token."); }
+                if (handle != -1)
+                {
+                    _ = CloseHandle(handle);
+                    return 4;
+                }
+                return error is 5 or 1347 ? 0 : 5;
+            }
+
+            if (mode == "low-integrity-client")
+            {
+                var low = new SecurityIdentifier("S-1-16-4096");
+                var bytes = new byte[low.BinaryLength];
+                low.GetBinaryForm(bytes, 0);
+                var pin = GCHandle.Alloc(bytes, GCHandleType.Pinned);
+                try
+                {
+                    using var current = WindowsIdentity.GetCurrent(TokenAccessLevels.Query | TokenAccessLevels.AdjustDefault);
+                    var label = new MandatoryLabel { Sid = pin.AddrOfPinnedObject(), Attributes = 0x20 };
+                    if (!SetTokenInformation(current.AccessToken, 25, ref label, Marshal.SizeOf<MandatoryLabel>() + bytes.Length))
+                        return 5;
+                    return ExpectAccessDenied(pipeName);
+                }
+                finally { pin.Free(); }
+            }
+
+            using var pipe = SingleInstanceChannel.CreateClient(pipeName);
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            await pipe.ConnectAsync(deadline.Token);
+            var payload = mode switch
+            {
+                "invalid-command" => "EXEC calc.exe\n",
+                "trailing-command" => "ACTIVATE\nEXEC calc.exe\n",
+                "oversized" => new string('A', 40) + "\n",
+                "unterminated" => "ACTIVATE",
+                "silent" => null,
+                _ => throw new ArgumentException("Invalid activation probe mode.")
+            };
+            if (payload is not null)
+            {
+                await pipe.WriteAsync(Encoding.ASCII.GetBytes(payload), deadline.Token);
+                await pipe.FlushAsync(deadline.Token);
+            }
+            var reply = await SingleInstanceChannel.ReadLineAsync(pipe, deadline.Token);
+            Console.WriteLine(reply ?? "<eof>");
+            return reply is null ? 0 : 4;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(ex.GetType().Name);
+            return 5;
+        }
     }
 }
 
@@ -253,8 +426,13 @@ internal static class FixtureProcess
     private static extern bool CreateProcess(string application, StringBuilder arguments, nint processAttributes, nint threadAttributes,
         bool inheritHandles, uint flags, nint environment, string? directory, ref StartupInfo startup, out ProcessInfo process);
 
+    internal static bool IsConsoleOutput() => GetConsoleMode(GetStdHandle(-11), out _);
+
     [DllImport("kernel32.dll")]
     private static extern nint GetStdHandle(int standardHandle);
+
+    [DllImport("kernel32.dll")]
+    private static extern bool GetConsoleMode(nint consoleHandle, out uint mode);
 
     [DllImport("kernel32.dll")]
     private static extern bool CloseHandle(nint handle);

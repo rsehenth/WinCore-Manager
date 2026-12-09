@@ -11,7 +11,7 @@ namespace WinCoreManager.Services.SelfUpdate;
 
 // The standard helper proves it can observe the elevated parent before the application commits to closing.
 // Both endpoints bind the connection to kernel PIDs. The client grants identification, never impersonation.
-internal sealed class UpdateParentHandoff(NamedPipeClientStream pipe) : IDisposable
+internal sealed class UpdateParentHandoff(NamedPipeClientStream pipe, uint helperPid, long helperCreated) : IDisposable
 {
     private const uint QueryAndSynchronize = 0x00101000;
     private const uint Signaled = 0;
@@ -37,7 +37,7 @@ internal sealed class UpdateParentHandoff(NamedPipeClientStream pipe) : IDisposa
             if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var server) || server != child.Id || child.HasExited ||
                 !await ReadSignalAsync(pipe, Ready, deadline.Token).ConfigureAwait(false))
                 throw new UpdateException(UpdateState.HelperStartFailed);
-            return new UpdateParentHandoff(pipe);
+            return new UpdateParentHandoff(pipe, server, child.StartTime.ToUniversalTime().ToFileTimeUtc());
         }
         catch (Exception ex) when (ex is IOException or Win32Exception or InvalidOperationException or UpdateException ||
             ex is OperationCanceledException && !token.IsCancellationRequested)
@@ -52,6 +52,9 @@ internal sealed class UpdateParentHandoff(NamedPipeClientStream pipe) : IDisposa
         }
         finally { deadline.Cancel(); }
     }
+
+    internal uint HelperPid => helperPid;
+    internal long HelperCreated => helperCreated;
 
     internal void Authorize()
     {

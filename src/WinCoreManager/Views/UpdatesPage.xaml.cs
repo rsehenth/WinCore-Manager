@@ -231,7 +231,7 @@ public partial class UpdatesPage : UserControl
         var compactTable = ActualWidth < 790;
         if (_compactTable == compactTable) return;
         _compactTable = compactTable;
-        PackageIdColumn.Visibility = PackageSourceColumn.Visibility = compactTable ? Visibility.Collapsed : Visibility.Visible;
+        PackageIdColumn.Visibility = compactTable ? Visibility.Collapsed : Visibility.Visible;
         InstalledColumn.Width = new(compactTable ? 88 : 128);
         AvailableColumn.Width = new(compactTable ? 90 : 104);
         PackageStatusColumn.Width = new(compactTable ? 106 : 124);

@@ -10,11 +10,9 @@ public sealed partial class WinGetService
     async Task<string?> IAppWinGet.CheckAppInstallationAsync(CancellationToken token)
     {
         var availability = await DetectAsync(token).ConfigureAwait(false);
-        if (!availability.IsInstalled)
-            return availability.UserContextUnavailable ? "WinGetUserContextUnavailable" : "WinGetUnavailable";
-        return availability.Version is { Length: > 1 } version &&
-            Version.TryParse(version.AsSpan(1), out var parsed) && parsed >= MinimumBoundedUpgradeClient
-            ? null : "WinGetVersionUnsupported";
+        if (SupportsSupervision(availability)) return null;
+        if (availability.UserContextUnavailable) return "WinGetUserContextUnavailable";
+        return ComponentLimitationKey ?? (availability.IsInstalled ? "WinGetVersionUnsupported" : "WinGetUnavailable");
     }
 
     Task<EssentialDetection> IAppWinGet.DetectAppAsync(string id, CancellationToken token) =>

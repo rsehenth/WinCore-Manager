@@ -58,18 +58,6 @@
                     </WrapPanel>
                 </StackPanel>
             </DataTemplate>
-            <DataTemplate x:Key="BackgroundAppChoicePicker">
-                <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice, Mode=TwoWay}"
-                          IsEnabled="{Binding DataContext.BackgroundApps.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                          MinWidth="150" MaxWidth="220"
-                          AutomationProperties.Name="{loc:Localized StateLabel, FormatKey=Tweaks.BackgroundPermissionFor0}"
-                          Margin="0,0,8,0" />
-            </DataTemplate>
-            <DataTemplate x:Key="BackgroundAppStartupShortcut">
-                <Button Content="{loc:Loc Tweaks.BackgroundOpenStartup}" Style="{StaticResource GhostButton}"
-                        Command="{Binding DataContext.BackgroundApps.OpenStartupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                        CommandParameter="{Binding}" Margin="0,0,8,0" />
-            </DataTemplate>
 
             <!-- Uma linha por ajuste: nome, estado atual e explicação à esquerda; seletor e Aplicar à direita (quebra em janelas estreitas). -->
             <DataTemplate x:Key="TweakRowTemplate">
@@ -88,62 +76,6 @@
                                   ItemTemplate="{StaticResource LocalizedLabelTemplate}" IsEnabled="{Binding CanEdit}" MinWidth="150" MaxWidth="270"
                                   AutomationProperties.Name="{loc:Localized Label}" Margin="0,0,8,0" />
                         <Button Content="{loc:Loc UI.Apply}" Command="{Binding DataContext.ApplyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-        </DataTemplate>
-        <!-- Linha de aplicativo em segundo plano: ícone real, nome, estado observado e explicação;
-             seletor de permissão apenas nos estados gerenciáveis, atalho para Inicializar nos Win32. -->
-        <DataTemplate x:Key="BackgroundAppRowTemplate">
-            <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="0,10">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" MinWidth="160" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <c:AppIcon Width="32" Height="32" VerticalAlignment="Top" Margin="0,2,12,0"
-                               Title="{Binding Name}" Loader="{Binding IconLoader}" />
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        <TextBlock Text="{loc:Localized StateLabel}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                        <TextBlock Text="{loc:Localized Details}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,1,0,0" />
-                        <TextBlock Text="{loc:Localized Explanation}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                   Foreground="{DynamicResource TextMutedBrush}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <ContentControl Focusable="False" IsTabStop="False">
-                            <ContentControl.Style>
-                                <Style TargetType="ContentControl">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding CanChoose}" Value="True">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                            <Setter Property="Content" Value="{Binding}" />
-                                            <Setter Property="ContentTemplate" Value="{StaticResource BackgroundAppChoicePicker}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ContentControl.Style>
-                        </ContentControl>
-                        <ContentControl Focusable="False" IsTabStop="False">
-                            <ContentControl.Style>
-                                <Style TargetType="ContentControl">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ShowStartupShortcut}" Value="True">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                            <Setter Property="Content" Value="{Binding}" />
-                                            <Setter Property="ContentTemplate" Value="{StaticResource BackgroundAppStartupShortcut}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ContentControl.Style>
-                        </ContentControl>
-                        <Button Content="{loc:Loc Optimization.PackageSettings}" Style="{StaticResource GhostButton}"
-                                Visibility="{Binding ShowPackageSettings, Converter={StaticResource Show}}"
-                                Command="{Binding DataContext.BackgroundApps.OpenPackageSettingsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}" />
                     </StackPanel>
                 </Grid>
@@ -186,8 +118,9 @@
         <DataTemplate x:Key="OptimizationConsequences">
             <TextBlock Text="{loc:Localized Consequences}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
         </DataTemplate>
-        <DataTemplate x:Key="OptimizationRowTemplate">
-            <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="0,12">
+        <!-- Um cartão por ajuste, no padrão visual dos cartões de Tweaks: sem categorias, contadores ou expansores. -->
+        <DataTemplate x:Key="OptimizationCardTemplate">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16" Padding="16,14">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -195,7 +128,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,14,0">
                         <WrapPanel>
-                            <TextBlock Text="{loc:Localized Name}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,10,4" VerticalAlignment="Center" />
+                            <TextBlock Text="{loc:Localized Name}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" Margin="0,0,10,4" VerticalAlignment="Center" />
                             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource OptimizationStateChip}" Focusable="False" />
                             <TextBlock Text="{loc:Localized Scope}" Style="{StaticResource CaptionText}" Margin="0,0,0,4" VerticalAlignment="Center" />
                         </WrapPanel>
@@ -205,6 +138,15 @@
                         <Expander Header="{loc:Loc SettingsPage.Consequences}" Margin="0,4,0,0">
                             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource OptimizationConsequences}" Focusable="False" />
                         </Expander>
+                        <WrapPanel Margin="0,8,0,0" Visibility="{Binding IsDelivery, Converter={StaticResource Show}}">
+                            <Button Content="{loc:Loc SettingsPage.ReadDelivery}" Margin="0,0,8,4"
+                                    Command="{Binding DataContext.RefreshDeliveryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                            <Button Content="{loc:Loc Common.Cancel}" Margin="0,0,8,4"
+                                    Command="{Binding DataContext.RefreshDeliveryCancelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    Visibility="{Binding DataContext.RefreshDeliveryCommand.IsRunning, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show}}" />
+                            <TextBlock Text="{loc:Loc Message.ReadingWindowsSettings}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Visibility="{Binding DataContext.RefreshDeliveryCommand.IsRunning, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Show}}" />
+                        </WrapPanel>
                         <ContentControl Focusable="False" IsTabStop="False">
                             <ContentControl.Style>
                                 <Style TargetType="ContentControl">
@@ -227,32 +169,6 @@
                         <TextBlock AutomationProperties.Name="{loc:Localized ActionLabel}"><Run Text="{Binding ActionGlyph, Mode=OneWay}" FontFamily="{StaticResource FontIcons}" /><Run Text="  " /><Run Text="{loc:Localized ActionLabel}" /></TextBlock>
                     </Button>
                 </Grid>
-            </Border>
-        </DataTemplate>
-        <!-- Categoria expansível: as linhas só são ligadas (e criadas) depois da expansão. -->
-        <DataTemplate x:Key="OptimizationGroupTemplate">
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12" Padding="16,6">
-                <Expander x:Name="GroupExpander" IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Expanded="OnOptimizationGroupExpanded">
-                    <Expander.Header>
-                        <DockPanel Margin="0,6">
-                            <Border DockPanel.Dock="Right" Style="{StaticResource BadgeBase}" Margin="12,0,0,0">
-                                <TextBlock Text="{Binding Rows.Count}" FontSize="12" FontWeight="SemiBold" />
-                            </Border>
-                            <TextBlock Text="{loc:Localized Name}" Style="{StaticResource CardTitleText}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                        </DockPanel>
-                    </Expander.Header>
-                    <ItemsControl ItemTemplate="{StaticResource OptimizationRowTemplate}" Margin="0,4,0,0">
-                        <ItemsControl.Style>
-                            <Style TargetType="ItemsControl">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsExpanded, ElementName=GroupExpander}" Value="True">
-                                        <Setter Property="ItemsSource" Value="{Binding Rows}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ItemsControl.Style>
-                    </ItemsControl>
-                </Expander>
             </Border>
         </DataTemplate>
         </ResourceDictionary>
@@ -307,37 +223,8 @@
                 </ContentControl.Style>
             </ContentControl>
 
-            <Expander x:Name="OptimizationExpansion" Header="{loc:Loc Optimization.AdditionalSettings}"
-                      AutomationProperties.Name="{loc:Loc Optimization.AdditionalSettings}"
-                      IsExpanded="{Binding OptimizationExpanded, Mode=TwoWay}"
-                      Visibility="{Binding ShowOptimization, Converter={StaticResource Show}}" Margin="0,8,0,0">
-                <StackPanel Margin="0,8,0,0">
-                    <TextBlock Text="{loc:Loc Message.ReadingWindowsSettings}" Style="{StaticResource CaptionText}" Margin="0,0,0,8"
-                               Visibility="{Binding IsOptimizationLoading, Converter={StaticResource Show}}" AutomationProperties.LiveSetting="Polite" />
-                    <TextBlock Text="{loc:Localized OptimizationStatus}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" />
-                    <WrapPanel Visibility="{Binding Page.ShowSelector, Converter={StaticResource Show}}">
-                        <Button Content="{loc:Loc SettingsPage.ReadDelivery}" Command="{Binding RefreshDeliveryCommand}" Margin="0,0,8,6" />
-                        <Button Content="{loc:Loc Common.Cancel}" Command="{Binding RefreshDeliveryCancelCommand}"
-                                Visibility="{Binding RefreshDeliveryCommand.IsRunning, Converter={StaticResource Show}}" Margin="0,0,8,6" />
-                        <TextBlock Text="{loc:Loc Message.ReadingWindowsSettings}" Style="{StaticResource CaptionText}"
-                                   Visibility="{Binding RefreshDeliveryCommand.IsRunning, Converter={StaticResource Show}}" />
-                    </WrapPanel>
-                    <ItemsControl x:Name="OptimizationOptions" ItemTemplate="{StaticResource OptimizationGroupTemplate}">
-                        <ItemsControl.Style>
-                            <Style TargetType="ItemsControl">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding OptimizationExpanded}" Value="True">
-                                        <Setter Property="ItemsSource" Value="{Binding OptimizationGroups}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ItemsControl.Style>
-                    </ItemsControl>
-                </StackPanel>
-            </Expander>
-
             <!-- Energia -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,12,0,16">
+            <Border Style="{StaticResource CardBorder}" Margin="0,8,0,16">
                 <StackPanel>
                     <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>
@@ -470,128 +357,16 @@
                 </StackPanel>
             </Border>
 
-            <!-- Aplicativos em segundo plano -->
-            <Border x:Name="BackgroundAppsCard" Style="{StaticResource CardBorder}" Margin="0,0,0,16">
-                <StackPanel>
-                    <Grid Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Image Source="{StaticResource Art.central_apps}" Style="{StaticResource ArtIcon}" Width="40" Height="40" />
-                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:Loc Tweaks.BackgroundTitle}" Style="{StaticResource CardTitleText}" />
-                            <TextBlock Text="{loc:Loc Tweaks.BackgroundDescription}"
-                                       Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                            <Border Style="{StaticResource BadgeBase}" HorizontalAlignment="Left" Margin="0,6,0,0">
-                                <TextBlock FontSize="12" TextWrapping="Wrap" AutomationProperties.Name="{loc:Loc SettingsPage.Kind.Mixed}"><Run Text="&#xE70F;" FontFamily="{StaticResource FontIcons}" Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="  " /><Run Text="{loc:Loc SettingsPage.Kind.Mixed}" /></TextBlock>
-                            </Border>
-                        </StackPanel>
-                    </Grid>
-                    <Button Content="{loc:Loc Optimization.BackgroundSettings}" HorizontalAlignment="Left"
-                            Visibility="{Binding ShowOptimization, Converter={StaticResource Show}}"
-                            Command="{Binding BackgroundApps.OpenBackgroundSettingsCommand}" Margin="0,0,0,10" />
-                    <Grid x:Name="BackgroundAppsLoading" Margin="0,0,0,12"
-                          Visibility="{Binding BackgroundApps.IsLoading, Converter={StaticResource Show}}"
-                          AutomationProperties.LiveSetting="Polite">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <DockPanel>
-                            <c:WinCoreLoader Variant="Small" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,0,10,0" />
-                            <StackPanel>
-                                <TextBlock Text="{loc:Loc Message.ReadingBackgroundApps}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <TextBlock Text="{loc:Loc Tweaks.BackgroundLoadingHint}" Style="{StaticResource CaptionText}"
-                                           TextWrapping="Wrap" Margin="0,4,0,0" />
-                            </StackPanel>
-                        </DockPanel>
-                        <Button Grid.Column="1" Content="{loc:Loc Common.Cancel}" Margin="12,0,0,0" VerticalAlignment="Center"
-                                Command="{Binding BackgroundApps.CancelLoadCommand}" />
-                    </Grid>
-                    <WrapPanel Margin="0,0,0,8" Visibility="{Binding BackgroundApps.HasApps, Converter={StaticResource Show}}">
-                        <TextBlock Text="{loc:Localized BackgroundApps.AllowedCount, FormatKey=Tweaks.BackgroundAllowedCount}"
-                                   Style="{StaticResource CaptionText}" Margin="0,0,16,6" />
-                        <TextBlock Text="{loc:Localized BackgroundApps.BlockedCount, FormatKey=Tweaks.BackgroundBlockedCount}"
-                                   Style="{StaticResource CaptionText}" Margin="0,0,16,6" />
-                        <TextBlock Text="{loc:Localized BackgroundApps.ManageableCount, FormatKey=Tweaks.BackgroundManageableCount}"
-                                   Style="{StaticResource CaptionText}" Margin="0,0,0,6" />
-                    </WrapPanel>
-                    <WrapPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,8,6" IsEnabled="{Binding BackgroundApps.HasApps}">
-                            <Grid Width="150">
-                                <TextBox x:Name="BackgroundSearch"
-                                         Padding="34,0,10,0"
-                                         AutomationProperties.Name="{loc:Loc Tweaks.BackgroundSearch}"
-                                         Text="{Binding BackgroundApps.SearchText, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock Text="&#xE721;"
-                                           Style="{StaticResource IconText}"
-                                           FontSize="13"
-                                           Foreground="{DynamicResource TextMutedBrush}"
-                                           IsHitTestVisible="False"
-                                           HorizontalAlignment="Left"
-                                           Margin="12,0,0,0" />
-                                <TextBlock Text="{loc:Loc Tweaks.BackgroundSearch}"
-                                           IsHitTestVisible="False"
-                                           VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"
-                                           Margin="34,0,10,0"
-                                           Foreground="{DynamicResource TextMutedBrush}">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Text, ElementName=BackgroundSearch}" Value="">
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </Grid>
-                            <ComboBox Width="210" Margin="8,0,0,0" VerticalAlignment="Center"
-                                      AutomationProperties.Name="{loc:Loc Tweaks.BackgroundFilter}"
-                                      SelectedIndex="{Binding BackgroundApps.SelectedFilterIndex, Mode=TwoWay}">
-                                <ComboBoxItem Content="{loc:Loc Tweaks.BackgroundFilterAll}" />
-                                <ComboBoxItem Content="{loc:Loc Tweaks.BackgroundFilterAllowed}" />
-                                <ComboBoxItem Content="{loc:Loc Tweaks.BackgroundFilterBlocked}" />
-                                <ComboBoxItem Content="{loc:Loc Tweaks.BackgroundFilterManaged}" />
-                                <ComboBoxItem Content="{loc:Loc Tweaks.BackgroundFilterRestricted}" />
-                            </ComboBox>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6"
-                                    Visibility="{Binding BackgroundApps.ShowDirectActions, Converter={StaticResource Show}}">
-                            <Button Content="{loc:Loc Tweaks.BackgroundApply}" Style="{StaticResource PrimaryButton}"
-                                    Command="{Binding BackgroundApps.ApplyCommand}" Margin="0,0,8,0"
-                                    ToolTipService.ShowOnDisabled="True" />
-                            <Button Content="{loc:Loc Tweaks.BackgroundRestore}" Command="{Binding BackgroundApps.RestoreCommand}"
-                                    ToolTip="{Binding BackgroundApps.UndoText}" ToolTipService.ShowOnDisabled="True" />
-                        </StackPanel>
-                    </WrapPanel>
-                    <TextBlock Text="{loc:Localized BackgroundApps.UndoText}" Style="{StaticResource CaptionText}"
-                               Visibility="{Binding BackgroundApps.ShowDirectActions, Converter={StaticResource Show}}"
-                               TextWrapping="Wrap" Margin="0,0,0,4" />
-                    <TextBlock Text="{loc:Localized BackgroundApps.Status}" Style="{StaticResource OptionalText}"
-                               Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite" />
-                    <TextBlock Text="{loc:Localized BackgroundApps.Message}" Style="{StaticResource OptionalText}"
-                               AutomationProperties.LiveSetting="Polite" />
-                    <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="1"
-                            Visibility="{Binding BackgroundApps.HasVisibleApps, Converter={StaticResource Show}}"
-                            CornerRadius="{StaticResource RadiusMd}" MaxHeight="480" Margin="0,4,0,0">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <ItemsControl x:Name="BackgroundAppsList" ItemsSource="{Binding BackgroundApps.Visible}"
-                                          ItemTemplate="{StaticResource BackgroundAppRowTemplate}" Margin="12,0" />
-                        </ScrollViewer>
-                    </Border>
-                    <TextBlock Text="{loc:Loc Tweaks.BackgroundInventoryEmpty}" Style="{StaticResource CaptionText}" Margin="0,8,0,0"
-                               Visibility="{Binding BackgroundApps.ShowEmptyInventory, Converter={StaticResource Show}}" />
-                    <TextBlock Text="{loc:Loc Tweaks.BackgroundEmpty}" Style="{StaticResource CaptionText}" Margin="0,8,0,0"
-                               Visibility="{Binding BackgroundApps.ShowNoMatches, Converter={StaticResource Show}}" />
-                </StackPanel>
-            </Border>
+            <!-- Ajustes do Windows: um cartão por ajuste, sem categorias, contadores ou expansores. -->
+            <TextBlock Text="{loc:Loc Tweaks.WindowsSettings}" Style="{StaticResource SectionText}" TextWrapping="Wrap"
+                       Margin="0,0,0,2" Visibility="{Binding ShowOptimization, Converter={StaticResource Show}}" />
+            <TextBlock Text="{loc:Loc Message.ReadingWindowsSettings}" Style="{StaticResource CaptionText}" Margin="0,0,0,8"
+                       Visibility="{Binding IsOptimizationLoading, Converter={StaticResource Show}}" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="{loc:Localized OptimizationStatus}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" />
+            <ItemsControl x:Name="OptimizationOptions" ItemsSource="{Binding OptimizationRows}"
+                          ItemTemplate="{StaticResource OptimizationCardTemplate}" Focusable="False" />
 
             <!-- Restauração do Sistema -->
-
             <Border Style="{StaticResource CardBorder}">
                 <StackPanel>
                     <Grid Margin="0,0,0,12">

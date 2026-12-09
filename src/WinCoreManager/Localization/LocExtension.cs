@@ -203,6 +203,8 @@ internal static partial class PresentationText
                 "Message.0CouldNotVerifyThePath" or "Message.0AFileCouldNotBeRead" or
                 "Message.TheClassificationChangedTo0SinceThePreview" or "Message.Uninstaller.UpdateRunningItem") ||
             (index == 1 && template.Key == "Message.RestoreFailed01") ||
+            (index is 1 or 2 && template.Key == "Message.BackgroundChangeLine012") ||
+            (index == 1 && template.Key == "Message.BackgroundRestoreLine01") ||
             (index == 0 && template.Key == "Cleanup.CategoryResult") ||
             (index == 0 && template.Key == "Optimization.IndexDetails") ||
             template.Key is "Optimization.AnimationConfirm" or "Optimization.HiberDetails" ||
@@ -256,7 +258,8 @@ internal static partial class PresentationText
                 !key.StartsWith("ProcessMonitor.Outcome.", StringComparison.Ordinal) &&
                 key != "ProcessMonitor.Title" &&
                 !key.StartsWith("Advanced.", StringComparison.Ordinal) &&
-                !key.StartsWith("WindowsCard.", StringComparison.Ordinal))
+                !key.StartsWith("WindowsCard.", StringComparison.Ordinal) &&
+                !key.StartsWith("Settings.StartWithWindows.", StringComparison.Ordinal))
             {
                 continue;
             }

@@ -292,8 +292,10 @@ public sealed class AdvancedSensorsTests : IDisposable
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 window.UpdateLayout();
                 var monitor = Assert.Single(StartupPresentationTests.Descendants<SensorPanel>(window));
-                Assert.Same(advanced, Assert.IsType<AdvancedSensorsSettings>(monitor.FindName("AdvancedSection")).DataContext);
-                Assert.False(Assert.Single(StartupPresentationTests.Descendants<Expander>(monitor)).IsExpanded);
+                // Pós-RC.22: a página Sensores termina nos cartões; a configuração segue no modelo e na primeira execução.
+                Assert.Null(monitor.FindName("AdvancedSection"));
+                Assert.Empty(StartupPresentationTests.Descendants<Expander>(monitor));
+                Assert.Same(advanced, main.Sensors.Advanced);
             }
             finally { window.Close(); }
         }

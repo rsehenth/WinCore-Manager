@@ -1,65 +1,22 @@
-using System.IO;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
-using WinCoreManager.Services;
 
 namespace WinCoreManager.ViewModels;
 
 public sealed partial class SettingsPageState : ObservableObject
 {
-    private Action<string?>? _saveMode;
-
-    public bool Advanced
-    {
-        get => ModeIndex == 1;
-        set { if (value) ModeIndex = 1; }
-    }
-    public bool Basic
-    {
-        get => ModeIndex == 0;
-        set { if (value) ModeIndex = 0; }
-    }
     public bool TracksSession { get; private set; }
     internal void EnableSession() => TracksSession = true;
-    public string ModeDescription => LocalizationService.Source(Advanced ? "SettingsPage.AdvancedDescription" : "SettingsPage.BasicDescription");
     public SettingsLoadProgress Load { get; } = new();
     public IAsyncRelayCommand RefreshCommand { get; }
     public ICommand? CancelCommand { get; set; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Advanced), nameof(Basic), nameof(ModeDescription))]
-    private int _modeIndex;
-
-    [ObservableProperty] private bool _showSelector;
-    [ObservableProperty] private string _preferenceError = "";
     [ObservableProperty] private bool _stale;
     [ObservableProperty] private bool _writing;
 
     internal SettingsPageState(IAsyncRelayCommand refresh) => RefreshCommand = refresh;
-
-    internal void Configure(string? mode, Action<string?> saveMode)
-    {
-        ModeIndex = mode == "Advanced" ? 1 : 0;
-        _saveMode = saveMode;
-        ShowSelector = true;
-        EnableSession();
-    }
-
-    partial void OnModeIndexChanged(int value)
-    {
-        try
-        {
-            _saveMode?.Invoke(value == 1 ? "Advanced" : "Basic");
-            PreferenceError = "";
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            DiagnosticTrace.Operation("settings.mode", error, "display preference could not be saved");
-            PreferenceError = LocalizationService.Source("SettingsPage.PreferenceError");
-        }
-    }
 }
 
 // One unit per independent operation in the fixed plan. Background details have their own status.

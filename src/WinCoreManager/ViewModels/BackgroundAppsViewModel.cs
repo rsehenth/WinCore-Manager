@@ -44,6 +44,15 @@ public partial class BackgroundAppRow : ObservableObject
         StateLabel = LabelFor(info.State);
         var parts = new List<string>();
         if (info.Publisher is { Length: > 0 } publisher) parts.Add(publisher);
+        if (info.IsPackaged)
+        {
+            parts.Add(LocalizationService.Source(info.Runtime switch
+            {
+                BackgroundAppRuntime.Uwp => "Message.BackgroundTypeUwp",
+                BackgroundAppRuntime.PackagedDesktop => "Message.BackgroundTypePackagedDesktop",
+                _ => "Message.BackgroundTypePackaged",
+            }));
+        }
         if (info.IsRunning) parts.Add(LocalizationService.Source("Message.BackgroundRunningNow"));
         Details = string.Join(" · ", parts);
         // Restrição de ambiente gerenciado substitui a explicação contextual: o controle está
@@ -68,6 +77,7 @@ public partial class BackgroundAppRow : ObservableObject
         BackgroundAppState.BlockedGlobally => LocalizationService.Source("Message.BackgroundStateBlockedGlobally"),
         BackgroundAppState.Protected => LocalizationService.Source("Message.BackgroundStateProtected"),
         BackgroundAppState.NotManageable => LocalizationService.Source("Message.BackgroundStateNotManageable"),
+        BackgroundAppState.Unavailable => LocalizationService.Source("Message.BackgroundStateUnavailable"),
         _ => LocalizationService.Source("Message.BackgroundStateUnknown"),
     };
 
@@ -130,6 +140,9 @@ public partial class BackgroundAppsViewModel : ViewModelBase
     [ObservableProperty] private int _selectedFilterIndex;
     [ObservableProperty] private int _allowedCount;
     [ObservableProperty] private int _blockedCount;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDefaultApps))]
+    private int _defaultCount;
     [ObservableProperty] private int _manageableCount;
     [ObservableProperty] private LocalizedMessages _status = new();
     [ObservableProperty] private string _message = "";
@@ -157,6 +170,7 @@ public partial class BackgroundAppsViewModel : ViewModelBase
     public bool IsBusy => IsLoading || IsChanging;
     public bool CanInteract => !_closed && !IsBusy && _snapshot?.IsComplete == true;
     public bool HasApps => _rows.Count > 0;
+    public bool HasDefaultApps => DefaultCount > 0;
     public bool HasVisibleApps => Visible.Count > 0;
     public bool ShowEmptyInventory => !IsLoading && _snapshot is { IsComplete: true, Apps.Count: 0 };
     public bool ShowNoMatches => !IsLoading && _rows.Count > 0 && !HasVisibleApps;
@@ -382,7 +396,8 @@ public partial class BackgroundAppsViewModel : ViewModelBase
         AllowedCount = _rows.Count(row => row.Info.State is BackgroundAppState.Allowed or BackgroundAppState.AllowedByPolicy);
         BlockedCount = _rows.Count(row => row.Info.State is BackgroundAppState.Blocked
             or BackgroundAppState.BlockedByPolicy or BackgroundAppState.BlockedGlobally);
-        ManageableCount = _rows.Count(row => row.Info.CanChoose);
+        DefaultCount = _rows.Count(row => row.Info.State == BackgroundAppState.ManagedByWindows);
+        ManageableCount = _rows.Count(row => row.CanChoose);
         Status = new(snapshot.StatusKeys.ToArray());
         UndoText = snapshot.Undo is { Count: > 0 }
             ? LocalizationService.Source("Message.BackgroundUndoAvailable0", snapshot.Undo.Count)
@@ -442,7 +457,8 @@ public partial class BackgroundAppsViewModel : ViewModelBase
             FilterBlocked => rows.Where(row => row.Info.State is BackgroundAppState.Blocked
                 or BackgroundAppState.BlockedByPolicy or BackgroundAppState.BlockedGlobally),
             FilterManaged => rows.Where(row => row.Info.State is BackgroundAppState.ManagedByWindows),
-            FilterRestricted => rows.Where(row => row.Info.State is BackgroundAppState.Protected or BackgroundAppState.Unknown),
+            FilterRestricted => rows.Where(row => row.Info.State is BackgroundAppState.Protected
+                or BackgroundAppState.Unknown or BackgroundAppState.Unavailable),
             FilterUnmanageable => rows.Where(row => row.Info.State is BackgroundAppState.NotManageable),
             _ => rows,
         };

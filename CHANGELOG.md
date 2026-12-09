@@ -1,6 +1,44 @@
 # Changelog
 
-## 1.0.0-rc.22 - Unreleased (pre-release)
+## 1.0.0-rc.23 - Unreleased (pre-release)
+
+Changes since the published 1.0.0-rc.22.
+
+### Added
+
+- **Opening `WinCoreManager.exe` again restores the window that is already running**, including from the system tray, with the current page, widget and operations. The activation channel is isolated by Windows account, session and installation folder and respects integrity levels.
+- **Start WinCore Manager with Windows** in Settings, off by default, using the per-user Windows startup entry. It is never enabled automatically and reports a stale path, another copy or an entry disabled by Windows instead of taking it over.
+- **Daily WinGet maintenance at startup.** At most once every 24 hours, WinCore checks the App Installer and updates it from the Microsoft Store when the installed WinGet is older than the supported version. It uses one fixed Microsoft product and the current user, does not run elevated, and is not a general app updater.
+- Real download progress in Updates: percentage, downloaded size, speed and an estimated time remaining when WinGet reports them, with a horizontal indeterminate bar otherwise.
+
+### Changed
+
+- **Tweaks is one page.** The Basic/Advanced selector, the expandable groups and the Background apps section were removed; every adjustment is an individual card in catalog order. Apply, undo, history and the Delivery Optimization check remain.
+- **Sensors is shorter.** The collapsible advanced diagnostics section was removed. The sensor sources, readings, thermal protection, Pause and Drive Health remain.
+- **The Uninstaller page is titled Advanced Uninstaller**; the sidebar keeps the short name.
+- **Updates no longer shows the Source column.** The source remains in the data WinGet uses.
+- **Cleanup shows one horizontal progress bar from the first click.** It stays indeterminate until the first category finishes and then tracks completed categories. The Disk Cleanup categories list was removed; the Windows Disk Cleanup button remains.
+- Process Monitor hides Memory Compression from the list, highlights and recommendations while keeping the global RAM figures.
+- The updater and the P-256 package authentication path are unchanged.
+
+### Improved
+
+- Closing eligible apps covers more common applications, including packaged, portable and per-user ones, with the same identity, rights, integrity, file and protection checks before any action.
+- Stability, security and supervision of the startup maintenance, download progress and single-instance channel. A detachable WinGet operation is started once and keeps its receipt for recovery.
+
+### Fixed
+
+- Startup maintenance and other detachable WinGet operations no longer run on the pseudoconsole, so they keep running after the startup screen stops waiting.
+- The daily maintenance window counts the time between boots.
+- A close request without confirmation in Updates keeps the current download supervised and offers the tray while it continues.
+- A repeated or stalled progress frame no longer resets the download measurement or hides a real percentage.
+
+### Security
+
+- The single-instance channel accepts one fixed activation message, is isolated by user, session and installation, rejects remote clients and only restores the existing window. It does not transfer paths, options or privileges, and process identity is checked through the kernel before any message is read.
+- Process action eligibility requires a verified Windows image and creation time, the same user and interactive session, a non-elevated target, a compatible integrity level, a local fixed drive, retained file handles and checks against protected Windows, security and WinCore processes.
+
+## 1.0.0-rc.22 - 2026-12-07 (pre-release)
 
 Changes since the published 1.0.0-rc.21.
 

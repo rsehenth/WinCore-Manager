@@ -1,3 +1,4 @@
+using System.Globalization;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
@@ -35,12 +36,14 @@ public sealed class BackgroundAppsTests
 
     private sealed class FakePlatform : IBackgroundAppsPlatform
     {
+        public bool SupportsDirectPreference { get; set; } = true;
         public List<PackagedBackgroundApp> Packages { get; set; } = [];
         public bool PackagedUnavailable { get; set; }
         public HashSet<string> Running { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public List<BackgroundRunningProcess> Processes { get; set; } = [];
         public BackgroundAppsPolicy Policy { get; set; } = BackgroundAppsPolicy.Default;
         public bool PolicyUnavailable { get; set; }
+        public bool PreferenceUnavailable { get; set; }
         public Dictionary<string, BackgroundAppPermission?> Permissions { get; } = new(StringComparer.OrdinalIgnoreCase);
         public List<(string Family, BackgroundAppPermission Permission)> Writes { get; } = [];
         public bool WriteFails { get; set; }
@@ -55,8 +58,9 @@ public sealed class BackgroundAppsTests
 
         public BackgroundAppsPolicy ReadPolicy(CancellationToken token = default) => PolicyUnavailable ? throw new UnauthorizedAccessException() : Policy;
 
-        public BackgroundAppPermission? ReadPermission(string family) =>
-            Permissions.TryGetValue(family, out var value) ? value : null;
+        public BackgroundAppPermission? ReadPermission(string family) => PreferenceUnavailable
+            ? throw new IOException("Fixture preference read failed.")
+            : Permissions.GetValueOrDefault(family);
 
         public bool WritePermission(string family, BackgroundAppPermission permission)
         {
@@ -180,7 +184,9 @@ public sealed class BackgroundAppsTests
         Assert.True(alpha.IsPackaged);
         Assert.Equal(BackgroundAppState.ManagedByWindows, alpha.State);
         Assert.True(alpha.CanChoose);
-        Assert.DoesNotContain(snapshot.Apps, app => app.Family == FamilyProtected);
+        var protectedApp = Assert.Single(snapshot.Apps, app => app.Family == FamilyProtected);
+        Assert.Equal(BackgroundAppState.Protected, protectedApp.State);
+        Assert.False(protectedApp.CanChoose);
         Assert.DoesNotContain(snapshot.Apps, app => app.Family == "Contoso.Lib_9f8e7d6c5v4b3n2m");
         Assert.Empty(snapshot.StatusKeys);
     }
@@ -205,7 +211,7 @@ public sealed class BackgroundAppsTests
     }
 
     [Fact]
-    public async Task Inventory_requires_catalog_identity_publisher_and_unprotected_unique_package()
+    public async Task Inventory_requires_catalog_identity_publisher_and_unique_package()
     {
         var harness = new Harness();
         harness.Platform.Packages =
@@ -220,7 +226,9 @@ public sealed class BackgroundAppsTests
         ];
         harness.Inventory.Programs = [DesktopProgram("Third Party")];
         var snapshot = await harness.CreateService().ReadAsync();
-        Assert.Equal(FamilyA, Assert.Single(snapshot.Apps).Family);
+        Assert.Equal(2, snapshot.Apps.Count);
+        Assert.Contains(snapshot.Apps, app => app.Family == FamilyA && app.CanChoose);
+        Assert.Contains(snapshot.Apps, app => app.Family == FamilyProtected && !app.CanChoose);
     }
 
     [Fact]
@@ -359,7 +367,7 @@ public sealed class BackgroundAppsTests
         var app = Assert.Single(snapshot.Apps);
         Assert.Equal(BackgroundAppState.Unknown, app.State);
         Assert.False(app.CanChoose);
-        Assert.Null(app.Restriction);
+        Assert.Equal("Message.BackgroundPolicyUnresolved", app.Restriction);
     }
 
     // Ambiente gerenciado (domínio/Entra/MDM): estados seguem as chaves efetivas, mas o controle
@@ -380,7 +388,9 @@ public sealed class BackgroundAppsTests
         Assert.False(app.CanChoose);
         Assert.Equal("Message.BackgroundRestrictedByManagedEnvironment", app.Restriction);
         // Estados de política e protegidos não ganham restrição: já são de controle bloqueado.
-        Assert.DoesNotContain(snapshot.Apps, candidate => candidate.Family == FamilyProtected);
+        var protectedApp = Assert.Single(snapshot.Apps, candidate => candidate.Family == FamilyProtected);
+        Assert.Equal(BackgroundAppState.Protected, protectedApp.State);
+        Assert.Null(protectedApp.Restriction);
     }
 
     // Computador pessoal e conta corporativa apenas cadastrada: sem gestão do dispositivo,
@@ -558,7 +568,13 @@ public sealed class BackgroundAppsTests
 
         var snapshot = await harness.CreateService().ReadAsync();
 
-        Assert.Empty(snapshot.Apps);
+        Assert.Equal(2, snapshot.Apps.Count);
+        Assert.All(snapshot.Apps, app =>
+        {
+            Assert.Equal(BackgroundAppState.Protected, app.State);
+            Assert.False(app.CanChoose);
+            Assert.False(new BackgroundAppRow(app, [], null).ShowPackageSettings);
+        });
     }
 
     // Estado observado ≠ permissão: execução vem dos processos, não da permissão.
@@ -907,6 +923,8 @@ public sealed class BackgroundAppsTests
         Assert.Equal(0, model.AllowedCount);
         Assert.Equal(1, model.BlockedCount);
         Assert.Equal(2, model.ManageableCount);
+        Assert.Equal(1, model.DefaultCount);
+        Assert.True(model.HasDefaultApps);
 
         model.SelectedFilterIndex = BackgroundAppsViewModel.FilterUnmanageable;
         Assert.Empty(model.Visible);
@@ -922,6 +940,71 @@ public sealed class BackgroundAppsTests
         Assert.True(blocked.CanChoose);
         Assert.Equal(3, blocked.Choices.Count);
         Assert.Equal(BackgroundAppPermission.Blocked, blocked.Choice!.Value);
+    }
+
+    [Fact]
+    public async Task ReadOnly_provider_distinguishes_unverified_preference_from_packaged_desktop_and_preserves_legacy()
+    {
+        var harness = new Harness();
+        harness.Platform.SupportsDirectPreference = false;
+        harness.Platform.Packages =
+        [
+            Packaged(FamilyA) with { Runtime = BackgroundAppRuntime.Uwp },
+            Packaged(FamilyB) with { Runtime = BackgroundAppRuntime.PackagedDesktop },
+        ];
+        var receipt = new BackgroundAppsChange(FamilyA, "Fixture", BackgroundAppPermission.ManagedByWindows, BackgroundAppPermission.Blocked);
+        harness.Journal.State = new([receipt]);
+        var service = harness.CreateService();
+        var snapshot = await service.ReadAsync();
+
+        Assert.True(snapshot.IsComplete);
+        Assert.Null(snapshot.Undo);
+        Assert.Contains("Optimization.BackgroundLegacy", snapshot.StatusKeys);
+        var uwp = Assert.Single(snapshot.Apps, app => app.Family == FamilyA);
+        Assert.Equal(BackgroundAppState.Unknown, uwp.State);
+        Assert.Equal("Message.BackgroundPreferenceUnverified", uwp.Restriction);
+        Assert.Null(uwp.Permission);
+        Assert.Equal(BackgroundAppState.NotManageable, Assert.Single(snapshot.Apps, app => app.Family == FamilyB).State);
+        Assert.All(snapshot.Apps, app => Assert.False(app.CanChoose));
+        Assert.False((await service.ApplyAsync([receipt], true)).Success);
+        Assert.False((await service.UndoAsync([receipt], true)).Success);
+        Assert.Same(receipt, Assert.Single(harness.Journal.State.Last!));
+        Assert.Empty(harness.Platform.Writes);
+        Assert.Empty(harness.History.Records);
+    }
+
+    [Fact]
+    public async Task Failed_preference_read_is_unavailable_and_refuses_apply_even_if_expected_value_is_default()
+    {
+        var harness = new Harness();
+        harness.Platform.Packages = [Packaged(FamilyA)];
+        harness.Platform.PreferenceUnavailable = true;
+        var service = harness.CreateService();
+        var snapshot = await service.ReadAsync();
+        var app = Assert.Single(snapshot.Apps);
+        Assert.Equal(BackgroundAppState.Unavailable, app.State);
+        Assert.False(app.CanChoose);
+        Assert.Null(app.Permission);
+
+        var change = new BackgroundAppsChange(FamilyA, "Fixture", BackgroundAppPermission.ManagedByWindows, BackgroundAppPermission.Blocked);
+        Assert.False((await service.ApplyAsync([change], true)).Success);
+        Assert.Empty(harness.Platform.Writes);
+        Assert.Null(harness.Journal.State.Pending);
+    }
+
+    [Fact]
+    public async Task Failed_policy_read_is_unavailable_even_when_inventory_succeeds()
+    {
+        var harness = new Harness();
+        harness.Platform.SupportsDirectPreference = false;
+        harness.Platform.Packages = [Packaged(FamilyA)];
+        harness.Platform.PolicyUnavailable = true;
+        var snapshot = await harness.CreateService().ReadAsync();
+        var app = Assert.Single(snapshot.Apps);
+        Assert.False(snapshot.IsComplete);
+        Assert.Equal(BackgroundAppState.Unavailable, app.State);
+        Assert.Equal("Message.BackgroundPolicyUnavailable", app.Restriction);
+        Assert.False(app.CanChoose);
     }
 
     [Fact]
@@ -942,10 +1025,18 @@ public sealed class BackgroundAppsTests
 
         var request = Assert.Single(confirmation.Requests);
         Assert.Contains(row.Name, request.Message);
+        var english = CultureInfo.GetCultureInfo("en-US");
+        Assert.Contains($"{row.Name}: from Managed by Windows to Blocked",
+            PresentationText.Translate(request.Message, english), StringComparison.Ordinal);
         Assert.Equal(BackgroundAppPermission.Blocked, harness.Platform.Permissions[FamilyA]);
         Assert.Equal(BackgroundAppState.Blocked, Assert.Single(model.Visible).Info.State);
         Assert.True(model.RestoreCommand.CanExecute(null));
         Assert.Equal(1, model.BlockedCount);
+
+        await model.RestoreCommand.ExecuteAsync(null);
+        Assert.Equal($"{row.Name}: restore to Managed by Windows",
+            PresentationText.Translate(confirmation.Requests[1].Message, english));
+        Assert.Equal(BackgroundAppState.ManagedByWindows, Assert.Single(model.Visible).Info.State);
     }
 
     [Fact]
@@ -1052,6 +1143,12 @@ public sealed class BackgroundAppsTests
     [InlineData("Tweaks.BackgroundBlockedCount")]
     [InlineData("Tweaks.BackgroundManageableCount")]
     [InlineData("Tweaks.BackgroundPermissionFor0")]
+    [InlineData("Message.BackgroundPreferenceUnverified")]
+    [InlineData("Message.BackgroundExplainPackagedDesktop")]
+    [InlineData("Optimization.BackgroundSettings")]
+    [InlineData("Optimization.BackgroundNative")]
+    [InlineData("Optimization.BackgroundLegacy")]
+    [InlineData("Optimization.PackageSettings")]
     public void Translations_exist_in_both_cultures(string key)
     {
         var portuguese = LocalizationService.Source(key);
@@ -1059,6 +1156,14 @@ public sealed class BackgroundAppsTests
         Assert.False(string.IsNullOrWhiteSpace(portuguese), key);
         Assert.False(string.IsNullOrWhiteSpace(english), key);
         Assert.NotEqual(portuguese, english);
+    }
+
+    [Fact]
+    public void Windows_adapter_stays_view_only()
+    {
+        var platform = new WindowsBackgroundAppsPlatform();
+        Assert.False(((IBackgroundAppsPlatform)platform).SupportsDirectPreference);
+        Assert.Throws<NotSupportedException>(() => platform.WritePermission("Microsoft.WindowsCamera_8wekyb3d8bbwe", BackgroundAppPermission.Blocked));
     }
 
     private static class CultureInfoCache

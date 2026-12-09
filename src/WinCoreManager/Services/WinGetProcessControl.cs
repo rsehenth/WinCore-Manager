@@ -39,6 +39,7 @@ internal sealed class WinGetProcessControl
     internal BattleNetUpgradeAuthorization? BattleNetAuthorization { get; set; }
     internal Action? PersistLaunchIntent { get; set; }
     internal bool LaunchIntentPersisted { get; set; }
+    internal bool DetachOnCancellation { get; init; }
     internal Action<WinGetProcessIdentity>? PersistRoot { get; set; }
     internal Action<WinGetProcessIdentity[]>? PersistDelegates { get; set; }
     internal WinGetMsixUpgrade? MsixUpgrade { get; set; }
@@ -137,6 +138,7 @@ internal sealed class WinGetProcessControl
     internal bool DetachRequested => Volatile.Read(ref _detach) != 0;
     internal void RequestBatchStop() => Volatile.Write(ref _batchStop, 1);
     internal bool BatchStopRequested => Volatile.Read(ref _batchStop) != 0;
+    internal volatile bool ObserverDisconnected;
 }
 
 internal sealed record WinGetProcessIdentity(uint Pid, long Created);

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -12,23 +13,23 @@ namespace WinCoreManager.Tests;
 public sealed class ProcessMonitorTests
 {
     [Fact]
-    public void Brave_and_signed_catalog_products_use_image_identity_and_block_incompatible_signers()
+    public void Brave_checks_its_publisher_and_uncatalogued_products_do_not_require_a_signature()
     {
         var braveProfile = ProcessKnowledge.Find("brave.exe")!;
         var brave = Sample(5200, 100) with { Executable = "brave.exe", Path = braveProfile.Locations[0] };
         var owner = ("S-1-5-21-1", (int?)1, (bool?)false);
         var signed = new FileMetadata("Brave", "Brave Software Inc.", "Brave Software, Inc.", SignatureState.Verified, null);
-        Assert.Equal(ProcessOutcome.Ready, ProcessActions.Decide(brave, brave.Path, ProcessProtection.Candidate, owner, owner, true));
-        Assert.True(ProcessKnowledge.IsDesktopApplication(brave, signed));
-        Assert.False(ProcessKnowledge.IsDesktopApplication(brave, signed with { Publisher = "Other" }));
+        Assert.Equal(ProcessOutcome.Ready, ProcessActions.Decide(brave, brave.Path, ProcessProtection.Candidate, owner, owner));
+        Assert.True(ProcessKnowledge.HasExpectedDesktopPublisher(brave.Executable, signed));
+        Assert.False(ProcessKnowledge.HasExpectedDesktopPublisher(brave.Executable, signed with { Publisher = "Other" }));
 
         var office = Sample(5201, 101) with { Executable = "archive.exe", Path = System.IO.Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Fixture\archive.exe") };
         var archive = new FileMetadata("Fixture archive", "win.rar GmbH", "win.rar GmbH", SignatureState.Verified, null)
             { Product = "WinRAR" };
-        Assert.Equal(ProcessOutcome.Ready, ProcessActions.Decide(office, office.Path, ProcessProtection.Candidate, owner, owner, false));
-        Assert.True(ProcessKnowledge.IsDesktopApplication(office, archive));
-        Assert.False(ProcessKnowledge.IsDesktopApplication(office, archive with { Signature = SignatureState.NoEmbeddedSignature }));
+        Assert.Equal(ProcessOutcome.Ready, ProcessActions.Decide(office, office.Path, ProcessProtection.Candidate, owner, owner));
+        Assert.True(ProcessKnowledge.HasExpectedDesktopPublisher(office.Executable, archive));
+        Assert.True(ProcessKnowledge.HasExpectedDesktopPublisher(office.Executable, archive with { Signature = SignatureState.NoEmbeddedSignature }));
     }
 
     [Fact]
@@ -78,20 +79,23 @@ public sealed class ProcessMonitorTests
         var profile = ProcessKnowledge.Find("chrome.exe")!;
         var row = Sample(4200, 100) with { Executable = "chrome.exe", Path = profile.Locations[0] };
         var own = ((string?)"S-1-5-21-1", (int?)1, (bool?)false);
-        Assert.Equal(ProcessOutcome.Ready, Decide(row, ProcessProtection.Candidate, own, false));
-        Assert.Equal(ProcessOutcome.Blocked, Decide(row, ProcessProtection.Critical, own, false));
-        Assert.Equal(ProcessOutcome.Blocked, Decide(row, ProcessProtection.Protected, own, false));
-        Assert.Equal(ProcessOutcome.AccessDenied, Decide(row, ProcessProtection.Restricted, own, false));
-        Assert.Equal(ProcessOutcome.Blocked, Decide(row, ProcessProtection.Candidate, own with { Item1 = "S-1-5-21-2" }, false));
-        Assert.Equal(ProcessOutcome.Blocked, Decide(row, ProcessProtection.Candidate, own with { Item2 = 2 }, false));
-        Assert.Equal(ProcessOutcome.Blocked, Decide(row, ProcessProtection.Candidate, own with { Item3 = true }, false));
-        Assert.Equal(ProcessOutcome.Blocked, Decide(row, ProcessProtection.Candidate, own, true));
-        Assert.Equal(ProcessOutcome.Blocked, Decide(row, ProcessProtection.Candidate, own, null));
-        foreach (var exe in new[] { "svchost.exe", "MsMpEng.exe", "SensorHost.exe", "WinCoreManager.exe", "other.exe" })
-            Assert.Equal(ProcessOutcome.Blocked, Decide(row with { Executable = exe }, ProcessProtection.Candidate, own, false));
+        Assert.Equal(ProcessOutcome.Ready, Decide(row, ProcessProtection.Candidate, own));
+        Assert.Equal(ProcessOutcome.Blocked, Decide(row, ProcessProtection.Critical, own));
+        Assert.Equal(ProcessOutcome.Blocked, Decide(row, ProcessProtection.Protected, own));
+        Assert.Equal(ProcessOutcome.AccessDenied, Decide(row, ProcessProtection.Restricted, own));
+        Assert.Equal(ProcessOutcome.DifferentOwner, Decide(row, ProcessProtection.Candidate, own with { Item1 = "S-1-5-21-2" }));
+        Assert.Equal(ProcessOutcome.DifferentSession, Decide(row, ProcessProtection.Candidate, own with { Item2 = 2 }));
+        Assert.Equal(ProcessOutcome.ElevatedTarget, Decide(row, ProcessProtection.Candidate, own with { Item3 = true }));
+        Assert.Equal(ProcessOutcome.AccessDenied, Decide(row, ProcessProtection.Candidate, own with { Item3 = null }));
+        Assert.Equal(ProcessOutcome.Blocked, Decide(row with { Path = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "svchost.exe"), Executable = "svchost.exe" },
+            ProcessProtection.Candidate, own));
+        foreach (var exe in new[] { "MsMpEng.exe", "SensorHost.exe", "WinCoreManager.exe" })
+            Assert.Equal(ProcessOutcome.Blocked, Decide(row with { Executable = exe }, ProcessProtection.Candidate, own));
+        Assert.Equal(ProcessOutcome.Changed, Decide(row with { Executable = "other.exe" }, ProcessProtection.Candidate, own));
 
-        ProcessOutcome Decide(ProcessSample sample, ProcessProtection protection,
-            (string?, int?, bool?) identity, bool? job) => ProcessActions.Decide(sample, sample.Path, protection, own, identity, job);
+        ProcessOutcome Decide(ProcessSample sample, ProcessProtection protection, (string?, int?, bool?) identity) =>
+            ProcessActions.Decide(sample, sample.Path, protection, own, identity);
     }
 
     [Fact]
@@ -202,6 +206,58 @@ public sealed class ProcessMonitorTests
             return Task.CompletedTask;
         });
     }
+
+    [Fact]
+    public Task Memory_compression_is_classified_by_kernel_parent_and_hidden_from_all_process_presentations() =>
+        WpfTestThread.Run(async () =>
+        {
+            var kernel = Sample(37, 0) with
+            {
+                Executable = "System", Session = null, Protection = ProcessProtection.Restricted
+            };
+            var compression = Sample(8400, 0, kernel.Id.Pid) with
+            {
+                Executable = "Memory Compression", Session = null, Protection = ProcessProtection.Restricted,
+                WorkingSet = 3UL << 30, Cpu = 96, Gpu = 93, Responding = false
+            };
+            var ordinary = compression with
+            {
+                Id = new(8401, 100), Path = @"D:\Tools\Memory Compression.exe", Executable = "Memory Compression.exe",
+                Session = 1, Protection = ProcessProtection.Candidate
+            };
+            Assert.True(WindowsProcessInventory.IsMemoryCompression(compression, kernel));
+            Assert.False(WindowsProcessInventory.IsMemoryCompression(compression, kernel with { Executable = "System.exe" }));
+            Assert.False(WindowsProcessInventory.IsMemoryCompression(compression with { ParentPid = 38 }, kernel));
+            Assert.False(WindowsProcessInventory.IsMemoryCompression(compression with { Session = 1 }, kernel));
+            Assert.False(WindowsProcessInventory.IsMemoryCompression(ordinary, kernel));
+
+            // Elevated callers read the kernel tokens: the owner arrives as LocalSystem instead of null,
+            // and the same process must still be recognized. A different SID is never the kernel process.
+            var elevatedKernel = kernel with { Owner = "S-1-5-18" };
+            var elevatedCompression = compression with { Owner = "S-1-5-18" };
+            Assert.True(WindowsProcessInventory.IsMemoryCompression(elevatedCompression, elevatedKernel));
+            Assert.True(WindowsProcessInventory.IsMemoryCompression(elevatedCompression, kernel));
+            Assert.False(WindowsProcessInventory.IsMemoryCompression(compression with { Owner = "S-1-5-21-1" }, kernel));
+            Assert.False(WindowsProcessInventory.IsMemoryCompression(elevatedCompression, kernel with { Owner = "S-1-5-21-1" }));
+
+            Assert.Equal(ProcessOutcome.AccessDenied, ProcessActions.Decide(compression with { IsMemoryCompression = true },
+                null, ProcessProtection.Restricted, default, default));
+
+            var vm = new ProcessMonitorViewModel(new SensorPanelViewModel(new DormantSensors()), new FakeHistoryService());
+            try
+            {
+                var now = DateTimeOffset.UtcNow;
+                vm.ApplySensor(new(now, [], []) { Memory = new(new(16UL << 30, 1UL << 30, 94), now) });
+                vm.Apply(new(now, 1, [kernel, ordinary, compression with { IsMemoryCompression = true }], true));
+                Assert.Contains(vm.CurrentRows, row => row.Sample.Id == ordinary.Id);
+                Assert.DoesNotContain(vm.CurrentRows, row => row.Sample.Id == compression.Id);
+                Assert.DoesNotContain(vm.Highlights, card => card.Row?.Sample.Id == compression.Id);
+                vm.Tab = 2;
+                Assert.DoesNotContain(vm.Recommendations, card => card.Row?.Sample.Id == compression.Id);
+                Assert.Contains("94", vm.Metrics[1].Value);
+            }
+            finally { await vm.CloseAsync(); }
+        });
 
     internal static ProcessSample Sample(int pid, long created, int parent = 0) =>
         new(new(pid, created), parent, $"fixture-{pid}.exe", null, 1, 2, 5, 512, 1024, 5, 4, 3, true, ProcessProtection.Candidate);

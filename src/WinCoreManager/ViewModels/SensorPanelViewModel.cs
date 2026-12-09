@@ -134,7 +134,6 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
     public DateTime? HostSampleTime => Host?.SampleAt?.LocalDateTime;
     public bool HasHostSample => HostSampleTime.HasValue;
     [ObservableProperty] private string _status = LocalizationService.Source("Message.WaitingForTheFirstReading");
-    [ObservableProperty] private string _lastUpdate = LocalizationService.Source("Message.LastUpdated");
     [ObservableProperty] private string _pauseLabel = LocalizationService.Source("Message.Pause");
 
     public void SetActive(bool active)
@@ -211,7 +210,6 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
                 Groups = _thermal.Annotate(snapshot.Groups, snapshot.UpdatedAt);
                 Notices = snapshot.Notices;
                 Host = snapshot.Host;
-                LastUpdate = LocalizationService.Source("Message.LastUpdated0HHMmSs", snapshot.UpdatedAt.ToLocalTime());
                 Status = Groups.Count == 0 ? LocalizationService.Source("Message.NoReadingsAreAvailableInThisSession") : "";
             }
         }

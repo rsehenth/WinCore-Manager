@@ -113,13 +113,13 @@ public sealed class Stage18AuditTests
             var hiberService = new HibernationService(hiberPlatform, new FunctionalStateStore(Path.Combine(temp, "hiber")), history);
             var model = new TweaksViewModel(tweakService, fixture.Restore, fixture.Confirmation);
             model.AttachOptimization(optService, hiberService);
-            model.ConfigureSession(new InMemorySettings { Settings = { TweaksMode = "Advanced" } });
+            model.ConfigureSession();
 
             await model.OpenAsync().WaitAsync(TimeSpan.FromSeconds(5));
             await model.AdvancedRead.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Equal(1, hiberPlatform.Reads);
 
-            var hiberRow = model.OptimizationGroups.SelectMany(g => g.Rows).Single(r => r.IsHibernation);
+            var hiberRow = model.OptimizationRows.Single(r => r.IsHibernation);
             await model.OpenOptimizationCommand.ExecuteAsync(hiberRow);
             model.RefreshAfterNativeSettings();
             await model.OpenAsync().WaitAsync(TimeSpan.FromSeconds(5));
@@ -127,7 +127,7 @@ public sealed class Stage18AuditTests
 
             var animReadsBefore = countingTweaks.AnimationReads;
             var animRow = new OptimizationRow(new(OptimizationCatalog.Animation, OptimizationObservation.Unknown, CanOpen: true));
-            model.OptimizationGroups = [.. model.OptimizationGroups, new OptimizationGroup("Test", [animRow])];
+            model.OptimizationRows = [.. model.OptimizationRows, animRow];
             await model.OpenOptimizationCommand.ExecuteAsync(animRow);
             model.RefreshAfterNativeSettings();
             await model.OpenAsync().WaitAsync(TimeSpan.FromSeconds(5));
@@ -186,7 +186,7 @@ public sealed class Stage18AuditTests
             var fixture = new WindowsFeaturesFixture();
             var tweaks = new TweaksViewModel(fixture.Tweaks, fixture.Restore, fixture.Confirmation);
             tweaks.AttachOptimization(optService);
-            tweaks.ConfigureSession(new InMemorySettings { Settings = { TweaksMode = "Advanced" } });
+            tweaks.ConfigureSession();
             await tweaks.OpenAsync().WaitAsync(TimeSpan.FromSeconds(5));
             await tweaks.AdvancedRead.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -548,9 +548,9 @@ public sealed class Stage18AuditTests
         public (string? Owner, int? Session, bool? Elevated) ReadCurrentIdentity() => ("S-1-5-21-USER", 1, false);
         public (string? Owner, int? Session, bool? Elevated) ReadTargetIdentity(IProcessTargetHandle handle) => ("S-1-5-21-USER", 1, false);
         public (uint? Current, uint? Target) ReadIntegrity(IProcessTargetHandle handle) => (0x2000, 0x2000);
-        public bool? IsInJob(IProcessTargetHandle handle) => false;
+        public IReadOnlyCollection<string>? ReadSecurityDirectories(CancellationToken token) => [];
 
-        public (IDisposable? ImagePin, FileMetadata? Metadata) OpenAndIdentifyImage(ProcessIdentity id, string p,
+        public (IDisposable? ImagePin, FileMetadata? Metadata) OpenAndIdentifyImage(IProcessTargetHandle handle, ProcessIdentity id, string p,
             ProcessMetadata metadata, CancellationToken token) =>
             (new NoopPin(), new FileMetadata("Google Chrome", company, publisher, SignatureState.Verified, null));
 

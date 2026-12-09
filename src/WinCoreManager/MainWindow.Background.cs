@@ -25,7 +25,7 @@ public partial class MainWindow
 
     private MainViewModel Model => (MainViewModel)DataContext;
 
-    private bool CanRunInBackground => !UpdateSessionPending && !ShutdownPending && IsEnabled &&
+    private bool CanRunInBackground => !UpdateSessionPending && (!ShutdownPending || Model.Updates.CanCloseWithoutWaiting) && IsEnabled &&
         Model.Benchmark?.IsBusy != true && !OwnedWindows.OfType<Window>().Any(window => window.IsVisible && window is not ShutdownDialog);
 
     private bool TryRunInBackground()
@@ -65,7 +65,7 @@ public partial class MainWindow
 
     internal void RestoreFromBackground()
     {
-        if (_backgroundResourcesReleased) return;
+        if (_backgroundResourcesReleased || ShutdownPending) return;
         var wasInBackground = _inBackground;
         if (wasInBackground)
         {
@@ -73,9 +73,18 @@ public partial class MainWindow
             ShowInTaskbar = true;
             Show();
         }
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        WindowPlacement.RestoreWindow(this, _lastNonMinimizedWindowState);
         if (wasInBackground) WindowPlacement.EnsureCaptionReachable(this);
-        Activate();
+        var activeOwned = OwnedWindows.OfType<Window>().LastOrDefault(owned => owned.IsVisible);
+        if (activeOwned is not null)
+        {
+            WindowPlacement.RestoreWindow(activeOwned, WindowState.Normal);
+            WindowPlacement.BringToForeground(activeOwned);
+        }
+        else
+        {
+            WindowPlacement.BringToForeground(this);
+        }
     }
 
     internal void RevealForInteraction()

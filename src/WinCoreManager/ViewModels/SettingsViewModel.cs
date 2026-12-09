@@ -37,6 +37,9 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly IHistoryService _history;
     private readonly IWinGetService _winGet;
     private readonly IThemeService? _theme;
+    private readonly IWindowsStartupRegistration _windowsStartup;
+    private WindowsStartupStatus _windowsStartupStatus;
+    private string _windowsStartupTransientNote = string.Empty;
 
     private bool _suppressSave;
 
@@ -55,22 +58,87 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    public bool StartWithWindows
+    {
+        get => _windowsStartupStatus.State == WindowsStartupState.Enabled;
+        set
+        {
+            if (value == StartWithWindows) return;
+            _windowsStartupTransientNote = string.Empty;
+            var result = _windowsStartup.SetEnabled(value);
+            _windowsStartupStatus = result.Status;
+            if (!result.Success)
+            {
+                var message = FormatStartupMessage(result.MessageKey, result.MessageArgument);
+                _windowsStartupTransientNote = message;
+                StatusNote = message;
+                NotifyWindowsStartupChanged();
+                return;
+            }
+
+            var previousSetting = _settings.Settings.StartWithWindows;
+            _settings.Settings.StartWithWindows = value;
+            if (!SaveWithNote(FormatStartupMessage(result.MessageKey, result.MessageArgument)))
+            {
+                _ = _windowsStartup.SetEnabled(!value);
+                _windowsStartupStatus = _windowsStartup.Inspect();
+                _settings.Settings.StartWithWindows = previousSetting;
+                _windowsStartupTransientNote = StatusNote;
+                NotifyWindowsStartupChanged();
+                return;
+            }
+
+            NotifyWindowsStartupChanged();
+        }
+    }
+
+    public bool CanToggleStartWithWindows => _windowsStartupStatus.State is not (
+        WindowsStartupState.AnotherCopyRegistered or
+        WindowsStartupState.InvalidOrOtherEntry or
+        WindowsStartupState.DifferentDesktopUser);
+
+    public bool CanRemoveStaleWindowsStartup =>
+        _windowsStartupStatus.State == WindowsStartupState.StaleMissingExecutable;
+
+    public string WindowsStartupNote => _windowsStartupStatus.State switch
+    {
+        WindowsStartupState.DisabledByWindows => LocalizationService.Source("Settings.StartWithWindows.DisabledByWindows"),
+        WindowsStartupState.StaleMissingExecutable => LocalizationService.Source(
+            "Settings.StartWithWindows.StaleEntry", _windowsStartupStatus.RegisteredExecutablePath ?? string.Empty),
+        WindowsStartupState.AnotherCopyRegistered => LocalizationService.Source(
+            "Settings.StartWithWindows.AnotherCopy", _windowsStartupStatus.RegisteredExecutablePath ?? string.Empty),
+        WindowsStartupState.InvalidOrOtherEntry => LocalizationService.Source("Settings.StartWithWindows.InvalidEntry"),
+        WindowsStartupState.DifferentDesktopUser => LocalizationService.Source("Settings.StartWithWindows.DifferentDesktopUser"),
+        WindowsStartupState.AccessDenied when string.IsNullOrEmpty(_windowsStartupTransientNote)
+            => LocalizationService.Source("Settings.StartWithWindows.AccessDenied"),
+        WindowsStartupState.Unknown when string.IsNullOrEmpty(_windowsStartupTransientNote)
+            => LocalizationService.Source("Settings.StartWithWindows.Unknown"),
+        WindowsStartupState.Disabled when string.IsNullOrEmpty(_windowsStartupTransientNote) && _settings.Settings.StartWithWindows
+            => LocalizationService.Source("Settings.StartWithWindows.RemovedExternally"),
+        _ => _windowsStartupTransientNote,
+    };
+
+    public bool HasWindowsStartupNote => !string.IsNullOrEmpty(WindowsStartupNote);
+
     public AdvancedSensorsViewModel? Advanced { get; }
 
     public SettingsViewModel(ISettingsService settings, IHistoryService history, IWinGetService winGet, IThemeService? theme = null,
         AdvancedSensorsViewModel? advanced = null)
-        : this(settings, history, winGet, theme, advanced, new SelfUpdateViewModel(settings))
+        : this(settings, history, winGet, theme, advanced, new SelfUpdateViewModel(settings), null)
     {
     }
 
     internal SettingsViewModel(ISettingsService settings, IHistoryService history, IWinGetService winGet,
-        IThemeService? theme, AdvancedSensorsViewModel? advanced, SelfUpdateViewModel selfUpdate)
+        IThemeService? theme, AdvancedSensorsViewModel? advanced, SelfUpdateViewModel selfUpdate,
+        IWindowsStartupRegistration? windowsStartup = null)
     {
         Title = LocalizationService.Source("Message.Settings");
         _settings = settings;
         _history = history;
         _winGet = winGet;
         _theme = theme;
+        _windowsStartup = windowsStartup ?? new UnconfiguredWindowsStartupRegistration();
+        _windowsStartupStatus = _windowsStartup.Inspect();
         Advanced = advanced;
         SelfUpdate = selfUpdate;
 
@@ -246,6 +314,57 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    [RelayCommand]
+    private void RemoveStaleWindowsStartup()
+    {
+        _windowsStartupTransientNote = string.Empty;
+        var result = _windowsStartup.RemoveStaleEntry();
+        _windowsStartupStatus = result.Status;
+        if (!result.Success)
+        {
+            var message = FormatStartupMessage(result.MessageKey, result.MessageArgument);
+            _windowsStartupTransientNote = message;
+            StatusNote = message;
+            NotifyWindowsStartupChanged();
+            return;
+        }
+
+        if (_settings.Settings.StartWithWindows)
+        {
+            _settings.Settings.StartWithWindows = false;
+            _ = SaveWithNote(FormatStartupMessage(result.MessageKey, result.MessageArgument));
+        }
+        else
+        {
+            StatusNote = FormatStartupMessage(result.MessageKey, result.MessageArgument);
+        }
+        NotifyWindowsStartupChanged();
+    }
+
+    internal void RefreshWindowsStartup()
+    {
+        var updated = _windowsStartup.Inspect();
+        if (Equals(_windowsStartupStatus, updated)) return;
+        _windowsStartupStatus = updated;
+        _windowsStartupTransientNote = string.Empty;
+        NotifyWindowsStartupChanged();
+    }
+
+    private void NotifyWindowsStartupChanged()
+    {
+        OnPropertyChanged(nameof(StartWithWindows));
+        OnPropertyChanged(nameof(CanToggleStartWithWindows));
+        OnPropertyChanged(nameof(CanRemoveStaleWindowsStartup));
+        OnPropertyChanged(nameof(WindowsStartupNote));
+        OnPropertyChanged(nameof(HasWindowsStartupNote));
+    }
+
+    private static string FormatStartupMessage(string? key, string? argument) => key is null
+        ? string.Empty
+        : argument is null
+            ? LocalizationService.Source(key)
+            : LocalizationService.Source(key, argument);
+
     private bool SaveWithNote(string note)
     {
         try
@@ -259,5 +378,14 @@ public partial class SettingsViewModel : ViewModelBase
             StatusNote = LocalizationService.Source("Message.CouldNotSaveSettings0", ex.Message);
             return false;
         }
+    }
+
+    private sealed class UnconfiguredWindowsStartupRegistration : IWindowsStartupRegistration
+    {
+        public WindowsStartupStatus Inspect() => new(WindowsStartupState.Disabled);
+        public WindowsStartupChangeResult SetEnabled(bool enabled) =>
+            new(false, new(WindowsStartupState.Unknown), "Settings.StartWithWindows.Unknown");
+        public WindowsStartupChangeResult RemoveStaleEntry() =>
+            new(false, new(WindowsStartupState.Disabled), "Settings.StartWithWindows.Disabled");
     }
 }

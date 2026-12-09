@@ -12,11 +12,11 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 
 <p align="center">Supervised maintenance, diagnostics and monitoring for Windows 10 and 11, in one portable app.</p>
 
-WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings, hardware information, process monitoring and benchmarks into one window. It reads first, shows what it found and asks before it changes your system. The one change it makes on its own is updating itself, which you can [turn off](#updating-wincore-manager). It is written in C# with WPF on .NET 10.
+WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings, hardware information, process monitoring and benchmarks into one window. It reads first, shows what it found and asks before it changes your system. The changes it makes on its own are updating itself, which you can [turn off](#updating-wincore-manager), and keeping the WinGet App Installer current at startup, at most once a day. It is written in C# with WPF on .NET 10.
 
-**Status: release candidate (pre-release).** This page describes **1.0.0-rc.22**. It is not a stable version. The [releases page](https://github.com/rsehenth/WinCore-Manager/releases) shows what has been published; until 1.0.0-rc.22 is listed there, the newest download is [1.0.0-rc.21](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.21), which lacks some of what is described here. Read [Known limitations](#known-limitations) before you use it.
+**Status: release candidate (pre-release).** This page describes **1.0.0-rc.23**. It is not a stable version. The [releases page](https://github.com/rsehenth/WinCore-Manager/releases) shows what has been published; until 1.0.0-rc.23 is listed there, the newest download is [1.0.0-rc.22](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.22), which lacks some of what is described here. Read [Known limitations](#known-limitations) before you use it.
 
-**Contents:** [Goals](#goals), [What is new](#what-is-new-in-100-rc22), [Screenshots](#screenshots), [Features](#features), [Requirements](#system-requirements-and-compatibility), [Download](#download-and-portable-use), [Updates](#updating-wincore-manager), [Security and privacy](#security-and-privacy), [Limitations](#known-limitations), [Technology](#technology), [Build](#build-from-source), [Links](#official-links), [License](#license)
+**Contents:** [Goals](#goals), [What is new](#what-is-new-in-100-rc23), [Screenshots](#screenshots), [Features](#features), [Requirements](#system-requirements-and-compatibility), [Download](#download-and-portable-use), [Updates](#updating-wincore-manager), [Security and privacy](#security-and-privacy), [Limitations](#known-limitations), [Technology](#technology), [Build](#build-from-source), [Links](#official-links), [License](#license)
 
 ## Goals
 
@@ -27,21 +27,22 @@ WinCore Manager brings application and driver updates, system repair, uninstalli
 
 WinCore Manager is not an antivirus and does not replace Microsoft Defender or other security tools.
 
-## What is new in 1.0.0-rc.22
+## What is new in 1.0.0-rc.23
 
-- Automatic update on startup, on by default and can be turned off. Portable packages are authenticated with an ECDSA P-256 signature, with recovery and rollback.
-- Run in the background from the system tray, with a customizable monitoring widget and an optional "always close" preference.
-- Process Monitor: CPU, memory, GPU use and GPU memory per process where Windows reports them, global network traffic, recommendations and supervised closing of eligible apps.
-- Tweaks with Basic and Advanced modes, a larger Privacy & Security catalog, an explanation for each listed service and shortcuts to Windows' own settings pages.
-- Real loading progress, readings reused during the session and clearer progress in Updates and Cleanup.
-- Drive health in Maintenance, App Center with 74 apps and a category sidebar, and lower resource use.
-- A bilingual language choice on the first start of a new copy.
+- A shorter **Sensors** page: the collapsible advanced diagnostics section is gone, and the readings, thermal protection and Drive Health stay.
+- **Tweaks as one page** of individual cards. The Basic/Advanced selector and the Background apps section were removed.
+- **Cleanup shows a horizontal progress bar from the first click**, indeterminate until the first category finishes and then determined by categories.
+- **Opening the EXE again restores the running window**, including from the tray, instead of starting a second copy. **Start WinCore Manager with Windows** is a manual option, off by default.
+- **Update downloads show real percentage, size, speed and estimated time remaining** when WinGet reports them; the Source column is gone.
+- **Process Monitor** closes more eligible apps and hides Memory Compression, keeping the global RAM figures.
+- **WinGet maintenance once a day at startup** updates the App Installer from the Microsoft Store when needed.
+- The Uninstaller page is titled **Advanced Uninstaller**.
 
-The full list is in the [changelog](CHANGELOG.md) and the [release notes](docs/releases/v1.0.0-rc.22.md).
+The full list is in the [changelog](CHANGELOG.md) and the [release notes](docs/releases/v1.0.0-rc.23.md).
 
 ## Screenshots
 
-The images show the 1.0.0-rc.22 pages, rendered by the repository's visual harness with **demonstration data**: the hardware, apps, processes and readings are invented. The native title bar is not included. Select an image to see it at full size.
+The images show the 1.0.0-rc.23 pages, rendered by the repository's visual harness with **demonstration data**: the hardware, apps, processes and readings are invented. The native title bar is not included. Select an image to see it at full size.
 
 ![Dashboard with CPU, memory, GPU and disk gauges, Windows status, drive health and recent activity (Dark theme)](docs/assets/screenshots/en/dashboard.webp)
 
@@ -67,6 +68,9 @@ The images show the 1.0.0-rc.22 pages, rendered by the repository's visual harne
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/updates.webp"><img src="docs/assets/screenshots/en/updates.webp" alt="Updates"></a><br><sub>Updates</sub></td>
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/drivers.webp"><img src="docs/assets/screenshots/en/drivers.webp" alt="Driver Updater"></a><br><sub>Driver Updater</sub></td>
   </tr>
+  <tr>
+    <td colspan="2" align="center" valign="top"><a href="docs/assets/screenshots/en/updates-progress.webp"><img src="docs/assets/screenshots/en/updates-progress.webp" alt="Update download progress"></a><br><sub>Update download progress</sub></td>
+  </tr>
 </table>
 </details>
 
@@ -79,7 +83,7 @@ The images show the 1.0.0-rc.22 pages, rendered by the repository's visual harne
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/disk-health.webp"><img src="docs/assets/screenshots/en/disk-health.webp" alt="Drive health"></a><br><sub>Drive health</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/uninstaller.webp"><img src="docs/assets/screenshots/en/uninstaller.webp" alt="Uninstaller"></a><br><sub>Uninstaller</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/uninstaller.webp"><img src="docs/assets/screenshots/en/uninstaller.webp" alt="Advanced Uninstaller"></a><br><sub>Advanced Uninstaller</sub></td>
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/startup.webp"><img src="docs/assets/screenshots/en/startup.webp" alt="Startup"></a><br><sub>Startup</sub></td>
   </tr>
 </table>
@@ -101,8 +105,8 @@ The images show the 1.0.0-rc.22 pages, rendered by the repository's visual harne
 <br>
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/tweaks-basic.webp"><img src="docs/assets/screenshots/en/tweaks-basic.webp" alt="Tweaks, Basic"></a><br><sub>Tweaks, Basic</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/tweaks-advanced.webp"><img src="docs/assets/screenshots/en/tweaks-advanced.webp" alt="Tweaks, Advanced"></a><br><sub>Tweaks, Advanced</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/tweaks.webp"><img src="docs/assets/screenshots/en/tweaks.webp" alt="Tweaks"></a><br><sub>Tweaks</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/tweaks-settings.webp"><img src="docs/assets/screenshots/en/tweaks-settings.webp" alt="Tweaks, other Windows settings"></a><br><sub>Tweaks, other Windows settings</sub></td>
   </tr>
   <tr>
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/privacy.webp"><img src="docs/assets/screenshots/en/privacy.webp" alt="Privacy &amp; Security"></a><br><sub>Privacy &amp; Security</sub></td>
@@ -153,7 +157,9 @@ Live gauges for CPU, memory, GPU and system drive, Windows edition and activatio
 ### Updates
 
 - Finds application updates through WinGet, with summary cards, filter and log.
-- You review the queue before it starts. Progress is shown for the check, for the queue and for each package phase; a percentage appears only when WinGet reports sizes.
+- You review the queue before it starts. Progress is shown for the check, for the queue and for each package phase.
+- While an app downloads, the row shows the downloaded size, percentage, speed and an estimated time remaining when WinGet reports them; otherwise the bar stays indeterminate. Installation shows a real percentage when the installer reports one.
+- At startup, no more than once every 24 hours, WinCore checks the WinGet App Installer and updates it from the Microsoft Store when the installed WinGet is older than the supported version. It uses one fixed Microsoft product and the current user, does not run elevated, and is not a general app updater.
 - Updates can be hidden, and interrupted operations have supervised recovery.
 - Uninstalling does not run alongside an update queue. You can schedule it to start after the queue.
 
@@ -177,6 +183,8 @@ Live gauges for CPU, memory, GPU and system drive, Windows edition and activatio
 
 ### Uninstaller
 
+The page is titled **Advanced Uninstaller**; the sidebar keeps the short name.
+
 - Lists installed programs, with technical components apart, and runs their own uninstallers one at a time.
 - Checks the Registry and Windows Installer context. Entries that fail the checks stay blocked.
 - Looks for leftovers. Eligible files go to quarantine, eligible Registry keys are backed up first, and eligible ProgramData folders can go to the Recycle Bin one at a time.
@@ -188,14 +196,13 @@ Registry Run entries, Startup folder shortcuts, scheduled tasks and Store app st
 
 ### Cleanup
 
-Measures temporary files and caches by category, shows a preview and removes only what you select and confirm. While the first category is being scanned you see real counts of files and folders; after that the bar tracks finished categories. Also handles the Recycle Bin and opens Windows Disk Cleanup.
+Measures temporary files and caches by category, shows a preview and removes only what you select and confirm. The analysis bar appears as soon as you analyze: horizontal and indeterminate until the first category finishes, then it tracks completed categories. Also handles the Recycle Bin and opens Windows Disk Cleanup; the Disk Cleanup categories list is no longer shown.
 
 **Advanced Space Analysis** scans a drive or folder, maps and ranks space use and can confirm duplicate files by SHA-256 for you to review. It never deletes anything on its own.
 
 ### Tweaks
 
-- **Basic:** power plan, display and sleep timeouts, File Explorer options, System Restore information, Windows performance options and background app permissions.
-- **Advanced:** adds game background capture, search indexing, Widgets, Edge background and startup boost, Delivery Optimization, suggestions, sync, appearance and hibernation, with the current state where it can be read. Most of these open the matching Windows or Edge settings page; hibernation can be changed and restored from WinCore.
+One page, with each adjustment in its own card: power plan, display and sleep timeouts, File Explorer options, System Restore information, Windows performance options, game background capture, search indexing, Widgets, Edge background and startup boost, Delivery Optimization, suggestions, sync, appearance and hibernation, with the current state where it can be read. Most open the matching Windows or Edge settings page; hibernation can be changed and restored from WinCore. Apply, undo and history work as before. The Basic/Advanced choice and the Background apps section are no longer part of the page.
 
 ### Privacy & Security
 
@@ -207,20 +214,22 @@ Measures temporary files and caches by category, shows a preview and removes onl
 ### My Computer and Sensors
 
 - **My Computer:** inventory of Windows, processor, graphics, memory, storage, motherboard, firmware, network and displays, by category or as a full list, with export to TXT.
-- **Sensors:** processor use and clock, memory, drive temperatures and health, and NVIDIA temperature, clocks, power, video memory and fans where the driver reports them. CPU temperature on supported Intel processors needs WinCore running as administrator and the [PawnIO](https://pawnio.eu/) 2.2 or later driver already installed. Missing readings are shown as unavailable.
+- **Sensors:** processor use and clock, memory, drive temperatures and health, and NVIDIA temperature, clocks, power, video memory and fans where the driver reports them. CPU temperature on supported Intel processors needs WinCore running as administrator and the [PawnIO](https://pawnio.eu/) 2.2 or later driver already installed. Missing readings are shown as unavailable. The page keeps the summary cards and the Drive Health shortcut; the collapsible advanced diagnostics section was removed, and the sensor sources and thermal protection are unchanged.
 
 ### Process Monitor
 
 - **Overview:** CPU, memory, GPU, busiest disk and global network traffic, plus the processes that stand out.
 - **Processes:** list, app groups or tree, with search, filters and details: CPU, working set, private memory, I/O, and GPU use and GPU memory where Windows reports them.
 - **Recommendations:** based on what was observed, with possible consequences.
-- **Actions:** close an app normally, end a process or end a process tree, only for eligible apps whose identity can be verified. Forced actions need confirmation. System, protected, unknown and other users' processes stay blocked. Requested actions are recorded in the history.
+- **Actions:** close an app normally, end a process or end a process tree, only for eligible apps whose identity can be verified. Forced actions need confirmation. System, protected, unknown and other users' processes stay blocked. Eligibility covers more common apps, including packaged, portable and per-user ones, with the same identity, rights, file and protection checks. Memory Compression is hidden from the list, highlights and recommendations; the global RAM figures are unchanged. Requested actions are recorded in the history.
 
 Network use per process is **not** available; only the total for the physical adapters.
 
 ### Background, tray and widget
 
 - Closing the window asks whether to exit or keep running in the system tray. **Always close WinCore Manager** stops the question; Settings brings it back. Minimizing works as usual.
+- Running `WinCoreManager.exe` again restores the window that is already running, including when it is in the tray, with the current page, widget and operations. It does not start a second copy. This works within the same Windows account, session and installation folder.
+- **Start WinCore Manager with Windows** is in Settings, off by default. It uses your per-user Windows startup entry, never enables itself, and reports an entry disabled by Windows, an obsolete path or another copy instead of taking it over.
 - The tray menu opens the app, shows or hides the widget and exits.
 - **WinCore Monitor widget:** CPU, GPU, memory and Windows volume with recent graphs and temperatures where available. Drag it anywhere, set opacity, keep it on top and switch its theme.
 - If something is running when you exit, a single confirmation lists the operations and offers only safe options.
@@ -236,7 +245,7 @@ Processor, graphics, memory, disk and network tests with a local history and the
 ### History, Settings and languages
 
 - A searchable local history of operations and results, with configurable retention.
-- Settings: administrator mode, theme, widget, closing behavior, language, updates and storage.
+- Settings: administrator mode, theme, widget, closing behavior, start with Windows, language, updates and storage.
 - English (United States) and Portuguese (Brazil), chosen on [first start](#first-start-and-language) and switched immediately in Settings. Light (default) and Dark themes, and Windows high contrast.
 
 ## System requirements and compatibility
@@ -279,7 +288,7 @@ WinCore starts with your normal permissions. When something needs more, it says 
 
 ### Moving from an older version
 
-From 1.0.0-rc.21, once rc.22 is published: **Settings → WinCore Manager updates → Check for updates**, then download and install. rc.21 asks for confirmation; automatic installation starts with rc.22.
+From 1.0.0-rc.22, once rc.23 is published: **Settings → WinCore Manager updates → Check for updates**, then download and install. rc.22 installs an eligible update automatically on startup when **Automatically update on startup** is on, which is the default.
 
 <details>
 <summary>From a copy that cannot update itself, or from 0.2.0-rc.5</summary>
@@ -310,7 +319,7 @@ From 1.0.0-rc.21, once rc.22 is published: **Settings → WinCore Manager update
 
 ## Security and privacy
 
-- Operations that change your system ask for confirmation. Windows policy can still block them. The automatic self-update above is the exception, governed by its own setting.
+- Operations that change your system ask for confirmation. Windows policy can still block them. The automatic self-update follows its own setting, and the daily WinGet maintenance described above changes only the App Installer, and only when the installed version is older than the supported one.
 - There is no account and no telemetry. The network is used for the update check and download, WinGet and the Microsoft Store, Windows Update driver searches, app icons, the internet speed test when you run it, and links you open.
 - The history, preferences and backups stay on your computer. The Process Monitor history stores executable name, PID, action, time and result, not paths, arguments or samples.
 - The optional **SensorHost** service cannot be installed in this version: its setup requires a production Authenticode signature.
@@ -321,13 +330,17 @@ From 1.0.0-rc.21, once rc.22 is published: **Settings → WinCore Manager update
 | History, quarantine, kits and icon cache | `Data\` beside the executable, or `%LOCALAPPDATA%\WinCoreManager` outside portable mode |
 | Leftover folders on their way to the Recycle Bin | `%ProgramFiles%\WinCoreManager.RecycleStaging` (elevated) or `%LOCALAPPDATA%\WinCoreManager\RecycleStaging` |
 | Update staging and recovery | `.wincore-update\` and `Recovery\` in the application folder |
-| Interrupted WinGet operations; startup, privacy, tweak and sensor backups | `%LOCALAPPDATA%\WinCoreManager`, `%APPDATA%\WinCoreManager\StartupBackups` and, for machine-wide changes, `%ProgramFiles%` |
+| Interrupted WinGet operations and the daily maintenance record; startup, privacy, tweak and sensor backups | `%LOCALAPPDATA%\WinCoreManager`, `%APPDATA%\WinCoreManager\StartupBackups` and, for machine-wide changes, `%ProgramFiles%` |
 
 Report vulnerabilities as described in the [security policy](SECURITY.md).
 
 ## Known limitations
 
 - Release candidate. The published Windows binaries have no Authenticode signature.
+- Download percentage, speed and estimated time remaining depend on what WinGet and the installer report. Some packages expose only a percentage or an indeterminate state.
+- The daily App Installer check runs during startup and cannot be turned off or rescheduled in this version. It does not update other apps.
+- **Start WinCore Manager with Windows** is a manual per-user option. Another Windows account, session or copy keeps its own startup state.
+- Restoring the running window across elevation levels is limited by Windows integrity rules. When the copy cannot be restored, the app reports the condition and does not start a duplicate.
 - No per-process network monitoring, and no memory or disk stress test.
 - Per-process GPU figures depend on Windows performance counters and can be unavailable.
 - CPU temperature needs the conditions in [My Computer and Sensors](#my-computer-and-sensors). Motherboard temperatures are not shown.

@@ -21,6 +21,7 @@ internal sealed record ProcessSample(ProcessIdentity Id, int ParentPid, string E
     internal double? Gpu { get; init; }
     internal ProcessGpuMemory? GpuMemory { get; init; }
     internal string? Owner { get; init; }
+    internal bool IsMemoryCompression { get; init; }
 }
 
 internal sealed record ProcessFrame(DateTimeOffset At, long Stamp, IReadOnlyList<ProcessSample> Samples, bool Complete)
@@ -123,6 +124,17 @@ internal sealed class WindowsProcessInventory : IProcessInventory
             }
         }
 
+        if (complete)
+        {
+            var system = samples.FindIndex(IsKernelSystem);
+            if (system >= 0)
+            {
+                var parent = samples[system];
+                for (var i = 0; i < samples.Count; i++)
+                    if (IsMemoryCompression(samples[i], parent))
+                        samples[i] = samples[i] with { IsMemoryCompression = true };
+            }
+        }
         return new(at, stamp, samples, complete) { WindowsRead = windowsRead && checkedWindows == windows.Count };
 
         void Examine(ProcessNative.Entry process)
@@ -171,6 +183,23 @@ internal sealed class WindowsProcessInventory : IProcessInventory
                 handles, ws, privateBytes, cpu, read, write, responding, protection) { Owner = owner });
         }
     }
+    // Memory Compression runs inside the kernel as the system account and has no image of its own.
+    // Elevated callers can read the kernel processes' tokens, so the owner arrives as the LocalSystem SID
+    // instead of null; both observations describe the same objects. A user process never matches: it has an
+    // image of its own and, when the owner is readable, a different SID.
+    private const string LocalSystemSid = "S-1-5-18";
+    private static bool IsSystemAccount(string? owner) => owner is null or LocalSystemSid;
+
+    private static bool IsKernelSystem(ProcessSample sample) =>
+        sample.Id.Pid > 0 && sample.ParentPid == 0 && sample.Executable == "System" &&
+        sample.Path is null && IsSystemAccount(sample.Owner) && sample.Session is null or 0 &&
+        sample.Protection != ProcessProtection.Candidate;
+
+    internal static bool IsMemoryCompression(ProcessSample sample, ProcessSample parent) =>
+        IsKernelSystem(parent) && sample.Id.Pid > 0 && sample.ParentPid == parent.Id.Pid &&
+        sample.Executable == "Memory Compression" && sample.Path is null &&
+        sample.Session is null or 0 && sample.Protection != ProcessProtection.Candidate &&
+        IsSystemAccount(sample.Owner);
 }
 
 internal sealed class ProcessHierarchy

@@ -14,49 +14,26 @@ public partial class TweaksViewModel
     private Task? _advancedRead;
 
     public SettingsPageState Page { get; }
-    public bool ShowOptimization => HasOptimization && (!Page.ShowSelector || Page.Advanced);
-    public bool ShowAnimationRecovery => Page.ShowSelector && !Page.Advanced &&
-        (_animationUndo is not null || AnimationStatus.Length != 0 || AnimationResult.Length != 0 || _changingSetting == TweakSetting.ControlAnimation);
-    public bool ShowHibernationRecovery => Page.ShowSelector && !Page.Advanced &&
-        (_hibernationControls is { HasReceipt: true } || HibernationResult.Length != 0 || IsChangingHibernation);
+    public bool ShowOptimization => HasOptimization;
+    public bool ShowAnimationRecovery => _animationUndo is not null || AnimationStatus.Length != 0 ||
+        AnimationResult.Length != 0 || _changingSetting == TweakSetting.ControlAnimation;
+    public bool ShowHibernationRecovery => _hibernationControls is { HasReceipt: true } ||
+        HibernationResult.Length != 0 || IsChangingHibernation;
     private bool IsChangingHibernation { get; set; }
     internal Task AdvancedRead => _advancedRead ?? Task.CompletedTask;
 
-    internal void ConfigureSession(ISettingsService settings)
+    internal void ConfigureSession()
     {
         _active = false;
-        Page.Configure(settings.Settings.TweaksMode, value =>
-        {
-            settings.Settings.TweaksMode = value;
-            settings.Save();
-        });
-        OptimizationExpanded = Page.Advanced;
+        Page.EnableSession();
         Page.CancelCommand = CancelInitialLoadCommand;
-        Page.PropertyChanged += OnPageChanged;
         if (BackgroundApps is { } apps)
         {
             apps.PropertyChanged += (_, args) =>
             {
                 if (args.PropertyName == nameof(apps.IsChanging)) Page.Writing = IsChanging || apps.IsChanging;
             };
-            apps.NativeSettingsOpened = () =>
-            {
-                _nativeSettingsOpened = true;
-                _refreshBackgroundOnReturn = true;
-                Page.Stale = true;
-            };
         }
-    }
-
-    private void OnPageChanged(object? sender, PropertyChangedEventArgs args)
-    {
-        if (args.PropertyName != nameof(Page.Advanced)) return;
-        OptimizationExpanded = Page.Advanced;
-        OnPropertyChanged(nameof(ShowOptimization));
-        NotifyAnimationActions();
-        NotifyHibernationActions();
-        if (Page.Advanced) _ = LoadAdvancedIfNeededAsync();
-        else CancelDelivery();
     }
 
     private void NotifyRecoveryVisibility()
@@ -68,21 +45,14 @@ public partial class TweaksViewModel
     private Task OpenSessionAsync()
     {
         if (_stopped || IsChanging) return Task.CompletedTask;
-        if (_opening is { IsCompleted: false } pending)
-            return BackgroundApps?.SessionInventoryCancelling == true ? ResumeAfterAsync(pending) : pending;
+        if (_opening is { IsCompleted: false } pending) return pending;
         if (_completed.Count == SessionPhaseCount) return Task.CompletedTask;
-        return _opening = LoadSessionAsync(force: false);
+        return _opening = LoadSessionAsync();
     }
 
-    private async Task ResumeAfterAsync(Task pending)
-    {
-        await pending;
-        if (_active && !_stopped) await OpenSessionAsync();
-    }
+    private const int SessionPhaseCount = 8;
 
-    private const int SessionPhaseCount = 9;
-
-    private async Task LoadSessionAsync(bool force)
+    private async Task LoadSessionAsync()
     {
         var token = _queries.Token;
         await Page.Load.RunAsync(
@@ -95,15 +65,7 @@ public partial class TweaksViewModel
             Phase("SettingsPage.Phase.RestorePoints", LoadRestoreAsync, () => _restoreQueryAvailable),
             Phase("SettingsPage.Phase.Animation", () => _optimization is null ? Task.CompletedTask : LoadAnimationAsync(),
                 () => _optimization is null || Animation is { Reading.Current: not null } && AnimationStatus.Length == 0),
-            Phase("SettingsPage.Phase.Hibernation", LoadHibernationAsync, () => _hibernationService is null || _hibernationControls?.Current is not null),
-            ("SettingsPage.Phase.Background", async () =>
-            {
-                if (BackgroundApps is null) return Cache("SettingsPage.Phase.Background", true);
-                if (_completed.TryGetValue("SettingsPage.Phase.Background", out var found)) return found;
-                await BackgroundApps.ResumeSessionInventoryAsync(force);
-                if (token.IsCancellationRequested || BackgroundApps.SessionInventoryCancelled) return null;
-                return Cache("SettingsPage.Phase.Background", BackgroundApps.SessionInventoryComplete);
-            })
+            Phase("SettingsPage.Phase.Hibernation", LoadHibernationAsync, () => _hibernationService is null || _hibernationControls?.Current is not null)
         ], token);
         if (!token.IsCancellationRequested && _completed.Count == SessionPhaseCount) Page.Stale = false;
 
@@ -123,7 +85,6 @@ public partial class TweaksViewModel
 
     private void InvalidatePhase(string key)
     {
-        if (!Page.ShowSelector) return;
         _completed.Remove(key);
         Page.Stale = true;
     }
@@ -134,7 +95,7 @@ public partial class TweaksViewModel
         if (!_active || _stopped) return;
         var token = _queries.Token;
         await read();
-        if (Page.ShowSelector && !token.IsCancellationRequested)
+        if (!token.IsCancellationRequested)
         {
             Cache(key, available());
             Page.Stale = _completed.Count != SessionPhaseCount;
@@ -156,14 +117,8 @@ public partial class TweaksViewModel
 
     internal void RefreshAfterNativeSettings()
     {
-        if (!Page.ShowSelector || !_nativeSettingsOpened || !_active) return;
+        if (!_nativeSettingsOpened || !_active) return;
         _nativeSettingsOpened = false;
-        if (_refreshBackgroundOnReturn)
-        {
-            _refreshBackgroundOnReturn = false;
-            BackgroundApps?.InvalidateSessionInventory();
-            InvalidatePhase("SettingsPage.Phase.Background");
-        }
         _advancedLoaded = false;
         _optimization?.InvalidateDelivery();
         Page.Stale = true;
@@ -173,13 +128,12 @@ public partial class TweaksViewModel
 
     internal async void InvalidateSessionContext()
     {
-        if (_stopped || !Page.ShowSelector) return;
+        if (_stopped) return;
         var previous = _queries;
         _queries = new();
         previous.Cancel();
         previous.Dispose();
         CancelDelivery();
-        BackgroundApps?.InvalidateSessionInventory();
         _completed.Clear();
         _advancedLoaded = false;
         Page.Stale = true;
@@ -189,7 +143,7 @@ public partial class TweaksViewModel
         Animation = null;
         _animationUndo = null;
         PublishHibernation(null);
-        OptimizationGroups = [];
+        OptimizationRows = [];
         await Task.WhenAll(_opening ?? Task.CompletedTask, AdvancedRead);
         if (_active && !_stopped) _ = OpenAsync();
     }
@@ -202,9 +156,13 @@ public partial class TweaksViewModel
         {
             var reading = await _optimization.ReadDeliveryAsync(token);
             if (!_active || token.IsCancellationRequested || !ShowOptimization) return;
-            OptimizationGroups = OptimizationGroups.Select(group => group.Rows.Any(row => row.Reading.Definition == reading.Definition)
-                ? group with { Rows = group.Rows.Select(row => row.Reading.Definition == reading.Definition ? new OptimizationRow(reading) : row).ToArray() }
-                : group).ToArray();
+            var index = -1;
+            for (var i = 0; i < OptimizationRows.Count; i++)
+                if (OptimizationRows[i].Reading.Definition == reading.Definition) { index = i; break; }
+            if (index < 0) return;
+            var rows = OptimizationRows.ToArray();
+            rows[index] = new OptimizationRow(reading);
+            OptimizationRows = rows;
         }
         catch (OperationCanceledException) { }
         catch (Exception error) when (error is not OutOfMemoryException)
@@ -215,7 +173,6 @@ public partial class TweaksViewModel
     }
 
     private void CancelDelivery() => RefreshDeliveryCommand.Cancel();
-    private bool _refreshBackgroundOnReturn;
 
     [RelayCommand]
     private void CancelInitialLoad()
@@ -225,7 +182,6 @@ public partial class TweaksViewModel
         _queries = new();
         before.Cancel();
         before.Dispose();
-        BackgroundApps?.CancelLoadCommand.Execute(null);
         CancelDelivery();
         Page.Stale = true;
         IsPowerLoading = IsFolderLoading = IsPerformanceLoading = IsProtectionLoading = IsRestoreLoading

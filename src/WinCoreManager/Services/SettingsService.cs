@@ -191,6 +191,11 @@ public sealed class SettingsService : ISettingsService
             {
                 loaded.AskBeforeClosing = askBeforeClosing.GetBoolean();
             }
+            if (root.TryGetProperty(nameof(AppSettings.StartWithWindows), out var startWithWindows)
+                && startWithWindows.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                loaded.StartWithWindows = startWithWindows.GetBoolean();
+            }
             if (root.TryGetProperty(nameof(AppSettings.UpdatesListRatio), out var ratio)
                 && ratio.ValueKind == JsonValueKind.Number && ratio.TryGetDouble(out var weight)
                 && double.IsFinite(weight) && weight > 0 && weight < 1)

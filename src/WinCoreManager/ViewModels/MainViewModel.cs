@@ -71,7 +71,6 @@ public partial class MainViewModel : ObservableObject
         Startup = startup;
         Cleanup = cleanup;
         Tweaks = tweaks;
-        Tweaks.BackgroundApps?.OpenStartupRequested = () => OnNavigateRequested(Startup);
         Hardware = hardware;
         Sensors = hardware.CreateSensorPanel();
         Essentials = essentials;
@@ -143,7 +142,7 @@ public partial class MainViewModel : ObservableObject
         Maintenance.TryReserveNativeWindow = Updates.TryReserveNativeWindow;
         Maintenance.SelfUpdateBusy = () => settings.SelfUpdate.IsApplying;
         Maintenance.NativeCriticalBusy = () => Startup.ChangeCommand.IsRunning || Cleanup.EmptyCommand.IsRunning ||
-            Cleanup.EmptyNativeCommand.IsRunning || Tweaks.IsChanging || Tweaks.BackgroundApps?.IsChanging == true ||
+            Cleanup.EmptyNativeCommand.IsRunning || Tweaks.IsChanging ||
             Essentials.InstallSelectedAppsCommand.IsRunning || Privacy?.IsChanging == true || WindowsApps?.IsRemoving == true ||
             Drivers?.BackupCommand.IsRunning == true || Drivers?.InstallCommand.IsRunning == true ||
             Settings.Advanced?.IsBusy == true || Settings.ClearHistoryCommand.IsRunning || Benchmark?.IsBusy == true;

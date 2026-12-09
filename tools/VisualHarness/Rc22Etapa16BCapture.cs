@@ -84,17 +84,14 @@ internal static partial class Program
             await tweaksInitial.WaitAsync(TimeSpan.FromSeconds(8));
             await Capture("tweaks-basic-recovery");
             if (!tweaks.ShowHibernationRecovery) throw new InvalidOperationException("The Basic page lost the hibernation receipt.");
-            tweaks.Page.ModeIndex = 1;
-            tweaks.OptimizationExpanded = true;
             await tweaks.AdvancedRead;
-            await Capture("tweaks-advanced");
-            foreach (var category in Descendants<Expander>(window).Where(item => item.Name == "GroupExpander")) category.IsExpanded = true;
-            await Capture("tweaks-advanced-expanded", 160);
-            foreach (var category in Descendants<Expander>(window).Where(item => item.Name == "GroupExpander")) category.IsExpanded = false;
+            await Capture("tweaks-settings");
+            foreach (var expander in Descendants<Expander>(window).Where(item => Equals(item.Header, LocalizationService.Current["SettingsPage.Consequences"]))) expander.IsExpanded = true;
+            await Capture("tweaks-settings-expanded", 160);
+            foreach (var expander in Descendants<Expander>(window).Where(item => Equals(item.Header, LocalizationService.Current["SettingsPage.Consequences"]))) expander.IsExpanded = false;
             var refreshing = tweaks.RefreshCommand.ExecuteAsync(null);
             await Capture("tweaks-refresh", 425);
             await refreshing.WaitAsync(TimeSpan.FromSeconds(8));
-            tweaks.Page.ModeIndex = 0;
 
             privacyNav.IsSelected = true;
             var privacyInitial = privacy.RefreshCommand.ExecutionTask!;
@@ -284,37 +281,26 @@ internal static partial class Program
 #if ETAPA16B
             if (Args.ContainsKey("elements"))
             {
-                // Visual-tree census after the common path; Advanced is measured with the category list collapsed and expanded.
-                foreach (var modeIndex in new[] { 0, 1 })
-                {
-                    Navigate(tweakNav);
-                    tweaks.Page.ModeIndex = modeIndex;
-                    await AwaitTweaks();
-                    foreach (var expanded in modeIndex == 1 ? new[] { false, true } : new[] { false })
-                    {
-                        tweaks.OptimizationExpanded = expanded;
-                        window.UpdateLayout();
-                        await Settle(120);
-                        elements[$"Tweaks.mode{modeIndex}.expanded{expanded}"] = Census(Descendants<UserControl>(window).First(element => element is TweaksPage));
-                    }
-                    Navigate(privacyNav);
+                // Visual-tree census after the common path. Tweaks has no mode selector and no category expanders.
+                Navigate(tweakNav);
+                await AwaitTweaks();
+                window.UpdateLayout();
+                await Settle(120);
+                elements["Tweaks.unified"] = Census(Descendants<UserControl>(window).First(element => element is TweaksPage));
 
-                    await privacy.RefreshCommand.ExecutionTask!;
-                    for (var tab = 0; tab < 5; tab++)
-                    {
-                        privacy.Presentation.SelectedTab = tab;
-                        window.UpdateLayout();
-                        await Settle(120);
-                        elements[$"Privacy.mode{modeIndex}.tab{tab}"] = Census(Descendants<UserControl>(window).First(element => element is PrivacyView));
-                    }
+                Navigate(privacyNav);
+                await privacy.RefreshCommand.ExecutionTask!;
+                for (var tab = 0; tab < 5; tab++)
+                {
+                    privacy.Presentation.SelectedTab = tab;
+                    window.UpdateLayout();
+                    await Settle(120);
+                    elements[$"Privacy.tab{tab}"] = Census(Descendants<UserControl>(window).First(element => element is PrivacyView));
                 }
-                tweaks.Page.ModeIndex = 0;
 
                 privacy.Presentation.SelectedTab = 1;
             }
-#endif
             commonDelays = delays.Order().ToArray();
-#if ETAPA16B
             if (!coldOnly)
             {
                 timer.Restart();
@@ -323,9 +309,9 @@ internal static partial class Program
                 samples["PrivacyMode"] = timer.Elapsed.TotalMilliseconds;
                 Navigate(tweakNav);
                 timer.Restart();
-                tweaks.Page.ModeIndex = 1 - tweaks.Page.ModeIndex;
+                await tweaks.RefreshCommand.ExecuteAsync(null);
                 window.UpdateLayout();
-                samples["TweaksMode"] = timer.Elapsed.TotalMilliseconds;
+                samples["TweaksRefresh"] = timer.Elapsed.TotalMilliseconds;
                 await tweaks.AdvancedRead;
             }
 #endif
@@ -340,17 +326,12 @@ internal static partial class Program
                         case "tweaks-only":
                             Navigate(away);
                             Navigate(tweakNav);
-#if ETAPA16B
-                            if (toggle) tweaks.Page.ModeIndex = 1 - tweaks.Page.ModeIndex;
-#endif
+                            if (toggle) _ = tweaks.RefreshCommand.ExecuteAsync(null);
                             await AwaitTweaks();
                             break;
                         case "privacy-only":
                             Navigate(away);
                             Navigate(privacyNav);
-#if ETAPA16B
-                            if (toggle) privacy.Page.ModeIndex = 1 - privacy.Page.ModeIndex;
-#endif
                             await privacy.RefreshCommand.ExecutionTask!;
                             break;
                         case "away-only":
@@ -359,14 +340,9 @@ internal static partial class Program
                             break;
                         default:
                             Navigate(tweakNav);
-#if ETAPA16B
-                            if (toggle) tweaks.Page.ModeIndex = 1 - tweaks.Page.ModeIndex;
-#endif
+                            if (toggle && cycle > 1) _ = tweaks.RefreshCommand.ExecuteAsync(null);
                             if (cycle == 1) _ = tweaks.RefreshCommand.ExecuteAsync(null);
                             Navigate(privacyNav);
-#if ETAPA16B
-                            if (toggle) privacy.Page.ModeIndex = 1 - privacy.Page.ModeIndex;
-#endif
                             if (cycle == 1) _ = privacy.RefreshCommand.ExecuteAsync(null);
                             Navigate(away);
                             Navigate(tweakNav);

@@ -179,47 +179,38 @@ public sealed class Stage19BAuditTests
         foreach (var location in braveProfile.Locations)
         {
             var sample = ProcessMonitorTests.Sample(7001, 100) with { Executable = "brave.exe", Path = location };
-            Assert.Equal(ProcessOutcome.Ready, ProcessActions.Decide(sample, location, ProcessProtection.Candidate, owner, owner, inJob: true));
-            Assert.True(ProcessKnowledge.IsDesktopApplication(sample, braveMeta));
-            Assert.True(ProcessKnowledge.IsDesktopApplication(sample, braveMetaNoComma));
+            Assert.Equal(ProcessOutcome.Ready, ProcessActions.Decide(sample, location, ProcessProtection.Candidate, owner, owner));
+            Assert.True(ProcessKnowledge.HasExpectedDesktopPublisher(sample.Executable, braveMeta));
+            Assert.True(ProcessKnowledge.HasExpectedDesktopPublisher(sample.Executable, braveMetaNoComma));
         }
 
-        // Spoofed path or untrusted publisher for Brave is refused.
+        // A moved or spoofed image cannot substitute for the image observed in the inventory.
         var spoofBrave = ProcessMonitorTests.Sample(7002, 100) with { Executable = "brave.exe", Path = @"C:\Temp\brave.exe" };
-        Assert.Equal(ProcessOutcome.Blocked, ProcessActions.Decide(spoofBrave, spoofBrave.Path, ProcessProtection.Candidate, owner, owner, false));
-        Assert.False(ProcessKnowledge.IsDesktopApplication(spoofBrave, braveMeta));
+        Assert.Equal(ProcessOutcome.Changed, ProcessActions.Decide(spoofBrave, braveProfile.Locations[0], ProcessProtection.Candidate, owner, owner));
+        Assert.Equal(Identification.Incompatible, ProcessKnowledge.Identify(spoofBrave.Executable, spoofBrave.Path, braveMeta));
+        Assert.False(ProcessKnowledge.HasExpectedDesktopPublisher(spoofBrave.Executable, braveMeta with { Publisher = "Unknown" }));
 
-        // Per-user installer in LocalAppData for an uncatalogued app is refused.
+        // A per-user path may proceed to the pinned-image and security checks.
         var userInstaller = ProcessMonitorTests.Sample(7003, 100) with
         {
             Executable = "setup.exe",
             Path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Temp\setup.exe")
         };
-        Assert.Equal(ProcessOutcome.Blocked, ProcessActions.Decide(userInstaller, userInstaller.Path, ProcessProtection.Candidate, owner, owner, false));
+        Assert.Equal(ProcessOutcome.Ready, ProcessActions.Decide(userInstaller, userInstaller.Path, ProcessProtection.Candidate, owner, owner));
 
-        // Security, Drivers, and System catalog entries remain blocked even if signed in Program Files.
+        // A security product remains protected even if its file is properly signed.
         var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         var secSample = ProcessMonitorTests.Sample(7004, 100) with { Executable = "adw.exe", Path = Path.Combine(pf, @"Malwarebytes\adw.exe") };
         var secMeta = new FileMetadata("AdwCleaner", "Malwarebytes", "Malwarebytes", SignatureState.Verified, null) { Product = "Malwarebytes AdwCleaner" };
-        Assert.False(ProcessKnowledge.IsDesktopApplication(secSample, secMeta));
+        Assert.True(ProcessSecurity.IsKnownSecurityProduct(secMeta));
 
-        // Non-interactive known profiles (Steam, Teams, OneDrive, Defender, Explorer) remain blocked.
-        foreach (var blockedExe in new[] { "steam.exe", "Teams.exe", "OneDrive.exe", "MsMpEng.exe", "explorer.exe" })
-        {
-            var profile = ProcessKnowledge.Find(blockedExe)!;
-            var loc = profile.Locations[0].EndsWith('\\') ? profile.Locations[0] + blockedExe : profile.Locations[0];
-            var s = ProcessMonitorTests.Sample(7005, 100) with { Executable = blockedExe, Path = loc };
-            var m = new FileMetadata(profile.Name, profile.Company, profile.Publisher, SignatureState.Verified, null) { Product = profile.Name };
-            Assert.False(ProcessKnowledge.IsDesktopApplication(s, m));
-        }
-
-        // Uncatalogued signed desktop app requires an interactive window; auxiliary without window gets NoWindow.
+        // A window is required for graceful close. Force termination also supports helpers.
         var appPath = Path.Combine(pf, @"WinRAR\WinRAR.exe");
         var appSample = ProcessMonitorTests.Sample(7010, 100) with { Executable = "WinRAR.exe", Path = appPath };
         var appMeta = new FileMetadata("WinRAR", "win.rar GmbH", "win.rar GmbH", SignatureState.Verified, null) { Product = "WinRAR" };
         var runtime = new AuditRuntime(appSample, appMeta) { WindowHandle = 0 };
         var actions = new ProcessActions(new FixedInventory(appSample), new ProcessMetadata(), runtime);
-        Assert.Equal((ProcessOutcome.NoWindow, ProcessOutcome.NoWindow), actions.CheckTarget(appSample, CancellationToken.None));
+        Assert.Equal((ProcessOutcome.NoWindow, ProcessOutcome.Ready), actions.CheckTarget(appSample, CancellationToken.None));
 
         // With window present, eligible; wrong owner/session/elevated/integrity report exact outcomes.
         runtime.WindowHandle = 0x1234;
@@ -237,6 +228,62 @@ public sealed class Stage19BAuditTests
         runtime.TargetIdentity = ("S-1-5-21-100", 1, false);
         runtime.TargetIntegrity = 0x3000;
         Assert.Equal(ProcessOutcome.IntegrityMismatch, actions.CheckTarget(appSample, CancellationToken.None).Terminate);
+    }
+
+    [Fact]
+    public async Task ProcessMonitor_unsigned_portable_and_per_user_helpers_require_a_confirmed_image_and_security()
+    {
+        var root = ProcessMonitorTests.Sample(8400, 100) with
+        {
+            Executable = "portable-editor.exe", Path = @"D:\Portable\portable-editor.exe"
+        };
+        var child = ProcessMonitorTests.Sample(8401, 110, 8400) with
+        {
+            Executable = "editor-helper.exe", Path = @"C:\Users\Fixture\AppData\Local\Product\editor-helper.exe"
+        };
+        var unrelated = child with { Id = new(8402, 120), ParentPid = 9 };
+        var inventory = new FixedInventory(root, child, unrelated);
+        var runtime = new AuditRuntime([root, child, unrelated],
+            new FileMetadata(null, null, null, SignatureState.NoEmbeddedSignature, null)
+                { Stamp = new(1, 12, 99, 700) }) { WindowHandle = 0 };
+        var actions = new ProcessActions(inventory, new ProcessMetadata(), runtime);
+        Assert.Equal((ProcessOutcome.NoWindow, ProcessOutcome.Ready), actions.CheckTarget(child, default));
+
+        runtime.SecurityDirectories = [@"C:\Users\Fixture\AppData\Local\Product"];
+        var blocked = actions.Prepare(root, ProcessAction.Tree, default);
+        Assert.Equal(ProcessOutcome.SecurityComponent, blocked.Outcome);
+        Assert.Equal(child, blocked.BlockedMember);
+        Assert.Empty(runtime.TerminatedPids);
+        runtime.SecurityDirectories = null;
+        Assert.Equal(ProcessOutcome.SecurityUnverified, actions.CheckTarget(root, default).Terminate);
+        runtime.SecurityDirectories = [];
+        runtime.DenyOpenTerminate = true;
+        Assert.Equal(ProcessOutcome.AccessDenied, actions.CheckTarget(root, default).Terminate);
+        runtime.DenyOpenTerminate = false;
+
+        var plan = Assert.IsType<ProcessPlan>(actions.Prepare(root, ProcessAction.Tree, default).Plan);
+        Assert.Equal(new[] { child.Id, root.Id }, plan.Members.Select(member => member.Id));
+        runtime.SecurityDirectories = [@"D:\Portable"];
+        Assert.Equal(ProcessOutcome.SecurityComponent, Assert.Single(await Execute(plan)).Outcome);
+        Assert.Empty(runtime.TerminatedPids);
+        runtime.SecurityDirectories = [];
+        runtime.ImageStamp = new(1, 13, 99, 700);
+        var result = Assert.Single(await Execute(plan));
+        Assert.Equal(ProcessOutcome.Changed, result.Outcome);
+        Assert.Empty(runtime.TerminatedPids);
+
+        runtime.ImageStamp = null;
+        runtime.TargetIntegrity = 0x1000;
+        Assert.Equal(ProcessOutcome.Changed, Assert.Single(await Execute(plan)).Outcome);
+        Assert.Empty(runtime.TerminatedPids);
+        runtime.TargetIntegrity = 0x2000;
+        var completed = await Execute(plan);
+        Assert.Equal(new[] { child.Id, root.Id }, completed.Select(result => result.Target.Id));
+        Assert.All(completed, result => Assert.Equal(ProcessOutcome.Terminated, result.Outcome));
+        Assert.DoesNotContain(unrelated.Id.Pid, runtime.TerminatedPids);
+
+        Task<IReadOnlyList<ProcessActionResult>> Execute(ProcessPlan approved) =>
+            actions.ExecuteAsync(approved, run => Task.FromResult(run()), () => true, default);
     }
 
     [Fact]
@@ -378,7 +425,7 @@ public sealed class Stage19BAuditTests
     });
 
     [Fact]
-    public Task Tweaks_real_wpf_page_expands_advanced_controls_visibly_without_windows_writes() => WpfTestThread.Run(async () =>
+    public Task Tweaks_real_wpf_page_presents_every_setting_without_mode_or_windows_writes() => WpfTestThread.Run(async () =>
     {
         var temp = CreateTemp("tweaks-wpf");
         try
@@ -389,10 +436,9 @@ public sealed class Stage19BAuditTests
             var tweakService = new TweakService(guardedPlatform, fixture.Journal, history, fixture.Tools);
             var optPlatform = new StubOptimizationPlatform();
             var optService = new OptimizationService(optPlatform, sessionCaching: true);
-            var settings = new SettingsService(temp, temp);
             var model = new TweaksViewModel(tweakService, fixture.Restore, fixture.Confirmation);
             model.AttachOptimization(optService);
-            model.ConfigureSession(settings);
+            model.ConfigureSession();
 
             var page = new TweaksPage { DataContext = model };
             var window = new Window { Content = page, Width = 1280, Height = 820, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
@@ -400,45 +446,28 @@ public sealed class Stage19BAuditTests
             try
             {
                 await model.OpenAsync().WaitAsync(TimeSpan.FromSeconds(5));
-                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                window.UpdateLayout();
-
-                // Default is Basic; OptimizationExpansion is collapsed and not visible.
-                Assert.True(model.Page.Basic);
-                Assert.False(model.Page.Advanced);
-                var expansion = Assert.IsType<Expander>(page.FindName("OptimizationExpansion"));
-                Assert.False(expansion.IsVisible);
-
-                // Click Advanced segmented RadioButton in the real WPF toolbar.
-                var toolbar = Assert.Single(StartupPresentationTests.Descendants<SettingsPageToolbar>(page));
-                var advancedBtn = Assert.IsType<RadioButton>(toolbar.FindName("AdvancedMode"));
-                var basicBtn = Assert.IsType<RadioButton>(toolbar.FindName("BasicMode"));
-                advancedBtn.IsChecked = true;
                 await model.AdvancedRead.WaitAsync(TimeSpan.FromSeconds(5));
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 window.UpdateLayout();
 
-                Assert.True(model.Page.Advanced);
-                Assert.True(model.OptimizationExpanded);
-                Assert.True(expansion.IsExpanded);
-                Assert.True(expansion.IsVisible);
-                Assert.NotEmpty(model.OptimizationGroups);
-                var groupExpanders = StartupPresentationTests.Descendants<Expander>(expansion)
-                    .Where(exp => exp.DataContext is OptimizationGroup).ToArray();
-                Assert.NotEmpty(groupExpanders);
-                Assert.All(groupExpanders, exp => Assert.True(exp.IsVisible));
+                // One unified page: no mode selector, no expander, and every setting visible as its own card.
+                var toolbar = Assert.Single(StartupPresentationTests.Descendants<SettingsPageToolbar>(page));
+                Assert.Empty(StartupPresentationTests.Descendants<RadioButton>(toolbar));
+                Assert.Null(page.FindName("OptimizationExpansion"));
+                Assert.NotEmpty(model.OptimizationRows);
+                var options = Assert.IsType<ItemsControl>(page.FindName("OptimizationOptions"));
+                Assert.Equal(model.OptimizationRows.Count, options.Items.Count);
+                Assert.All(StartupPresentationTests.Descendants<Border>(options)
+                        .Where(card => card.Style == (Style)Application.Current.FindResource("CardBorder")),
+                    card => Assert.True(card.IsVisible));
 
-                // Preference persisted to disk, zero Windows writes occurred.
-                Assert.Equal("Advanced", new SettingsService(temp, temp).Settings.TweaksMode);
-                Assert.Equal(0, guardedPlatform.Writes);
+                // The archived background section is gone from the page.
+                Assert.Null(page.FindName("BackgroundAppsCard"));
+                Assert.Null(page.FindName("BackgroundAppsList"));
+                Assert.Null(page.FindName("BackgroundSearch"));
 
-                // Toggle back to Basic: section collapses and hides without re-running completed snapshots.
-                basicBtn.IsChecked = true;
-                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                window.UpdateLayout();
-                Assert.False(model.Page.Advanced);
-                Assert.False(model.OptimizationExpanded);
-                Assert.False(expansion.IsVisible);
+                // Nothing in the interface writes to the registry, and the legacy mode key is not rewritten.
+                Assert.Null(new SettingsService(temp, temp).Settings.TweaksMode);
                 Assert.Equal(0, guardedPlatform.Writes);
             }
             finally
@@ -486,7 +515,6 @@ public sealed class Stage19BAuditTests
             model.ConfigureSession();
 
             Assert.True(model.Page.TracksSession);
-            Assert.False(model.Page.ShowSelector);
             Assert.Equal(19, PrivacyControls.Catalog.Count);
 
             model.Open();
@@ -506,8 +534,8 @@ public sealed class Stage19BAuditTests
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 window.UpdateLayout();
                 var toolbar = Assert.Single(StartupPresentationTests.Descendants<SettingsPageToolbar>(view));
-                var basicMode = Assert.IsType<RadioButton>(toolbar.FindName("BasicMode"));
-                Assert.False(basicMode.IsVisible);
+                Assert.Empty(StartupPresentationTests.Descendants<RadioButton>(toolbar));
+                Assert.Contains(StartupPresentationTests.Descendants<Button>(toolbar), button => Equals(button.Content, LocalizationService.Current["UI.Refresh"]));
             }
             finally
             {
@@ -553,6 +581,9 @@ public sealed class Stage19BAuditTests
         public uint? CurrentIntegrity { get; set; } = 0x2000;
         public uint? TargetIntegrity { get; set; } = 0x2000;
         public nint WindowHandle { get; set; } = 0x1000;
+        public IReadOnlyCollection<string>? SecurityDirectories { get; set; } = [];
+        public ProcessImageStamp? ImageStamp { get; set; }
+        public bool DenyOpenTerminate { get; set; }
         public Dictionary<int, ProcessProtection> ProtectionByPid { get; } = [];
         public Dictionary<int, int> TerminateErrorByPid { get; } = [];
         public HashSet<int> TerminatedPids { get; } = [];
@@ -569,7 +600,8 @@ public sealed class Stage19BAuditTests
         private sealed class Pin : IDisposable { public void Dispose() { } }
 
         public (IProcessTargetHandle? Handle, int ErrorCode) OpenProcess(uint rights, int pid) =>
-            _samples.ContainsKey(pid) ? (new Handle(pid), 0) : (null, 87);
+            DenyOpenTerminate && (rights & ProcessNative.TerminateRight) != 0 ? (null, 5) :
+                _samples.ContainsKey(pid) ? (new Handle(pid), 0) : (null, 87);
         public uint WaitExited(IProcessTargetHandle handle, uint milliseconds) =>
             _exited.Contains(((Handle)handle).Pid) ? 0u : ProcessNative.Pending;
         public bool TryReadCreated(IProcessTargetHandle handle, out long created)
@@ -584,9 +616,9 @@ public sealed class Stage19BAuditTests
         public (string? Owner, int? Session, bool? Elevated) ReadCurrentIdentity() => CurrentIdentity;
         public (string? Owner, int? Session, bool? Elevated) ReadTargetIdentity(IProcessTargetHandle handle) => TargetIdentity;
         public (uint? Current, uint? Target) ReadIntegrity(IProcessTargetHandle handle) => (CurrentIntegrity, TargetIntegrity);
-        public bool? IsInJob(IProcessTargetHandle handle) => false;
-        public (IDisposable? ImagePin, FileMetadata? Metadata) OpenAndIdentifyImage(ProcessIdentity id, string path,
-            ProcessMetadata metadata, CancellationToken token) => (new Pin(), _meta);
+        public IReadOnlyCollection<string>? ReadSecurityDirectories(CancellationToken token) => SecurityDirectories;
+        public (IDisposable? ImagePin, FileMetadata? Metadata) OpenAndIdentifyImage(IProcessTargetHandle handle, ProcessIdentity id, string path,
+            ProcessMetadata metadata, CancellationToken token) => (new Pin(), _meta with { Stamp = ImageStamp ?? _meta.Stamp });
         public nint FindWindow(int pid, CancellationToken token) => WindowHandle;
         public bool IsWindowAliveForPid(nint window, int pid) => window != 0 && window == WindowHandle;
         public bool IsWindowHung(nint window) => false;

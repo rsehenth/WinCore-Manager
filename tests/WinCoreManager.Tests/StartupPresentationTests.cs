@@ -540,21 +540,30 @@ public sealed partial class StartupPresentationTests
         }
     });
 
-    [Fact]
-    public Task Etapa12g_window_detaches_only_after_confirmation_and_reopens_with_receipt() => WpfTestThread.Run(async () =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Closing_an_unconfirmed_update_offers_background_and_keeps_the_receipt(bool usePseudoConsole) => WpfTestThread.Run(async () =>
     {
         var service = new WinGetOperationFixture(1);
         var ready = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         service.Run = (_, control, token) => ProcessRunner.RunWinGetAsync(WinGetCancellationTests.Fixture("never"), line =>
         {
-            if (line.StartsWith("ready ")) ready.TrySetResult(int.Parse(line[6..]));
+            var clean = WinGetDownloadProgress.StripControls(line).Trim();
+            if (clean.StartsWith("ready ", StringComparison.Ordinal) && int.TryParse(clean.AsSpan(6), out var pid))
+                ready.TrySetResult(pid);
             service.Output!(line);
-        }, token, control);
+        }, token, control, usePseudoConsole: usePseudoConsole);
         var fixture = new ScreenFixture();
         var vm = fixture.CreateMain(service);
         var window = new MainWindow(vm) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         window.Closed += (_, _) => closed.TrySetResult();
+        if (usePseudoConsole)
+        {
+            vm.Settings.AskBeforeClosing = false;
+            window.EnableBackground(() => new FakeTray());
+        }
         window.Show();
         await vm.Updates.RefreshCommand.ExecuteAsync(null);
         vm.Updates.AllSelected = true;
@@ -566,7 +575,7 @@ public sealed partial class StartupPresentationTests
         {
             vm.Updates.CancelUpdateCommand.Execute(null);
             await WinGetCancellationTests.WaitUntilAsync(() => vm.Updates.CanCloseWithoutWaiting);
-            window.ChooseCloseAction = plan =>
+            var chooseExit = (ShutdownPlan plan) =>
             {
                 // The detach warning is part of the single close dialog; no second confirmation.
                 Assert.Contains(ShutdownPlan.CloseWithoutWaiting, plan.Actions);
@@ -574,19 +583,35 @@ public sealed partial class StartupPresentationTests
                 Assert.Contains(LocalizationService.Current["UpdateOperation.CloseWithoutWaitingWarning"], plan.Notes);
                 return ShutdownPlan.CloseWithoutWaiting;
             };
+            window.ChooseCloseAction = chooseExit;
+            if (usePseudoConsole)
+            {
+                window.ChooseWindowCloseAction = _ => ShutdownPlan.RunInBackground;
+                window.Close();
+                await WinGetCancellationTests.WaitUntilAsync(() => window.IsInBackground);
+                await Task.Delay(2500); // Beyond the automatic escalation window used with plain pipes.
+                Assert.False(child.HasExited || batch.IsCompleted);
+                Assert.True(vm.Updates.CanCloseWithoutWaiting);
+                window.RestoreFromBackground();
+                window.ChooseWindowCloseAction = chooseExit;
+            }
             window.Close();
             await closed.Task.WaitAsync(TimeSpan.FromSeconds(8));
             await batch;
-            Assert.False(child.HasExited);
+            if (usePseudoConsole) await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            else Assert.False(child.HasExited);
             Assert.True(vm.Updates.HasInterruptedUpdate);
             Assert.Equal(UpdateRowStatus.Interrupted, vm.Updates.Rows[0].Status);
             var reopened = fixture.CreateMain(service);
             Assert.True(reopened.Updates.HasInterruptedUpdate && reopened.Uninstallers.ApplicationBusy);
             Assert.True(reopened.Uninstallers.RefreshCommand.CanExecute(null));
-            await reopened.Updates.RecheckInterruptionAsync();
-            Assert.True(reopened.Updates.HasInterruptedUpdate);
-            Assert.Contains("processo original", reopened.Updates.InterruptionNote);
-            child.Kill();
+            if (!usePseudoConsole)
+            {
+                await reopened.Updates.RecheckInterruptionAsync();
+                Assert.True(reopened.Updates.HasInterruptedUpdate);
+                Assert.Contains("processo original", reopened.Updates.InterruptionNote);
+                child.Kill();
+            }
             await child.WaitForExitAsync();
             childExited = true;
             child.Dispose();
@@ -594,6 +619,8 @@ public sealed partial class StartupPresentationTests
             using (var receipt = marker.Open())
             {
                 var identity = Assert.IsType<WinGetProcessIdentity>(receipt.Identity);
+                Assert.True(receipt.Outcome?.Interrupted);
+                Assert.False(receipt.Outcome?.CancellationConfirmed);
                 Assert.Equal((uint)childPid, identity.Pid);
                 await WinGetCancellationTests.WaitUntilAsync(() => !WinGetNative.OriginalProcessMayStillBeActive(identity, out _));
             }
@@ -637,14 +664,15 @@ public sealed partial class StartupPresentationTests
     internal static MainViewModel CreateFixtureMain(SettingsViewModel? settings = null, CleanupViewModel? cleanup = null) =>
         new ScreenFixture().CreateMain(viewSettings: settings, cleanup: cleanup);
 
-    [Fact]
-    public Task Tweaks_keeps_navigation_available_and_cancels_its_reads_when_leaving() => WpfTestThread.Run(async () =>
+        [Fact]
+    public Task Tweaks_keeps_navigation_available_and_keeps_its_session_reads_until_close() => WpfTestThread.Run(async () =>
     {
         using var platform = new TweaksResponsivenessTests.DelayedApps();
-        platform.ResetPackages(ignoreCancellation: true);
+        using var restore = new TweaksResponsivenessTests.BlockingRestore();
         var state = new ScreenFixture();
         var history = new HistoryService(state.Settings);
-        var tweaks = TweaksResponsivenessTests.CreateModel(platform, history: history);
+        var tweaks = TweaksResponsivenessTests.CreateModel(platform, history: history, restore: restore);
+        tweaks.ConfigureSession();
         var vm = state.CreateMain(history: history, tweaks: tweaks);
         var window = new MainWindow(vm) { Width = 840, Height = 420, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -656,7 +684,7 @@ public sealed partial class StartupPresentationTests
         Task? reopened = null;
         try
         {
-            await platform.PackagesEntered.Task.WaitAsync(TimeSpan.FromSeconds(4));
+            await restore.Started.Task.WaitAsync(TimeSpan.FromSeconds(4));
             await window.Dispatcher.InvokeAsync(() =>
             {
                 vm.NavItems.Single(nav => nav.ViewModel == vm.History).IsSelected = true;
@@ -668,28 +696,31 @@ public sealed partial class StartupPresentationTests
                 Assert.Single(Descendants<TweaksPage>(window));
             }, DispatcherPriority.Input).Task.WaitAsync(TimeSpan.FromSeconds(2));
 
+            // The session keeps the in-flight read across navigation; it is neither cancelled nor duplicated.
+            Assert.False(restore.Token.IsCancellationRequested);
             reopened = tweaks.OpenAsync();
-            Assert.NotSame(read, reopened);
-            Assert.Equal(1, platform.PackageReads);
+            Assert.Same(read, reopened);
             Assert.True(window.CanCloseNormally);
             Assert.True(window.CanCloseForUpdate);
-            Assert.True(platform.PackageToken.IsCancellationRequested);
             window.Close();
             await closed.Task.WaitAsync(TimeSpan.FromSeconds(4));
-            Assert.True(platform.PackageToken.IsCancellationRequested);
-            Assert.False(read.IsCompleted);
+            Assert.True(restore.Token.IsCancellationRequested);
         }
         finally
         {
-            platform.Packages.TrySetResult([]);
+            restore.Release.Set();
             await read.WaitAsync(TimeSpan.FromSeconds(5));
             if (reopened is not null) await reopened.WaitAsync(TimeSpan.FromSeconds(5));
             if (!closed.Task.IsCompleted) window.Close();
         }
 
-        Assert.False(tweaks.BackgroundApps!.ShowEmptyInventory);
-        Assert.Equal(1, platform.PackageReads);
+        Assert.Equal(0, platform.PackageReads);
+        Assert.False(tweaks.IsBusy);
     });
+
+
+
+
 
     private sealed class ScreenFixture
     {

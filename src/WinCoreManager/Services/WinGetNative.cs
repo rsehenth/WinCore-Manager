@@ -206,6 +206,227 @@ internal static partial class WinGetNative
         }
     }
 
+    internal static bool HasExited(SafeProcessHandle process, out int exitCode)
+    {
+        if (WaitForSingleObject(process, 0) == 0 && GetExitCodeProcess(process, out var code))
+        {
+            exitCode = unchecked((int)code);
+            return true;
+        }
+        exitCode = -1;
+        return false;
+    }
+
+    internal static bool TryStartPseudoConsole(ProcessStartInfo startInfo, out SafeProcessHandle? processHandle,
+        out int processId, out SafeFileHandle? outputRead, out WinGetPseudoConsole? session)
+    {
+        processHandle = null;
+        processId = 0;
+        outputRead = null;
+        session = null;
+
+        SafeFileHandle? inRead = null, inWrite = null, outRead = null, outWrite = null;
+        nint console = 0;
+        var attrList = nint.Zero;
+        try
+        {
+            if (!CreatePipe(out inRead, out inWrite, 0, 0) || !CreatePipe(out outRead, out outWrite, 0, 0))
+            {
+                inRead?.Dispose(); inWrite?.Dispose(); outRead?.Dispose(); outWrite?.Dispose();
+                return false;
+            }
+
+            if (CreatePseudoConsole(new Coord(240, 30), inRead, outWrite, 0, out console) != 0)
+            {
+                inRead.Dispose(); inWrite.Dispose(); outRead.Dispose(); outWrite.Dispose();
+                return false;
+            }
+            inRead.Dispose(); inRead = null;
+            outWrite.Dispose(); outWrite = null;
+
+            var attrSize = nint.Zero;
+            InitializeProcThreadAttributeList(0, 1, 0, ref attrSize);
+            if (attrSize <= 0)
+            {
+                ClosePseudoConsole(console); inWrite.Dispose(); outRead.Dispose();
+                return false;
+            }
+
+            attrList = Marshal.AllocHGlobal(attrSize);
+            if (!InitializeProcThreadAttributeList(attrList, 1, 0, ref attrSize) ||
+                !UpdateProcThreadAttribute(attrList, 0, (nint)0x00020016, console, (nint)nint.Size, 0, 0))
+            {
+                Marshal.FreeHGlobal(attrList);
+                ClosePseudoConsole(console); inWrite.Dispose(); outRead.Dispose();
+                return false;
+            }
+
+            var startup = new StartupInfoEx
+            {
+                StartupInfo = new StartupInfo
+                {
+                    Size = Marshal.SizeOf<StartupInfoEx>(),
+                    Flags = 0x00000100, // STARTF_USESTDHANDLES with null handles binds std handles to ConPTY instead of inheriting the parent's pipes.
+                },
+                AttributeList = attrList,
+            };
+            var commandLine = new StringBuilder(BuildCommandLine(startInfo));
+            var workingDirectory = string.IsNullOrEmpty(startInfo.WorkingDirectory) ? null : startInfo.WorkingDirectory;
+            // EXTENDED_STARTUPINFO_PRESENT (0x00080000) | CREATE_SUSPENDED (0x00000004)
+            const uint flags = 0x00080000 | 0x00000004;
+            var ok = CreateProcessW(startInfo.FileName, commandLine, 0, 0, false, flags, 0, workingDirectory, ref startup, out var info);
+            var error = ok ? 0 : Marshal.GetLastPInvokeError();
+            DeleteProcThreadAttributeList(attrList);
+            Marshal.FreeHGlobal(attrList);
+            attrList = nint.Zero;
+
+            if (!ok)
+            {
+                ClosePseudoConsole(console);
+                inWrite.Dispose();
+                outRead.Dispose();
+                throw new Win32Exception(error);
+            }
+
+            processHandle = new SafeProcessHandle(info.Process, ownsHandle: true);
+            processId = (int)info.ProcessId;
+            outputRead = outRead;
+            session = new WinGetPseudoConsole(console, inWrite, outRead, info.Thread);
+            return true;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            if (attrList != nint.Zero) { DeleteProcThreadAttributeList(attrList); Marshal.FreeHGlobal(attrList); }
+            if (console != 0) ClosePseudoConsole(console);
+            inRead?.Dispose(); inWrite?.Dispose(); outRead?.Dispose(); outWrite?.Dispose();
+            return false;
+        }
+    }
+
+    private static string BuildCommandLine(ProcessStartInfo startInfo)
+    {
+        var command = new StringBuilder();
+        AppendQuoted(command, startInfo.FileName);
+        if (startInfo.ArgumentList.Count > 0)
+        {
+            foreach (var argument in startInfo.ArgumentList)
+            {
+                command.Append(' ');
+                AppendQuoted(command, argument);
+            }
+        }
+        else if (!string.IsNullOrEmpty(startInfo.Arguments))
+        {
+            command.Append(' ').Append(startInfo.Arguments);
+        }
+        return command.ToString();
+    }
+
+    private static void AppendQuoted(StringBuilder target, string argument)
+    {
+        if (argument.Length > 0 && !argument.Any(ch => char.IsWhiteSpace(ch) || ch == '"'))
+        {
+            target.Append(argument);
+            return;
+        }
+        target.Append('"');
+        var backslashes = 0;
+        foreach (var ch in argument)
+        {
+            if (ch == '\\') { backslashes++; continue; }
+            if (ch == '"')
+            {
+                target.Append('\\', backslashes * 2 + 1).Append('"');
+                backslashes = 0;
+                continue;
+            }
+            if (backslashes > 0) { target.Append('\\', backslashes); backslashes = 0; }
+            target.Append(ch);
+        }
+        if (backslashes > 0) target.Append('\\', backslashes * 2);
+        target.Append('"');
+    }
+
+    internal sealed class WinGetPseudoConsole : IDisposable
+    {
+        private readonly SafeFileHandle _inputWrite;
+        private readonly SafeFileHandle _outputRead;
+        private nint _console;
+        private nint _thread;
+        private int _closeRequested;
+        private Task? _closeTask;
+
+        internal WinGetPseudoConsole(nint console, SafeFileHandle inputWrite, SafeFileHandle outputRead, nint thread)
+        {
+            _console = console;
+            _inputWrite = inputWrite;
+            _outputRead = outputRead;
+            _thread = thread;
+        }
+
+        internal void Resume()
+        {
+            var thread = Interlocked.Exchange(ref _thread, 0);
+            if (thread == 0) return;
+            _ = ResumeThread(thread);
+            _ = CloseHandle(thread);
+        }
+
+        internal void BeginClose()
+        {
+            if (Interlocked.Exchange(ref _closeRequested, 1) == 0)
+                _closeTask = Task.Run(CloseConsole);
+        }
+
+        private void CloseConsole()
+        {
+            var console = Interlocked.Exchange(ref _console, 0);
+            if (console != 0) ClosePseudoConsole(console);
+            _inputWrite.Dispose();
+        }
+
+        public void Dispose()
+        {
+            Resume();
+            // Always close the read pipe before awaiting ClosePseudoConsole so conhost never blocks on a full buffer.
+            _outputRead.Dispose();
+            BeginClose();
+            try { _closeTask?.Wait(1000); }
+            catch (AggregateException) { }
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly struct Coord(short x, short y)
+    {
+        public readonly short X = x;
+        public readonly short Y = y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct StartupInfoEx
+    {
+        public StartupInfo StartupInfo;
+        public nint AttributeList;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct StartupInfo
+    {
+        public int Size;
+        public nint Reserved, Desktop, Title;
+        public int X, Y, XSize, YSize, XChars, YChars, FillAttribute, Flags;
+        public short ShowWindow, ReservedSize;
+        public nint ReservedBytes, Input, Output, Error;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ProcessInfo
+    {
+        public nint Process, Thread;
+        public uint ProcessId, ThreadId;
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private struct BasicLimits
     {
@@ -294,4 +515,43 @@ internal static partial class WinGetNative
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     private static partial int ReadFile(SafeFileHandle pipe, [Out] byte[] buffer, uint size, out uint read, nint overlapped);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool CreatePipe(out SafeFileHandle readPipe, out SafeFileHandle writePipe, nint securityAttributes, uint size);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial int CreatePseudoConsole(Coord size, SafeFileHandle input, SafeFileHandle output, uint flags, out nint console);
+
+    [LibraryImport("kernel32.dll")]
+    private static partial void ClosePseudoConsole(nint console);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool InitializeProcThreadAttributeList(nint attributeList, int attributeCount, uint flags, ref nint size);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool UpdateProcThreadAttribute(nint attributeList, uint flags, nint attribute, nint value, nint size, nint previousValue, nint returnSize);
+
+    [LibraryImport("kernel32.dll")]
+    private static partial void DeleteProcThreadAttributeList(nint attributeList);
+
+    [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true, CharSet = CharSet.Unicode)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateProcessW(string applicationName, StringBuilder commandLine, nint processAttributes, nint threadAttributes,
+        [MarshalAs(UnmanagedType.Bool)] bool inheritHandles, uint creationFlags, nint environment, string? currentDirectory,
+        ref StartupInfoEx startupInfo, out ProcessInfo processInfo);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial uint ResumeThread(nint thread);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool CloseHandle(nint handle);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetExitCodeProcess(SafeProcessHandle process, out uint exitCode);
 }

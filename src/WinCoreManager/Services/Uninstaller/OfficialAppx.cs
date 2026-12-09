@@ -183,6 +183,31 @@ internal static class OfficialAppx
                 throw new ArgumentException("Invalid package family.", nameof(families));
         return PackagePolicy + "\n$targetFamilies = [Collections.Generic.HashSet[string]]::new([string[]]@(" +
             string.Join(", ", families.Select(family => $"'{family}'")) + "), [StringComparer]::OrdinalIgnoreCase)\n" + """
+            function Get-BackgroundRuntime($package) {
+                try {
+                    $manifest = Get-AppxPackageManifest -Package $package.PackageFullName -ErrorAction Stop
+                    $foundation = 'http://schemas.microsoft.com/appx/manifest/foundation/windows10'
+                    $uap10 = 'http://schemas.microsoft.com/appx/manifest/uap/windows10/10'
+                    $applications = $manifest.GetElementsByTagName('Application', $foundation)
+                    $kinds = @(
+                        foreach ($app in $applications) {
+                            $runtime = $app.GetAttribute('RuntimeBehavior', $uap10)
+                            $entry = $app.GetAttribute('EntryPoint')
+                            if ($runtime -in @('packagedClassicApp', 'win32App') -or
+                                $entry -in @('Windows.FullTrustApplication', 'Windows.PartialTrustApplication')) {
+                                'PackagedDesktop'
+                            } elseif ($runtime -eq 'windowsApp' -or ($runtime -eq '' -and $entry -match '^\w+(\.\w+)+$' -and
+                                $entry -notlike 'Windows.*' -and $app.GetAttribute('HostId', $uap10) -eq '')) {
+                                'Uwp'
+                            } else {
+                                'Unverified'
+                            }
+                        }
+                    )
+                    if ($kinds.Count -gt 0 -and @($kinds | Select-Object -Unique).Count -eq 1) { return $kinds[0] }
+                } catch { return 'Unverified' }
+                return 'Unverified'
+            }
             try {
                 $localPackages = @(Get-InventoryPackages $false)
                 $dependencies = Get-ExternalDependencies $localPackages
@@ -204,6 +229,7 @@ internal static class OfficialAppx
                         Protection = $protection
                         InstallLocation = [string]$p.InstallLocation
                         IconIdentity = $null
+                        BackgroundRuntime = if ($protection -eq '') { Get-BackgroundRuntime $p } else { 'Unverified' }
                         Current = $true
                         Registered = $true
                         Provisioned = @()
