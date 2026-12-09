@@ -22,8 +22,8 @@ public sealed class GenericCompletionContractTests
     [InlineData(0, "Exited", "Possible", "2.0", true, "Unspecified")]
     [InlineData(0, "Exited", "CompletionVerified", "2.0", true, "Unspecified")]
     [InlineData(9, "Exited", "Possible", null, true, "Unspecified")]
-    [InlineData(0, "Exited", "Possible", "1.0", false, "InventoryMismatch")]
-    [InlineData(0, "Exited", "Possible", null, false, "InventoryUnavailable")]
+    [InlineData(0, "Exited", "Possible", "1.0", true, "InventoryMismatch")]
+    [InlineData(0, "Exited", "Possible", null, true, "InventoryUnavailable")]
     [InlineData(0, "Exited", "KnownActive", "2.0", false, "Active")]
     [InlineData(0, "Active", "Possible", "2.0", false, "Active")]
     [InlineData(0, "NotObserved", "Possible", "2.0", false, "TerminationUnverified")]
@@ -38,7 +38,8 @@ public sealed class GenericCompletionContractTests
             verifyInventory: true, identityPersisted: true);
         Assert.Equal(advances, decision.CanAdvance);
         Assert.Equal(reason, decision.PendingReason);
-        if (advances) Assert.Equal(exit == 0 ? WinGetAttemptStatus.Succeeded : WinGetAttemptStatus.Failed, decision.Status);
+        if (advances) Assert.Equal(reason is WinGetPendingReason.InventoryMismatch or WinGetPendingReason.InventoryUnavailable ? WinGetAttemptStatus.Inconclusive
+            : exit == 0 ? WinGetAttemptStatus.Succeeded : WinGetAttemptStatus.Failed, decision.Status);
     }
 
     [Fact]
@@ -108,7 +109,7 @@ public sealed class GenericCompletionContractTests
         Assert.Equal(1, confirmations);
         Assert.False(store.HasReceipt || vm.HasInterruptedUpdate || vm.BlocksPackageChanges);
         var record = Assert.Single(history.Records);
-        Assert.Equal(HistoryStatus.Success, record.Status);
+        Assert.Equal(HistoryStatus.Interrupted, record.Status);
         Assert.Equal("2.106.0", record.VersionTo);
         Assert.Empty(service.Launched);
         Assert.Equal(7, vm.SuspendedUpdateCount);

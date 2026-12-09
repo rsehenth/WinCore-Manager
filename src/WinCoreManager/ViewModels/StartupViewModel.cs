@@ -58,11 +58,13 @@ public sealed record StartupRow(StartupEntry Entry)
         Entry.Protection == LocalizationService.Source("Startup.MachineWriteRequired");
     public string FilePath => Entry.FilePath ?? LocalizationService.Source("Message.Unknown");
     public string? PackageIconRoot => Entry.PackageIconRoot;
+    public string? PackageFamilyName => Entry.Source == StartupSource.StoreTask ? Entry.Location : null;
     public string? PackageApplicationId => Entry.Source == StartupSource.StoreTask &&
         Entry.Id.StartsWith("store:", StringComparison.Ordinal) &&
         Entry.Id[6..].Split('!', ':') is [_, var applicationId, ..] ? applicationId : null;
     /// <summary>Fonte de ícone da linha: o alvo direto quando resolvido.</summary>
     public string? IconRegistration => Entry.FilePath;
+    public string? IconFallback => Entry.IconLocation;
     public string? IconLauncher => Entry.IconLauncher;
     public string? IconArguments => Entry.Arguments;
     public string Location => Entry.Location;

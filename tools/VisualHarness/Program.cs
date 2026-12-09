@@ -183,6 +183,12 @@ internal static partial class Program
             return;
         }
 
+        if (Args.ContainsKey("post-rc23-etapa2"))
+        {
+            CapturePostRc23Etapa2(outDir, tag, scale);
+            return;
+        }
+
         if (Args.ContainsKey("rc22-startup-update"))
         {
             await CaptureRc22StartupUpdateAsync(window, vm, outDir, tag, scale);
@@ -447,11 +453,16 @@ internal static partial class Program
             if (items[i].ViewModel is StartupViewModel && Args.ContainsKey("startup-readonly"))
             {
                 if (vm.Startup.RefreshCommand.ExecutionTask is { } scan) await scan;
-                await Settle(100);
+                await Settle(1500);
                 var names = new[] { "Discord", "Steam", "Docker Desktop", "Lightshot", "IDMan", "SecurityHealth" };
                 File.WriteAllLines(Path.Combine(outDir, "startup-readonly.tsv"), vm.Startup.Rows
                     .Where(row => names.Contains(row.Name, StringComparer.OrdinalIgnoreCase))
                     .Select(row => $"{row.Name}\t{row.Entry.Source}\t{row.Entry.Status}\t{row.Entry.CanChange}\t{row.Entry.FilePath is not null}"));
+            }
+            if (items[i].ViewModel is UninstallersViewModel && Args.ContainsKey("programs-readonly"))
+            {
+                if (vm.Uninstallers.LoadCommand.ExecutionTask is { } load) await load;
+                await Settle(1500);
             }
             if (items[i].ViewModel is CleanupViewModel && vm.Cleanup.RefreshCommand.ExecutionTask is { } cleanup)
             {

@@ -357,6 +357,19 @@ public class WinGetOperationTests
     public void Inventory_requires_exact_identity_and_unambiguous_version(string output, string? expected) =>
         Assert.Equal(expected, WingetTableParser.FindInstalledVersion(output, "Fixture.1"));
 
+    // Real `winget list --id Microsoft.DotNet.SDK.10 --exact` output with two side-by-side SDKs.
+    [Theory]
+    [InlineData("10.0.404", "10.0.404")]
+    [InlineData("10.0.405", "10.0.405")]
+    [InlineData("10.0.406", null)]
+    [InlineData(null, null)]
+    public void Side_by_side_rows_confirm_only_an_installed_expected_version(string? expected, string? confirmed)
+    {
+        const string output = "Nome                              ID                      Versão\n------------------------------------------------------------------\n" +
+            "Microsoft .NET SDK 10.0.404 (x64) Microsoft.DotNet.SDK.10 10.0.404\nMicrosoft .NET SDK 10.0.405 (x64) Microsoft.DotNet.SDK.10 10.0.405\n";
+        Assert.Equal(confirmed, WingetTableParser.FindInstalledVersion(output, "Microsoft.DotNet.SDK.10", requireUniqueRow: true, expectedVersion: expected));
+    }
+
     [Fact]
     public void Inactivity_warning_setting_survives_restart()
     {
@@ -416,6 +429,7 @@ internal sealed class WinGetOperationFixture(int count) : IControlledWinGetServi
     public Func<Task>? BeforeListUpdates { get; set; }
     public Func<CancellationToken, Task>? ObserveListUpdates { get; set; }
     public Func<Task>? BeforeReviewVersion { get; set; }
+    public Func<Task>? BeforeVersion { get; set; }
     public Action<WinGetPackage>? BeforePrepare { get; set; }
     public Task<ProcessRunResult?> PrepareUpgradeAsync(WinGetPackage package, WinGetProcessControl control, CancellationToken token)
     {
@@ -445,10 +459,11 @@ internal sealed class WinGetOperationFixture(int count) : IControlledWinGetServi
         Output = onOutputLine;
         return Run(package, control, cancellationToken);
     }
-    public Task<string?> ReadInstalledVersionAsync(WinGetPackage package)
+    public async Task<string?> ReadInstalledVersionAsync(WinGetPackage package)
     {
         InventoryReads++;
-        return Task.FromResult(Version(package));
+        if (BeforeVersion is { } beforeVersion) await beforeVersion();
+        return Version(package);
     }
 
     public async Task<string?> ReadReviewVersionAsync(WinGetPackage package)

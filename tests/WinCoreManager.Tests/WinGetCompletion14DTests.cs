@@ -67,8 +67,6 @@ public sealed class WinGetCompletion14DTests
     [InlineData("reboot-log", nameof(WinGetPendingReason.RestartRequired))]
     [InlineData("reboot-exit", nameof(WinGetPendingReason.RestartRequired))]
     [InlineData("reboot-warning", nameof(WinGetPendingReason.RestartRequired))]
-    [InlineData("version-mismatch", nameof(WinGetPendingReason.InventoryMismatch))]
-    [InlineData("duplicate-inventory", nameof(WinGetPendingReason.InventoryUnavailable))]
     [InlineData("missing-identity", nameof(WinGetPendingReason.ReceiptIncomplete))]
     [InlineData("detached-delegate", nameof(WinGetPendingReason.Active))]
     public Task Negative_evidence_keeps_the_receipt_and_prevents_another_launch(string scenario, string expectedReason) =>
@@ -117,42 +115,73 @@ public sealed class WinGetCompletion14DTests
     });
 
     [Fact]
-    public Task Same_session_review_requires_proof_fresh_inventory_consent_and_explicit_resume() => WpfTestThread.Run(async () =>
+    public Task Unconfirmed_version_after_bounded_rechecks_reports_inconclusive_and_the_queue_moves_on() => WpfTestThread.Run(async () =>
     {
         var lab = new Lab(GitHub, Terminal) { Scenario = "version-mismatch" };
         await lab.RunAsync();
-        await lab.ViewModel.RecheckInterruptionAsync(userRequested: true);
-        Assert.True(lab.Store.HasReceipt);
-        Assert.Equal(Previous, lab.ViewModel.ObservedVersionForReview);
-        lab.ViewModel.ConfirmInterruptionReview = (_, _) => false;
-        await lab.ViewModel.DismissWarningCommand.ExecuteAsync(null);
-        Assert.True(lab.Store.HasReceipt);
-        lab.ViewModel.ConfirmInterruptionReview = (_, _) => true;
-        await lab.ViewModel.DismissWarningCommand.ExecuteAsync(null);
-        Assert.False(lab.Store.HasReceipt);
-        Assert.True(lab.ViewModel.ShowResumeUpdates);
-        Assert.Equal(new[] { GitHub }, lab.Launches);
-        Assert.Equal(HistoryStatus.Interrupted, lab.History.Records.Last().Status);
-        await lab.ViewModel.ResumeUpdatesCommand.ExecuteAsync(null);
         Assert.Equal(new[] { GitHub, Terminal }, lab.Launches);
+        Assert.Equal(4, lab.ListCalls[GitHub]); // pre-launch snapshot, first read and two bounded rechecks
+        Assert.False(lab.Store.HasReceipt || lab.ViewModel.HasInterruptedUpdate || lab.ViewModel.BlocksPackageChanges);
+        Assert.Equal(0, lab.ViewModel.SuspendedUpdateCount);
+        Assert.Equal(new[] { HistoryStatus.Interrupted, HistoryStatus.Success }, lab.History.Records.Select(record => record.Status));
+        Assert.Equal(2, lab.ViewModel.Results.Count);
+        Assert.Equal(WinCoreManager.Localization.LocalizationService.Source("UpdateOperation.BatchTotals", 1, 0, 0, 1, 0), lab.ViewModel.BatchSummary);
+        Assert.Contains(WinCoreManager.Localization.LocalizationService.Source("UpdateOperation.UnconfirmedClosedNote"),
+            lab.ViewModel.Results[0].Message);
+        var before = lab.ListCalls[GitHub];
+        await Task.Delay(300);
+        Assert.Equal(before, lab.ListCalls[GitHub]); // nothing keeps querying afterwards
+    });
+
+    [Theory]
+    [InlineData("side-by-side", 2)]
+    [InlineData("duplicate-inventory", 2)]
+    [InlineData("late-inventory", 3)]
+    public Task Side_by_side_or_late_inventory_confirms_the_target_without_holding_the_queue(string scenario, int expectedReads) =>
+        WpfTestThread.Run(async () =>
+        {
+            var lab = new Lab(GitHub, Terminal) { Scenario = scenario };
+            await lab.RunAsync();
+            Assert.Equal(new[] { GitHub, Terminal }, lab.Launches);
+            Assert.Equal(expectedReads, lab.ListCalls[GitHub]);
+            Assert.All(lab.History.Records, record => Assert.Equal(HistoryStatus.Success, record.Status));
+            Assert.False(lab.Store.HasReceipt);
+            Assert.Equal(WinCoreManager.Localization.LocalizationService.Source("UpdateOperation.BatchTotals", 2, 0, 0, 0, 0), lab.ViewModel.BatchSummary);
+        });
+
+    [Fact]
+    public Task A_failed_first_item_does_not_stop_the_remaining_items_and_the_report_covers_all() => WpfTestThread.Run(async () =>
+    {
+        var lab = new Lab(GitHub, Terminal, Docker) { Scenario = "first-fails" };
+        await lab.RunAsync();
+        Assert.Equal(new[] { GitHub, Terminal, Docker }, lab.Launches);
+        Assert.Equal(new[] { HistoryStatus.Failure, HistoryStatus.Success, HistoryStatus.Success }, lab.History.Records.Select(record => record.Status));
+        Assert.Equal(3, lab.ViewModel.Results.Count);
+        Assert.Equal(WinCoreManager.Localization.LocalizationService.Source("UpdateOperation.BatchTotals", 2, 1, 0, 0, 0), lab.ViewModel.BatchSummary);
+        Assert.False(lab.Store.HasReceipt);
     });
 
     [Fact]
-    public Task Audit_duplicate_inventory_rows_allow_a_supervised_release_instead_of_a_permanent_block() => WpfTestThread.Run(async () =>
+    public Task A_real_conflict_still_suspends_and_the_unstarted_items_are_reported() => WpfTestThread.Run(async () =>
     {
-        var lab = new Lab(GitHub, Terminal) { Scenario = "duplicate-inventory" };
+        var lab = new Lab(GitHub, Terminal, Docker) { Scenario = "missing-identity" };
         await lab.RunAsync();
-        Assert.True(lab.Store.HasReceipt);
-        await lab.ViewModel.RecheckInterruptionAsync(userRequested: true);
-        Assert.True(lab.Store.HasReceipt && lab.ViewModel.ShowInterruptionReview);
-        Assert.Contains(WinCoreManager.Localization.LocalizationService.Source("UpdateOperation.RecoveryInventoryUncorrelated"),
-            lab.ViewModel.InterruptionNote);
-        lab.ViewModel.ConfirmInterruptionReview = (_, _) => true;
-        await lab.ViewModel.ReviewInterruptionCommand.ExecuteAsync(null);
-        Assert.False(lab.Store.HasReceipt || lab.ViewModel.BlocksPackageChanges);
-        Assert.Equal(HistoryStatus.Interrupted, lab.History.Records.Last().Status);
-        Assert.True(lab.ViewModel.ShowResumeUpdates);
         Assert.Equal(new[] { GitHub }, lab.Launches);
+        Assert.True(lab.Store.HasReceipt);
+        Assert.Equal(3, lab.ViewModel.Results.Count);
+        var notStarted = WinCoreManager.Localization.LocalizationService.Source("UpdateOperation.NotStartedStatus");
+        Assert.Equal(new[] { notStarted, notStarted }, lab.ViewModel.Results.Skip(1).Select(result => result.Status));
+        Assert.Equal(WinCoreManager.Localization.LocalizationService.Source("UpdateOperation.BatchTotals", 0, 0, 0, 1, 2), lab.ViewModel.BatchSummary);
+    });
+
+    [Fact]
+    public Task Automatic_review_polls_stop_reading_the_inventory_after_a_limit() => WpfTestThread.Run(async () =>
+    {
+        var lab = new Lab(GitHub, Terminal) { Scenario = "history-failure" };
+        await lab.RunAsync();
+        for (var tick = 0; tick < 12; tick++) await lab.ViewModel.RecheckInterruptionAsync();
+        Assert.True(lab.ListCalls.GetValueOrDefault(GitHub) <= 2 + 3); // baseline and post-launch reads, then at most 3 automatic reads
+        Assert.True(lab.Store.HasReceipt);
     });
 
     [Fact]
@@ -223,6 +252,7 @@ public sealed class WinGetCompletion14DTests
         internal string Marker => Path.Combine(_settings.DataDirectory, "installer-active");
         internal string Release => Marker + ".release";
         internal string Scenario { get; init; } = "success";
+        internal Dictionary<string, int> ListCalls { get; } = [];
 
         internal Lab(params string[] items)
         {
@@ -231,7 +261,7 @@ public sealed class WinGetCompletion14DTests
             History = new(Store, () => Scenario == "history-failure");
             var service = new WinGetService(() => "synthetic-alias", RunCommandAsync, ReadRegisteredPackages,
                 readMsiMetadata: (_, _) => Task.FromResult(Scenario != "manifest-mismatch"), readMsiRegistration: ReadMsiRegistration);
-            ViewModel = new(service, History, _settings, Store);
+            ViewModel = new(service, History, _settings, Store) { ConfirmationDelays = [TimeSpan.Zero, TimeSpan.Zero] };
         }
 
         private MsiProductRegistration? ReadMsiRegistration(string family)
@@ -283,11 +313,15 @@ public sealed class WinGetCompletion14DTests
                 case "source": return Output(Argument("--name") == "winget" ? OfficialSource : "{}");
                 case "list":
                     var id = Argument("--id");
-                    var version = id == GitHub && Scenario == "version-mismatch" ? Previous : Versions(id).New;
+                    ListCalls[id] = ListCalls.GetValueOrDefault(id) + 1;
+                    if (!Launches.Contains(id))
+                        return Output(Row("Name", "Id", "Version"), new string('-', 96), Row("Fixture", id, Versions(id).Old));
+                    var version = id == GitHub && (Scenario == "version-mismatch" || Scenario == "late-inventory" && ListCalls[id] == 2) ? Previous : Versions(id).New;
                     var row = Row("Fixture", id, version);
-                    return id == GitHub && Scenario == "duplicate-inventory"
-                        ? Output(Row("Name", "Id", "Version"), new string('-', 96), row, row)
-                        : Output(Row("Name", "Id", "Version"), new string('-', 96), row);
+                    var header = new[] { Row("Name", "Id", "Version"), new string('-', 96) };
+                    return id == GitHub && Scenario == "duplicate-inventory" ? Output([.. header, row, row])
+                        : id == GitHub && Scenario == "side-by-side" ? Output([.. header, Row("Fixture", id, Previous), row])
+                        : Output([.. header, row]);
                 case "upgrade" when !command.ArgumentList.Contains("--id"):
                     return Output([Row("Name", "Id", "Version", "Available", "Source"), new string('-', 105),
                         .. _items.Select((item, index) => Row($"{index:D2} Fixture", item, Versions(item).Old, Versions(item).New, "winget"))]);
@@ -299,6 +333,11 @@ public sealed class WinGetCompletion14DTests
                     Launches.Add(item);
                     var fixture = WinGetCancellationTests.Fixture(Scenario == "reboot-warning" ? "success-with-reboot-warning" : "supervised-success");
                     if (item == GitHub && Scenario == "missing-identity") control.PersistRoot = null;
+                    if (item == GitHub && Scenario == "first-fails")
+                    {
+                        fixture = WinGetCancellationTests.Fixture("supervised-exit-code");
+                        fixture.ArgumentList.Add("5");
+                    }
                     if (item == GitHub && Scenario == "reboot-exit")
                     {
                         fixture = WinGetCancellationTests.Fixture("supervised-exit-code");

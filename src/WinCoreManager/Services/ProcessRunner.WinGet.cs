@@ -97,7 +97,19 @@ public static partial class ProcessRunner
             }
             bool OwnsRoot() => !handle.IsInvalid && !handle.IsClosed && WinGetNative.GetProcessId(handle) == (uint)pid;
             if (control is not null && OwnsRoot()) control.RootIdentity = WinGetNative.CaptureIdentity(handle, (uint)pid);
-            using var job = control is null || !OwnsRoot() ? null : WinGetNative.TryCreateJob(handle, diagnostics);
+            SafeFileHandle? jobNotifications = null;
+            using var job = control is null || !OwnsRoot() ? null : WinGetNative.TryCreateJob(handle, diagnostics, out jobNotifications);
+            using var jobNotificationsGuard = jobNotifications;
+            bool CaptureNewJobMembers()
+            {
+                if (control is { RootIdentity: { } rootIdentity } && jobNotifications is not null &&
+                    WinGetNative.DrainNewJobMembers(jobNotifications, rootIdentity) is { Count: > 0 } joined)
+                {
+                    control.TrackJobMembers(joined);
+                    return true;
+                }
+                return false;
+            }
             pseudoConsole?.Resume();
             using var stdoutReader = pseudoConsole is null ? process.StandardOutput : null;
             using var stderrReader = pseudoConsole is null ? process.StandardError : null;
@@ -152,6 +164,7 @@ public static partial class ProcessRunner
                     activeMembers = 0;
                     appKeepsPipesOpen = true;
                 }
+                CaptureNewJobMembers();
                 controlledProcesses = !exited || activeMembers > 0 ? ControlledProcessState.Active
                     : job is null ? ControlledProcessState.NotObserved : ControlledProcessState.Exited;
                 if (control is not null && (clock.Elapsed >= nextSnapshot || exited && !rootExitObserved))
@@ -176,7 +189,8 @@ public static partial class ProcessRunner
                 {
                     if (stdout.Closed && stderr.Closed)
                     {
-                        if (control is not null && settleUntil is null) delegatedActive = control.ObserveDelegates();
+                        var captured = CaptureNewJobMembers();
+                        if (control is not null && (settleUntil is null || captured)) delegatedActive = control.ObserveDelegates();
                         if (!SettlingExternalWork())
                             return Result(cancelled: forced || (cancelSent && (normalCloseSent || WingetExitCodes.IsCancelled(exitCode))),
                                 interrupted: control is not null && externalInstallerPossible && (forced || (cancelSent && normalCloseSent)));
@@ -358,6 +372,7 @@ public static partial class ProcessRunner
                     : WinGetCompletionContract.None;
                 if (contract != WinGetCompletionContract.None)
                 {
+                    CaptureNewJobMembers();
                     delegatedActive = control!.ObserveDelegates();
                     if (delegatedActive || token.IsCancellationRequested || control.IdentityPersistenceError is not null)
                         contract = WinGetCompletionContract.None;

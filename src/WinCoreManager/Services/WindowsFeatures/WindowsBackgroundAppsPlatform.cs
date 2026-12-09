@@ -214,7 +214,7 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
             deadline.CancelAfter(TimeSpan.FromSeconds(15));
             var run = ProcessRunner.RunAsync(start, cancellationToken: deadline.Token).GetAwaiter().GetResult();
             token.ThrowIfCancellationRequested();
-            if (run.StartFailed || !run.HasExitCode) return null;
+            if (run.StartFailed || !run.HasExitCode || run.OutputIncomplete) return null;
             var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             // As linhas chegam sem terminador: o join repõe o \n para o split por linha abaixo.
             foreach (var line in string.Join("\n", run.Output).Replace("\0", "").Split('\n'))

@@ -13,6 +13,23 @@ internal static class WindowsAppIcon
             ? Task.Run(() => Read(row.IconIdentity!), token)
             : Task.FromResult<BitmapSource?>(null);
 
+    internal static Task<BitmapSource?> TryReadAumidAsync(string? family, string? applicationId, CancellationToken token)
+    {
+        if (!TryBuildAumid(family, applicationId, out var aumid)) return Task.FromResult<BitmapSource?>(null);
+        return Task.Run(() => Read(aumid), token);
+    }
+
+    internal static BitmapSource? TryReadAumid(string? family, string? applicationId) =>
+        TryBuildAumid(family, applicationId, out var aumid) ? Read(aumid) : null;
+
+    internal static bool TryBuildAumid(string? family, string? applicationId, out string aumid)
+    {
+        aumid = string.Empty;
+        if (!ValidPackageFamilyName(family) || !ValidApplicationId(applicationId)) return false;
+        aumid = $"{family}!{applicationId}";
+        return true;
+    }
+
     internal static bool IsPackageApplication(string family, string? identity)
     {
         if (OptionalWindowsApps.Find(family) is null || identity is null ||
@@ -24,12 +41,36 @@ internal static class WindowsAppIcon
         return true;
     }
 
+    internal static bool ValidPackageFamilyName(string? family)
+    {
+        if (family is not { Length: >= 16 and <= 128 }) return false;
+        var underscore = family.LastIndexOf('_');
+        if (underscore <= 0 || family.Length - underscore - 1 != 13) return false;
+        foreach (var ch in family.AsSpan(0, underscore))
+            if (!char.IsAsciiLetterOrDigit(ch) && ch is not ('.' or '-')) return false;
+        if (family.Contains("..", StringComparison.Ordinal)) return false;
+        foreach (var ch in family.AsSpan(underscore + 1))
+            if (!char.IsAsciiLetterOrDigit(ch)) return false;
+        return true;
+    }
+
+    internal static bool ValidApplicationId(string? applicationId)
+    {
+        if (applicationId is not { Length: >= 1 and <= 64 }) return false;
+        if (applicationId.Contains("..", StringComparison.Ordinal)) return false;
+        foreach (var ch in applicationId)
+            if (!char.IsAsciiLetterOrDigit(ch) && ch is not ('.' or '_' or '-')) return false;
+        return true;
+    }
+
     private static BitmapSource? Read(string identity)
     {
         const uint multithreaded = 0;
         const uint iconOnly = 0x4;
+        const int rpcChangedMode = unchecked((int)0x80010106);
         var initialized = CoInitializeEx(0, multithreaded);
-        if (initialized < 0) return null;
+        var shouldUninitialize = initialized >= 0;
+        if (initialized < 0 && initialized != rpcChangedMode) return null;
         try
         {
             var iid = typeof(IShellItemImageFactory).GUID;
@@ -37,7 +78,7 @@ internal static class WindowsAppIcon
                 factory is null) return null;
             try
             {
-                if (factory.GetImage(new(64, 64), iconOnly, out var handle) < 0 || handle == 0) return null;
+                if (factory.GetImage(new(96, 96), iconOnly, out var handle) < 0 || handle == 0) return null;
                 try
                 {
                     var bitmap = Imaging.CreateBitmapSourceFromHBitmap(handle, 0, Int32Rect.Empty,
@@ -53,7 +94,10 @@ internal static class WindowsAppIcon
         {
             return null;
         }
-        finally { CoUninitialize(); }
+        finally
+        {
+            if (shouldUninitialize) CoUninitialize();
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)]

@@ -34,7 +34,7 @@ public sealed partial class StartupPresentationTests
     public Task Rc22_one_operation_names_its_module_and_closes_after_the_cancel_request() => WpfTestThread.Run(async () =>
     {
         var fixture = await ConcurrentModules.CreateAsync();
-        fixture.MaintenanceTool = "sfc_verifyonly";
+        fixture.MaintenanceTool = "flushdns";
         var window = fixture.Window;
         var closed = ClosedSignal(window);
         ShutdownPlan? seen = null;
@@ -47,7 +47,7 @@ public sealed partial class StartupPresentationTests
             Assert.NotNull(seen);
             var operation = Assert.Single(seen!.Operations);
             Assert.Equal(L("Message.Maintenance"), operation.Module);
-            Assert.Contains(fixture.Tool("sfc_verifyonly").DisplayName, operation.Description);
+            Assert.Contains(fixture.Tool("flushdns").DisplayName, operation.Description);
             Assert.Equal(ShutdownBehavior.CancelRequest, operation.Behavior);
             Assert.Equal(L("Shutdown.HeaderOne"), seen.Header);
             Assert.Equal(L("Shutdown.QuestionCancelOne"), seen.Question);
@@ -71,7 +71,7 @@ public sealed partial class StartupPresentationTests
     public Task Rc22_several_operations_are_counted_once_and_keep_using_changes_nothing() => WpfTestThread.Run(async () =>
     {
         var fixture = await ConcurrentModules.CreateAsync();
-        fixture.MaintenanceTool = "sfc_verifyonly";
+        fixture.MaintenanceTool = "flushdns";
         var window = fixture.Window;
         var closed = ClosedSignal(window);
         var update = fixture.Start("update");
@@ -166,7 +166,7 @@ public sealed partial class StartupPresentationTests
     public Task Rc22_work_started_during_the_wind_down_keeps_the_app_open() => WpfTestThread.Run(async () =>
     {
         var fixture = await ConcurrentModules.CreateAsync();
-        fixture.MaintenanceTool = "sfc_verifyonly";
+        fixture.MaintenanceTool = "flushdns";
         var window = fixture.Window;
         var closed = ClosedSignal(window);
         window.ChooseCloseAction = _ => ShutdownPlan.CancelAndClose;
@@ -198,7 +198,7 @@ public sealed partial class StartupPresentationTests
     public Task Rc22_one_dialog_per_attempt_and_keep_using_cancels_a_pending_close() => WpfTestThread.Run(async () =>
     {
         var fixture = await ConcurrentModules.CreateAsync();
-        fixture.MaintenanceTool = "sfc_verifyonly";
+        fixture.MaintenanceTool = "flushdns";
         var window = fixture.Window;
         var closed = ClosedSignal(window);
         var asked = 0;
@@ -235,7 +235,7 @@ public sealed partial class StartupPresentationTests
     public Task Rc22_the_dialog_follows_operations_that_end_or_start_while_it_is_open() => WpfTestThread.Run(async () =>
     {
         var fixture = await ConcurrentModules.CreateAsync();
-        fixture.MaintenanceTool = "sfc_verifyonly";
+        fixture.MaintenanceTool = "flushdns";
         var window = fixture.Window;
         var verify = fixture.Start("maintenance");
         Task inventory = Task.CompletedTask;

@@ -1,6 +1,41 @@
 # Changelog
 
-## 1.0.0-rc.23 - Unreleased (pre-release)
+## 1.0.0-rc.24 - Unreleased (pre-release)
+
+Changes since the published 1.0.0-rc.23.
+
+### Added
+
+- **The update queue continues after an individual failure** when there is no real conflict. A consolidated report shows what was installed, failed or remained pending.
+- **An app with more than one installed version can be confirmed** instead of blocking the queue.
+- **Inventory comparison before and after an update**, with bounded revalidation and no infinite rechecks.
+- **Organized progress for delegated work:** percentage, downloaded amount, speed, estimated time remaining and overall progress have their own places in Updates and on the startup screen.
+
+### Changed
+
+- **The startup screen separates download and verification information** and shows the downloaded amount against the total size, speed, estimated time remaining and the transition between phases.
+- **Maintenance shows its state and progress bar immediately.** SFC, DISM and CHKDSK progress is read more accurately, the log is updated promptly and Full Repair shows progress by stage.
+- **The Advanced Uninstaller and Startup resolve more original local icons**, including MSI resources without an extension, AppX/MSIX packages, shortcut icons and Shell resources, with bounded cache and deduplicated queries.
+- **App Center uses the official Viber account-domain icon source** and carries translation corrections. Authorized local and remote sources are preserved.
+
+### Improved
+
+- **Delegated installers started by WinGet and App Center remain supervised**, including when they hand work to another process.
+- **Sensitive maintenance operations stay supervised**, SFC and DISM are protected from involuntary termination, and an authorized cancellation is preserved.
+- **Icon identity association and theme presentation** in the Advanced Uninstaller and Startup.
+- **Release Automation** detects a stale official checkout, accepts only an authorized fast-forward and validates the official notes before any signature. The P-256 authentication path is unchanged.
+
+### Fixed
+
+- An individual update failure no longer interrupts the valid remaining queue.
+- Repeated or infinite package rechecks no longer occur.
+- Download and verification transitions no longer present mixed or stale information.
+- Maintenance percentage parsing and CHKDSK progress interpretation were corrected.
+- Output truncation in the affected checks was corrected, and the WPF test suites were stabilized.
+
+See the [bilingual release notes](docs/releases/v1.0.0-rc.24.md) for validation and pending physical checks.
+
+## 1.0.0-rc.23 - 2026-12-09 (pre-release)
 
 Changes since the published 1.0.0-rc.22.
 

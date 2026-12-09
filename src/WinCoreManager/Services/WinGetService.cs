@@ -405,9 +405,16 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
                     ? await ((IControlledWinGetService)this).ReadInstalledVersionAsync(package).ConfigureAwait(false) : null;
                 var decision = WinGetAttemptDecision.Evaluate(result, installed, package.AvailableVersion,
                     verifyInventory: true, identityPersisted: identityHealthy,
-                    cancelledWhileVerifying: !result.StartFailed && cancellationToken.IsCancellationRequested && result.Observation.IsConclusive);
+                    cancelledWhileVerifying: !result.StartFailed && cancellationToken.IsCancellationRequested && result.Observation.IsConclusive,
+                    inventoryBaseline: control.InventoryBaseline);
+                if (decision.CanAdvance)
+                    decision = await Task.Run(() => decision.RevalidateRelease(control)).ConfigureAwait(false);
                 if (result.StartFailed || control.IdentityPersistenceError is not null) decision = decision.WithUnresolvedReceipt();
-                receipt.RecordOutcome(result, decision.PendingReason, certifyCompletion: identityHealthy && !cancellationToken.IsCancellationRequested);
+                receipt.RecordOutcome(result, decision.PendingReason,
+                    certifyCompletion: identityHealthy && control.IdentityPersistenceError is null &&
+                        !cancellationToken.IsCancellationRequested && decision.PendingReason != WinGetPendingReason.Active,
+                    inventoryChangeVerified: decision.Status == WinGetAttemptStatus.Succeeded &&
+                        control.InventoryBaseline == WinGetInventoryBaseline.TargetAbsent);
                 if (decision.CanAdvance) receipt.ClearOwned();
             }
             return result;
@@ -547,6 +554,21 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
             control.MsixUpgrade = msix;
         }
 
+        try
+        {
+            var (before, _) = await ReadInstalledVersionsAsync(package, cancellationToken).ConfigureAwait(false);
+            control.InventoryBaseline = before?.Contains(package.AvailableVersion, StringComparer.OrdinalIgnoreCase) == true
+                ? WinGetInventoryBaseline.TargetPresent
+                : before is { Count: > 0 } && !before.Any(WingetTableParser.IsUnknownVersion)
+                    ? WinGetInventoryBaseline.TargetAbsent : WinGetInventoryBaseline.Unavailable;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or OperationCanceledException)
+        {
+            control.InventoryBaseline = WinGetInventoryBaseline.Unavailable;
+        }
+        if (cancellationToken.IsCancellationRequested)
+            return new() { StartFailed = true, Cancelled = true, HasExitCode = false };
+
         var startedUtc = DateTime.UtcNow;
         var result = await RunScopedAsync(startInfo, package.Source, onOutputLine, cancellationToken, control, true,
             authorization is null ? null : () => _battleNetInstallation?.TryConfirmLocation(package,
@@ -585,20 +607,29 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
     private async Task<string?> ReadInstalledVersionAsync(WinGetPackage package, bool includeUnknown, bool requireUniqueRow = false,
         CancellationToken token = default, bool reportUncorrelated = false, bool reportAbsent = false)
     {
+        var (versions, explicitlyAbsent) = await ReadInstalledVersionsAsync(package, token).ConfigureAwait(false);
+        if (explicitlyAbsent) return reportUncorrelated || reportAbsent ? string.Empty : null;
+        if (versions is null) return null;
+        return WingetTableParser.SelectInstalledVersion(versions, includeUnknown, requireUniqueRow, package.AvailableVersion)
+            ?? (reportUncorrelated ? string.Empty : null);
+    }
+
+    private async Task<(IReadOnlyList<string>? Versions, bool ExplicitlyAbsent)> ReadInstalledVersionsAsync(
+        WinGetPackage package, CancellationToken token)
+    {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(12));
         var path = await GetExecutableForCurrentSessionAsync(deadline.Token).ConfigureAwait(false);
-        if (path is null || !WingetTableParser.IsActionableId(package.Id) || !WinGetTrust.IsAllowedSource(package.Source)) return null;
+        if (path is null || !WingetTableParser.IsActionableId(package.Id) || !WinGetTrust.IsAllowedSource(package.Source)) return default;
 
         var startInfo = WinGetTrust.StartInfo(path, "list", "--id", package.Id, "--exact",
             "--disable-interactivity", "--accept-source-agreements", "--source", package.Source);
         var result = await RunScopedAsync(startInfo, package.Source, null, deadline.Token, null, false).ConfigureAwait(false);
         var completed = !deadline.IsCancellationRequested && !result.StartFailed && !result.Interrupted && !result.Cancelled &&
-            result.HasExitCode && FindSourceWarning(result) is null;
+            result.HasExitCode && !result.OutputIncomplete && FindSourceWarning(result) is null;
         if (completed && result.ExitCode == 0)
-            return WingetTableParser.FindInstalledVersion(string.Join('\n', result.Output), package.Id, includeUnknown, requireUniqueRow)
-                ?? (reportUncorrelated ? string.Empty : null);
-        return completed && (reportUncorrelated || reportAbsent) && (uint)result.ExitCode == 0x8A150014 ? string.Empty : null; // NO_APPLICATIONS_FOUND
+            return (WingetTableParser.FindInstalledVersions(string.Join('\n', result.Output), package.Id), false);
+        return (null, completed && (uint)result.ExitCode == 0x8A150014); // NO_APPLICATIONS_FOUND
     }
 
     // An entry with WinGet's displayed name and installed version exists only for all users (HKLM, either view).
@@ -835,11 +866,18 @@ public static partial class WingetTableParser
         return packages;
     }
 
-    internal static string? FindInstalledVersion(string output, string packageId, bool includeUnknown = false, bool requireUniqueRow = false)
+    // expectedVersion: side-by-side installs (e.g. .NET SDKs) list one row per version under the same ID; a row at the
+    // expected version proves that install exists even though the listing has no single "installed version".
+    internal static string? FindInstalledVersion(string output, string packageId, bool includeUnknown = false, bool requireUniqueRow = false,
+        string? expectedVersion = null) =>
+        FindInstalledVersions(output, packageId) is { } versions
+            ? SelectInstalledVersion(versions, includeUnknown, requireUniqueRow, expectedVersion) : null;
+
+    internal static IReadOnlyList<string>? FindInstalledVersions(string output, string packageId)
     {
         var lines = AnsiEscape().Replace(output, "").Split('\n');
-        var versions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var matchedRow = false;
+        var versions = new List<string>();
+        var foundTable = false;
         for (var index = 1; index < lines.Length; index++)
         {
             var separator = lines[index].Trim();
@@ -850,6 +888,7 @@ public static partial class WingetTableParser
             if (columns.Count is < 3 or > 5) columns = HeaderWords().Matches(header);
             if (columns.Count is < 3 or > 5) continue;
 
+            foundTable = true;
             var starts = columns.Select(column => DisplayWidth(header[..column.Index])).ToArray();
             while (++index < lines.Length && !string.IsNullOrWhiteSpace(lines[index]))
             {
@@ -861,14 +900,23 @@ public static partial class WingetTableParser
 
                 var fields = SplitRow(lines[index], starts, minimumFields: 3);
                 if (fields is null || !fields[1].Equals(packageId, StringComparison.OrdinalIgnoreCase)) continue;
-                if (requireUniqueRow && matchedRow) return null;
-                matchedRow = true;
-                if (IsCompleteField(fields[2]) && (includeUnknown || !IsUnknownVersion(fields[2])))
-                    versions.Add(fields[2]);
+                if (!IsCompleteField(fields[2])) return null;
+                versions.Add(fields[2]);
             }
         }
 
-        return versions.Count == 1 ? versions.Single() : null;
+        return foundTable ? versions : null;
+    }
+
+    internal static string? SelectInstalledVersion(IReadOnlyList<string> versions, bool includeUnknown,
+        bool requireUniqueRow, string? expectedVersion)
+    {
+        if (requireUniqueRow && versions.Count > 1)
+            return expectedVersion is not null && versions.Contains(expectedVersion, StringComparer.OrdinalIgnoreCase)
+                ? expectedVersion : null;
+        var distinct = versions.Where(version => includeUnknown || !IsUnknownVersion(version))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToArray();
+        return distinct is [var version] ? version : null;
     }
 
     private static string[]? SplitRow(string line, int[] starts, int minimumFields = 4)

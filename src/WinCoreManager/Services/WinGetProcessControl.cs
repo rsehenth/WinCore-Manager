@@ -2,6 +2,7 @@ using System.IO;
 using System.Threading;
 using System.Diagnostics;
 using System.ComponentModel;
+using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Models;
 
 namespace WinCoreManager.Services;
@@ -35,6 +36,7 @@ internal sealed class WinGetProcessControl
     internal Func<WinGetPackage, CancellationToken, Task<string?>>? ChooseInstallLocation { get; init; }
     internal Func<WinGetPackage, BattleNetInstallation, CancellationToken, Task<string?>>? ConfirmBattleNetLocation { get; init; }
     internal WinGetPackage? PreparedPackage { get; set; }
+    internal WinGetInventoryBaseline InventoryBaseline { get; set; }
     internal string? InstallLocation { get; set; }
     internal BattleNetUpgradeAuthorization? BattleNetAuthorization { get; set; }
     internal Action? PersistLaunchIntent { get; set; }
@@ -57,21 +59,38 @@ internal sealed class WinGetProcessControl
     internal string? IdentityPersistenceError { get; private set; }
     internal bool IdentityPersisted { get; private set; }
     private readonly HashSet<WinGetProcessIdentity> _delegates = [];
+    private bool _delegatesDirty;
 
-    internal void CaptureRoot(Process process)
+    internal void CaptureRoot(Process process) => CaptureRoot(process.SafeHandle, process.Id);
+
+    internal void CaptureRoot(SafeProcessHandle handle, int pid)
     {
         // Reset proof for each launch under a multi-step reservation.
         IdentityPersisted = false;
         RootIdentity = null;
-        try { RootIdentity = WinGetNative.CaptureIdentity(process.SafeHandle, (uint)process.Id); }
+        try { RootIdentity = WinGetNative.CaptureIdentity(handle, (uint)pid); }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         { IdentityPersistenceError = ex.Message; }
     }
 
+    internal void TrackJobMembers(IReadOnlyList<WinGetProcessIdentity> members)
+    {
+        var root = RootIdentity;
+        foreach (var member in members)
+        {
+            if (member != root && _delegates.Add(member))
+                _delegatesDirty = true;
+        }
+    }
+
+    // Recheck after inventory/history I/O, while the receipt and batch lease are still owned.
+    internal bool HasActivityAtRelease() => ObserveDelegates() || WinGetNative.WindowsInstallerBusy();
+
     internal bool ObserveDelegates()
     {
         if (RootIdentity is not { } root) return false;
-        var added = false;
+        var added = _delegatesDirty;
+        _delegatesDirty = false;
         foreach (var identity in WinGetNative.FindDescendants(root, _delegates))
             added |= _delegates.Add(identity);
         if (added) Persist(() => PersistDelegates?.Invoke([.. _delegates]));
@@ -81,9 +100,13 @@ internal sealed class WinGetProcessControl
         return active.Length > 0 && !OnlyPostInstallAppAndConsoleHosts(active);
     }
 
-    internal bool OnlyPostInstallAppAndConsoleHosts(IReadOnlyList<WinGetProcessIdentity> active)
+    internal bool OnlyPostInstallAppAndConsoleHosts(IReadOnlyList<WinGetProcessIdentity> active) =>
+        OnlyPostInstallAppAndConsoleHosts(active, IsPostInstallApp);
+
+    internal static bool OnlyPostInstallAppAndConsoleHosts(IReadOnlyList<WinGetProcessIdentity> active,
+        Func<WinGetProcessIdentity, bool>? isApp)
     {
-        if (IsPostInstallApp is not { } isApp) return false;
+        if (isApp is null) return false;
         var foundApp = false;
         foreach (var identity in active)
         {

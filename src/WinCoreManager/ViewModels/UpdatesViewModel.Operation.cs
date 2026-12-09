@@ -78,7 +78,9 @@ public partial class UpdatesViewModel
 
     private async void PollInterruption()
     {
-        if (!HasInterruptedUpdate || IsUpdating || IsCheckingInterruption || UninstallRunning || MaintenanceRunning || IsScanning) return;
+        // A review already waiting for the person is not re-run (and its inventory not re-read) on every tick.
+        if (!HasInterruptedUpdate || IsUpdating || IsCheckingInterruption || UninstallRunning || MaintenanceRunning || IsScanning ||
+            _presentedReview is not null) return;
         try
         {
             await RecheckInterruptionAsync().ConfigureAwait(true);
@@ -208,20 +210,27 @@ public partial class UpdatesViewModel
     [ObservableProperty] private bool _showForce;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowUnmeasuredProgress))]
+    [NotifyPropertyChangedFor(nameof(ShowElapsedLine))]
     private bool _showDownloadProgress;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowUnmeasuredProgress))]
+    [NotifyPropertyChangedFor(nameof(ShowElapsedLine))]
     private bool _showActiveProgress;
     public bool ShowUnmeasuredProgress => ShowActiveProgress && !ShowDownloadProgress;
+    public bool ShowElapsedLine => ShowActiveProgress && !ShowDownloadProgress;
+    [ObservableProperty] private string _progressPercentText = string.Empty;
     [ObservableProperty] private bool _operationIndeterminate = true;
     [ObservableProperty] private double _operationPercent;
     [ObservableProperty] private string _operationPercentage = string.Empty;
     [ObservableProperty] private bool _downloadIndeterminate = true;
     [ObservableProperty] private double _downloadPercent;
     [ObservableProperty] private string _downloadPercentage = string.Empty;
-    [ObservableProperty] private string _downloadSize = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDownloadSize))]
+    private string _downloadSize = string.Empty;
     [ObservableProperty] private string _downloadRate = string.Empty;
     [ObservableProperty] private string _downloadEta = string.Empty;
+    public bool HasDownloadSize => DownloadSize.Length > 0;
     [ObservableProperty] private string _scanProgress = string.Empty;
     [ObservableProperty] private string _scanElapsed = string.Empty;
     [ObservableProperty]
@@ -233,11 +242,14 @@ public partial class UpdatesViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(QueueProgressText))]
     private int _queueSucceeded;
-    public string QueueProgressText => LocalizationService.Source("UpdateOperation.Progress.Queue", QueueProcessed, QueueTotal, QueueSucceeded);
+    [ObservableProperty] private int _queueFailed;
+    [ObservableProperty] private int _queueInconclusive;
+    public string QueueProgressText => LocalizationService.Source("UpdateOperation.Progress.Queue", QueueProcessed, QueueTotal);
 
     private long _scanStarted;
     private long _elapsedSeconds;
     private WinGetDownloadSample? _displayedDownload;
+    private DownloadPresentation _downloadPresentation;
     private static readonly string[] TransferUnits = ["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"];
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PackageChangeBlockReason))]
@@ -294,17 +306,20 @@ public partial class UpdatesViewModel
     private void PrepareBatchPanel(int total)
     {
         QueueTotal = total;
-        QueueProcessed = QueueSucceeded = 0;
+        QueueProcessed = QueueSucceeded = QueueFailed = QueueInconclusive = 0;
+        BatchTotal = total;
+        BatchSucceeded = BatchFailed = BatchCancelled = BatchInconclusive = BatchNotStarted = 0;
         RemainingUpdates = total;
         BatchSummary = ResumeReview = string.Empty;
         ResumeDifferences = [];
         OperationTitle = OperationResult = OperationLastMessage = string.Empty;
-        OperationElapsed = "00:00:00";
+        OperationElapsed = "00:00";
         OperationStalled = OperationInterrupted = false;
         OperationStatus = LocalizationService.Source("UpdateOperation.Waiting");
         OperationIndeterminate = true;
         OperationPercent = 0;
         OperationPercentage = string.Empty;
+        ProgressPercentText = string.Empty;
         SetDownloadProgress(false, null);
         ShowActiveProgress = true;
         HasOperation = true;
@@ -325,7 +340,7 @@ public partial class UpdatesViewModel
         RemainingUpdates = total - position;
         CurrentOperation = OperationTitle = LocalizationService.Source("UpdateOperation.QueuePosition", row.Name, position, total);
         OperationStatus = LocalizationService.Source("UpdateOperation.Waiting");
-        OperationElapsed = "00:00:00";
+        OperationElapsed = "00:00";
         _elapsedSeconds = 0;
         OperationLastMessage = string.Empty;
         OperationResult = string.Empty;
@@ -333,6 +348,7 @@ public partial class UpdatesViewModel
         OperationIndeterminate = true;
         OperationPercent = 0;
         OperationPercentage = string.Empty;
+        ProgressPercentText = string.Empty;
         SetDownloadProgress(false, null);
         HasOperation = true;
         ShowActiveProgress = true;
@@ -351,14 +367,19 @@ public partial class UpdatesViewModel
                     var seconds = (long)Stopwatch.GetElapsedTime(_scanStarted).TotalSeconds;
                     if (seconds == _elapsedSeconds) return;
                     _elapsedSeconds = seconds;
-                    ScanElapsed = FormatElapsed(seconds);
+                    ScanElapsed = FormatClock(seconds);
                 }
                 else UpdateOperationPanel();
             }, Dispatcher.CurrentDispatcher);
         _operationTimer.Start();
     }
 
-    private static string FormatElapsed(long seconds) => $"{seconds / 3600:00}:{seconds / 60 % 60:00}:{seconds % 60:00}";
+    // Clock text for elapsed time and ETA: MM:SS below one hour, HH:MM:SS above it.
+    internal static string FormatClock(double seconds)
+    {
+        var total = (long)Math.Ceiling(Math.Max(0, seconds));
+        return total >= 3600 ? $"{total / 3600:00}:{total / 60 % 60:00}:{total % 60:00}" : $"{total / 60:00}:{total % 60:00}";
+    }
 
     private void UpdateOperationPanel()
     {
@@ -371,7 +392,7 @@ public partial class UpdatesViewModel
         if (seconds != _elapsedSeconds)
         {
             _elapsedSeconds = seconds;
-            OperationElapsed = FormatElapsed(seconds);
+            OperationElapsed = FormatClock(seconds);
         }
         var state = operation.Control.State;
         ShowActiveProgress = IsUpdating && (operation.IsConfirming ||
@@ -393,6 +414,7 @@ public partial class UpdatesViewModel
             OperationPercent = 0;
             OperationPercentage = string.Empty;
         }
+        ProgressPercentText = ShowDownloadProgress ? DownloadPercentage : OperationPercentage;
         if (IsCancelRequested)
         {
             OperationStatus = LocalizationService.Source("UpdateOperation.QueueStopping");
@@ -407,63 +429,64 @@ public partial class UpdatesViewModel
         RefreshOperationActions();
     }
 
+    private readonly record struct DownloadPresentation(string Size, string Rate, string Eta);
+
     private void SetDownloadProgress(bool visible, WinGetDownloadSample? sample, long phaseStarted = 0, bool unmeasuredSize = false)
     {
-        var eta = ComputeDownloadEta(visible, sample, phaseStarted, unmeasuredSize);
-        if (visible == ShowDownloadProgress && sample == _displayedDownload && eta == DownloadEta) return;
+        var presentation = BuildDownloadPresentation(visible, sample, phaseStarted, unmeasuredSize);
+        if (visible == ShowDownloadProgress && sample == _displayedDownload && presentation == _downloadPresentation) return;
         _displayedDownload = sample;
+        _downloadPresentation = presentation;
         DownloadIndeterminate = sample is null;
         DownloadPercent = sample?.Percent ?? 0;
-        DownloadPercentage = sample is not { } current ? string.Empty
-            : LocalizationService.Source(current.HasSizes ? "UpdateOperation.DownloadPercentage" : "UpdateOperation.Progress.ExactPercentage",
-                Math.Floor(DownloadPercent));
-        DownloadSize = sample is { HasSizes: true } progress
-            ? LocalizationService.Source("UpdateOperation.Progress.DownloadAmount", FormatTransferSize(progress.Downloaded), FormatTransferSize(progress.Total))
+        DownloadPercentage = sample is { } current
+            ? LocalizationService.Source("UpdateOperation.Progress.ExactPercentage", Math.Floor(current.Percent))
             : string.Empty;
-        DownloadRate = sample is { HasSizes: true, Percent: < 100, BytesPerSecond: { } rate }
-            ? LocalizationService.Source("UpdateOperation.Progress.DownloadRate", FormatDownloadRate(rate)) : string.Empty;
-        DownloadEta = eta;
+        DownloadSize = presentation.Size;
+        DownloadRate = presentation.Rate;
+        DownloadEta = presentation.Eta;
         ShowDownloadProgress = visible;
     }
 
-    private static string ComputeDownloadEta(bool visible, WinGetDownloadSample? sample, long phaseStarted, bool unmeasuredSize)
+    // Only values WinGet actually reported (or a smoothed estimate from those samples) reach the card.
+    private static DownloadPresentation BuildDownloadPresentation(bool visible, WinGetDownloadSample? sample,
+        long phaseStarted, bool unmeasuredSize)
     {
-        if (!visible || sample is { Percent: >= 100 }) return string.Empty;
-        if (sample?.RemainingSeconds is double seconds && seconds is > 0 and <= 86_400)
-        {
-            var rounded = (long)Math.Ceiling(seconds);
-            var formatted = rounded < 60 ? $"{rounded} s"
-                : rounded < 3600 ? (rounded % 60 == 0 ? $"{rounded / 60} min" : $"{rounded / 60} min {rounded % 60:00} s")
-                : $"{rounded / 3600} h {rounded / 60 % 60:00} min";
-            return LocalizationService.Source("UpdateOperation.Progress.DownloadEta", formatted);
-        }
-        if (!unmeasuredSize && (sample is { IsMeasuringEta: true } ||
-            sample is null && phaseStarted != 0 && Stopwatch.GetElapsedTime(phaseStarted) <= TimeSpan.FromSeconds(5)))
-        {
-            return LocalizationService.Source("UpdateOperation.Progress.EtaCalculating");
-        }
-        return LocalizationService.Source("UpdateOperation.Progress.EtaUnavailable");
+        if (!visible) return new(string.Empty, string.Empty, string.Empty);
+        var size = sample is { HasSizes: true } sized ? FormatDownloadAmount(sized.Downloaded, sized.Total) : string.Empty;
+        if (sample is { Percent: >= 100 }) return new(size, string.Empty, string.Empty);
+        var measuring = sample is { } current
+            ? current.IsMeasuringEta
+            : !unmeasuredSize && phaseStarted != 0 && Stopwatch.GetElapsedTime(phaseStarted) <= TimeSpan.FromSeconds(5);
+        var placeholder = LocalizationService.Source(measuring
+            ? "UpdateOperation.Progress.EtaCalculating" : "UpdateOperation.Progress.EtaUnavailable");
+        var rate = sample is { BytesPerSecond: { } bytes } && bytes > 0 ? FormatDownloadRate(bytes) : placeholder;
+        var eta = sample?.RemainingSeconds is double remaining ? FormatClock(remaining) : placeholder;
+        return new(size, rate, eta);
     }
 
-    private static string FormatDownloadRate(double bytesPerSecond)
-    {
-        if (bytesPerSecond < StorageSize.Kilobyte)
-        {
-            var kb = Math.Max(0.01m, decimal.Round((decimal)(bytesPerSecond / StorageSize.Kilobyte), 2));
-            return $"{kb.ToString("0.##", LocalizationService.SourceCulture)} KB";
-        }
-        return StorageSize.Format((decimal)bytesPerSecond, LocalizationService.SourceCulture);
-    }
+    private static string FormatDownloadRate(double bytesPerSecond) =>
+        LocalizationService.Source(bytesPerSecond >= StorageSize.Megabyte
+            ? "UpdateOperation.Progress.RateMegabytes" : "UpdateOperation.Progress.RateKilobytes",
+            bytesPerSecond / (bytesPerSecond >= StorageSize.Megabyte ? StorageSize.Megabyte : StorageSize.Kilobyte));
 
-    private static string FormatTransferSize(double bytes)
+    // WinGet reports binary-scaled sizes. Both values use the same binary unit to keep the volume compact.
+    private static string FormatDownloadAmount(double downloaded, double total)
     {
         var unit = 0;
-        while (bytes >= 1024 && unit < TransferUnits.Length - 1)
+        var scale = 1d;
+        while (unit < TransferUnits.Length - 1 && total >= scale * 1024)
         {
-            bytes /= 1024;
+            scale *= 1024;
             unit++;
         }
-        return string.Format(LocalizationService.SourceCulture, "{0:0.##} {1}", bytes, TransferUnits[unit]);
+        if (unit > 0 && total / scale < 10)
+        {
+            scale /= 1024;
+            unit--;
+        }
+        return LocalizationService.Source("UpdateOperation.Progress.CompactAmount",
+            downloaded / scale, total / scale, TransferUnits[unit]);
     }
 
     private async Task<(ProcessRunResult Result, string? InstalledVersion, WinGetAttemptDecision Decision, bool HistoryHandled)> RunControlledItemAsync(
@@ -505,7 +528,7 @@ public partial class UpdatesViewModel
             {
                 operation.IsConfirming = true;
                 UpdateOperationPanel();
-                installed = await ReadVersionAsync(controlled, package);
+                installed = await ConfirmInstalledVersionAsync(controlled, package, result, token);
             }
         }
         catch (OperationCanceledException) when (!launchRequested && token.IsCancellationRequested)
@@ -520,7 +543,8 @@ public partial class UpdatesViewModel
         operation.Control.State = WinGetControlState.Finished;
         var decision = WinGetAttemptDecision.Evaluate(result, installed, package.AvailableVersion, verifyInventory: true,
             identityPersisted: _interruptionStore is null || operation.Control.IdentityPersisted,
-            cancelledWhileVerifying: !result.StartFailed && token.IsCancellationRequested && result.Observation.IsConclusive);
+            cancelledWhileVerifying: !result.StartFailed && token.IsCancellationRequested && result.Observation.IsConclusive,
+            inventoryBaseline: operation.Control.InventoryBaseline);
         var noLaunch = WinGetAttemptDecision.ProvesNoLaunch(result, operation.Control);
         if (result.StartFailed && !noLaunch) decision = decision.WithUnresolvedReceipt();
         var identityHealthy = operation.Control.IdentityPersisted && operation.Control.IdentityPersistenceError is null;
@@ -536,19 +560,31 @@ public partial class UpdatesViewModel
             try
             {
                 if (noLaunch) await Task.Run(receipt.MarkNotStarted);
-                else await Task.Run(() => receipt.RecordOutcome(result, decision.PendingReason,
-                    certifyCompletion: identityHealthy && !token.IsCancellationRequested));
+                else
+                {
+                    if (decision.CanAdvance)
+                        decision = await Task.Run(() => decision.RevalidateRelease(operation.Control));
+                    await RecordOutcomeAsync();
+                }
 
-                if (!decision.KeepReceipt && decision.Status == WinGetAttemptStatus.Succeeded)
+                if (!decision.KeepReceipt && (decision.Status == WinGetAttemptStatus.Succeeded || decision.IsClosedUnconfirmed))
                 {
                     historyHandled = true;
-                    if (!await RecordHistoryAsync(row, result, UpdateRowStatus.Success,
-                            LocalizationService.Source("UpdateOperation.VerifiedVersion", installed), installed))
+                    var confirmed = decision.Status == WinGetAttemptStatus.Succeeded;
+                    // A closed but unconfirmed install is kept in the history as inconclusive for later manual review.
+                    if (!await RecordHistoryAsync(row, result, confirmed ? UpdateRowStatus.Success : UpdateRowStatus.Interrupted,
+                            confirmed ? LocalizationService.Source("UpdateOperation.VerifiedVersion", installed)
+                                : UnconfirmedVersionMessage(decision, package.AvailableVersion, installed),
+                            installed))
                     {
                         decision = decision.WithUnresolvedReceipt(WinGetPendingReason.HistoryUnavailable);
-                        await Task.Run(() => receipt.RecordOutcome(result, decision.PendingReason,
-                            certifyCompletion: identityHealthy && !token.IsCancellationRequested));
+                        await RecordOutcomeAsync();
                     }
+                }
+                if (!noLaunch && decision.CanAdvance)
+                {
+                    decision = await Task.Run(() => decision.RevalidateRelease(operation.Control));
+                    if (decision.KeepReceipt) await RecordOutcomeAsync();
                 }
                 if (operation.ReceiptId is { } id && (!decision.KeepReceipt || operation.Control.BatchStopRequested))
                 {
@@ -561,6 +597,13 @@ public partial class UpdatesViewModel
                     { AppendLog(L("UpdateOperation.SuspendedQueueUnavailable")); }
                 }
                 if (!decision.KeepReceipt) await Task.Run(receipt.ClearOwned);
+
+                Task RecordOutcomeAsync() => Task.Run(() => receipt.RecordOutcome(result, decision.PendingReason,
+                    certifyCompletion: identityHealthy && operation.Control.IdentityPersistenceError is null &&
+                        !token.IsCancellationRequested && decision.PendingReason != WinGetPendingReason.Active,
+                    inventoryChangeVerified: operation.Control.InventoryBaseline == WinGetInventoryBaseline.TargetAbsent &&
+                        result is { HasExitCode: true, ExitCode: 0, Interrupted: false, Cancelled: false } &&
+                        string.Equals(installed, package.AvailableVersion, StringComparison.OrdinalIgnoreCase)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -584,6 +627,26 @@ public partial class UpdatesViewModel
             SetInterruptionNote(WinGetAttemptDecision.RecoveryNote(decision.PendingReason));
         }
         return (result, installed, decision, historyHandled);
+    }
+
+    /// <summary>Pausas entre as reconsultas automáticas do inventário após WinGet encerrar com código 0 (3 leituras no total).</summary>
+    internal IReadOnlyList<TimeSpan> ConfirmationDelays { get; set; } = [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4)];
+
+    // WinGet's inventory can lag the installer. One sequential, bounded series of reads; it ends at the first match, at the
+    // last read, or on cancellation, and nothing else (refresh, timers) can restart it.
+    private async Task<string?> ConfirmInstalledVersionAsync(IControlledWinGetService service, WinGetPackage package,
+        ProcessRunResult result, CancellationToken token)
+    {
+        var installed = await ReadVersionAsync(service, package);
+        if (result.ExitCode != 0 || !result.HasExitCode) return installed;
+        foreach (var delay in ConfirmationDelays)
+        {
+            if (string.Equals(installed, package.AvailableVersion, StringComparison.OrdinalIgnoreCase)) break;
+            try { await Task.Delay(delay, token); }
+            catch (OperationCanceledException) { break; }
+            installed = await ReadVersionAsync(service, package) ?? installed;
+        }
+        return installed;
     }
 
     private async Task<string?> ReadVersionAsync(IControlledWinGetService service, WinGetPackage package, bool forReview = false)
@@ -627,6 +690,7 @@ public partial class UpdatesViewModel
         OperationIndeterminate = true;
         OperationPercent = 0;
         OperationPercentage = string.Empty;
+        ProgressPercentText = string.Empty;
         SetDownloadProgress(false, null);
         RefreshOperationActions();
     }

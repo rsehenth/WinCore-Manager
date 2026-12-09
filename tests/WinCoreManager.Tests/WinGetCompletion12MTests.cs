@@ -36,7 +36,6 @@ public sealed class WinGetCompletion12MTests
     });
 
     [Theory]
-    [InlineData("no-inventory", HistoryStatus.Interrupted)]
     [InlineData("no-identity", HistoryStatus.Interrupted)]
     [InlineData("identity-write-failure", HistoryStatus.Interrupted)]
     [InlineData("cancel-zero", HistoryStatus.Interrupted)]
@@ -53,8 +52,21 @@ public sealed class WinGetCompletion12MTests
         if (scenario == "reboot") Assert.True(receipt.Outcome?.RestartRequired);
     });
 
+    [Fact]
+    public Task ClosedUnconfirmedInventoryReleasesTheReceiptAndAdvancesTheQueue() => WpfTestThread.Run(async () =>
+    {
+        var lab = new Lab(Terminal) { Mode = "no-inventory" };
+        await lab.RunAsync();
+        // WinGet returned 0 and every process ended, so the unconfirmed install is closed: the queue advances
+        // to the next item, the receipt is released, and each result stays interrupted for later review.
+        Assert.Equal(new[] { Terminal, Preview }, lab.Launches);
+        Assert.All(lab.ViewModel.Rows, row => Assert.Equal(UpdateRowStatus.Interrupted, row.Status));
+        Assert.All(lab.History.Records, record => Assert.Equal(HistoryStatus.Interrupted, record.Status));
+        Assert.False(lab.Store.HasReceipt || lab.ViewModel.HasInterruptedUpdate || lab.ViewModel.BlocksPackageChanges);
+    });
+
     // Opus structural review: the per-package MSIX proof is no longer a gate. Exit 0, every observed
-    // process ended and the fresh inventory showing the target is the generic completion contract.
+    // process ended and the target appeared in the fresh inventory. A preexisting target stays unconfirmed.
     [Theory]
     [InlineData("no-registration")]
     [InlineData("resource-only")]
@@ -67,8 +79,9 @@ public sealed class WinGetCompletion12MTests
         var lab = new Lab(scenario == "generic-zero" ? "Fixture.Generic" : Terminal) { Mode = scenario };
         await lab.RunAsync();
         Assert.Equal(2, lab.Launches.Count);
-        Assert.All(lab.ViewModel.Rows, row => Assert.Equal(UpdateRowStatus.Success, row.Status));
-        Assert.All(lab.History.Records, record => Assert.Equal(HistoryStatus.Success, record.Status));
+        var preexisting = scenario == "already-registered";
+        Assert.All(lab.ViewModel.Rows, row => Assert.Equal(preexisting ? UpdateRowStatus.Interrupted : UpdateRowStatus.Success, row.Status));
+        Assert.All(lab.History.Records, record => Assert.Equal(preexisting ? HistoryStatus.Interrupted : HistoryStatus.Success, record.Status));
         Assert.False(lab.Store.HasReceipt || lab.ViewModel.HasInterruptedUpdate);
         Assert.All(lab.Observations, observation => Assert.Equal(ControlledProcessState.Exited, observation.ControlledProcesses));
     });
@@ -192,8 +205,9 @@ public sealed class WinGetCompletion12MTests
                 case "source": return Output(Argument(command, "--name") == "winget" ? OfficialWinget : "{}");
                 case "list" when Mode == "no-inventory": return new() { ExitCode = 9 };
                 case "list":
-                    return Output(Row("Name", "Id", "Version"), new string('-', 70),
-                        Row("Fixture", Argument(command, "--id"), Target));
+                    var listed = Argument(command, "--id");
+                    var version = Mode == "already-registered" || Launches.Contains(listed) ? Target : Installed;
+                    return Output(Row("Name", "Id", "Version"), new string('-', 70), Row("Fixture", listed, version));
                 case "upgrade" when !command.ArgumentList.Contains("--id"):
                     return Output(Row("Name", "Id", "Version", "Available"), new string('-', 82),
                         Row("Alpha", _first, Installed, Target), Row("Beta", Preview, Installed, Target));

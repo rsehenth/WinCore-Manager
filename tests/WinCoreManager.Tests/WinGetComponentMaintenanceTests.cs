@@ -364,7 +364,20 @@ public sealed class WinGetComponentMaintenanceTests(Xunit.Abstractions.ITestOutp
 
     public void Dispose()
     {
-        if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                Directory.Delete(_root, recursive: true);
+                return;
+            }
+            catch (DirectoryNotFoundException) { return; }
+            catch (IOException error) when (attempt < 4 && (error.HResult & 0xFFFF) is 32 or 33)
+            {
+                // A transient sharing violation can follow the fixture's atomic receipt replacement.
+                Thread.Sleep(TimeSpan.FromMilliseconds(50 * (attempt + 1)));
+            }
+        }
     }
 
     private sealed class ManualClock : TimeProvider

@@ -113,7 +113,7 @@ internal static partial class Program
             second.Output("  ██████ 50%");
             await Task.Delay(550);
             second.Output("  █████████ 75%");
-            await Until(() => !updates.DownloadIndeterminate && updates.DownloadEta.Contains("restantes", StringComparison.Ordinal));
+            await Until(() => !updates.DownloadIndeterminate && updates.DownloadEta.Contains(':'));
             await Capture("08b-download-percent-only");
         }
         second.Complete(exitCode: 5);

@@ -143,7 +143,11 @@ internal sealed class StartupFolderSource(
         return new(Id(original, source), name, product?.Publisher, source, status, original,
             target.Path ?? (!isShortcut && StartupPaths.IsSafeFile(original) ? original : null),
             target.Arguments, target.Problem, policy.Recognized(name, product), protection,
-            digest is null ? null : $"{digest}/{approval.Token}", stored);
+            digest is null ? null : $"{digest}/{approval.Token}", stored)
+        {
+            IconLauncher = target.Path is null ? target.RawTargetPath : null,
+            IconLocation = target.IconLocation,
+        };
     }
 
     internal StartupApproval ApprovalFor(string path) => StartupApproval.For(Path.GetFileName(path),

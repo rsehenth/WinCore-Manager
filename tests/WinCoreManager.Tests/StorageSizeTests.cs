@@ -23,6 +23,21 @@ public sealed class StorageSizeTests
     }
 
     [Theory]
+    [InlineData("pt-BR", 0L, 90_177_536L, "0 / 90 MB")]
+    [InlineData("en-US", 0L, 90_177_536L, "0 / 90 MB")]
+    [InlineData("pt-BR", 30_000_000L, 86_000_000L, "30 / 86 MB")]
+    [InlineData("en-US", 30_000_000L, 86_000_000L, "30 / 86 MB")]
+    [InlineData("pt-BR", 3_200_000L, 6_600_000L, "3,2 / 6,6 MB")]
+    [InlineData("en-US", 3_200_000L, 6_600_000L, "3.2 / 6.6 MB")]
+    [InlineData("pt-BR", 1_200L, 2_400L, "1,2 / 2,4 KB")]
+    [InlineData("pt-BR", 15L, 20L, "15 / 20 B")]
+    public void Progress_pair_keeps_one_unit_and_never_overstates_the_downloaded_value(
+        string language, long downloaded, long total, string expected)
+    {
+        Assert.Equal(expected, StorageSize.FormatPair(downloaded, total, CultureInfo.GetCultureInfo(language)));
+    }
+
+    [Theory]
     [InlineData("pt-BR", "1,61 GB")]
     [InlineData("en-US", "1.61 GB")]
     public void History_converts_the_explicit_binary_quantity_only_on_display(string language, string expected)

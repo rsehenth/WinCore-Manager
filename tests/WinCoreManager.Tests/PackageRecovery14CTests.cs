@@ -168,8 +168,10 @@ public sealed partial class StartupPresentationTests
             Assert.Equal(2, confirmations);
             Assert.False(store.HasReceipt || panel.IsVisible);
             var verified = version == "2.0";
-            Assert.Contains(locale[verified ? "UpdateOperation.VerifiedRecoveryReleased" : "UpdateOperation.DismissWarningReleased"],
-                Assert.IsType<TextBlock>(updatePage.FindName("RecoveryCompletionText")).Text);
+            var completion = Assert.IsType<TextBlock>(updatePage.FindName("RecoveryCompletionText")).Text;
+            // Dismissing a warning no longer repeats its effect in the main presentation; only verified closures are reported.
+            if (verified) Assert.Equal(locale["UpdateOperation.VerifiedRecoveryReleased"], completion);
+            else Assert.Equal(string.Empty, completion);
             var saved = Assert.IsType<WinGetInterruptionStore.SuspendedUpdateQueue>(store.LoadSuspendedQueue());
             Assert.True(saved.Reviewed);
             Assert.Equal(GitHubCli14C.Id, Assert.Single(saved.Packages).Id);
@@ -193,14 +195,13 @@ public sealed partial class StartupPresentationTests
         }
     });
 
-    // Ollama: WinGet returned 0 and the installer left the app running. Verification waits for the requested version;
-    // an explicit dismissal releases the lock even before that, so the app can never stay locked.
+    // A surviving process without a positive match to the package's post-install app keeps the receipt.
     [Theory]
-    [InlineData("verify", "1.0", false)]
-    [InlineData("verify", "2.0", true)]
-    [InlineData("dismiss", "1.0", true)]
-    [InlineData("dismiss-unverified", "1.0", false)]
-    public Task App_left_running_by_a_completed_install_does_not_hold_the_lock(string action, string installed, bool released) =>
+    [InlineData("verify", "1.0")]
+    [InlineData("verify", "2.0")]
+    [InlineData("dismiss", "1.0")]
+    [InlineData("dismiss-unverified", "1.0")]
+    public Task Unidentified_surviving_process_blocks_release(string action, string installed) =>
         WpfTestThread.Run(async () =>
     {
         var settings = new TestSettings();
@@ -212,23 +213,13 @@ public sealed partial class StartupPresentationTests
         var winget = new WinGetOperationFixture(0) { Version = _ => installed };
         var updates = new UpdatesViewModel(winget, history, settings, store) { ConfirmInterruptionReview = (_, _) => true };
 
-        if (action == "verify")
-        {
-            await updates.ResolveInterruptionCommand.ExecuteAsync(null);
-            if (released) await updates.ReviewInterruptionCommand.ExecuteAsync(null);
-        }
+        if (action == "verify") await updates.ResolveInterruptionCommand.ExecuteAsync(null);
         else await updates.DismissWarningCommand.ExecuteAsync(null);
 
-        Assert.Equal(!released, store.HasReceipt);
-        Assert.Equal(!released, updates.BlocksPackageChanges);
-        if (!released)
-        {
-            Assert.Contains(LocalizationService.Source(action == "dismiss-unverified" ? "UpdateOperation.RecoveryDelegateUnverified"
-                : "UpdateOperation.RecoveryDelegateActive", Docker14A.Id), updates.RecoveryActionStatus);
-            Assert.Empty(history.Records);
-        }
-        else
-            Assert.Equal(installed == "2.0" ? HistoryStatus.Success : HistoryStatus.Interrupted, Assert.Single(history.Records).Status);
+        Assert.True(store.HasReceipt && updates.BlocksPackageChanges);
+        Assert.Contains(LocalizationService.Source(action == "dismiss-unverified" ? "UpdateOperation.RecoveryDelegateUnverified"
+            : "UpdateOperation.RecoveryDelegateActive", Docker14A.Id), updates.RecoveryActionStatus);
+        Assert.Empty(history.Records);
         Assert.Empty(winget.Launched);
     });
 
@@ -301,7 +292,7 @@ public sealed partial class StartupPresentationTests
             ExitCode = 0, HasExitCode = true,
             Observation = new(ControlledProcessState.Exited, activeDelegate is not null || delegationUnverified
                 ? DelegatedProcessState.KnownActive : DelegatedProcessState.Possible),
-        });
+        }, inventoryChangeVerified: activeDelegate is null && !delegationUnverified);
         return receipt.OperationId!.Value;
     }
 

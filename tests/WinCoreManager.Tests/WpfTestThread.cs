@@ -1,6 +1,7 @@
 using System.Globalization;
 using WinCoreManager.Localization;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Threading;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
@@ -51,6 +52,10 @@ internal static class WpfTestThread
             {
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 ThemeResources.Install(app.Resources, AppTheme.Dark);
+                // Tests drive input through synthetic routed events. Real keystrokes and IME/dead-key
+                // text delivered to the test windows while a modal dialog pumps can corrupt WPF's
+                // TextCompositionManager state and abort the shared dispatcher, so they are discarded.
+                InputManager.Current.PreProcessInput += DiscardPhysicalInput;
                 ready.SetResult(Dispatcher.CurrentDispatcher);
                 Dispatcher.Run();
             }
@@ -59,5 +64,13 @@ internal static class WpfTestThread
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         return ready.Task;
+    }
+
+    private static void DiscardPhysicalInput(object sender, PreProcessInputEventArgs e)
+    {
+        // Only raw reports produced by the OS input providers (keyboard, IME/dead-key text, mouse) are dropped.
+        // Synthetic routed events and programmatic focus changes never reach the staging area this way.
+        if (e.StagingItem?.Input?.GetType().Name == "InputReportEventArgs")
+            e.Cancel();
     }
 }

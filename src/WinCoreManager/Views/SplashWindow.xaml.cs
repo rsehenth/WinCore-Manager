@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Views;
@@ -73,24 +74,87 @@ public partial class SplashWindow : Window
         Version.Text = update.Version is { } target
             ? loc.Format("Splash.Update.Versions", _installed, target)
             : "v" + _installed;
-        var transfer = update.Phase == StartupUpdatePhase.Downloading ? update.Transfer : null;
-        var determinate = transfer is { Total: > 0 };
-        Loader.Visibility = determinate ? Visibility.Collapsed : Visibility.Visible;
-        TransferProgress.IsIndeterminate = false;
-        TransferProgress.Visibility = TransferDetails.Visibility = determinate ? Visibility.Visible : Visibility.Collapsed;
-        if (determinate && transfer is { } sample)
+
+        if (update.Phase != StartupUpdatePhase.Downloading)
         {
-            TransferProgress.Value = sample.Fraction;
-            System.Windows.Automation.AutomationProperties.SetName(TransferProgress, loc["Updater.DownloadProgress"]);
-            var displayedFraction = Math.Floor(sample.Fraction * 1000) / 1000;
-            TransferDetails.Text = loc.Format("Splash.Update.Transfer", sample.Bytes, sample.Total, displayedFraction);
-            if (sample.Bytes > 0 && sample.Bytes < sample.Total && sample.Elapsed.TotalSeconds >= 1)
-            {
-                var rate = sample.Bytes / sample.Elapsed.TotalSeconds;
-                var remaining = TimeSpan.FromSeconds(Math.Ceiling((sample.Total - sample.Bytes) / rate));
-                TransferDetails.Text += " · " + loc.Format("Splash.Update.Rate", StorageSize.Format((ulong)rate, loc.Culture), remaining);
-            }
+            Loader.Visibility = Visibility.Visible;
+            TransferProgress.Visibility = Visibility.Collapsed;
+            TransferProgress.IsIndeterminate = false;
+            TransferDetails.Visibility = Visibility.Collapsed;
+            TransferPercent.Visibility = TransferMetrics.Visibility = Visibility.Collapsed;
+            return;
         }
+
+        Loader.Visibility = Visibility.Collapsed;
+        TransferDetails.Visibility = Visibility.Collapsed;
+        TransferProgress.Visibility = Visibility.Visible;
+        TransferMetrics.Visibility = Visibility.Visible;
+        System.Windows.Automation.AutomationProperties.SetName(TransferProgress, loc["Updater.DownloadProgress"]);
+        ShowDownload(update.Transfer, loc);
+    }
+
+    // Only data reported by the downloader reaches the splash. With no total the bar stays indeterminate,
+    // the amount shows whatever is known and the ETA is omitted instead of being guessed.
+    private void ShowDownload(UpdateTransfer? transfer, LocalizationService loc)
+    {
+        var calculating = loc["UpdateOperation.Progress.EtaCalculating"];
+        TransferPercent.Visibility = Visibility.Collapsed;
+        TransferPercent.Text = "";
+
+        if (transfer is not { Total: > 0 } sample)
+        {
+            TransferProgress.IsIndeterminate = true;
+            TransferProgress.Value = 0;
+            TransferAmount.Text = transfer is { Bytes: > 0 } known
+                ? StorageSize.Format(known.Bytes, loc.Culture) : "";
+            TransferRate.Text = loc.Format("Splash.Update.Speed",
+                MeasuredRate(transfer) is { } rate ? FormatRate(rate, loc) : calculating);
+            TransferEta.Text = transfer is null ? loc.Format("Splash.Update.Eta", calculating) : "";
+            return;
+        }
+
+        TransferProgress.IsIndeterminate = false;
+        TransferProgress.Value = sample.Fraction;
+        var percent = sample.Bytes >= sample.Total ? 100
+            : Math.Min(99, (int)Math.Round(sample.Fraction * 100));
+        TransferPercent.Text = loc.Format("UpdateOperation.Progress.ExactPercentage", percent);
+        TransferPercent.Visibility = Visibility.Visible;
+        TransferAmount.Text = StorageSize.FormatPair(sample.Bytes, sample.Total, loc.Culture);
+
+        if (sample.Bytes >= sample.Total)
+        {
+            TransferRate.Text = TransferEta.Text = "";
+            return;
+        }
+
+        if (MeasuredRate(sample) is { } bytesPerSecond)
+        {
+            TransferRate.Text = loc.Format("Splash.Update.Speed", FormatRate(bytesPerSecond, loc));
+            TransferEta.Text = loc.Format("Splash.Update.Eta",
+                FormatClock((sample.Total - sample.Bytes) / bytesPerSecond));
+        }
+        else
+        {
+            TransferRate.Text = loc.Format("Splash.Update.Speed", calculating);
+            TransferEta.Text = loc.Format("Splash.Update.Eta", calculating);
+        }
+    }
+
+    private static double? MeasuredRate(UpdateTransfer? sample) =>
+        sample is { Bytes: > 0, Elapsed.TotalSeconds: >= 1 } measured
+            ? measured.Bytes / measured.Elapsed.TotalSeconds : null;
+
+    private static string FormatRate(double bytesPerSecond, LocalizationService loc) =>
+        bytesPerSecond >= StorageSize.Megabyte
+            ? loc.Format("Splash.Update.RateMegabytes", bytesPerSecond / StorageSize.Megabyte)
+            : loc.Format("Splash.Update.RateKilobytes", bytesPerSecond / StorageSize.Kilobyte);
+
+    private static string FormatClock(double seconds)
+    {
+        var total = (long)Math.Ceiling(Math.Max(0, seconds));
+        return total >= 3600
+            ? $"{total / 3600:00}:{total / 60 % 60:00}:{total % 60:00}"
+            : $"{total / 60:00}:{total % 60:00}";
     }
 
     internal void ShowComponents(WinGetComponentProgress progress)
@@ -102,6 +166,7 @@ public partial class SplashWindow : Window
         TransferProgress.IsIndeterminate = progress.Fraction is null;
         TransferProgress.Value = progress.Fraction ?? 0;
         TransferProgress.Visibility = Visibility.Visible;
+        TransferPercent.Visibility = TransferMetrics.Visibility = Visibility.Collapsed;
         TransferDetails.Text = progress.Updating ? loc["Splash.Components.WinGet"] : "";
         TransferDetails.Visibility = progress.Updating ? Visibility.Visible : Visibility.Collapsed;
         System.Windows.Automation.AutomationProperties.SetName(TransferProgress,

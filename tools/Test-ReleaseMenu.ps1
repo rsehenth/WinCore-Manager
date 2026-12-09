@@ -86,12 +86,12 @@ function New-FixtureAssets([string] $Directory) {
 }
 
 function New-NotesFixtureCommit([string] $Path, [string] $Content) {
-    [IO.File]::WriteAllText((Join-Path $checkout $Path), $Content, [Text.UTF8Encoding]::new($false))
-    git.exe -C $checkout add -- $Path
+    [IO.File]::WriteAllText((Join-Path $fixtureCheckout $Path), $Content, [Text.UTF8Encoding]::new($false))
+    git.exe -C $fixtureCheckout add -- $Path
     Assert-Condition ($LASTEXITCODE -eq 0) 'Could not stage fixture release notes.'
-    git.exe -C $checkout -c user.name=Fixture -c user.email=fixture@example.invalid -c commit.gpgsign=false commit --quiet -m 'Fixture release notes'
+    git.exe -C $fixtureCheckout -c user.name=Fixture -c user.email=fixture@example.invalid -c commit.gpgsign=false commit --quiet -m 'Fixture release notes'
     Assert-Condition ($LASTEXITCODE -eq 0) 'Could not commit fixture release notes.'
-    $head = git.exe -C $checkout rev-parse HEAD
+    $head = git.exe -C $fixtureCheckout rev-parse HEAD
     Assert-Condition ($LASTEXITCODE -eq 0) 'Could not resolve the fixture commit.'
     return $head
 }
@@ -101,7 +101,7 @@ function Invoke-Scenario([object[]] $Inputs, [string] $Expected) {
     $state.Prompts.Clear()
     foreach ($inputValue in $Inputs) { $state.Inputs.Enqueue($inputValue) }
     $pathBefore = $env:PATH
-    $output = (& (Join-Path $checkout 'Release-WinCore.ps1') 6>&1) -join [Environment]::NewLine
+    $output = (& (Join-Path $fixtureCheckout 'Release-WinCore.ps1') 6>&1) -join [Environment]::NewLine
     Assert-Condition ($state.Inputs.Count -eq 0) 'The menu did not consume every scenario input.'
     Assert-Condition ($output.Contains($Expected)) "Expected '$Expected' in menu output. Actual output: $output"
     Assert-Condition (!$output.Contains($custodyMarker)) 'The fixture custody path was printed.'
@@ -121,9 +121,10 @@ try {
         NoteFiles = [Collections.Generic.List[string]]::new()
         PrivatePrompts = 0; Builds = 0; Checks = 0; GateError = ''; Published = 'v1.0.0-rc.14'
         FailBuild = $false; FailRecovery = $false; TagAvailable = $true; ChangeTagAfterDraft = $false
+        CheckoutStatus = 'Current'; CheckoutError = ''; FastForwardError = ''; CheckoutCalls = 0; RestartRequired = $false
     }
-    $checkout = Join-Path $root 'checkout fixture'
-    $tools = (New-Item -ItemType Directory -Path (Join-Path $checkout 'tools')).FullName
+    $fixtureCheckout = Join-Path $root 'checkout fixture'
+    $tools = (New-Item -ItemType Directory -Path (Join-Path $fixtureCheckout 'tools')).FullName
     $bin = (New-Item -ItemType Directory -Path (Join-Path $root 'bin')).FullName
     $programFiles = (New-Item -ItemType Directory -Path (Join-Path $root 'program files')).FullName
     $vsInstaller = (New-Item -ItemType Directory -Path (Join-Path $programFiles 'Microsoft Visual Studio\Installer')).FullName
@@ -136,26 +137,27 @@ try {
     foreach ($file in @((Join-Path $kernel 'kernel32.lib'), (Join-Path $ucrt 'ucrt.lib'), (Join-Path $linker 'link.exe'))) {
         [IO.File]::WriteAllText($file, 'fixture')
     }
-    Copy-Item -LiteralPath (Join-Path $source 'Release-WinCore.ps1') -Destination $checkout
+    Copy-Item -LiteralPath (Join-Path $source 'Release-WinCore.ps1') -Destination $fixtureCheckout
     Copy-Item -LiteralPath (Join-Path $source 'tools\Publish-GitHubRelease.ps1') -Destination $tools
-    Set-Content -LiteralPath (Join-Path $checkout 'global.json') -Value ('{"sdk":{"version":"' + $fixtureSdk + '"}}')
-    $props = Join-Path $checkout 'Directory.Build.props'
+    Copy-Item -LiteralPath (Join-Path $source 'tools\Get-ReleaseNotes.ps1') -Destination $tools
+    Set-Content -LiteralPath (Join-Path $fixtureCheckout 'global.json') -Value ('{"sdk":{"version":"' + $fixtureSdk + '"}}')
+    $props = Join-Path $fixtureCheckout 'Directory.Build.props'
     $propsTemplate = '<Project><PropertyGroup><Version>{0}</Version></PropertyGroup></Project>'
     Set-Content -LiteralPath $props -Value ($propsTemplate -f $fixtureVersion)
-    git.exe -C $checkout init --quiet
+    git.exe -C $fixtureCheckout init --quiet
     Assert-Condition ($LASTEXITCODE -eq 0) 'Could not initialize the fixture repository.'
-    git.exe -C $checkout config --local core.autocrlf false
+    git.exe -C $fixtureCheckout config --local core.autocrlf false
     Assert-Condition ($LASTEXITCODE -eq 0) 'Could not set fixture line-ending behavior.'
-    git.exe -C $checkout config --local core.hooksPath (Join-Path $root 'no-hooks')
+    git.exe -C $fixtureCheckout config --local core.hooksPath (Join-Path $root 'no-hooks')
     Assert-Condition ($LASTEXITCODE -eq 0) 'Could not isolate fixture hooks.'
-    $null = New-Item -ItemType Directory -Path (Join-Path $checkout 'docs/releases')
+    $null = New-Item -ItemType Directory -Path (Join-Path $fixtureCheckout 'docs/releases')
     $relativeNotes = "docs/releases/v$fixtureVersion.md"
     $validNotes = "# WinCore Manager v$fixtureVersion" + [char]10 + [char]10 + '- Correção de recuperação: ação concluída.'
     $shaWithoutNotes = New-NotesFixtureCommit 'docs/releases/v9.0.0-rc.15.md' ("# WinCore Manager v9.0.0-rc.15" + [char]10 + 'Fixture')
     $shaWithWrongNotes = New-NotesFixtureCommit $relativeNotes ("# WinCore Manager v9.0.0-rc.15" + [char]10 + 'Fixture')
     $shaWithEmptyNotes = New-NotesFixtureCommit $relativeNotes "# WinCore Manager v$fixtureVersion"
     $fixtureSha = New-NotesFixtureCommit $relativeNotes $validNotes
-    [IO.File]::WriteAllText((Join-Path $checkout $relativeNotes), 'Working tree notes are not the approved notes.')
+    [IO.File]::WriteAllText((Join-Path $fixtureCheckout $relativeNotes), 'Working tree notes are not the approved notes.')
 
     $nativeFixture = @'
 using System;
@@ -215,9 +217,36 @@ Assert-Condition (!$env:WINCORE_P256_PRIVATE_KEY_FILE) 'The gate saw the custody
 Assert-Condition (!$LegacyUnsigned -and (!$Commit -or $Commit -ceq $fixtureSha)) 'Incorrect release gate identity.'
 return $fixtureSha
 '@
+    Set-Content -LiteralPath (Join-Path $tools 'Assert-ReleaseCheckout.ps1') -Value @'
+param([string] $RepositoryDirectory, [string] $Remote, [string] $Branch = 'main', [switch] $FastForward)
+$state.CheckoutCalls++
+Assert-Condition ($RepositoryDirectory -ceq $fixtureCheckout) 'Wrong checkout preflight directory.'
+Assert-Condition ($Remote -ceq 'https://github.com/rsehenth/WinCore-Manager.git') 'Wrong checkout preflight remote.'
+Assert-Condition ($Branch -ceq 'main') 'Wrong checkout preflight branch.'
+if ($state.CheckoutError) { throw $state.CheckoutError }
+$old = 'a' * 40
+if ($FastForward) {
+    Assert-Condition ($state.CheckoutStatus -ceq 'Stale') 'Fast-forward without a stale checkout.'
+    if ($state.FastForwardError) { throw $state.FastForwardError }
+    return [pscustomobject]@{
+        Status = 'Updated'; Branch = 'main'; PreviousHead = $old; Head = $fixtureSha; RemoteCommit = $fixtureSha
+        Updated = $true; RestartRequired = $state.RestartRequired; ChangedScripts = @()
+    }
+}
+if ($state.CheckoutStatus -ceq 'Stale') {
+    return [pscustomobject]@{
+        Status = 'Stale'; Branch = 'main'; PreviousHead = $old; Head = $old; RemoteCommit = $fixtureSha
+        Updated = $false; RestartRequired = $false; ChangedScripts = @()
+    }
+}
+return [pscustomobject]@{
+    Status = 'Current'; Branch = 'main'; PreviousHead = $fixtureSha; Head = $fixtureSha; RemoteCommit = $fixtureSha
+    Updated = $false; RestartRequired = $false; ChangedScripts = @()
+}
+'@
     Set-Content -LiteralPath (Join-Path $tools 'Assert-ReleaseTag.ps1') -Value @'
 param($RepositoryDirectory, $Remote, $Tag, $Commit)
-Assert-Condition ($RepositoryDirectory -ceq $checkout -and $Remote -ceq 'https://github.com/rsehenth/WinCore-Manager.git') 'Wrong official tag repository.'
+Assert-Condition ($RepositoryDirectory -ceq $fixtureCheckout -and $Remote -ceq 'https://github.com/rsehenth/WinCore-Manager.git') 'Wrong official tag repository.'
 Assert-Condition ($Tag -ceq "v$fixtureVersion" -and $Commit -ceq $fixtureSha) 'Wrong tag identity.'
 if (!$state.TagAvailable) { throw 'Fixture tag rejected.' }
 '@
@@ -260,7 +289,7 @@ return $fixtureSha
     Write-Host "PASS actual Windows token policy (runner elevated: $runnerElevated)"
 
     # Model both Windows token types in the disposable copy used by the synthetic scenarios.
-    $fixtureMenu = Join-Path $checkout 'Release-WinCore.ps1'
+    $fixtureMenu = Join-Path $fixtureCheckout 'Release-WinCore.ps1'
     $menuText = [IO.File]::ReadAllText($fixtureMenu)
     $roleLookup = '$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)'
     Assert-Condition (([regex]::Matches($menuText, [regex]::Escape($roleLookup))).Count -eq 1) 'Expected one Windows role lookup in the fixture menu.'
@@ -300,6 +329,45 @@ return $fixtureSha
     $null = Invoke-Scenario @('1', $fresh, $publicKey, $pin, (Join-Path $root 'missing.exe'), '3') 'executável P-256 provisionado'
     Assert-Condition ($state.PrivatePrompts -eq 0 -and $state.Builds -eq 0) 'Failed public preflight asked for custody.'
     Write-Host 'PASS wrong fingerprint and missing signer stop before custody'
+
+    $buildsBeforeCheckout = $state.Builds
+    $state.CheckoutStatus = 'Stale'
+    $null = Invoke-Scenario @('1', 'não', '3') 'Atualização não autorizada'
+    Assert-Condition ($state.Builds -eq $buildsBeforeCheckout -and $state.Prompts.Count -eq 3) 'A refused checkout update changed the release state.'
+    $state.CheckoutStatus = 'Current'
+    Write-Host 'PASS declined fast-forward stops before any preparation'
+
+    $state.CheckoutStatus = 'Stale'
+    $callsBefore = $state.CheckoutCalls
+    $updated = Join-Path $root 'updated preflight'
+    $null = Invoke-Scenario @('1', 'ATUALIZAR', $updated, $publicKey, ('0' * 64), '3') 'Checkout atualizado:'
+    Assert-Condition ($state.CheckoutCalls -eq $callsBefore + 2 -and $state.Builds -eq $buildsBeforeCheckout -and $state.PrivatePrompts -eq 0) 'The accepted fast-forward did not repeat the gate or asked for custody.'
+    Assert-Condition (!(Test-Path -LiteralPath $updated)) 'The accepted fast-forward created the release folder.'
+    $state.CheckoutStatus = 'Current'
+    Write-Host 'PASS accepted fast-forward, identity recheck and no custody prompt'
+
+    $state.CheckoutStatus = 'Stale'
+    $state.RestartRequired = $true
+    $null = Invoke-Scenario @('1', 'ATUALIZAR') 'Feche esta janela'
+    Assert-Condition ($state.Builds -eq $buildsBeforeCheckout) 'A required restart continued into preparation.'
+    $state.RestartRequired = $false
+    $state.CheckoutStatus = 'Current'
+    Write-Host 'PASS changed automation scripts require a safe restart'
+
+    $state.CheckoutError = 'Fixture origin is incompatible.'
+    $null = Invoke-Scenario @('1', '3') 'Fixture origin is incompatible.'
+    Assert-Condition ($state.Prompts.Count -eq 2 -and $state.Builds -eq $buildsBeforeCheckout) 'A checkout identity failure reached preparation.'
+    $state.CheckoutError = ''
+    Write-Host 'PASS checkout identity failure stops before inputs'
+
+    $notesRejected = Join-Path $root 'notes rejected'
+    $approvedNotesSha = $fixtureSha
+    $fixtureSha = $shaWithWrongNotes
+    $null = Invoke-Scenario @('1', $notesRejected, '3') 'Notas oficiais incompatíveis'
+    Assert-Condition ($state.Builds -eq $buildsBeforeCheckout -and $state.PrivatePrompts -eq 0 -and
+        ($state.Prompts -notmatch 'SPKI público').Count -eq $state.Prompts.Count) 'Invalid notes reached signing inputs.'
+    $fixtureSha = $approvedNotesSha
+    Write-Host 'PASS invalid notes stop before signing inputs and build'
 
     $race = Join-Path $root 'reserved by someone else'
     $reserveDuringPrompt = {

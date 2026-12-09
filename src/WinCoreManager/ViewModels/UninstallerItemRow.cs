@@ -29,6 +29,8 @@ public partial class UninstallerItemRow : ObservableObject
     {
         Program = program;
         Classification = ProgramClassifier.Evaluate(program);
+        UninstallerIcon = !program.IsMsi &&
+            UninstallCommandSplitter.TrySeparate(program.UninstallString, out var command) ? command.FileName : null;
     }
 
     public InstalledProgram Program { get; }
@@ -39,17 +41,46 @@ public partial class UninstallerItemRow : ObservableObject
     public string Name => Program.Name;
 
     public string DisplayVersion => Program.DisplayVersion;
+    private bool _productIconResolved;
+    private string? _productIcon;
+    private bool _programInstallLocationResolved;
+    private string? _programInstallLocation;
+
     public string? RegisteredIcon => Program.DisplayIconRegistration is { Length: > 0 } registration ? registration : null;
-    // MSI: o ícone oficial do produto vem do Windows Installer (ProductIcon).
-    public string? ProductIcon => Program.IsMsi && Program.MsiProductCode != Guid.Empty
-        ? WindowsMsiInventory.ReadProductProperty(Program.MsiProductCode, "ProductIcon") : null;
+    // MSI: o ícone oficial do produto vem do Windows Installer (ProductIcon); cacheado por linha
+    // para evitar chamadas síncronas à thread da UI durante virtualização/rolagem da lista.
+    public string? ProductIcon
+    {
+        get
+        {
+            if (_productIconResolved) return _productIcon;
+            _productIcon = Program.IsMsi && Program.MsiProductCode != Guid.Empty
+                ? WindowsMsiInventory.ReadProductProperty(Program.MsiProductCode, "ProductIcon") : null;
+            _productIconResolved = true;
+            return _productIcon;
+        }
+    }
     // Demais: o executável do comando de desinstalação — usado depois do executável do próprio programa.
-    public string? UninstallerIcon => !Program.IsMsi &&
-        UninstallCommandSplitter.TrySeparate(Program.UninstallString, out var command) ? command.FileName : null;
+    public string? UninstallerIcon { get; }
     public string? PackageIconRoot => Program.Kind == ProgramKind.StoreApp ? Program.InstallLocation : null;
-    public string? ProgramInstallLocation => Program.InstallLocation is { Length: > 0 } location ? location
-        : Program.IsMsi && Program.MsiProductCode != Guid.Empty
-            ? WindowsMsiInventory.ReadProductProperty(Program.MsiProductCode, "InstallLocation") : null;
+    public string? ProgramInstallLocation
+    {
+        get
+        {
+            if (_programInstallLocationResolved) return _programInstallLocation;
+            _programInstallLocation = Program.InstallLocation is { Length: > 0 } location ? location
+                : Program.IsMsi && Program.MsiProductCode != Guid.Empty
+                    ? WindowsMsiInventory.ReadProductProperty(Program.MsiProductCode, "InstallLocation") : null;
+            _programInstallLocationResolved = true;
+            return _programInstallLocation;
+        }
+    }
+
+    internal void WarmIconSources()
+    {
+        _ = ProductIcon;
+        _ = ProgramInstallLocation;
+    }
 
     public string Publisher => Program.Publisher;
     public string CommandSummary => Program.UninstallString.Length <= 2048

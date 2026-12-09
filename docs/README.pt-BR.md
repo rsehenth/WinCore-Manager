@@ -14,9 +14,9 @@
 
 O WinCore Manager reúne em uma só janela atualizações de aplicativos e drivers, reparo do sistema, desinstalação, inicialização, limpeza, configurações do Windows, informações de hardware, monitoramento de processos e benchmarks. Ele primeiro lê, mostra o que encontrou e pergunta antes de mudar o sistema. As mudanças que faz por conta própria são atualizar a si mesmo, o que você pode [desativar](#atualização-do-wincore-manager), e manter o App Installer do WinGet atualizado na inicialização, no máximo uma vez por dia. É escrito em C# com WPF sobre o .NET 10.
 
-**Situação: versão candidata (pré-lançamento).** Esta página descreve a **1.0.0-rc.23**. Ela não é uma versão estável. A [página de releases](https://github.com/rsehenth/WinCore-Manager/releases) mostra o que foi publicado; enquanto a 1.0.0-rc.23 não aparecer lá, o download mais recente é a [1.0.0-rc.22](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.22), que não tem parte do que está descrito aqui. Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
+**Situação: versão candidata (pré-lançamento).** Esta página descreve a **1.0.0-rc.24**. Ela não é uma versão estável. A [página de releases](https://github.com/rsehenth/WinCore-Manager/releases) mostra o que foi publicado; enquanto a 1.0.0-rc.24 não aparecer lá, o download mais recente é a [1.0.0-rc.23](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.23), que não tem parte do que está descrito aqui. Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
 
-**Conteúdo:** [Objetivos](#objetivos), [Novidades](#novidades-da-100-rc23), [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Requisitos](#requisitos-de-sistema-e-compatibilidade), [Download](#download-e-uso-portátil), [Atualização](#atualização-do-wincore-manager), [Segurança e privacidade](#segurança-e-privacidade), [Limitações](#limitações-conhecidas), [Tecnologias](#tecnologias), [Compilação](#compilação-a-partir-do-código-fonte), [Links](#links-oficiais), [Licença](#licença)
+**Conteúdo:** [Objetivos](#objetivos), [Novidades](#novidades-da-100-rc24), [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Requisitos](#requisitos-de-sistema-e-compatibilidade), [Download](#download-e-uso-portátil), [Atualização](#atualização-do-wincore-manager), [Segurança e privacidade](#segurança-e-privacidade), [Limitações](#limitações-conhecidas), [Tecnologias](#tecnologias), [Compilação](#compilação-a-partir-do-código-fonte), [Links](#links-oficiais), [Licença](#licença)
 
 ## Objetivos
 
@@ -27,22 +27,21 @@ O WinCore Manager reúne em uma só janela atualizações de aplicativos e drive
 
 O WinCore Manager não é um antivírus e não substitui o Microsoft Defender nem outras ferramentas de segurança.
 
-## Novidades da 1.0.0-rc.23
+## Novidades da 1.0.0-rc.24
 
-- Página **Sensores** mais curta: a seção recolhível de diagnóstico avançado saiu, e as leituras, a proteção térmica e a Saúde dos Discos permanecem.
-- **Tweaks em uma única página**, com cada ajuste em um cartão individual. O seletor Básico/Avançado e a seção Aplicativos em segundo plano saíram.
-- **A Limpeza mostra uma barra de progresso horizontal desde o primeiro clique**, indeterminada até a primeira categoria terminar e depois determinada por categorias.
-- **Executar o EXE novamente restaura a janela em execução**, inclusive a partir da bandeja, em vez de abrir uma segunda cópia. **Iniciar o WinCore Manager com o Windows** é uma opção manual, desativada por padrão.
-- **Os downloads de atualizações mostram porcentagem, tamanho, velocidade e tempo restante estimado reais** quando o WinGet informa esses dados; a coluna Origem saiu.
-- O **Monitor de Processos** encerra mais aplicativos elegíveis e oculta Memory Compression, mantendo as métricas globais de RAM.
-- **Manutenção diária do WinGet na inicialização** atualiza o App Installer pela Microsoft Store quando necessário.
-- A página Desinstalador passa a se chamar **Desinstalador Avançado**.
+- **A fila de atualizações continua após uma falha individual** quando não existe conflito real, e um relatório consolidado mostra o resultado. Um aplicativo com mais de uma versão instalada pode ser confirmado.
+- **O inventário é comparado antes e depois da atualização**, as reconsultas são limitadas e os instaladores delegados permanecem supervisionados.
+- **O progresso está organizado nas Atualizações e na tela de abertura:** porcentagem, quantidade baixada, velocidade, tempo restante estimado e progresso geral não dividem mais a mesma linha.
+- **A Manutenção mostra o estado e a barra de progresso imediatamente**, lê o progresso real de SFC e DISM por ConPTY, interpreta melhor o progresso do CHKDSK e mostra o Reparo Completo por etapas.
+- **O Desinstalador Avançado e o Inicializar resolvem mais ícones originais locais**, incluindo recursos MSI sem extensão, pacotes AppX/MSIX, ícones de atalhos e recursos do Shell, com cache limitado e consultas deduplicadas.
+- **A Central de Apps usa a fonte oficial do ícone do Viber no domínio de conta** e recebeu correções de tradução.
+- **O Release Automation valida as notas oficiais e um checkout desatualizado antes da assinatura**, e a autenticação P-256 não mudou.
 
-A lista completa está no [changelog](../CHANGELOG.md) (em inglês) e nas [notas da versão](releases/v1.0.0-rc.23.md).
+A lista completa está no [changelog](../CHANGELOG.md) (em inglês) e nas [notas da versão](releases/v1.0.0-rc.24.md).
 
 ## Capturas de tela
 
-As imagens mostram as páginas da 1.0.0-rc.23, renderizadas pelo harness visual do repositório com **dados de demonstração**: hardware, aplicativos, processos e leituras são inventados. A barra de título nativa não aparece. Selecione uma imagem para vê-la em tamanho original.
+As imagens mostram as páginas da 1.0.0-rc.24, renderizadas pelo harness visual do repositório com **dados de demonstração**: hardware, aplicativos, processos e leituras são inventados. A barra de título nativa não aparece. Selecione uma imagem para vê-la em tamanho original.
 
 ![Painel com medidores de CPU, memória, GPU e disco, estado do Windows, saúde dos discos e atividade recente (tema escuro)](assets/screenshots/pt-BR/dashboard.webp)
 
@@ -158,7 +157,8 @@ Medidores ao vivo de CPU, memória, GPU e disco do sistema, edição e ativaçã
 
 - Encontra atualizações de aplicativos pelo WinGet, com cartões de resumo, filtro e registro.
 - Você revisa a fila antes de começar. O progresso aparece na consulta, na fila e em cada fase do pacote.
-- Durante o download de um aplicativo, a linha mostra tamanho baixado, porcentagem, velocidade e tempo restante estimado quando o WinGet informa esses dados; caso contrário, a barra continua indeterminada. A instalação mostra porcentagem real quando o instalador a informa.
+- Uma falha individual não interrompe o restante válido da fila quando não existe conflito real. Aplicativos com mais de uma versão instalada podem ser confirmados, o inventário é comparado antes e depois, as reconsultas são limitadas e um relatório consolidado mostra o resultado. Instaladores delegados permanecem supervisionados.
+- Durante o download de um aplicativo, a linha mostra tamanho baixado, porcentagem, velocidade e tempo restante estimado quando o WinGet informa esses dados; caso contrário, a barra continua indeterminada. A instalação mostra porcentagem real quando o instalador a informa, e o progresso geral da fila tem seu próprio lugar.
 - Na inicialização, no máximo uma vez a cada 24 horas, o WinCore verifica o App Installer do WinGet e o atualiza pela Microsoft Store quando o WinGet instalado é anterior à versão mínima suportada. Ele usa um produto fixo da Microsoft e o usuário atual, não roda elevado e não é um atualizador geral de aplicativos.
 - Atualizações podem ser ocultadas, e operações interrompidas têm recuperação supervisionada.
 - A desinstalação não roda junto com uma fila de atualizações. É possível agendá-la para depois da fila.
@@ -174,7 +174,8 @@ Medidores ao vivo de CPU, memória, GPU e disco do sistema, edição e ativaçã
 ### Manutenção
 
 - SFC VerifyOnly e Scannow, DISM CheckHealth, ScanHealth e RestoreHealth, CHKDSK `/scan` e limpeza do cache de DNS, cada um após confirmação e com privilégios de administrador. O **Reparo Completo** executa o DISM RestoreHealth e depois o SFC Scannow.
-- O cancelamento é informado na hora. Uma etapa que não pode ser interrompida com segurança termina, e nenhuma outra começa.
+- O estado e a barra de progresso aparecem imediatamente. SFC e DISM informam progresso real por ConPTY, os percentuais e o progresso do CHKDSK são interpretados a partir da saída das ferramentas, e o Reparo Completo mostra progresso por etapas. O registro é atualizado de maneira tempestiva e operações sensíveis permanecem supervisionadas.
+- O cancelamento é informado na hora. Uma etapa que não pode ser interrompida com segurança termina, e nenhuma outra começa. SFC e DISM são protegidos contra encerramento involuntário, e o cancelamento autorizado é preservado.
 - Abre a Ferramenta de Remoção de Software Mal-Intencionado e o Diagnóstico de Memória do Windows.
 
 **Saúde dos discos.** Condição, temperatura, vida útil restante, desgaste, horas ligado e setores realocados ou pendentes, quando o disco e o Windows os informam. Somente leitura; nenhum teste destrutivo.
@@ -186,13 +187,14 @@ Medidores ao vivo de CPU, memória, GPU e disco do sistema, edição e ativaçã
 A página se chama **Desinstalador Avançado**; o menu lateral mantém o nome curto.
 
 - Lista os programas instalados, com os componentes técnicos separados, e executa os desinstaladores deles um de cada vez.
+- Usa primeiro os ícones originais disponíveis localmente, incluindo recursos MSI sem extensão, pacotes AppX/MSIX, ícones de atalhos e recursos do Shell. A associação de identidade foi melhorada, o cache é limitado e as consultas duplicadas são deduplicadas.
 - Confere o contexto do Registro e do Windows Installer. Entradas que não passam nas verificações continuam bloqueadas.
 - Procura resíduos. Arquivos elegíveis vão para quarentena, chaves de Registro elegíveis recebem backup antes, e pastas elegíveis do ProgramData podem ir para a Lixeira uma a uma.
 - Tem uma visão separada para remover aplicativos opcionais do Windows elegíveis.
 
 ### Inicializar
 
-Entradas Run do Registro, atalhos da pasta Inicializar, tarefas agendadas e tarefas de inicialização de apps da Store. Entradas elegíveis podem ser desativadas e reativadas; as demais são somente leitura ou abrem no Windows. Entradas de todos os usuários exigem administrador.
+Entradas Run do Registro, atalhos da pasta Inicializar, tarefas agendadas e tarefas de inicialização de apps da Store. Entradas elegíveis podem ser desativadas e reativadas; as demais são somente leitura ou abrem no Windows. Entradas de todos os usuários exigem administrador. Os ícones originais locais são resolvidos a partir do destino da entrada, do atalho e dos recursos do Shell disponíveis, com cache limitado e consultas deduplicadas.
 
 ### Limpeza
 
@@ -240,7 +242,7 @@ Testes de processador, gráficos, memória, disco e rede, com histórico local e
 
 ### Central de Apps
 
-74 aplicativos recomendados com menu lateral de categorias. Muitos são instalados pelo WinGet ou pela Microsoft Store; outros apontam para o fabricante ou exigem download manual. É possível pesquisar nas fontes `winget` e `msstore`, verificar o que está instalado, salvar kits e revisar a fila antes de começar. O .NET Framework 3.5 pode ser ativado em versões compatíveis do Windows.
+74 aplicativos recomendados com menu lateral de categorias. Muitos são instalados pelo WinGet ou pela Microsoft Store; outros apontam para o fabricante ou exigem download manual. É possível pesquisar nas fontes `winget` e `msstore`, verificar o que está instalado, salvar kits e revisar a fila antes de começar. O ícone do Viber usa a fonte oficial do domínio de conta, e correções de tradução foram aplicadas. O .NET Framework 3.5 pode ser ativado em versões compatíveis do Windows.
 
 ### Histórico, Configurações e idiomas
 
@@ -288,7 +290,7 @@ O WinCore inicia com as suas permissões normais. Quando algo exige mais, ele in
 
 ### Vindo de uma versão anterior
 
-Da 1.0.0-rc.22, depois que a rc.23 for publicada: **Configurações → Atualizações do WinCore Manager → Verificar atualizações**, depois baixe e instale. A rc.22 instala automaticamente uma atualização elegível na inicialização quando **Atualizar automaticamente ao iniciar** está ativada, o que é o padrão.
+Da 1.0.0-rc.23, depois que a rc.24 for publicada: **Configurações → Atualizações do WinCore Manager → Verificar atualizações**, depois baixe e instale. A rc.23 instala automaticamente uma atualização elegível na inicialização quando **Atualizar automaticamente ao iniciar** está ativada, o que é o padrão.
 
 <details>
 <summary>De uma cópia que não se atualiza sozinha, ou da 0.2.0-rc.5</summary>
@@ -337,7 +339,9 @@ Relate vulnerabilidades conforme a [política de segurança](../SECURITY.md) (em
 ## Limitações conhecidas
 
 - Versão candidata. Os binários publicados para Windows não têm assinatura Authenticode.
-- Porcentagem, velocidade e tempo restante estimado do download dependem do que o WinGet e o instalador informam. Alguns pacotes expõem apenas porcentagem ou um estado indeterminado.
+- A continuidade da fila não substitui a detecção de conflitos reais, como outra instalação ativa ou um gerenciador de pacotes ocupado. A confirmação de um aplicativo com múltiplas versões instaladas depende do que o inventário local expõe.
+- Porcentagem, velocidade e tempo restante estimado do download dependem do que o WinGet e o instalador informam. Alguns pacotes expõem apenas porcentagem ou um estado indeterminado. O progresso de SFC, DISM e CHKDSK depende do que essas ferramentas informam.
+- A resolução de ícones depende dos recursos disponíveis no computador; alguns aplicativos ainda podem mostrar um ícone genérico.
 - A verificação diária do App Installer roda na inicialização e não pode ser desativada nem reagendada nesta versão. Ela não atualiza outros aplicativos.
 - **Iniciar o WinCore Manager com o Windows** é uma opção manual por usuário. Outra conta do Windows, sessão ou cópia mantém o próprio estado de inicialização.
 - Restaurar a janela em execução entre níveis de elevação é limitado pelas regras de integridade do Windows. Quando a cópia não pode ser restaurada, o aplicativo informa a condição e não abre uma duplicata.

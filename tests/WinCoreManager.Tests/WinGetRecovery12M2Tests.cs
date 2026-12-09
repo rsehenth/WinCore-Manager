@@ -94,7 +94,10 @@ public class WinGetRecovery12M2Tests
         var settings = new TestSettings();
         var store = NewStore(settings);
         var package = BattleNet("1.0");
-        var source = new InstallerLab(package) { MissingManifest = true, ObservedVersion = package.AvailableVersion };
+        var source = new InstallerLab(package)
+        {
+            MissingManifest = true, InitialVersion = package.InstalledVersion, ObservedVersion = package.AvailableVersion,
+        };
         var history = new RecoveryHistory();
         var selections = 0;
         var vm = new UpdatesViewModel(source.Service, history, settings, store)
@@ -167,7 +170,9 @@ public class WinGetRecovery12M2Tests
                 "--disable-interactivity", "--accept-source-agreements", "--accept-package-agreements",
                 "--source", "winget", "--include-unknown", "--location", selected
             }, Assert.Single(source.UpgradeArguments));
-            Assert.True(store.HasReceipt && vm.BlocksPackageChanges);
+            // WinGet returned 0 and every process ended while the version stayed unknown: the closed result is
+            // interrupted for review but does not keep the receipt or block package changes.
+            Assert.False(store.HasReceipt || vm.BlocksPackageChanges);
             Assert.Equal(UpdateRowStatus.Interrupted, vm.Rows[0].Status);
         });
 
@@ -332,7 +337,8 @@ public class WinGetRecovery12M2Tests
             Assert.Contains("--disable-interactivity", command.Keys);
             Assert.DoesNotContain("--interactive", command.Keys);
             Assert.DoesNotContain("--include-unknown", command.Keys);
-            Assert.True(store.HasReceipt && vm.BlocksPackageChanges);
+            Assert.False(store.HasReceipt || vm.BlocksPackageChanges);
+            Assert.Equal(UpdateRowStatus.Interrupted, vm.Rows[0].Status);
         });
 
     [Fact]
@@ -661,6 +667,7 @@ public class WinGetRecovery12M2Tests
         internal int ManifestReads { get; private set; }
         internal bool InventoryUnavailable { get; set; }
         internal string ObservedVersion { get; set; } = "2.0";
+        internal string? InitialVersion { get; init; }
         internal WinGetBattleNetInstallation? Installation { get; init; }
         internal bool DuplicateInstalledRow { get; init; }
         internal bool UntrustedWingetSource { get; set; }
@@ -699,7 +706,7 @@ public class WinGetRecovery12M2Tests
                 case "list":
                     _listedInstalled = true;
                     var header = Row("Name", "Id", "Version");
-                    var installed = Row("Fixture", Get("--id"), ObservedVersion);
+                    var installed = Row("Fixture", Get("--id"), Launches.Count == 0 ? InitialVersion ?? ObservedVersion : ObservedVersion);
                     return DuplicateInstalledRow ? Lines(header, divider, installed, installed) : Lines(header, divider, installed);
                 case "upgrade" when !command.ArgumentList.Contains("--id"):
                     return InventoryUnavailable ? new() { ExitCode = 9 } : Get("--source") == "msstore" ? Lines() :
