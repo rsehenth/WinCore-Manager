@@ -14,9 +14,9 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 
 WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings, hardware information, process monitoring and benchmarks into one window. It reads first, shows what it found and asks before it changes your system. The changes it makes on its own are updating itself, which you can [turn off](#updating-wincore-manager), and keeping the WinGet App Installer current at startup, at most once a day. It is written in C# with WPF on .NET 10.
 
-**Status: release candidate (pre-release).** This page describes **1.0.0-rc.23**. It is not a stable version. The [releases page](https://github.com/rsehenth/WinCore-Manager/releases) shows what has been published; until 1.0.0-rc.23 is listed there, the newest download is [1.0.0-rc.22](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.22), which lacks some of what is described here. Read [Known limitations](#known-limitations) before you use it.
+**Status: release candidate (pre-release).** This page describes **1.0.0-rc.24**. It is not a stable version. The [releases page](https://github.com/rsehenth/WinCore-Manager/releases) shows what has been published; until 1.0.0-rc.24 is listed there, the newest download is [1.0.0-rc.23](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.23), which lacks some of what is described here. Read [Known limitations](#known-limitations) before you use it.
 
-**Contents:** [Goals](#goals), [What is new](#what-is-new-in-100-rc23), [Screenshots](#screenshots), [Features](#features), [Requirements](#system-requirements-and-compatibility), [Download](#download-and-portable-use), [Updates](#updating-wincore-manager), [Security and privacy](#security-and-privacy), [Limitations](#known-limitations), [Technology](#technology), [Build](#build-from-source), [Links](#official-links), [License](#license)
+**Contents:** [Goals](#goals), [What is new](#what-is-new-in-100-rc24), [Screenshots](#screenshots), [Features](#features), [Requirements](#system-requirements-and-compatibility), [Download](#download-and-portable-use), [Updates](#updating-wincore-manager), [Security and privacy](#security-and-privacy), [Limitations](#known-limitations), [Technology](#technology), [Build](#build-from-source), [Links](#official-links), [License](#license)
 
 ## Goals
 
@@ -27,22 +27,21 @@ WinCore Manager brings application and driver updates, system repair, uninstalli
 
 WinCore Manager is not an antivirus and does not replace Microsoft Defender or other security tools.
 
-## What is new in 1.0.0-rc.23
+## What is new in 1.0.0-rc.24
 
-- A shorter **Sensors** page: the collapsible advanced diagnostics section is gone, and the readings, thermal protection and Drive Health stay.
-- **Tweaks as one page** of individual cards. The Basic/Advanced selector and the Background apps section were removed.
-- **Cleanup shows a horizontal progress bar from the first click**, indeterminate until the first category finishes and then determined by categories.
-- **Opening the EXE again restores the running window**, including from the tray, instead of starting a second copy. **Start WinCore Manager with Windows** is a manual option, off by default.
-- **Update downloads show real percentage, size, speed and estimated time remaining** when WinGet reports them; the Source column is gone.
-- **Process Monitor** closes more eligible apps and hides Memory Compression, keeping the global RAM figures.
-- **WinGet maintenance once a day at startup** updates the App Installer from the Microsoft Store when needed.
-- The Uninstaller page is titled **Advanced Uninstaller**.
+- **The update queue continues after an individual failure** when there is no real conflict, and a consolidated report shows the result. An app with more than one installed version can be confirmed.
+- **The inventory is compared before and after an update**, repeated rechecks are bounded and delegated installers stay supervised.
+- **Progress is organized in Updates and on the startup screen:** percentage, downloaded amount, speed, estimated time remaining and overall progress no longer share one line.
+- **Maintenance shows its state and progress bar immediately**, reads real SFC and DISM progress through ConPTY, interprets CHKDSK progress more carefully and shows Full Repair progress by stage.
+- **The Advanced Uninstaller and Startup resolve more original local icons**, including MSI resources without an extension, AppX/MSIX packages, shortcut icons and Shell resources, with bounded cache and deduplicated queries.
+- **App Center uses the official Viber account-domain icon source** and carries translation corrections.
+- **Release Automation validates the official notes and a stale checkout before signing**, and the P-256 authentication path is unchanged.
 
-The full list is in the [changelog](CHANGELOG.md) and the [release notes](docs/releases/v1.0.0-rc.23.md).
+The full list is in the [changelog](CHANGELOG.md) and the [release notes](docs/releases/v1.0.0-rc.24.md).
 
 ## Screenshots
 
-The images show the 1.0.0-rc.23 pages, rendered by the repository's visual harness with **demonstration data**: the hardware, apps, processes and readings are invented. The native title bar is not included. Select an image to see it at full size.
+The images show the 1.0.0-rc.24 pages, rendered by the repository's visual harness with **demonstration data**: the hardware, apps, processes and readings are invented. The native title bar is not included. Select an image to see it at full size.
 
 ![Dashboard with CPU, memory, GPU and disk gauges, Windows status, drive health and recent activity (Dark theme)](docs/assets/screenshots/en/dashboard.webp)
 
@@ -158,7 +157,8 @@ Live gauges for CPU, memory, GPU and system drive, Windows edition and activatio
 
 - Finds application updates through WinGet, with summary cards, filter and log.
 - You review the queue before it starts. Progress is shown for the check, for the queue and for each package phase.
-- While an app downloads, the row shows the downloaded size, percentage, speed and an estimated time remaining when WinGet reports them; otherwise the bar stays indeterminate. Installation shows a real percentage when the installer reports one.
+- An individual failure does not stop the valid remaining queue when there is no real conflict. Apps with more than one installed version can be confirmed, the inventory is compared before and after, rechecks are bounded, and a consolidated report shows the result. Delegated installers stay supervised.
+- While an app downloads, the row shows the downloaded size, percentage, speed and an estimated time remaining when WinGet reports them; otherwise the bar stays indeterminate. Installation shows a real percentage when the installer reports one, and the overall queue progress has its own place.
 - At startup, no more than once every 24 hours, WinCore checks the WinGet App Installer and updates it from the Microsoft Store when the installed WinGet is older than the supported version. It uses one fixed Microsoft product and the current user, does not run elevated, and is not a general app updater.
 - Updates can be hidden, and interrupted operations have supervised recovery.
 - Uninstalling does not run alongside an update queue. You can schedule it to start after the queue.
@@ -174,7 +174,8 @@ Live gauges for CPU, memory, GPU and system drive, Windows edition and activatio
 ### Maintenance
 
 - SFC VerifyOnly and Scannow, DISM CheckHealth, ScanHealth and RestoreHealth, CHKDSK `/scan` and DNS cache flush, each after confirmation and with administrator rights. **Full Repair** runs DISM RestoreHealth and then SFC Scannow.
-- Cancellation is reported at once. A step that cannot be interrupted safely finishes, and no further step starts.
+- The state and progress bar appear immediately. SFC and DISM report real progress through ConPTY, percentages and CHKDSK progress are interpreted from the tool output, and Full Repair shows progress by stage. The log is updated promptly and sensitive operations stay supervised.
+- Cancellation is reported at once. A step that cannot be interrupted safely finishes, and no further step starts. SFC and DISM are protected from involuntary termination, and an authorized cancellation is preserved.
 - Opens the Windows Malicious Software Removal Tool and Windows Memory Diagnostic.
 
 **Drive health.** Condition, temperature, remaining life, wear, power-on hours and reallocated or pending sectors, where the drive and Windows expose them. Reading only; no destructive test.
@@ -186,13 +187,14 @@ Live gauges for CPU, memory, GPU and system drive, Windows edition and activatio
 The page is titled **Advanced Uninstaller**; the sidebar keeps the short name.
 
 - Lists installed programs, with technical components apart, and runs their own uninstallers one at a time.
+- Uses original icons already available locally first, including MSI resources without an extension, AppX/MSIX packages, shortcut icons and Shell resources. Identity association is improved, the cache is bounded and duplicate queries are deduplicated.
 - Checks the Registry and Windows Installer context. Entries that fail the checks stay blocked.
 - Looks for leftovers. Eligible files go to quarantine, eligible Registry keys are backed up first, and eligible ProgramData folders can go to the Recycle Bin one at a time.
 - Has a separate view to remove eligible optional Windows apps.
 
 ### Startup
 
-Registry Run entries, Startup folder shortcuts, scheduled tasks and Store app startup tasks. Eligible entries can be turned off and on again; others are read only or open in Windows. Entries for all users need administrator rights.
+Registry Run entries, Startup folder shortcuts, scheduled tasks and Store app startup tasks. Eligible entries can be turned off and on again; others are read only or open in Windows. Entries for all users need administrator rights. Original local icons are resolved from the entry target, shortcut and available Shell resources, with bounded cache and deduplicated queries.
 
 ### Cleanup
 
@@ -240,7 +242,7 @@ Processor, graphics, memory, disk and network tests with a local history and the
 
 ### App Center
 
-74 recommended apps with a category sidebar. Many install through WinGet or the Microsoft Store; others link to the publisher or need a manual download. You can search the `winget` and `msstore` sources, check what is installed, save kits and review the install queue before it starts. .NET Framework 3.5 can be enabled on supported Windows builds.
+74 recommended apps with a category sidebar. Many install through WinGet or the Microsoft Store; others link to the publisher or need a manual download. You can search the `winget` and `msstore` sources, check what is installed, save kits and review the install queue before it starts. The Viber icon uses its official account-domain source, and translation corrections were applied. .NET Framework 3.5 can be enabled on supported Windows builds.
 
 ### History, Settings and languages
 
@@ -288,7 +290,7 @@ WinCore starts with your normal permissions. When something needs more, it says 
 
 ### Moving from an older version
 
-From 1.0.0-rc.22, once rc.23 is published: **Settings → WinCore Manager updates → Check for updates**, then download and install. rc.22 installs an eligible update automatically on startup when **Automatically update on startup** is on, which is the default.
+From 1.0.0-rc.23, once rc.24 is published: **Settings → WinCore Manager updates → Check for updates**, then download and install. rc.23 installs an eligible update automatically on startup when **Automatically update on startup** is on, which is the default.
 
 <details>
 <summary>From a copy that cannot update itself, or from 0.2.0-rc.5</summary>
@@ -337,7 +339,9 @@ Report vulnerabilities as described in the [security policy](SECURITY.md).
 ## Known limitations
 
 - Release candidate. The published Windows binaries have no Authenticode signature.
-- Download percentage, speed and estimated time remaining depend on what WinGet and the installer report. Some packages expose only a percentage or an indeterminate state.
+- Queue continuity does not override real conflicts, such as another active installation or a busy package manager. Confirming an app with multiple installed versions depends on what the local inventory exposes.
+- Download percentage, speed and estimated time remaining depend on what WinGet and the installer report. Some packages expose only a percentage or an indeterminate state. SFC, DISM and CHKDSK progress depends on what those tools report.
+- Icon resolution depends on resources available on the computer; some applications may still show a generic icon.
 - The daily App Installer check runs during startup and cannot be turned off or rescheduled in this version. It does not update other apps.
 - **Start WinCore Manager with Windows** is a manual per-user option. Another Windows account, session or copy keeps its own startup state.
 - Restoring the running window across elevation levels is limited by Windows integrity rules. When the copy cannot be restored, the app reports the condition and does not start a duplicate.
