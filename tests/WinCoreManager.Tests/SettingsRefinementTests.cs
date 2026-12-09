@@ -88,16 +88,15 @@ public sealed class SettingsRefinementTests
     }
 
     [Fact]
-    public Task Collapsed_categories_do_not_materialize_rows_until_expanded() => WpfTestThread.Run(async () =>
+    public Task Every_setting_is_its_own_card_without_categories_or_counters() => WpfTestThread.Run(async () =>
     {
         LocalizationService.Current.Apply("pt-BR");
         var fixture = new WindowsFeaturesFixture();
         var model = fixture.TweaksPage;
-        var definitions = OptimizationCatalog.All.Where(item => item.Category == "Appearance").ToArray();
+        var definitions = OptimizationCatalog.All.Where(item => item.Surface != OptimizationSurface.Animation).ToArray();
         var rows = definitions.Select(item => new OptimizationRow(new(item, new(OptimizationState.Enabled), CanOpen: true))).ToArray();
         model.HasOptimization = true;
-        model.OptimizationGroups = [new OptimizationGroup("Interface e personalização", rows)];
-        model.OptimizationExpanded = true;
+        model.OptimizationRows = rows;
         var page = new TweaksPage { DataContext = model };
         var window = new Window { Width = 1280, Height = 820, ShowInTaskbar = false, ShowActivated = false, Opacity = 0, Content = page };
         try
@@ -105,69 +104,45 @@ public sealed class SettingsRefinementTests
             window.Show();
             window.UpdateLayout();
             var options = Assert.IsType<ItemsControl>(page.FindName("OptimizationOptions"));
-            var category = Assert.Single(Descendants<Expander>(options));
-            Assert.False(category.IsExpanded);
-            Assert.DoesNotContain(Descendants<TextBlock>(options), text => text.Text == rows[0].Name);
-            var collapsedElements = Count(options);
-
-            category.IsExpanded = true;
-            window.UpdateLayout();
+            Assert.Equal(rows.Length, options.Items.Count);
+            // No category expanders and no numeric counters: the only Expanders are the per-row consequences.
+            var expanders = Descendants<Expander>(options).ToArray();
+            Assert.Equal(rows.Length, expanders.Length);
+            Assert.All(expanders, expander => Assert.Equal(LocalizationService.Current["SettingsPage.Consequences"], expander.Header));
             Assert.Contains(Descendants<TextBlock>(options), text => text.Text == rows[0].Name);
-            Assert.True(Count(options) > collapsedElements);
 
-            // Consequences live inside a nested collapsed Expander and stay out of the tree until it opens.
+            // Consequences stay out of the tree until the per-row expander opens.
             var consequences = Descendants<TextBlock>(options).Where(text => text.Text == rows[0].Consequences).ToArray();
             Assert.Empty(consequences);
-            var nested = Descendants<Expander>(options).First(item => !ReferenceEquals(item, category));
-            nested.IsExpanded = true;
+            expanders[0].IsExpanded = true;
             window.UpdateLayout();
             Assert.Contains(Descendants<TextBlock>(options), text => text.Text == rows[0].Consequences);
-
-            category.IsExpanded = false;
-            window.UpdateLayout();
             await Task.Yield();
         }
         finally { window.Close(); }
     });
 
     [Fact]
-    public Task Mode_selector_exposes_advanced_categories_without_materializing_hidden_rows() => WpfTestThread.Run(() =>
+    public Task Tweaks_page_has_no_mode_selector_and_lists_every_setting_at_once() => WpfTestThread.Run(() =>
     {
         var fixture = new WindowsFeaturesFixture();
         var model = fixture.TweaksPage;
         model.HasOptimization = true;
-        model.ConfigureSession(new TestSettings());
-        model.OptimizationGroups = OptimizationCatalog.All.GroupBy(definition => definition.Category)
-            .Select(group => new OptimizationGroup(group.Key, group.Select(definition =>
-                new OptimizationRow(new(definition, new(OptimizationState.Enabled), CanOpen: true))).ToArray())).ToArray();
+        model.ConfigureSession();
+        model.OptimizationRows = OptimizationCatalog.All.Where(item => item.Surface != OptimizationSurface.Animation)
+            .Select(definition => new OptimizationRow(new(definition, new(OptimizationState.Enabled), CanOpen: true))).ToArray();
         var page = new TweaksPage { DataContext = model };
         var window = new Window { Width = 840, Height = 420, ShowInTaskbar = false, ShowActivated = false, Opacity = 0, Content = page };
         try
         {
             window.Show();
             window.UpdateLayout();
-            var basic = Descendants<RadioButton>(page).Single(control => control.Name == "BasicMode");
-            var advanced = Descendants<RadioButton>(page).Single(control => control.Name == "AdvancedMode");
-            var expansion = Assert.IsType<Expander>(page.FindName("OptimizationExpansion"));
-            Assert.True(basic.IsChecked);
-            Assert.False(expansion.IsVisible);
-            advanced.SetCurrentValue(RadioButton.IsCheckedProperty, true);
-            window.UpdateLayout();
-            Assert.True(model.Page.Advanced);
-            Assert.True(expansion.IsVisible && expansion.IsExpanded);
+            var toolbar = Assert.Single(Descendants<SettingsPageToolbar>(page));
+            Assert.Empty(Descendants<RadioButton>(toolbar));
+            Assert.Contains(Descendants<Button>(toolbar), button => Equals(button.Content, LocalizationService.Current["UI.Refresh"]));
             var options = Assert.IsType<ItemsControl>(page.FindName("OptimizationOptions"));
-            Assert.Equal(model.OptimizationGroups.Count, options.Items.Count);
-            foreach (var category in Descendants<Expander>(options).Where(item => item.Name == "GroupExpander").ToArray())
-            {
-                category.IsExpanded = true;
-                window.UpdateLayout();
-                foreach (var row in Assert.IsType<OptimizationGroup>(category.DataContext).Rows)
-                    Assert.Contains(Descendants<TextBlock>(category), text => text.Text == row.Name);
-                category.IsExpanded = false;
-            }
-            basic.SetCurrentValue(RadioButton.IsCheckedProperty, true);
-            window.UpdateLayout();
-            Assert.False(expansion.IsVisible);
+            Assert.Equal(model.OptimizationRows.Count, options.Items.Count);
+            Assert.DoesNotContain(Descendants<Expander>(options), item => item.Name == "GroupExpander");
             Assert.Empty(fixture.System.Writes);
         }
         finally { window.Close(); }

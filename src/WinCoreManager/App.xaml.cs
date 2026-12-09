@@ -23,12 +23,18 @@ namespace WinCoreManager;
 public partial class App : Application
 {
     public static IServiceProvider Services { get; private set; } = null!;
+    internal static Action<string> SingleInstanceNoticeDialog = text =>
+        MessageBox.Show(text, "WinCore Manager", MessageBoxButton.OK, MessageBoxImage.Information);
     private PortableUpdateLease? _portableLease;
     private WinCoreInstanceLease? _instanceLease;
+    private SingleInstanceChannel.SingleInstanceServer? _activationServer;
+    private InitialLanguageWindow? _initialLanguageWindow;
+    private MainWindow? _mainWindow;
+    private bool _pendingActivation;
     private readonly Action<IServiceCollection>? _configureServices;
     private SplashHost? _splash;
     private Window? _cloaked;
-    private bool _shuttingDown;
+    private volatile bool _shuttingDown;
     private bool _startupReady;
     private CancellationTokenSource? _startupUpdateCancellation;
     private bool CanContinueStartup => !_shuttingDown && !Dispatcher.HasShutdownStarted;
@@ -70,17 +76,45 @@ public partial class App : Application
             ShutdownApplication(1);
             return;
         }
-        using var transition = _configureServices is null
-            ? WinCoreInstanceLease.TryAcquire(AppContext.BaseDirectory, transition: true) : null;
-        if (_configureServices is null && (transition is null || handoff is null && !AcquireInstance()))
+        WinCoreInstanceLease? transition = null;
+        if (_configureServices is null)
         {
-            ShutdownApplication(1);
-            return;
+            var isWindowsStartup = e.Args is [SingleInstanceChannel.WindowsStartupArgument];
+            var (acquiredTransition, transitionFailure) = WinCoreInstanceLease.TryAcquireDetailed(
+                AppContext.BaseDirectory, transition: true, TimeSpan.FromSeconds(2));
+            transition = acquiredTransition;
+            if (transition is null)
+            {
+                var exitCode = HandleSecondaryInstance(isWindowsStartup, transitionFailure, allowReacquire: false);
+                ShutdownApplication(exitCode ?? 1);
+                return;
+            }
+            if (handoff is null)
+            {
+                var instanceFailure = AcquireInstanceDetailed();
+                if (instanceFailure != InstanceAcquireFailure.None)
+                {
+                    transition.Dispose();
+                    transition = null;
+                    var exitCode = HandleSecondaryInstance(isWindowsStartup, instanceFailure, allowReacquire: true);
+                    if (exitCode is { } code)
+                    {
+                        ShutdownApplication(code);
+                        return;
+                    }
+                }
+                else
+                {
+                    StartActivationServer();
+                    transition.Dispose();
+                    transition = null;
+                }
+            }
         }
 
         try
         {
-            StartInterface(e, handoff);
+            StartInterface(e, handoff, transition);
         }
         catch (Exception error) when (_configureServices is null && MainWindow is not { IsVisible: true } &&
             error is not OutOfMemoryException)
@@ -89,9 +123,13 @@ public partial class App : Application
             ShowFatalError("startup", error);
             ShutdownApplication(1);
         }
+        finally
+        {
+            transition?.Dispose();
+        }
     }
 
-    private void StartInterface(StartupEventArgs e, AdministratorHandoff? handoff)
+    private void StartInterface(StartupEventArgs e, AdministratorHandoff? handoff, WinCoreInstanceLease? transition = null)
     {
         // O idioma existente também vale para avisos de recuperação anteriores à splash.
         SettingsService? savedSettings = null;
@@ -264,7 +302,7 @@ public partial class App : Application
             var model = new TweaksViewModel(sp.GetRequiredService<TweakService>(), sp.GetRequiredService<RestorePointService>(),
                 sp.GetRequiredService<IWindowsFeatureConfirmation>(), sp.GetRequiredService<BackgroundAppsViewModel>());
             model.AttachOptimization(sp.GetRequiredService<OptimizationService>(), sp.GetRequiredService<HibernationService>());
-            model.ConfigureSession(sp.GetRequiredService<ISettingsService>());
+            model.ConfigureSession();
             return model;
         });
         services.AddSingleton<IHardwareWmi, HardwareWmi>();
@@ -327,7 +365,18 @@ public partial class App : Application
             sp.GetRequiredService<WinGetInterruptionStore>()) { ReviewBatch = UpdatesViewModel.ShowBatchReview });
         services.AddSingleton<MaintenanceViewModel>();
         services.AddSingleton<HistoryViewModel>();
-        services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<IWindowsStartupRegistration, WindowsStartupRegistration>();
+        services.AddSingleton(sp => new SettingsViewModel(
+            sp.GetRequiredService<ISettingsService>(),
+            sp.GetRequiredService<IHistoryService>(),
+            sp.GetRequiredService<IWinGetService>(),
+            sp.GetService<IThemeService>(),
+            sp.GetService<AdvancedSensorsViewModel>(),
+            new SelfUpdateViewModel(sp.GetRequiredService<ISettingsService>())
+            {
+                PackageChangeStore = sp.GetRequiredService<WinGetInterruptionStore>(),
+            },
+            sp.GetRequiredService<IWindowsStartupRegistration>()));
         services.AddSingleton(sp => new BenchmarkViewModel(
             new BenchmarkHistory(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "benchmarks.json")),
             () => sp.GetRequiredService<IGraphicsAdapters>().Read(CancellationToken.None)
@@ -363,6 +412,7 @@ public partial class App : Application
         DiagnosticTrace.SetStage("startup.main-window");
         var mainWindow = Services.GetRequiredService<MainWindow>();
         mainWindow.UpdateSessionPending = _updateSession is not null;
+        _mainWindow = mainWindow;
         MainWindow = mainWindow;
         mainWindow.EnableBackground();
         mainWindow.ShutdownStarted += StopStartup;
@@ -374,6 +424,8 @@ public partial class App : Application
                 ShutdownApplication(1);
                 return;
             }
+            StartActivationServer();
+            transition?.Dispose();
             ((MainViewModel)mainWindow.DataContext).OpenAdministratorPage(handoff.Page);
             if (handoff.ResidueSelection is { } residueSelection && handoff.Page == AdministratorPage.ResidueCleanup)
             {
@@ -437,9 +489,11 @@ public partial class App : Application
             ThemeResources.Install(Resources, theme);
             WindowEffects.Initialize();
             var dialog = new InitialLanguageWindow(settings.TrySaveInitialLanguage);
+            _initialLanguageWindow = dialog;
             try { return dialog.ShowDialog() == true; }
             finally
             {
+                _initialLanguageWindow = null;
                 if (ReferenceEquals(MainWindow, dialog)) MainWindow = null;
             }
         }
@@ -459,13 +513,18 @@ public partial class App : Application
         try
         {
             await InitializeDashboardAsync();
-            if (CanContinueStartup && startupUpdate is { CheckOnStartup: true } && _cloaked is not null &&
+            if (CanContinueStartup && startupUpdate is not null && _cloaked is not null &&
                 _splash is { IsAvailable: true } splash)
             {
                 using var cancel = new CancellationTokenSource();
                 _startupUpdateCancellation = cancel;
                 if (!splash.IsAvailable) cancel.Cancel();
-                try { await startupUpdate.UpdateOnStartupAsync(splash.ReportUpdate, cancel.Token); }
+                try
+                {
+                    await MaintainWinGetOnStartupAsync(splash, cancel.Token);
+                    if (CanContinueStartup && !cancel.IsCancellationRequested && startupUpdate.CheckOnStartup)
+                        await startupUpdate.UpdateOnStartupAsync(splash.ReportUpdate, cancel.Token);
+                }
                 finally { _startupUpdateCancellation = null; }
             }
         }
@@ -487,6 +546,40 @@ public partial class App : Application
         EndSplash();
         if (_updateSession is null) StartOptionalSensorCheck();
         else ConfirmUpdateSession(selfUpdate, updatedFrom);
+    }
+
+    private async Task MaintainWinGetOnStartupAsync(SplashHost splash, CancellationToken token)
+    {
+        if (Services.GetRequiredService<IWinGetService>() is not WinGetService winGet) return;
+        DiagnosticTrace.SetStage("startup.winget");
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var store = Services.GetRequiredService<WinGetInterruptionStore>();
+        var maintenance = WinGetComponentMaintenance.ForWindows(winGet, store);
+        var run = Task.Run(() => maintenance.RunAsync(splash.ReportComponents, token));
+        try
+        {
+            var result = await run.WaitAsync(WinGetComponentMaintenance.StartupLimit + TimeSpan.FromSeconds(2), token);
+            winGet.ComponentLimitationKey = WinGetComponentMaintenance.LimitationKey(
+                result == WinGetComponentOutcome.Deferred ? maintenance.PreviousOutcome : result);
+            System.Diagnostics.Trace.TraceInformation("WinGet startup maintenance: {0}, {1} ms", result, watch.ElapsedMilliseconds);
+            // An interrupted deployment can outlive the Splash. Keep the portable updater
+            // out of this startup and let the package receipt guard manual updates.
+            if (store.HasReceipt || result is WinGetComponentOutcome.TimedOut or WinGetComponentOutcome.Interrupted or WinGetComponentOutcome.Busy)
+                _startupUpdateCancellation?.Cancel();
+        }
+        catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
+        {
+            _startupUpdateCancellation?.Cancel();
+            _ = run.ContinueWith(fault => DiagnosticTrace.Operation("startup.winget", fault.Exception!, "maintenance observation ended"),
+                CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+            System.Diagnostics.Trace.TraceInformation("WinGet startup maintenance wait ended after {0} ms", watch.ElapsedMilliseconds);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            DiagnosticTrace.Operation("startup.winget", ex, "maintenance deferred");
+        }
+        if (CanContinueStartup)
+            ((MainViewModel)_mainWindow!.DataContext).Updates.RefreshInterruptionState();
     }
 
     private void StartOptionalSensorCheck()
@@ -521,7 +614,16 @@ public partial class App : Application
             if (WindowEffects.SetCloaked(window, false))
             {
                 _cloaked = null;
-                window.Activate();
+                if (_pendingActivation && window is MainWindow mainWindow)
+                {
+                    _pendingActivation = false;
+                    mainWindow.RestoreFromBackground();
+                }
+                else
+                {
+                    _pendingActivation = false;
+                    window.Activate();
+                }
             }
         }
         finally { splash.Close(); }
@@ -644,19 +746,132 @@ public partial class App : Application
             AppDomain.CurrentDomain.UnhandledException -= OnDomainUnhandledException;
             TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
             Services?.GetService<OptimizationService>()?.Dispose();
-            try { _portableLease?.Dispose(); }
+            try { _activationServer?.Dispose(); _activationServer = null; }
             finally
             {
-                try { _instanceLease?.Dispose(); }
-                finally { base.OnExit(e); }
+                try { _portableLease?.Dispose(); }
+                finally
+                {
+                    try { _instanceLease?.Dispose(); }
+                    finally { base.OnExit(e); }
+                }
             }
         }
     }
 
-    private bool AcquireInstance()
+    private bool AcquireInstance() => AcquireInstanceDetailed() == InstanceAcquireFailure.None;
+
+    private bool ReacquireInstance(TimeSpan timeout)
     {
-        _instanceLease = WinCoreInstanceLease.TryAcquire(AppContext.BaseDirectory, transition: false);
-        return _instanceLease is not null;
+        _instanceLease = WinCoreInstanceLease.TryReacquire(AppContext.BaseDirectory, timeout);
+        if (_instanceLease is null) return false;
+        StartActivationServer();
+        return true;
+    }
+
+    private InstanceAcquireFailure AcquireInstanceDetailed()
+    {
+        var (lease, failure) = WinCoreInstanceLease.TryAcquireDetailed(AppContext.BaseDirectory, transition: false, TimeSpan.Zero);
+        _instanceLease = lease;
+        return failure;
+    }
+
+    private void StartActivationServer()
+    {
+        if (_activationServer is not null) return;
+        var identity = InstanceIdentity.ForCurrentProcess(AppContext.BaseDirectory);
+        try
+        {
+            _activationServer = SingleInstanceChannel.StartServer(
+                identity.PipeName,
+                () => _ = Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(ActivateExistingInterface)),
+                () => _shuttingDown || Dispatcher.HasShutdownStarted || (_mainWindow?.ShutdownPending == true));
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
+        {
+            DiagnosticTrace.Operation("single-instance.pipe", ex, "cannot start activation pipe");
+        }
+    }
+
+    private void ActivateExistingInterface()
+    {
+        if (_shuttingDown || Dispatcher.HasShutdownStarted || _mainWindow?.ShutdownPending == true) return;
+        if (_initialLanguageWindow is { } languageWindow)
+        {
+            WindowPlacement.RestoreWindow(languageWindow, WindowState.Normal);
+            WindowPlacement.BringToForeground(languageWindow);
+            return;
+        }
+        if (_splash is not null || _cloaked is not null)
+        {
+            _pendingActivation = true;
+            return;
+        }
+        if (MainWindow is MainWindow window)
+        {
+            window.RestoreFromBackground();
+        }
+    }
+
+    private int? HandleSecondaryInstance(bool isWindowsStartup, InstanceAcquireFailure failure, bool allowReacquire)
+    {
+        if (isWindowsStartup)
+        {
+            DiagnosticTrace.Operation("startup.single-instance",
+                new InvalidOperationException("Instance already running."),
+                "windows startup launch exited without activating");
+            return 0;
+        }
+
+        var identity = InstanceIdentity.ForCurrentProcess(AppContext.BaseDirectory);
+        var result = ActivationSendResult.TimeoutOrUnavailable;
+        var deadline = Stopwatch.StartNew();
+        while (deadline.Elapsed < TimeSpan.FromMilliseconds(2500))
+        {
+            result = SingleInstanceChannel.SendActivationAsync(identity.PipeName, TimeSpan.FromMilliseconds(1000))
+                .GetAwaiter().GetResult();
+            if (result != ActivationSendResult.TimeoutOrUnavailable) break;
+            if (allowReacquire && ReacquireInstance(TimeSpan.Zero)) return null;
+            Thread.Sleep(50);
+        }
+
+        switch (result)
+        {
+            case ActivationSendResult.Activated:
+                return 0;
+            case ActivationSendResult.AccessDenied:
+                DiagnosticTrace.Operation("startup.single-instance",
+                    new UnauthorizedAccessException("Activation pipe access denied."),
+                    "elevated instance running");
+                NotifySingleInstance("SingleInstance.ElevatedRunning");
+                return 1;
+            case ActivationSendResult.ShuttingDown:
+                if (allowReacquire && ReacquireInstance(TimeSpan.FromSeconds(2))) return null;
+                DiagnosticTrace.Operation("startup.single-instance",
+                    new InvalidOperationException("Primary instance is shutting down."),
+                    "secondary launch exited during shutdown");
+                NotifySingleInstance("SingleInstance.ShuttingDown");
+                return 1;
+            default:
+                if (allowReacquire && ReacquireInstance(TimeSpan.Zero)) return null;
+                DiagnosticTrace.Operation("startup.single-instance",
+                    new TimeoutException("Existing instance activation did not complete."),
+                    "secondary launch exited without duplicating");
+                if (failure == InstanceAcquireFailure.AccessDenied)
+                    NotifySingleInstance("SingleInstance.ElevatedRunning");
+                return 1;
+        }
+    }
+
+    private static void NotifySingleInstance(string resourceKey)
+    {
+        try
+        {
+            var settings = new SettingsService();
+            LocalizationService.Current.Apply(settings.Settings.Language);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        SingleInstanceNoticeDialog(LocalizationService.Current[resourceKey]);
     }
 
     private void OnSystemParametersChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

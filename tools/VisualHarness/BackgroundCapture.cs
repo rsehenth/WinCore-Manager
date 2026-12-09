@@ -1,6 +1,9 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using WinCoreManager;
 using WinCoreManager.Localization;
@@ -10,12 +13,13 @@ using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.ViewModels;
+using WinCoreManager.Views;
 
 namespace VisualHarness;
 
-// Captura da seção "Aplicativos em segundo plano" da página Tweaks.
-// --background-fixture: dados SIMULADOS, identificados como fixture, apenas para inspeção visual.
-// --background-readonly: leitura real do computador (nenhuma permissão é alterada) com TSV de evidência.
+// A seção "Aplicativos em segundo plano" saiu da interface de Tweaks na pós-RC.22.
+// O inventário continua no produto, arquivado para uma versão futura. Este capture mantém apenas
+// a sonda de leitura real (nenhuma permissão é alterada) e a página de Tweaks vigente.
 internal static partial class Program
 {
     private static async Task CaptureBackgroundApps(MainWindow window, MainViewModel vm, string outDir, string tag, double scale)
@@ -51,53 +55,54 @@ internal static partial class Program
             return;
         }
 
+        using var bindingLog = new TextWriterTraceListener(Path.Combine(outDir, "bindings.log"));
+        var bindings = PresentationTraceSources.DataBindingSource;
+        bindings.Switch.Level = SourceLevels.Warning;
+        bindings.Listeners.Add(bindingLog);
+        try { await CaptureBackgroundPageAsync(window, vm, outDir, tag, scale); }
+        finally
+        {
+            bindings.Listeners.Remove(bindingLog);
+            bindingLog.Flush();
+        }
+    }
+
+    private static async Task CaptureBackgroundPageAsync(MainWindow window, MainViewModel vm, string outDir, string tag, double scale)
+    {
         var tweaks = vm.NavItems.Single(item => item.ViewModel is TweaksViewModel);
         tweaks.IsSelected = true;
         var model = (TweaksViewModel)tweaks.ViewModel;
         await model.OpenAsync();
         await Settle(600);
 
+        // Evidence that the archived inventory exists but is never queried by the page.
         var section = model.BackgroundApps;
-        if (section is not null)
-        {
-            var inventory = App.Services!.GetRequiredService<IProgramInventoryService>();
-            var programs = inventory.GetInstalledProgramsAsync().GetAwaiter().GetResult();
-            File.WriteAllLines(Path.Combine(outDir, "background-readonly.tsv"),
-            [
-                $"status\t{section.Status.Render(LocalizationService.Current.Culture)}",
-                $"inventory\t{inventory.GetType().Name}\t{programs.Count}\t{string.Join(", ", programs.Select(program => program.Name))}",
-                $"apps\t{section.Visible.Count}",
-                "IsPackaged\tFamily\tName\tState\tRunning\tHasStartupEntry",
-                .. section.Visible.Select(row => $"{(row.Info.IsPackaged ? 1 : 0)}\t{row.Info.Family}\t{row.Name}\t{row.Info.State}\t{(row.Info.IsRunning ? 1 : 0)}\t{(row.Info.HasStartupEntry ? 1 : 0)}"),
-            ]);
-        }
+        File.WriteAllLines(Path.Combine(outDir, "background-readonly.tsv"),
+        [
+            $"page\tremoved",
+            $"model\t{(section is null ? "absent" : "archived")}",
+            $"loading\t{(section?.IsLoading == true ? "yes" : "no")}",
+            $"busy\t{(model.IsBusy ? "yes" : "no")}",
+            $"rows\t{section?.Visible.Count ?? 0}",
+        ]);
 
-        var page = (System.Windows.FrameworkElement)window.Content;
-        // Card da seção: pela árvore lógica (sem presenters), sobe até o Border cujo pai é TweaksScroll.
-        var list = FindItemsControl(page, "BackgroundAppsList");
-        if (list is not null)
+        var page = Descendants<TweaksPage>(window).Single();
+        var scroll = (ScrollViewer)page.FindName("TweaksScroll");
+        scroll.ScrollToTop();
+        await Settle(160);
+        Shot(window, Path.Combine(outDir, $"{tag}-tweaks-page.png"), scale);
+        if (page.FindName("OptimizationOptions") is ItemsControl options)
         {
-            DependencyObject node = list, previous = list;
-            while (System.Windows.LogicalTreeHelper.GetParent(node) is { } parent && (parent as FrameworkElement)?.Name != "TweaksScroll")
+            window.UpdateLayout();
+            var first = options.ItemContainerGenerator.ContainerFromIndex(0) as FrameworkElement
+                ?? Descendants<ContentPresenter>(options).FirstOrDefault();
+            if (first is not null)
             {
-                previous = node;
-                node = parent;
+                scroll.ScrollToVerticalOffset(scroll.VerticalOffset + first.TranslatePoint(new Point(), scroll).Y - 8);
+                await Settle(160);
+                Shot(window, Path.Combine(outDir, $"{tag}-tweaks-settings.png"), scale);
             }
-            if (previous is FrameworkElement cardElement)
-                SaveFullElement(cardElement, Path.Combine(outDir, $"{tag}-background-apps-card.png"), scale);
         }
-        SaveFullElement(page, Path.Combine(outDir, $"{tag}-background-apps-page.png"), scale);
-    }
-
-    private static System.Windows.Controls.ItemsControl? FindItemsControl(DependencyObject parent, string name)
-    {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, index);
-            if (child is System.Windows.Controls.ItemsControl control && control.Name == name) return control;
-            if (FindItemsControl(child, name) is { } found) return found;
-        }
-        return null;
     }
 
     /// <summary>Renderiza o elemento inteiro, inclusive o que está fora da área rolável (port de Rc3Capture).</summary>
@@ -130,40 +135,50 @@ internal static partial class Program
         using var stream = File.Create(file);
         encoder.Save(stream);
     }
-
+    // Fixtures de inventário: mantêm a infraestrutura interna disponível para uma recuperação futura
+    // da seção "Aplicativos em segundo plano". Nada aqui toca na interface atual.
     private sealed class FixtureBackgroundApps : IBackgroundAppsPlatform
     {
-        private static readonly string Hash = "9f8e7d6c5v4b3n2m";
-        private static PackagedBackgroundApp Package(string name, string? protection = null) =>
-            new($"{name}_{Hash}", $"{name}_1.4.2.0_x64__{Hash}", "Contoso Ltd.", protection,
-                @"C:\Program Files\WindowsApps\" + $"{name}_1.4.2.0_x64__{Hash}");
+        private const string PublisherId = "8wekyb3d8bbwe";
+        internal const string Weather = "Microsoft.BingWeather_" + PublisherId;
+        private readonly Dictionary<string, BackgroundAppPermission> _preferences = new(StringComparer.OrdinalIgnoreCase);
+
+        public bool SupportsDirectPreference => !Args.ContainsKey("background-view-only");
+
+        private static PackagedBackgroundApp Package(string family, BackgroundAppRuntime runtime, string? protection = null)
+        {
+            var fullName = $"{family.Split('_')[0]}_1.4.2.0_x64__{PublisherId}";
+            return new(family, fullName, "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+                protection, @"C:\VisualFixture\WindowsApps\" + fullName) { Runtime = runtime };
+        }
 
         public Task<IReadOnlyList<PackagedBackgroundApp>?> ReadPackagedAppsAsync(CancellationToken token) =>
             Task.FromResult<IReadOnlyList<PackagedBackgroundApp>?>(
             [
-                Package("Contoso.AlphaStudio"),
-                Package("Contoso.BetaSync"),
-                Package("Contoso.GammaPlayer"),
-                Package("Microsoft.Windows.EssentialComponent", "NonRemovable"),
+                Package(Weather, BackgroundAppRuntime.Uwp),
+                Package("Microsoft.WindowsCalculator_" + PublisherId, BackgroundAppRuntime.Uwp),
+                Package("Microsoft.WindowsCamera_" + PublisherId, BackgroundAppRuntime.Uwp),
+                Package("Microsoft.WindowsFeedbackHub_" + PublisherId, BackgroundAppRuntime.Uwp),
+                Package("Microsoft.WindowsSoundRecorder_" + PublisherId, BackgroundAppRuntime.Uwp, "NonRemovable"),
+                Package("Microsoft.Paint_" + PublisherId, BackgroundAppRuntime.PackagedDesktop),
             ]);
 
-        public BackgroundRunningState ReadRunningState()
+        public BackgroundRunningState ReadRunningState() => BackgroundRunningState.Empty;
+
+        public BackgroundAppsPolicy ReadPolicy(CancellationToken token = default) =>
+            BackgroundAppsPolicy.Default with { ForceDeny = new HashSet<string> { "Microsoft.WindowsFeedbackHub_" + PublisherId } };
+
+        internal BackgroundAppPermission? Permission(string family) =>
+            _preferences.TryGetValue(family, out var value) ? value : null;
+
+        public BackgroundAppPermission? ReadPermission(string family) => Permission(family);
+
+        public bool WritePermission(string family, BackgroundAppPermission permission)
         {
-            var alpha = Package("Contoso.AlphaStudio");
-            return new(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { alpha.FullName },
-                [new(@"C:\AuditFixtures\DropboxFixture", "Dropbox.exe")]);
+            if (permission == BackgroundAppPermission.ManagedByWindows) _preferences.Remove(family);
+            else _preferences[family] = permission;
+            return true;
         }
-
-        public BackgroundAppsPolicy ReadPolicy(CancellationToken token = default) => BackgroundAppsPolicy.Default;
-
-        public BackgroundAppPermission? ReadPermission(string family) => family switch
-        {
-            { } value when value.StartsWith("Contoso.BetaSync", StringComparison.OrdinalIgnoreCase) => BackgroundAppPermission.Blocked,
-            { } value when value.StartsWith("Contoso.GammaPlayer", StringComparison.OrdinalIgnoreCase) => BackgroundAppPermission.Allowed,
-            _ => null,
-        };
-
-        public bool WritePermission(string family, BackgroundAppPermission permission) => false;
     }
 
     private sealed class FixtureBackgroundPrograms : IProgramInventoryService

@@ -40,7 +40,7 @@ public partial class UninstallersViewModel : ViewModelBase
         IResidueAnalysisService residues,
         IWindowsTools? windowsTools = null)
     {
-        Title = LocalizationService.Source("Message.Uninstaller");
+        Title = LocalizationService.Source("Uninstaller.Title");
         _inventory = inventory;
         _planner = planner;
         _batch = batch;

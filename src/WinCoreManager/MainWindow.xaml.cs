@@ -34,7 +34,7 @@ public partial class MainWindow : Window
     private static bool LocalWritesIdle(MainViewModel viewModel) =>
         !viewModel.Startup.ChangeCommand.IsRunning && !viewModel.Cleanup.EmptyCommand.IsRunning && !viewModel.Cleanup.EmptyNativeCommand.IsRunning &&
         viewModel.Settings.Advanced?.IsBusy != true &&
-        !viewModel.Tweaks.IsChanging && viewModel.Tweaks.BackgroundApps?.IsChanging != true && viewModel.Benchmark?.IsBusy != true &&
+        !viewModel.Tweaks.IsChanging && viewModel.Benchmark?.IsBusy != true &&
         !viewModel.Settings.ClearHistoryCommand.IsRunning && !viewModel.Essentials.InstallSelectedAppsCommand.IsRunning &&
         viewModel.Privacy?.IsChanging != true && viewModel.WindowsApps?.IsRemoving != true &&
         viewModel.Drivers?.BackupCommand.IsRunning != true && viewModel.Drivers?.InstallCommand.IsRunning != true;
@@ -53,6 +53,7 @@ public partial class MainWindow : Window
     }
     private bool _askingAboutClose;
     private bool _restartingAsAdministrator;
+    private WindowState _lastNonMinimizedWindowState = WindowState.Normal;
 
     public MainWindow(MainViewModel viewModel)
     {
@@ -133,10 +134,10 @@ public partial class MainWindow : Window
         void UpdateSettingsVisibility()
         {
             var visible = IsVisible && WindowState != WindowState.Minimized;
-            if (viewModel.CurrentViewModel == viewModel.Tweaks && viewModel.Tweaks.Page.ShowSelector)
+            if (viewModel.CurrentViewModel == viewModel.Tweaks)
             {
                 if (visible) _ = viewModel.Tweaks.OpenAsync();
-                else viewModel.Tweaks.SuspendQueries(immediate: true);
+                else viewModel.Tweaks.SuspendQueries();
             }
             if (viewModel.CurrentViewModel == viewModel.Privacy && viewModel.Privacy?.Page.TracksSession == true)
             {
@@ -163,15 +164,23 @@ public partial class MainWindow : Window
             {
                 UpdateSensors();
                 UpdateMonitor();
+                if (viewModel.CurrentViewModel == viewModel.Settings)
+                    viewModel.Settings.RefreshWindowsStartup();
             }
         }
 
         viewModel.PropertyChanged += OnNavigationChanged;
-        var observeSession = viewModel.Tweaks.Page.ShowSelector || viewModel.Privacy?.Page.TracksSession == true;
+        var observeSession = viewModel.Privacy?.Page.TracksSession == true;
         if (observeSession) SystemEvents.SessionSwitch += OnSessionSwitch;
         Deactivated += (_, _) => viewModel.Sensors.SetActive(false);
         IsVisibleChanged += (_, _) => { UpdateSensors(); UpdateMonitor(); UpdateSettingsVisibility(); };
-        StateChanged += (_, _) => { UpdateSensors(); UpdateMonitor(); UpdateSettingsVisibility(); };
+        StateChanged += (_, _) =>
+        {
+            if (WindowState != WindowState.Minimized) _lastNonMinimizedWindowState = WindowState;
+            UpdateSensors();
+            UpdateMonitor();
+            UpdateSettingsVisibility();
+        };
         Closed += (_, _) =>
         {
             viewModel.PropertyChanged -= OnNavigationChanged;
@@ -205,6 +214,8 @@ public partial class MainWindow : Window
             viewModel.Updates.RefreshInterruptionState();
             viewModel.Privacy?.RefreshAfterNativeSettings();
             viewModel.Tweaks.RefreshAfterNativeSettings();
+            if (viewModel.CurrentViewModel == viewModel.Settings)
+                viewModel.Settings.RefreshWindowsStartup();
         };
         Closing += async (_, e) =>
         {

@@ -648,8 +648,11 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         var topology = false;
         var filterChanged = false;
         List<ProcessRow>? added = null;
+        var visibleCount = 0;
         foreach (var p in frame.Samples)
         {
+            if (p.IsMemoryCompression) continue;
+            visibleCount++;
             var sample = p;
             if (gpuFresh && _seenForGpu.Contains(p.Id))
             {
@@ -707,7 +710,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         }
         if (topology) TopologyChanged?.Invoke();
         UpdateGroupSummaries();
-        Status = LocalizationService.Current.Format("ProcessMonitor.ProcessCount", frame.Samples.Count);
+        Status = LocalizationService.Current.Format("ProcessMonitor.ProcessCount", visibleCount);
         Uptime = TimeSpan.FromMilliseconds(Environment.TickCount64).ToString(@"d\.hh\:mm\:ss", CultureInfo.InvariantCulture);
         ApplyGlobal(frame.At);
         RefreshState();

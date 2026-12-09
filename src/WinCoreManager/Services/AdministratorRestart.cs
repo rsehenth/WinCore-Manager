@@ -275,20 +275,38 @@ internal sealed class WinCoreInstanceLease : IDisposable
 
     private WinCoreInstanceLease(Mutex mutex) => _mutex = mutex;
 
+    internal static WinCoreInstanceLease? TryAcquire(string root, bool transition) =>
+        TryAcquireDetailed(root, transition, TimeSpan.Zero).Lease;
+
+    internal static WinCoreInstanceLease? TryReacquire(string root, TimeSpan timeout)
+    {
+        using var transition = TryAcquire(root, transition: true);
+        return transition is null ? null : TryAcquireDetailed(root, transition: false, timeout).Lease;
+    }
+
     // Used only on the application dispatcher. The handoff owns the transition lock
     // before announcing readiness, so a regular launch cannot take the old instance's place.
-    internal static WinCoreInstanceLease? TryAcquire(string root, bool transition)
+    internal static (WinCoreInstanceLease? Lease, InstanceAcquireFailure Failure) TryAcquireDetailed(
+        string root, bool transition, TimeSpan timeout)
     {
-        using var identity = WindowsIdentity.GetCurrent();
-        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)).ToUpperInvariant();
-        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{identity.User}|{path}")));
-        var lease = new WinCoreInstanceLease(new Mutex(false, $@"Local\WinCore.Manager.{key}.{(transition ? "transition" : "instance")}"));
-        try { lease._owns = lease._mutex.WaitOne(0); }
+        var name = InstanceIdentity.ForCurrentProcess(root).MutexName(transition);
+        Mutex mutex;
+        try
+        {
+            mutex = new Mutex(false, name);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return (null, InstanceAcquireFailure.AccessDenied);
+        }
+
+        var lease = new WinCoreInstanceLease(mutex);
+        try { lease._owns = lease._mutex.WaitOne(timeout); }
         catch (AbandonedMutexException) { lease._owns = true; }
         catch { lease.Dispose(); throw; }
-        if (lease._owns) return lease;
+        if (lease._owns) return (lease, InstanceAcquireFailure.None);
         lease.Dispose();
-        return null;
+        return (null, InstanceAcquireFailure.AlreadyHeld);
     }
 
     public void Dispose()

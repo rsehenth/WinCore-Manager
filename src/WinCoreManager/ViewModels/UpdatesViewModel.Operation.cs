@@ -213,6 +213,9 @@ public partial class UpdatesViewModel
     [NotifyPropertyChangedFor(nameof(ShowUnmeasuredProgress))]
     private bool _showActiveProgress;
     public bool ShowUnmeasuredProgress => ShowActiveProgress && !ShowDownloadProgress;
+    [ObservableProperty] private bool _operationIndeterminate = true;
+    [ObservableProperty] private double _operationPercent;
+    [ObservableProperty] private string _operationPercentage = string.Empty;
     [ObservableProperty] private bool _downloadIndeterminate = true;
     [ObservableProperty] private double _downloadPercent;
     [ObservableProperty] private string _downloadPercentage = string.Empty;
@@ -299,6 +302,9 @@ public partial class UpdatesViewModel
         OperationElapsed = "00:00:00";
         OperationStalled = OperationInterrupted = false;
         OperationStatus = LocalizationService.Source("UpdateOperation.Waiting");
+        OperationIndeterminate = true;
+        OperationPercent = 0;
+        OperationPercentage = string.Empty;
         SetDownloadProgress(false, null);
         ShowActiveProgress = true;
         HasOperation = true;
@@ -324,6 +330,9 @@ public partial class UpdatesViewModel
         OperationLastMessage = string.Empty;
         OperationResult = string.Empty;
         OperationStalled = OperationInterrupted = false;
+        OperationIndeterminate = true;
+        OperationPercent = 0;
+        OperationPercentage = string.Empty;
         SetDownloadProgress(false, null);
         HasOperation = true;
         ShowActiveProgress = true;
@@ -354,7 +363,7 @@ public partial class UpdatesViewModel
     private void UpdateOperationPanel()
     {
         if (_operation is not { } operation) return;
-        var (lines, message, activity, phase, sample) = operation.Output.Drain();
+        var (lines, message, activity, phase, sample, installPercent, phaseStarted, unmeasuredSize) = operation.Output.Drain();
         foreach (var line in lines) AppendLogOnUi(line);
         if (message is not null) OperationLastMessage = message;
 
@@ -371,7 +380,19 @@ public partial class UpdatesViewModel
             : phase == "UpdateOperation.Waiting" && state == WinGetControlState.Running
                 ? "UpdateOperation.Progress.Processing" : phase;
         var downloading = !IsCancelRequested && ShowActiveProgress && activePhase == "UpdateOperation.Downloading";
-        SetDownloadProgress(downloading, downloading ? sample : null);
+        SetDownloadProgress(downloading, downloading ? sample : null, phaseStarted, unmeasuredSize);
+        if (!downloading && !IsCancelRequested && ShowActiveProgress && activePhase == "UpdateOperation.Installing" && installPercent is { } ip)
+        {
+            OperationIndeterminate = false;
+            OperationPercent = ip;
+            OperationPercentage = LocalizationService.Source("UpdateOperation.Progress.ExactPercentage", Math.Floor(ip));
+        }
+        else
+        {
+            OperationIndeterminate = true;
+            OperationPercent = 0;
+            OperationPercentage = string.Empty;
+        }
         if (IsCancelRequested)
         {
             OperationStatus = LocalizationService.Source("UpdateOperation.QueueStopping");
@@ -386,23 +407,52 @@ public partial class UpdatesViewModel
         RefreshOperationActions();
     }
 
-    private void SetDownloadProgress(bool visible, WinGetDownloadSample? sample)
+    private void SetDownloadProgress(bool visible, WinGetDownloadSample? sample, long phaseStarted = 0, bool unmeasuredSize = false)
     {
-        if (visible == ShowDownloadProgress && sample == _displayedDownload) return;
+        var eta = ComputeDownloadEta(visible, sample, phaseStarted, unmeasuredSize);
+        if (visible == ShowDownloadProgress && sample == _displayedDownload && eta == DownloadEta) return;
         _displayedDownload = sample;
         DownloadIndeterminate = sample is null;
         DownloadPercent = sample?.Percent ?? 0;
-        DownloadPercentage = sample is null ? string.Empty : LocalizationService.Source("UpdateOperation.DownloadPercentage", Math.Floor(DownloadPercent));
-        DownloadSize = sample is { } progress
+        DownloadPercentage = sample is not { } current ? string.Empty
+            : LocalizationService.Source(current.HasSizes ? "UpdateOperation.DownloadPercentage" : "UpdateOperation.Progress.ExactPercentage",
+                Math.Floor(DownloadPercent));
+        DownloadSize = sample is { HasSizes: true } progress
             ? LocalizationService.Source("UpdateOperation.Progress.DownloadAmount", FormatTransferSize(progress.Downloaded), FormatTransferSize(progress.Total))
             : string.Empty;
-        DownloadRate = sample?.BytesPerSecond is { } rate
-            ? LocalizationService.Source("UpdateOperation.Progress.DownloadRate", FormatTransferSize(rate)) : string.Empty;
-        DownloadEta = !visible || sample is { Percent: >= 100 } ? string.Empty
-            : sample?.RemainingSeconds is double seconds && seconds is > 0 and <= 86_400
-                ? LocalizationService.Source("UpdateOperation.DownloadEta", Math.Ceiling(seconds))
-                : LocalizationService.Source("UpdateOperation.Progress.EtaUnavailable");
+        DownloadRate = sample is { HasSizes: true, Percent: < 100, BytesPerSecond: { } rate }
+            ? LocalizationService.Source("UpdateOperation.Progress.DownloadRate", FormatDownloadRate(rate)) : string.Empty;
+        DownloadEta = eta;
         ShowDownloadProgress = visible;
+    }
+
+    private static string ComputeDownloadEta(bool visible, WinGetDownloadSample? sample, long phaseStarted, bool unmeasuredSize)
+    {
+        if (!visible || sample is { Percent: >= 100 }) return string.Empty;
+        if (sample?.RemainingSeconds is double seconds && seconds is > 0 and <= 86_400)
+        {
+            var rounded = (long)Math.Ceiling(seconds);
+            var formatted = rounded < 60 ? $"{rounded} s"
+                : rounded < 3600 ? (rounded % 60 == 0 ? $"{rounded / 60} min" : $"{rounded / 60} min {rounded % 60:00} s")
+                : $"{rounded / 3600} h {rounded / 60 % 60:00} min";
+            return LocalizationService.Source("UpdateOperation.Progress.DownloadEta", formatted);
+        }
+        if (!unmeasuredSize && (sample is { IsMeasuringEta: true } ||
+            sample is null && phaseStarted != 0 && Stopwatch.GetElapsedTime(phaseStarted) <= TimeSpan.FromSeconds(5)))
+        {
+            return LocalizationService.Source("UpdateOperation.Progress.EtaCalculating");
+        }
+        return LocalizationService.Source("UpdateOperation.Progress.EtaUnavailable");
+    }
+
+    private static string FormatDownloadRate(double bytesPerSecond)
+    {
+        if (bytesPerSecond < StorageSize.Kilobyte)
+        {
+            var kb = Math.Max(0.01m, decimal.Round((decimal)(bytesPerSecond / StorageSize.Kilobyte), 2));
+            return $"{kb.ToString("0.##", LocalizationService.SourceCulture)} KB";
+        }
+        return StorageSize.Format((decimal)bytesPerSecond, LocalizationService.SourceCulture);
     }
 
     private static string FormatTransferSize(double bytes)
@@ -574,6 +624,9 @@ public partial class UpdatesViewModel
         _operation = null;
         OperationStalled = false;
         ShowActiveProgress = false;
+        OperationIndeterminate = true;
+        OperationPercent = 0;
+        OperationPercentage = string.Empty;
         SetDownloadProgress(false, null);
         RefreshOperationActions();
     }
@@ -615,7 +668,7 @@ public partial class UpdatesViewModel
         if (status is UpdateRowStatus.Success or UpdateRowStatus.SuccessRebootRequired) return string.Empty;
         var excerpt = string.Join(Environment.NewLine, result.Output.Concat(result.Errors).Append(result.StartError ?? string.Empty)
             .Select(WinGetDownloadProgress.StripControls)
-            .Where(line => !IsProgressNoise(line) && !WinGetDownloadProgress.IsByteProgress(line) &&
+            .Where(line => !IsProgressNoise(line) &&
                 line != LocalizationService.Source("UpdateOperation.ExternalMayContinue")).TakeLast(6)
             .Select(line => line[..Math.Min(line.Length, 300)]));
         return excerpt.Length == 0 ? string.Empty : Environment.NewLine + excerpt;
@@ -625,7 +678,7 @@ public partial class UpdatesViewModel
     {
         var lines = result.Output.Concat(result.Errors).Append(result.StartError ?? string.Empty)
             .Select(WinGetDownloadProgress.StripControls)
-            .Where(line => !IsProgressNoise(line) && !WinGetDownloadProgress.IsByteProgress(line))
+            .Where(line => !IsProgressNoise(line))
             .Select(line => line[..Math.Min(line.Length, 1024)])
             .TakeLast(120).ToArray();
         return lines.Length == 0 ? L("UpdateOperation.NoPackageOutput") : string.Join(Environment.NewLine, lines);
@@ -674,8 +727,11 @@ public partial class UpdatesViewModel
         private readonly Lock _lock = new();
         private readonly Queue<string> _lines = new();
         private long _activity = Stopwatch.GetTimestamp();
+        private long _phaseStarted = Stopwatch.GetTimestamp();
         private string? _latest;
         private string _phase = "UpdateOperation.Waiting";
+        private double? _installPercent;
+        private bool _unmeasuredSize;
         private readonly WinGetDownloadProgress _download = new();
         internal string Phase { get { lock (_lock) return _phase; } }
 
@@ -684,16 +740,35 @@ public partial class UpdatesViewModel
             if (string.IsNullOrWhiteSpace(line)) return;
             lock (_lock)
             {
+                var raw = line;
                 line = WinGetDownloadProgress.StripControls(line);
                 _activity = Stopwatch.GetTimestamp();
-                if (_phase == "UpdateOperation.Downloading" && _download.Observe(line, _activity)) return;
-                if (WinGetDownloadProgress.IsUnmeasuredFrame(line))
+                if (_phase == "UpdateOperation.Downloading")
                 {
-                    _download.Reset();
-                    return;
+                    var observation = _download.ObserveProgress(raw, line, _activity);
+                    if (observation == WinGetProgressObservation.Measured)
+                    {
+                        _unmeasuredSize = false;
+                        return;
+                    }
+                    if (observation == WinGetProgressObservation.UnmeasuredSize)
+                    {
+                        _unmeasuredSize = true;
+                        return;
+                    }
+                    if (observation == WinGetProgressObservation.Indeterminate) return;
                 }
-                if (WinGetDownloadProgress.IsByteProgress(line)) return;
-                if (IsProgressNoise(line)) return;
+                else if (_phase == "UpdateOperation.Installing")
+                {
+                    if (WinGetDownloadProgress.IsByteProgress(line)) return;
+                    if (WinGetDownloadProgress.TryReadInstallProgress(raw, line, out var installPercent))
+                    {
+                        _installPercent = installPercent;
+                        return;
+                    }
+                }
+
+                if (WinGetDownloadProgress.IsTransientFrame(line)) return;
                 _latest = line;
                 if (_lines.Count == 80) _lines.Dequeue();
                 _lines.Enqueue(line);
@@ -703,16 +778,22 @@ public partial class UpdatesViewModel
                     // The CLI can begin another transfer after reporting installer completion.
                     if (_phase == "UpdateOperation.Installing" && phase == "UpdateOperation.Downloading") return;
                     _phase = phase;
+                    _phaseStarted = _activity;
+                    _installPercent = null;
+                    _unmeasuredSize = false;
                     _download.Reset();
                 }
             }
         }
 
-        internal (string[] Lines, string? Latest, long Activity, string Phase, WinGetDownloadSample? Sample) Drain()
+        internal (string[] Lines, string? Latest, long Activity, string Phase, WinGetDownloadSample? Sample,
+            double? InstallPercent, long PhaseStarted, bool UnmeasuredSize) Drain()
         {
             lock (_lock)
             {
-                var snapshot = (_lines.Count == 0 ? [] : _lines.ToArray(), _latest, _activity, _phase, _download.Read(Stopwatch.GetTimestamp()));
+                var now = Stopwatch.GetTimestamp();
+                var snapshot = (_lines.Count == 0 ? [] : _lines.ToArray(), _latest, _activity, _phase,
+                    _download.Read(now), _installPercent, _phaseStarted, _unmeasuredSize);
                 _lines.Clear();
                 return snapshot;
             }

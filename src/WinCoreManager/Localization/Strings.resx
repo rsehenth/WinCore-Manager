@@ -3621,6 +3621,9 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Uninstaller.InstallDateHelp" xml:space="preserve">
     <value>Data informada no Registro. Para MSI, pode indicar a última manutenção.</value>
   </data>
+  <data name="Uninstaller.Title" xml:space="preserve">
+    <value>Desinstalador Avançado</value>
+  </data>
   <data name="Updater.AvailableVersion" xml:space="preserve">
     <value>Versão disponível: {0}</value>
   </data>
@@ -3937,11 +3940,15 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
     <value>Há uma atualização em andamento. Você pode continuar usando as outras abas enquanto aguarda.</value>
   </data>
   <data name="UpdateOperation.CloseWithoutWaiting" xml:space="preserve">
-    <value>Fechar a interface</value>
+    <value>Sair agora</value>
   </data>
   <data name="UpdateOperation.CloseWithoutWaitingWarning" xml:space="preserve">
-    <value>O instalador ou o WinGet pode continuar executando. O estado ficará registrado para conferência quando você reabrir o WinCore Manager. Deseja fechar a interface?</value>
+    <value>Sair agora pode interromper o WinGet e os instaladores conectados a ele. Instaladores independentes podem continuar. Confira o estado da operação ao reabrir o WinCore Manager.</value>
   </data>
+  <data name="UpdateOperation.WaitAndExit" xml:space="preserve"><value>Aguardar e sair</value></data>
+  <data name="UpdateOperation.CancellationUnconfirmed" xml:space="preserve"><value>A solicitação de cancelamento ainda não foi confirmada.</value></data>
+  <data name="UpdateOperation.BackgroundAfterCancellation" xml:space="preserve"><value>Na bandeja, o WinCore Manager continua acompanhando a operação atual.</value></data>
+  <data name="UpdateOperation.ForceInstallerActive" xml:space="preserve"><value>Há um instalador ativo. O WinCore Manager continua acompanhando a operação.</value></data>
   <data name="UpdateOperation.OriginalProcessPending" xml:space="preserve">
     <value>O processo original ainda está ativo. Aguarde o encerramento e reconsulte. Veja o PID em Etapas e detalhes.</value>
   </data>
@@ -4060,6 +4067,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="UpdateOperation.RecoveryInventoryDifferentVersion" xml:space="preserve"><value>O WinGet encontrou {0}, uma versão diferente da solicitada. O sucesso da instalação continua sem comprovação.</value></data>
   <data name="UpdateOperation.RecoveryProcessWithPid" xml:space="preserve"><value>{0} (PID {1})</value></data>
   <data name="UpdateOperation.RecoveryInventoryUnavailable" xml:space="preserve"><value>Indisponível</value></data>
+  <data name="UpdateOperation.RecoveryComponentVersion" xml:space="preserve"><value>Versão atual do WinGet: {0}. A tentativa anterior requer revisão.</value></data>
   <data name="UpdateOperation.RecoveryInventoryVersion" xml:space="preserve"><value>Versão observada: {0}</value></data>
   <data name="UpdateOperation.RecoveryInventoryUnknownVersion" xml:space="preserve"><value>Aplicativo localizado. A versão instalada é desconhecida.</value></data>
   <data name="UpdateOperation.RecoveryInventoryPartial" xml:space="preserve"><value>Consulta parcial disponível, sem associação ao recibo.</value></data>
@@ -4283,6 +4291,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Tweaks.VisualTitle" xml:space="preserve"><value>Desempenho visual do Windows</value></data>
   <data name="Tweaks.VisualDescription" xml:space="preserve"><value>Personalize animações, efeitos visuais e a aparência das janelas utilizando as configurações avançadas do próprio Windows.</value></data>
   <data name="Tweaks.VisualOpen" xml:space="preserve"><value>Abrir opções de desempenho</value></data>
+  <data name="Tweaks.WindowsSettings" xml:space="preserve"><value>Outros ajustes do Windows</value></data>
   <data name="Startup.ApprovalEnabled" xml:space="preserve"><value>Entrada ativada. A mudança vale a partir do próximo login.</value></data>
   <data name="Startup.ApprovalRestored" xml:space="preserve"><value>Entrada desativada. O estado original do Windows foi restaurado.</value></data>
   <data name="Startup.Unsupported" xml:space="preserve"><value>Origem não suportada</value></data>
@@ -5439,6 +5448,9 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Functional.AppxEmpty" xml:space="preserve"><value>Nenhum pacote corresponde ao filtro.</value></data>
   <data name="Functional.AppError.WinGetUnavailable" xml:space="preserve"><value>O WinGet confiável está indisponível nesta sessão.</value></data>
   <data name="Functional.AppError.WinGetRequiresStandardUser" xml:space="preserve"><value>Abra o WinCore sem privilégios de administrador para instalar pelo WinGet.</value></data>
+  <data name="Functional.AppError.WinGetMaintenanceOffline" xml:space="preserve"><value>A manutenção automática do WinGet não conseguiu se conectar. Verifique a conexão e tente novamente mais tarde.</value></data>
+  <data name="Functional.AppError.WinGetMaintenancePolicy" xml:space="preserve"><value>A política do Windows impede a manutenção automática do WinGet. Se necessário, fale com o administrador.</value></data>
+  <data name="Functional.AppError.WinGetMaintenanceConsent" xml:space="preserve"><value>A manutenção do WinGet exige confirmação. Abra o Instalador de Aplicativo na Microsoft Store para continuar.</value></data>
   <data name="Functional.AppError.WinGetVersionUnsupported" xml:space="preserve"><value>A versão do WinGet não permite execução supervisionada. Atualize o Instalador de Aplicativo.</value></data>
   <data name="Functional.AppError.AppUnavailable" xml:space="preserve"><value>O aplicativo não está no catálogo supervisionado.</value></data>
   <data name="Functional.InstalledUnknown" xml:space="preserve"><value>Instalados · —</value></data>
@@ -5789,15 +5801,24 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.BackgroundStateBlockedByPolicy" xml:space="preserve"><value>Bloqueado por política</value></data>
   <data name="Message.BackgroundStateBlockedGlobally" xml:space="preserve"><value>Bloqueado globalmente</value></data>
   <data name="Message.BackgroundStateProtected" xml:space="preserve"><value>Protegido pelo Windows</value></data>
-  <data name="Message.BackgroundStateNotManageable" xml:space="preserve"><value>Não gerenciável</value></data>
+  <data name="Message.BackgroundStateNotManageable" xml:space="preserve"><value>Sem suporte</value></data>
   <data name="Message.BackgroundStateUnknown" xml:space="preserve"><value>Estado desconhecido</value></data>
-  <data name="Message.BackgroundExplainManaged" xml:space="preserve"><value>Sem permissão fixada: o Windows decide quando este aplicativo executa atividades em segundo plano. Você pode fixar Permitido ou Bloqueado.</value></data>
+  <data name="Message.BackgroundStateUnavailable" xml:space="preserve"><value>Indisponível temporariamente</value></data>
+  <data name="Message.BackgroundPolicyUnresolved" xml:space="preserve"><value>A política registrada é conflitante ou contém um valor não reconhecido. Consulte as configurações da organização.</value></data>
+  <data name="Message.BackgroundPreferenceUnverified" xml:space="preserve"><value>O WinCore não confirma nem altera a preferência individual de segundo plano deste aplicativo.</value></data>
+  <data name="Message.BackgroundPreferenceReadFailed" xml:space="preserve"><value>A leitura da preferência falhou. Atualize a lista para tentar novamente.</value></data>
+  <data name="Message.BackgroundExplainPackagedDesktop" xml:space="preserve"><value>O componente desktop controla sua própria execução. Consulte as configurações do próprio aplicativo.</value></data>
+  <data name="Message.BackgroundTypeUwp" xml:space="preserve"><value>App UWP</value></data>
+  <data name="Message.BackgroundTypePackagedDesktop" xml:space="preserve"><value>Desktop empacotado</value></data>
+  <data name="Message.BackgroundTypePackaged" xml:space="preserve"><value>AppX/MSIX</value></data>
+  <data name="Tweaks.BackgroundDefaultCount" xml:space="preserve"><value>Padrão do Windows: {0}</value></data>
+  <data name="Message.BackgroundExplainManaged" xml:space="preserve"><value>Sem permissão fixada: o Windows decide quando este aplicativo executa atividades em segundo plano.</value></data>
   <data name="Message.BackgroundExplainAllowedByPolicy" xml:space="preserve"><value>Uma política administrativa (GPO ou MDM) permite as atividades em segundo plano deste aplicativo. O WinCore não altera valores gerenciados por política.</value></data>
   <data name="Message.BackgroundExplainBlockedByPolicy" xml:space="preserve"><value>Uma política administrativa (GPO ou MDM) controla as atividades em segundo plano deste aplicativo. O WinCore não altera valores gerenciados por política.</value></data>
-  <data name="Message.BackgroundExplainBlockedGlobally" xml:space="preserve"><value>As atividades em segundo plano estão desativadas para todos os aplicativos deste usuário. Reative a configuração global no Windows para gerenciar aplicativos individualmente.</value></data>
+  <data name="Message.BackgroundExplainBlockedGlobally" xml:space="preserve"><value>As atividades em segundo plano estão desativadas para todos os aplicativos deste usuário.</value></data>
   <data name="Message.BackgroundExplainProtected" xml:space="preserve"><value>Componente essencial do Windows ou do qual outro aplicativo depende. O WinCore não altera componentes protegidos.</value></data>
-  <data name="Message.BackgroundExplainNotManageable" xml:space="preserve"><value>Programa tradicional (Win32): o Windows não oferece uma permissão de segundo plano para ele. Controle a execução automática na aba Inicializar.</value></data>
-  <data name="Message.BackgroundExplainUnknown" xml:space="preserve"><value>Não foi possível ler a permissão atual deste aplicativo. Atualize a lista para tentar novamente.</value></data>
+  <data name="Message.BackgroundExplainNotManageable" xml:space="preserve"><value>Programa desktop tradicional (Win32). Use as opções do próprio aplicativo para controlar a atividade em segundo plano.</value></data>
+  <data name="Message.BackgroundExplainUnknown" xml:space="preserve"><value>O WinCore não conseguiu confirmar a permissão de segundo plano deste aplicativo.</value></data>
   <data name="Message.BackgroundRestrictedByManagedEnvironment" xml:space="preserve"><value>Este computador é gerenciado por política externa (domínio ou MDM). O WinCore mantém o controle bloqueado porque não é possível comprovar que a alteração local persistiria com segurança.</value></data>
   <data name="Message.ReadingBackgroundApps" xml:space="preserve"><value>Carregando aplicativos em segundo plano...</value></data>
   <data name="Tweaks.BackgroundLoadingHint" xml:space="preserve"><value>Isso pode levar alguns segundos.</value></data>
@@ -5820,14 +5841,14 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Message.BackgroundPartiallyConfirmed" xml:space="preserve"><value>Algumas alterações não puderam ser confirmadas. Atualize e confira os estados antes de tentar novamente.</value></data>
   <data name="Message.BackgroundChangesNotConfirmed" xml:space="preserve"><value>O Windows não confirmou as alterações solicitadas. Nada foi dado como aplicado.</value></data>
   <data name="Tweaks.BackgroundTitle" xml:space="preserve"><value>Aplicativos em segundo plano</value></data>
-  <data name="Tweaks.BackgroundDescription" xml:space="preserve"><value>Veja aplicativos e atividade observada. Ajuste permissões no Windows, por aplicativo elegível. Restrições podem atrasar notificações, e-mail, comunicação e sincronização.</value></data>
+  <data name="Tweaks.BackgroundDescription" xml:space="preserve"><value>Lista somente para consulta dos aplicativos empacotados. O WinCore não altera permissões de segundo plano, e as opções nas Configurações do Windows variam conforme o aplicativo e a versão.</value></data>
   <data name="Tweaks.BackgroundSearch" xml:space="preserve"><value>Pesquisar aplicativo</value></data>
   <data name="Tweaks.BackgroundFilter" xml:space="preserve"><value>Filtrar por estado</value></data>
   <data name="Tweaks.BackgroundFilterAll" xml:space="preserve"><value>Todos os estados</value></data>
   <data name="Tweaks.BackgroundFilterAllowed" xml:space="preserve"><value>Permitidos</value></data>
   <data name="Tweaks.BackgroundFilterBlocked" xml:space="preserve"><value>Bloqueados</value></data>
   <data name="Tweaks.BackgroundFilterManaged" xml:space="preserve"><value>Gerenciados pelo Windows</value></data>
-  <data name="Tweaks.BackgroundFilterRestricted" xml:space="preserve"><value>Protegidos ou desconhecidos</value></data>
+  <data name="Tweaks.BackgroundFilterRestricted" xml:space="preserve"><value>Protegidos, indisponíveis ou desconhecidos</value></data>
   <data name="Tweaks.BackgroundFilterUnmanageable" xml:space="preserve"><value>Não gerenciáveis (Win32)</value></data>
   <data name="Tweaks.BackgroundApply" xml:space="preserve"><value>Aplicar alterações</value></data>
   <data name="Tweaks.BackgroundRestore" xml:space="preserve"><value>Restaurar anterior</value></data>
@@ -6930,9 +6951,16 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="UpdateOperation.Progress.WaitingForInstaller" xml:space="preserve"><value>Aguardando o instalador externo…</value></data>
   <data name="UpdateOperation.Progress.Dependencies" xml:space="preserve"><value>Processando dependências…</value></data>
   <data name="UpdateOperation.Progress.EtaUnavailable" xml:space="preserve"><value>Tempo restante indisponível.</value></data>
+  <data name="UpdateOperation.Progress.EtaCalculating" xml:space="preserve"><value>Calculando tempo restante...</value></data>
+  <data name="UpdateOperation.Progress.DownloadEta" xml:space="preserve"><value>aproximadamente {0} restantes</value></data>
+  <data name="UpdateOperation.Progress.ExactPercentage" xml:space="preserve"><value>{0}%</value></data>
   <data name="UpdateOperation.Progress.DownloadAmount" xml:space="preserve"><value>≈{0} de {1}</value></data>
   <data name="UpdateOperation.Progress.DownloadRate" xml:space="preserve"><value>Cerca de {0}/s</value></data>
   <data name="Updater.CheckOnStartupDescription" xml:space="preserve"><value>Verifica, baixa e instala automaticamente atualizações elegíveis e verificadas ao iniciar, quando a instalação puder ser feita com segurança.</value></data>
+  <data name="Splash.Components.Checking" xml:space="preserve"><value>Verificando componentes do WinCore Manager...</value></data>
+  <data name="Splash.Components.Updating" xml:space="preserve"><value>Atualizando componentes do WinCore Manager...</value></data>
+  <data name="Splash.Components.WinGet" xml:space="preserve"><value>Atualizando o Gerenciador de Pacotes do Windows (WinGet).</value></data>
+  <data name="UpdateOperation.ComponentMaintenanceBusy" xml:space="preserve"><value>A manutenção do WinGet está em andamento. Tente novamente quando ela terminar.</value></data>
   <data name="Splash.Update.Checking" xml:space="preserve"><value>Verificando atualizações...</value></data>
   <data name="Splash.Update.Current" xml:space="preserve"><value>Nenhuma atualização disponível.</value></data>
   <data name="Splash.Update.CheckFailed" xml:space="preserve"><value>Não foi possível verificar atualizações. Iniciando normalmente...</value></data>
@@ -7289,10 +7317,10 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
     <value>Opções do aplicativo</value>
   </data>
   <data name="Optimization.BackgroundSettings" xml:space="preserve">
-    <value>Abrir permissões do Windows</value>
+    <value>Abrir Configurações do Windows</value>
   </data>
   <data name="Optimization.BackgroundNative" xml:space="preserve">
-    <value>Consulte a permissão efetiva nas opções deste aplicativo. O Windows só exibe a opção para aplicativos elegíveis.</value>
+    <value>O WinCore não altera permissões de segundo plano. As opções nas Configurações do Windows variam conforme o aplicativo e a versão.</value>
   </data>
   <data name="Optimization.DeliveryRefresh" xml:space="preserve">
     <value>Clique em Atualizar para consultar o modo ativo e sua origem.</value>
@@ -7522,13 +7550,12 @@ Solicitado: {1}
   <data name="Optimization.HibernationRestoreConfirm" xml:space="preserve">
     <value>O WinCore vai verificar o estado atual e tentar restaurar a configuração de hibernação registrada neste computador.</value>
   </data>
-  <data name="Optimization.BackgroundLegacy" xml:space="preserve"><value>Há um registro anterior de permissões. Revise o estado e restaure pelas configurações nativas quando necessário.</value></data>
+  <data name="Optimization.BackgroundLegacy" xml:space="preserve"><value>O registro anterior de permissões foi preservado. A restauração automática está indisponível. Consulte o Histórico para ver as alterações feitas.</value></data>
   <data name="Optimization.StartPolicy" xml:space="preserve"><value>Há uma política registrada para sites personalizados em Recomendações. As outras sugestões têm opções próprias.</value></data>
   <data name="Optimization.TipsAndWelcomePolicy" xml:space="preserve"><value>Foram encontradas políticas de dicas e de boas-vindas. Confira as opções adicionais diretamente no Windows.</value></data>
   <data name="Optimization.TipsPolicy" xml:space="preserve"><value>Foi encontrada uma política de dicas do Windows. Confira as demais opções em Notificações.</value></data>
   <data name="Optimization.WelcomePolicy" xml:space="preserve"><value>Foi encontrada uma política da experiência de boas-vindas. Confira as demais opções em Notificações.</value></data>
   <data name="Optimization.SyncPolicy" xml:space="preserve"><value>Foi encontrada uma política de sincronização de preferências. Confira o efeito e as categorias disponíveis em Configurações.</value></data>
-  <data name="Optimization.AdditionalSettings" xml:space="preserve"><value>Mais ajustes do Windows</value></data>
   <data name="Privacy16.PersonalTab" xml:space="preserve"><value>Dados e pesquisa</value></data>
   <data name="Privacy16.DeviceTab" xml:space="preserve"><value>Permissões e recursos</value></data>
   <data name="Privacy16.CategoryLabel" xml:space="preserve"><value>Categoria de privacidade</value></data>
@@ -7658,17 +7685,12 @@ Solicitado: {1}
   <data name="Privacy16.ReadAt" xml:space="preserve"><value>Última leitura dos controles às {0}</value></data>
   <data name="Privacy16.DiagnosticsPreferencesPolicy" xml:space="preserve"><value>Uma política controla se o usuário pode mudar a preferência de diagnóstico. Consulte o nível em Configurações.</value></data>
   <data name="Privacy16.RecoveryRequired" xml:space="preserve"><value>O recibo foi preservado. Uma divergência de configuração, identidade ou política impede a restauração automática.</value></data>
-  <data name="SettingsPage.Mode" xml:space="preserve"><value>Modo de visualização</value></data>
-  <data name="SettingsPage.Basic" xml:space="preserve"><value>Básico</value></data>
-  <data name="SettingsPage.Advanced" xml:space="preserve"><value>Avançado</value></data>
   <data name="SettingsPage.BasicDescription" xml:space="preserve"><value>Controles essenciais e acesso a restaurações.</value></data>
-  <data name="SettingsPage.AdvancedDescription" xml:space="preserve"><value>Controles essenciais, configurações adicionais e detalhes do Windows.</value></data>
   <data name="SettingsPage.Loading" xml:space="preserve"><value>Carregando informações do sistema</value></data>
   <data name="SettingsPage.Steps" xml:space="preserve"><value>{0} de {1} etapas concluídas</value></data>
   <data name="SettingsPage.ReadAt" xml:space="preserve"><value>Última consulta às {0:T}</value></data>
   <data name="SettingsPage.Stale" xml:space="preserve"><value>Informações da última consulta. Atualize para verificar o estado atual.</value></data>
   <data name="SettingsPage.Partial" xml:space="preserve"><value>Algumas informações estão indisponíveis.</value></data>
-  <data name="SettingsPage.PreferenceError" xml:space="preserve"><value>Não foi possível salvar o modo selecionado.</value></data>
   <data name="SettingsPage.Recovery" xml:space="preserve"><value>Ajustes avançados com recibo de restauração</value></data>
   <data name="SettingsPage.ReadDelivery" xml:space="preserve"><value>Consultar Otimização de Entrega</value></data>
   <data name="SettingsPage.Writing" xml:space="preserve"><value>Alteração em andamento</value></data>
@@ -7680,7 +7702,6 @@ Solicitado: {1}
   <data name="SettingsPage.Phase.RestorePoints" xml:space="preserve"><value>Consultando pontos de restauração</value></data>
   <data name="SettingsPage.Phase.Animation" xml:space="preserve"><value>Verificando animações e restauração</value></data>
   <data name="SettingsPage.Phase.Hibernation" xml:space="preserve"><value>Verificando hibernação e restauração</value></data>
-  <data name="SettingsPage.Phase.Background" xml:space="preserve"><value>Consultando aplicativos em segundo plano</value></data>
   <data name="SettingsPage.Phase.PrivacyPolicies" xml:space="preserve"><value>Consultando políticas e recibos</value></data>
   <data name="SettingsPage.Phase.PrivacyControls" xml:space="preserve"><value>Identificando o Windows e consultando preferências</value></data>
   <data name="SettingsPage.Phase.PrivacyProtection" xml:space="preserve"><value>Verificando proteções do Windows</value></data>
@@ -7710,6 +7731,8 @@ Deseja acessar a página?</value></data>
   <data name="ProcessMonitor.Action.Checking" xml:space="preserve"><value>Verificando identidade e permissões do processo.</value></data>
   <data name="ProcessMonitor.Outcome.IntegrityMismatch" xml:space="preserve"><value>O nível de integridade do processo é desconhecido ou incompatível com esta sessão.</value></data>
   <data name="ProcessMonitor.Outcome.ImageUnverified" xml:space="preserve"><value>A identidade do executável ou do aplicativo não pôde ser verificada.</value></data>
+  <data name="ProcessMonitor.Outcome.SecurityComponent" xml:space="preserve"><value>O processo pertence a um aplicativo de segurança protegido.</value></data>
+  <data name="ProcessMonitor.Outcome.SecurityUnverified" xml:space="preserve"><value>Não foi possível verificar os aplicativos de segurança registrados no Windows.</value></data>
   <data name="ProcessMonitor.Outcome.DifferentOwner" xml:space="preserve"><value>O processo pertence a outro usuário.</value></data>
   <data name="ProcessMonitor.Outcome.DifferentSession" xml:space="preserve"><value>O processo pertence a outra sessão ou a uma sessão de serviço.</value></data>
   <data name="ProcessMonitor.Outcome.ElevatedTarget" xml:space="preserve"><value>O processo foi iniciado com elevação.</value></data>
@@ -7810,4 +7833,21 @@ Deseja acessar a página?</value></data>
   <data name="ProcessMonitor.Highlight.GpuIdle" xml:space="preserve"><value>GPU por processo: 0% nas amostras associadas.</value></data>
   <data name="ProcessMonitor.Highlight.NoActiveGpu" xml:space="preserve"><value>Sem atividade nas amostras</value></data>
   <data name="ProcessMonitor.Highlight.NoCurrentGpu" xml:space="preserve"><value>Sem leitura atual</value></data>
+  <data name="Settings.StartWithWindows" xml:space="preserve"><value>Iniciar o WinCore Manager com o Windows</value></data>
+  <data name="Settings.StartWithWindowsDescription" xml:space="preserve"><value>Abre automaticamente o WinCore Manager ao entrar no Windows.</value></data>
+  <data name="Settings.StartWithWindows.Enabled" xml:space="preserve"><value>Inicialização automática com o Windows ativada.</value></data>
+  <data name="Settings.StartWithWindows.Disabled" xml:space="preserve"><value>Inicialização automática com o Windows desativada.</value></data>
+  <data name="Settings.StartWithWindows.DisabledByWindows" xml:space="preserve"><value>A inicialização automática está desativada nas Configurações ou no Gerenciador de Tarefas do Windows. Marque a opção novamente se quiser reativá-la.</value></data>
+  <data name="Settings.StartWithWindows.StaleEntry" xml:space="preserve"><value>Existe um registro antigo apontando para um executável que não existe mais ({0}). Marque a opção para atualizar para a pasta atual ou remova o registro antigo.</value></data>
+  <data name="Settings.StartWithWindows.RemoveStale" xml:space="preserve"><value>Remover registro antigo</value></data>
+  <data name="Settings.StartWithWindows.StaleRemoved" xml:space="preserve"><value>Registro antigo de inicialização removido.</value></data>
+  <data name="Settings.StartWithWindows.AnotherCopy" xml:space="preserve"><value>Outra cópia do WinCore Manager já está configurada para iniciar com o Windows em: {0}</value></data>
+  <data name="Settings.StartWithWindows.InvalidEntry" xml:space="preserve"><value>A entrada de inicialização existente no Registro do Windows não pertence a uma instalação válida do WinCore Manager e não foi alterada.</value></data>
+  <data name="Settings.StartWithWindows.DifferentDesktopUser" xml:space="preserve"><value>Esta sessão elevada pertence a outra conta do Windows. Entre com a conta do usuário da área de trabalho para alterar a inicialização com o Windows.</value></data>
+  <data name="Settings.StartWithWindows.AccessDenied" xml:space="preserve"><value>Não foi possível acessar ou gravar a inicialização no Registro do Windows. Nenhuma alteração foi mantida.</value></data>
+  <data name="Settings.StartWithWindows.UnavailablePath" xml:space="preserve"><value>Não é possível registrar esta cópia temporária ou não confiável para iniciar com o Windows.</value></data>
+  <data name="Settings.StartWithWindows.RemovedExternally" xml:space="preserve"><value>A preferência anterior estava ativada, mas o registro de inicialização não está presente no Windows.</value></data>
+  <data name="Settings.StartWithWindows.Unknown" xml:space="preserve"><value>Não foi possível verificar o estado atual de inicialização no Registro do Windows.</value></data>
+  <data name="SingleInstance.ElevatedRunning" xml:space="preserve"><value>O WinCore Manager já está em execução em Modo Administrador. Use o ícone da bandeja do sistema ou execute como administrador para restaurar a janela.</value></data>
+  <data name="SingleInstance.ShuttingDown" xml:space="preserve"><value>O WinCore Manager está sendo encerrado no momento. Aguarde a conclusão antes de abrir novamente.</value></data>
 </root>

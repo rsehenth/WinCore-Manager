@@ -5,6 +5,7 @@ using System.Windows.Media;
 using WinCoreManager;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
+using WinCoreManager.Services;
 using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
@@ -42,6 +43,23 @@ internal static partial class Program
         frame.Children.Add(content);
         try
         {
+            if (Args.ContainsKey("post-rc22-etapa6a"))
+            {
+                foreach (var (name, progress) in new (string, WinGetComponentProgress)[]
+                {
+                    ("components-checking", new(false)),
+                    ("components-updating", new(true)),
+                    ("components-transfer", new(true, .4)),
+                })
+                {
+                    splash.ShowComponents(progress);
+                    Capture(name);
+                }
+                splash.ShowUpdate(new(StartupUpdatePhase.Verifying, "1.0.0-rc.23"));
+                Capture("portable-updater");
+                return;
+            }
+
             Capture("dashboard");
             foreach (var (name, phase) in phases)
             {

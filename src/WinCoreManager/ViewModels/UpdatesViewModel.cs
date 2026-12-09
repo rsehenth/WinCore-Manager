@@ -579,11 +579,14 @@ public partial class UpdatesViewModel : ViewModelBase
         {
             var availability = await _winGet.DetectAsync(ct).ConfigureAwait(true);
             ct.ThrowIfCancellationRequested();
+            var limitation = _winGet is WinGetService { ComponentLimitationKey: { } key } &&
+                !WinGetService.SupportsSupervision(availability) ? LocalizationService.Source($"Functional.AppError.{key}") : null;
             if (!availability.IsInstalled)
             {
-                SetScanError(availability.Error ?? LocalizationService.Source("Message.WinGetIsUnavailable"));
+                SetScanError(limitation ?? availability.Error ?? LocalizationService.Source("Message.WinGetIsUnavailable"));
                 return false;
             }
+            if (limitation is not null) AppendLog(limitation);
 
             StatusText = LocalizationService.Source("Message.CheckingForAvailableUpdates");
             CurrentOperation = StatusText;
@@ -704,16 +707,7 @@ public partial class UpdatesViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Filtra barras de progresso do winget ("  [████ 34%]"), mantendo o log legível.</summary>
-    private static bool IsProgressNoise(string line)
-    {
-        if (line.Trim().Length == 0)
-        {
-            return true;
-        }
-
-        var compact = line.Replace(" ", string.Empty);
-        return compact.Any(c => c is '█' or '░' or '▒') &&
-               compact.All(c => char.IsAsciiDigit(c) || c is '█' or '░' or '▒' or '[' or ']' or '%' or '.' or '=' or '-');
-    }
+    /// <summary>Filtra linhas transitórias de progresso do winget, mantendo o log legível.</summary>
+    private static bool IsProgressNoise(string line) =>
+        WinGetDownloadProgress.IsTransientFrame(WinGetDownloadProgress.StripControls(line));
 }

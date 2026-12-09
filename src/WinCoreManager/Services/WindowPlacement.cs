@@ -15,6 +15,41 @@ internal static partial class WindowPlacement
 {
     private const uint Nearest = 2;
     private const uint MoveWithoutActivation = 0x0001 | 0x0004 | 0x0010;
+    private const int SwRestore = 9;
+    private const uint FlashTray = 0x00000002;
+    private const uint FlashTimerNoForeground = 0x0000000C;
+
+    internal static void RestoreWindow(Window window, WindowState fallbackState)
+    {
+        if (window.WindowState != WindowState.Minimized) return;
+        var handle = Handle(window);
+        if (handle != 0 && IsIconic(handle))
+        {
+            _ = ShowWindow(handle, SwRestore);
+            if (window.WindowState != WindowState.Minimized) return;
+        }
+        window.WindowState = fallbackState == WindowState.Minimized ? WindowState.Normal : fallbackState;
+    }
+
+    internal static void BringToForeground(Window window)
+    {
+        window.Activate();
+        var handle = Handle(window);
+        if (handle == 0) return;
+        _ = SetForegroundWindow(handle);
+        if (GetForegroundWindow() != handle && IsWindowVisible(handle))
+        {
+            var flash = new FlashInfo
+            {
+                Size = (uint)Marshal.SizeOf<FlashInfo>(),
+                Window = handle,
+                Flags = FlashTray | FlashTimerNoForeground,
+                Count = 0,
+                Timeout = 0,
+            };
+            _ = FlashWindowEx(ref flash);
+        }
+    }
 
     internal static ScreenPosition Clamp(ScreenPosition position, ScreenArea area, int width, int height) =>
         new(Math.Clamp(position.X, area.Left, Math.Max(area.Left, area.Right - width)),
@@ -77,6 +112,16 @@ internal static partial class WindowPlacement
     [StructLayout(LayoutKind.Sequential)]
     private struct MonitorInfo { internal uint Size; internal ScreenArea Monitor, Work; internal uint Flags; }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FlashInfo
+    {
+        internal uint Size;
+        internal nint Window;
+        internal uint Flags;
+        internal uint Count;
+        internal uint Timeout;
+    }
+
     [LibraryImport("user32.dll")]
     private static partial nint MonitorFromPoint(ScreenPosition point, uint flags);
     [LibraryImport("user32.dll")]
@@ -96,4 +141,19 @@ internal static partial class WindowPlacement
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsIconic(nint window);
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ShowWindow(nint window, int command);
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetForegroundWindow(nint window);
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsWindowVisible(nint window);
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool FlashWindowEx(ref FlashInfo info);
 }

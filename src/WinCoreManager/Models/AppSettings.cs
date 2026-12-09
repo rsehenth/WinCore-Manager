@@ -20,6 +20,7 @@ public sealed class AppSettings
     // Keep the persisted key so installations that already opted out stay opted out.
     public bool CheckUpdatesOnStartup { get; set; } = true;
     public bool AskBeforeClosing { get; set; } = true;
+    public bool StartWithWindows { get; set; }
 
     /// <summary>Skin escolhida ("Dark" ou "Light"). Texto, não enum: um valor inválido no arquivo não pode descartar as outras preferências.</summary>
     public string? Theme { get; set; }

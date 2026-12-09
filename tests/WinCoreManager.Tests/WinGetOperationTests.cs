@@ -408,6 +408,7 @@ internal sealed class WinGetOperationFixture(int count) : IControlledWinGetServi
     public Func<WinGetPackage, WinGetProcessControl, CancellationToken, Task<ProcessRunResult>> Run { get; set; } =
         (_, _, _) => Task.FromResult(new ProcessRunResult { Observation = Complete });
     public Func<WinGetPackage, string?> Version { get; set; } = _ => "2.0";
+    public WinGetAvailability Availability { get; init; } = new() { IsInstalled = true };
     public List<string> Launched { get; } = [];
     public Action<string>? Output { get; private set; }
     public int InventoryReads { get; private set; }
@@ -423,7 +424,7 @@ internal sealed class WinGetOperationFixture(int count) : IControlledWinGetServi
     }
     public string? ExecutablePath => null;
     public WinGetAvailability? LastDetection => null;
-    public Task<WinGetAvailability> DetectAsync(CancellationToken cancellationToken = default) => Task.FromResult(new WinGetAvailability { IsInstalled = true });
+    public Task<WinGetAvailability> DetectAsync(CancellationToken cancellationToken = default) => Task.FromResult(Availability);
     public async Task<WinGetScanResult> ListUpdatesAsync(CancellationToken cancellationToken = default)
     {
         if (BeforeListUpdates is { } beforeListUpdates) await beforeListUpdates();

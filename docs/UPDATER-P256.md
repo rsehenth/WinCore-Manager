@@ -1,5 +1,9 @@
 # Updater portátil P-256
 
+## Estado em `1.0.0-rc.23`
+
+O atualizador autenticado não mudou nesta versão. Permanecem as verificações de assinatura P-256 do pacote e do manifesto, SHA-256, identidade do publicador, canal, proteção contra downgrade, instância única, sessão interativa, recuperação e rollback descritas abaixo. A atualização automática ao iniciar continua controlada por `CheckUpdatesOnStartup`.
+
 ## Estado em `1.0.0-rc.22`
 
 Com **Atualizar automaticamente ao iniciar** ativada (padrão, preferência `CheckUpdatesOnStartup`), a abertura verifica, baixa, valida e aplica a atualização elegível **sem confirmação própria**, pelo mesmo coordenador autenticado descrito neste documento. A preferência pode ser desativada nas Configurações. A verificação e a instalação manuais mantêm a confirmação. Em uma cópia nova, a consulta automática só começa depois da confirmação do idioma; a verificação de instância única e de transação interrompida precede essa janela. Fechar a tela de abertura adia a atualização; quando a instalação não pode ocorrer com segurança, a versão instalada abre normalmente. As seções abaixo registram o histórico e continuam valendo para as verificações de pacote, a recuperação e o modelo de privilégios; onde falam em confirmação antes de instalar, referem-se ao fluxo manual. [Notas da RC.22](releases/v1.0.0-rc.22.md)

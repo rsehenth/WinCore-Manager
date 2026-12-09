@@ -209,7 +209,7 @@ public sealed partial class ProcessMonitorViewModel
             else
             {
                 var prepared = await Task.Run(() => _actions.Prepare(selected, action, token), token);
-                if (prepared.Plan is not { } plan) results = [new(selected, prepared.Outcome)];
+                if (prepared.Plan is not { } plan) results = [new(prepared.BlockedMember ?? selected, prepared.Outcome)];
                 else if (token.IsCancellationRequested || !_active || Selected?.Sample.Id != selected.Id)
                     results = [new(selected, ProcessOutcome.Cancelled)];
                 else if (action != ProcessAction.Close && !confirm("ProcessMonitor.Action." + action, ConfirmationText(plan)))
@@ -239,10 +239,11 @@ public sealed partial class ProcessMonitorViewModel
             ProcessOutcome.Closed or ProcessOutcome.Terminated or ProcessOutcome.AlreadyExited => "\uE73E",
             ProcessOutcome.Partial or ProcessOutcome.Unconfirmed => "\uE7BA",
             ProcessOutcome.Cancelled => "\uE711",
-            ProcessOutcome.Blocked => "\uE72E",
+            ProcessOutcome.Blocked or ProcessOutcome.SecurityComponent => "\uE72E",
             _ => "\uE783"
         };
-        ActionDetail = results.Count < 2 ? "" : L("Results.Header") + Environment.NewLine + string.Join(Environment.NewLine,
+        var showMembers = results.Count > 1 || action == ProcessAction.Tree && results[0].Target.Id != selected.Id;
+        ActionDetail = !showMembers ? "" : L("Results.Header") + Environment.NewLine + string.Join(Environment.NewLine,
             results.Select(result => $"{result.Target.Executable} (PID {result.Target.Id.Pid}) — {L("Outcome." + result.Outcome)}"));
         try
         {

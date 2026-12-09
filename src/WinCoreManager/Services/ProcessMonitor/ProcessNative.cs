@@ -99,6 +99,24 @@ internal static class ProcessNative
         }
     }
 
+    internal static string? PackageDirectory(SafeProcessHandle handle)
+    {
+        // Read registration for the package identity attached to this exact process object.
+        var name = new char[128];
+        var size = (uint)name.Length;
+        if (GetPackageFullName(handle, ref size, name) != 0 || size is < 2 or > 128) return null;
+        var package = new string(name, 0, (int)size - 1);
+        var path = new char[32768];
+        size = (uint)path.Length;
+        return GetPackagePathByFullName(package, ref size, path) == 0 && size is > 1 and <= 32768
+            ? new string(path, 0, (int)size - 1) : null;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetPackageFullName(SafeProcessHandle process, ref uint size, [Out] char[] name);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetPackagePathByFullName(string name, ref uint size, [Out] char[] path);
+
     internal static Dictionary<int, nint> GetWindows(CancellationToken token) => GetWindows(token, out _);
 
     internal static Dictionary<int, nint> GetWindows(CancellationToken token, out bool complete)

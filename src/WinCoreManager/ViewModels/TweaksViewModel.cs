@@ -35,12 +35,6 @@ public partial class TweaksViewModel : ViewModelBase
     private readonly IWindowsFeatureConfirmation _confirmation;
     private CancellationTokenSource _queries = new();
     private Task? _opening;
-    private Task? _powerRead;
-    private Task? _folderRead;
-    private Task? _visualRead;
-    private Task? _protectionRead;
-    private Task? _restoreRead;
-    private Task? _undoRead;
     private TweakChange? _undo;
     private TweakSetting? _changingSetting;
     private int _undoRevision;
@@ -60,7 +54,10 @@ public partial class TweaksViewModel : ViewModelBase
     [ObservableProperty] private string _restoreDescription = "";
     [ObservableProperty] private string _undoText = LocalizationService.Source("Message.NoChangeToUndo");
 
-    /// <summary>Seção de aplicativos em segundo plano; null apenas em contextos sem o serviço.</summary>
+    /// <summary>
+    /// Seção arquivada de aplicativos em segundo plano: a interface saiu da página, mas o modelo permanece
+    /// ligado para uma recuperação futura. Nenhuma consulta parte da página enquanto não houver consumidor.
+    /// </summary>
     public BackgroundAppsViewModel? BackgroundApps { get; }
 
     [ObservableProperty]
@@ -108,8 +105,7 @@ public partial class TweaksViewModel : ViewModelBase
     public bool CanEditPower => !_stopped && !IsPowerLoading && !IsChanging;
     public bool CanEditFolders => !_stopped && !IsFolderLoading && !IsChanging;
     public bool IsBusy => IsPowerLoading || IsFolderLoading || IsPerformanceLoading || IsProtectionLoading || IsRestoreLoading
-        || IsUndoLoading || IsChanging || IsOptimizationLoading || IsAnimationLoading || IsHibernationLoading
-        || BackgroundApps?.IsBusy == true;
+        || IsUndoLoading || IsChanging || IsOptimizationLoading || IsAnimationLoading || IsHibernationLoading;
 
     public TweaksViewModel(TweakService service, RestorePointService restore, IWindowsFeatureConfirmation confirmation,
         BackgroundAppsViewModel? backgroundApps = null)
@@ -139,31 +135,22 @@ public partial class TweaksViewModel : ViewModelBase
     internal Task OpenAsync()
     {
         _active = true;
-        if (Page.ShowSelector)
-        {
-            BackgroundApps?.ResumeSessionQueries();
-            _ = LoadAdvancedIfNeededAsync();
-            return OpenSessionAsync();
-        }
-        return _opening is { IsCompleted: false } ? _opening : _opening = RefreshPageAsync(force: false);
+        _ = LoadAdvancedIfNeededAsync();
+        if (!Page.TracksSession) return _opening is { IsCompleted: false } ? _opening : _opening = RefreshPageAsync();
+        if (_opening is { IsCompleted: false }) return _opening;
+        return _opening = OpenSessionAsync();
     }
 
-    internal void SuspendQueries(bool immediate = false)
+    internal void SuspendQueries()
     {
         if (!_active || _stopped) return;
         _active = false;
-        if (Page.ShowSelector)
-        {
-            BackgroundApps?.SuspendSessionQueries(immediate);
-            CancelDelivery();
-            return;
-        }
-        BackgroundApps?.SuspendQueries();
+        CancelDelivery();
+        if (Page.TracksSession) return;
         _queries.Cancel();
         _queries.Dispose();
         _queries = new();
-        _opening = _powerRead = _folderRead = _visualRead = _protectionRead = _restoreRead = _undoRead = null;
-        _optimizationRead = _animationRead = _hibernationRead = null;
+        _opening = null;
         IsPowerLoading = IsFolderLoading = IsPerformanceLoading = IsProtectionLoading = IsRestoreLoading
             = IsUndoLoading = IsOptimizationLoading = IsAnimationLoading = IsHibernationLoading = false;
     }
@@ -173,7 +160,6 @@ public partial class TweaksViewModel : ViewModelBase
         if (_stopped) return;
         _stopped = true;
         CancelDelivery();
-        BackgroundApps?.StopQueries();
         _queries.Cancel();
         _queries.Dispose();
         _completed.Clear();
@@ -183,25 +169,22 @@ public partial class TweaksViewModel : ViewModelBase
     private Task RefreshAsync()
     {
         Message = "";
-        if (!Page.ShowSelector) return RefreshPageAsync(force: true);
         if (_opening is { IsCompleted: false }) return _opening;
         if (!_active || _stopped || IsChanging) return Task.CompletedTask;
         _completed.Clear();
         _advancedLoaded = false;
         _optimization?.InvalidateDelivery();
-        return Task.WhenAll(_opening = LoadSessionAsync(force: true), LoadAdvancedIfNeededAsync());
+        return Page.TracksSession
+            ? Task.WhenAll(_opening = LoadSessionAsync(), LoadAdvancedIfNeededAsync())
+            : _opening = RefreshPageAsync();
     }
 
-    private Task RefreshPageAsync(bool force)
+    private Task RefreshPageAsync()
     {
         if (_stopped) return Task.CompletedTask;
-        var settings = IsChanging ? Task.CompletedTask : Task.WhenAll(
-            ReadOnce(ref _powerRead, LoadPowerAsync), ReadOnce(ref _folderRead, LoadFoldersAsync), ReadOnce(ref _undoRead, LoadUndoAsync));
-        return Task.WhenAll(settings,
-            ReadOnce(ref _visualRead, LoadVisualToolAsync), ReadOnce(ref _protectionRead, LoadProtectionToolAsync),
-            ReadOnce(ref _restoreRead, LoadRestoreAsync),
-            RefreshOptimizationAsync(force),
-            (force ? BackgroundApps?.RefreshAsync() : BackgroundApps?.RefreshIfStaleAsync()) ?? Task.CompletedTask);
+        var settings = IsChanging ? Task.CompletedTask : Task.WhenAll(LoadPowerAsync(), LoadFoldersAsync(), LoadUndoAsync());
+        return Task.WhenAll(settings, LoadVisualToolAsync(), LoadProtectionToolAsync(), LoadRestoreAsync(),
+            RefreshOptimizationAsync(includeDelivery: true));
     }
 
     private static Task ReadOnce(ref Task? running, Func<Task> read) => running is { IsCompleted: false } ? running : running = read();
@@ -238,11 +221,11 @@ public partial class TweaksViewModel : ViewModelBase
             PublishUndo(null, "");
             var result = await change();
             var affected = IsPower(setting)
-                ? _powerRead = ReloadPhaseAsync("SettingsPage.Phase.Power", LoadPowerAsync, () => Power.Any(row => row.Reading.Current is not null))
+                ? ReloadPhaseAsync("SettingsPage.Phase.Power", LoadPowerAsync, () => Power.Any(row => row.Reading.Current is not null))
                 : IsFolderOption(setting)
-                    ? _folderRead = ReloadPhaseAsync("SettingsPage.Phase.Folders", LoadFoldersAsync, () => FolderOptions.Any(row => row.Reading.Current is not null))
+                    ? ReloadPhaseAsync("SettingsPage.Phase.Folders", LoadFoldersAsync, () => FolderOptions.Any(row => row.Reading.Current is not null))
                     : Task.CompletedTask;
-            await Task.WhenAll(affected, _undoRead = ReloadPhaseAsync("SettingsPage.Phase.Recovery", LoadUndoAsync, () => !Status.Keys.Any()));
+            await Task.WhenAll(affected, ReloadPhaseAsync("SettingsPage.Phase.Recovery", LoadUndoAsync, () => !Status.Keys.Any()));
             Message = result.Message;
         }
         finally { IsChanging = false; _changingSetting = null; }
@@ -257,7 +240,7 @@ public partial class TweaksViewModel : ViewModelBase
     private async Task OpenToolAsync(WindowsTool tool)
     {
         var result = await Task.Run(() => _service.OpenTool(tool));
-        if (result.Success && Page.ShowSelector)
+        if (result.Success)
         {
             _nativeSettingsOpened = true;
             InvalidatePhase(tool == WindowsTool.Performance ? "SettingsPage.Phase.Animation" : "SettingsPage.Phase.RestorePoints");

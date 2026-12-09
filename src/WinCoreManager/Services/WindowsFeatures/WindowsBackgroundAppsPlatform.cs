@@ -12,6 +12,8 @@ namespace WinCoreManager.Services.WindowsFeatures;
 /// <summary>Inventário de pacotes e leitura das políticas de aplicativos em segundo plano.</summary>
 internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
 {
+    // BackgroundExecutionManager is scoped to the caller's package. The former registry
+    // values are insufficient to verify or restore another package's effective permission.
     public bool SupportsDirectPreference => false;
 
     private const string AccessRoot = @"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications";
@@ -24,7 +26,15 @@ internal sealed class WindowsBackgroundAppsPlatform : IBackgroundAppsPlatform
         var rows = await OfficialAppx.ReadCurrentBackgroundAppsAsync(BackgroundAppsService.BackgroundAppFamilies, token).ConfigureAwait(false);
         if (rows is null) return null;
         return rows.Where(row => row.IsMain && row.Current && row.Family.Length > 0 && row.FullName.Length > 0)
-            .Select(row => new PackagedBackgroundApp(row.Family, row.FullName, row.Publisher, row.Protection, row.InstallLocation ?? ""))
+            .Select(row => new PackagedBackgroundApp(row.Family, row.FullName, row.Publisher, row.Protection, row.InstallLocation ?? "")
+            {
+                Runtime = row.BackgroundRuntime switch
+                {
+                    nameof(BackgroundAppRuntime.Uwp) => BackgroundAppRuntime.Uwp,
+                    nameof(BackgroundAppRuntime.PackagedDesktop) => BackgroundAppRuntime.PackagedDesktop,
+                    _ => BackgroundAppRuntime.Unverified,
+                },
+            })
             .ToArray();
     }
 

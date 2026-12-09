@@ -84,6 +84,7 @@ internal static partial class Program
             services.AddSingleton(_ => new WinGetInterruptionStore(Path.Combine(Args["out"], "isolated-receipts"), () => null));
             services.AddSingleton<ISettingsService>(_ => new SettingsService(Path.Combine(Args["out"], "isolated-settings"),
                 Path.Combine(Args["out"], "isolated-local")));
+            services.AddSingleton<IWindowsStartupRegistration, InMemoryVisualStartupRegistration>();
             if (!Args.ContainsKey("programs-readonly")) services.AddSingleton<IProgramInventoryService, FixturePrograms>();
             if (Args.ContainsKey("background-fixture"))
             {
@@ -99,6 +100,7 @@ internal static partial class Program
                 ConfigureEtapa16(services);
             if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
                 ConfigureEtapa16B(services);
+            if (Args.ContainsKey("tweaks-removal-capture")) ConfigureTweaksRemoval(services);
             if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc21-appcenter") || Args.ContainsKey("rc22-appcenter")) ConfigureAppCenter2Capture(services);
             if (Args.ContainsKey("nebula") || Args.ContainsKey("rc20-cleanup")) ConfigureNebula(services);
             if (Args.ContainsKey("rc22-cleanup")) ConfigureRc22Cleanup(services);
@@ -169,6 +171,12 @@ internal static partial class Program
         window.Width = double.Parse(size[0]); window.Height = double.Parse(size[1]);
         await Settle(300);
 
+        if (Args.ContainsKey("post-rc22-etapa3"))
+        {
+            await CapturePostRc22Etapa3Async(window, vm, outDir, tag, scale);
+            return;
+        }
+
         if (Args.ContainsKey("rc22-etapa19c"))
         {
             await CaptureEtapa19CAsync(window, vm, outDir, scale);
@@ -231,6 +239,11 @@ internal static partial class Program
         if (Args.ContainsKey("rc22-etapa15-capture"))
         {
             await CaptureEtapa15Async(window, vm, outDir, tag, scale);
+            return;
+        }
+        if (Args.ContainsKey("tweaks-removal-capture"))
+        {
+            await CaptureTweaksRemovalAsync(window, vm, outDir, scale);
             return;
         }
         if (Args.ContainsKey("rc22-etapa16-capture"))

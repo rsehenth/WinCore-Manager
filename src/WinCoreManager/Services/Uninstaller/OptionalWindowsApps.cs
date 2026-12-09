@@ -27,6 +27,7 @@ internal sealed record OptionalPackage(string Family, string FullName, string Pu
     // Filled from the manifest on the display path only; never read from the inventory script output.
     [System.Text.Json.Serialization.JsonIgnore]
     public string? DisplayName { get; init; }
+    public string? BackgroundRuntime { get; init; }
 }
 
 public sealed record WindowsAppRow(string Family, string FullName, string Name, string Publisher, string Version,

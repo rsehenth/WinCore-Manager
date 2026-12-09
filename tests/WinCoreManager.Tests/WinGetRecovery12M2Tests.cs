@@ -604,6 +604,31 @@ public class WinGetRecovery12M2Tests
             finally { locale.Apply(original); }
         });
 
+    [Fact]
+    public Task Interrupted_App_Installer_receipt_uses_local_version_and_allows_review() =>
+        WpfTestThread.Run(async () =>
+        {
+            var settings = new TestSettings();
+            var boot = WinGetOperationTests.BootBefore;
+            var store = NewStore(settings, () => boot);
+            using (var receipt = store.BeginExternal(PackageChangeKind.AppInstall, WinGetComponentCommands.Target))
+            {
+                receipt.MarkAppInstallLaunchPending(WinGetComponentCommands.Target);
+                receipt.RecordOutcome(new ProcessRunResult { Interrupted = true, HasExitCode = false });
+            }
+            var service = new WinGetOperationFixture(1) { Availability = new() { IsInstalled = true, Version = "v1.12.470" } };
+            var history = new RecoveryHistory();
+            var vm = new UpdatesViewModel(service, history, settings, store) { ConfirmInterruptionReview = (_, _) => true };
+
+            boot = WinGetOperationTests.BootAfter;
+            await vm.RecheckInterruptionAsync();
+            Assert.True(vm.ShowInterruptionReview && store.HasReceipt);
+            Assert.Contains("v1.12.470", vm.InterruptionDetails);
+            await vm.ReviewInterruptionCommand.ExecuteAsync(null);
+            Assert.False(store.HasReceipt);
+            Assert.Equal(HistoryStatus.Interrupted, Assert.Single(history.Records).Status);
+        });
+
     private static WinGetInterruptionStore NewStore(TestSettings settings, Func<string?>? boot = null) =>
         WinGetOperationTests.ReviewStore(settings, boot ?? (() => WinGetOperationTests.BootBefore));
 

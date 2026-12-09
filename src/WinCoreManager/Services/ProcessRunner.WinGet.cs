@@ -14,11 +14,14 @@ public static partial class ProcessRunner
 
     internal static Task<ProcessRunResult> RunWinGetAsync(ProcessStartInfo startInfo, Action<string>? output,
         CancellationToken cancellationToken, WinGetProcessControl? control = null, bool externalInstallerPossible = true,
-        Func<IDisposable?>? reserveLaunch = null) =>
-        Task.Run(() => RunWinGetCoreAsync(startInfo, output, cancellationToken, control, externalInstallerPossible, reserveLaunch));
+        Func<IDisposable?>? reserveLaunch = null, bool usePseudoConsole = false) =>
+        // Closing a pseudoconsole terminates its clients, so an operation that may be detached must keep plain pipes.
+        Task.Run(() => RunWinGetCoreAsync(startInfo, output, cancellationToken, control, externalInstallerPossible, reserveLaunch,
+            usePseudoConsole && control is not { DetachOnCancellation: true }));
 
     private static async Task<ProcessRunResult> RunWinGetCoreAsync(ProcessStartInfo startInfo, Action<string>? output,
-        CancellationToken token, WinGetProcessControl? control, bool externalInstallerPossible, Func<IDisposable?>? reserveLaunch)
+        CancellationToken token, WinGetProcessControl? control, bool externalInstallerPossible, Func<IDisposable?>? reserveLaunch,
+        bool usePseudoConsole)
     {
         var clock = Stopwatch.StartNew();
         var started = false;
@@ -29,6 +32,9 @@ public static partial class ProcessRunner
         var delegatedActive = false;
         var diagnostics = new List<string>();
         using var process = new Process { StartInfo = startInfo };
+        SafeProcessHandle? ownedHandle = null;
+        WinGetNative.WinGetPseudoConsole? pseudoConsole = null;
+        SafeFileHandle? pseudoOut = null;
         try
         {
             if (token.IsCancellationRequested)
@@ -39,6 +45,8 @@ public static partial class ProcessRunner
             startInfo.RedirectStandardOutput = true;
             startInfo.RedirectStandardError = true;
             startInfo.RedirectStandardInput = true;
+            var pid = 0;
+            SafeProcessHandle handle;
             using (var reservation = reserveLaunch?.Invoke())
             {
                 if (reserveLaunch is not null && reservation is null)
@@ -49,7 +57,21 @@ public static partial class ProcessRunner
                 if (token.IsCancellationRequested)
                     return new() { StartFailed = true, Cancelled = true, HasExitCode = false };
                 launchAmbiguous = true;
-                try { started = process.Start(); }
+                try
+                {
+                    if (usePseudoConsole && WinGetNative.TryStartPseudoConsole(startInfo, out var conPtyHandle, out var conPtyPid, out var conPtyOut, out var conPtySession))
+                    {
+                        ownedHandle = conPtyHandle;
+                        pseudoConsole = conPtySession;
+                        pseudoOut = conPtyOut;
+                        pid = conPtyPid;
+                        started = true;
+                    }
+                    else
+                    {
+                        started = process.Start();
+                    }
+                }
                 catch (Win32Exception)
                 {
                     // A failed native creation is a start failure. Treat other exceptions
@@ -62,23 +84,35 @@ public static partial class ProcessRunner
             if (!started)
                 return new() { StartFailed = true, HasExitCode = false, StartError = LocalizationService.Source("Message.TheProcessDidNotStart") };
 
-            var handle = process.SafeHandle;
-            var pid = process.Id;
+            if (ownedHandle is not null)
+            {
+                handle = ownedHandle;
+            }
+            else
+            {
+                handle = process.SafeHandle;
+                pid = process.Id;
+                // Close the only input writer. A hidden WinGet instance can never wait for console entry.
+                process.StandardInput.Close();
+            }
             bool OwnsRoot() => !handle.IsInvalid && !handle.IsClosed && WinGetNative.GetProcessId(handle) == (uint)pid;
             if (control is not null && OwnsRoot()) control.RootIdentity = WinGetNative.CaptureIdentity(handle, (uint)pid);
             using var job = control is null || !OwnsRoot() ? null : WinGetNative.TryCreateJob(handle, diagnostics);
-            // Close the only input writer. A hidden WinGet instance can never wait for console entry.
-            process.StandardInput.Close();
-            using var stdoutReader = process.StandardOutput;
-            using var stderrReader = process.StandardError;
+            pseudoConsole?.Resume();
+            using var stdoutReader = pseudoConsole is null ? process.StandardOutput : null;
+            using var stderrReader = pseudoConsole is null ? process.StandardError : null;
             var rebootWarning = false;
             void ObserveOutput(string line)
             {
                 if (externalInstallerPossible && !rebootWarning) rebootWarning = WingetExitCodes.IsRebootWarning(line);
                 output?.Invoke(line);
             }
-            var stdout = new WinGetPipe(stdoutReader, startInfo.StandardOutputEncoding, ObserveOutput, control is null ? 16_384 : 600);
-            var stderr = new WinGetPipe(stderrReader, startInfo.StandardErrorEncoding, ObserveOutput, 600);
+            var stdout = pseudoOut is not null
+                ? new WinGetPipe(pseudoOut, startInfo.StandardOutputEncoding, ObserveOutput, control is null ? 16_384 : 600, stripTransientHistory: true)
+                : new WinGetPipe(stdoutReader!, startInfo.StandardOutputEncoding, ObserveOutput, control is null ? 16_384 : 600);
+            var stderr = stderrReader is not null
+                ? new WinGetPipe(stderrReader, startInfo.StandardErrorEncoding, ObserveOutput, 600)
+                : WinGetPipe.ClosedEmpty();
             if (control is not null) control.State = WinGetControlState.Running;
 
             var cancelSent = false;
@@ -94,10 +128,18 @@ public static partial class ProcessRunner
             while (true)
             {
                 var outputRead = stdout.Pump() | stderr.Pump();
-                if (!exited && process.HasExited)
+                if (!exited)
                 {
-                    exited = true;
-                    exitCode = process.ExitCode;
+                    if (pseudoConsole is null && process.HasExited)
+                    {
+                        exited = true;
+                        exitCode = process.ExitCode;
+                    }
+                    else if (pseudoConsole is not null && WinGetNative.HasExited(handle, out var conPtyExit))
+                    {
+                        exited = true;
+                        exitCode = conPtyExit;
+                    }
                 }
 
                 var activeMembers = job is null ? 0u : WinGetNative.ActiveProcesses(job);
@@ -141,6 +183,8 @@ public static partial class ProcessRunner
                     }
                     else
                     {
+                        if (pseudoConsole is not null && !SettlingExternalWork())
+                            pseudoConsole.BeginClose();
                         drainUntil ??= clock.Elapsed + DrainGrace;
                         if (clock.Elapsed >= drainUntil)
                         {
@@ -150,14 +194,30 @@ public static partial class ProcessRunner
                     }
                 }
 
+                if (control is { DetachOnCancellation: true } &&
+                    (token.IsCancellationRequested || control.DetachRequested))
+                {
+                    if (job is not null && activeMembers > 0 && WinGetNative.ReadActiveJobMembers(job, activeMembers) is { } remainingMembers)
+                        control.RememberJobMembers(remainingMembers);
+                    return Result(cancelled: false, interrupted: true);
+                }
+
                 if (!cancelSent && token.IsCancellationRequested && drainUntil is null)
                 {
                     cancelSent = true;
                     if (control is not null) control.State = WinGetControlState.Cancelling;
                     if (!exited && OwnsRoot())
                     {
-                        try { normalCloseSent = process.CloseMainWindow(); }
-                        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+                        try
+                        {
+                            if (pseudoConsole is null) normalCloseSent = process.CloseMainWindow();
+                            else
+                            {
+                                using var targetProcess = Process.GetProcessById(pid);
+                                normalCloseSent = OwnsRoot() && targetProcess.CloseMainWindow();
+                            }
+                        }
+                        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or ArgumentException)
                         { AddDiagnostic("UpdateOperation.ControlError", ex.Message); }
                     }
 
@@ -170,11 +230,19 @@ public static partial class ProcessRunner
                     graceUntil = null;
                     if (control is not null) control.State = WinGetControlState.NeedsDecision;
                     else if (externalInstallerPossible) return Result(cancelled: false, interrupted: true);
-                    if (control?.BatchStopRequested == true) batchStopUntil ??= clock.Elapsed + CloseGrace;
+                    // Returning early would close the ConPTY and signal every attached installer.
+                    // Keep supervising after a graceful stop fails, until completion or an explicit decision.
+                    if ((pseudoConsole is null || !externalInstallerPossible) && control?.BatchStopRequested == true)
+                        batchStopUntil ??= clock.Elapsed + CloseGrace;
                 }
 
-                if (drainUntil is null && control?.DetachRequested == true)
+                if (drainUntil is null && control is not null &&
+                    (control.DetachRequested || pseudoConsole is not null && control.ObserverDisconnected))
                 {
+                    if (job is not null && activeMembers > (exited ? 0 : 1) &&
+                        WinGetNative.ReadActiveJobMembers(job, activeMembers) is { } remainingMembers)
+                        control.RememberJobMembers(remainingMembers.Where(member => member != control.RootIdentity).ToArray());
+                    delegatedActive = control.ObserveDelegates();
                     AddDiagnostic("UpdateOperation.ExternalMayContinue");
                     return Result(cancelled: false, interrupted: true);
                 }
@@ -184,8 +252,14 @@ public static partial class ProcessRunner
                     if (control is not null) control.State = WinGetControlState.Cancelling;
                     try
                     {
-                        if (externalInstallerPossible && (WinGetNative.WindowsInstallerBusy() || delegatedActive))
-                            return BatchStopUnconfirmed();
+                        if (externalInstallerPossible && (WinGetNative.WindowsInstallerBusy() || delegatedActive ||
+                            pseudoConsole is not null && activeMembers > (exited ? 0 : 1)))
+                        {
+                            if (pseudoConsole is null || control is null) return BatchStopUnconfirmed();
+                            AddDiagnostic("UpdateOperation.ForceInstallerActive");
+                            control.State = WinGetControlState.NeedsDecision;
+                            continue;
+                        }
                         if (!externalInstallerPossible && job is not null && activeMembers > 0 && OwnsRoot() && WinGetNative.IsMember(handle, job))
                             WinGetNative.Terminate(job);
                         else if (!exited && OwnsRoot())
@@ -333,6 +407,8 @@ public static partial class ProcessRunner
         }
         finally
         {
+            pseudoConsole?.Dispose();
+            ownedHandle?.Dispose();
             if (control is not null) control.State = WinGetControlState.Finished;
         }
 
@@ -345,13 +421,40 @@ public static partial class ProcessRunner
         }
     }
 
-    private sealed class WinGetPipe(StreamReader reader, Encoding? encoding, Action<string>? output, int capacity)
+    private sealed class WinGetPipe
     {
-        private readonly SafeFileHandle _pipe = ((FileStream)reader.BaseStream).SafeFileHandle;
-        private readonly Decoder _decoder = (encoding ?? Encoding.UTF8).GetDecoder();
+        private readonly SafeFileHandle _pipe;
+        private readonly Decoder _decoder;
+        private readonly Action<string>? _output;
+        private readonly int _capacity;
+        private readonly bool _stripTransientHistory;
         private readonly byte[] _bytes = new byte[8192];
         private readonly char[] _chars = new char[8193];
         private readonly StringBuilder _line = new(256);
+
+        internal WinGetPipe(StreamReader reader, Encoding? encoding, Action<string>? output, int capacity)
+            : this(((FileStream)reader.BaseStream).SafeFileHandle, encoding, output, capacity, stripTransientHistory: false)
+        {
+        }
+
+        internal WinGetPipe(SafeFileHandle pipe, Encoding? encoding, Action<string>? output, int capacity, bool stripTransientHistory)
+        {
+            _pipe = pipe;
+            _decoder = (encoding ?? Encoding.UTF8).GetDecoder();
+            _output = output;
+            _capacity = capacity;
+            _stripTransientHistory = stripTransientHistory;
+        }
+
+        private WinGetPipe()
+        {
+            _pipe = new SafeFileHandle(0, ownsHandle: false);
+            _decoder = Encoding.UTF8.GetDecoder();
+            Closed = true;
+        }
+
+        internal static WinGetPipe ClosedEmpty() => new();
+
         internal Queue<string> Lines { get; } = new();
         internal bool Closed { get; private set; }
 
@@ -375,12 +478,34 @@ public static partial class ProcessRunner
         private void Publish()
         {
             if (_line.Length == 0) return;
-            var text = _line.ToString().TrimEnd();
+            var raw = _line.ToString().TrimEnd();
             _line.Clear();
-            if (string.IsNullOrEmpty(text)) return;
-            if (Lines.Count == capacity) Lines.Dequeue();
-            Lines.Enqueue(text);
-            output?.Invoke(text);
+            if (string.IsNullOrEmpty(raw)) return;
+            if (!_stripTransientHistory)
+            {
+                EnqueueAndNotify(raw, includeInHistory: true);
+                return;
+            }
+            foreach (var segment in WinGetDownloadProgress.SplitTerminalFrames(raw))
+            {
+                var trimmed = segment.TrimEnd();
+                if (string.IsNullOrEmpty(trimmed)) continue;
+                var clean = WinGetDownloadProgress.StripControls(trimmed);
+                var hasOscProgress = WinGetDownloadProgress.TryReadOscProgress(trimmed, out _, out _);
+                if (clean.Length == 0 && !hasOscProgress) continue;
+                var transient = clean.Length == 0 || WinGetDownloadProgress.IsTransientFrame(clean);
+                EnqueueAndNotify(trimmed, includeInHistory: !transient);
+            }
+        }
+
+        private void EnqueueAndNotify(string text, bool includeInHistory)
+        {
+            if (includeInHistory)
+            {
+                if (Lines.Count == _capacity) Lines.Dequeue();
+                Lines.Enqueue(text);
+            }
+            _output?.Invoke(text);
         }
     }
 }

@@ -7,7 +7,6 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32.SafeHandles;
-using WinCoreManager.Models;
 
 namespace WinCoreManager.Services.ProcessMonitor;
 
@@ -66,21 +65,28 @@ internal static class ProcessKnowledge
             ? path.StartsWith(location, StringComparison.OrdinalIgnoreCase)
             : path.Equals(location, StringComparison.OrdinalIgnoreCase));
 
-    internal static bool IsInstalledDesktopPath(string path) => ProgramRoots.Any(root =>
-        path.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase) &&
-        !path.StartsWith(Path.Combine(root, "WindowsApps") + "\\", StringComparison.OrdinalIgnoreCase));
+    internal static bool HasExpectedDesktopPublisher(string executable, FileMetadata metadata) =>
+        Find(executable) is not { Interactive: true } profile ||
+        metadata.Signature == SignatureState.Verified && MatchesPublisher(profile, executable, metadata);
 
-    internal static bool IsDesktopApplication(ProcessSample member, FileMetadata? metadata)
-    {
-        if (Find(member.Executable) is { } known)
-            return known.Interactive && Identify(member.Executable, member.Path, metadata) == Identification.Application;
-        if (metadata is not { Signature: SignatureState.Verified, Product: { } product, Publisher: { } publisher } ||
-            member.Path is not { } path || !IsInstalledDesktopPath(path)) return false;
-        // Match an installed image against the product and Authenticode publisher independently.
-        return EssentialAppCatalog.Apps.Any(app => app.Category is not (AppCategory.System or AppCategory.Drivers or AppCategory.Security) &&
-            string.Equals(app.ProductName, product, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(app.Publisher, publisher, StringComparison.OrdinalIgnoreCase));
-    }
+    private static bool MatchesPublisher(ProcessProfile profile, string executable, FileMetadata metadata) =>
+        string.Equals(metadata.Publisher, profile.Publisher, StringComparison.OrdinalIgnoreCase) &&
+        (string.Equals(metadata.Company, profile.Company, StringComparison.OrdinalIgnoreCase) ||
+         executable.Equals("brave.exe", StringComparison.OrdinalIgnoreCase) &&
+         string.Equals(metadata.Company, "Brave Software Inc.", StringComparison.OrdinalIgnoreCase));
+
+    private static readonly string WindowsApps = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WindowsApps");
+
+    internal static bool InDirectory(string path, string directory) =>
+        path.StartsWith(directory + "\\", StringComparison.OrdinalIgnoreCase);
+
+    internal static bool IsDefaultWindowsAppsPath(string path) => InDirectory(path, WindowsApps);
+
+    internal static bool IsRegisteredWindowsAppsImage(string path, string? packageDirectory) =>
+        packageDirectory is not null && IsDefaultWindowsAppsPath(packageDirectory) &&
+        string.Equals(Path.GetDirectoryName(packageDirectory), WindowsApps, StringComparison.OrdinalIgnoreCase) &&
+        InDirectory(path, packageDirectory);
 
     internal static bool IsWindowsPath(string? path) => path?.StartsWith(WindowsPath + "\\", StringComparison.OrdinalIgnoreCase) == true;
 
@@ -94,16 +100,12 @@ internal static class ProcessKnowledge
         if (!MatchesPath(profile, path) || metadata?.Signature == SignatureState.NotVerified)
             return Identification.Incompatible;
         if (metadata is not { Signature: SignatureState.Verified }) return Identification.Insufficient;
-        if (!string.Equals(metadata.Publisher, profile.Publisher, StringComparison.OrdinalIgnoreCase) ||
-            !(string.Equals(metadata.Company, profile.Company, StringComparison.OrdinalIgnoreCase) ||
-              executable.Equals("brave.exe", StringComparison.OrdinalIgnoreCase) &&
-              string.Equals(metadata.Company, "Brave Software Inc.", StringComparison.OrdinalIgnoreCase)))
-            return Identification.Incompatible;
+        if (!MatchesPublisher(profile, executable, metadata)) return Identification.Incompatible;
         return IsWindowsPath(path) ? Identification.Windows : Identification.Application;
     }
 }
 
-internal readonly record struct ProcessImageStamp(uint Volume, ulong FileIndex, ulong LastWrite, ulong Size);
+internal readonly record struct ProcessImageStamp(uint Volume, ulong FileIndex, ulong LastWrite, ulong Size, ulong Creation = 0);
 
 internal sealed record FileMetadata(string? Description, string? Company, string? Publisher, SignatureState Signature, ImageSource? Icon)
 {
@@ -173,19 +175,23 @@ internal sealed class ProcessMetadata
             if (image is null || !GetFileInformationByHandle(image.File, out var info)) return null;
             var key = new CacheKey(id, path, info.Volume, Pair(info.IndexHigh, info.IndexLow),
                 Pair(info.WriteHigh, info.WriteLow), Pair(info.SizeHigh, info.SizeLow));
-            if (held is not null && key.Written > (ulong)id.Created) return null;
+            var created = Pair(info.CreationHigh, info.CreationLow);
+            if (held is not null && (key.File == 0 || key.Size == 0 ||
+                Math.Max(created, key.Written) > (ulong)id.Created)) return null;
             if (held is null)
                 lock (_cache)
                     if (_cache.TryGetValue(key, out var cached)) return cached;
             token.ThrowIfCancellationRequested();
-            var signature = Verify(path, image.File);
+            var signature = held is null || ProcessKnowledge.Find(Path.GetFileName(path)) is { Interactive: true }
+                ? Verify(path, image.File)
+                : (State: SignatureState.Unavailable, Publisher: (string?)null);
             token.ThrowIfCancellationRequested();
             var version = FileVersionInfo.GetVersionInfo(path);
             var data = new FileMetadata(Clean(version.FileDescription), Clean(version.CompanyName), signature.Publisher,
                 signature.State, null)
             {
                 Product = Clean(version.ProductName),
-                Stamp = new(key.Drive, key.File, key.Written, key.Size),
+                Stamp = new(key.Drive, key.File, key.Written, key.Size, created),
             };
             if (held is null)
                 lock (_cache)
@@ -210,7 +216,7 @@ internal sealed class ProcessMetadata
         private readonly List<SafeFileHandle> _handles = [];
         internal SafeFileHandle File => _handles[^1];
 
-        internal static LocalImage? Open(string path, CancellationToken token)
+        internal static LocalImage? Open(string path, CancellationToken token, string? packageDirectory = null)
         {
             if (path.Length < 4 || !char.IsAsciiLetter(path[0]) || path[1] != ':' || path[2] != '\\' ||
                 path.AsSpan(2).Contains(':') || path.Contains('/')) return null;
@@ -223,12 +229,18 @@ internal sealed class ProcessMetadata
                 if (new DriveInfo(root).DriveType != DriveType.Fixed) return null;
                 var current = root;
                 var segments = path[root.Length..].Split('\\');
-                if (segments.Length > 64 || !image.Pin(current, isFile: false)) return null;
+                if (segments.Length > 64 || !image.Pin(current, isFile: false, out _)) return null;
+                var registeredPackage = ProcessKnowledge.IsRegisteredWindowsAppsImage(path, packageDirectory);
                 for (var index = 0; index < segments.Length; index++)
                 {
                     token.ThrowIfCancellationRequested();
                     current = Path.Combine(current, segments[index]);
-                    if (!image.Pin(current, isFile: index == segments.Length - 1)) return null;
+                    // The default WindowsApps container is OS-managed and can deny even
+                    // attribute reads. Start pinning again at the registered package directory.
+                    // The normalized final path must still match the process image.
+                    if (!image.Pin(current, isFile: index == segments.Length - 1, out var accessDenied) &&
+                        !(accessDenied && registeredPackage && string.Equals(Path.GetDirectoryName(packageDirectory),
+                            current, StringComparison.OrdinalIgnoreCase))) return null;
                 }
                 keep = SamePath(image.File, path);
                 return keep ? image : null;
@@ -237,7 +249,7 @@ internal sealed class ProcessMetadata
             finally { if (!keep) image.Dispose(); }
         }
 
-        private bool Pin(string path, bool isFile)
+        private bool Pin(string path, bool isFile, out bool accessDenied)
         {
             // Open each already anchored component without following a reparse point. While pinned
             // its path cannot be replaced and handles with write access cannot mutate its reparse data.
@@ -246,6 +258,7 @@ internal sealed class ProcessMetadata
             const uint shareRead = 1, openExisting = 3, directoryAndOpenReparsePoint = 0x02200000;
             var handle = CreateFile(@"\\?\" + path, isFile ? genericRead : listDirectoryAndReadAttributes,
                 shareRead, 0, openExisting, directoryAndOpenReparsePoint, 0);
+            accessDenied = handle.IsInvalid && Marshal.GetLastWin32Error() == 5;
             _handles.Add(handle);
             return !handle.IsInvalid && GetFileInformationByHandle(handle, out var info) &&
                 (info.Attributes & (uint)(FileAttributes.ReparsePoint | FileAttributes.Offline)) == 0 &&

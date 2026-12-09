@@ -414,13 +414,6 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn x:Name="PackageSourceColumn" Header="{loc:Loc UI.Source}" Binding="{Binding Source}" Width="74" IsReadOnly="True">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
 
                             <!-- Status: glifo + texto, cor vinda do ViewModel -->
                             <DataGridTemplateColumn x:Name="PackageStatusColumn" Header="{loc:Loc UI.Status}" Width="124" SortMemberPath="StatusText" IsReadOnly="True">
@@ -627,6 +620,7 @@
                                 <TextBlock DockPanel.Dock="Right" Text="{loc:Localized ScanElapsed, FormatKey=UpdateOperation.Elapsed, Translate=False}"
                                            Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="12,0,0,0" />
                                 <ProgressBar x:Name="UpdateScanProgress" IsIndeterminate="True"
+                                             Style="{StaticResource MarqueeProgressBar}"
                                              AutomationProperties.Name="{loc:Loc UpdateOperation.Progress.Scan}"
                                              AutomationProperties.HelpText="{loc:Localized ScanProgress}" />
                             </DockPanel>
@@ -652,25 +646,36 @@
                                                AutomationProperties.LiveSetting="Polite" />
                                 </StackPanel>
                             </DockPanel>
-                            <ProgressBar x:Name="UpdateIndeterminateProgress" Margin="0,5,0,4" IsIndeterminate="True"
-                                         Visibility="{Binding ShowUnmeasuredProgress, Converter={StaticResource BoolToVis}}"
-                                         AutomationProperties.Name="{loc:Loc UI.UpdateProgress}"
-                                         AutomationProperties.HelpText="{loc:Localized OperationStatus}" />
+                            <StackPanel Margin="0,5,0,4" Visibility="{Binding ShowUnmeasuredProgress, Converter={StaticResource BoolToVis}}">
+                                <ProgressBar x:Name="UpdateIndeterminateProgress" Style="{StaticResource MarqueeProgressBar}"
+                                             Maximum="100" Value="{Binding OperationPercent, Mode=OneWay}"
+                                             IsIndeterminate="{Binding OperationIndeterminate}"
+                                             AutomationProperties.Name="{loc:Loc UI.UpdateProgress}"
+                                             AutomationProperties.HelpText="{loc:Localized OperationStatus}" />
+                                <TextBlock Text="{loc:Localized OperationPercentage}" FontWeight="SemiBold" Margin="0,4,0,0"
+                                           Visibility="{Binding OperationIndeterminate, Converter={StaticResource InverseBoolToVis}}" />
+                            </StackPanel>
                             <StackPanel Margin="0,4,0,4" Visibility="{Binding ShowDownloadProgress, Converter={StaticResource BoolToVis}}">
-                                <DockPanel LastChildFill="True">
-                                    <TextBlock DockPanel.Dock="Right" Text="{loc:Localized DownloadEta}"
-                                               Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="8,0,0,0"
-                                               Visibility="{Binding DownloadIndeterminate, Converter={StaticResource BoolToVis}}" />
-                                    <ProgressBar x:Name="UpdateDownloadProgress" Maximum="100" Value="{Binding DownloadPercent, Mode=OneWay}"
-                                                 IsIndeterminate="{Binding DownloadIndeterminate}"
-                                                 AutomationProperties.Name="{loc:Loc UpdateOperation.DownloadProgress}"
-                                                 AutomationProperties.HelpText="{loc:Localized DownloadSize}" />
-                                </DockPanel>
-                                <WrapPanel Margin="0,4,0,0" Visibility="{Binding DownloadIndeterminate, Converter={StaticResource InverseBoolToVis}}">
-                                    <TextBlock Text="{loc:Localized DownloadPercentage}" FontWeight="SemiBold" Margin="0,0,8,0" />
-                                    <TextBlock Text="{loc:Localized DownloadSize}" Style="{StaticResource CaptionText}" Margin="0,0,8,0" />
-                                    <TextBlock Text="{loc:Localized DownloadRate}" Style="{StaticResource CaptionText}" Margin="0,0,8,0" />
-                                    <TextBlock x:Name="UpdateDownloadEta" Text="{loc:Localized DownloadEta}" Style="{StaticResource CaptionText}" />
+                                <ProgressBar x:Name="UpdateDownloadProgress" Maximum="100" Value="{Binding DownloadPercent, Mode=OneWay}"
+                                             Style="{StaticResource MarqueeProgressBar}"
+                                             IsIndeterminate="{Binding DownloadIndeterminate}"
+                                             AutomationProperties.Name="{loc:Loc UpdateOperation.DownloadProgress}"
+                                             AutomationProperties.HelpText="{loc:Localized DownloadSize}" />
+                                <WrapPanel Margin="0,4,0,0">
+                                    <TextBlock Text="{loc:Localized DownloadPercentage}" FontWeight="SemiBold" Margin="0,0,8,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                <Style.Triggers>
+                                                    <Trigger Property="Text" Value="">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="{loc:Localized DownloadSize}" Style="{StaticResource OptionalCaptionText}" Margin="0,0,8,0" />
+                                    <TextBlock Text="{loc:Localized DownloadRate}" Style="{StaticResource OptionalCaptionText}" Margin="0,0,8,0" />
+                                    <TextBlock x:Name="UpdateDownloadEta" Text="{loc:Localized DownloadEta}" Style="{StaticResource OptionalCaptionText}" />
                                 </WrapPanel>
                             </StackPanel>
                             <StackPanel Margin="0,2,0,2" Visibility="{Binding IsUpdating, Converter={StaticResource BoolToVis}}">

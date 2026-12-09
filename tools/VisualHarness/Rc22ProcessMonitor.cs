@@ -27,6 +27,18 @@ internal static partial class Program
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         var count = Args.ContainsKey("rc22-process-profile") ? int.Parse(Args.GetValueOrDefault("count", "1000")) : 80;
         var samples = FixtureProcessRows(count);
+        var stage5 = Args.ContainsKey("post-rc22-etapa5");
+        if (stage5)
+        {
+            // Keep WPF live presentation states on a controlled frame without polling real targets.
+            model.SetActive(false);
+            model.Paused = false;
+            samples = [.. samples, new(new(50998, 0), 0, "System", null, null, 1,
+                null, null, null, null, null, null, null, ProcessProtection.Restricted),
+                new(new(50999, 0), 50998, "Memory Compression", null, null, 2,
+                    null, 12UL << 30, null, null, null, null, null, ProcessProtection.Restricted)
+                { IsMemoryCompression = true, Cpu = 95 }];
+        }
         var now = DateTimeOffset.UtcNow;
         if (Args.ContainsKey("rc22-process-profile"))
         {
@@ -62,6 +74,32 @@ internal static partial class Program
             panel.Children.OfType<ItemsControl>().Count() == 2);
         overview?.ScrollToBottom();
         await Capture("02-highlights");
+        if (stage5)
+        {
+            VerifyCompressionIsHidden();
+            model.Tab = 2;
+            await Capture("03-recommendations");
+            VerifyCompressionIsHidden();
+            model.Tab = 1;
+            model.Search = "Fixture";
+            model.Selected = model.CurrentRows.First(row => row.Sample.Id == samples[0].Id);
+            model.MayAct = model.MayClose = true;
+            model.ActionHint = "";
+            await Capture("04-eligible");
+            model.Search = "Fixture Security";
+            model.Selected = model.CurrentRows.First(row => row.Sample.Protection == ProcessProtection.Protected);
+            await Capture("05-protected");
+            await Dialog("06-confirm-process", "Terminate", ProcessMonitorViewModel.ConfirmationText(
+                new(ProcessAction.Terminate, samples[0].Id, [samples[0]])));
+            await Dialog("07-confirm-tree", "Tree", ProcessMonitorViewModel.ConfirmationText(
+                new(ProcessAction.Tree, samples[0].Id, [samples[1], samples[0]])));
+            model.Search = "Memory Compression";
+            await Capture("08-memory-compression-search");
+            VerifyCompressionIsHidden();
+            bindingLog.Flush();
+            System.Diagnostics.PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+            return;
+        }
         model.Tab = 1;
         await model.WaitForIconsAsync().WaitAsync(TimeSpan.FromSeconds(10));
         await Capture("03-list");
@@ -135,6 +173,14 @@ internal static partial class Program
         System.Diagnostics.PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
         File.WriteAllText(Path.Combine(directory, tag + "-fixture.txt"),
             "Synthetic samples and SQLite action results. The capture does not send process actions.");
+
+        void VerifyCompressionIsHidden()
+        {
+            if (model.CurrentRows.Any(row => row.Sample.IsMemoryCompression) ||
+                model.Highlights.Concat(model.Recommendations).Any(card => card.Row?.Sample.IsMemoryCompression == true) ||
+                !model.Metrics[1].Available)
+                throw new InvalidOperationException("Memory Compression escaped process presentation filtering or RAM is unavailable.");
+        }
 
         HistoryRecord FixtureAction(string target, string action, string result, HistoryStatus status) => new()
         {

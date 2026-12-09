@@ -12,11 +12,11 @@
 
 <p align="center">Manutenção, diagnóstico e monitoramento supervisionados para Windows 10 e 11, em um único aplicativo portátil.</p>
 
-O WinCore Manager reúne em uma só janela atualizações de aplicativos e drivers, reparo do sistema, desinstalação, inicialização, limpeza, configurações do Windows, informações de hardware, monitoramento de processos e benchmarks. Ele primeiro lê, mostra o que encontrou e pergunta antes de mudar o sistema. A única mudança que faz por conta própria é atualizar a si mesmo, o que você pode [desativar](#atualização-do-wincore-manager). É escrito em C# com WPF sobre o .NET 10.
+O WinCore Manager reúne em uma só janela atualizações de aplicativos e drivers, reparo do sistema, desinstalação, inicialização, limpeza, configurações do Windows, informações de hardware, monitoramento de processos e benchmarks. Ele primeiro lê, mostra o que encontrou e pergunta antes de mudar o sistema. As mudanças que faz por conta própria são atualizar a si mesmo, o que você pode [desativar](#atualização-do-wincore-manager), e manter o App Installer do WinGet atualizado na inicialização, no máximo uma vez por dia. É escrito em C# com WPF sobre o .NET 10.
 
-**Situação: versão candidata (pré-lançamento).** Esta página descreve a **1.0.0-rc.22**. Ela não é uma versão estável. A [página de releases](https://github.com/rsehenth/WinCore-Manager/releases) mostra o que foi publicado; enquanto a 1.0.0-rc.22 não aparecer lá, o download mais recente é a [1.0.0-rc.21](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.21), que não tem parte do que está descrito aqui. Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
+**Situação: versão candidata (pré-lançamento).** Esta página descreve a **1.0.0-rc.23**. Ela não é uma versão estável. A [página de releases](https://github.com/rsehenth/WinCore-Manager/releases) mostra o que foi publicado; enquanto a 1.0.0-rc.23 não aparecer lá, o download mais recente é a [1.0.0-rc.22](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.22), que não tem parte do que está descrito aqui. Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
 
-**Conteúdo:** [Objetivos](#objetivos), [Novidades](#novidades-da-100-rc22), [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Requisitos](#requisitos-de-sistema-e-compatibilidade), [Download](#download-e-uso-portátil), [Atualização](#atualização-do-wincore-manager), [Segurança e privacidade](#segurança-e-privacidade), [Limitações](#limitações-conhecidas), [Tecnologias](#tecnologias), [Compilação](#compilação-a-partir-do-código-fonte), [Links](#links-oficiais), [Licença](#licença)
+**Conteúdo:** [Objetivos](#objetivos), [Novidades](#novidades-da-100-rc23), [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Requisitos](#requisitos-de-sistema-e-compatibilidade), [Download](#download-e-uso-portátil), [Atualização](#atualização-do-wincore-manager), [Segurança e privacidade](#segurança-e-privacidade), [Limitações](#limitações-conhecidas), [Tecnologias](#tecnologias), [Compilação](#compilação-a-partir-do-código-fonte), [Links](#links-oficiais), [Licença](#licença)
 
 ## Objetivos
 
@@ -27,21 +27,22 @@ O WinCore Manager reúne em uma só janela atualizações de aplicativos e drive
 
 O WinCore Manager não é um antivírus e não substitui o Microsoft Defender nem outras ferramentas de segurança.
 
-## Novidades da 1.0.0-rc.22
+## Novidades da 1.0.0-rc.23
 
-- Atualização automática na inicialização, ativada por padrão e desativável. Os pacotes portáteis são autenticados por assinatura ECDSA P-256, com recuperação e rollback.
-- Execução em segundo plano pela bandeja do sistema, widget de monitoramento personalizável e preferência opcional de sempre fechar.
-- Monitor de Processos: CPU, memória, uso de GPU e memória de GPU por processo conforme o Windows informar, tráfego global de rede, recomendações e encerramento supervisionado de aplicativos elegíveis.
-- Tweaks nos modos Básico e Avançado, catálogo ampliado de Privacidade e Segurança, explicação para cada serviço listado e atalhos para as telas de configuração do próprio Windows.
-- Progresso real de carregamento, leituras reaproveitadas durante a sessão e progresso mais claro em Atualizações e Limpeza.
-- Saúde dos discos na Manutenção, Central de Apps com 74 aplicativos e menu lateral de categorias, e menor consumo de recursos.
-- Escolha de idioma, em janela bilíngue, na primeira abertura de uma cópia nova.
+- Página **Sensores** mais curta: a seção recolhível de diagnóstico avançado saiu, e as leituras, a proteção térmica e a Saúde dos Discos permanecem.
+- **Tweaks em uma única página**, com cada ajuste em um cartão individual. O seletor Básico/Avançado e a seção Aplicativos em segundo plano saíram.
+- **A Limpeza mostra uma barra de progresso horizontal desde o primeiro clique**, indeterminada até a primeira categoria terminar e depois determinada por categorias.
+- **Executar o EXE novamente restaura a janela em execução**, inclusive a partir da bandeja, em vez de abrir uma segunda cópia. **Iniciar o WinCore Manager com o Windows** é uma opção manual, desativada por padrão.
+- **Os downloads de atualizações mostram porcentagem, tamanho, velocidade e tempo restante estimado reais** quando o WinGet informa esses dados; a coluna Origem saiu.
+- O **Monitor de Processos** encerra mais aplicativos elegíveis e oculta Memory Compression, mantendo as métricas globais de RAM.
+- **Manutenção diária do WinGet na inicialização** atualiza o App Installer pela Microsoft Store quando necessário.
+- A página Desinstalador passa a se chamar **Desinstalador Avançado**.
 
-A lista completa está no [changelog](../CHANGELOG.md) (em inglês) e nas [notas da versão](releases/v1.0.0-rc.22.md).
+A lista completa está no [changelog](../CHANGELOG.md) (em inglês) e nas [notas da versão](releases/v1.0.0-rc.23.md).
 
 ## Capturas de tela
 
-As imagens mostram as páginas da 1.0.0-rc.22, renderizadas pelo harness visual do repositório com **dados de demonstração**: hardware, aplicativos, processos e leituras são inventados. A barra de título nativa não aparece. Selecione uma imagem para vê-la em tamanho original.
+As imagens mostram as páginas da 1.0.0-rc.23, renderizadas pelo harness visual do repositório com **dados de demonstração**: hardware, aplicativos, processos e leituras são inventados. A barra de título nativa não aparece. Selecione uma imagem para vê-la em tamanho original.
 
 ![Painel com medidores de CPU, memória, GPU e disco, estado do Windows, saúde dos discos e atividade recente (tema escuro)](assets/screenshots/pt-BR/dashboard.webp)
 
@@ -67,6 +68,9 @@ As imagens mostram as páginas da 1.0.0-rc.22, renderizadas pelo harness visual 
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/updates.webp"><img src="assets/screenshots/pt-BR/updates.webp" alt="Atualizações"></a><br><sub>Atualizações</sub></td>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/drivers.webp"><img src="assets/screenshots/pt-BR/drivers.webp" alt="Atualizador de Drivers"></a><br><sub>Atualizador de Drivers</sub></td>
   </tr>
+  <tr>
+    <td colspan="2" align="center" valign="top"><a href="assets/screenshots/pt-BR/updates-progress.webp"><img src="assets/screenshots/pt-BR/updates-progress.webp" alt="Progresso do download de uma atualização"></a><br><sub>Progresso do download de uma atualização</sub></td>
+  </tr>
 </table>
 </details>
 
@@ -79,7 +83,7 @@ As imagens mostram as páginas da 1.0.0-rc.22, renderizadas pelo harness visual 
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/disk-health.webp"><img src="assets/screenshots/pt-BR/disk-health.webp" alt="Saúde dos discos"></a><br><sub>Saúde dos discos</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/uninstaller.webp"><img src="assets/screenshots/pt-BR/uninstaller.webp" alt="Desinstalador"></a><br><sub>Desinstalador</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/uninstaller.webp"><img src="assets/screenshots/pt-BR/uninstaller.webp" alt="Desinstalador Avançado"></a><br><sub>Desinstalador Avançado</sub></td>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/startup.webp"><img src="assets/screenshots/pt-BR/startup.webp" alt="Inicializar"></a><br><sub>Inicializar</sub></td>
   </tr>
 </table>
@@ -101,8 +105,8 @@ As imagens mostram as páginas da 1.0.0-rc.22, renderizadas pelo harness visual 
 <br>
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/tweaks-basic.webp"><img src="assets/screenshots/pt-BR/tweaks-basic.webp" alt="Tweaks Básico"></a><br><sub>Tweaks Básico</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/tweaks-advanced.webp"><img src="assets/screenshots/pt-BR/tweaks-advanced.webp" alt="Tweaks Avançado"></a><br><sub>Tweaks Avançado</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/tweaks.webp"><img src="assets/screenshots/pt-BR/tweaks.webp" alt="Tweaks"></a><br><sub>Tweaks</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/tweaks-settings.webp"><img src="assets/screenshots/pt-BR/tweaks-settings.webp" alt="Tweaks, outros ajustes do Windows"></a><br><sub>Tweaks, outros ajustes do Windows</sub></td>
   </tr>
   <tr>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/privacy.webp"><img src="assets/screenshots/pt-BR/privacy.webp" alt="Privacidade e Segurança"></a><br><sub>Privacidade e Segurança</sub></td>
@@ -153,7 +157,9 @@ Medidores ao vivo de CPU, memória, GPU e disco do sistema, edição e ativaçã
 ### Atualizações
 
 - Encontra atualizações de aplicativos pelo WinGet, com cartões de resumo, filtro e registro.
-- Você revisa a fila antes de começar. O progresso aparece na consulta, na fila e em cada fase do pacote; o percentual só aparece quando o WinGet informa os tamanhos.
+- Você revisa a fila antes de começar. O progresso aparece na consulta, na fila e em cada fase do pacote.
+- Durante o download de um aplicativo, a linha mostra tamanho baixado, porcentagem, velocidade e tempo restante estimado quando o WinGet informa esses dados; caso contrário, a barra continua indeterminada. A instalação mostra porcentagem real quando o instalador a informa.
+- Na inicialização, no máximo uma vez a cada 24 horas, o WinCore verifica o App Installer do WinGet e o atualiza pela Microsoft Store quando o WinGet instalado é anterior à versão mínima suportada. Ele usa um produto fixo da Microsoft e o usuário atual, não roda elevado e não é um atualizador geral de aplicativos.
 - Atualizações podem ser ocultadas, e operações interrompidas têm recuperação supervisionada.
 - A desinstalação não roda junto com uma fila de atualizações. É possível agendá-la para depois da fila.
 
@@ -177,6 +183,8 @@ Medidores ao vivo de CPU, memória, GPU e disco do sistema, edição e ativaçã
 
 ### Desinstalador
 
+A página se chama **Desinstalador Avançado**; o menu lateral mantém o nome curto.
+
 - Lista os programas instalados, com os componentes técnicos separados, e executa os desinstaladores deles um de cada vez.
 - Confere o contexto do Registro e do Windows Installer. Entradas que não passam nas verificações continuam bloqueadas.
 - Procura resíduos. Arquivos elegíveis vão para quarentena, chaves de Registro elegíveis recebem backup antes, e pastas elegíveis do ProgramData podem ir para a Lixeira uma a uma.
@@ -188,14 +196,13 @@ Entradas Run do Registro, atalhos da pasta Inicializar, tarefas agendadas e tare
 
 ### Limpeza
 
-Mede arquivos temporários e caches por categoria, mostra uma prévia e remove somente o que você seleciona e confirma. Enquanto a primeira categoria é examinada, aparecem as contagens reais de arquivos e pastas; depois, a barra acompanha as categorias concluídas. Também trata a Lixeira e abre a Limpeza de Disco do Windows.
+Mede arquivos temporários e caches por categoria, mostra uma prévia e remove somente o que você seleciona e confirma. A barra da análise aparece assim que você analisa: horizontal e indeterminada até a primeira categoria terminar, depois acompanha as categorias concluídas. Também trata a Lixeira e abre a Limpeza de Disco do Windows; a lista de categorias da Limpeza de Disco deixou de ser exibida.
 
 A **Análise Avançada de Espaço** examina um disco ou pasta, mapeia e classifica o uso do espaço e pode confirmar duplicados por SHA-256 para sua revisão. Ela nunca apaga nada por conta própria.
 
 ### Tweaks
 
-- **Básico:** plano de energia, tempos de tela e suspensão, opções do Explorador de Arquivos, informações da Restauração do Sistema, opções de desempenho do Windows e permissões de aplicativos em segundo plano.
-- **Avançado:** acrescenta captura de jogos em segundo plano, indexação da pesquisa, Widgets, execução em segundo plano e inicialização otimizada do Edge, Otimização de Entrega, sugestões, sincronização, aparência e hibernação, com o estado atual quando ele pode ser lido. A maioria abre a tela correspondente do Windows ou do Edge; a hibernação pode ser alterada e restaurada pelo WinCore.
+Uma página, com cada ajuste em um cartão individual: plano de energia, tempos de tela e suspensão, opções do Explorador de Arquivos, informações da Restauração do Sistema, opções de desempenho do Windows, captura de jogos em segundo plano, indexação da pesquisa, Widgets, execução em segundo plano e inicialização otimizada do Edge, Otimização de Entrega, sugestões, sincronização, aparência e hibernação, com o estado atual quando ele pode ser lido. A maioria abre a tela correspondente do Windows ou do Edge; a hibernação pode ser alterada e restaurada pelo WinCore. Aplicar, desfazer e o histórico continuam como antes. A escolha Básico/Avançado e a seção Aplicativos em segundo plano deixaram de fazer parte da página.
 
 ### Privacidade e Segurança
 
@@ -207,20 +214,22 @@ A **Análise Avançada de Espaço** examina um disco ou pasta, mapeia e classifi
 ### Meu Computador e Sensores
 
 - **Meu Computador:** inventário de Windows, processador, vídeo, memória, armazenamento, placa-mãe, firmware, rede e monitores, por categoria ou em lista completa, com exportação para TXT.
-- **Sensores:** uso e frequência do processador, memória, temperatura e saúde dos discos e, na NVIDIA, temperatura, frequências, potência, memória de vídeo e ventoinhas quando o driver informa. A temperatura da CPU em processadores Intel compatíveis exige o WinCore como administrador e o driver [PawnIO](https://pawnio.eu/) 2.2 ou posterior já instalado. Leituras ausentes aparecem como indisponíveis.
+- **Sensores:** uso e frequência do processador, memória, temperatura e saúde dos discos e, na NVIDIA, temperatura, frequências, potência, memória de vídeo e ventoinhas quando o driver informa. A temperatura da CPU em processadores Intel compatíveis exige o WinCore como administrador e o driver [PawnIO](https://pawnio.eu/) 2.2 ou posterior já instalado. Leituras ausentes aparecem como indisponíveis. A página mantém os cartões de resumo e o atalho Saúde dos Discos; a seção recolhível de diagnóstico avançado foi removida, e as fontes dos sensores e a proteção térmica não mudaram.
 
 ### Monitor de Processos
 
 - **Visão geral:** CPU, memória, GPU, disco mais ativo e tráfego global de rede, além dos processos em destaque.
 - **Processos:** lista, grupos por aplicativo ou árvore, com pesquisa, filtros e detalhes: CPU, Working Set, memória privada, E/S, e uso e memória de GPU quando o Windows informa.
 - **Recomendações:** com base no que foi observado, com as possíveis consequências.
-- **Ações:** fechar um aplicativo normalmente, finalizar um processo ou uma árvore, somente para aplicativos elegíveis com identidade verificável. Ações forçadas pedem confirmação. Processos do sistema, protegidos, desconhecidos e de outros usuários continuam bloqueados. As ações solicitadas ficam no histórico.
+- **Ações:** fechar um aplicativo normalmente, finalizar um processo ou uma árvore, somente para aplicativos elegíveis com identidade verificável. Ações forçadas pedem confirmação. Processos do sistema, protegidos, desconhecidos e de outros usuários continuam bloqueados. A elegibilidade abrange mais aplicativos comuns, inclusive empacotados, portáteis e instalados por usuário, com as mesmas verificações de identidade, direitos, arquivo e proteção. Memory Compression fica oculto da lista, dos destaques e das recomendações; as métricas globais de RAM não mudam. As ações solicitadas ficam no histórico.
 
 O uso de rede **por processo não está disponível**; apenas o total dos adaptadores físicos.
 
 ### Segundo plano, bandeja e widget
 
 - Ao fechar a janela, o WinCore pergunta se deve encerrar ou continuar na bandeja do sistema. **Sempre fechar o WinCore Manager** dispensa a pergunta; as Configurações a trazem de volta. A minimização continua comum.
+- Executar `WinCoreManager.exe` novamente restaura a janela que já está aberta, inclusive quando está na bandeja, com a página, o widget e as operações atuais. O WinCore não abre uma segunda cópia. Isso vale para a mesma conta do Windows, sessão e pasta de instalação.
+- **Iniciar o WinCore Manager com o Windows** fica nas Configurações, desativado por padrão. Usa a entrada de inicialização do Windows do seu usuário, nunca se ativa sozinho e informa uma entrada desativada pelo Windows, um caminho obsoleto ou outra cópia em vez de assumi-la.
 - O menu da bandeja abre o aplicativo, mostra ou oculta o widget e encerra.
 - **Widget WinCore Monitor:** CPU, GPU, memória e volume do Windows com gráficos recentes e temperaturas quando disponíveis. Pode ser arrastado, ter a opacidade ajustada, ficar sempre visível e alternar o tema.
 - Se houver algo em andamento ao encerrar, uma única confirmação lista as operações e oferece apenas opções seguras.
@@ -236,7 +245,7 @@ Testes de processador, gráficos, memória, disco e rede, com histórico local e
 ### Histórico, Configurações e idiomas
 
 - Histórico local pesquisável de operações e resultados, com retenção configurável.
-- Configurações: modo administrador, tema, widget, comportamento ao fechar, idioma, atualizações e armazenamento.
+- Configurações: modo administrador, tema, widget, comportamento ao fechar, iniciar com o Windows, idioma, atualizações e armazenamento.
 - Português (Brasil) e inglês (Estados Unidos), escolhidos na [primeira abertura](#primeira-abertura-e-idioma) e trocados imediatamente nas Configurações. Temas claro (padrão) e escuro, e alto contraste do Windows.
 
 ## Requisitos de sistema e compatibilidade
@@ -279,7 +288,7 @@ O WinCore inicia com as suas permissões normais. Quando algo exige mais, ele in
 
 ### Vindo de uma versão anterior
 
-Da 1.0.0-rc.21, depois que a rc.22 for publicada: **Configurações → Atualizações do WinCore Manager → Verificar atualizações**, depois baixe e instale. A rc.21 pede confirmação; a instalação automática começa na rc.22.
+Da 1.0.0-rc.22, depois que a rc.23 for publicada: **Configurações → Atualizações do WinCore Manager → Verificar atualizações**, depois baixe e instale. A rc.22 instala automaticamente uma atualização elegível na inicialização quando **Atualizar automaticamente ao iniciar** está ativada, o que é o padrão.
 
 <details>
 <summary>De uma cópia que não se atualiza sozinha, ou da 0.2.0-rc.5</summary>
@@ -310,7 +319,7 @@ Da 1.0.0-rc.21, depois que a rc.22 for publicada: **Configurações → Atualiza
 
 ## Segurança e privacidade
 
-- Operações que mudam o sistema pedem confirmação. Políticas do Windows ainda podem bloqueá-las. A autoatualização descrita acima é a exceção, controlada por preferência própria.
+- Operações que mudam o sistema pedem confirmação. Políticas do Windows ainda podem bloqueá-las. A autoatualização segue a preferência própria, e a manutenção diária do WinGet descrita acima altera apenas o App Installer, e somente quando a versão instalada é anterior à mínima suportada.
 - Não há conta nem telemetria. A rede é usada para consultar e baixar atualizações, WinGet e Microsoft Store, busca de drivers no Windows Update, ícones de aplicativos, o teste de internet quando você o executa e os links que você abre.
 - Histórico, preferências e backups ficam no seu computador. O histórico do Monitor de Processos guarda nome do executável, PID, ação, data e resultado, sem caminhos, argumentos nem amostras.
 - O serviço opcional **SensorHost** não pode ser instalado nesta versão: a instalação exige assinatura Authenticode de produção.
@@ -321,13 +330,17 @@ Da 1.0.0-rc.21, depois que a rc.22 for publicada: **Configurações → Atualiza
 | Histórico, quarentena, kits e cache de ícones | `Data\` ao lado do executável, ou `%LOCALAPPDATA%\WinCoreManager` fora do modo portátil |
 | Pastas de resíduos a caminho da Lixeira | `%ProgramFiles%\WinCoreManager.RecycleStaging` (elevado) ou `%LOCALAPPDATA%\WinCoreManager\RecycleStaging` |
 | Preparação e recuperação de atualizações | `.wincore-update\` e `Recovery\` na pasta do aplicativo |
-| Operações do WinGet interrompidas; backups de inicialização, privacidade, ajustes e sensores | `%LOCALAPPDATA%\WinCoreManager`, `%APPDATA%\WinCoreManager\StartupBackups` e, em mudanças do computador inteiro, `%ProgramFiles%` |
+| Operações do WinGet interrompidas e registro da manutenção diária; backups de inicialização, privacidade, ajustes e sensores | `%LOCALAPPDATA%\WinCoreManager`, `%APPDATA%\WinCoreManager\StartupBackups` e, em mudanças do computador inteiro, `%ProgramFiles%` |
 
 Relate vulnerabilidades conforme a [política de segurança](../SECURITY.md) (em inglês).
 
 ## Limitações conhecidas
 
 - Versão candidata. Os binários publicados para Windows não têm assinatura Authenticode.
+- Porcentagem, velocidade e tempo restante estimado do download dependem do que o WinGet e o instalador informam. Alguns pacotes expõem apenas porcentagem ou um estado indeterminado.
+- A verificação diária do App Installer roda na inicialização e não pode ser desativada nem reagendada nesta versão. Ela não atualiza outros aplicativos.
+- **Iniciar o WinCore Manager com o Windows** é uma opção manual por usuário. Outra conta do Windows, sessão ou cópia mantém o próprio estado de inicialização.
+- Restaurar a janela em execução entre níveis de elevação é limitado pelas regras de integridade do Windows. Quando a cópia não pode ser restaurada, o aplicativo informa a condição e não abre uma duplicata.
 - Não há monitoramento de rede por processo, nem teste de estresse de memória ou de disco.
 - Os valores de GPU por processo dependem dos contadores de desempenho do Windows e podem ficar indisponíveis.
 - A temperatura da CPU exige as condições de [Meu Computador e Sensores](#meu-computador-e-sensores). Temperaturas da placa-mãe não são exibidas.

@@ -134,6 +134,7 @@ internal static class StandardWinGetWorker
             using var finished = new CancellationTokenSource();
             var control = request.ExternalInstaller ? new WinGetProcessControl
             {
+                DetachOnCancellation = WinGetComponentCommands.IsMutation(request.Arguments),
                 DelegateSettleWindow = TimeSpan.FromMilliseconds(request.SettleMilliseconds),
                 IsPostInstallApp = WinGetPostInstallApp.For(ArgumentValue("--id"), ArgumentValue("--source")),
                 PersistRoot = root => SendFrame(new(Root: root)),
@@ -184,6 +185,8 @@ internal static class StandardWinGetWorker
     private static Task<ProcessRunResult> ExecuteVerifiedAsync(string[] arguments, Action<string>? output,
         CancellationToken token, WinGetProcessControl? control, bool externalInstaller)
     {
+        if (WinGetComponentCommands.IsRegistration(arguments))
+            return WinGetComponentCommands.RunRegistrationAsync(output, token, control);
         var path = WinGetService.ResolveExecutablePath(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         return path is null ? Task.FromResult(Failure("UpdateOperation.UntrustedAppInstaller"))
             : WinGetService.RunVerifiedAsync(WinGetTrust.StartInfo(path, arguments), output, token, control, externalInstaller);
@@ -206,10 +209,20 @@ internal static class StandardWinGetWorker
                     default: return;
                 }
             }
-            if (!finished.IsCancellationRequested) { control?.RequestBatchStop(); cancel.Cancel(); }
+            if (!finished.IsCancellationRequested) Disconnect();
         }
-        catch (IOException) { control?.RequestBatchStop(); cancel.Cancel(); }
+        catch (IOException) { Disconnect(); }
         catch (OperationCanceledException) when (finished.IsCancellationRequested) { }
+
+        void Disconnect()
+        {
+            if (control is not null)
+            {
+                control.ObserverDisconnected = true;
+                control.RequestBatchStop();
+            }
+            cancel.Cancel();
+        }
     }
 
     internal static bool IsAllowed(string[] args, bool externalInstaller)
@@ -217,6 +230,7 @@ internal static class StandardWinGetWorker
         if (args is null || args.Length is < 1 or > 22 ||
             args.Any(value => string.IsNullOrEmpty(value) || value.Length > 1024 || value.Any(char.IsControl))) return false;
         if (args is ["--version"]) return !externalInstaller;
+        if (WinGetComponentCommands.IsMutation(args)) return externalInstaller;
         if (args is ["source", "export", "--name", var name, "--disable-interactivity"])
             return !externalInstaller && WinGetTrust.IsAllowedSource(name);
         var verb = args[0];

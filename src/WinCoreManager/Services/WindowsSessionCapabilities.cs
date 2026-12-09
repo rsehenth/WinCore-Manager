@@ -53,6 +53,19 @@ internal static class WindowsSessionCapabilities
         return token;
     }
 
+    internal static bool IsInteractiveDesktopUser()
+    {
+        if (!Environment.UserInteractive) return false;
+        try
+        {
+            using var shell = OpenDesktopToken(0x0008);
+            using var identity = new WindowsIdentity(shell.DangerousGetHandle());
+            return identity.User?.Value == CurrentUserSid();
+        }
+        catch (Exception ex) when (ex is Win32Exception or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        { return false; }
+    }
+
     internal static bool CanUseDesktopUser()
     {
         if (!IsAdministrator) return true;

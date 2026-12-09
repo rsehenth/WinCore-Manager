@@ -121,6 +121,8 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     public bool IsApplying => IsBusy && State != UpdateState.Checking;
     public bool IsIdle => !IsBusy;
 
+    internal WinGetInterruptionStore? PackageChangeStore { get; init; }
+
     internal async Task UpdateOnStartupAsync(Action<StartupUpdateStatus> report, CancellationToken token)
     {
         if (_startupAttempted || !CheckOnStartup || HasStartupNotice || !CanCheck() || token.IsCancellationRequested) return;
@@ -324,9 +326,21 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         Progress = 0;
         string? runner = null;
         var launched = false;
+        WinGetInterruptionStore.BatchLease? packageLease = null;
         var coordinator = new PortableUpdateCoordinator(_releases, _publisherPublicKey, _appDirectory, _isLegacySetup, _session);
         try
         {
+            if (PackageChangeStore is { } store)
+            {
+                try
+                {
+                    packageLease = store.BeginBatch();
+                    if (new WinGetComponentState(store.ComponentStatePath).PortableUpdaterMayBeActive())
+                        throw new UpdateException(UpdateState.OperationActive);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+                { throw new UpdateException(UpdateState.OperationActive, error); }
+            }
             startup?.Invoke(new(StartupUpdatePhase.Preparing, AvailableVersion));
             var reportingTransfer = true;
             var progress = startup is null ? new Progress<double>(value => Progress = value) : null;
@@ -379,6 +393,9 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
                     State = UpdateState.OperationActive;
                     return;
                 }
+                if (PackageChangeStore is { } packageStore)
+                    new WinGetComponentState(packageStore.ComponentStatePath)
+                        .MarkPortableUpdater(new(handoff.HelperPid, handoff.HelperCreated));
                 handoff.Authorize();
             }
             launched = true;
@@ -394,6 +411,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         }
         finally
         {
+            packageLease?.Dispose();
             if (runner is not null && !launched)
             {
                 try { coordinator.Discard(runner); }

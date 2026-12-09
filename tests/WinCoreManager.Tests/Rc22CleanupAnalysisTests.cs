@@ -162,8 +162,10 @@ public sealed class Rc22CleanupAnalysisTests
             await fixture.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
             var bar = Assert.IsType<ProgressBar>(view.FindName("CleanupAnalysisBar"));
             bar.ApplyTemplate();
-            var loader = Assert.IsType<WinCoreLoader>(bar.Template.FindName("loader", bar));
-            Assert.Equal(SystemParameters.ClientAreaAnimation, loader.IsAnimating);
+            // Pós-RC.22: a barra indeterminada da Limpeza é horizontal (marquee), não os três pontos do loader.
+            var marquee = Assert.IsType<WinCoreMarquee>(bar.Template.FindName("marquee", bar));
+            Assert.True(bar.IsIndeterminate);
+            Assert.Equal(SystemParameters.ClientAreaAnimation, marquee.IsAnimating);
             Assert.Equal(LocalizationService.Current["Cleanup.AnalysisProgressName"], AutomationProperties.GetName(bar));
             LocalizationService.Current.Apply(LocalizationService.English);
             Assert.Equal("Cleanup analysis progress by category", AutomationProperties.GetName(bar));
@@ -171,7 +173,7 @@ public sealed class Rc22CleanupAnalysisTests
 
             shell.AboutNavItem.IsSelected = true;
             await PumpLayout();
-            Assert.Null(loader.PulseClock);
+            Assert.Null(marquee.ShiftClock);
             var hidden = notifications;
             clock.Advance(6);
             await Task.Delay(650);

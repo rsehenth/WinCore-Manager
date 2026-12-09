@@ -62,6 +62,46 @@ public sealed class StandardWinGetWorkerTests
     }
 
     [Fact]
+    public async Task Component_cancellation_through_the_worker_returns_without_ending_the_client()
+    {
+        if (WindowsSessionCapabilities.IsAdministrator) return;
+        using var cancel = new CancellationTokenSource();
+        var ready = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var control = new WinGetProcessControl { DetachOnCancellation = true };
+        Task<int>? worker = null;
+        var run = StandardWinGetWorker.RunCoreAsync(WinGetComponentCommands.Upgrade(StandardWinGetWorker.AliasMarker),
+            line =>
+            {
+                if (line.StartsWith("ready ", StringComparison.Ordinal)) ready.TrySetResult(int.Parse(line[6..]));
+            }, cancel.Token, control, true, (_, command) =>
+            {
+                worker = StandardWinGetWorker.ServeAsync(command.Split(' '), (_, output, token, workerControl, external) =>
+                {
+                    Assert.True(workerControl?.DetachOnCancellation);
+                    return ProcessRunner.RunWinGetAsync(WinGetCancellationTests.Fixture("never"), output,
+                        token, workerControl, external, usePseudoConsole: true);
+                });
+                return Process.GetCurrentProcess();
+            });
+
+        using var client = Process.GetProcessById(await ready.Task.WaitAsync(TimeSpan.FromSeconds(8)));
+        try
+        {
+            cancel.Cancel();
+            var result = await run.WaitAsync(TimeSpan.FromSeconds(8));
+            Assert.True(result.Interrupted);
+            Assert.False(result.HasExitCode || client.HasExited);
+            Assert.Equal((uint)client.Id, control.RootIdentity?.Pid);
+            Assert.Equal(0, await worker!.WaitAsync(TimeSpan.FromSeconds(5)));
+        }
+        finally
+        {
+            if (!client.HasExited) client.Kill();
+            await client.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        }
+    }
+
+    [Fact]
     public async Task Invalid_transport_data_before_dispatch_is_a_start_failure()
     {
         var start = new ProcessStartInfo(StandardWinGetWorker.AliasMarker);

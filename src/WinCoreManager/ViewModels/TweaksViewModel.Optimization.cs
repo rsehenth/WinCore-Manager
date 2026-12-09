@@ -22,6 +22,7 @@ public sealed class OptimizationRow
         ? "Optimization.UserScope" : "Optimization.DeviceScope");
     public bool CanOpen => Reading.CanOpen;
     public bool IsHibernation => Reading.Definition.Surface == OptimizationSurface.Hibernation;
+    public bool IsDelivery => Reading.Definition.Surface == OptimizationSurface.DeliveryOptimization;
 
     // The row says what its action does: WinCore writes only for hibernation; every other row opens a native screen.
     public string ActionKind => IsHibernation ? "Direct"
@@ -33,7 +34,7 @@ public sealed class OptimizationRow
         _ => "SettingsPage.Kind.Windows",
     });
     public string ActionLabel => LocalizationService.Source(ActionKind == "Edge" ? "Optimization.OpenEdge" : "Optimization.OpenSettings");
-    public string ActionGlyph => ActionKind switch { "Direct" => "", "Edge" => "", _ => "" };
+    public string ActionGlyph => ActionKind switch { "Direct" => "", "Edge" => "", _ => "" };
 
     // Preference states are neutral on purpose: on or off is the person's choice, not a security verdict.
     public string StateTone => Reading.Observation.State switch
@@ -55,11 +56,6 @@ public sealed class OptimizationRow
     };
 }
 
-public sealed record OptimizationGroup(string Name, IReadOnlyList<OptimizationRow> Rows)
-{
-    public bool IsExpanded { get; set; }
-}
-
 public partial class TweaksViewModel
 {
     private OptimizationService? _optimization;
@@ -71,9 +67,9 @@ public partial class TweaksViewModel
     private Task? _hibernationRead;
     private TweakChange? _animationUndo;
 
-    [ObservableProperty] private IReadOnlyList<OptimizationGroup> _optimizationGroups = [];
+    // Flat in catalog order: each setting is its own card, with no category expanders or counters.
+    [ObservableProperty] private IReadOnlyList<OptimizationRow> _optimizationRows = [];
     [ObservableProperty] private bool _hasOptimization;
-    [ObservableProperty] private bool _optimizationExpanded;
     [ObservableProperty] private bool _isOptimizationLoading;
     [ObservableProperty] private string _optimizationStatus = "";
 
@@ -132,20 +128,8 @@ public partial class TweaksViewModel
     private Task LoadOptimizationAsync(bool includeDelivery) => LoadAsync(
         token => _optimization!.ReadAsync(includeDelivery, token), readings =>
         {
-            var previous = OptimizationGroups.SelectMany(group => group.Rows).Select(row => row.Reading);
-            var byCategory = readings.GroupBy(item => item.Definition.Category).ToArray();
-            if (!previous.SequenceEqual(byCategory.SelectMany(group => group)))
-            {
-                var expanded = OptimizationGroups.Where(group => group.IsExpanded).Select(group => group.Name).ToHashSet();
-                OptimizationGroups = byCategory.Select(group =>
-                {
-                    var title = LocalizationService.Source(OptimizationRow.ResourcePrefix + group.Key);
-                    return new OptimizationGroup(title, group.Select(item => new OptimizationRow(item)).ToArray())
-                    {
-                        IsExpanded = expanded.Contains(title),
-                    };
-                }).ToArray();
-            }
+            if (!OptimizationRows.Select(row => row.Reading).SequenceEqual(readings))
+                OptimizationRows = readings.Select(item => new OptimizationRow(item)).ToArray();
             OptimizationStatus = "";
         }, () => OptimizationStatus = LocalizationService.Source("Tweaks.CategoryReadFailed"), busy => IsOptimizationLoading = busy);
 
@@ -181,7 +165,7 @@ public partial class TweaksViewModel
 
     partial void OnIsChangingChanged(bool value)
     {
-        Page.Writing = value || BackgroundApps?.IsChanging == true;
+        Page.Writing = value;
         NotifyAnimationActions();
         NotifyHibernationActions();
     }
@@ -234,7 +218,7 @@ public partial class TweaksViewModel
     private Task OpenOptimizationAsync(OptimizationRow row)
     {
         if (!_active || _stopped || _optimization is null || !row.CanOpen ||
-            !OptimizationGroups.Any(group => group.Rows.Contains(row))) return Task.CompletedTask;
+            !OptimizationRows.Contains(row)) return Task.CompletedTask;
         string[] phases = row.IsHibernation
             ? ["SettingsPage.Phase.Hibernation", "SettingsPage.Phase.Power", "SettingsPage.Phase.Recovery"]
             : row.Reading.Definition.Surface == OptimizationSurface.Animation

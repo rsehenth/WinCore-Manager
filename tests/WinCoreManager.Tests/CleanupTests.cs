@@ -42,20 +42,18 @@ public sealed class CleanupTests
             bar.BringIntoView();
             view.UpdateLayout();
             Assert.True(bar.IsIndeterminate);
-            var loader = Assert.IsType<WinCoreLoader>(bar.Template.FindName("loader", bar));
-            Assert.Equal(3, loader.Children.Count);
-            Assert.Equal(SystemParameters.ClientAreaAnimation, loader.IsAnimating);
+            // Pós-RC.22: a fase indeterminada da Limpeza é uma barra horizontal, não os três pontos do loader.
+            var marquee = Assert.IsType<WinCoreMarquee>(bar.Template.FindName("marquee", bar));
+            Assert.True(marquee.IsVisible);
+            Assert.True(bar.ActualHeight >= 8, $"barra cortada: {bar.ActualHeight}");
+            Assert.Equal(SystemParameters.ClientAreaAnimation, marquee.IsAnimating);
             Assert.Equal(1, platform.Reads);
             platform.Release.Set();
             await task;
             Assert.False(page.IsAnalyzing);
             Assert.Equal(Visibility.Collapsed, loading.Visibility);
-            Assert.Null(loader.PulseClock);
-            foreach (var dot in loader.Children.OfType<System.Windows.Shapes.Ellipse>())
-            {
-                Assert.False(dot.HasAnimatedProperties);
-                Assert.False(((ScaleTransform)dot.RenderTransform).HasAnimatedProperties);
-            }
+            Assert.Null(marquee.ShiftClock);
+            Assert.False(marquee.HasAnimatedProperties);
             Assert.NotEmpty(page.Categories);
         }
         finally { platform.Release.Set(); window.Close(); }

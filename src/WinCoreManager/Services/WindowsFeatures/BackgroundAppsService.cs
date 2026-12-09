@@ -39,7 +39,11 @@ public enum BackgroundAppState
     NotManageable,
     /// <summary>Não foi possível ler o estado real.</summary>
     Unknown,
+    /// <summary>A consulta falhou e pode ser repetida.</summary>
+    Unavailable,
 }
+
+public enum BackgroundAppRuntime { Unverified, Uwp, PackagedDesktop }
 
 /// <summary>Aplicativo do inventário de segundo plano (empacotado ou programa Win32).</summary>
 public sealed record BackgroundAppInfo
@@ -51,6 +55,7 @@ public sealed record BackgroundAppInfo
     public string FullName { get; init; } = "";
     public string InstallLocation { get; init; } = "";
     public required bool IsPackaged { get; init; }
+    public BackgroundAppRuntime Runtime { get; init; }
     public required BackgroundAppState State { get; init; }
     /// <summary>Estado real de execução observado no momento da leitura, não a permissão.</summary>
     public bool IsRunning { get; init; }
@@ -130,7 +135,10 @@ public sealed record BackgroundAppsPolicy(
 }
 
 /// <summary>Pacote principal Appx/MSIX com a classificação de proteção do próprio Windows.</summary>
-public sealed record PackagedBackgroundApp(string Family, string FullName, string Publisher, string? Protection, string InstallLocation);
+public sealed record PackagedBackgroundApp(string Family, string FullName, string Publisher, string? Protection, string InstallLocation)
+{
+    public BackgroundAppRuntime Runtime { get; init; }
+}
 
 /// <summary>Processo de usuário observado: diretório e nome do executável em execução.</summary>
 public sealed record BackgroundRunningProcess(string Directory, string FileName);
@@ -222,13 +230,13 @@ public sealed class BackgroundAppsService(
         else
         {
             var eligible = packaged.GroupBy(app => app.Family, StringComparer.OrdinalIgnoreCase)
-                .Where(group => group.Count() == 1).Select(group => group.First()).Where(IsEligibleBackgroundApp).ToArray();
+                .Where(group => group.Count() == 1).Select(group => group.First()).Where(IsCatalogBackgroundApp).ToArray();
             var running = eligible.Length == 0 ? BackgroundRunningState.Empty
                 : TryRead(platform.ReadRunningState, BackgroundRunningState.Empty);
             foreach (var row in eligible)
             {
                 token.ThrowIfCancellationRequested();
-                var state = StateFor(row, policy, policyFailed);
+                var (state, restriction) = Observe(row, policy, policyFailed);
                 apps.Add(new()
                 {
                     Name = OptionalWindowsApps.Find(row.Family)!.DisplayName,
@@ -237,21 +245,11 @@ public sealed class BackgroundAppsService(
                     FullName = row.FullName,
                     InstallLocation = row.InstallLocation,
                     IsPackaged = true,
+                    Runtime = row.Runtime,
                     State = state,
                     IsRunning = running.PackageFullNames.Contains(row.FullName),
                     Program = SyntheticPackaged(row),
-                    // Ambiente com gestão administrativa real (domínio/Entra/MDM): não é
-                    // possível comprovar que a alteração local persistiria com segurança;
-                    // controle bloqueado. Exceto quando a política explicitamente devolve o
-                    // controle ao usuário (0). Conta corporativa apenas cadastrada e
-                    // computador pessoal permanecem editáveis.
-                    Restriction = !platform.SupportsDirectPreference && state == BackgroundAppState.Unknown
-                        ? "Optimization.BackgroundNative"
-                        : state is BackgroundAppState.ManagedByWindows or BackgroundAppState.Allowed or BackgroundAppState.Blocked
-                        && ManagedControl(policy.ManagedEnvironment)
-                        && (policy.ManagedEnvironment == BackgroundManagedEnvironment.Unknown ||
-                            policy.LetAppsRunInBackground is not 0 && policy.MdmLetAppsRunInBackground is not 0)
-                        ? "Message.BackgroundRestrictedByManagedEnvironment" : null,
+                    Restriction = restriction,
                 });
             }
         }
@@ -331,7 +329,8 @@ public sealed class BackgroundAppsService(
             if (packages is null || changes.Any(change =>
                 packages.Count(row => string.Equals(row.Family, change.Family, StringComparison.OrdinalIgnoreCase)) != 1 ||
                 !packages.Any(row => string.Equals(row.Family, change.Family, StringComparison.OrdinalIgnoreCase) &&
-                    IsAppPackage(row) && string.IsNullOrEmpty(row.Protection) && (undo || IsEligibleBackgroundApp(row)))))
+                    IsAppPackage(row) && string.IsNullOrEmpty(row.Protection) &&
+                    row.Runtime != BackgroundAppRuntime.PackagedDesktop && (undo || IsCatalogBackgroundApp(row)))))
                 return Uncertain(LocalizationService.Source("Message.TheSettingOrOptionChangedSinceTheLast"), changes.Count);
             if (ManagedControl(currentPolicy.ManagedEnvironment) &&
                 currentPolicy.LetAppsRunInBackground is not 0 && currentPolicy.MdmLetAppsRunInBackground is not 0)
@@ -418,7 +417,7 @@ public sealed class BackgroundAppsService(
     /// <summary>Leitura sem valor explícito significa "gerenciado pelo Windows"; erros viram
     /// desconhecido e, na verificação, recusam a alteração como desatualizada.</summary>
     private BackgroundAppPermission CurrentPermission(string family) =>
-        TryPermission(family) ?? BackgroundAppPermission.ManagedByWindows;
+        platform.ReadPermission(family) ?? BackgroundAppPermission.ManagedByWindows;
 
     /// <summary>Resolve o journal: pendências que valem viram parte do último lote; pendências
     /// contraditórias marcam o registro como incerto para revisão, como no TweakService.</summary>
@@ -455,30 +454,39 @@ public sealed class BackgroundAppsService(
         return (applied, false);
     }
 
-    private BackgroundAppState StateFor(PackagedBackgroundApp row, BackgroundAppsPolicy policy, bool policyFailed)
+    private (BackgroundAppState State, string? Restriction) Observe(
+        PackagedBackgroundApp row, BackgroundAppsPolicy policy, bool policyFailed)
     {
-        if (row.Protection is { Length: > 0 }) return BackgroundAppState.Protected;
-        if (policyFailed) return BackgroundAppState.Unknown;
-        if (PolicyStateFor(row.Family, policy) is { } imposed) return imposed;
-        if (policy.GlobalDisabled) return BackgroundAppState.BlockedGlobally;
-        if (!platform.SupportsDirectPreference) return BackgroundAppState.Unknown;
+        if (row.Protection is { Length: > 0 }) return (BackgroundAppState.Protected, null);
+        if (row.Runtime == BackgroundAppRuntime.PackagedDesktop)
+            return (BackgroundAppState.NotManageable, "Message.BackgroundExplainPackagedDesktop");
+        if (policyFailed) return (BackgroundAppState.Unavailable, "Message.BackgroundPolicyUnavailable");
+        if (PolicyStateFor(row.Family, policy) is { } imposed)
+            return (imposed, imposed == BackgroundAppState.Unknown ? "Message.BackgroundPolicyUnresolved" : null);
+        if (policy.GlobalDisabled) return (BackgroundAppState.BlockedGlobally, null);
+        if (!platform.SupportsDirectPreference) return (BackgroundAppState.Unknown, "Message.BackgroundPreferenceUnverified");
         try
         {
-            return platform.ReadPermission(row.Family) switch
+            var state = platform.ReadPermission(row.Family) switch
             {
                 BackgroundAppPermission.Allowed => BackgroundAppState.Allowed,
                 BackgroundAppPermission.Blocked => BackgroundAppState.Blocked,
-                _ => BackgroundAppState.ManagedByWindows,
+                null or BackgroundAppPermission.ManagedByWindows => BackgroundAppState.ManagedByWindows,
+                _ => BackgroundAppState.Unknown,
             };
+            var restricted = ManagedControl(policy.ManagedEnvironment) &&
+                (policy.ManagedEnvironment == BackgroundManagedEnvironment.Unknown ||
+                    policy.LetAppsRunInBackground is not 0 && policy.MdmLetAppsRunInBackground is not 0);
+            return (state, restricted ? "Message.BackgroundRestrictedByManagedEnvironment" : null);
         }
         catch (Exception ex) when (Expected(ex))
         {
-            return BackgroundAppState.Unknown;
+            return (BackgroundAppState.Unavailable, "Message.BackgroundPreferenceReadFailed");
         }
     }
 
     /// <summary>Estado imposto por política externa para o pacote; null quando a política devolve
-    /// o controle ao usuário. Precedência: listas por pacote (ForceDeny vence ForceAllow), depois
+    /// o controle ao usuário. Precedência: listas por pacote, depois
     /// o valor padrão. Conflitos sem precedência comprovada permanecem desconhecidos.</summary>
     private BackgroundAppState? PolicyStateFor(string family, BackgroundAppsPolicy policy)
     {
@@ -518,11 +526,10 @@ public sealed class BackgroundAppsService(
         "Microsoft.BingNews_8wekyb3d8bbwe",
     };
 
-    private static bool IsEligibleBackgroundApp(PackagedBackgroundApp row) =>
-        BackgroundAppFamilies.Contains(row.Family) && OptionalWindowsApps.Find(row.Family) is not null &&
+    private static bool IsCatalogBackgroundApp(PackagedBackgroundApp row) =>
+        IsAppPackage(row) && BackgroundAppFamilies.Contains(row.Family) && OptionalWindowsApps.Find(row.Family) is not null &&
         OptionalWindowsApps.MatchesFullName(row.Family, row.FullName) &&
-        string.Equals(row.Publisher, "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US", StringComparison.OrdinalIgnoreCase) &&
-        string.IsNullOrEmpty(row.Protection);
+        string.Equals(row.Publisher, "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Programas desktop tradicionais: a relevância é avaliada por evidência
     /// (categoria, processo ou inicialização), não apenas pela categoria.</summary>
@@ -635,12 +642,6 @@ public sealed class BackgroundAppsService(
 
     private static IReadOnlyList<BackgroundAppsChange>? ValidBatch(IReadOnlyList<BackgroundAppsChange>? changes) =>
         changes is { Count: > 0 } && changes.All(change => change.Valid) ? changes : null;
-
-    private BackgroundAppPermission? TryPermission(string family)
-    {
-        try { return platform.ReadPermission(family); }
-        catch (Exception ex) when (Expected(ex)) { return null; }
-    }
 
     private BackgroundAppsPolicy TryReadPolicy(out bool failed, CancellationToken token = default)
     {

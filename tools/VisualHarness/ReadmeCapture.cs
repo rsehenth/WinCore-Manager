@@ -42,7 +42,6 @@ internal static partial class Program
             settings.Settings.CheckUpdatesOnStartup = false;
             settings.Settings.Language = Args["language"];
             settings.Settings.Theme = Args["theme"];
-            settings.Settings.TweaksMode = "Basic";
             return settings;
         });
         services.AddSingleton<IHardwareInventory>(_ =>
@@ -121,7 +120,7 @@ internal static partial class Program
         {
             var loc = LocalizationService.Current;
             var splash = new SplashWindow(Args["theme"] == "Light" ? AppTheme.Light : AppTheme.Dark, loc["Shell.Tagline"],
-                "1.0.0-rc.22", loc["Splash.Dashboard"]) { ShowActivated = false };
+                "1.0.0-rc.23", loc["Splash.Dashboard"]) { ShowActivated = false };
             var content = (FrameworkElement)splash.Content;
             var frame = new Grid { Width = splash.Width, Height = splash.Height };
             splash.Content = null;
@@ -163,16 +162,24 @@ internal static partial class Program
             Args["disk-height"] = "820";
             await CaptureDiskSpace(window, Directory.CreateDirectory(Path.Combine(output, "disk-space")).FullName, "demo", scale);
         }
-        await Page(model.Tweaks, "tweaks-basic", () => model.Tweaks.OpenAsync().WaitAsync(TimeSpan.FromSeconds(15)));
-        await Page(model.Tweaks, "tweaks-advanced", async () =>
+        await Page(model.Tweaks, "tweaks", async () =>
         {
-            model.Tweaks.Page.ModeIndex = 1;
-            model.Tweaks.OptimizationExpanded = true;
+            await model.Tweaks.OpenAsync().WaitAsync(TimeSpan.FromSeconds(15));
             await model.Tweaks.AdvancedRead.WaitAsync(TimeSpan.FromSeconds(15));
             await Settle(500);
-            foreach (var group in Descendants<Expander>(window).Where(item => item.Name == "GroupExpander").Take(3))
-                group.IsExpanded = true;
         });
+        if (Wanted("tweaks-settings"))
+        {
+            Go(model.Tweaks);
+            await Settle(400);
+            await Page(model.Tweaks, "tweaks-settings", async () =>
+            {
+                var scroll = Find<ScrollViewer>(window, item => item.Name == "TweaksScroll")!;
+                var first = Find<ItemsControl>(window, item => item.Name == "OptimizationOptions")!;
+                scroll.ScrollToVerticalOffset(scroll.VerticalOffset + first.TranslatePoint(default, scroll).Y - 8);
+                await Settle(300);
+            });
+        }
         await Page(model.Privacy!, "privacy", async () =>
         {
             if (model.Privacy!.RefreshCommand.ExecutionTask is { } read) await read;

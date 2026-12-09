@@ -44,7 +44,11 @@ public sealed class WindowsFeaturesPresentationTests
             Assert.False(empty.IsEnabled);
             Assert.False(emptyRecycle.IsEnabled);
             Assert.Single(Assert.IsType<ItemsControl>(disk.FindName("CleanupCategories")).Items);
-            Assert.Single(Assert.IsType<ItemsControl>(disk.FindName("NativeCleanupCategories")).Items);
+            // Pós-RC.22: o expansor "Categorias de Limpeza de Disco" saiu da página; a Lixeira e o botão nativo continuam.
+            Assert.Null(disk.FindName("NativeDelegated"));
+            Assert.Null(disk.FindName("NativeCleanupCategories"));
+            Assert.True(Assert.IsType<Button>(disk.FindName("OpenDiskCleanup")).IsEnabled);
+            Assert.Single(cleanup.NativeCategories);
             cleanup.Recycle!.IsSelected = true;
             Assert.True(emptyRecycle.IsEnabled);
             Assert.False(empty.IsEnabled);

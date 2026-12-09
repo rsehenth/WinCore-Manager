@@ -71,12 +71,21 @@ internal static partial class Program
         first.Output(portuguese ? "Iniciando a instalação do pacote..." : "Starting package install...");
         await Until(() => updates.OperationStatus == LocalizationService.Source("UpdateOperation.Installing"));
         await Capture("04-install");
+        if (!profile)
+        {
+            first.Output("  █████████████  45%");
+            await Until(() => !updates.OperationIndeterminate && updates.OperationPercent == 45);
+            await Capture("04b-install-percent");
+            first.Output("\x1b]9;4;3;0\x1b\\");
+            await Until(() => updates.OperationIndeterminate);
+        }
         await Task.Delay(profile ? 1500 : 150);
         probe?.Mark("installerVisible");
         var indicator = Descendants<UpdatesPage>(window).Single().FindName("UpdateIndeterminateProgress") as ProgressBar;
-        var loader = indicator?.Template.FindName("loader", indicator) as WinCoreLoader;
+        var marquee = indicator?.Template.FindName("marquee", indicator) as WinCoreMarquee;
+        if (marquee is null) throw new InvalidOperationException("Expected horizontal marquee progress bar.");
         await Navigate(main.History);
-        if (loader?.IsAnimating == true) throw new InvalidOperationException("An unloaded loader still has a clock.");
+        if (marquee.IsAnimating) throw new InvalidOperationException("An unloaded marquee still has a clock.");
         if (profile)
         {
             await Task.Delay(350);
@@ -96,6 +105,17 @@ internal static partial class Program
         first.Installed.SetResult("2.0");
         var second = await Attempt(1);
         await Capture("08-queue");
+        if (!profile)
+        {
+            second.Output(portuguese ? "Baixando https://example.invalid/percent-only" : "Downloading https://example.invalid/percent-only");
+            second.Output("  ███ 25%");
+            await Task.Delay(550);
+            second.Output("  ██████ 50%");
+            await Task.Delay(550);
+            second.Output("  █████████ 75%");
+            await Until(() => !updates.DownloadIndeterminate && updates.DownloadEta.Contains("restantes", StringComparison.Ordinal));
+            await Capture("08b-download-percent-only");
+        }
         second.Complete(exitCode: 5);
         second.Installed.SetResult("1.0");
         var third = await Attempt(2);

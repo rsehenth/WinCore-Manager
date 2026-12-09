@@ -341,54 +341,6 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Expander Header="{loc:Loc Sensors.Simple.Advanced}" Margin="0,8,0,12" HorizontalContentAlignment="Stretch">
-                    <StackPanel Margin="0,7,0,0">
-                        <WrapPanel>
-                            <TextBlock Text="{loc:Localized AvailableComponentCount, FormatKey=Sensors.AvailableCount}" Margin="0,0,14,4" />
-                            <TextBlock Text="{loc:Localized LastUpdate}" Style="{StaticResource CaptionText}" />
-                        </WrapPanel>
-                        <WrapPanel Margin="0,4,0,4">
-                            <TextBlock Text="{loc:Localized Host.Status}" Style="{StaticResource HideWhenEmpty}" Margin="0,0,12,0" />
-                            <TextBlock Text="{loc:Localized HostSampleTime, FormatKey=Advanced.SensorSampleAt, NumberFormat=T}"
-                                       Visibility="{Binding HasHostSample, Converter={StaticResource SensorVisibility}}" />
-                        </WrapPanel>
-                    <Button x:Name="SensorDetailsButton" Command="{Binding ToggleDetailsCommand}" Margin="0,0,6,4">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                <Setter Property="Content" Value="{loc:Loc Sensors.Details}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding ShowDetails}" Value="True">
-                                        <Setter Property="Content" Value="{loc:Loc Sensors.HideDetails}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                <TextBlock Text="{loc:Loc Sensors.Unavailable}" FontWeight="SemiBold" Margin="0,7,0,5"
-                           Visibility="{Binding HasItems, ElementName=SensorNotices, Converter={StaticResource SensorVisibility}}" />
-                <ItemsControl x:Name="SensorNotices" ItemsSource="{Binding Notices}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionText}" Margin="0,0,0,7">
-                                <Run Text="{loc:Localized Category}" FontWeight="SemiBold" /><Run Text=" · " />
-                                <Run Text="{loc:Localized Status}" /><Run Text=". " /><Run Text="{loc:Localized Reason}" />
-                            </TextBlock>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                        <v:AdvancedSensorsSettings x:Name="AdvancedSection" DataContext="{Binding Advanced}" Margin="0,8,0,0">
-                            <v:AdvancedSensorsSettings.Style>
-                                <Style TargetType="{x:Type v:AdvancedSensorsSettings}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding}" Value="{x:Null}">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </v:AdvancedSensorsSettings.Style>
-                        </v:AdvancedSensorsSettings>
-                    </StackPanel>
-                </Expander>
             </StackPanel>
         </ScrollViewer>
     </Grid>

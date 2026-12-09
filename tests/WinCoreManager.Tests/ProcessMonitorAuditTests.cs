@@ -100,7 +100,7 @@ public sealed class ProcessMonitorAuditTests
     }
 
     [Fact]
-    public void Real_disposable_lab_process_and_self_are_blocked_by_positive_list_policy()
+    public void Windows_disposable_system_process_and_self_are_protected()
     {
         using var lab = Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 30 127.0.0.1 >nul")
         {
@@ -130,7 +130,7 @@ public sealed class ProcessMonitorAuditTests
             Assert.Null(labPlan);
             Assert.Equal(ProcessOutcome.Blocked, labOutcome);
 
-            // Real tree reconstruction places child before parent and still blocks unrecognized tree.
+            // Real tree reconstruction places child before parent and protects Windows system images.
             var hierarchy = new ProcessHierarchy(frame.Samples);
             var treePlan = hierarchy.Plan(labSample, ProcessActions.MaximumTree);
             Assert.NotNull(treePlan);

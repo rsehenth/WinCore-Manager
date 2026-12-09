@@ -44,8 +44,8 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
     internal Receipt BeginPrepared(WinGetPackage package, BatchLease batch) =>
         Begin(package, PackageChangeKind.WinGet, package.Id, WinGetReceiptStage.Prepared, batch);
 
-    internal Receipt BeginExternal(PackageChangeKind kind, string target) => Begin(null, kind, target,
-        kind == PackageChangeKind.AppInstall ? WinGetReceiptStage.Prepared : WinGetReceiptStage.Unknown);
+    internal Receipt BeginExternal(PackageChangeKind kind, string target, BatchLease? batch = null) => Begin(null, kind, target,
+        kind == PackageChangeKind.AppInstall ? WinGetReceiptStage.Prepared : WinGetReceiptStage.Unknown, batch);
 
     private Receipt Begin(WinGetPackage? package, PackageChangeKind kind, string target,
         WinGetReceiptStage stage = WinGetReceiptStage.Unknown, BatchLease? batch = null)
@@ -77,12 +77,26 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
         return new FileStream(leasePath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
     }
 
-    internal BatchLease BeginBatch()
+    internal string ComponentStatePath => Path.Combine(directory, "winget-component-maintenance.json");
+
+    internal FileStream AcquireComponentRead() => OpenComponentGate(FileAccess.Read, FileShare.Read);
+    internal FileStream AcquireComponentMaintenance() => OpenComponentGate(FileAccess.ReadWrite, FileShare.None);
+
+    private FileStream OpenComponentGate(FileAccess access, FileShare share)
+    {
+        Directory.CreateDirectory(directory);
+        if (!ResidueFileGuard.IsPlainDirectory(directory)) throw new IOException("The WinGet state directory is unavailable.");
+        var path = ComponentStatePath + ".lock";
+        CheckRegularFile(path, allowMissing: true);
+        return new FileStream(path, FileMode.OpenOrCreate, access, share);
+    }
+
+    internal BatchLease BeginBatch(bool requireNoReceipt = true)
     {
         var lease = AcquireLease();
         try
         {
-            if (HasReceipt) throw new IOException("A package change is pending review.");
+            if (requireNoReceipt && HasReceipt) throw new IOException("A package change is pending review.");
             return new BatchLease(this, lease);
         }
         catch
@@ -185,7 +199,7 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
         return new(prefix, stream.Length, timestamp, Convert.ToHexString(SHA256.HashData(prefix)));
     }
 
-    private static void CheckRegularFile(string path, bool allowMissing = false)
+    internal static void CheckRegularFile(string path, bool allowMissing = false)
     {
         try
         {
@@ -413,7 +427,7 @@ internal sealed partial class WinGetInterruptionStore(string directory, Func<str
         public void Dispose() => lease?.Dispose();
     }
 
-    private static void PersistFile(string path, byte[] bytes, bool overwrite)
+    internal static void PersistFile(string path, byte[] bytes, bool overwrite)
     {
         var temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
