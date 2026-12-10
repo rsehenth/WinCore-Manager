@@ -41,6 +41,9 @@ public interface IResidueRegistryReader : IDisposable
     /// <summary>Consulta estrita de uma folha pequena usada na verificação pós-desinstalação.</summary>
     RegistryKeyContents? ReadSmallLeaf(ResidueRegistryHive hive, string subKeyPath, bool is64BitView) =>
         KeyExists(hive, subKeyPath, is64BitView) ? ReadKeyStrict(hive, subKeyPath, is64BitView) : null;
+
+    RegistryKeyContents? ReadSmallLeaf(ResidueRegistryHive hive, string subKeyPath, bool is64BitView, int maxValues) =>
+        ReadSmallLeaf(hive, subKeyPath, is64BitView);
 }
 
 public sealed record RegistryRawValue(string Name, RegistryValueKind Kind, object Data);
@@ -195,7 +198,10 @@ public sealed class WindowsResidueRegistry : IResidueRegistryReader, IResidueReg
         }
     }
 
-    public RegistryKeyContents? ReadSmallLeaf(ResidueRegistryHive hive, string subKeyPath, bool is64BitView)
+    public RegistryKeyContents? ReadSmallLeaf(ResidueRegistryHive hive, string subKeyPath, bool is64BitView) =>
+        ReadSmallLeaf(hive, subKeyPath, is64BitView, 16);
+
+    public RegistryKeyContents? ReadSmallLeaf(ResidueRegistryHive hive, string subKeyPath, bool is64BitView, int maxValues)
     {
         // Verify each ancestor without following a registry link. An absent key is different from access denied.
         var prefix = "";
@@ -213,13 +219,17 @@ public sealed class WindowsResidueRegistry : IResidueRegistryReader, IResidueReg
         if (key is null) return null;
         var rootPath = hive == ResidueRegistryHive.LocalMachine
             ? @"\REGISTRY\MACHINE" : $@"\REGISTRY\USER\{WindowsSessionCapabilities.CurrentUserSid()}";
-        if (!WindowsStartupRunRegistry.MatchesPath(key.Handle, rootPath, subKeyPath))
+        var redirectedPath = hive == ResidueRegistryHive.LocalMachine && !is64BitView && Environment.Is64BitOperatingSystem &&
+            subKeyPath.StartsWith(@"SOFTWARE\", StringComparison.OrdinalIgnoreCase)
+            ? @"SOFTWARE\WOW6432Node\" + subKeyPath[9..] : null;
+        if (!WindowsStartupRunRegistry.MatchesPath(key.Handle, rootPath, subKeyPath) &&
+            (redirectedPath is null || !WindowsStartupRunRegistry.MatchesPath(key.Handle, rootPath, redirectedPath)))
             throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Identity"));
         var write = QueryLeafInfo(key.Handle, out var subKeys, out var valueCount);
         if (subKeys > 0) return new RegistryKeyContents([], ["*"], false);
-        if (valueCount > 16) throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
+        if (valueCount > maxValues) throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
         var names = key.GetValueNames();
-        if (names.Length > 16) throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
+        if (names.Length > maxValues) throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
         var values = names.Select(name => ReadNativeValue(key.Handle, name, 4096)).ToArray();
         if (QueryLeafInfo(key.Handle, out subKeys, out valueCount) != write || subKeys != 0 || valueCount != values.Length)
             throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Identity"));

@@ -182,7 +182,13 @@
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
+                                                <Button Grid.Column="2" Content="{loc:Loc Message.CleanupAnalyze}"
+                                                        Command="{Binding DataContext.AnalyzeUserTempCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        AutomationProperties.Name="{loc:Loc Cleanup.AnalyzeTemp}"
+                                                        Visibility="{Binding CanAnalyze, Converter={StaticResource BoolToVis}}"
+                                                        Margin="6,2,0,2" VerticalAlignment="Top" />
                                                 <CheckBox x:Name="CategorySelection" IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                                           IsEnabled="{Binding Selectable}" AutomationProperties.Name="{loc:Localized Name}"
                                                           Margin="0,7,5,0" VerticalAlignment="Top" />

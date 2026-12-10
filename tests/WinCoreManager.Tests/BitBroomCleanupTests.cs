@@ -269,6 +269,7 @@ public sealed class BitBroomCleanupTests
             var (service, state) = Service(lab.Catalog(_ => false), history);
             var vm = new CleanupViewModel(service, state.Confirmation);
             await vm.RefreshCommand.ExecuteAsync(null);
+            await vm.AnalyzeUserTempCommand.ExecuteAsync(null);
             Assert.Equal(15, vm.DirectCategories.Count);
             Assert.All(vm.DirectCategories, row =>
             {

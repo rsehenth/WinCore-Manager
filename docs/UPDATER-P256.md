@@ -1,6 +1,6 @@
 # Updater portátil P-256
 
-## Estado em `1.0.0-rc.24`
+## Estado em `1.0.0-rc.25`
 
 O atualizador autenticado não mudou nesta versão. Permanecem as verificações de assinatura P-256 do pacote e do manifesto, SHA-256, identidade do publicador, canal, proteção contra downgrade, instância única, sessão interativa, recuperação e rollback descritas abaixo. A atualização automática ao iniciar continua controlada por `CheckUpdatesOnStartup`.
 

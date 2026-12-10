@@ -1,5 +1,7 @@
 using System.IO;
 using System.Security.Principal;
+using System.Security.AccessControl;
+using Microsoft.Win32;
 using System.Text.Json;
 using WinCoreManager.Localization;
 using WinCoreManager.Services.Uninstaller;
@@ -13,11 +15,10 @@ internal sealed class StartupStoreTaskSource : IStartupSource
 
     internal static Func<string, string, int?> ReadState { get; set; } = (family, task) =>
     {
-        using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
-        if (identity.User is not { } sid) return -1;
-        var classes = sid.Value + "_Classes";
+        var classes = UserClasses();
+        if (classes is null) return -1;
         var relative = StatePath(family, task);
-        using var key = Microsoft.Win32.Registry.Users.OpenSubKey($@"{classes}\{relative}");
+        using var key = Registry.Users.OpenSubKey($@"{classes}\{relative}");
         if (key is null) return null;
         if (!WindowsStartupRunRegistry.MatchesPath(key.Handle, $@"\REGISTRY\USER\{classes}", relative)) return -1;
         return key.GetValue("State") switch { int value => value, null => null, _ => -1 };
@@ -26,6 +27,37 @@ internal sealed class StartupStoreTaskSource : IStartupSource
     internal static Func<string, string, int, int, CancellationToken, bool> CompareState { get; set; } =
         (family, task, before, after, token) => WindowsStartupRunRegistry.CompareStoreTaskState(StatePath(family, task), before, after, token);
     private static string StatePath(string family, string task) => $@"{StateRoot}\{family}\{task}";
+
+    private static string? UserClasses()
+    {
+        using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
+        return identity.User is { } sid ? sid.Value + "_Classes" : null;
+    }
+
+    private static bool CanWrite(string family, string task)
+    {
+        try
+        {
+            if (UserClasses() is not { } classes) return false;
+            var relative = StatePath(family, task);
+            using var key = Registry.Users.OpenSubKey($@"{classes}\{relative}", RegistryKeyPermissionCheck.ReadWriteSubTree,
+                RegistryRights.QueryValues | RegistryRights.SetValue);
+            return key is not null && WindowsStartupRunRegistry.MatchesPath(key.Handle, $@"\REGISTRY\USER\{classes}", relative);
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        { return false; }
+    }
+
+    internal static string? ProtectionKey(int? state, bool elevated, bool duplicate, bool writable = true) => state switch
+    {
+        3 or 4 => "Startup.StoreTaskPolicy",
+        _ when duplicate => "Startup.StoreTaskAmbiguous",
+        null => "Startup.StoreTaskNotRegistered",
+        not (0 or 1 or 2) => "Startup.StoreTaskStateUnavailable",
+        _ when elevated => "Startup.StoreTaskStandardSession",
+        _ when !writable => "Startup.StoreTaskAccessDenied",
+        _ => null,
+    };
 
     // The fingerprint is the observed state, so a change made elsewhere since the scan is a conflict, never overwritten.
     internal static (StartupStatus Status, string Fingerprint, bool Policy) Evaluate(int? state) => state switch
@@ -49,11 +81,21 @@ internal sealed class StartupStoreTaskSource : IStartupSource
         var current = Evaluate(state);
         if (current.Fingerprint != expected.Fingerprint || current.Status != expected.Status) return conflict();
         if (!expected.CanChange || current.Policy || state is null || Environment.IsPrivilegedProcess)
-            return new(StartupChangeStatus.Protected, LocalizationService.Source("Startup.StoreTaskManaged"));
+            return new(StartupChangeStatus.Protected, expected.Protection ?? LocalizationService.Source(
+                ProtectionKey(state, Environment.IsPrivilegedProcess, duplicate: false) ?? "Startup.StoreTaskStateUnavailable"));
         if (current.Status == (enabled ? StartupStatus.Enabled : StartupStatus.Disabled))
             return new(StartupChangeStatus.Unchanged, LocalizationService.Source("Message.NoChangeNeeded"));
-        if (!CompareState(family, task, state.Value, enabled ? 2 : 1, token)) return conflict();
-        return ReadState(family, task) == (enabled ? 2 : 1)
+        var target = enabled ? 2 : 1;
+        try
+        {
+            if (!CompareState(family, task, state.Value, target, token)) return conflict();
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException
+            or System.ComponentModel.Win32Exception { NativeErrorCode: 5 })
+        {
+            return new(StartupChangeStatus.AccessDenied, LocalizationService.Source("Startup.StoreTaskAccessDenied"));
+        }
+        return ReadStateOrNull(family, task) == target
             ? new(StartupChangeStatus.Applied, LocalizationService.Source("Message.ChangesTakeEffectAtTheNextSignIn"))
             : new(StartupChangeStatus.Unconfirmed, LocalizationService.Source("Message.CouldNotFinishChangingTheEntry"));
     }
@@ -70,15 +112,23 @@ internal sealed class StartupStoreTaskSource : IStartupSource
 
             try {
                 $partial = $false
+                $appNames = @{}
+                try { Get-StartApps -ErrorAction Stop | ForEach-Object { $appNames[$_.AppID] = $_.Name } } catch {}
                 $rows = @(foreach ($package in @(Get-CurrentPackages)) {
                     try {
                         $manifest = Get-AppxPackageManifest -Package $package.PackageFullName -ErrorAction Stop
                         foreach ($node in $manifest.SelectNodes("//*[local-name()='Application']/*[local-name()='Extensions']/*[local-name()='Extension' and @Category='windows.startupTask']/*[local-name()='StartupTask']")) {
+                            $application = $node.ParentNode.ParentNode.ParentNode
+                            $appId = $application.GetAttribute('Id')
+                            $name = $node.GetAttribute('DisplayName')
+                            if (-not $name -or $name.StartsWith('ms-resource:', [StringComparison]::OrdinalIgnoreCase)) {
+                                $name = $appNames["$($package.PackageFamilyName)!$appId"]
+                            }
                             [pscustomobject]@{
                                 Family = [string]$package.PackageFamilyName
-                                AppId = [string]$node.ParentNode.ParentNode.ParentNode.GetAttribute('Id')
+                                AppId = [string]$appId
                                 TaskId = [string]$node.GetAttribute('TaskId')
-                                DisplayName = [string]$node.GetAttribute('DisplayName')
+                                DisplayName = [string]$name
                                 InstallLocation = [string]$package.InstallLocation
                             }
                         }
@@ -99,13 +149,17 @@ internal sealed class StartupStoreTaskSource : IStartupSource
                 entries.AddRange(valid.Select(group =>
                 {
                     var row = group.First();
-                    var (status, fingerprint, policy) = Evaluate(ReadStateOrNull(row.Family, row.TaskId));
+                    token.ThrowIfCancellationRequested();
+                    var state = ReadStateOrNull(row.Family, row.TaskId);
+                    var (status, fingerprint, _) = Evaluate(state);
+                    var protection = ProtectionKey(state, Environment.IsPrivilegedProcess, group.Skip(1).Any());
+                    if (protection is null && !CanWrite(row.Family, row.TaskId))
+                        protection = "Startup.StoreTaskAccessDenied";
                     return new StartupEntry($"store:{row.Family}!{row.AppId}:{row.TaskId}",
                         Safe(row.DisplayName) && !row.DisplayName.StartsWith("ms-resource", StringComparison.OrdinalIgnoreCase)
                             ? row.DisplayName : row.TaskId, null, StartupSource.StoreTask, status,
                         row.Family, null, null, null,
-                        Protection: policy || Environment.IsPrivilegedProcess || group.Skip(1).Any()
-                            ? LocalizationService.Source("Startup.StoreTaskManaged") : null, Fingerprint: fingerprint)
+                        Protection: protection is null ? null : LocalizationService.Source(protection), Fingerprint: fingerprint)
                     { PackageIconRoot = row.InstallLocation };
                 }));
                 if (!scan.Partial) return;

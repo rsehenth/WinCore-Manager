@@ -112,6 +112,7 @@ internal static partial class Program
                 services.AddSingleton<ISensorScheduler, WidgetCaptureSensors>();
             if (Args.ContainsKey("rc20-maintenance-summary")) ConfigureRc20MaintenanceSummary(services);
             if (Args.ContainsKey("rc20-uninstaller") || Args.ContainsKey("rc22-etapa19c")) ConfigureRc20Uninstaller(services);
+            if (Args.ContainsKey("post-rc24-etapa3")) ConfigurePostRc24Etapa3(services);
             if (Args.ContainsKey("rc20-hardware")) ConfigureRc20Hardware(services);
             if (Args.ContainsKey("rc20-sensors")) ConfigureRc20Sensors(services);
             if (Args.ContainsKey("rc22-disk-health")) ConfigureRc22DiskHealth(services);
@@ -323,6 +324,11 @@ internal static partial class Program
         if (Args.ContainsKey("rc20-uninstaller"))
         {
             await CaptureRc20UninstallerAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+        if (Args.ContainsKey("post-rc24-etapa3"))
+        {
+            await CapturePostRc24Etapa3Async(window, vm, outDir, tag, scale);
             return;
         }
 

@@ -233,9 +233,15 @@ public sealed class Rc20PostUninstallTests : IDisposable
             Analyze = _ => scanner.Scan(target, [], default),
         };
         var planner = new UninstallPlanner();
-        var model = new UninstallersViewModel(new FakeProgramInventory(product), planner,
-            new UninstallBatchRunner(planner, new FakeUninstallExecutor(), _history), analysis)
-        { ConfirmHandler = _ => Task.FromResult(true) };
+        var installedList = new List<InstalledProgram> { product };
+        var dynamicInventory = new DynamicInventory(installedList);
+        var removingExecutor = new RemovingExecutor(installedList);
+        var model = new UninstallersViewModel(dynamicInventory, planner,
+            new UninstallBatchRunner(planner, removingExecutor, _history), analysis)
+        {
+            ConfirmHandler = _ => Task.FromResult(true),
+            OfferResidueScanHandler = _ => Task.FromResult(true),
+        };
         var reviews = new List<PostUninstallReview>();
         model.ShowPostUninstallReview = review =>
         {
@@ -262,6 +268,21 @@ public sealed class Rc20PostUninstallTests : IDisposable
             Assert.Equal(!movedWhileReviewing, preview.CanReview);
         }
     });
+
+    private sealed class DynamicInventory(List<InstalledProgram> items) : IProgramInventoryService
+    {
+        public Task<IReadOnlyList<InstalledProgram>> GetInstalledProgramsAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<InstalledProgram>>(items.ToArray());
+    }
+
+    private sealed class RemovingExecutor(List<InstalledProgram> items) : IUninstallExecutor
+    {
+        public Task<UninstallExecutionResult> ExecuteAsync(UninstallPlan plan, Action<string>? onOutputLine, CancellationToken cancellationToken)
+        {
+            items.Remove(plan.Program);
+            return Task.FromResult(new UninstallExecutionResult { Program = plan.Program, Outcome = UninstallOutcome.Success, ExitCode = 0 });
+        }
+    }
 
     private sealed class ScriptedAnalysis : IResidueAnalysisService, IPostUninstallResidues
     {

@@ -23,7 +23,7 @@ public sealed record HardwareReading(string ComponentId, string Label, object? V
         : State switch
     {
         ReadingState.Available when Unit == "B" && Value is ulong bytes => FormatBytes(bytes, culture),
-        ReadingState.Available when Unit == "B/s" && Value is ulong rate => $"{FormatBytes(rate, culture)}/s",
+        ReadingState.Available when Unit == "B/s" && Value is ulong rate => StorageSize.FormatRate(rate, culture),
         ReadingState.Available when Value is DateTime date => date.ToString("d", culture),
         ReadingState.Available when Value is TimeSpan time => string.Create(culture, $"{(int)time.TotalDays} d {time.Hours:D2} h {time.Minutes:D2} min"),
         ReadingState.Available when Value is double number => string.Create(culture, $"{number:0.##} {Unit}").TrimEnd(),

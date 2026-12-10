@@ -120,7 +120,7 @@ internal static partial class Program
         {
             var loc = LocalizationService.Current;
             var splash = new SplashWindow(Args["theme"] == "Light" ? AppTheme.Light : AppTheme.Dark, loc["Shell.Tagline"],
-                "1.0.0-rc.24", loc["Splash.Dashboard"]) { ShowActivated = false };
+                "1.0.0-rc.25", loc["Splash.Dashboard"]) { ShowActivated = false };
             var content = (FrameworkElement)splash.Content;
             var frame = new Grid { Width = splash.Width, Height = splash.Height };
             splash.Content = null;
@@ -139,7 +139,14 @@ internal static partial class Program
             await model.Drivers.Presentation.SearchCommand.ExecuteAsync(null);
             model.Drivers.Presentation.SelectedTab = 1;
         });
-        await Page(model.Maintenance, "maintenance");
+        await Page(model.Maintenance, "maintenance", () =>
+        {
+            // Show the Windows Events card and its View all action in the gallery.
+            var scroll = Find<ScrollViewer>(window, item => item.Name == "PageScroll")!;
+            var card = Find<Border>(window, item => item.Name == "WindowsEventsCard")!;
+            scroll.ScrollToVerticalOffset(scroll.VerticalOffset + card.TranslatePoint(default, scroll).Y - 12);
+            return Task.CompletedTask;
+        });
         await Page(model.Maintenance, "disk-health", () =>
         {
             Find<DiskHealthCard>(window, _ => true)!.BringIntoView();
@@ -219,6 +226,8 @@ internal static partial class Program
         await Page(model.Essentials, "app-center", async () =>
         {
             await model.Essentials.AppHub!.RefreshCommand.ExecuteAsync(null);
+            // Demonstrate the installed badge with synthetic inventory data.
+            await model.Essentials.RefreshCommand.ExecuteAsync(null);
         });
         await Page(model.History, "history");
         await Page(model.Settings, "settings", async () =>
@@ -396,7 +405,10 @@ internal static partial class Program
     private sealed class DemoDetection : IEssentialInstallationService
     {
         public Task<IReadOnlyDictionary<string, EssentialDetection>> DetectAsync(CancellationToken token) =>
-            Task.FromResult<IReadOnlyDictionary<string, EssentialDetection>>(new Dictionary<string, EssentialDetection>());
+            Task.FromResult<IReadOnlyDictionary<string, EssentialDetection>>(new Dictionary<string, EssentialDetection>
+            {
+                ["directx"] = new(EssentialState.Installed),
+            });
     }
 
     private sealed class DemoEndpoint : IAdvancedSensorEndpoint

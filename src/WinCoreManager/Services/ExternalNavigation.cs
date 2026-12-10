@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using WinCoreManager.Services.Startup;
 
@@ -9,6 +10,7 @@ public interface IExternalNavigation
 {
     bool OpenWeb(Uri uri);
     bool OpenFileLocation(string path);
+    bool SelectExecutable(string path) => OpenFileLocation(path);
 }
 
 internal sealed partial class WindowsExternalNavigation : IExternalNavigation
@@ -46,6 +48,33 @@ internal sealed partial class WindowsExternalNavigation : IExternalNavigation
         info.ArgumentList.Add(folder!);
         return Start(info);
     }
+
+    public bool SelectExecutable(string path)
+    {
+        if (!StartupPaths.TryLocalPath(path, out var fullPath) ||
+            !fullPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||
+            !StartupPaths.IsSafeDirectory(Path.GetDirectoryName(fullPath))) return false;
+
+        if (StartupPaths.IsSafeFile(fullPath) &&
+            SHParseDisplayName(fullPath, 0, out var item, 0, out _) == 0)
+        {
+            try { if (SHOpenFolderAndSelectItems(item, 0, 0, 0) == 0) return true; }
+            finally { Marshal.FreeCoTaskMem(item); }
+        }
+
+        var info = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
+        { UseShellExecute = false };
+        info.ArgumentList.Add(Path.GetDirectoryName(fullPath)!);
+        return Start(info);
+    }
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("shell32.dll", ExactSpelling = true, CharSet = CharSet.Unicode)]
+    private static extern int SHParseDisplayName(string name, nint bindContext, out nint item, uint mask, out uint attributes);
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("shell32.dll", ExactSpelling = true)]
+    private static extern int SHOpenFolderAndSelectItems(nint item, uint count, nint selection, uint flags);
 
     internal static bool Start(ProcessStartInfo info)
     {

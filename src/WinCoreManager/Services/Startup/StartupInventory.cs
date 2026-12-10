@@ -11,6 +11,7 @@ public sealed record StartupEntry(
     string Location, string? FilePath, string? Arguments, string? Resolution, bool Recognized = false,
     string? Protection = null, string? Fingerprint = null, bool Stored = false, string? OriginalCommand = null)
 {
+    public string? DisplayName { get; init; }
     public string? PackageIconRoot { get; init; }
 
     /// <summary>Executável que o comando realmente dispara (launcher/atualizador). Usado apenas
@@ -20,8 +21,15 @@ public sealed record StartupEntry(
     /// <summary>Ícone declarado explicitamente por um atalho (.lnk), apenas para exibição.</summary>
     public string? IconLocation { get; init; }
 
-    public bool CanChange => Source is StartupSource.UserFolder or StartupSource.UserRun or StartupSource.MachineRun32 or StartupSource.MachineRun64 or StartupSource.ScheduledTask or StartupSource.StoreTask && Fingerprint is not null
-        && Protection is null && Status != StartupStatus.Unknown;
+    /// <summary>Indica que a alteração desta entrada exige elevação pontual (UAC) quando o app está em modo padrão.</summary>
+    public bool RequiresElevation { get; init; }
+
+    /// <summary>Nota técnica adicional exibida ao usuário antes e durante a revisão da entrada elegível.</summary>
+    public string? ChangeNote { get; init; }
+
+    public bool CanChange => Source is StartupSource.UserFolder or StartupSource.CommonFolder or StartupSource.UserRun
+        or StartupSource.MachineRun32 or StartupSource.MachineRun64 or StartupSource.ScheduledTask or StartupSource.StoreTask
+        && Fingerprint is not null && Protection is null && Status != StartupStatus.Unknown;
 }
 
 public sealed record StartupInventoryResult(IReadOnlyList<StartupEntry> Entries, IReadOnlyList<string> Warnings)
@@ -58,7 +66,7 @@ internal sealed class StartupInventory(IEnumerable<IStartupSource> sources) : IS
             return new StartupInventoryResult(entries
                 .OrderByDescending(entry => entry.Recognized)
                 .ThenBy(entry => entry.Source == StartupSource.ScheduledTask)
-                .ThenBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(entry => entry.DisplayName ?? entry.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToArray(), warnings.Distinct().ToArray());
         }, cancellationToken);
 

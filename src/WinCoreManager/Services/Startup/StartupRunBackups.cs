@@ -43,8 +43,9 @@ internal sealed class StartupRunBackups(string root, bool machineScoped = false)
                 if (journal?.Snapshot?.Value?.Bytes is null || journal.Version != 1
                     || !StartupRunSource.ValidName(journal.Snapshot.Value.Name)
                     || journal.Snapshot.Value.Command is null || string.IsNullOrWhiteSpace(journal.Snapshot.Approval)
-                    || journal.Snapshot.EnabledApproval is { } enabled &&
-                        (!StartupApproval.TryEnable(journal.Snapshot.Approval, out var known) || enabled != known)
+                    || (journal.Snapshot.EnabledApproval is not null && journal.Snapshot.DisabledApproval is not null)
+                    || journal.Snapshot.EnabledApproval is { } enabled && !StartupApproval.IsKnownToken(enabled)
+                    || journal.Snapshot.DisabledApproval is { } disabled && !StartupApproval.IsKnownToken(disabled)
                     || key != Key(journal.Snapshot.Value.Name) || journal.Digest != journal.Snapshot.Fingerprint())
                     throw new InvalidDataException();
                 snapshots.Add(journal.Snapshot.Value.Name, journal.Snapshot);

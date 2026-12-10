@@ -88,23 +88,60 @@ public sealed partial class StartupPresentationTests
     {
         var state = new ScreenFixture();
         await state.Startup.RefreshCommand.ExecuteAsync(null);
-        var command = state.Startup.ChangeCommand;
+        var command = state.Startup.StageChangeCommand;
         var protectedRow = state.Startup.Rows.Single(row => row.Name == "Teams");
         var userRow = state.Startup.Rows.Single(row => row.Name == "Steam");
 
         Assert.False(command.CanExecute(protectedRow));
         Assert.True(command.CanExecute(userRow));
-        await command.ExecuteAsync(protectedRow);
+        command.Execute(protectedRow);
         Assert.Empty(state.Confirmation.Requests);
-        await command.ExecuteAsync(userRow);
+        command.Execute(userRow);
+        Assert.False(state.Startup.Rows.Single(row => row.Name == "Steam").SwitchEnabled);
+        Assert.Equal(1, state.Startup.PendingCount);
+        Assert.Equal(1, state.Inventory.Loads);
+        Assert.Empty(state.Confirmation.Requests);
         Assert.Empty(state.Changes.Requests);
 
+        await state.Startup.ApplyCommand.ExecuteAsync(null);
+        Assert.Empty(state.Changes.Requests);
+        Assert.Equal(1, state.Startup.PendingCount);
+
+        state.Startup.DiscardCommand.Execute(null);
+        Assert.True(state.Startup.Rows.Single(row => row.Name == "Steam").SwitchEnabled);
+        Assert.Equal(0, state.Startup.PendingCount);
+        Assert.Equal(1, state.Inventory.Loads);
+
+        command.Execute(state.Startup.Rows.Single(row => row.Name == "Steam"));
         state.Confirmation.Approved = true;
-        await command.ExecuteAsync(userRow);
+        await state.Startup.ApplyCommand.ExecuteAsync(null);
         Assert.Equal((userRow.Entry, false), Assert.Single(state.Changes.Requests));
         Assert.Equal(2, state.Inventory.Loads);
         Assert.Equal("Desativado pelo WinCore", state.Startup.Rows.Single(row => row.Name == "Steam").Status);
         Assert.False(command.CanExecute(userRow));
+    }
+
+    [Fact]
+    public async Task Dois_controles_pendentes_sao_aplicados_com_uma_releitura_e_independem_do_filtro()
+    {
+        var state = new ScreenFixture();
+        state.Inventory.Entries[1] = state.Inventory.Entries[1] with { Protection = null, Fingerprint = "teams" };
+        state.Confirmation.Approved = true;
+        await state.Startup.RefreshCommand.ExecuteAsync(null);
+
+        state.Startup.StageChangeCommand.Execute(state.Startup.Rows.Single(row => row.Name == "Steam"));
+        state.Startup.SearchText = "Teams";
+        state.Startup.StageChangeCommand.Execute(state.Startup.Rows.Single());
+        Assert.Equal(2, state.Startup.PendingCount);
+        Assert.Empty(state.Changes.Requests);
+        Assert.Equal(1, state.Inventory.Loads);
+
+        await state.Startup.ApplyCommand.ExecuteAsync(null);
+        Assert.Collection(state.Changes.Requests,
+            steam => Assert.Equal(("steam", false), (steam.Entry.Id, steam.Enabled)),
+            teams => Assert.Equal(("teams", true), (teams.Entry.Id, teams.Enabled)));
+        Assert.Equal(2, state.Inventory.Loads);
+        Assert.Equal(0, state.Startup.PendingCount);
     }
 
     [Fact]
@@ -113,15 +150,15 @@ public sealed partial class StartupPresentationTests
         var state = new ScreenFixture();
         await state.Startup.RefreshCommand.ExecuteAsync(null);
         var previous = state.Startup.Rows.Single(row => row.Name == "Steam");
-        Assert.True(state.Startup.ChangeCommand.CanExecute(previous));
+        Assert.True(state.Startup.StageChangeCommand.CanExecute(previous));
         state.Inventory.Fail = true;
         await state.Startup.RefreshCommand.ExecuteAsync(null);
         Assert.Empty(state.Startup.Rows);
-        Assert.False(state.Startup.ChangeCommand.CanExecute(previous));
+        Assert.False(state.Startup.StageChangeCommand.CanExecute(previous));
         Assert.True(state.Startup.RefreshCommand.CanExecute(null));
         state.Inventory.Fail = false;
         await state.Startup.RefreshCommand.ExecuteAsync(null);
-        Assert.True(state.Startup.ChangeCommand.CanExecute(state.Startup.Rows.Single(row => row.Name == "Steam")));
+        Assert.True(state.Startup.StageChangeCommand.CanExecute(state.Startup.Rows.Single(row => row.Name == "Steam")));
     }
 
     [Fact]

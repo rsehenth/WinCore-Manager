@@ -99,7 +99,7 @@ public partial class UninstallerItemRow : ObservableObject
         : date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
     public string EstimatedSizeText => Program.EstimatedSizeKb is long kb && kb > 0
-        ? StorageSize.Format((decimal)kb * StorageSize.Kibibyte)
+        ? StorageSize.Format((decimal)kb * StorageSize.Kibibyte, LocalizationService.SourceCulture)
         : "—";
 
     /// <summary>Itens fora da lista principal: componentes/dependências técnicas ou entradas

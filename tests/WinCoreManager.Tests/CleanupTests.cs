@@ -174,6 +174,7 @@ public sealed class CleanupTests
             File.WriteAllText(recent, "recent");
 
             await page.RefreshCommand.ExecuteAsync(null);
+            await page.AnalyzeUserTempCommand.ExecuteAsync(null);
             var category = Assert.Single(page.Categories, row => row.Category.Id == CleanupFiles.UserTemp);
             Assert.Equal(3, category.Category.Items);
             Assert.True(category.Category.Bytes >= 8192 * 3);

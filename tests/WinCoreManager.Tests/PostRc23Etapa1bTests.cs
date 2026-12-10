@@ -110,7 +110,7 @@ public sealed class PostRc23Etapa1bTests
             Assert.All(groups, group => Assert.True(group.ActualWidth > 0 && group.ActualHeight > 0));
             AssertWithin(metrics, groups);
             AssertNoOverlap(groups);
-            Assert.Matches(@"^\d+ / \d+ MiB$", vm.DownloadSize);
+            Assert.Equal("100 / 213 MB", vm.DownloadSize);
             Assert.Matches(@"^\d+:\d{2}(:\d{2})?$", vm.DownloadEta);
             Assert.Equal(vm.OperationElapsed, elapsedMetric.Text);
             Assert.True(queueBar.IsVisible && queueBar.Maximum == 2);

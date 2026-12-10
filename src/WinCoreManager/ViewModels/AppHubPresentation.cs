@@ -30,6 +30,17 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
                 case nameof(model.InstallationAvailabilityReason):
                     UpdateAvailability();
                     break;
+                case nameof(model.AppCenterCheckStage):
+                case nameof(model.AppCenterCheckCompleted):
+                case nameof(model.AppCenterCheckTotal):
+                case nameof(model.AppCenterCheckCurrent):
+                case nameof(model.AppCenterCheckElapsedSeconds):
+                case nameof(model.AppCenterCheckVerified):
+                case nameof(model.AppCenterCheckInstalled):
+                case nameof(model.AppCenterCheckNotInstalled):
+                case nameof(model.AppCenterCheckNotVerified):
+                    NotifyCheck();
+                    break;
                 case nameof(model.AppCenterError):
                     OnPropertyChanged(nameof(Error));
                     OnPropertyChanged(nameof(QueueMessage));
@@ -97,6 +108,37 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
     public string Subtitle => F("Functional.AppCatalog", _cards.Count);
     public bool HasSelection => _model.SelectedAppIds.Count > 0;
     public bool IsLoading => _model.RefreshAppCenterCommand.IsRunning;
+    public bool ShowCheckPanel => IsLoading || _model.AppCenterCheckStage is AppCenterCheckStage.Completed or AppCenterCheckStage.Cancelled;
+    public bool ShowCheckProgress => IsLoading;
+    public bool ShowCheckSummary => !IsLoading && _model.AppCenterCheckStage is AppCenterCheckStage.Completed or AppCenterCheckStage.Cancelled;
+    public string CheckPhaseText => _model.AppCenterCheckStage switch
+    {
+        AppCenterCheckStage.Availability => L("AppHub.CheckPhaseAvailability"),
+        AppCenterCheckStage.Icons => L("AppHub.CheckPhaseIcons"),
+        AppCenterCheckStage.LocalInventory => L("AppHub.CheckPhaseInventory"),
+        AppCenterCheckStage.Catalog => L("AppHub.CheckPhaseApps"),
+        _ => "",
+    };
+    public bool CheckProgressIndeterminate => _model.AppCenterCheckStage is not AppCenterCheckStage.Catalog ||
+        _model.AppCenterCheckTotal <= 0;
+    public double CheckProgressValue => _model.AppCenterCheckTotal > 0
+        ? 100d * _model.AppCenterCheckCompleted / _model.AppCenterCheckTotal : 0;
+    public string CheckPercentText => IsLoading && !CheckProgressIndeterminate ? $"{CheckProgressValue:0}%" : "";
+    public string CheckCountText => _model.AppCenterCheckTotal > 0
+        ? F("AppHub.CheckCount", _model.AppCenterCheckCompleted, _model.AppCenterCheckTotal) : "";
+    public string CheckCurrentText => IsLoading && !string.IsNullOrWhiteSpace(_model.AppCenterCheckCurrent)
+        ? F("AppHub.CheckCurrent", _model.AppCenterCheckCurrent) : "";
+    public string CheckElapsedText => IsLoading
+        ? F("AppHub.CheckElapsed", Clock(_model.AppCenterCheckElapsedSeconds)) : "";
+    public string CheckSummaryTitle => _model.AppCenterCheckStage switch
+    {
+        AppCenterCheckStage.Cancelled => L("AppHub.CheckCancelled"),
+        AppCenterCheckStage.Completed => F("AppHub.CheckSummaryTitle", _model.AppCenterCheckVerified),
+        _ => "",
+    };
+    public string CheckSummaryDetail => _model.AppCenterCheckStage == AppCenterCheckStage.Completed
+        ? F("AppHub.CheckSummaryDetail", _model.AppCenterCheckInstalled, _model.AppCenterCheckNotInstalled,
+            _model.AppCenterCheckNotVerified) : "";
     public bool IsEmpty => !IsLoading && !_model.Results.Any(Matches);
     public string EmptyBody => L(!_model.AppCenterChecked && SelectedFilter is AppHubFilter.Installed or AppHubFilter.NotInstalled
         ? "AppHub.EmptyUnchecked" : "AppHub.EmptyBody");
@@ -284,6 +326,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
         foreach (var property in new[] { nameof(IsLoading), nameof(IsEmpty), nameof(EmptyBody), nameof(Error), nameof(QueueMessage), nameof(InstalledText),
             nameof(ShowPackageRecovery), nameof(ShowRecommendedHeading) })
             OnPropertyChanged(property);
+        NotifyCheck();
         RefreshCommand.NotifyCanExecuteChanged();
         InstallCommand.NotifyCanExecuteChanged();
         ClearSelectionCommand.NotifyCanExecuteChanged();
@@ -293,6 +336,23 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
         SelectKitCommand.NotifyCanExecuteChanged();
         EditKitCommand.NotifyCanExecuteChanged();
         EndKitEditCommand.NotifyCanExecuteChanged();
+    }
+
+    private void NotifyCheck()
+    {
+        foreach (var property in new[] { nameof(ShowCheckPanel), nameof(ShowCheckProgress), nameof(ShowCheckSummary),
+            nameof(CheckPhaseText), nameof(CheckProgressIndeterminate), nameof(CheckProgressValue), nameof(CheckPercentText),
+            nameof(CheckCountText), nameof(CheckCurrentText), nameof(CheckElapsedText), nameof(CheckSummaryTitle),
+            nameof(CheckSummaryDetail) })
+            OnPropertyChanged(property);
+    }
+
+    private static string Clock(long seconds)
+    {
+        var time = TimeSpan.FromSeconds(seconds);
+        var culture = LocalizationService.Current.Culture;
+        return seconds < 3600 ? time.ToString(@"mm\:ss", culture)
+            : (seconds / 3600).ToString(culture) + time.ToString(@"\:mm\:ss", culture);
     }
 
     private void NotifyQueue()
@@ -380,7 +440,7 @@ public sealed class AppHubCard : ObservableObject
     public bool ManualOnly => Card is { CanInstall: false };
     public bool NeedsLogoContrast => Key == "soulseek";
     public string PageButtonLabel => L(Key is "vc-aio" or "soulseek" ? "AppHub.ExternalDownload" : "AppHub.OfficialPage");
-    public bool CanSelect => _model.IsInstallationAvailable(Package) && !_model.InstallSelectedAppsCommand.IsRunning;
+    public bool CanSelect => !Installed && _model.IsInstallationAvailable(Package) && !_model.InstallSelectedAppsCommand.IsRunning;
     public bool ShowSelectLabel => !Installed && CanSelect;
     public bool CanOpenOfficial => Card is not null &&
         (Installed || ManualOnly || Package?.Source == CuratedAppInstallation.FeatureSource || !_model.IsInstallationAvailable(Package));
@@ -399,6 +459,7 @@ public sealed class AppHubCard : ObservableObject
         get => _model.IsAppSelected(Key);
         set
         {
+            if (value && Installed) return;
             _model.SetAppSelected(Key, value);
             if (value && IsSelected) _remember?.Invoke(this);
             NotifySelection();
@@ -442,6 +503,9 @@ public sealed class AppHubCard : ObservableObject
         _entry = entry with { Detection = new(EssentialState.Installed, version) };
         OnPropertyChanged(nameof(Installed));
         OnPropertyChanged(nameof(State));
+        OnPropertyChanged(nameof(CanSelect));
+        OnPropertyChanged(nameof(ShowSelectLabel));
+        OnPropertyChanged(nameof(CanOpenOfficial));
     }
 
     internal void NotifySelection()

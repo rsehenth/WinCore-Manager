@@ -355,6 +355,7 @@ public class MachineUninstallTests
         using var removed = new Lab();
         var accepted = await removed.LoadAsync();
         accepted.ShowPostUninstallReview = _ => scanned++;
+        accepted.OfferResidueScanHandler = _ => Task.FromResult(true);
         accepted.AllSelected = true;
         accepted.ConfirmHandler = _ => Task.FromResult(true);
         await accepted.UninstallSelectedCommand.ExecuteAsync(null);

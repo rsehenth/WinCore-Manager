@@ -17,10 +17,7 @@ public partial class StartupView : UserControl
         };
     }
 
-    /// <summary>
-    /// O clique alterna o desenho antes de o comando rodar. Volta ao estado lido: só o ViewModel, depois de
-    /// confirmar e gravar, muda o interruptor (cancelar ou falhar não pode deixá-lo mentindo).
-    /// </summary>
+    // Reaplica a intenção do ViewModel antes de o comando alternar o pendente.
     private void OnSwitchClick(object sender, RoutedEventArgs e) =>
         ((CheckBox)sender).GetBindingExpression(ToggleButton.IsCheckedProperty)?.UpdateTarget();
 }

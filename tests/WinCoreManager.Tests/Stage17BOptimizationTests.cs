@@ -279,8 +279,9 @@ public sealed class Stage17BOptimizationTests
 
         var highlights = vm.Highlights.ToDictionary(card => card.Label);
         Assert.Equal(5, highlights.Count);
+        // RC.25 (d572bb3): leaders show the friendly name without the ".exe" extension.
         foreach (var key in new[] { "CpuNow", "WorkingSet", "Gpu", "Io" })
-            Assert.Equal("Beta.exe", highlights[ProcessMonitorViewModel.L(key)].Name);
+            Assert.Equal("Beta", highlights[ProcessMonitorViewModel.L(key)].Name);
         Assert.Equal("1", highlights[ProcessMonitorViewModel.L("Hung")].Amount);
         Assert.DoesNotContain(ProcessMonitorViewModel.L("CpuSustained"), highlights.Keys);
         Assert.Equal(ProcessMonitorViewModel.L("Highlight.CpuSampling"), vm.PersistentCpuNote);

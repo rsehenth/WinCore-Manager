@@ -9,6 +9,12 @@ internal interface IStartupRegistry
     IReadOnlyDictionary<string, object> Read(RegistryHive hive, RegistryView view, string path);
 }
 
+internal interface IStartupApprovalStore
+{
+    bool CanModify(RegistryHive hive, string kind, out bool requiresElevation);
+    bool CompareExchange(RegistryHive hive, string kind, string name, byte[]? expected, byte[]? replacement, CancellationToken token);
+}
+
 internal sealed record ExpandableStartupCommand(string Text);
 
 internal sealed class WindowsStartupRegistry : IStartupRegistry
@@ -84,6 +90,17 @@ internal sealed record StartupApproval(StartupStatus Status, string Token)
         return new(status, Convert.ToHexString(bytes));
     }
 
+    internal static readonly byte[] EnabledBytes = [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+    internal static byte[] CreateDisabledBytes(DateTimeOffset? utcNow = null)
+    {
+        var bytes = new byte[12];
+        bytes[0] = 3;
+        var fileTime = (utcNow ?? DateTimeOffset.UtcNow).ToFileTime();
+        System.Buffers.Binary.BinaryPrimitives.WriteInt64LittleEndian(bytes.AsSpan(4, 8), fileTime);
+        return bytes;
+    }
+
     internal static bool TryEnable(string token, out string enabled)
     {
         enabled = "";
@@ -93,6 +110,86 @@ internal sealed record StartupApproval(StartupStatus Status, string Token)
             return false;
         enabled = "020000000000000000000000/-";
         return true;
+    }
+
+    internal static bool TryResolveTarget(string token, bool machineScoped, out RegistryHive targetHive, out byte[]? currentBytes)
+    {
+        targetHive = RegistryHive.CurrentUser;
+        currentBytes = null;
+        if (!TrySplitParts(token, out var userPart, out var machinePart)) return false;
+        var userKind = ClassifyPart(userPart);
+        var machineKind = ClassifyPart(machinePart);
+        if (userKind == PartKind.Unsupported || machineKind == PartKind.Unsupported) return false;
+
+        if (!machineScoped)
+        {
+            if (machineKind == PartKind.Disabled) return false;
+            targetHive = RegistryHive.CurrentUser;
+            currentBytes = userKind == PartKind.Absent ? null : Convert.FromHexString(userPart);
+            return true;
+        }
+
+        if (userKind == PartKind.Disabled)
+        {
+            if (machineKind == PartKind.Disabled) return false;
+            targetHive = RegistryHive.CurrentUser;
+            currentBytes = Convert.FromHexString(userPart);
+            return true;
+        }
+
+        targetHive = RegistryHive.LocalMachine;
+        currentBytes = machineKind == PartKind.Absent ? null : Convert.FromHexString(machinePart);
+        return true;
+    }
+
+    internal static string WithHiveBytes(string token, RegistryHive hive, byte[]? bytes)
+    {
+        if (!TrySplitParts(token, out var userPart, out var machinePart)) return token;
+        var part = bytes is null ? "-" : Convert.ToHexString(bytes);
+        return hive == RegistryHive.LocalMachine ? $"{userPart}/{part}" : $"{part}/{machinePart}";
+    }
+
+    internal static bool TryGetHiveBytes(string token, RegistryHive hive, out byte[]? bytes)
+    {
+        bytes = null;
+        if (!TrySplitParts(token, out var userPart, out var machinePart)) return false;
+        var part = hive == RegistryHive.LocalMachine ? machinePart : userPart;
+        var kind = ClassifyPart(part);
+        if (kind == PartKind.Unsupported) return false;
+        bytes = kind == PartKind.Absent ? null : Convert.FromHexString(part);
+        return true;
+    }
+
+    internal static bool IsKnownToken(string? token) =>
+        token is not null && TrySplitParts(token, out var userPart, out var machinePart)
+        && ClassifyPart(userPart) != PartKind.Unsupported && ClassifyPart(machinePart) != PartKind.Unsupported;
+
+    internal static bool IsDisabledPart(byte[]? bytes) =>
+        bytes is { Length: 12 } && bytes[0] == 3 && bytes[1] == 0 && bytes[2] == 0 && bytes[3] == 0;
+
+    internal static bool IsEnabledPart(byte[]? bytes) =>
+        bytes is null || (bytes.Length == 12 && bytes[0] == 2 && bytes[1] == 0 && bytes[2] == 0 && bytes[3] == 0);
+
+    private enum PartKind { Absent, Enabled, Disabled, Unsupported }
+
+    private static bool TrySplitParts(string token, out string userPart, out string machinePart)
+    {
+        userPart = "";
+        machinePart = "";
+        var slash = token.IndexOf('/');
+        if (slash <= 0 || slash != token.LastIndexOf('/') || slash == token.Length - 1) return false;
+        userPart = token[..slash];
+        machinePart = token[(slash + 1)..];
+        return true;
+    }
+
+    private static PartKind ClassifyPart(string part)
+    {
+        if (part == "-") return PartKind.Absent;
+        if (part.Length != 24 || !part.All(char.IsAsciiHexDigit)) return PartKind.Unsupported;
+        if (part.StartsWith("02000000", StringComparison.OrdinalIgnoreCase)) return PartKind.Enabled;
+        if (part.StartsWith("03000000", StringComparison.OrdinalIgnoreCase)) return PartKind.Disabled;
+        return PartKind.Unsupported;
     }
 
     public static IReadOnlyDictionary<string, object> Empty { get; } = new Dictionary<string, object>();

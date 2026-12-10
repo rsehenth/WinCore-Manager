@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.Win32;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
+using WinCoreManager.Services.Startup;
 
 namespace WinCoreManager.Services.Uninstaller;
 
@@ -12,10 +13,20 @@ internal sealed record PostUninstallTarget(InstalledProgram Program, string? Loc
     CleanupFileIdentity? ExecutableIdentity = null, string? Limitation = null)
 {
     internal IReadOnlyList<InstalledProgram> InventoryBeforeUninstall { get; init; } = [];
+    internal IReadOnlyDictionary<string, PostUninstallRegistryEvidence> RegistryBeforeUninstall { get; init; } =
+        new Dictionary<string, PostUninstallRegistryEvidence>(StringComparer.OrdinalIgnoreCase);
+    internal string? ReferenceExecutable { get; init; }
 }
+
+internal sealed record PostUninstallRegistryEvidence(string Fingerprint, long? LastWrite);
 
 internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnlyList<ResidueItem> Items, string? Limitation = null)
 {
+    /// <summary>Candidatos detectados nos locais verificados, mas protegidos ou não elegíveis (somente leitura).</summary>
+    internal IReadOnlyList<ResidueItem> NonEligibleItems { get; init; } = [];
+    internal int ProtectedCount => NonEligibleItems.Count(item => item.Confidence == ResidueConfidence.Protected);
+    internal int IneligibleCount => NonEligibleItems.Count(item => item.Confidence != ResidueConfidence.Protected);
+
     public string Status
     {
         get
@@ -33,6 +44,7 @@ internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnly
     public PostUninstallReview Intersect(PostUninstallReview current) => current with
     {
         Items = current.Items.Where(candidate => Items.Any(previous => SameCandidate(previous, candidate))).ToArray(),
+        NonEligibleItems = current.NonEligibleItems,
         Limitation = current.Limitation ?? Limitation,
     };
 
@@ -47,12 +59,15 @@ internal interface IPostUninstallResidues
 {
     Task<IReadOnlyList<PostUninstallTarget>> CaptureAsync(IReadOnlyList<InstalledProgram> programs, CancellationToken token);
     Task<PostUninstallReview> ScanAsync(PostUninstallTarget target, IProgramInventoryService inventory, CancellationToken token);
+    Task<PostUninstallReview> ScanAsync(PostUninstallTarget target, IProgramInventoryService inventory,
+        Action<ResidueScanProgress>? onProgress, CancellationToken token) => ScanAsync(target, inventory, token);
 }
 
 /// <summary>Verifica somente locais atribuíveis por metadados guardados antes da execução oficial.</summary>
-internal sealed class PostUninstallResidues(
+internal sealed partial class PostUninstallResidues(
     ResiduePathRules rules, IResidueRegistryReader registry, IResidueQuarantineService? quarantine,
-    Func<InstalledProgram, bool?> entryExists, Func<string, bool>? pendingFileOperations = null) : IPostUninstallResidues
+    Func<InstalledProgram, bool?> entryExists, Func<string, bool>? pendingFileOperations = null,
+    IReadOnlyList<PostUninstallShortcutRoot>? shortcutRoots = null) : IPostUninstallResidues
 {
     private const string Limit = "Uninstaller.Residue.Limit";
     private const string ReadError = "Uninstaller.Residue.ReadError";
@@ -83,7 +98,36 @@ internal sealed class PostUninstallResidues(
     private PostUninstallTarget Capture(InstalledProgram program, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (program.Kind == ProgramKind.StoreApp) return new(program);
+        if (program.Kind == ProgramKind.StoreApp || !HasSufficientIdentity(program)) return new(program);
+        var target = CaptureInstallation(program, token);
+        var baseline = new Dictionary<string, PostUninstallRegistryEvidence>(StringComparer.OrdinalIgnoreCase);
+        var limitation = target.Limitation;
+        foreach (var path in ProductRegistryPaths(program))
+        {
+            token.ThrowIfCancellationRequested();
+            if (rules.DescribeRegistryProtection($@"HKEY_CURRENT_USER\{path}", []) is not null) continue;
+            try
+            {
+                var contents = registry.ReadSmallLeaf(ResidueRegistryHive.CurrentUser, path, is64BitView: true);
+                if (contents is not null && GetRegistryEvidence(target, path, contents) is { } evidence)
+                    baseline.Add(path, evidence);
+            }
+            catch (Exception ex) when (IsReadError(ex))
+            {
+                TraceFailure(ex);
+                limitation ??= LimitationFor(ex);
+            }
+        }
+        return target with
+        {
+            Limitation = limitation,
+            RegistryBeforeUninstall = baseline,
+            ReferenceExecutable = CaptureReferenceExecutable(target),
+        };
+    }
+
+    private PostUninstallTarget CaptureInstallation(InstalledProgram program, CancellationToken token)
+    {
         var location = Normalize(program.InstallLocation);
         try
         {
@@ -91,9 +135,10 @@ internal sealed class PostUninstallResidues(
                 location = Normalize(WindowsMsiInventory.ReadInstallLocation(program.MsiProductCode, program.MsiContext));
             if (location is null) return new(program, Limitation: Metadata);
             if (!IsDedicatedLocation(program, location)) return new(program, location);
+            if (!ProbePath(location)) return new(program, location);
             var attributes = ReadAttributes(location);
             if (attributes is null) return new(program, location);
-            if (!UninstallPlanner.IsPlainLocalPath(location, directory: true))
+            if (!UninstallPlanner.IsPlainLocalPath(location, directory: true) || !ResidueFileGuard.PathIsCanonical(location))
                 return new(program, location, Limitation: ReadError);
             using var handle = ResidueFileGuard.OpenCleanupFile(location, deleting: false);
             var identity = ResidueFileGuard.ReadCleanupDirectoryIdentity(handle, location);
@@ -101,6 +146,7 @@ internal sealed class PostUninstallResidues(
 
             if (!RegisteredProgramIcon.TryParse(program.DisplayIconRegistration, out var executable, out _) ||
                 !Path.GetExtension(executable).Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
+                StartupPaths.Indirect.Contains(Path.GetFileName(executable)) ||
                 !string.Equals(Path.GetDirectoryName(executable), location, StringComparison.OrdinalIgnoreCase) ||
                 !ResidueNameMatcher.IsExactProductName(program.Name, Path.GetFileNameWithoutExtension(executable)))
                 return new(program, location, identity);
@@ -123,18 +169,29 @@ internal sealed class PostUninstallResidues(
         }
     }
 
-    public async Task<PostUninstallReview> ScanAsync(PostUninstallTarget target, IProgramInventoryService inventory, CancellationToken token)
+    internal static bool HasSufficientIdentity(InstalledProgram program)
+    {
+        var product = ResidueNameMatcher.TrimProductName(program.Name);
+        return EligibleSegment(product) && (ResiduePathRules.IsUninstallEntryPath(program.RegistryPath) || program.MsiProductCode != Guid.Empty);
+    }
+
+    public Task<PostUninstallReview> ScanAsync(PostUninstallTarget target, IProgramInventoryService inventory, CancellationToken token) =>
+        ScanAsync(target, inventory, onProgress: null, token);
+
+    public async Task<PostUninstallReview> ScanAsync(PostUninstallTarget target, IProgramInventoryService inventory,
+        Action<ResidueScanProgress>? onProgress, CancellationToken token)
     {
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
         budget.CancelAfter(ScanBudget);
         var boundedToken = budget.Token;
         try
         {
+            onProgress?.Invoke(new ResidueScanProgress(target.Program.Name, ResidueScanPhase.Inventory));
             var programs = await Task.Run(() => inventory is RegistryProgramScanner scanner
                     ? scanner.ReadForResidueVerificationAsync(boundedToken)
                     : inventory.GetInstalledProgramsAsync(boundedToken), boundedToken)
                 .WaitAsync(boundedToken).ConfigureAwait(false);
-            return await Task.Run(() => Scan(target, programs, boundedToken), boundedToken)
+            return await StartupInventory.RunOnSta(() => Scan(target, programs, boundedToken, onProgress), boundedToken)
                 .WaitAsync(boundedToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
@@ -148,7 +205,8 @@ internal sealed class PostUninstallResidues(
         }
     }
 
-    internal PostUninstallReview Scan(PostUninstallTarget target, IReadOnlyList<InstalledProgram> installed, CancellationToken token)
+    internal PostUninstallReview Scan(PostUninstallTarget target, IReadOnlyList<InstalledProgram> installed,
+        CancellationToken token, Action<ResidueScanProgress>? onProgress = null)
     {
         token.ThrowIfCancellationRequested();
         var program = target.Program;
@@ -164,90 +222,196 @@ internal sealed class PostUninstallResidues(
 
         // Preserve shared ownership evidence even when two related apps disappear in the same batch.
         var otherPrograms = target.InventoryBeforeUninstall
-            .Where(other => !ReferenceEquals(other, program)).Concat(installed);
-        if (otherPrograms.Any(other => ConflictsWith(target.Location, product, other)))
-            return new(target, [], target.Limitation);
+            .Where(other => !ReferenceEquals(other, program)).Concat(installed).ToArray();
+        var shared = otherPrograms.Any(other => ConflictsWith(target.Location, product, other));
 
         var items = new List<ResidueItem>();
+        var nonEligible = new List<ResidueItem>();
         var limitation = target.Limitation;
-        Probe(() => ScanFiles(target, items, token));
-        var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { $@"SOFTWARE\{product}" };
-        var publisher = program.Publisher.Trim();
-        if (EligibleSegment(publisher) && !publisher.Equals(product, StringComparison.OrdinalIgnoreCase))
-            keys.Add($@"SOFTWARE\{publisher}\{product}");
-        foreach (var path in keys)
+        Probe(() => ScanFiles(target, items, nonEligible, shared, onProgress, token));
+        foreach (var (path, source) in AdditionalDirectories(program))
         {
             token.ThrowIfCancellationRequested();
-            if (otherPrograms.Any(other => ResidueNameMatcher.MatchesPublisherName(other.Publisher, product) ||
-                path.Equals($@"SOFTWARE\{other.Publisher.Trim()}", StringComparison.OrdinalIgnoreCase))) continue;
-            Probe(() => ScanRegistry(target, path, items));
+            if (SamePath(target.Location, path)) continue;
+            Probe(() => ScanAdditionalDirectory(program.Name, path, source, nonEligible, onProgress));
+        }
+        foreach (var path in ProductRegistryPaths(program))
+        {
+            token.ThrowIfCancellationRequested();
+            var sharedKey = shared || otherPrograms.Any(other => ResidueNameMatcher.MatchesPublisherName(other.Publisher, product) ||
+                path.Equals($@"SOFTWARE\{other.Publisher.Trim()}", StringComparison.OrdinalIgnoreCase));
+            Probe(() => ScanRegistry(target, path, items, nonEligible, sharedKey, onProgress));
+            Probe(() => ScanMachineRegistry(target, path, is64BitView: true, nonEligible, onProgress));
+            if (Environment.Is64BitOperatingSystem)
+                Probe(() => ScanMachineRegistry(target, path, is64BitView: false, nonEligible, onProgress));
+        }
+        if (target.ReferenceExecutable is { } reference)
+        {
+            if (target.Executable is null)
+                Probe(() => ScanUnverifiedExecutable(target, reference, nonEligible, onProgress));
+            var startupVerified = true;
+            var startupReference = false;
+            foreach (var (hive, view, path) in StartupRegistryLocations())
+            {
+                token.ThrowIfCancellationRequested();
+                startupVerified &= Probe(() => startupReference |= ScanStartupRegistry(program.Name, reference, hive, view, path,
+                    nonEligible, onProgress, token));
+            }
+            foreach (var root in shortcutRoots ?? [])
+            {
+                var complete = Probe(() => ScanShortcuts(program, reference, root, nonEligible, onProgress, token,
+                    () => startupReference |= root.IsStartup));
+                if (root.IsStartup) startupVerified &= complete;
+            }
+            if (startupReference || !startupVerified)
+            {
+                var executable = items.Find(item => SamePath(item.Location, reference));
+                if (executable is not null)
+                {
+                    items.Remove(executable);
+                    AddNonEligible(nonEligible, executable.Category, executable.Location, ResidueConfidence.Protected,
+                        LocalizationService.Source(startupReference ? "Uninstaller.Residue.ReferencedExecutable" : ReadError),
+                        executable.SizeBytes, "Uninstaller.Residue.ExecutableSource");
+                }
+            }
         }
         token.ThrowIfCancellationRequested();
         return entryExists(program) == false && !WinGetNative.WindowsInstallerBusy()
-            ? new(target, items, limitation)
+            ? new PostUninstallReview(target, items, limitation) { NonEligibleItems = nonEligible }
             : new(target, [], "Uninstaller.Residue.InstallationUnverified");
 
-        void Probe(Action action)
+        bool Probe(Action action)
         {
-            try { action(); }
+            try { action(); return true; }
             catch (Exception ex) when (IsReadError(ex))
             {
                 TraceFailure(ex);
-                limitation ??= LimitationFor(ex);
+                if (limitation is null or Metadata) limitation = LimitationFor(ex);
+                return false;
             }
         }
     }
 
-    private void ScanFiles(PostUninstallTarget target, List<ResidueItem> items, CancellationToken token)
+    private void ScanFiles(PostUninstallTarget target, List<ResidueItem> items, List<ResidueItem> nonEligible, bool shared,
+        Action<ResidueScanProgress>? onProgress, CancellationToken token)
     {
-        if (target.Location is not { } location || !IsDedicatedLocation(target.Program, location) ||
-            ReadAttributes(location) is not { } attributes) return;
-        if (rules.DescribeFileSystemProtection(location, attributes.HasFlag(FileAttributes.ReparsePoint)) is not null) return;
+        if (target.Location is not { } location) return;
+        onProgress?.Invoke(new ResidueScanProgress(target.Program.Name, ResidueScanPhase.Files, location));
+        if (!ProbePath(location) || ReadAttributes(location) is not { } attributes) return;
+        if (shared)
+        {
+            AddNonEligible(nonEligible, ResidueCategory.Folder, location, ResidueConfidence.Protected,
+                LocalizationService.Source("Uninstaller.Residue.SharedEvidence"), source: "Uninstaller.Residue.InstallSource");
+            return;
+        }
+        if (rules.DescribeFileSystemProtection(location, attributes.HasFlag(FileAttributes.ReparsePoint)) is { } protection)
+        {
+            AddNonEligible(nonEligible, ResidueCategory.Folder, location, ResidueConfidence.Protected, protection,
+                source: "Uninstaller.Residue.InstallSource");
+            return;
+        }
+        if (!IsDedicatedLocation(target.Program, location))
+        {
+            if (ResiduePathRules.IsUninstallEntryPath(target.Program.RegistryPath) &&
+                ResidueNameMatcher.IsExactProductName(target.Program.Name, Path.GetFileName(location)))
+            {
+                AddNonEligible(nonEligible, ResidueCategory.Folder, location, ResidueConfidence.Protected,
+                    LocalizationService.Source("Uninstaller.Residue.ProtectedLocation"), source: "Uninstaller.Residue.InstallSource");
+            }
+            return;
+        }
         if (!UninstallPlanner.IsPlainLocalPath(location, directory: true)) throw new IOException();
         using var handle = ResidueFileGuard.OpenCleanupFile(location, deleting: false);
         var current = ResidueFileGuard.ReadCleanupDirectoryIdentity(handle, location);
         if (current is null) throw new IOException();
         if (target.DirectoryIdentity is not { } original || !original.SameDirectory(current.Value))
+        {
+            AddNonEligible(nonEligible, ResidueCategory.Folder, location, ResidueConfidence.Protected,
+                LocalizationService.Source(Changed), source: "Uninstaller.Residue.InstallSource");
             throw new InvalidOperationException(LocalizationService.Source(Changed));
+        }
 
         // Zero descendant budget: a nonempty directory never becomes a recursive cleanup target.
-        if (Inspect(location, token) is { IsDirectory: true, Complete: true, HasReparsePoint: false } directory)
-            Add(items, ResidueCategory.Folder, location, directory.Fingerprint, "Uninstaller.Residue.EmptyInstallFolder");
-        if (target.Executable is not { } path || ReadAttributes(path) is not { } file ||
-            rules.DescribeFileSystemProtection(path, file.HasFlag(FileAttributes.ReparsePoint)) is not null) return;
+        var directory = Inspect(location, token);
+        if (directory is { IsDirectory: true, Complete: true, HasReparsePoint: false })
+            Add(items, nonEligible, ResidueCategory.Folder, location, directory.Fingerprint, "Uninstaller.Residue.EmptyInstallFolder");
+        else if (directory is { IsDirectory: true, HasReparsePoint: false })
+            AddNonEligible(nonEligible, ResidueCategory.Folder, location, ResidueConfidence.Low,
+                LocalizationService.Source("Uninstaller.Residue.NonEmptyFolder"), source: "Uninstaller.Residue.InstallSource");
+
+        if (target.Executable is not { } path || ReadAttributes(path) is not { } file) return;
+        if (rules.DescribeFileSystemProtection(path, file.HasFlag(FileAttributes.ReparsePoint)) is { } fileProtection)
+        {
+            AddNonEligible(nonEligible, ResidueCategory.File, path, ResidueConfidence.Protected, fileProtection,
+                source: "Uninstaller.Residue.ExecutableSource");
+            return;
+        }
         using var executableHandle = ResidueFileGuard.OpenCleanupFile(path, deleting: false);
         var executableIdentity = ResidueFileGuard.ReadCleanupIdentity(executableHandle, path);
         if (Inspect(path, token) is { IsDirectory: false, Complete: true, HasReparsePoint: false, HasHardLinks: false } executable &&
             executableIdentity is not null && executableIdentity == target.ExecutableIdentity &&
             executable.Fingerprint == target.ExecutableFingerprint)
-            Add(items, ResidueCategory.File, path, executable.Fingerprint, "Uninstaller.Residue.RegisteredExecutable", executable.TotalBytes);
+            Add(items, nonEligible, ResidueCategory.File, path, executable.Fingerprint, "Uninstaller.Residue.RegisteredExecutable", executable.TotalBytes);
+        else
+            AddNonEligible(nonEligible, ResidueCategory.File, path, ResidueConfidence.Protected,
+                LocalizationService.Source(Changed), source: "Uninstaller.Residue.ExecutableSource");
     }
 
-    private void ScanRegistry(PostUninstallTarget target, string path, List<ResidueItem> items)
+    private void ScanRegistry(PostUninstallTarget target, string path, List<ResidueItem> items, List<ResidueItem> nonEligible,
+        bool shared,
+        Action<ResidueScanProgress>? onProgress)
     {
         var fullPath = $@"HKEY_CURRENT_USER\{path}";
-        if (rules.DescribeRegistryProtection(fullPath, []) is not null) return;
+        onProgress?.Invoke(new ResidueScanProgress(target.Program.Name, ResidueScanPhase.Registry, fullPath));
+        if (rules.DescribeRegistryProtection(fullPath, []) is { } regProtection)
+        {
+            if (registry.KeyExists(ResidueRegistryHive.CurrentUser, path, is64BitView: true))
+                AddNonEligible(nonEligible, ResidueCategory.RegistryKey, fullPath, ResidueConfidence.Protected, regProtection,
+                    source: "Uninstaller.Residue.ProductRegistrySource");
+            return;
+        }
         // HKCU\Software outside Classes uses a shared view on WOW64.
         var contents = registry.ReadSmallLeaf(ResidueRegistryHive.CurrentUser, path, is64BitView: true);
-        if (contents is null || contents.IsSymbolicLink || contents.SubKeyNames.Count != 0 ||
-            contents.Values.Count is 0 or > 16 || contents.Values.Any(value => !InstallationValueNames.Contains(value.Name))) return;
+        if (contents is null) return;
+        var evidence = GetRegistryEvidence(target, path, contents);
+        if (shared || contents.IsSymbolicLink || contents.SubKeyNames.Count != 0)
+        {
+            AddNonEligible(nonEligible, ResidueCategory.RegistryKey, fullPath,
+                ResidueConfidence.Protected, LocalizationService.Source(shared ? "Uninstaller.Residue.SharedEvidence" :
+                    "Uninstaller.Residue.RegistryNotEligible"), source: "Uninstaller.Residue.ProductRegistrySource");
+            return;
+        }
+        if (evidence is null || !target.RegistryBeforeUninstall.TryGetValue(path, out var original) || evidence != original)
+        {
+            AddNonEligible(nonEligible, ResidueCategory.RegistryKey, fullPath, evidence is null ? ResidueConfidence.Low : ResidueConfidence.Medium,
+                LocalizationService.Source(evidence is null ? "Uninstaller.Residue.RegistryNotEligible" : "Uninstaller.Residue.RegistryChanged"),
+                source: "Uninstaller.Residue.ProductRegistrySource");
+            return;
+        }
+        Add(items, nonEligible, ResidueCategory.RegistryKey, fullPath, evidence.Fingerprint,
+            "Uninstaller.Residue.RegistryEvidence", registryWrite: evidence.LastWrite);
+    }
+
+    private PostUninstallRegistryEvidence? GetRegistryEvidence(PostUninstallTarget target, string path, RegistryKeyContents contents)
+    {
+        if (contents.IsSymbolicLink || contents.SubKeyNames.Count != 0 || contents.Values.Count is 0 or > 16 ||
+            contents.Values.Any(value => !InstallationValueNames.Contains(value.Name))) return null;
         var productCode = target.Program.MsiProductCode;
-        var explicitlyLinked = contents.Values.Any(value => value.Name.Equals("ProductCode", StringComparison.OrdinalIgnoreCase)
+        var explicitlyLinked = contents.Values.All(value => value.Name.Equals("ProductCode", StringComparison.OrdinalIgnoreCase)
             ? productCode != Guid.Empty && Guid.TryParse(ReadString(value), out var code) && code == productCode
             : target.Location is { } location && IsDedicatedLocation(target.Program, location) &&
               string.Equals(Normalize(ReadString(value)), location, StringComparison.OrdinalIgnoreCase));
-        if (!explicitlyLinked) return;
+        if (!explicitlyLinked) return null;
         var snapshot = new RegistryKeyData
         {
             SubKeyPath = path.Split('\\')[^1],
             Values = contents.Values.OrderBy(value => value.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(value => RegistryValueData.From(value.Name, value.Kind, value.Data)).ToArray(),
         };
-        Add(items, ResidueCategory.RegistryKey, fullPath, RegistrySnapshot.ComputeHash(snapshot),
-            "Uninstaller.Residue.RegistryEvidence", registryWrite: contents.LastWrite);
+        return new(RegistrySnapshot.ComputeHash(snapshot), contents.LastWrite);
     }
 
-    private void Add(List<ResidueItem> items, ResidueCategory category, string location, string fingerprint,
+    private void Add(List<ResidueItem> items, List<ResidueItem> nonEligible, ResidueCategory category, string location, string fingerprint,
         string reason, long size = 0, long? registryWrite = null)
     {
         var item = new ResidueItem
@@ -256,8 +420,29 @@ internal sealed class PostUninstallResidues(
             Is64BitView = category == ResidueCategory.RegistryKey, ObservedRegistryWrite = registryWrite,
             Confidence = ResidueConfidence.High, Justifications = [LocalizationService.Source(reason)], SizeBytes = size,
         };
-        if (quarantine is not null && quarantine.DescribeUnsupportedItem(item) is null)
-            items.Add(item);
+        if (quarantine is not null)
+        {
+            var unsupported = quarantine.DescribeUnsupportedItem(item);
+            if (unsupported is null)
+                items.Add(item);
+            else
+                AddNonEligible(nonEligible, category, location, ResidueConfidence.Medium, unsupported, size, reason);
+        }
+    }
+
+    private static void AddNonEligible(List<ResidueItem> nonEligible, ResidueCategory category, string location,
+        ResidueConfidence confidence, string reason, long size = 0, string? source = null)
+    {
+        nonEligible.Add(new ResidueItem
+        {
+            Id = Guid.NewGuid(),
+            Category = category,
+            Location = location,
+            Is64BitView = category == ResidueCategory.RegistryKey,
+            Confidence = confidence,
+            Justifications = source is null ? [reason] : [LocalizationService.Source(source), reason],
+            SizeBytes = size,
+        });
     }
 
     private bool IsDedicatedLocation(InstalledProgram program, string location) =>
@@ -277,7 +462,11 @@ internal sealed class PostUninstallResidues(
             ResidueNameMatcher.MatchQuality.Perfect or ResidueNameMatcher.MatchQuality.Containment) return true;
         if (location is null) return false;
         if (Overlaps(Normalize(other.InstallLocation))) return true;
-        return UninstallCommandSplitter.TrySeparate(other.UninstallString, out var command) &&
+        if (RegisteredProgramIcon.TryParse(other.DisplayIconRegistration, out var icon, out _) &&
+            ResiduePathRules.IsSameOrUnder(icon, location)) return true;
+        return RefersToLocation(other.UninstallString) || RefersToLocation(other.QuietUninstallString);
+
+        bool RefersToLocation(string commandLine) => UninstallCommandSplitter.TrySeparate(commandLine, out var command) &&
             Normalize(command.FileName) is { } executable && Overlaps(Path.GetDirectoryName(executable));
 
         bool Overlaps(string? path) => path is not null &&
@@ -301,7 +490,13 @@ internal sealed class PostUninstallResidues(
         name.Length is >= 4 and <= 100 && name.All(ch => char.IsLetterOrDigit(ch) || ch is ' ' or '.' or '-' or '_') &&
         name.Any(char.IsLetterOrDigit);
 
-    private static string? ReadString(RegistryRawValue value) => value.Kind != RegistryValueKind.String ? null : value.Data switch
+    private static string? ReadString(RegistryRawValue value) => value.Kind == RegistryValueKind.String ? DecodeText(value) : null;
+
+    private static string? ReadCommand(RegistryRawValue value) => value.Kind is RegistryValueKind.String or RegistryValueKind.ExpandString
+        && DecodeText(value) is { Length: > 0 and <= 2048 } command && !command.Any(ch => char.IsControl(ch) && ch != '\t')
+        ? command : null;
+
+    private static string? DecodeText(RegistryRawValue value) => value.Data switch
     {
         string text => text,
         NativeRegistryValue native when native.Bytes.Length % 2 == 0 => Encoding.Unicode.GetString(native.Bytes).TrimEnd('\0'),
@@ -328,7 +523,8 @@ internal sealed class PostUninstallResidues(
             (ResiduePathRules.IsSameOrUnder(normalized, location) || ResiduePathRules.IsSameOrUnder(location, normalized));
     }
 
-    private static bool IsReadError(Exception error) => MachineUninstallPolicy.IsValidationError(error) || error is InvalidOperationException;
+    private static bool IsReadError(Exception error) => MachineUninstallPolicy.IsValidationError(error) ||
+        error is System.Runtime.InteropServices.COMException;
     private static string LimitationFor(Exception error) => error.Message == LocalizationService.Source(Limit) ? Limit : ReadError;
     private static void TraceFailure(Exception error) => Debug.WriteLine($"post-uninstall residue: {error.GetType().Name}");
 }

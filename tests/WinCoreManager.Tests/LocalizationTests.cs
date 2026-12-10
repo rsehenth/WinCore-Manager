@@ -302,6 +302,15 @@ public class LocalizationTests
                 }
             }
 
+            var offer = new PostUninstallOfferDialog(new() { ConfirmedPrograms = [new() { Name = "Fixture" }], AllResults = [] });
+            try
+            {
+                Assert.Equal(loc["Uninstaller.Offer.Title"], offer.Title);
+                Assert.Same(offer.FindResource("Art.uninstaller"), Assert.IsType<Image>(offer.FindName("ModuleBadge")).Source);
+                offer.Measure(new Size(1024, 720));
+            }
+            finally { offer.Close(); }
+
             var manual = (Window)Activator.CreateInstance(typeof(ManualResidueDialog), nonPublic: true)!;
             try { manual.Measure(new Size(1024, 720)); }
             finally { manual.Close(); }
@@ -356,8 +365,9 @@ public class LocalizationTests
             var formatted = (string)new WinCoreManager.Helpers.DurationConverter()
                 .Convert(1500L, typeof(string), null!, loc.Culture);
             Assert.Equal(language == "en-US" ? "1.5 s" : "1,5 s", formatted);
-            Assert.Equal(language == "en-US" ? "1.61 GB" : "1,61 GB",
-                WinCoreManager.Services.WindowsFeatures.CleanupService.FormatBytes(1536L * 1024 * 1024));
+            // RC.25 Etapa 9 (A1): the service emits source text; the presentation formats it for the active culture.
+            Assert.Equal(language == "en-US" ? "1.61 GB" : "1,61 GB", PresentationText.Translate(
+                WinCoreManager.Services.WindowsFeatures.CleanupService.FormatBytes(1536L * 1024 * 1024), loc.Culture));
             var name = LocalizationService.Source("Message.Uninstalling0", "1,5 GB");
             Assert.Contains("1,5 GB", PresentationText.Translate(name, loc.Culture));
         }

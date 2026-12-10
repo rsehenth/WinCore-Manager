@@ -7,16 +7,23 @@ namespace WinCoreManager.Views;
 
 public partial class ManualResidueDialog : Window
 {
-    private ManualResidueDialog()
+    private ManualResidueDialog() : this(null) { }
+
+    private ManualResidueDialog(string? initialName)
     {
         InitializeComponent();
+        if (!string.IsNullOrWhiteSpace(initialName))
+        {
+            NameBox.Text = initialName.Trim();
+            NameBox.SelectAll();
+        }
         NameBox.Focus();
     }
 
     /// <summary>Retorna o programa construído a partir das informações informadas, ou null se cancelado.</summary>
-    public static InstalledProgram? Show(Window owner)
+    public static InstalledProgram? Show(Window owner, string? initialName = null)
     {
-        var dialog = new ManualResidueDialog
+        var dialog = new ManualResidueDialog(initialName)
         {
             Owner = owner,
         };

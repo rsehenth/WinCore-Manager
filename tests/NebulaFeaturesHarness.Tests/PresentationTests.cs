@@ -232,9 +232,20 @@ public class PresentationTests
             Pump();
             var box = Assert.Single(All<CheckBox>(view), candidate => candidate.Name == "Switch" && candidate.IsVisible);
             Assert.True(box.IsChecked);
+            var apply = Assert.IsType<Button>(view.FindName("ApplyChanges"));
+            var discard = Assert.IsType<Button>(view.FindName("DiscardChanges"));
+            Assert.False(apply.IsEnabled);
             Click(box);
             Pump();
+            Assert.False(box.IsChecked);
+            Assert.Equal(1, model.PendingCount);
+            Assert.Equal(0, declined.Asked);
+            apply.Command.Execute(null);
+            Pump();
             Assert.Equal(1, declined.Asked);
+            Assert.False(box.IsChecked);
+            discard.Command.Execute(null);
+            Pump();
             Assert.True(box.IsChecked);
             // Impact ainda não existe em StartupRow: o FallbackValue cobre e é o único erro tolerado.
             Assert.All(errors.Lines, line => Assert.Contains("Impact", line));

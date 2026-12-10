@@ -16,7 +16,7 @@ O WinCore Manager reúne em uma só janela atualizações de aplicativos e drive
 
 **Situação: versão candidata (pré-lançamento).** Esta página descreve a **1.0.0-rc.24**. Ela não é uma versão estável. A [página de releases](https://github.com/rsehenth/WinCore-Manager/releases) mostra o que foi publicado; enquanto a 1.0.0-rc.24 não aparecer lá, o download mais recente é a [1.0.0-rc.23](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.23), que não tem parte do que está descrito aqui. Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
 
-**Conteúdo:** [Objetivos](#objetivos), [Novidades](#novidades-da-100-rc24), [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Requisitos](#requisitos-de-sistema-e-compatibilidade), [Download](#download-e-uso-portátil), [Atualização](#atualização-do-wincore-manager), [Segurança e privacidade](#segurança-e-privacidade), [Limitações](#limitações-conhecidas), [Tecnologias](#tecnologias), [Compilação](#compilação-a-partir-do-código-fonte), [Links](#links-oficiais), [Licença](#licença)
+**Conteúdo:** [Objetivos](#objetivos), [Novidades](#novidades-da-100-rc25), [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Requisitos](#requisitos-de-sistema-e-compatibilidade), [Download](#download-e-uso-portátil), [Atualização](#atualização-do-wincore-manager), [Segurança e privacidade](#segurança-e-privacidade), [Limitações](#limitações-conhecidas), [Tecnologias](#tecnologias), [Compilação](#compilação-a-partir-do-código-fonte), [Links](#links-oficiais), [Licença](#licença)
 
 ## Objetivos
 
@@ -27,21 +27,19 @@ O WinCore Manager reúne em uma só janela atualizações de aplicativos e drive
 
 O WinCore Manager não é um antivírus e não substitui o Microsoft Defender nem outras ferramentas de segurança.
 
-## Novidades da 1.0.0-rc.24
+## Novidades da 1.0.0-rc.25
 
-- **A fila de atualizações continua após uma falha individual** quando não existe conflito real, e um relatório consolidado mostra o resultado. Um aplicativo com mais de uma versão instalada pode ser confirmado.
-- **O inventário é comparado antes e depois da atualização**, as reconsultas são limitadas e os instaladores delegados permanecem supervisionados.
-- **O progresso está organizado nas Atualizações e na tela de abertura:** porcentagem, quantidade baixada, velocidade, tempo restante estimado e progresso geral não dividem mais a mesma linha.
-- **A Manutenção mostra o estado e a barra de progresso imediatamente**, lê o progresso real de SFC e DISM por ConPTY, interpreta melhor o progresso do CHKDSK e mostra o Reparo Completo por etapas.
-- **O Desinstalador Avançado e o Inicializar resolvem mais ícones originais locais**, incluindo recursos MSI sem extensão, pacotes AppX/MSIX, ícones de atalhos e recursos do Shell, com cache limitado e consultas deduplicadas.
-- **A Central de Apps usa a fonte oficial do ícone do Viber no domínio de conta** e recebeu correções de tradução.
-- **O Release Automation valida as notas oficiais e um checkout desatualizado antes da assinatura**, e a autenticação P-256 não mudou.
+- **Manuten??o e Limpeza:** acesso ao visualizador existente de Eventos do Windows; an?lise de Temp do usu?rio sob demanda e tempo restante somente quando v?lido.
+- **Monitor de Processos e Central de Apps:** nomes amig?veis est?veis e localiza??o do execut?vel; verifica??o de instalados com progresso real e aplicativos confirmados n?o selecion?veis.
+- **Desinstalador Avan?ado:** an?lise opcional e autorizada de res?duos ap?s desinstala??o, com evid?ncias, revis?o, confirma??o expl?cita, backup e recupera??o.
+- **Inicializar:** suporte ampliado a entradas eleg?veis, altera??es revers?veis e Aplicar ou Descartar em lote, com eleva??o quando necess?ria.
+- **Unidades decimais e Tweaks:** tamanhos e taxas decimais consistentes, interpreta??o num?rica por cultura e agrupamento mais claro dos ajustes do Windows.
 
-A lista completa está no [changelog](../CHANGELOG.md) (em inglês) e nas [notas da versão](releases/v1.0.0-rc.24.md).
+A lista completa e as limita??es est?o no [changelog](../CHANGELOG.md) e nas [notas da vers?o](releases/v1.0.0-rc.25.md).
 
 ## Capturas de tela
 
-As imagens mostram as páginas da 1.0.0-rc.24, renderizadas pelo harness visual do repositório com **dados de demonstração**: hardware, aplicativos, processos e leituras são inventados. A barra de título nativa não aparece. Selecione uma imagem para vê-la em tamanho original.
+As imagens mostram as páginas da 1.0.0-rc.25, renderizadas pelo harness visual do repositório com **dados de demonstração**: hardware, aplicativos, processos e leituras são inventados. A barra de título nativa não aparece. Selecione uma imagem para vê-la em tamanho original.
 
 ![Painel com medidores de CPU, memória, GPU e disco, estado do Windows, saúde dos discos e atividade recente (tema escuro)](assets/screenshots/pt-BR/dashboard.webp)
 
@@ -290,7 +288,7 @@ O WinCore inicia com as suas permissões normais. Quando algo exige mais, ele in
 
 ### Vindo de uma versão anterior
 
-Da 1.0.0-rc.23, depois que a rc.24 for publicada: **Configurações → Atualizações do WinCore Manager → Verificar atualizações**, depois baixe e instale. A rc.23 instala automaticamente uma atualização elegível na inicialização quando **Atualizar automaticamente ao iniciar** está ativada, o que é o padrão.
+Da 1.0.0-rc.24, depois que a rc.25 for publicada: **Configurações → Atualizações do WinCore Manager → Verificar atualizações**, depois baixe e instale. A rc.24 instala automaticamente uma atualização elegível na inicialização quando **Atualizar automaticamente ao iniciar** está ativada, o que é o padrão.
 
 <details>
 <summary>De uma cópia que não se atualiza sozinha, ou da 0.2.0-rc.5</summary>

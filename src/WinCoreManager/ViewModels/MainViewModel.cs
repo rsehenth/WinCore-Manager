@@ -116,6 +116,24 @@ public partial class MainViewModel : ObservableObject
 
         CurrentViewModel = Dashboard;
         Uninstallers.WindowsApps = windowsApps;
+        Uninstallers.OpenHistoryRequested = () =>
+        {
+            History.SelectedType = History.TypeOptions.First(option => option.Value == Models.HistoryType.Uninstall);
+            OnNavigateRequested(History);
+        };
+        History.ResidueRecoveryAvailable = Uninstallers.CanOpenManualResidue;
+        Uninstallers.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(UninstallersViewModel.CanOpenManualResidue))
+                History.ResidueRecoveryAvailable = Uninstallers.CanOpenManualResidue;
+        };
+        History.RecoverResiduesRequested = async (owner, targetName) =>
+        {
+            if (!Uninstallers.CanOpenManualResidue) return;
+            var program = Views.ManualResidueDialog.Show(owner, targetName);
+            if (program is not null)
+                Views.ResidueScanWindow.Show(owner, program, await Uninstallers.ProgramsForResidueAnalysisAsync());
+        };
         if (windowsApps is not null)
             windowsApps.OpenHistory = () =>
             {
@@ -141,7 +159,7 @@ public partial class MainViewModel : ObservableObject
         Maintenance.UncertainPackageChange = () => Updates.HasInterruptedUpdate;
         Maintenance.TryReserveNativeWindow = Updates.TryReserveNativeWindow;
         Maintenance.SelfUpdateBusy = () => settings.SelfUpdate.IsApplying;
-        Maintenance.NativeCriticalBusy = () => Startup.ChangeCommand.IsRunning || Cleanup.EmptyCommand.IsRunning ||
+        Maintenance.NativeCriticalBusy = () => Startup.ApplyCommand.IsRunning || Cleanup.EmptyCommand.IsRunning ||
             Cleanup.EmptyNativeCommand.IsRunning || Tweaks.IsChanging ||
             Essentials.InstallSelectedAppsCommand.IsRunning || Privacy?.IsChanging == true || WindowsApps?.IsRemoving == true ||
             Drivers?.BackupCommand.IsRunning == true || Drivers?.InstallCommand.IsRunning == true ||

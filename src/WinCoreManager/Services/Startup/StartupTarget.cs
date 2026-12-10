@@ -146,7 +146,7 @@ internal sealed class StartupPolicy(IStartupProductReader products)
         "password", "senha", "bitlocker", "crypt", "vpn", "crowdstrike", "sentinelone", "sophos",
         "kaspersky", "eset", "mcafee", "norton", "avast", "avira", "bitdefender", "trend micro",
         "fortinet", "cylance", "malwarebytes", "webroot", "f-secure", "driver", "biometric",
-        "logon", "service", "serviço", "smartcard", "securityhealth", "windows", "backup",
+        "winlogon", "logonui", "service", "serviço", "smartcard", "securityhealth", "windows", "backup",
         "carbon black", "palo alto", "trellix", "symantec", "anyconnect", "duo", "protection",
         "proteção", "totalav", "panda dome", "webshield", "authenticator", "remote management",
     ];

@@ -86,34 +86,43 @@ internal sealed class CleanupFiles
         new([], CleanupCatalog.Rules(local, roaming), previewLimit, isRunning ?? IsProcessRunning,
             new(resolveTemp ?? (() => UserTempAccess.Resolve("fixture", local))));
 
-    internal IReadOnlyList<CleanupCategory> Scan(CancellationToken token, CleanupAnalysis? analysis = null)
+    internal IReadOnlyList<CleanupCategory> Scan(CancellationToken token, CleanupAnalysis? analysis = null,
+        bool deferUserTemp = false, bool onlyUserTemp = false)
     {
         token.ThrowIfCancellationRequested();
         var definitions = CleanupCatalog.Definitions.Where(item => _userTemp is not null && item.Id == UserTemp
             || _rules.Any(rule => rule.Category == item.Id)
-            || _explicitRoots.Any(root => root.Category == item.Id)).ToArray();
-        analysis?.SetTotal(definitions.Length);
+            || _explicitRoots.Any(root => root.Category == item.Id))
+            .Where(item => !onlyUserTemp || item.Id == UserTemp).ToArray();
+        analysis?.SetTotal(definitions.Count(item => !deferUserTemp || item.Id != UserTemp));
         var byCategory = definitions.ToDictionary(item => item.Id, _ => new List<CleanupRoot>(), StringComparer.Ordinal);
         var partial = new HashSet<string>(StringComparer.Ordinal);
         var accepted = new List<CleanupRoot>();
         var now = DateTime.UtcNow;
-        var tempDefinition = _userTemp is null ? null : definitions.Single(item => item.Id == UserTemp);
-        if (tempDefinition is not null)
+        var tempDefinition = definitions.SingleOrDefault(item => item.Id == UserTemp);
+        CleanupCategory? temp = null;
+        if (tempDefinition is not null && _userTemp is not null)
         {
-            analysis?.Enter(CleanupAnalysisPhase.UserTemp);
-            analysis?.StartCategory(tempDefinition.NameKey);
+            if (!deferUserTemp)
+            {
+                analysis?.Enter(CleanupAnalysisPhase.UserTemp);
+                analysis?.StartCategory(tempDefinition.NameKey);
+            }
+            temp = _userTemp.Run(location =>
+            {
+                token.ThrowIfCancellationRequested();
+                if (location is not null) Add(new(UserTemp, location.Path, "", TimeSpan.FromDays(7), true));
+                return deferUserTemp ? Pending(tempDefinition) :
+                    ScanCategory(tempDefinition, byCategory[UserTemp], location is null || partial.Contains(UserTemp),
+                        now, token, location, analysis);
+            });
+            if (temp.FileScan is { } scan) analysis?.EndCategory(tempDefinition.NameKey, scan.IsPartial);
         }
-        var temp = _userTemp?.Run(location =>
-        {
-            if (location is not null) Add(new(UserTemp, location.Path, "", TimeSpan.FromDays(7), true));
-            return ScanCategory(tempDefinition!, byCategory[UserTemp], location is null || partial.Contains(UserTemp),
-                now, token, location, analysis);
-        });
-        if (temp is not null) analysis?.EndCategory(tempDefinition!.NameKey, temp.FileScan!.IsPartial);
         analysis?.Enter(CleanupAnalysisPhase.Resolving);
         foreach (var root in _explicitRoots) Add(root);
         foreach (var rule in _rules)
         {
+            if (onlyUserTemp && rule.Category != UserTemp) continue;
             token.ThrowIfCancellationRequested();
             CleanupCatalog.Resolve(rule, token, Add, () => partial.Add(rule.Category));
         }
@@ -128,12 +137,22 @@ internal sealed class CleanupFiles
                 rows[index] = temp;
                 return;
             }
+            if (definition.Id == UserTemp && deferUserTemp)
+            {
+                rows[index] = Pending(definition);
+                return;
+            }
             analysis?.StartCategory(definition.NameKey);
             var row = ScanCategory(definition, byCategory[definition.Id], partial.Contains(definition.Id), now, token, analysis: analysis);
             rows[index] = row;
             analysis?.EndCategory(definition.NameKey, row.FileScan!.IsPartial);
         });
         return rows;
+
+        static CleanupCategory Pending(CleanupDefinition definition) =>
+            new(definition.Id, LocalizationService.Source(definition.NameKey), LocalizationService.Source(definition.DescriptionKey),
+                null, "", LocalizationService.Source("Message.AdministratorApprovalNotRequired"), false,
+                LocalizationService.Source("Cleanup.TempPending")) { AnalysisPending = true };
 
         void Add(CleanupRoot root)
         {

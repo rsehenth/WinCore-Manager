@@ -5119,6 +5119,19 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Startup.StoreTask" xml:space="preserve"><value>Tarefa de aplicativo Store</value></data>
   <data name="Startup.StoreTaskManaged" xml:space="preserve"><value>O pacote declara uma tarefa de inicialização. Consulte o estado e altere a permissão nas Configurações do Windows.</value></data>
   <data name="Startup.TaskChangeUnconfirmed" xml:space="preserve"><value>O Agendador não confirmou o resultado da alteração. Atualize o inventário antes de tentar novamente.</value></data>
+  <data name="Startup.ElevatedChangeUnconfirmed" xml:space="preserve"><value>O pedido foi enviado ao processo de administrador, mas o resultado não foi confirmado. A lista foi recarregada; confira o estado atual e o Histórico.</value></data>
+  <data name="Startup.ApprovalDisabled" xml:space="preserve"><value>Entrada desativada. A mudança vale a partir do próximo login.</value></data>
+  <data name="Startup.ApprovalStateUnsupported" xml:space="preserve"><value>O registro StartupApproved do Windows tem um estado especial, conflitante ou desconhecido para esta entrada.</value></data>
+  <data name="Startup.CommonShortcutUnverifiable" xml:space="preserve"><value>Somente atalhos verificáveis (.lnk) da pasta Inicializar compartilhada podem ser alterados diretamente.</value></data>
+  <data name="Startup.ElevationRequiredNote" xml:space="preserve"><value>Exige aprovação pontual do administrador (UAC) ao alterar.</value></data>
+  <data name="Startup.ElevationUnavailable" xml:space="preserve"><value>A elevação pontual não está disponível neste ambiente. Reinicie como administrador ou gerencie pelo Windows.</value></data>
+  <data name="Startup.TaskSystemPathProtected" xml:space="preserve"><value>Esta tarefa pertence a um namespace reservado do Windows e permanece protegida.</value></data>
+  <data name="Startup.TaskBootTriggerProtected" xml:space="preserve"><value>Esta tarefa executa na inicialização do sistema (boot) e permanece protegida.</value></data>
+  <data name="Startup.TaskLogonTriggerInactive" xml:space="preserve"><value>O gatilho de logon desta tarefa está inativo na definição do Agendador de Tarefas.</value></data>
+  <data name="Startup.TaskIndirectActionProtected" xml:space="preserve"><value>A tarefa usa ação indireta, múltipla ou com executável indisponível e permanece protegida.</value></data>
+  <data name="Startup.TaskPrincipalUnsupported" xml:space="preserve"><value>A identidade de execução (principal) desta tarefa não é suportada para alteração direta.</value></data>
+  <data name="Startup.TaskSignatureRequired" xml:space="preserve"><value>Tarefas agendadas exigem assinatura digital válida do executável para alteração direta.</value></data>
+  <data name="Startup.TaskMultipleTriggersNote" xml:space="preserve"><value>Desativar esta tarefa pausa todos os gatilhos dela no Agendador de Tarefas até ser reativada.</value></data>
   <data name="Common.Retry" xml:space="preserve"><value>Tentar novamente</value></data>
   <data name="Common.Cancel" xml:space="preserve"><value>Cancelar</value></data>
   <data name="Common.Close" xml:space="preserve"><value>Fechar</value></data>
@@ -5135,6 +5148,17 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="AppHub.Title" xml:space="preserve"><value>Central de Apps</value></data>
   <data name="AppHub.Check" xml:space="preserve"><value>Verificar instalados</value></data>
   <data name="AppHub.Checking" xml:space="preserve"><value>Verificando instalados?</value></data>
+  <data name="AppHub.CheckPhaseAvailability" xml:space="preserve"><value>Verificando a disponibilidade do WinGet…</value></data>
+  <data name="AppHub.CheckPhaseIcons" xml:space="preserve"><value>Atualizando ícones oficiais…</value></data>
+  <data name="AppHub.CheckPhaseInventory" xml:space="preserve"><value>Lendo o inventário local…</value></data>
+  <data name="AppHub.CheckPhaseApps" xml:space="preserve"><value>Verificando aplicativos instalados…</value></data>
+  <data name="AppHub.CheckCount" xml:space="preserve"><value>{0} de {1} aplicativos verificados</value></data>
+  <data name="AppHub.CheckCurrent" xml:space="preserve"><value>Verificando: {0}</value></data>
+  <data name="AppHub.CheckElapsed" xml:space="preserve"><value>Tempo decorrido: {0}</value></data>
+  <data name="AppHub.CheckSummaryTitle" xml:space="preserve"><value>Verificação concluída: {0} aplicativos verificados.</value></data>
+  <data name="AppHub.CheckSummaryDetail" xml:space="preserve"><value>{0} instalados · {1} não instalados · {2} não confirmados</value></data>
+  <data name="AppHub.CheckCancelled" xml:space="preserve"><value>Verificação cancelada.</value></data>
+  <data name="AppHub.CheckProgressName" xml:space="preserve"><value>Progresso da verificação de aplicativos instalados</value></data>
   <data name="AppHub.TabCatalog" xml:space="preserve"><value>Catálogo</value></data>
   <data name="AppHub.TabKits" xml:space="preserve"><value>Kits</value></data>
   <data name="AppHub.TabQueue" xml:space="preserve"><value>Fila</value></data>
@@ -5744,6 +5768,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Uninstaller.UnprotectedImage" xml:space="preserve"><value>O executável ou a pasta de instalação permite alterações por uma conta sem privilégios de administrador.</value></data>
   <data name="Uninstaller.StandardUserUnavailable" xml:space="preserve"><value>Abra o WinCore no modo padrão da conta que instalou o aplicativo.</value></data>
   <data name="AppHub.SelectForInstall" xml:space="preserve"><value>Selecionar para instalar</value></data>
+  <data name="AppHub.InstalledBadgeTooltip" xml:space="preserve"><value>Este aplicativo já está instalado.</value></data>
   <data name="AppHub.MethodFeature" xml:space="preserve"><value>Recurso do Windows</value></data>
   <data name="AppHub.MethodOfficial" xml:space="preserve"><value>Instalador oficial verificado</value></data>
   <data name="AppHub.MethodStore" xml:space="preserve"><value>WinGet · Microsoft Store</value></data>
@@ -6855,7 +6880,23 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="Uninstaller.Residue.Canceled" xml:space="preserve"><value>A verificação foi cancelada.</value></data>
   <data name="Uninstaller.Residue.EmptyInstallFolder" xml:space="preserve"><value>Pasta registrada para o aplicativo e vazia após a desinstalação.</value></data>
   <data name="Uninstaller.Residue.RegisteredExecutable" xml:space="preserve"><value>Executável do aplicativo identificado pelo Registro antes da desinstalação e verificado novamente.</value></data>
-  <data name="Uninstaller.Residue.RegistryEvidence" xml:space="preserve"><value>Chave individual com metadados da instalação removida.</value></data>
+  <data name="Uninstaller.Residue.RegistryEvidence" xml:space="preserve"><value>Chave de software do usuário com metadados da instalação, confirmados antes e depois da desinstalação.</value></data>
+  <data name="Uninstaller.Residue.InstallSource" xml:space="preserve"><value>Local de instalação registrado.</value></data>
+  <data name="Uninstaller.Residue.ExecutableSource" xml:space="preserve"><value>Executável associado ao ícone registrado do aplicativo.</value></data>
+  <data name="Uninstaller.Residue.SharedEvidence" xml:space="preserve"><value>O inventário indica possível uso por outro aplicativo, inclusive no mesmo lote de desinstalação.</value></data>
+  <data name="Uninstaller.Residue.UserDataSource" xml:space="preserve"><value>Local de dados do usuário com o nome exato do aplicativo.</value></data>
+  <data name="Uninstaller.Residue.MachineFolderSource" xml:space="preserve"><value>Local compartilhado do computador com o nome exato do aplicativo.</value></data>
+  <data name="Uninstaller.Residue.PreserveData" xml:space="preserve"><value>A pasta pode conter dados pessoais ou compartilhados e fica protegida.</value></data>
+  <data name="Uninstaller.Residue.ProductRegistrySource" xml:space="preserve"><value>Chave de software com o nome exato do aplicativo.</value></data>
+  <data name="Uninstaller.Residue.RegistryChanged" xml:space="preserve"><value>O vínculo é compatível, mas a chave surgiu ou mudou desde a captura anterior à desinstalação.</value></data>
+  <data name="Uninstaller.Residue.MachineRegistryReference" xml:space="preserve"><value>A chave referencia a instalação e pertence ao Registro compartilhado do computador.</value></data>
+  <data name="Uninstaller.Residue.MachineRegistryName" xml:space="preserve"><value>A chave pertence ao Registro compartilhado do computador. A propriedade é incerta.</value></data>
+  <data name="Uninstaller.Residue.RunReference" xml:space="preserve"><value>Valor de inicialização Run ou RunOnce que aponta para o executável registrado. A entrada fica protegida.</value></data>
+  <data name="Uninstaller.Residue.ReferencedExecutable" xml:space="preserve"><value>Uma entrada de inicialização ainda aponta para este executável.</value></data>
+  <data name="Uninstaller.Residue.StartupFolderSource" xml:space="preserve"><value>Atalho da pasta Inicializar.</value></data>
+  <data name="Uninstaller.Residue.StartMenuSource" xml:space="preserve"><value>Atalho do Menu Iniciar.</value></data>
+  <data name="Uninstaller.Residue.DesktopSource" xml:space="preserve"><value>Atalho da Área de Trabalho.</value></data>
+  <data name="Uninstaller.Residue.ShortcutReference" xml:space="preserve"><value>O destino direto corresponde ao executável registrado antes da desinstalação. O atalho fica protegido.</value></data>
   <data name="Uninstaller.Residue.ReservationUnavailable" xml:space="preserve"><value>A limpeza está indisponível enquanto houver outra operação ou uma recuperação de pacotes pendente.</value></data>
   <data name="Uninstaller.Residue.ReservationPending" xml:space="preserve"><value>A reserva de pacotes precisa de revisão em Atualizações.</value></data>
   <data name="Sensors.Thermal.Low" xml:space="preserve"><value>Temperatura muito baixa</value></data>
@@ -7888,4 +7929,98 @@ Deseja acessar a página?</value></data>
   <data name="Settings.StartWithWindows.Unknown" xml:space="preserve"><value>Não foi possível verificar o estado atual de inicialização no Registro do Windows.</value></data>
   <data name="SingleInstance.ElevatedRunning" xml:space="preserve"><value>O WinCore Manager já está em execução em Modo Administrador. Use o ícone da bandeja do sistema ou execute como administrador para restaurar a janela.</value></data>
   <data name="SingleInstance.ShuttingDown" xml:space="preserve"><value>O WinCore Manager está sendo encerrado no momento. Aguarde a conclusão antes de abrir novamente.</value></data>
+  <data name="Uninstaller.Progress.AwaitingUac" xml:space="preserve"><value>Aguardando autorização do Windows…</value></data>
+  <data name="Uninstaller.Progress.Running" xml:space="preserve"><value>Desinstalador em execução</value></data>
+  <data name="Uninstaller.Progress.WaitingDelegated" xml:space="preserve"><value>Aguardando conclusão do instalador delegado…</value></data>
+  <data name="Uninstaller.Progress.Confirming" xml:space="preserve"><value>Confirmando resultado da desinstalação…</value></data>
+  <data name="Uninstaller.Progress.StoppingAfterCurrent" xml:space="preserve"><value>Parando após o aplicativo atual…</value></data>
+  <data name="Uninstaller.Progress.BatchItem" xml:space="preserve"><value>Aplicativo {0} de {1} · {2}</value></data>
+  <data name="Uninstaller.Progress.Elapsed" xml:space="preserve"><value>Tempo decorrido: {0}</value></data>
+  <data name="Uninstaller.Progress.AnalyzingTitle" xml:space="preserve"><value>Analisando possíveis resíduos</value></data>
+  <data name="Uninstaller.Progress.AnalyzingPhaseInventory" xml:space="preserve"><value>Verificando inventário de aplicativos…</value></data>
+  <data name="Uninstaller.Progress.AnalyzingPhaseFiles" xml:space="preserve"><value>Verificando arquivos e pastas…</value></data>
+  <data name="Uninstaller.Progress.AnalyzingPhaseRegistry" xml:space="preserve"><value>Verificando entradas do Registro…</value></data>
+  <data name="Uninstaller.Progress.AnalyzingTargetCount" xml:space="preserve"><value>{0} de {1} aplicativo(s) analisado(s)</value></data>
+  <data name="Uninstaller.Progress.CancelAnalysis" xml:space="preserve"><value>Cancelar análise</value></data>
+  <data name="Uninstaller.Offer.Title" xml:space="preserve"><value>Desinstalação concluída</value></data>
+  <data name="Uninstaller.Offer.SingleSuccess" xml:space="preserve"><value>{0} foi desinstalado com sucesso.</value></data>
+  <data name="Uninstaller.Offer.BatchSuccess" xml:space="preserve"><value>{0} aplicativos foram desinstalados com sucesso.</value></data>
+  <data name="Uninstaller.Offer.BatchPartialNote" xml:space="preserve"><value>Os demais aplicativos do lote não serão analisados por falha, cancelamento, pendência de reinicialização ou verificação pendente.</value></data>
+  <data name="Uninstaller.Offer.QuestionSingle" xml:space="preserve"><value>Deseja procurar possíveis arquivos, pastas e entradas de Registro deixados por este aplicativo?</value></data>
+  <data name="Uninstaller.Offer.QuestionBatch" xml:space="preserve"><value>Deseja procurar possíveis arquivos, pastas e entradas de Registro deixados pelos aplicativos desinstalados?</value></data>
+  <data name="Uninstaller.Offer.ReadOnlyHint" xml:space="preserve"><value>A busca é somente leitura. Nenhum item será removido sem a sua revisão e confirmação explícita.</value></data>
+  <data name="Uninstaller.Offer.ScanButton" xml:space="preserve"><value>Procurar resíduos</value></data>
+  <data name="Uninstaller.Offer.FinishButton" xml:space="preserve"><value>Não, concluir</value></data>
+  <data name="Uninstaller.Residue.ProtectedLocation" xml:space="preserve"><value>Local protegido ou fora do escopo seguro de remoção automática.</value></data>
+  <data name="Uninstaller.Residue.NonEmptyFolder" xml:space="preserve"><value>Pasta de instalação não está vazia; preservada para evitar remoção indevida de arquivos.</value></data>
+  <data name="Uninstaller.Residue.RegistryNotEligible" xml:space="preserve"><value>Chave do Registro compartilhada, com subchaves ou sem vínculo exclusivo suficiente para remoção automática.</value></data>
+  <data name="Uninstaller.Residue.StateEligible" xml:space="preserve"><value>Elegível</value></data>
+  <data name="Uninstaller.Residue.StateProtected" xml:space="preserve"><value>Protegido</value></data>
+  <data name="Uninstaller.Residue.StateNotEligible" xml:space="preserve"><value>Não elegível</value></data>
+  <data name="Uninstaller.Residue.FinishWithoutRemoving" xml:space="preserve"><value>Concluir sem remover</value></data>
+  <data name="Uninstaller.Residue.Finish" xml:space="preserve"><value>Concluir</value></data>
+  <data name="Uninstaller.Residue.ColumnApp" xml:space="preserve"><value>Aplicativo</value></data>
+  <data name="Uninstaller.Residue.ColumnItemName" xml:space="preserve"><value>Nome</value></data>
+  <data name="Uninstaller.Residue.ColumnState" xml:space="preserve"><value>Estado</value></data>
+  <data name="Uninstaller.Residue.BatchTitle" xml:space="preserve"><value>Revisar resíduos ({0} aplicativo(s))</value></data>
+  <data name="Uninstaller.Residue.InspectNonEligible" xml:space="preserve"><value>Ver itens protegidos ou não elegíveis</value></data>
+  <data name="Uninstaller.Residue.ReviewRemaining" xml:space="preserve"><value>Revisar resíduos restantes</value></data>
+  <data name="Uninstaller.Residue.GroupFiles" xml:space="preserve"><value>Arquivos</value></data>
+  <data name="Uninstaller.Residue.GroupFolders" xml:space="preserve"><value>Pastas</value></data>
+  <data name="Uninstaller.Residue.GroupRegistryKeys" xml:space="preserve"><value>Chaves do Registro</value></data>
+  <data name="Uninstaller.Residue.GroupRegistryValues" xml:space="preserve"><value>Valores do Registro</value></data>
+  <data name="Uninstaller.Summary.TitleSuccess" xml:space="preserve"><value>Desinstalação concluída com sucesso</value></data>
+  <data name="Uninstaller.Summary.TitlePartial" xml:space="preserve"><value>Desinstalação concluída com pendências</value></data>
+  <data name="Uninstaller.Summary.TitleReboot" xml:space="preserve"><value>Desinstalação concluída — reinicialização necessária</value></data>
+  <data name="Uninstaller.Summary.TitleCanceled" xml:space="preserve"><value>Desinstalação cancelada</value></data>
+  <data name="Uninstaller.Summary.TitleFailed" xml:space="preserve"><value>A desinstalação não foi concluída</value></data>
+  <data name="Uninstaller.Summary.TitleInterrupted" xml:space="preserve"><value>Verificação da desinstalação pendente</value></data>
+  <data name="Uninstaller.Summary.AppsLabel" xml:space="preserve"><value>Aplicativo(s):</value></data>
+  <data name="Uninstaller.Summary.UninstallLabel" xml:space="preserve"><value>Desinstalação:</value></data>
+  <data name="Uninstaller.Summary.AnalysisLabel" xml:space="preserve"><value>Análise de resíduos:</value></data>
+  <data name="Uninstaller.Summary.FoundLabel" xml:space="preserve"><value>Resíduos encontrados:</value></data>
+  <data name="Uninstaller.Summary.RemovedLabel" xml:space="preserve"><value>Resíduos removidos:</value></data>
+  <data name="Uninstaller.Summary.PreservedLabel" xml:space="preserve"><value>Resíduos preservados:</value></data>
+  <data name="Uninstaller.Summary.IssuesLabel" xml:space="preserve"><value>Falhas ou pendências:</value></data>
+  <data name="Uninstaller.Summary.RebootLabel" xml:space="preserve"><value>Reinicialização:</value></data>
+  <data name="Uninstaller.Summary.RebootNeeded" xml:space="preserve"><value>Reinicie o Windows para concluir a desinstalação.</value></data>
+  <data name="Uninstaller.Summary.UninstallSuccess" xml:space="preserve"><value>Sucesso confirmado</value></data>
+  <data name="Uninstaller.Summary.UninstallBatchCounts" xml:space="preserve"><value>{0} concluído(s), {1} falha(s), {2} cancelado(s)</value></data>
+  <data name="Uninstaller.Summary.UninstallBatchCountsPending" xml:space="preserve"><value>{0} concluído(s), {1} pendente(s), {2} falha(s), {3} cancelado(s)</value></data>
+  <data name="Uninstaller.Summary.UninstallFailure" xml:space="preserve"><value>Falhou</value></data>
+  <data name="Uninstaller.Summary.UninstallCanceled" xml:space="preserve"><value>Cancelada pelo usuário</value></data>
+  <data name="Uninstaller.Summary.UninstallInterrupted" xml:space="preserve"><value>Inconclusiva ou operação ainda ativa</value></data>
+  <data name="Uninstaller.Summary.UninstallReboot" xml:space="preserve"><value>Concluída com reinicialização necessária</value></data>
+  <data name="Uninstaller.Summary.AnalysisNotRunDeclined" xml:space="preserve"><value>Não realizada (recusada pelo usuário)</value></data>
+  <data name="Uninstaller.Summary.AnalysisNotRunNotApplicable" xml:space="preserve"><value>Não aplicável para o resultado desta desinstalação</value></data>
+  <data name="Uninstaller.Summary.AnalysisCanceled" xml:space="preserve"><value>Cancelada pelo usuário</value></data>
+  <data name="Uninstaller.Summary.AnalysisCompletedNone" xml:space="preserve"><value>Concluída — nenhum resíduo elegível foi encontrado nos locais verificados.</value></data>
+  <data name="Uninstaller.Summary.AnalysisCompletedProtectedOnly" xml:space="preserve"><value>Concluída — nenhum resíduo elegível; {0} item(ns) protegido(s) ou não elegível(is) preservado(s).</value></data>
+  <data name="Uninstaller.Summary.AnalysisCompletedIncomplete" xml:space="preserve"><value>Incompleta — {0}</value></data>
+  <data name="Uninstaller.Summary.AnalysisCompletedFound" xml:space="preserve"><value>Concluída</value></data>
+  <data name="Uninstaller.Summary.FoundCounts" xml:space="preserve"><value>{0} elegível(is)</value></data>
+  <data name="Uninstaller.Summary.FoundCountsWithNonEligible" xml:space="preserve"><value>{0} elegível(is) · {1} protegido(s)/não elegível(is)</value></data>
+  <data name="Uninstaller.Summary.OpenHistory" xml:space="preserve"><value>Ver no Histórico</value></data>
+  <data name="Uninstaller.Summary.Dismiss" xml:space="preserve"><value>Concluir</value></data>
+  <data name="History.RecoverResidues" xml:space="preserve"><value>Buscar resíduos desta desinstalação…</value></data>
+  <data name="History.RecoverResiduesTip" xml:space="preserve"><value>Abre a busca somente leitura de resíduos para um aplicativo já desinstalado registrado no Histórico.</value></data>
+  <data name="History.RecordDetails" xml:space="preserve"><value>Detalhes do registro</value></data>
+  <data name="Startup.Apply" xml:space="preserve"><value>Aplicar</value></data>
+  <data name="Startup.Discard" xml:space="preserve"><value>Descartar pendentes</value></data>
+  <data name="Startup.PendingCount" xml:space="preserve"><value>Alterações pendentes: {0}</value></data>
+  <data name="Startup.PendingEnable" xml:space="preserve"><value>Pendente: ativar</value></data>
+  <data name="Startup.PendingDisable" xml:space="preserve"><value>Pendente: desativar</value></data>
+  <data name="Startup.ConfirmBatch" xml:space="preserve"><value>Aplicar {0} alterações de inicialização? As alterações entram em vigor no próximo login.</value></data>
+  <data name="Startup.StoreTaskPolicy" xml:space="preserve"><value>Uma política do Windows força o estado desta tarefa da Microsoft Store.</value></data>
+  <data name="Startup.StoreTaskAmbiguous" xml:space="preserve"><value>O pacote declara mais de uma tarefa com esta identidade. Use os Aplicativos de inicialização do Windows.</value></data>
+  <data name="Startup.StoreTaskNotRegistered" xml:space="preserve"><value>O Windows ainda não registrou um estado para esta tarefa no perfil atual. Verifique em Aplicativos de inicialização.</value></data>
+  <data name="Startup.StoreTaskStateUnavailable" xml:space="preserve"><value>O estado desta tarefa não pôde ser lido ou não é reconhecido. Use os Aplicativos de inicialização do Windows.</value></data>
+  <data name="Startup.StoreTaskStandardSession" xml:space="preserve"><value>Abra o WinCore sem elevação para alterar a tarefa no perfil atual ou use os Aplicativos de inicialização do Windows.</value></data>
+  <data name="Startup.StoreTaskAccessDenied" xml:space="preserve"><value>O Windows não concedeu acesso de gravação ao estado desta tarefa. Use os Aplicativos de inicialização do Windows.</value></data>
+  <data name="Cleanup.TempPending" xml:space="preserve"><value>Aguardando análise</value></data>
+  <data name="Cleanup.AnalyzeTemp" xml:space="preserve"><value>Analisar arquivos temporários do usuário</value></data>
+  <data name="ProcessMonitor.Action.OpenLocation" xml:space="preserve"><value>Abrir pasta do executável</value></data>
+  <data name="ProcessMonitor.Action.OpenLocationHint" xml:space="preserve"><value>Mostra o executável no Explorador quando o caminho está disponível.</value></data>
+  <data name="ProcessMonitor.Action.LocationUnavailable" xml:space="preserve"><value>A pasta do executável está indisponível ou o acesso foi negado.</value></data>
+  <data name="Startup.BatchResult" xml:space="preserve"><value>Alterações aplicadas: {0} de {1}.</value></data>
 </root>

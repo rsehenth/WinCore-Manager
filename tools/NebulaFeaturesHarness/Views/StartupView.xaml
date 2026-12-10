@@ -95,6 +95,12 @@
                 <Button Content="{loc:Loc Common.Cancel}" Command="{Binding CancelCommand}" Margin="0,0,0,6"
                         Visibility="{Binding IsBusy, Converter={StaticResource Show}}" />
             </WrapPanel>
+            <WrapPanel Margin="0,0,0,6">
+                <Button x:Name="ApplyChanges" Content="{loc:Loc Startup.Apply}" Command="{Binding ApplyCommand}"
+                        Style="{StaticResource PrimaryButton}" Margin="0,0,6,0" />
+                <Button x:Name="DiscardChanges" Content="{loc:Loc Startup.Discard}" Command="{Binding DiscardCommand}" Margin="0,0,8,0" />
+                <TextBlock Text="{loc:Localized PendingText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+            </WrapPanel>
             <TextBlock Text="{loc:Localized CountText}" Style="{StaticResource CaptionText}" />
             <ProgressBar IsIndeterminate="True" Height="4" Margin="0,4,0,0" AutomationProperties.Name="{loc:Loc Startup.Reading}"
                          Visibility="{Binding IsBusy, Converter={StaticResource Show}}" />
@@ -170,8 +176,8 @@
                                           ToolTip="{loc:Localized Details}" ToolTipService.ShowOnDisabled="True">
                                         <!-- Interruptor só onde há comando real (Entry.CanChange). -->
                                         <CheckBox x:Name="Switch" Style="{StaticResource ToggleSwitch}" Click="OnSwitchClick" Margin="4,0,0,0"
-                                                  IsChecked="{Binding Enabled, Mode=OneWay}"
-                                                  Command="{Binding DataContext.ChangeCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                  IsChecked="{Binding SwitchEnabled, Mode=OneWay}"
+                                                  Command="{Binding DataContext.StageChangeCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                   CommandParameter="{Binding}"
                                                   AutomationProperties.Name="{Binding Name}"
                                                   AutomationProperties.HelpText="{loc:Localized Action}"

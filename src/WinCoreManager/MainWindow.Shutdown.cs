@@ -76,7 +76,7 @@ public partial class MainWindow
                 () => space.IsAnalyzing, space.CancelAnalysis, wait: false);
 
         Add("startup.change", "Message.Startup", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,
-            () => vm.Startup.ChangeCommand.IsRunning);
+            () => vm.Startup.ApplyCommand.IsRunning);
         Add("tweaks.change", "Message.Tweaks", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,
             () => vm.Tweaks.IsChanging);
         Add("privacy.change", "Functional.Privacy", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,

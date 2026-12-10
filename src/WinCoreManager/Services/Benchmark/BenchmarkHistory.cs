@@ -155,7 +155,7 @@ public sealed class BenchmarkHistory(string path)
         return builder.ToString();
 
         static double? Get(IReadOnlyDictionary<string, double>? values, string key) =>
-            values is not null && values.TryGetValue(key, out var v) ? v : null;
+            values is not null && values.TryGetValue(key, out var v) ? StorageSize.BinaryMegabytesToDecimal(v) : null;
     }
 
     internal static string Cell(object? value)
