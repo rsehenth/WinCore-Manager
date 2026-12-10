@@ -216,11 +216,15 @@ internal static partial class WinGetNative
 
     // Documented Windows Installer signal: the service holds this mutex while a transaction executes.
     // It also covers MSI work started by brokers outside the supervised tree. Unknown states count as busy.
-    internal static bool WindowsInstallerBusy(string name = @"Global\_MSIExecute")
+    internal const string WindowsInstallerMutex = @"Global\_MSIExecute";
+    // Tests point this at a private name so an installation running on the build machine cannot hold their queues.
+    internal static string InstallerMutexName = WindowsInstallerMutex;
+
+    internal static bool WindowsInstallerBusy(string? name = null)
     {
         try
         {
-            if (!Mutex.TryOpenExisting(name, out var mutex)) return false;
+            if (!Mutex.TryOpenExisting(name ?? InstallerMutexName, out var mutex)) return false;
             mutex.Dispose();
             return true;
         }
