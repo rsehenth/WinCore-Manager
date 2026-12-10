@@ -39,7 +39,7 @@ A lista completa e as limita??es est?o no [changelog](../CHANGELOG.md) e nas [no
 
 ## Capturas de tela
 
-As imagens mostram as páginas da 1.0.0-rc.24, renderizadas pelo harness visual do repositório com **dados de demonstração**: hardware, aplicativos, processos e leituras são inventados. A barra de título nativa não aparece. Selecione uma imagem para vê-la em tamanho original.
+As imagens mostram as páginas da 1.0.0-rc.25, renderizadas pelo harness visual do repositório com **dados de demonstração**: hardware, aplicativos, processos e leituras são inventados. A barra de título nativa não aparece. Selecione uma imagem para vê-la em tamanho original.
 
 ![Painel com medidores de CPU, memória, GPU e disco, estado do Windows, saúde dos discos e atividade recente (tema escuro)](assets/screenshots/pt-BR/dashboard.webp)
 
