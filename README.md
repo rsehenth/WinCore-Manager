@@ -39,7 +39,7 @@ The full list and limitations are in the [changelog](CHANGELOG.md) and [release 
 
 ## Screenshots
 
-The images show the previous 1.0.0-rc.24 pages and may differ from the current interface; they were rendered by the repository's visual harness with **demonstration data**: the hardware, apps, processes and readings are invented. The native title bar is not included. Select an image to see it at full size.
+The images show the 1.0.0-rc.25 pages, rendered by the repository's visual harness with **demonstration data**: the hardware, apps, processes and readings are invented. The native title bar is not included. Select an image to see it at full size.
 
 ![Dashboard with CPU, memory, GPU and disk gauges, Windows status, drive health and recent activity (Dark theme)](docs/assets/screenshots/en/dashboard.webp)
 
