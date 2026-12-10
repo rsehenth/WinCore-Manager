@@ -170,8 +170,7 @@ function New-CorrespondingSource([string] $Destination) {
     }
     $directories = @('src', 'tools', 'tests', 'distribution', 'installer', '.github', 'docs/assets')
     $files = @('global.json', 'Directory.Build.props', 'WinCoreManager.sln', '.gitignore', '.editorconfig',
-        'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'LICENSE', 'LICENSE-BCUninstaller.txt',
-        'NOTICE-BCUninstaller.md', 'LICENSE-StellarHub.txt', 'NOTICE-StellarHub.md', 'LICENSE-WinCore-Original-MIT.txt',
+        'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'LICENSE',
         'THIRD-PARTY-NOTICES.md', 'docs/README.pt-BR.md', 'docs/LICENSING.md', 'docs/UPDATER-P256.md', 'tasks/RECUPERACAO-RECOVERY.md')
     if (Test-Path -LiteralPath (Join-Path $repo '.git')) {
         # Tracked files only: untracked work never leaks into the distributed source.
@@ -201,7 +200,7 @@ function New-CorrespondingSource([string] $Destination) {
         $commitEntry = $sourceArchive.CreateEntry("WinCoreManager-$version-source/SOURCE-COMMIT.txt")
         $writer = [IO.StreamWriter]::new($commitEntry.Open(), $encoding)
         try { $writer.Write($commitLabel + [char]10) } finally { $writer.Dispose() }
-        foreach ($required in @('LICENSE', 'LICENSE-WinCore-Original-MIT.txt', 'NOTICE-StellarHub.md', 'NOTICE-BCUninstaller.md',
+        foreach ($required in @('LICENSE', 'distribution/Licencas/LICENSE-WinCore-Original-MIT.txt', 'distribution/Licencas/NOTICE-StellarHub.md', 'distribution/Licencas/NOTICE-BCUninstaller.md',
             'global.json', 'tools/New-PortableRelease.ps1', 'src/WinCoreManager/WinCoreManager.csproj')) {
             if (!(Test-Path -LiteralPath (Join-Path $repo $required))) { throw "Missing corresponding source: $required" }
         }
