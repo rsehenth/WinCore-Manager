@@ -14,7 +14,7 @@ indent_size = 2
 trim_trailing_whitespace = false
 
 # Verbatim third-party texts and Visual Studio files keep their own formatting.
-[{LICENSE-BCUninstaller.txt,WinCoreManager.sln,distribution/**,src/WinCoreManager/ThirdParty/**}]
+[{WinCoreManager.sln,distribution/**,src/WinCoreManager/ThirdParty/**}]
 charset = unset
 indent_style = unset
 indent_size = unset

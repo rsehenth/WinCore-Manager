@@ -4,7 +4,9 @@ The combined WinCore Manager application is distributed under GNU GPL version 3 
 
 ## Components and corresponding source
 
-- The Windows driver inventory and the driver eligibility and presentation logic include code adapted from StellarHub under GPLv3. The App Center and application icon service also reuse adaptations from StellarHub. `NOTICE-StellarHub.md` lists source paths and the upstream revision; `LICENSE-StellarHub.txt` (packaged as `Licencas\StellarHub.LICENSE.txt`) contains its license text.
+In the repository and source ZIP, the license and notice files named below are in `distribution/Licencas/`; the main `LICENSE` stays at the root.
+
+- The Windows driver inventory and the driver eligibility and presentation logic include code adapted from StellarHub under GPLv3. The App Center and application icon service also reuse adaptations from StellarHub. `NOTICE-StellarHub.md` lists source paths and the upstream revision; `distribution/Licencas/StellarHub.LICENSE.txt` (packaged as `Licencas\StellarHub.LICENSE.txt`) contains its license text.
 - The uninstaller incorporates Apache-2.0 adaptations from Bulk Crap Uninstaller. `NOTICE-BCUninstaller.md` identifies the changed files and preserves upstream attribution. `LICENSE-BCUninstaller.txt` contains the Apache-2.0 text.
 - `LICENSE-WinCore-Original-MIT.txt` preserves the license and copyright of original WinCore code previously released under MIT. The combined application is covered by `LICENSE`.
 - The corresponding source ZIP includes the WinCore ports in their editable C# and XAML form, build configuration, packaging scripts, tests, recovery and sensor helper sources, assets, the updater signing documentation (`docs/UPDATER-P256.md`) and legal notices. The pinned SDK is in `global.json`. The portable build uses `tools/New-PortableRelease.ps1`. Repository URLs, exact versions and licensing terms for unmodified separate dependencies are in `THIRD-PARTY-NOTICES.md`.

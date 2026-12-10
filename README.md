@@ -395,7 +395,7 @@ Signed publication is subject to `tools/Assert-ReleaseGate.ps1` and the release 
 | --- | --- |
 | `src/` | WPF application, SensorHost projects and the update and recovery helper |
 | `tests/`, `tools/` | Automated tests, packaging scripts and verification harnesses |
-| `distribution/Licencas/` | License texts bundled in the portable ZIP |
+| `distribution/Licencas/` | Third-party license and notice texts, bundled in the portable ZIP |
 | `docs/` | Portuguese README, release notes, licensing and design notes, screenshots |
 
 Contributions and bug reports are welcome: see the [contribution guide](CONTRIBUTING.md), and remove personal data from logs and screenshots before attaching them.
@@ -410,7 +410,7 @@ Contributions and bug reports are welcome: see the [contribution guide](CONTRIBU
 
 ## License
 
-The combined WinCore Manager application is distributed under the [GNU General Public License version 3](LICENSE). Each release provides the matching source ZIP next to the portable ZIP. Components keep their own notices and terms: see [distribution and source instructions](docs/LICENSING.md), [third-party notices](THIRD-PARTY-NOTICES.md) and the [original MIT notice](LICENSE-WinCore-Original-MIT.txt) for earlier WinCore code.
+The combined WinCore Manager application is distributed under the [GNU General Public License version 3](LICENSE). Each release provides the matching source ZIP next to the portable ZIP. Third-party components keep their own notices and license terms; the full texts are in [`distribution/Licencas/`](distribution/Licencas/). See [distribution and source instructions](docs/LICENSING.md), [third-party notices](THIRD-PARTY-NOTICES.md) and the [original MIT notice](distribution/Licencas/LICENSE-WinCore-Original-MIT.txt) for earlier WinCore code.
 
 ### Third-party trademarks and software
 

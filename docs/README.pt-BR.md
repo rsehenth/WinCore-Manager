@@ -395,7 +395,7 @@ A publicação assinada passa pelo `tools/Assert-ReleaseGate.ps1` e pelas verifi
 | --- | --- |
 | `src/` | Aplicativo WPF, projetos do SensorHost e helper de atualização e recuperação |
 | `tests/`, `tools/` | Testes automatizados, scripts de empacotamento e harnesses de verificação |
-| `distribution/Licencas/` | Textos de licença incluídos no ZIP portátil |
+| `distribution/Licencas/` | Textos de licença e avisos de terceiros, incluídos no ZIP portátil |
 | `docs/` | Este README, notas de versão, licenciamento, notas de design e capturas |
 
 Contribuições e relatos de erros são bem-vindos: veja o [guia de contribuição](../CONTRIBUTING.md) e remova dados pessoais de logs e capturas antes de anexá-los.
@@ -410,7 +410,7 @@ Contribuições e relatos de erros são bem-vindos: veja o [guia de contribuiç�
 
 ## Licença
 
-A aplicação combinada WinCore Manager é distribuída sob a [GNU General Public License versão 3](../LICENSE). Cada release oferece o ZIP de código-fonte correspondente ao lado do ZIP portátil. Os componentes mantêm avisos e termos próprios: veja as [instruções de distribuição e código-fonte](LICENSING.md), os [avisos de terceiros](../THIRD-PARTY-NOTICES.md) e o [aviso MIT original](../LICENSE-WinCore-Original-MIT.txt) do código anterior do WinCore.
+A aplicação combinada WinCore Manager é distribuída sob a [GNU General Public License versão 3](../LICENSE). Cada release oferece o ZIP de código-fonte correspondente ao lado do ZIP portátil. Os componentes de terceiros mantêm seus próprios avisos e condições de licenciamento; os textos completos estão em [`distribution/Licencas/`](../distribution/Licencas/). Veja as [instruções de distribuição e código-fonte](LICENSING.md), os [avisos de terceiros](../THIRD-PARTY-NOTICES.md) e o [aviso MIT original](../distribution/Licencas/LICENSE-WinCore-Original-MIT.txt) do código anterior do WinCore.
 
 ### Marcas e softwares de terceiros
 

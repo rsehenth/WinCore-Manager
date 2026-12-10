@@ -278,6 +278,14 @@ public sealed class WinGetCompletion14DTests
             Assert.Equal(_items.Length, ViewModel.Rows.Count);
             ViewModel.AllSelected = true;
             await ViewModel.UpdateSelectedCommand.ExecuteAsync(null);
+            // CI has held this queue intermittently without saying why: report the reason instead of a bare launch list.
+            if (ViewModel.HasInterruptedUpdate && Scenario is not ("reboot-log" or "reboot-exit" or "reboot-warning" or
+                "missing-identity" or "detached-delegate" or "history-failure"))
+            {
+                using var held = Store.HasReceipt ? Store.OpenForReview() : null;
+                Assert.Fail($"Queue held in '{Scenario}': reason={held?.Outcome?.PendingReason}, delegates={held?.Delegates.Count()}, " +
+                    $"installerBusy={WinGetNative.WindowsInstallerBusy()}\n{string.Join("\n", ViewModel.LogLines.TakeLast(20))}");
+            }
         }
 
         private static (string Old, string New) Versions(string id) => id switch

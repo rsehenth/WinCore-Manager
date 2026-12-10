@@ -114,8 +114,7 @@ function Verify-Executable([string] $Name, [string] $File, [string[]] $Arguments
 $previousTopology = $env:WINCORE_QUARANTINE_SECOND_VOLUME
 $previousOrder = $env:WINCORE_TEST_COLLECTION_ORDER
 try {
-    $projectInputs = @('WinCoreManager.sln', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'LICENSE-BCUninstaller.txt', 'NOTICE-BCUninstaller.md',
-        'LICENSE-WinCore-Original-MIT.txt', 'LICENSE-StellarHub.txt', 'NOTICE-StellarHub.md', 'docs/LICENSING.md',
+    $projectInputs = @('WinCoreManager.sln', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'docs/LICENSING.md',
         'tasks/RECUPERACAO-RECOVERY.md')
     foreach ($folder in @('src', 'tests', 'tools', 'distribution')) {
         $projectInputs += @(Get-ChildItem -LiteralPath (Join-Path $source $folder) -Recurse -File -Force | ForEach-Object {

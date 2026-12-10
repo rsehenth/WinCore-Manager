@@ -4,7 +4,7 @@ Módulo **Benchmark** do WinCore Manager: oito abas (Visão geral, Processador, 
 e Histórico). Os testes e a normalização foram portados do módulo *Benchmark Testing* do
 [StellarHub 3.0.0 "Orion"](https://github.com/estebanarosemena/StellarHub/tree/v3.0.0) (tag `v3.0.0`, commit
 `b06b84b5a55f82d1e78fdf18640dd835d957fe30`), © Esteban Arosemena, GPL-3.0. Veja o inventário na seção 6 e em
-[NOTICE-StellarHub.md](../NOTICE-StellarHub.md).
+[NOTICE-StellarHub.md](../distribution/Licencas/NOTICE-StellarHub.md).
 
 - **Versão do motor:** `1.0.0` (`BenchmarkScoring.EngineVersion`)
 - **Metodologia:** `WCS-1` (`BenchmarkScoring.Methodology`). Cada registro do histórico guarda as duas. Comparações (delta,

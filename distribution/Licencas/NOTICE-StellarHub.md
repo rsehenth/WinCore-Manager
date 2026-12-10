@@ -5,7 +5,7 @@ Este projeto incorpora trechos portados ou adaptados de
 © Esteban Arosemena (com Claude), licenciado sob **GNU General Public License v3.0**.
 
 - **Commit de origem:** `b06b84b5a55f82d1e78fdf18640dd835d957fe30` (branch `main`, 29/11/2026)
-- **Licença completa:** `distribution/Licencas/StellarHub.LICENSE.txt` (também `LICENSE-StellarHub.txt` na raiz do repositório)
+- **Licença completa:** `distribution/Licencas/StellarHub.LICENSE.txt`
 
 ## Arquivos derivados
 
@@ -33,7 +33,7 @@ Este projeto incorpora trechos portados ou adaptados de
 ## Módulo Benchmark (StellarHub 3.0.0 "Orion", tag `v3.0.0`)
 
 O módulo Benchmark porta o *Benchmark Testing* do StellarHub 3.0.0 (tag `v3.0.0`, mesmo commit
-`b06b84b5a55f82d1e78fdf18640dd835d957fe30`). Metodologia e inventário completo em [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
+`b06b84b5a55f82d1e78fdf18640dd835d957fe30`). Metodologia e inventário completo em [`docs/BENCHMARK.md`](../../docs/BENCHMARK.md).
 
 | Arquivo WinCore | Origem StellarHub | Natureza |
 | --- | --- | --- |
