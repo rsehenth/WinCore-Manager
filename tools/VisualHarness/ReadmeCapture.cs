@@ -120,7 +120,7 @@ internal static partial class Program
         {
             var loc = LocalizationService.Current;
             var splash = new SplashWindow(Args["theme"] == "Light" ? AppTheme.Light : AppTheme.Dark, loc["Shell.Tagline"],
-                "1.0.0-rc.24", loc["Splash.Dashboard"]) { ShowActivated = false };
+                "1.0.0-rc.25", loc["Splash.Dashboard"]) { ShowActivated = false };
             var content = (FrameworkElement)splash.Content;
             var frame = new Grid { Width = splash.Width, Height = splash.Height };
             splash.Content = null;

@@ -16,7 +16,7 @@ internal static partial class Program
         var loc = LocalizationService.Current;
         var theme = Args.GetValueOrDefault("theme", "dark").Equals("light", StringComparison.OrdinalIgnoreCase)
             ? AppTheme.Light : AppTheme.Dark;
-        var splash = new SplashWindow(theme, loc["Shell.Tagline"], "1.0.0-rc.24", loc["Splash.Dashboard"])
+        var splash = new SplashWindow(theme, loc["Shell.Tagline"], "1.0.0-rc.25", loc["Splash.Dashboard"])
         {
             ShowActivated = false,
         };
@@ -28,18 +28,18 @@ internal static partial class Program
 
         var phases = new (string Name, StartupUpdateStatus Status)[]
         {
-            ("01-download-zero", new(StartupUpdatePhase.Downloading, "1.0.0-rc.24",
+            ("01-download-zero", new(StartupUpdatePhase.Downloading, "1.0.0-rc.25",
                 new UpdateTransfer(0, 86_000_000, TimeSpan.Zero))),
-            ("02-download-progress", new(StartupUpdatePhase.Downloading, "1.0.0-rc.24",
+            ("02-download-progress", new(StartupUpdatePhase.Downloading, "1.0.0-rc.25",
                 new UpdateTransfer(30_000_000, 86_000_000, TimeSpan.FromSeconds(4.5)))),
-            ("03-download-complete", new(StartupUpdatePhase.Downloading, "1.0.0-rc.24",
+            ("03-download-complete", new(StartupUpdatePhase.Downloading, "1.0.0-rc.25",
                 new UpdateTransfer(86_000_000, 86_000_000, TimeSpan.FromSeconds(13)))),
-            ("04-download-unknown-total", new(StartupUpdatePhase.Downloading, "1.0.0-rc.24",
+            ("04-download-unknown-total", new(StartupUpdatePhase.Downloading, "1.0.0-rc.25",
                 new UpdateTransfer(30_000_000, 0, TimeSpan.FromSeconds(4.5)))),
-            ("05-download-measuring", new(StartupUpdatePhase.Downloading, "1.0.0-rc.24",
+            ("05-download-measuring", new(StartupUpdatePhase.Downloading, "1.0.0-rc.25",
                 new UpdateTransfer(0, 86_000_000, TimeSpan.Zero))),
-            ("06-verifying", new(StartupUpdatePhase.Verifying, "1.0.0-rc.24")),
-            ("07-handoff", new(StartupUpdatePhase.Handoff, "1.0.0-rc.24")),
+            ("06-verifying", new(StartupUpdatePhase.Verifying, "1.0.0-rc.25")),
+            ("07-handoff", new(StartupUpdatePhase.Handoff, "1.0.0-rc.25")),
         };
         try
         {

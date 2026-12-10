@@ -14,9 +14,9 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 
 WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings, hardware information, process monitoring and benchmarks into one window. It reads first, shows what it found and asks before it changes your system. The changes it makes on its own are updating itself, which you can [turn off](#updating-wincore-manager), and keeping the WinGet App Installer current at startup, at most once a day. It is written in C# with WPF on .NET 10.
 
-**Status: release candidate (pre-release).** This page describes **1.0.0-rc.24**. It is not a stable version. The [releases page](https://github.com/rsehenth/WinCore-Manager/releases) shows what has been published; until 1.0.0-rc.24 is listed there, the newest download is [1.0.0-rc.23](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.23), which lacks some of what is described here. Read [Known limitations](#known-limitations) before you use it.
+**Status: release candidate (pre-release).** This page describes **1.0.0-rc.25**. It is not a stable version. The [releases page](https://github.com/rsehenth/WinCore-Manager/releases) shows what has been published; until 1.0.0-rc.25 is listed there, the newest download is [1.0.0-rc.24](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.24), which lacks some of what is described here. Read [Known limitations](#known-limitations) before you use it.
 
-**Contents:** [Goals](#goals), [What is new](#what-is-new-in-100-rc24), [Screenshots](#screenshots), [Features](#features), [Requirements](#system-requirements-and-compatibility), [Download](#download-and-portable-use), [Updates](#updating-wincore-manager), [Security and privacy](#security-and-privacy), [Limitations](#known-limitations), [Technology](#technology), [Build](#build-from-source), [Links](#official-links), [License](#license)
+**Contents:** [Goals](#goals), [What is new](#what-is-new-in-100-rc25), [Screenshots](#screenshots), [Features](#features), [Requirements](#system-requirements-and-compatibility), [Download](#download-and-portable-use), [Updates](#updating-wincore-manager), [Security and privacy](#security-and-privacy), [Limitations](#known-limitations), [Technology](#technology), [Build](#build-from-source), [Links](#official-links), [License](#license)
 
 ## Goals
 
@@ -27,21 +27,19 @@ WinCore Manager brings application and driver updates, system repair, uninstalli
 
 WinCore Manager is not an antivirus and does not replace Microsoft Defender or other security tools.
 
-## What is new in 1.0.0-rc.24
+## What is new in 1.0.0-rc.25
 
-- **The update queue continues after an individual failure** when there is no real conflict, and a consolidated report shows the result. An app with more than one installed version can be confirmed.
-- **The inventory is compared before and after an update**, repeated rechecks are bounded and delegated installers stay supervised.
-- **Progress is organized in Updates and on the startup screen:** percentage, downloaded amount, speed, estimated time remaining and overall progress no longer share one line.
-- **Maintenance shows its state and progress bar immediately**, reads real SFC and DISM progress through ConPTY, interprets CHKDSK progress more carefully and shows Full Repair progress by stage.
-- **The Advanced Uninstaller and Startup resolve more original local icons**, including MSI resources without an extension, AppX/MSIX packages, shortcut icons and Shell resources, with bounded cache and deduplicated queries.
-- **App Center uses the official Viber account-domain icon source** and carries translation corrections.
-- **Release Automation validates the official notes and a stale checkout before signing**, and the P-256 authentication path is unchanged.
+- **Maintenance and Cleanup:** open the existing Windows Events viewer; user Temp analysis is on demand and ETA appears only when valid.
+- **Process Monitor and App Center:** stable friendly process names and executable location; installed-app verification shows real progress and confirmed installations cannot be selected.
+- **Advanced Uninstaller:** optional, authorized post-uninstall residue analysis with evidence, review, explicit removal confirmation, backup and recovery.
+- **Startup:** expanded support for eligible entries, reversible changes and batch Apply or Discard, with elevation when necessary.
+- **Decimal units and Tweaks:** consistent decimal sizes and rates, culture-aware parsing and a clearer grouping of Windows tweaks.
 
-The full list is in the [changelog](CHANGELOG.md) and the [release notes](docs/releases/v1.0.0-rc.24.md).
+The full list and limitations are in the [changelog](CHANGELOG.md) and [release notes](docs/releases/v1.0.0-rc.25.md).
 
 ## Screenshots
 
-The images show the 1.0.0-rc.24 pages, rendered by the repository's visual harness with **demonstration data**: the hardware, apps, processes and readings are invented. The native title bar is not included. Select an image to see it at full size.
+The images show the previous 1.0.0-rc.24 pages and may differ from the current interface; they were rendered by the repository's visual harness with **demonstration data**: the hardware, apps, processes and readings are invented. The native title bar is not included. Select an image to see it at full size.
 
 ![Dashboard with CPU, memory, GPU and disk gauges, Windows status, drive health and recent activity (Dark theme)](docs/assets/screenshots/en/dashboard.webp)
 
@@ -189,12 +187,12 @@ The page is titled **Advanced Uninstaller**; the sidebar keeps the short name.
 - Lists installed programs, with technical components apart, and runs their own uninstallers one at a time.
 - Uses original icons already available locally first, including MSI resources without an extension, AppX/MSIX packages, shortcut icons and Shell resources. Identity association is improved, the cache is bounded and duplicate queries are deduplicated.
 - Checks the Registry and Windows Installer context. Entries that fail the checks stay blocked.
-- Looks for leftovers. Eligible files go to quarantine, eligible Registry keys are backed up first, and eligible ProgramData folders can go to the Recycle Bin one at a time.
+- Offers an optional search for leftovers after uninstall. With authorization, findings are reviewed and selected before explicit removal confirmation. Eligible files go to quarantine, eligible Registry keys are backed up first, and eligible ProgramData folders can go to the Recycle Bin one at a time. Detection is not exhaustive.
 - Has a separate view to remove eligible optional Windows apps.
 
 ### Startup
 
-Registry Run entries, Startup folder shortcuts, scheduled tasks and Store app startup tasks. Eligible entries can be turned off and on again; others are read only or open in Windows. Entries for all users need administrator rights. Original local icons are resolved from the entry target, shortcut and available Shell resources, with bounded cache and deduplicated queries.
+Registry Run entries, Startup folder shortcuts, scheduled tasks and Store app startup tasks. Eligible entries can be turned off and on again; others are read only or open in Windows. Changes can be staged and applied or discarded together; eligible operations request elevation when necessary. Entries for all users need administrator rights. Original local icons are resolved from the entry target, shortcut and available Shell resources, with bounded cache and deduplicated queries.
 
 ### Cleanup
 
@@ -290,7 +288,7 @@ WinCore starts with your normal permissions. When something needs more, it says 
 
 ### Moving from an older version
 
-From 1.0.0-rc.23, once rc.24 is published: **Settings → WinCore Manager updates → Check for updates**, then download and install. rc.23 installs an eligible update automatically on startup when **Automatically update on startup** is on, which is the default.
+From 1.0.0-rc.24, once rc.25 is published: **Settings → WinCore Manager updates → Check for updates**, then download and install. rc.24 installs an eligible update automatically on startup when **Automatically update on startup** is on, which is the default.
 
 <details>
 <summary>From a copy that cannot update itself, or from 0.2.0-rc.5</summary>

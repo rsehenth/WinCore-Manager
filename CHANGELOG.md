@@ -1,6 +1,19 @@
 # Changelog
 
-## 1.0.0-rc.24 - Unreleased (pre-release)
+## 1.0.0-rc.25 - Unreleased (pre-release)
+
+Changes since 1.0.0-rc.24:
+
+- Maintenance reuses the Windows Events viewer; Cleanup analyzes user Temp on demand and shows valid ETA only.
+- Process Monitor keeps friendly names stable and opens executable locations. App Center shows real installed-check progress, combines inventory sources and prevents selecting confirmed installed apps.
+- Advanced Uninstaller offers optional authorized residue analysis after uninstall, followed by review and explicit confirmation. Evidence-based identification, protection, backup, quarantine and recovery are improved.
+- Startup supports more eligible sources and staged batch changes, with elevation when required and protections for critical components.
+- Decimal units and culture-aware numeric parsing are consistent across displays; Windows tweaks have clearer grouping.
+- Reliability, localization, concurrency and automated coverage were improved following technical and independent review.
+
+See the [bilingual release notes](docs/releases/v1.0.0-rc.25.md) for details and limitations.
+
+## 1.0.0-rc.24 - Pre-release
 
 Changes since the published 1.0.0-rc.23.
 
