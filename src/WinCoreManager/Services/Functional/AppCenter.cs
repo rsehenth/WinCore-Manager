@@ -14,6 +14,7 @@ public enum AppInstallState { Waiting, Installing, AlreadyInstalled, Installed, 
 public sealed record AppInstallProgress(string AppId, AppInstallState State, string? Stage = null, int? ExitCode = null, double? Percent = null, string? InstalledVersion = null);
 public sealed record AppInstallReport(IReadOnlyList<AppInstallProgress> Results, bool QueueBlocked, bool HistoryIncomplete,
     bool RevalidationFailed = false);
+internal sealed record AppCenterCheckProgress(int Completed, int Total, string? CurrentAppName);
 
 internal static class AppCenterCatalog
 {
@@ -140,6 +141,9 @@ internal static class AppCenterCatalog
 internal interface IAppWinGet
 {
     Task<EssentialDetection> DetectAppAsync(string id, CancellationToken token);
+    Task<IReadOnlyDictionary<AppPackageIdentity, EssentialDetection>?> ReadRecommendedInventoryAsync(
+        IReadOnlyList<WinGetPackage> packages, bool catalogAvailable, CancellationToken token) =>
+        Task.FromResult<IReadOnlyDictionary<AppPackageIdentity, EssentialDetection>?>(null);
     Task<string?> CheckAppInstallationAsync(CancellationToken token) => Task.FromResult<string?>(null);
     Task<ProcessRunResult> InstallAppAsync(string id, Action<string, double?> stage, WinGetProcessControl control, CancellationToken token);
     Task<EssentialDetection> DetectAppAsync(WinGetPackage package, CancellationToken token) =>
@@ -166,15 +170,25 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
 
     internal Task<IReadOnlyList<HistoryRecord>> HistoryAsync() => history.QueryAsync(new() { Type = HistoryType.AppInstall });
 
-    internal async Task<IReadOnlyDictionary<string, EssentialDetection>> DetectAsync(CancellationToken token)
+    internal async Task<IReadOnlyDictionary<string, EssentialDetection>> DetectAsync(CancellationToken token,
+        IProgress<AppCenterCheckProgress>? progress = null, bool catalogAvailable = true)
     {
-        // WinGet owns the catalog and its caches. Use sequential probes to avoid competing client locks.
+        var apps = EssentialAppCatalog.Apps.Where(app => AppCenterCatalog.PackageFor(app.Id) is not null).ToArray();
         var result = new Dictionary<string, EssentialDetection>();
-        foreach (var app in EssentialAppCatalog.Apps.Where(app => AppCenterCatalog.PackageFor(app.Id) is not null))
+        var completed = 0;
+        progress?.Report(new(completed, apps.Length, null));
+        var inventory = await winGet.ReadRecommendedInventoryAsync(
+            apps.Select(app => AppCenterCatalog.PackageFor(app.Id)!).ToArray(), catalogAvailable, token);
+        foreach (var app in apps)
         {
             token.ThrowIfCancellationRequested();
+            progress?.Report(new(completed, apps.Length, app.Name));
             var package = AppCenterCatalog.PackageFor(app.Id)!;
-            result[app.Id] = await DetectPackageAsync(package, token);
+            result[app.Id] = inventory?.GetValueOrDefault(AppPackageIdentity.From(package))
+                ?? (catalogAvailable || CuratedAppInstallation.IsIdentity(package.Id, package.Source)
+                    ? await DetectPackageAsync(package, token) : new(EssentialState.NotVerified));
+            completed++;
+            progress?.Report(new(completed, apps.Length, null));
         }
         return result;
     }

@@ -298,7 +298,10 @@ public sealed partial class FunctionalRc4OperationsTests : IDisposable
 
     [Theory]
     [InlineData(@"\Microsoft\Windows\Defender", false)]
-    [InlineData(@"\Microsoft\Updater", false)]
+    [InlineData(@"\Microsoft\OneCore\SystemTask", false)]
+    [InlineData(@"\Microsoft\XblGameSave\XblGameSaveTask", false)]
+    [InlineData(@"\Microsoft\Office\Office Automatic Updates 2.0", true)]
+    [InlineData(@"\Microsoft\Office\Office Feature Updates Logon", true)]
     [InlineData(@"\Vendor\Startup", true)]
     [InlineData(@"\Vendor\..\Startup", false)]
     public void Scheduled_tasks_exclude_protected_or_ambiguous_paths(string path, bool allowed) =>

@@ -45,6 +45,26 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="ResidueGroupHeader" TargetType="GroupItem">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GroupItem">
+                        <StackPanel>
+                            <Border Background="{DynamicResource SubtleBgBrush}" BorderBrush="{DynamicResource GridLineBrush}"
+                                    BorderThickness="0,1,0,1" Padding="10,5">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{loc:Localized Name}" FontWeight="SemiBold" FontSize="12"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding ItemCount, StringFormat=' ({0})'}" FontSize="12"
+                                               Foreground="{DynamicResource TextMutedBrush}" />
+                                </StackPanel>
+                            </Border>
+                            <ItemsPresenter />
+                        </StackPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <ScrollViewer x:Name="ResidueViewport" VerticalScrollBarVisibility="Auto"
@@ -167,6 +187,9 @@
                               RowHeight="36"
                               HeadersVisibility="Column"
                               AutomationProperties.Name="{loc:Loc UI.LeftoversFound}">
+                        <DataGrid.GroupStyle>
+                            <GroupStyle ContainerStyle="{StaticResource ResidueGroupHeader}" />
+                        </DataGrid.GroupStyle>
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Width="44" CanUserResize="False" CanUserSort="False">
                                 <DataGridTemplateColumn.CellTemplate>
@@ -179,8 +202,9 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
+                            <DataGridTextColumn x:Name="FileProgramColumn" Header="{loc:Loc Uninstaller.Residue.ColumnApp}" Binding="{Binding ProgramName}" Width="140" IsReadOnly="True" Visibility="Collapsed" />
                             <DataGridTextColumn Header="{loc:Loc UI.Category}" Binding="{loc:Localized CategoryLabel}" Width="88" IsReadOnly="True" />
-                            <DataGridTextColumn Header="{loc:Loc UI.Confidence}" Binding="{loc:Localized ConfidenceLabel}" Width="116" IsReadOnly="True">
+                            <DataGridTextColumn Header="{loc:Loc Uninstaller.Residue.ColumnState}" Binding="{loc:Localized ProtectionStateLabel}" Width="108" IsReadOnly="True">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="FontWeight" Value="SemiBold" />
@@ -241,6 +265,9 @@
                               RowHeight="36"
                               HeadersVisibility="Column"
                               AutomationProperties.Name="{loc:Loc UI.LeftoversFound}">
+                        <DataGrid.GroupStyle>
+                            <GroupStyle ContainerStyle="{StaticResource ResidueGroupHeader}" />
+                        </DataGrid.GroupStyle>
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Width="44" CanUserResize="False" CanUserSort="False">
                                 <DataGridTemplateColumn.CellTemplate>
@@ -253,8 +280,8 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-
-                            <DataGridTextColumn Header="{loc:Loc UI.Confidence}" Binding="{loc:Localized ConfidenceLabel}" Width="116" IsReadOnly="True">
+                            <DataGridTextColumn x:Name="RegistryProgramColumn" Header="{loc:Loc Uninstaller.Residue.ColumnApp}" Binding="{Binding ProgramName}" Width="140" IsReadOnly="True" Visibility="Collapsed" />
+                            <DataGridTextColumn Header="{loc:Loc Uninstaller.Residue.ColumnState}" Binding="{loc:Localized ProtectionStateLabel}" Width="108" IsReadOnly="True">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="FontWeight" Value="SemiBold" />
@@ -333,6 +360,8 @@
                             Margin="16,0,0,0" />
                 </Grid>
                 <ProgressBar Margin="0,10,0,0"
+                             Height="8"
+                             Style="{StaticResource MarqueeProgressBar}"
                              Minimum="0"
                              Maximum="100"
                              AutomationProperties.Name="{loc:Loc UI.CleanupProgress}"
@@ -421,7 +450,7 @@
                        VerticalAlignment="Center"
                        TextWrapping="Wrap" />
             <Button x:Name="CloseButton" Grid.Column="1"
-                    Content="{loc:Loc UI.Close}"
+                    Content="{loc:Localized CloseButtonText}"
                     MinWidth="110"
                     IsCancel="True"
                     VerticalAlignment="Center" />

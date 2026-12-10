@@ -16,6 +16,7 @@ public sealed record CleanupCategory(string Id, string Name, string Description,
     string Attention, string Elevation, bool Selectable, string Availability, long? Items = null)
 {
     public long? Folders { get; init; }
+    internal bool AnalysisPending { get; init; }
     internal CleanupFileScan? FileScan { get; init; }
 }
 
@@ -47,11 +48,14 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
     public Task<CleanupSnapshot> ReadAsync(CancellationToken token = default) => ReadAsync(token, null);
 
     internal Task<CleanupSnapshot> ReadAsync(CancellationToken token, CleanupAnalysis? analysis,
-        IProgress<(WindowsVolume? Volume, string Status)>? volumeProgress = null) =>
-        Task.Run(() => Read(token, analysis, volumeProgress), token);
+        IProgress<(WindowsVolume? Volume, string Status)>? volumeProgress = null, bool deferUserTemp = false) =>
+        Task.Run(() => Read(token, analysis, volumeProgress, deferUserTemp), token);
+
+    internal Task<CleanupCategory> AnalyzeUserTempAsync(CancellationToken token, CleanupAnalysis analysis) =>
+        Task.Run(() => DirectFiles!.Scan(token, analysis, onlyUserTemp: true).Single(), token);
 
     private CleanupSnapshot Read(CancellationToken token, CleanupAnalysis? analysis,
-        IProgress<(WindowsVolume? Volume, string Status)>? volumeProgress)
+        IProgress<(WindowsVolume? Volume, string Status)>? volumeProgress, bool deferUserTemp)
     {
         WindowsVolume? volume = null;
         var status = "";
@@ -60,7 +64,7 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
         { status = "Message.TheWindowsVolumeCouldNotBeIdentified"; }
         token.ThrowIfCancellationRequested();
         volumeProgress?.Report((volume, status));
-        var direct = DirectFiles?.Scan(token, analysis) ?? [];
+        var direct = DirectFiles?.Scan(token, analysis, deferUserTemp) ?? [];
         analysis?.Enter(CleanupAnalysisPhase.Finalizing);
         token.ThrowIfCancellationRequested();
         if (volume is null) return new(null, direct, false, status);
@@ -231,7 +235,8 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
 
     private static WindowsActionResult InvalidVolume() => new(false, LocalizationService.Source("Message.TheWindowsVolumeChangedOrIsUnavailableRefresh"));
 
+    // Source-language text: the presentation layer translates it, so the number keeps the source culture too.
     public static string FormatBytes(long? bytes) => bytes is { } value
-        ? StorageSize.Format(value) : LocalizationService.Source("Message.SizeUnavailable");
+        ? StorageSize.Format(value, LocalizationService.SourceCulture) : LocalizationService.Source("Message.SizeUnavailable");
 }
 

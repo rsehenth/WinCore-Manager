@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
@@ -12,11 +14,16 @@ using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.ViewModels;
 
+public enum AppCenterCheckStage { Idle, Availability, Icons, LocalInventory, Catalog, Completed, Cancelled, Failed }
+
 public partial class EssentialsViewModel
 {
     private AppCenter? _appCenter;
     private AppKitStore? _kits;
     private AppCenterIcons? _icons;
+    private Task? _iconRefresh;
+    private readonly Stopwatch _checkClock = new();
+    private DispatcherTimer? _checkTimer;
     private readonly IProgramInventoryService? _inventory;
     private readonly SemaphoreSlim _iconInventoryGate = new(1, 1);
     private IReadOnlyList<InstalledProgram>? _iconInventory;
@@ -43,6 +50,15 @@ public partial class EssentialsViewModel
     [ObservableProperty] private string? _installationAvailabilityReason;
     [ObservableProperty] private bool _appCenterAvailabilityChecked;
     [ObservableProperty] private bool _appCenterChecked;
+    [ObservableProperty] private AppCenterCheckStage _appCenterCheckStage;
+    [ObservableProperty] private int _appCenterCheckCompleted;
+    [ObservableProperty] private int _appCenterCheckTotal;
+    [ObservableProperty] private string? _appCenterCheckCurrent;
+    [ObservableProperty] private long _appCenterCheckElapsedSeconds;
+    [ObservableProperty] private int _appCenterCheckVerified;
+    [ObservableProperty] private int _appCenterCheckInstalled;
+    [ObservableProperty] private int _appCenterCheckNotInstalled;
+    [ObservableProperty] private int _appCenterCheckNotVerified;
 
     internal EssentialsViewModel(IEssentialNavigation navigation, IEssentialInstallationService installation,
         AppCenter appCenter, AppKitStore kits, AppCenterIcons icons, IProgramInventoryService? inventory = null) : this(navigation, installation)
@@ -59,6 +75,7 @@ public partial class EssentialsViewModel
     public void SetAppSelected(string id, bool selected)
     {
         if (AppCenterCatalog.PackageForSelection(id) is null || InstallSelectedAppsCommand.IsRunning || IsAppSelected(id) == selected) return;
+        if (selected && DetectionFor(id).State == EssentialState.Installed) return;
         if (selected && SelectedAppIds.Count >= AppCenterCatalog.SelectionLimit)
         {
             AppCenterError = "SelectionLimit";
@@ -75,7 +92,9 @@ public partial class EssentialsViewModel
         if (!InstallSelectedAppsCommand.IsRunning)
         {
             AppCenterError = null;
-            SelectedAppIds = Array.AsReadOnly(AppCenterCatalog.ValidateKitPackages(kit.Packages).Select(AppCenterCatalog.SelectionKey).ToArray());
+            SelectedAppIds = Array.AsReadOnly(AppCenterCatalog.ValidateKitPackages(kit.Packages)
+                .Select(AppCenterCatalog.SelectionKey)
+                .Where(id => DetectionFor(id).State != EssentialState.Installed).ToArray());
         }
     }
 
@@ -134,6 +153,12 @@ public partial class EssentialsViewModel
         if (_appCenter is null || _kits is null) return;
         AppCenterError = null;
         AppCenterAvailabilityChecked = false;
+        if (detectInstalled)
+        {
+            StartCheck();
+            // Deixe o primeiro estado chegar à tela antes de qualquer espera do inventário.
+            await Dispatcher.Yield(DispatcherPriority.Background);
+        }
         try
         {
             InstallationAvailabilityReason = await _appCenter.CheckInstallationAsync(token);
@@ -141,22 +166,141 @@ public partial class EssentialsViewModel
             AppInstallationHistory = await _appCenter.HistoryAsync();
             AppKits = await Task.Run(_kits.Read, token);
             if (!detectInstalled) return;
-            // Fonte remota permitida, somente no Atualizar iniciado pelo usuário: busca os ícones
-            // oficiais que faltam no cache (domínios dos próprios editores) antes de detectar os
-            // instalados; abrir e navegar na Central permanecem offline.
-            if (_icons is not null) await _icons.CacheAllAsync(token, id => EssentialApp.BundledArt(id) is not null);
-            _states = await _installation.DetectAsync(token);
-            _catalogStates = InstallationAvailabilityReason is "WinGetUnavailable" or "WinGetUserContextUnavailable"
-                ? new Dictionary<string, EssentialDetection>() : await _appCenter.DetectAsync(token);
+            SetCheckStage(AppCenterCheckStage.LocalInventory);
+            var local = ReadLocalInventoryAsync(token);
+            var catalog = _appCenter.DetectAsync(token, new Progress<AppCenterCheckProgress>(OnCheckProgress),
+                InstallationAvailabilityReason is not ("WinGetUnavailable" or "WinGetUserContextUnavailable"));
+            await Task.WhenAll(local, catalog);
+            token.ThrowIfCancellationRequested();
+            _states = await local;
+            _catalogStates = await catalog;
             AppCenterChecked = true;
+            CompleteCheck();
             UpdateResults();
+            PruneInstalledSelection();
+            if (_icons is { } icons && _iconRefresh is not { IsCompleted: false })
+                _iconRefresh = RefreshOfficialIconsAsync(icons);
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            if (detectInstalled && AppCenterCheckStage != AppCenterCheckStage.Completed) CancelCheck();
+        }
         catch (Exception ex) when (AppCenterFailure(ex))
         {
+            if (detectInstalled && AppCenterCheckStage != AppCenterCheckStage.Completed) FailCheck();
             DiagnosticTrace.Operation("app-center.inventory", ex, "previous results retained");
             AppCenterError = "RefreshFailed";
         }
+    }
+
+    private async Task<IReadOnlyDictionary<string, EssentialDetection>> ReadLocalInventoryAsync(CancellationToken token)
+    {
+        var local = await _installation.DetectAsync(token);
+        token.ThrowIfCancellationRequested();
+        SetCheckStage(AppCenterCheckStage.Catalog);
+        return local;
+    }
+
+    private async Task RefreshOfficialIconsAsync(AppCenterIcons icons)
+    {
+        try
+        {
+            await icons.CacheAllAsync(CancellationToken.None, id => EssentialApp.BundledArt(id) is not null);
+            if (_presentationDispatcher is { HasShutdownStarted: false }) UpdateResults();
+        }
+        catch (Exception ex) when (AppCenterFailure(ex))
+        {
+            DiagnosticTrace.Operation("app-center.icons", ex, "installed states retained");
+        }
+    }
+
+    private void StartCheck()
+    {
+        _checkClock.Restart();
+        AppCenterCheckElapsedSeconds = 0;
+        AppCenterCheckCompleted = AppCenterCheckTotal = 0;
+        AppCenterCheckCurrent = null;
+        AppCenterCheckVerified = AppCenterCheckInstalled = AppCenterCheckNotInstalled = AppCenterCheckNotVerified = 0;
+        AppCenterCheckStage = AppCenterCheckStage.Availability;
+        if (_presentationDispatcher is not { } dispatcher || dispatcher.HasShutdownStarted) return;
+        _checkTimer ??= new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromSeconds(1) };
+        _checkTimer.Tick -= OnCheckTick;
+        _checkTimer.Tick += OnCheckTick;
+        _checkTimer.Start();
+    }
+
+    private void OnCheckTick(object? sender, EventArgs e) =>
+        AppCenterCheckElapsedSeconds = (long)_checkClock.Elapsed.TotalSeconds;
+
+    private void StopCheck()
+    {
+        _checkTimer?.Stop();
+        _checkClock.Stop();
+        AppCenterCheckElapsedSeconds = (long)_checkClock.Elapsed.TotalSeconds;
+    }
+
+    private void SetCheckStage(AppCenterCheckStage stage)
+    {
+        AppCenterCheckStage = stage;
+        if (stage != AppCenterCheckStage.Catalog) AppCenterCheckCurrent = null;
+    }
+
+    private void OnCheckProgress(AppCenterCheckProgress progress)
+    {
+        AppCenterCheckElapsedSeconds = (long)_checkClock.Elapsed.TotalSeconds;
+        AppCenterCheckCompleted = Math.Clamp(progress.Completed, 0, Math.Max(0, progress.Total));
+        AppCenterCheckTotal = Math.Max(0, progress.Total);
+        AppCenterCheckCurrent = string.IsNullOrWhiteSpace(progress.CurrentAppName) ? null : progress.CurrentAppName;
+    }
+
+    private void CompleteCheck()
+    {
+        AppCenterCheckCurrent = null;
+        UpdateCheckSummary();
+        AppCenterCheckCompleted = AppCenterCheckTotal;
+        AppCenterCheckStage = AppCenterCheckStage.Completed;
+        StopCheck();
+    }
+
+    private void CancelCheck()
+    {
+        AppCenterCheckCurrent = null;
+        AppCenterCheckStage = AppCenterCheckStage.Cancelled;
+        StopCheck();
+    }
+
+    private void FailCheck()
+    {
+        AppCenterCheckCurrent = null;
+        AppCenterCheckStage = AppCenterCheckStage.Failed;
+        StopCheck();
+    }
+
+    private void PruneInstalledSelection()
+    {
+        var remaining = SelectedAppIds.Where(id => DetectionFor(id).State != EssentialState.Installed).ToArray();
+        if (remaining.Length != SelectedAppIds.Count) SelectedAppIds = Array.AsReadOnly(remaining);
+    }
+
+    private void UpdateCheckSummary()
+    {
+        var apps = EssentialAppCatalog.Apps.Where(app => AppCenterCatalog.PackageFor(app.Id) is not null).ToArray();
+        var installed = 0;
+        var notInstalled = 0;
+        var notVerified = 0;
+        foreach (var app in apps)
+        {
+            switch (DetectionFor(app.Id).State)
+            {
+                case EssentialState.Installed: installed++; break;
+                case EssentialState.NotInstalled: notInstalled++; break;
+                default: notVerified++; break;
+            }
+        }
+        AppCenterCheckTotal = AppCenterCheckVerified = apps.Length;
+        AppCenterCheckInstalled = installed;
+        AppCenterCheckNotInstalled = notInstalled;
+        AppCenterCheckNotVerified = notVerified;
     }
 
     [RelayCommand(IncludeCancelCommand = true)]

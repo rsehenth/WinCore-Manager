@@ -1,5 +1,6 @@
 using WinCoreManager.Localization;
 using System.Globalization;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Services;
@@ -12,19 +13,41 @@ namespace WinCoreManager.ViewModels;
 public interface IStartupConfirmation
 {
     bool Confirm(string name, bool enable);
+    bool Confirm(StartupRow row, bool enable) => Confirm(row.Name, enable);
+    bool ConfirmBatch(IReadOnlyList<StartupIntent> intents) =>
+        intents.All(intent => Confirm(new StartupRow(intent.Entry), intent.Enabled));
 }
 
 internal sealed class WindowsStartupConfirmation : IStartupConfirmation
 {
-    public bool Confirm(string name, bool enable)
+    public bool Confirm(string name, bool enable) => ConfirmMessage(name, enable, null, false);
+
+    public bool Confirm(StartupRow row, bool enable) =>
+        ConfirmMessage(row.Name, enable, row.Entry.ChangeNote, row.Entry.RequiresElevation && !Environment.IsPrivilegedProcess);
+
+    public bool ConfirmBatch(IReadOnlyList<StartupIntent> intents)
+    {
+        if (intents is [var single]) return Confirm(new StartupRow(single.Entry), single.Enabled);
+        var message = LocalizationService.Source("Startup.ConfirmBatch", intents.Count);
+        if (!Environment.IsPrivilegedProcess && intents.Any(intent => intent.Entry.RequiresElevation))
+            message += "\n\n" + LocalizationService.Source("Startup.ElevationRequiredNote");
+        return LocalizedDialog.Confirm(System.Windows.Application.Current.MainWindow,
+            LocalizationService.Source("Message.Startup"), message);
+    }
+
+    private static bool ConfirmMessage(string name, bool enable, string? changeNote, bool requiresElevation)
     {
         var owner = System.Windows.Application.Current.MainWindow;
         var action = enable ? LocalizationService.Source("Message.Enable") : LocalizationService.Source("Message.Disable");
         var description = enable
             ? LocalizationService.Source("Message.TheOriginalSettingWillBeRestoredIfIt")
             : LocalizationService.Source("Message.TheSettingWillBeSavedSoYouCan");
-        return LocalizedDialog.Confirm(owner, LocalizationService.Source("Message.Startup"),
-            LocalizationService.Source("Message.0StartupFor12TheChangeTakes", action, name, description));
+        var message = LocalizationService.Source("Message.0StartupFor12TheChangeTakes", action, name, description);
+        if (!string.IsNullOrWhiteSpace(changeNote))
+            message += "\n\n" + changeNote;
+        if (requiresElevation)
+            message += "\n\n" + LocalizationService.Source("Startup.ElevationRequiredNote");
+        return LocalizedDialog.Confirm(owner, LocalizationService.Source("Message.Startup"), message);
     }
 }
 
@@ -38,14 +61,30 @@ public sealed record StartupSourceOption(string Label, StartupSource? Value)
     public override string ToString() => Localization.PresentationText.Translate(Label, Localization.LocalizationService.Current.Culture);
 }
 
-public sealed record StartupRow(StartupEntry Entry)
+public sealed record StartupRow(StartupEntry Entry) : INotifyPropertyChanged
 {
     public override string ToString() => Name;
 
-    public string Name => Entry.Name;
+    public string Name => Entry.DisplayName ?? Entry.Name;
+    public bool? PendingEnabled { get; private set; }
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal StartupRow WithPending(bool? enabled)
+    {
+        if (PendingEnabled == enabled) return this;
+        PendingEnabled = enabled;
+        PropertyChanged?.Invoke(this, new(nameof(PendingEnabled)));
+        PropertyChanged?.Invoke(this, new(nameof(SwitchEnabled)));
+        PropertyChanged?.Invoke(this, new(nameof(Status)));
+        PropertyChanged?.Invoke(this, new(nameof(Action)));
+        return this;
+    }
+    public bool SwitchEnabled => PendingEnabled ?? Enabled;
     public string Publisher => Entry.Publisher ?? "—";
     public string Source => Entry.Source.Label();
-    public string Status => Entry.Status switch
+    public string Status => PendingEnabled is { } enabled
+        ? LocalizationService.Source(enabled ? "Startup.PendingEnable" : "Startup.PendingDisable")
+        : Entry.Status switch
     {
         StartupStatus.Enabled => LocalizationService.Source("Message.Enabled"),
         StartupStatus.Disabled => Entry.Stored ? LocalizationService.Source("Message.DisabledByWinCore") : LocalizationService.Source("Message.DisabledInWindows"),
@@ -54,8 +93,9 @@ public sealed record StartupRow(StartupEntry Entry)
     public bool Enabled => Entry.Status == StartupStatus.Enabled;
     public bool Disabled => Entry.Status == StartupStatus.Disabled;
     public bool CanRestartForEntry => !Environment.IsPrivilegedProcess &&
-        Entry.Source is StartupSource.MachineRun32 or StartupSource.MachineRun64 &&
-        Entry.Protection == LocalizationService.Source("Startup.MachineWriteRequired");
+        Entry.Source is StartupSource.MachineRun32 or StartupSource.MachineRun64 or StartupSource.CommonFolder or StartupSource.ScheduledTask &&
+        (Entry.Protection == LocalizationService.Source("Startup.MachineWriteRequired") ||
+         Entry.Protection == LocalizationService.Source("Startup.ElevationUnavailable"));
     public string FilePath => Entry.FilePath ?? LocalizationService.Source("Message.Unknown");
     public string? PackageIconRoot => Entry.PackageIconRoot;
     public string? PackageFamilyName => Entry.Source == StartupSource.StoreTask ? Entry.Location : null;
@@ -71,12 +111,35 @@ public sealed record StartupRow(StartupEntry Entry)
     public string Arguments => Entry.Arguments ?? "—";
     public string OriginalCommand => Entry.OriginalCommand is { } command
         ? LocalizationService.Source("Message.OriginalCommand") + (command.Length <= 4096 ? command : command[..4096] + "…") : "";
-    public string Details => Entry.Protection is null
-        ? Entry.Resolution ?? LocalizationService.Source("Message.ChangesTakeEffectAtTheNextSignIn")
-        : Entry.Resolution is null ? Entry.Protection : $"{Entry.Protection}\n{Entry.Resolution}";
+    public string Details
+    {
+        get
+        {
+            if (Entry.Protection is not null)
+                return Entry.Resolution is null ? Entry.Protection : $"{Entry.Protection}\n{Entry.Resolution}";
+
+            List<string> lines = [];
+            if (!string.IsNullOrWhiteSpace(Entry.Resolution)) lines.Add(Entry.Resolution);
+            if (!string.IsNullOrWhiteSpace(Entry.ChangeNote)) lines.Add(Entry.ChangeNote);
+            if (Entry.RequiresElevation && !Environment.IsPrivilegedProcess)
+                lines.Add(LocalizationService.Source("Startup.ElevationRequiredNote"));
+            if (lines.Count == 0 || Entry.Resolution is null)
+                lines.Add(LocalizationService.Source("Message.ChangesTakeEffectAtTheNextSignIn"));
+            return string.Join("\n", lines);
+        }
+    }
     public bool CanManageInWindows => !Entry.CanChange &&
         (Entry.Source == StartupSource.StoreTask ||
          Entry.Protection == LocalizationService.Source("Startup.MachineWriteRequired") ||
+         Entry.Protection == LocalizationService.Source("Startup.ElevationUnavailable") ||
+         Entry.Protection == LocalizationService.Source("Startup.ApprovalStateUnsupported") ||
+         Entry.Protection == LocalizationService.Source("Startup.CommonShortcutUnverifiable") ||
+         Entry.Protection == LocalizationService.Source("Startup.TaskSystemPathProtected") ||
+         Entry.Protection == LocalizationService.Source("Startup.TaskBootTriggerProtected") ||
+         Entry.Protection == LocalizationService.Source("Startup.TaskLogonTriggerInactive") ||
+         Entry.Protection == LocalizationService.Source("Startup.TaskIndirectActionProtected") ||
+         Entry.Protection == LocalizationService.Source("Startup.TaskPrincipalUnsupported") ||
+         Entry.Protection == LocalizationService.Source("Startup.TaskSignatureRequired") ||
          Entry.Protection == LocalizationService.Source("Message.RegistryEntriesAreReadOnly") ||
          Entry.Protection == LocalizationService.Source("Message.StartupEntriesForAllUsersAreReadOnly") ||
          Entry.Protection == LocalizationService.Source("Message.ScheduledTasksAreReadOnly") ||
@@ -84,7 +147,7 @@ public sealed record StartupRow(StartupEntry Entry)
          Entry.Protection == LocalizationService.Source("Message.StartupIsDisabledInWindowsOrItsStatus") &&
             Entry.Status == StartupStatus.Disabled && !Entry.Stored);
     public string Action => Entry.CanChange
-        ? Enabled ? LocalizationService.Source("Message.Disable") : LocalizationService.Source("Message.Enable")
+        ? SwitchEnabled ? LocalizationService.Source("Message.Disable") : LocalizationService.Source("Message.Enable")
         : CanManageInWindows ? LocalizationService.Source("Message.StartupManagedInWindows")
         : LocalizationService.Source("Message.Protected");
 }
@@ -102,6 +165,9 @@ public partial class StartupViewModel : ViewModelBase
     private readonly IExternalNavigation _external;
     private readonly IWindowsTools? _tools;
     private StartupInventoryResult _current = StartupInventoryResult.Empty;
+    private readonly Dictionary<string, StartupIntent> _pending = new(StringComparer.Ordinal);
+    public int PendingCount => _pending.Count;
+    public string PendingText => _pending.Count == 0 ? "" : LocalizationService.Source("Startup.PendingCount", _pending.Count);
 
     public IReadOnlyList<StartupStatusOption> StatusOptions { get; } =
     [
@@ -125,12 +191,15 @@ public partial class StartupViewModel : ViewModelBase
     [ObservableProperty] private string _countText = LocalizationService.Source("Message.NoEntriesChecked");
     [ObservableProperty] private string _message = "";
     [ObservableProperty] private string _warning = "";
+    [ObservableProperty] private string _batchDetails = "";
     [ObservableProperty] private bool _inventoryRead;
     public bool HasSelection => SelectedRow is not null;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
-    [NotifyCanExecuteChangedFor(nameof(ChangeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StageChangeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DiscardCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     private bool _isBusy;
 
@@ -152,13 +221,14 @@ public partial class StartupViewModel : ViewModelBase
     partial void OnSelectedSourceChanged(StartupSourceOption value) => Filter();
     partial void OnSelectedRowChanged(StartupRow? value) => OpenLocationCommand.NotifyCanExecuteChanged();
 
-    private bool CanRefresh() => !IsBusy;
+    private bool CanRefresh() => !IsBusy && _pending.Count == 0;
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync(CancellationToken token)
     {
         IsBusy = true;
         Message = LocalizationService.Source("Message.ScanningStartupEntries");
+        BatchDetails = "";
         try
         {
             await ReadAsync(token);
@@ -177,22 +247,69 @@ public partial class StartupViewModel : ViewModelBase
         && _current.Entries.Contains(row.Entry);
 
     [RelayCommand(CanExecute = nameof(CanChange))]
-    private async Task ChangeAsync(StartupRow? row, CancellationToken token)
+    private void StageChange(StartupRow? row)
     {
-        if (row is null || !CanChange(row) || !_confirmation.Confirm(row.Name, !row.Enabled)) return;
+        if (row is null || !CanChange(row)) return;
+        if (!_pending.Remove(row.Entry.Id))
+            _pending.Add(row.Entry.Id, new(row.Entry, !row.Enabled));
+        Rows.FirstOrDefault(item => item.Entry.Id == row.Entry.Id)
+            ?.WithPending(_pending.GetValueOrDefault(row.Entry.Id)?.Enabled);
+        PendingChanged();
+    }
 
+    private bool CanApply() => !IsBusy && _pending.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanApply))]
+    private void Discard()
+    {
+        if (!CanApply()) return;
+        _pending.Clear();
+        PendingChanged();
+        foreach (var row in Rows) row.WithPending(null);
+    }
+
+    private void PendingChanged()
+    {
+        OnPropertyChanged(nameof(PendingCount));
+        OnPropertyChanged(nameof(PendingText));
+        RefreshCommand.NotifyCanExecuteChanged();
+        ApplyCommand.NotifyCanExecuteChanged();
+        DiscardCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanApply))]
+    private async Task ApplyAsync(CancellationToken token)
+    {
+        if (!CanApply()) return;
+        var intents = _pending.Values.ToArray();
+        if (!_confirmation.ConfirmBatch(intents)) return;
         IsBusy = true;
         Message = LocalizationService.Source("Message.VerifyingTheChange");
+        BatchDetails = "";
         try
         {
-            var result = await _changes.SetEnabledAsync(row.Entry, !row.Enabled, token);
-            Message = result.Message;
-            if (result.Status is not (StartupChangeStatus.Cancelled or StartupChangeStatus.Unchanged))
+            var outcomes = await _changes.ApplyBatchAsync(intents, token);
+            _pending.Clear();
+            PendingChanged();
+            if (outcomes.Any(outcome => outcome.Result.Status is not (StartupChangeStatus.Cancelled or StartupChangeStatus.Unchanged)))
                 await ReadAsync(CancellationToken.None);
+            else
+                Filter();
+            if (intents.Length == 1)
+                Message = outcomes[0].Result.Message;
+            else
+            {
+                var applied = outcomes.Count(outcome => outcome.Result.Status == StartupChangeStatus.Applied);
+                Message = LocalizationService.Source("Startup.BatchResult", applied, outcomes.Count);
+                BatchDetails = string.Join(Environment.NewLine, outcomes.Select(outcome =>
+                    $"{outcome.Intent.Entry.DisplayName ?? outcome.Intent.Entry.Name} · {outcome.Result.Message}"));
+            }
         }
         catch (OperationCanceledException) { Message = LocalizationService.Source("Message.ChangeCanceled"); }
         catch (Exception ex) when (StartupErrors.Expected(ex))
         {
+            _pending.Clear();
+            PendingChanged();
             InvalidateInventory();
             Message = LocalizationService.Source("Message.CouldNotRefreshTheListCheckHistoryAnd");
         }
@@ -205,7 +322,7 @@ public partial class StartupViewModel : ViewModelBase
     private void Cancel()
     {
         RefreshCommand.Cancel();
-        ChangeCommand.Cancel();
+        ApplyCommand.Cancel();
     }
 
     private bool CanOpenLocation() => SelectedRow?.Entry.FilePath is { } path
@@ -236,7 +353,7 @@ public partial class StartupViewModel : ViewModelBase
         Warning = string.Join(" ", _current.Warnings);
         InventoryRead = true;
         Filter();
-        ChangeCommand.NotifyCanExecuteChanged();
+        StageChangeCommand.NotifyCanExecuteChanged();
     }
 
     private void InvalidateInventory()
@@ -261,9 +378,9 @@ public partial class StartupViewModel : ViewModelBase
                 StartupFilter.Protected => !entry.CanChange,
                 _ => true,
             })
-            && (search.Length == 0 || Matches(entry.Name) || Matches(entry.Publisher)
+            && (search.Length == 0 || Matches(entry.Name) || Matches(entry.DisplayName) || Matches(entry.Publisher)
                 || Matches(entry.FilePath) || Matches(entry.Location)))
-            .Select(entry => new StartupRow(entry)).ToArray();
+            .Select(entry => new StartupRow(entry).WithPending(_pending.GetValueOrDefault(entry.Id)?.Enabled)).ToArray();
         SelectedRow = Rows.FirstOrDefault(row => row.Entry.Id == selectedId);
         var total = _current.Entries.Count;
         TotalCount = total;

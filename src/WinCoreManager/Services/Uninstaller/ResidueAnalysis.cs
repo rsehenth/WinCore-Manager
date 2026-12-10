@@ -41,7 +41,7 @@ public sealed class ResidueScanReport
     /// <summary>Sempre true nesta fase: o relatório é somente pré-visualização.</summary>
     public bool IsPreviewOnly => true;
 
-    public string TotalBytesLabel => StorageSize.Format(Math.Max(0, TotalBytes));
+    public string TotalBytesLabel => StorageSize.Format(Math.Max(0, TotalBytes), LocalizationService.SourceCulture);
 }
 
 /// <summary>
@@ -68,13 +68,18 @@ public sealed class ResidueAnalysisService(
         new(registryView, registryReader ?? new EmptyResidueRegistryReader(), pathRules ?? ResiduePathRules.ForEnvironment());
     private readonly PostUninstallResidues _postUninstall =
         new(pathRules ?? ResiduePathRules.ForEnvironment(), registryReader ?? new EmptyResidueRegistryReader(), quarantine,
-            MachineUninstallPolicy.EntryExists, PostUninstallResidues.HasPendingFileOperations);
+            MachineUninstallPolicy.EntryExists, PostUninstallResidues.HasPendingFileOperations,
+            PostUninstallShortcutRoot.ForEnvironment());
 
     Task<IReadOnlyList<PostUninstallTarget>> IPostUninstallResidues.CaptureAsync(
         IReadOnlyList<InstalledProgram> programs, CancellationToken token) => _postUninstall.CaptureAsync(programs, token);
 
     Task<PostUninstallReview> IPostUninstallResidues.ScanAsync(PostUninstallTarget target,
         IProgramInventoryService inventory, CancellationToken token) => _postUninstall.ScanAsync(target, inventory, token);
+
+    Task<PostUninstallReview> IPostUninstallResidues.ScanAsync(PostUninstallTarget target,
+        IProgramInventoryService inventory, Action<ResidueScanProgress>? onProgress, CancellationToken token) =>
+        _postUninstall.ScanAsync(target, inventory, onProgress, token);
 
     /// <summary>Fonte vazia de Registro: usada quando só a pré-visualização simples é necessária.</summary>
     private sealed class EmptyResidueRegistryReader : IResidueRegistryReader

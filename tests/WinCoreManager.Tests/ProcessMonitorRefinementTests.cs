@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Controls;
 using WinCoreManager.Models;
@@ -11,6 +12,37 @@ namespace WinCoreManager.Tests;
 /// <summary>RC.22 Etapa 13: presentation rules of the Process Monitor. Nothing here changes what the policy allows.</summary>
 public sealed class ProcessMonitorRefinementTests
 {
+    [Fact]
+    public Task Location_action_opens_only_the_selected_executable_and_reports_denial() => WpfTestThread.Run(() =>
+    {
+        var navigation = new LocationNavigation();
+        var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), new FakeHistoryService(), navigation: navigation);
+        var sample = ProcessMonitorTests.Sample(10, 100) with { Path = @"C:\Fixture\app.exe" };
+        monitor.Apply(new(DateTimeOffset.UtcNow, 1, [sample, ProcessMonitorTests.Sample(11, 101) with { Path = null }], true));
+        var command = monitor.OpenExecutableLocationCommand;
+        Assert.False(command.CanExecute(null));
+        monitor.Selected = monitor.CurrentRows.Single(row => row.Pid == 11);
+        Assert.False(command.CanExecute(null));
+        monitor.Selected = monitor.CurrentRows.Single(row => row.Pid == 10);
+        Assert.True(command.CanExecute(null));
+        command.Execute(null);
+        Assert.Equal(sample.Path, navigation.Path);
+        Assert.Empty(monitor.ActionStatus);
+
+        navigation.Allowed = false;
+        command.Execute(null);
+        Assert.Equal(ProcessMonitorViewModel.L("Action.LocationUnavailable"), monitor.ActionStatus);
+        return Task.CompletedTask;
+    });
+
+    private sealed class LocationNavigation : WinCoreManager.Services.IExternalNavigation
+    {
+        internal bool Allowed { get; set; } = true;
+        internal string? Path { get; private set; }
+        public bool OpenFileLocation(string path) { Path = path; return Allowed; }
+        public bool OpenWeb(Uri uri) => false;
+    }
+
     [Fact]
     public void Chart_runs_never_join_samples_across_a_gap_or_out_of_range_value()
     {
@@ -75,11 +107,77 @@ public sealed class ProcessMonitorRefinementTests
         Assert.Same(row.DisplayName, row.DisplayName);
         row.File = new FileMetadata("Chrome", profile.Company, profile.Publisher, SignatureState.Verified, null);
         Assert.Equal(Identification.Application, row.Identity);
+        // Metadados que chegam depois da primeira exibição não renomeiam a linha.
+        Assert.Equal(profile.Name, row.DisplayName);
         row.Apply(sample with { Path = @"C:\Lab\chrome.exe" });
         Assert.Equal(Identification.Incompatible, row.Identity);
         row.File = new FileMetadata("Description", null, null, SignatureState.Unavailable, null);
         Assert.Equal("Description", row.DisplayName);
         Assert.Contains(nameof(ProcessRow.DisplayName), changed);
+    }
+
+    [Theory]
+    [InlineData("WhatsApp.Root.exe", "WhatsApp.Root")]
+    [InlineData("COMMAND CODE.EXE", "COMMAND CODE")]
+    [InlineData("System", "System")]
+    [InlineData("fixture", "fixture")]
+    public void Friendly_name_fallback_strips_only_the_final_exe_extension(string executable, string expected)
+    {
+        var row = new ProcessRow(ProcessMonitorTests.Sample(50, 500) with
+        {
+            Executable = executable,
+            Path = $@"C:\Lab\{executable}",
+        });
+        Assert.Equal(expected, row.DisplayName);
+        Assert.Equal(executable, row.Executable);
+    }
+
+    [Fact]
+    public void Metadata_available_before_the_first_display_is_prioritized()
+    {
+        var row = new ProcessRow(ProcessMonitorTests.Sample(51, 501) with
+        {
+            Executable = "WhatsApp.Root.exe",
+            Path = @"C:\Lab\WhatsApp.Root.exe",
+        });
+        row.File = new FileMetadata("WhatsApp Root", "Meta", null, SignatureState.Unavailable, null);
+        Assert.Equal("WhatsApp Root", row.DisplayName);
+        Assert.Equal("WhatsApp.Root.exe", row.Executable);
+    }
+
+    [Fact]
+    public void Metadata_arriving_after_the_first_display_does_not_rename_the_row()
+    {
+        var row = new ProcessRow(ProcessMonitorTests.Sample(52, 502) with
+        {
+            Executable = "WhatsApp.Root.exe",
+            Path = @"C:\Lab\WhatsApp.Root.exe",
+        });
+        var name = row.DisplayName;
+        row.File = new FileMetadata("WhatsApp Root", "Meta", null, SignatureState.Unavailable, null);
+        row.NotifyDisplay();
+        Assert.Equal(name, row.DisplayName);
+        Assert.Equal("WhatsApp.Root.exe", row.Executable);
+    }
+
+    [Fact]
+    public void Search_and_sort_keep_both_the_friendly_name_and_the_original_executable()
+    {
+        var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), new FakeHistoryService());
+        var alpha = ProcessMonitorTests.Sample(60, 600) with { Executable = "Alpha.exe", Path = @"C:\Lab\Alpha.exe" };
+        var whatsapp = ProcessMonitorTests.Sample(61, 601) with { Executable = "WhatsApp.Root.exe", Path = @"C:\Lab\WhatsApp.Root.exe" };
+        monitor.Apply(new(DateTimeOffset.UtcNow, 1, [alpha, whatsapp], true));
+
+        monitor.Search = "WhatsApp.Root";
+        Assert.Equal(61, Assert.Single(monitor.Rows.Cast<ProcessRow>()).Pid);
+        monitor.Search = "WhatsApp.Root.exe";
+        Assert.Equal(61, Assert.Single(monitor.Rows.Cast<ProcessRow>()).Pid);
+
+        monitor.Search = "";
+        Assert.Equal(new[] { "Alpha", "WhatsApp.Root" }, monitor.Rows.Cast<ProcessRow>().Select(row => row.DisplayName));
+        monitor.Rows.SortDescriptions.Clear();
+        monitor.Rows.SortDescriptions.Add(new(nameof(ProcessRow.DisplayName), ListSortDirection.Ascending));
+        Assert.Equal(new[] { 60, 61 }, monitor.Rows.Cast<ProcessRow>().Select(row => row.Pid));
     }
 
     [Fact]

@@ -11,15 +11,18 @@ namespace WinCoreManager.Services.Startup;
 internal sealed partial class StartupTaskSource
 {
     private sealed record TaskBackup(int Version, string Id, string Fingerprint, bool Before, bool After);
+    private sealed record TaskEvaluation(string? Protection, bool IsMachineScoped, bool RequiresElevation, string? ChangeNote);
     private readonly string? _userSid = CurrentSid();
+    private bool CanElevate() => (canElevate ?? ElevatedMaintenanceRunner.CanUseWinCoreWorker)();
 
     internal StartupChangeResult SetEnabled(StartupEntry expected, bool enabled, CancellationToken token)
     {
-        if (taskBackups is null || !expected.CanChange || expected.Source != StartupSource.ScheduledTask ||
-            expected.Id != $"task:{expected.Location}" || !ValidPath(expected.Location) || Environment.IsPrivilegedProcess)
+        if (!expected.CanChange || expected.Source != StartupSource.ScheduledTask ||
+            expected.Id != $"task:{expected.Location}" || !ValidPath(expected.Location))
             return new(StartupChangeStatus.Protected, LocalizationService.Source("Message.ThisEntryIsProtectedAgainstChanges"));
-        using var held = taskBackups.Lock();
-        var key = BackupKey(expected.Id);
+        if (expected.RequiresElevation && !Environment.IsPrivilegedProcess)
+            return new(StartupChangeStatus.AccessDenied, LocalizationService.Source("Message.YouDoNotHavePermissionToChangeThis2"));
+
         var type = Type.GetTypeFromProgID("Schedule.Service", true)!;
         dynamic service = Activator.CreateInstance(type)!;
         try
@@ -33,17 +36,24 @@ internal sealed partial class StartupTaskSource
                 try
                 {
                     var before = (bool)task.Enabled;
-                    var current = Parse((string)task.Path, (string)task.Name, before, (string)task.Xml);
+                    var xml = (string)task.Xml;
+                    var current = Parse((string)task.Path, (string)task.Name, before, xml);
                     if (current is null || !current.CanChange || current.Id != expected.Id ||
                         current.Fingerprint != expected.Fingerprint || current.Status != expected.Status ||
                         current.FilePath is not { } file) return Conflict();
                     if (before == enabled) return new(StartupChangeStatus.Unchanged, LocalizationService.Source("Message.NoChangeNeeded"));
 
+                    var store = IsMachineScopedXml(xml) ? machineTaskBackups : taskBackups;
+                    if (store is null)
+                        return new(StartupChangeStatus.Protected, LocalizationService.Source("Message.ThisEntryIsProtectedAgainstChanges"));
+                    using var held = store.Lock();
+                    var key = BackupKey(expected.Id);
+
                     using var pins = new WindowsStartupFileMove.DirectoryPins();
                     pins.Pin(Path.GetDirectoryName(file)!);
                     using var image = WindowsStartupFileMove.OpenVerifiedFileForRead(file);
                     if (products.VerifiedPublisher(file) is null) return Conflict();
-                    return ApplyTaskState(taskBackups, key, current, enabled, ReadLatest, value => task.Enabled = value, token);
+                    return ApplyTaskState(store, key, current, enabled, ReadLatest, value => task.Enabled = value, token);
 
                     StartupEntry? ReadLatest()
                     {
@@ -94,38 +104,117 @@ internal sealed partial class StartupTaskSource
     private static string BackupKey(string id) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(id.ToUpperInvariant())));
 
-    private bool StoredTask(string id, string fingerprint, bool active)
+    private static bool StoredTask(Functional.FunctionalStateStore? store, string id, string fingerprint, bool active)
     {
         try
         {
-            return taskBackups?.Read<TaskBackup>(BackupKey(id)) is { Version: 1, Before: true, After: false } backup &&
+            return store?.Read<TaskBackup>(BackupKey(id)) is { Version: 1, Before: true, After: false } backup &&
                 backup.Id == id && backup.Fingerprint == fingerprint && !active;
         }
         catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidDataException) { return false; }
     }
 
-    private bool EligibleTask(XElement root, string path, string name, XElement[] triggers,
+    private TaskEvaluation EvaluateTask(XElement root, string path, string name, XElement[] triggers,
         StartupTarget target, StartupProduct? product)
     {
-        if (taskBackups is null || _userSid is null || Environment.IsPrivilegedProcess || !ValidPath(path) ||
-            target.Path is not { } file || !string.IsNullOrWhiteSpace(target.Arguments) ||
-            policy.RegistryProtection(product, name, file) is not null ||
-            policy.PersonalShortcutProtection(target, product, name) is not null) return false;
+        if (taskBackups is null && machineTaskBackups is null)
+            return new(LocalizationService.Source("Message.ScheduledTasksAreReadOnly"), false, false, null);
+        if (!ValidPath(path))
+            return new(LocalizationService.Source("Startup.TaskSystemPathProtected"), false, false, null);
+
         var ns = root.Name.Namespace;
-        var allTriggers = root.Element(ns + "Triggers")?.Elements().ToArray();
+        if (triggers.Any(t => t.Name == ns + "BootTrigger"))
+            return new(LocalizationService.Source("Startup.TaskBootTriggerProtected"), false, false, null);
+
+        var logonTriggers = triggers.Where(t => t.Name == ns + "LogonTrigger").ToArray();
+        if (logonTriggers.Length == 0 || !logonTriggers.Any(t => (string?)t.Element(ns + "Enabled") is not ("false" or "0")))
+            return new(LocalizationService.Source("Startup.TaskLogonTriggerInactive"), false, false, null);
+
+        if (target.Path is not { } file || target.Problem is not null)
+            return new(LocalizationService.Source("Startup.TaskIndirectActionProtected"), false, false, null);
+
+        if (policy.RegistryProtection(product, name, file) is { } regProtection)
+            return new(regProtection, false, false, null);
+        if (policy.PersonalShortcutProtection(target, product, name) is { } targetProtection)
+            return new(targetProtection, false, false, null);
+
         var principals = root.Element(ns + "Principals")?.Elements().ToArray();
-        return allTriggers is [var logon] && triggers.Length == 1 && logon.Name == ns + "LogonTrigger" &&
-            (string?)logon.Element(ns + "Enabled") is not ("false" or "0") &&
-            _userSid.Equals((string?)logon.Element(ns + "UserId"), StringComparison.OrdinalIgnoreCase) &&
-            principals is [var principal] && _userSid.Equals((string?)principal.Element(ns + "UserId"), StringComparison.OrdinalIgnoreCase) &&
-            (string?)principal.Element(ns + "LogonType") == "InteractiveToken" &&
-            (string?)principal.Element(ns + "RunLevel") is (null or "LeastPrivilege") &&
-            principal.Element(ns + "GroupId") is null && products.VerifiedPublisher(file) is not null;
+        if (principals is not [var principal])
+            return new(LocalizationService.Source("Startup.TaskPrincipalUnsupported"), false, false, null);
+
+        var isCurrentUserTask = IsCurrentUserPrincipal(principal, logonTriggers, ns);
+        if (!isCurrentUserTask)
+        {
+            var userId = ((string?)principal.Element(ns + "UserId"))?.Trim();
+            var groupId = ((string?)principal.Element(ns + "GroupId"))?.Trim();
+            if (string.IsNullOrEmpty(userId) && string.IsNullOrEmpty(groupId))
+                return new(LocalizationService.Source("Startup.TaskPrincipalUnsupported"), true, false, null);
+        }
+
+        if (products.VerifiedPublisher(file) is null)
+            return new(LocalizationService.Source("Startup.TaskSignatureRequired"), !isCurrentUserTask, false, null);
+
+        var isMachineScoped = !isCurrentUserTask;
+        var requiresElevation = isMachineScoped && !Environment.IsPrivilegedProcess;
+        if (isMachineScoped)
+        {
+            if (machineTaskBackups is null || (requiresElevation && !CanElevate()))
+                return new(LocalizationService.Source("Startup.ElevationUnavailable"), true, requiresElevation, null);
+        }
+        else if (taskBackups is null)
+        {
+            return new(LocalizationService.Source("Message.ScheduledTasksAreReadOnly"), false, false, null);
+        }
+
+        var allTriggers = root.Element(ns + "Triggers")?.Elements().ToArray() ?? [];
+        var hasOtherTriggers = allTriggers.Any(t => t.Name != ns + "LogonTrigger");
+        var changeNote = hasOtherTriggers ? LocalizationService.Source("Startup.TaskMultipleTriggersNote") : null;
+        return new(null, isMachineScoped, requiresElevation, changeNote);
     }
 
+    private bool IsCurrentUserPrincipal(XElement principal, XElement[] logonTriggers, XNamespace ns)
+    {
+        if (_userSid is null) return false;
+        var userId = ((string?)principal.Element(ns + "UserId"))?.Trim();
+        var groupId = ((string?)principal.Element(ns + "GroupId"))?.Trim();
+        var logonType = ((string?)principal.Element(ns + "LogonType"))?.Trim();
+        var runLevel = ((string?)principal.Element(ns + "RunLevel"))?.Trim();
+        return string.Equals(_userSid, userId, StringComparison.OrdinalIgnoreCase)
+            && string.IsNullOrEmpty(groupId)
+            && logonType is (null or "" or "InteractiveToken" or "InteractiveTokenOrPassword")
+            && runLevel is (null or "" or "LeastPrivilege")
+            && logonTriggers.All(t =>
+            {
+                var triggerUser = ((string?)t.Element(ns + "UserId"))?.Trim();
+                return string.IsNullOrEmpty(triggerUser) || string.Equals(_userSid, triggerUser, StringComparison.OrdinalIgnoreCase);
+            });
+    }
+
+    private bool IsMachineScopedXml(string xml)
+    {
+        using var reader = System.Xml.XmlReader.Create(new StringReader(xml), new System.Xml.XmlReaderSettings
+        {
+            DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 1_048_576,
+        });
+        var root = XDocument.Load(reader).Root;
+        if (root is null) return true;
+        var ns = root.Name.Namespace;
+        var principals = root.Element(ns + "Principals")?.Elements().ToArray();
+        var logonTriggers = root.Element(ns + "Triggers")?.Elements()
+            .Where(e => e.Name == ns + "LogonTrigger").ToArray() ?? [];
+        return principals is not [var principal] || !IsCurrentUserPrincipal(principal, logonTriggers, ns);
+    }
+
+    private static readonly string[] ProtectedNamespaces =
+    [
+        @"\Microsoft\Windows",
+        @"\Microsoft\OneCore",
+        @"\Microsoft\XblGameSave",
+    ];
+
     internal static bool ValidPath(string? path) => path is { Length: > 1 and <= 238 } && path[0] == '\\' &&
-        !path.StartsWith(@"\Microsoft\", StringComparison.OrdinalIgnoreCase) &&
-        !path.StartsWith(@"\Microsoft Corporation\", StringComparison.OrdinalIgnoreCase) &&
+        !ProtectedNamespaces.Any(prefix => path.Equals(prefix, StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith(prefix + "\\", StringComparison.OrdinalIgnoreCase)) &&
         path[1..].Split('\\').All(segment => segment is { Length: > 0 } && segment is not ("." or "..") &&
             !segment.Any(ch => char.IsControl(ch) || ch is ':' or '/' or '*' or '?'));
 

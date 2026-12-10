@@ -12,11 +12,28 @@
                     </Trigger>
                 </Style.Triggers>
             </Style>
+            <!-- Instalado: substitui a marca circular de seleção por um selo de check não interativo. -->
+            <Style x:Key="AppHubInstalledBadge" TargetType="Border">
+                <Setter Property="Width" Value="20" />
+                <Setter Property="Height" Value="20" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Margin" Value="0,10,10,0" />
+                <Setter Property="HorizontalAlignment" Value="Right" />
+                <Setter Property="VerticalAlignment" Value="Top" />
+                <Setter Property="Background" Value="{DynamicResource SuccessSubtleBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="IsHitTestVisible" Value="False" />
+                <Setter Property="ToolTip" Value="{loc:Loc AppHub.InstalledBadgeTooltip}" />
+                <Setter Property="AutomationProperties.Name" Value="{loc:Loc AppHub.InstalledBadgeTooltip}" />
+                <Setter Property="Visibility" Value="{Binding Installed, Converter={StaticResource Show}}" />
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
     <Grid x:Name="PageLayout" Margin="{StaticResource PagePadding}">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
@@ -31,39 +48,64 @@
             <WrapPanel>
                 <Button Content="{loc:Loc Common.Cancel}" Command="{Binding CancelRefreshCommand}" Margin="0,0,8,0"
                         Visibility="{Binding IsLoading, Converter={StaticResource Show}}" />
-                <Grid>
-                    <Button x:Name="CheckInstalledButton" Command="{Binding RefreshCommand}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-                                <Setter Property="AutomationProperties.Name" Value="{loc:Loc AppHub.Check}" />
-                                <Style.Triggers>
-                                    <Trigger Property="IsEnabled" Value="False">
-                                        <Setter Property="Cursor" Value="Arrow" />
-                                    </Trigger>
-                                    <DataTrigger Binding="{Binding IsLoading}" Value="True">
-                                        <Setter Property="AutomationProperties.Name" Value="{loc:Loc AppHub.Checking}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <Grid Width="25" Margin="0,0,8,0">
-                                <Path Data="{StaticResource Icon.Update}" Style="{StaticResource LineIcon}" Width="16" Height="16"
-                                      Visibility="{Binding IsLoading, Converter={StaticResource Hide}}" />
-                            </Grid>
-                            <TextBlock Text="{loc:Loc AppHub.Check}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <ProgressBar x:Name="CheckInstalledProgress" IsIndeterminate="True" c:WinCoreLoader.Variant="Small"
-                                 Width="25" Margin="{Binding Padding, ElementName=CheckInstalledButton}"
-                                 HorizontalAlignment="Left" VerticalAlignment="Center"
-                                 IsHitTestVisible="False" AutomationProperties.Name="{loc:Loc AppHub.Checking}"
-                                 Visibility="{Binding IsLoading, Converter={StaticResource Show}}" />
-                </Grid>
+                <Button x:Name="CheckInstalledButton" Command="{Binding RefreshCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                            <Setter Property="AutomationProperties.Name" Value="{loc:Loc AppHub.Check}" />
+                            <Style.Triggers>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Cursor" Value="Arrow" />
+                                </Trigger>
+                                <DataTrigger Binding="{Binding IsLoading}" Value="True">
+                                    <Setter Property="AutomationProperties.Name" Value="{loc:Loc AppHub.Checking}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource Icon.Update}" Style="{StaticResource LineIcon}" Width="16" Height="16"
+                              Margin="0,0,8,0" Visibility="{Binding IsLoading, Converter={StaticResource Hide}}" />
+                        <TextBlock Text="{loc:Loc AppHub.Check}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
             </WrapPanel>
         </HeaderedContentControl>
 
-        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}">
+        <Border x:Name="CheckProgressPanel" Grid.Row="1" Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,0,0,12"
+                Visibility="{Binding ShowCheckPanel, Converter={StaticResource Show}}"
+                AutomationProperties.LiveSetting="Polite">
+            <StackPanel>
+                <StackPanel Visibility="{Binding ShowCheckProgress, Converter={StaticResource Show}}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding CheckElapsedText}" Style="{StaticResource CaptionText}"
+                                   Margin="12,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding CheckPhaseText}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding CheckCurrentText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                               Margin="0,2,0,0" Visibility="{Binding CheckCurrentText, Converter={StaticResource HasText}}" />
+                    <ProgressBar x:Name="CheckInstalledProgress" Height="8" Maximum="100"
+                                 Style="{StaticResource MarqueeProgressBar}"
+                                 Value="{Binding CheckProgressValue, Mode=OneWay}"
+                                 IsIndeterminate="{Binding CheckProgressIndeterminate}" Margin="0,8,0,0"
+                                 Visibility="{Binding ShowCheckProgress, Converter={StaticResource Show}}"
+                                 AutomationProperties.Name="{loc:Loc AppHub.CheckProgressName}" />
+                    <DockPanel Margin="0,4,0,0">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding CheckPercentText}" Style="{StaticResource CaptionText}"
+                                   Margin="12,0,0,0" />
+                        <TextBlock Text="{Binding CheckCountText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                    </DockPanel>
+                </StackPanel>
+                <StackPanel Visibility="{Binding ShowCheckSummary, Converter={StaticResource Show}}">
+                    <TextBlock Text="{Binding CheckSummaryTitle}" FontWeight="SemiBold" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Text="{Binding CheckSummaryDetail}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                               Margin="0,2,0,0" Visibility="{Binding CheckSummaryDetail, Converter={StaticResource HasText}}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <TabControl Grid.Row="2" SelectedIndex="{Binding SelectedTab}">
             <!-- ───── Catálogo ───── -->
             <TabItem Header="{loc:Loc AppHub.TabCatalog}">
                 <Grid Cursor="Arrow">
@@ -166,11 +208,6 @@
                                                AutomationProperties.LiveSetting="Assertive" />
                                 </DockPanel>
                             </Border>
-                            <StackPanel Visibility="{Binding IsLoading, Converter={StaticResource Show}}" Margin="0,8">
-                                <ProgressBar c:WinCoreLoader.Variant="Large" IsIndeterminate="True" />
-                                <TextBlock Text="{loc:Loc AppHub.Loading}" Style="{StaticResource CaptionText}" Margin="0,8,0,0"
-                                           AutomationProperties.LiveSetting="Polite" />
-                            </StackPanel>
                             <HeaderedContentControl Style="{StaticResource EmptyPanel}" Tag="{StaticResource Icon.Box}"
                                                     Header="{loc:Loc AppHub.EmptyTitle}"
                                                     Visibility="{Binding IsEmpty, Converter={StaticResource Show}}">
@@ -238,6 +275,10 @@
                                                 </StackPanel>
                                             </Grid>
                                         </CheckBox>
+                                        <Border x:Name="InstalledBadge" Grid.Row="0" Style="{StaticResource AppHubInstalledBadge}">
+                                            <TextBlock Text="&#xE73E;" Style="{StaticResource IconText}" FontSize="11"
+                                                       Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Center" />
+                                        </Border>
                                         <!-- Fora do CheckBox: um cartão sem seleção não pode desabilitar o link. -->
                                         <Button Grid.Row="1" Content="{Binding PageButtonLabel}" Style="{StaticResource GhostButton}"
                                                 HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,5" MinHeight="30"
@@ -329,6 +370,10 @@
                                                 </StackPanel>
                                             </DockPanel>
                                         </CheckBox>
+                                        <Border x:Name="InstalledBadge" Style="{StaticResource AppHubInstalledBadge}">
+                                            <TextBlock Text="&#xE73E;" Style="{StaticResource IconText}" FontSize="11"
+                                                       Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Center" />
+                                        </Border>
                                         <!-- Fora do CheckBox: um cartão sem seleção não pode desabilitar os links. -->
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,7">
                                             <Button Content="{Binding PageButtonLabel}" Style="{StaticResource GhostButton}"

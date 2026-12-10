@@ -7,22 +7,85 @@ namespace WinCoreManager.Services.Startup;
 
 public enum StartupChangeStatus { Applied, Unchanged, Conflict, Protected, Cancelled, AccessDenied, Failed, Unconfirmed }
 public sealed record StartupChangeResult(StartupChangeStatus Status, string Message);
+public sealed record StartupIntent(StartupEntry Entry, bool Enabled);
+public sealed record StartupBatchOutcome(StartupIntent Intent, StartupChangeResult Result);
 
 public interface IStartupChanges
 {
     Task<StartupChangeResult> SetEnabledAsync(StartupEntry expected, bool enabled, CancellationToken token);
+
+    async Task<IReadOnlyList<StartupBatchOutcome>> ApplyBatchAsync(IReadOnlyList<StartupIntent> intents, CancellationToken token)
+    {
+        var outcomes = new List<StartupBatchOutcome>(intents.Count);
+        foreach (var intent in intents)
+        {
+            var result = token.IsCancellationRequested
+                ? Cancelled() : await SetEnabledAsync(intent.Entry, intent.Enabled, token);
+            outcomes.Add(new(intent, result));
+        }
+        return outcomes;
+    }
+
+    internal static StartupChangeResult Cancelled() =>
+        new(StartupChangeStatus.Cancelled, LocalizationService.Source("Message.TheChangeWasCanceledBeforeWriting"));
 }
 
 internal sealed class StartupChanges(StartupFolderSource folders, StartupBackupStore backups,
     IStartupFileMove files, IHistoryService history, StartupRunSource? run = null,
-    MachineStartupSources? machine = null, StartupTaskSource? tasks = null) : IStartupChanges
+    MachineStartupSources? machine = null, StartupTaskSource? tasks = null,
+    IElevatedStartupExecutor? elevated = null) : IStartupChanges
 {
+    public async Task<IReadOnlyList<StartupBatchOutcome>> ApplyBatchAsync(IReadOnlyList<StartupIntent> intents, CancellationToken token)
+    {
+        if (elevated is null || Environment.IsPrivilegedProcess)
+            return await ApplyIndividuallyAsync(intents, token);
+
+        var machineIntents = intents.Where(intent => intent.Entry.RequiresElevation && intent.Entry.CanChange &&
+            intent.Entry.Fingerprint is not null && intent.Enabled != (intent.Entry.Status == StartupStatus.Enabled)).ToArray();
+        if (machineIntents.Length == 0) return await ApplyIndividuallyAsync(intents, token);
+
+        var elevatedResults = await elevated.ApplyBatchAsync(machineIntents, token);
+        var results = machineIntents.Zip(elevatedResults).ToDictionary(pair => pair.First, pair => pair.Second);
+        var outcomes = new List<StartupBatchOutcome>(intents.Count);
+        foreach (var intent in intents)
+        {
+            var result = results.TryGetValue(intent, out var elevatedResult)
+                ? await RecordAsync(intent.Entry, intent.Enabled, elevatedResult)
+                : await SetEnabledAsync(intent.Entry, intent.Enabled, token);
+            outcomes.Add(new(intent, result));
+        }
+        return outcomes;
+    }
+
+    private async Task<IReadOnlyList<StartupBatchOutcome>> ApplyIndividuallyAsync(IReadOnlyList<StartupIntent> intents, CancellationToken token)
+    {
+        var outcomes = new List<StartupBatchOutcome>(intents.Count);
+        foreach (var intent in intents)
+            outcomes.Add(new(intent, await SetEnabledAsync(intent.Entry, intent.Enabled, token)));
+        return outcomes;
+    }
+
     public async Task<StartupChangeResult> SetEnabledAsync(StartupEntry expected, bool enabled, CancellationToken token)
     {
         StartupChangeResult result;
         try
         {
-            result = await StartupInventory.RunOnSta(() => Apply(expected, enabled, token), token);
+            if (expected.RequiresElevation && !Environment.IsPrivilegedProcess)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!expected.CanChange || expected.Fingerprint is null)
+                    result = new(StartupChangeStatus.Protected, LocalizationService.Source("Message.ThisEntryIsProtectedAgainstChanges"));
+                else if (enabled == (expected.Status == StartupStatus.Enabled))
+                    result = new(StartupChangeStatus.Unchanged, LocalizationService.Source("Message.NoChangeNeeded"));
+                else if (elevated is null)
+                    result = new(StartupChangeStatus.AccessDenied, LocalizationService.Source("Startup.ElevationUnavailable"));
+                else
+                    result = await elevated.SetEnabledAsync(expected, enabled, token);
+            }
+            else
+            {
+                result = await StartupInventory.RunOnSta(() => Apply(expected, enabled, token), token);
+            }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         { return new(StartupChangeStatus.Cancelled, LocalizationService.Source("Message.TheChangeWasCanceledBeforeWriting")); }
@@ -34,6 +97,11 @@ internal sealed class StartupChanges(StartupFolderSource folders, StartupBackupS
         catch (Exception ex) when (StartupErrors.Expected(ex))
         { result = new(StartupChangeStatus.Failed, LocalizationService.Source("Message.CouldNotFinishChangingTheEntry")); }
 
+        return await RecordAsync(expected, enabled, result);
+    }
+
+    private async Task<StartupChangeResult> RecordAsync(StartupEntry expected, bool enabled, StartupChangeResult result)
+    {
         if (result.Status is StartupChangeStatus.Applied or StartupChangeStatus.Unconfirmed
             or StartupChangeStatus.AccessDenied or StartupChangeStatus.Failed)
         {
@@ -42,9 +110,14 @@ internal sealed class StartupChanges(StartupFolderSource folders, StartupBackupS
                 await history.AddAsync(new HistoryRecord
                 {
                     Type = HistoryType.Startup,
-                    Target = expected.Name,
+                    Target = expected.DisplayName ?? expected.Name,
                     Details = enabled ? LocalizationService.Source("Message.RestoreStartupEntry") : LocalizationService.Source("Message.DisableStartupEntry"),
-                    Status = result.Status == StartupChangeStatus.Applied ? HistoryStatus.Success : HistoryStatus.Failure,
+                    Status = result.Status switch
+                    {
+                        StartupChangeStatus.Applied => HistoryStatus.Success,
+                        StartupChangeStatus.Unconfirmed => HistoryStatus.Interrupted,
+                        _ => HistoryStatus.Failure,
+                    },
                     Message = result.Message,
                 });
             }
@@ -71,6 +144,11 @@ internal sealed class StartupChanges(StartupFolderSource folders, StartupBackupS
             _ => null,
         };
         if (registry is not null) return registry.SetEnabled(expected, enabled, token);
+        if (expected.Source == StartupSource.CommonFolder)
+            return folders.SetApprovalEnabled(expected, enabled, token);
+        if (expected.Source == StartupSource.UserFolder && folders.SupportsApprovalChanges
+            && !folders.HasLegacyFileBackup(expected, token))
+            return folders.SetApprovalEnabled(expected, enabled, token);
         if (expected.Source != StartupSource.UserFolder || !folders.IsPersonalShortcut(expected.Location)
             || !expected.CanChange || expected.Fingerprint is null || !MatchesId(expected))
             return new(StartupChangeStatus.Protected, LocalizationService.Source("Message.ThisEntryIsProtectedAgainstChanges"));

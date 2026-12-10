@@ -250,7 +250,6 @@ public partial class UpdatesViewModel
     private long _elapsedSeconds;
     private WinGetDownloadSample? _displayedDownload;
     private DownloadPresentation _downloadPresentation;
-    private static readonly string[] TransferUnits = ["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"];
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PackageChangeBlockReason))]
     [NotifyPropertyChangedFor(nameof(PendingPackageChangeHint))]
@@ -466,28 +465,11 @@ public partial class UpdatesViewModel
     }
 
     private static string FormatDownloadRate(double bytesPerSecond) =>
-        LocalizationService.Source(bytesPerSecond >= StorageSize.Megabyte
-            ? "UpdateOperation.Progress.RateMegabytes" : "UpdateOperation.Progress.RateKilobytes",
-            bytesPerSecond / (bytesPerSecond >= StorageSize.Megabyte ? StorageSize.Megabyte : StorageSize.Kilobyte));
+        StorageSize.FormatRate((decimal)bytesPerSecond, LocalizationService.SourceCulture, 1);
 
-    // WinGet reports binary-scaled sizes. Both values use the same binary unit to keep the volume compact.
-    private static string FormatDownloadAmount(double downloaded, double total)
-    {
-        var unit = 0;
-        var scale = 1d;
-        while (unit < TransferUnits.Length - 1 && total >= scale * 1024)
-        {
-            scale *= 1024;
-            unit++;
-        }
-        if (unit > 0 && total / scale < 10)
-        {
-            scale /= 1024;
-            unit--;
-        }
-        return LocalizationService.Source("UpdateOperation.Progress.CompactAmount",
-            downloaded / scale, total / scale, TransferUnits[unit]);
-    }
+    // WinGet input is interpreted as binary by its parser; the resulting bytes are displayed in decimal units.
+    internal static string FormatDownloadAmount(double downloaded, double total) =>
+        StorageSize.FormatPair((decimal)downloaded, (decimal)total, LocalizationService.SourceCulture);
 
     private async Task<(ProcessRunResult Result, string? InstalledVersion, WinGetAttemptDecision Decision, bool HistoryHandled)> RunControlledItemAsync(
         IControlledWinGetService controlled, UpdateItemRow row, UpdateOperation operation,

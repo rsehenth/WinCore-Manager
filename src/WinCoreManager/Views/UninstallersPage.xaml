@@ -55,22 +55,9 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="2*" MinHeight="172" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="150" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" MaxHeight="152" />
-            <RowDefinition MaxHeight="170">
-                <RowDefinition.Style>
-                    <Style TargetType="RowDefinition">
-                        <Setter Property="Height" Value="*" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding HasLog}" Value="False">
-                                <Setter Property="Height" Value="0" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </RowDefinition.Style>
-            </RowDefinition>
         </Grid.RowDefinitions>
 
         <!-- Cabeçalho -->
@@ -252,8 +239,207 @@
                    Visibility="{Binding ScheduleNotice, Converter={StaticResource NullToCollapsed}}" />
         </StackPanel>
 
+        <!-- Progresso horizontal (desinstalação e análise de resíduos) + Resumo final (Fase 8) -->
+        <StackPanel Grid.Row="2">
+            <Border x:Name="OperationProgressPanel"
+                    Style="{StaticResource CardBorder}"
+                    Padding="16,12"
+                    Margin="0,0,0,10"
+                    AutomationProperties.LiveSetting="Polite"
+                    Visibility="{Binding ShowOperationProgress, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="OperationPhaseText"
+                                       Text="{loc:Localized OperationPhaseTitle}"
+                                       FontWeight="SemiBold"
+                                       TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock x:Name="OperationItemTextBlock"
+                                       Text="{loc:Localized OperationItemText}"
+                                       Style="{StaticResource CaptionText}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,2,0,0"
+                                       Visibility="{Binding OperationItemText, Converter={StaticResource NullToCollapsed}}" />
+                            <TextBlock x:Name="OperationLocationTextBlock"
+                                       Text="{Binding OperationLocationText}"
+                                       Style="{StaticResource MonoText}"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding OperationLocationText}"
+                                       Margin="0,2,0,0"
+                                       Visibility="{Binding OperationLocationText, Converter={StaticResource NullToCollapsed}}" />
+                        </StackPanel>
+                        <Button x:Name="CancelOperationButton"
+                                Grid.Column="1"
+                                Content="{loc:Localized CancelButtonText}"
+                                Command="{Binding CancelUninstallCommand}"
+                                VerticalAlignment="Center"
+                                Margin="16,0,0,0" />
+                    </Grid>
+                    <ProgressBar x:Name="UninstallProgressBar"
+                                 Height="8"
+                                 Style="{StaticResource MarqueeProgressBar}"
+                                 Margin="0,10,0,0"
+                                 Minimum="0"
+                                 Maximum="100"
+                                 AutomationProperties.Name="{loc:Loc UI.UninstallProgress}"
+                                 Value="{Binding OperationProgressValue, Mode=OneWay}"
+                                 IsIndeterminate="{Binding IsOperationProgressIndeterminate}" />
+                    <DockPanel Margin="0,6,0,0">
+                        <TextBlock DockPanel.Dock="Right"
+                                   Text="{loc:Localized OperationElapsedText}"
+                                   Style="{StaticResource CaptionText}"
+                                   Margin="12,0,0,0"
+                                   Visibility="{Binding OperationElapsedText, Converter={StaticResource NullToCollapsed}}" />
+                        <TextBlock Text="{loc:Localized OperationProgressCountText}"
+                                   Style="{StaticResource CaptionText}"
+                                   TextWrapping="Wrap"
+                                   Visibility="{Binding OperationProgressCountText, Converter={StaticResource NullToCollapsed}}" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="PostUninstallSummaryPanel"
+                    Style="{StaticResource CardBorder}"
+                    Padding="16,12"
+                    Margin="0,0,0,10"
+                    AutomationProperties.LiveSetting="Polite"
+                    Visibility="{Binding HasFinalSummary, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="{StaticResource RadiusSm}"
+                                Margin="0,0,12,0" VerticalAlignment="Top">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource SubtleBgBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding FinalSummary.Severity}" Value="Success">
+                                            <Setter Property="Background" Value="{DynamicResource SuccessSubtleBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding FinalSummary.Severity}" Value="Warning">
+                                            <Setter Property="Background" Value="{DynamicResource WarningSubtleBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding FinalSummary.Severity}" Value="Error">
+                                            <Setter Property="Background" Value="{DynamicResource DangerSubtleBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+                                        <Setter Property="Text" Value="&#xE946;" />
+                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FinalSummary.Severity}" Value="Success">
+                                                <Setter Property="Text" Value="&#xE73E;" />
+                                                <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding FinalSummary.Severity}" Value="Warning">
+                                                <Setter Property="Text" Value="&#xE7BA;" />
+                                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding FinalSummary.Severity}" Value="Error">
+                                                <Setter Property="Text" Value="&#xE711;" />
+                                                <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="SummaryTitleText"
+                                       Text="{loc:Localized FinalSummary.Title}"
+                                       FontWeight="SemiBold"
+                                       FontSize="15"
+                                       TextWrapping="Wrap" />
+                            <TextBlock TextWrapping="Wrap" Margin="0,2,0,0" Style="{StaticResource CaptionText}">
+                                <Run Text="{loc:Loc Uninstaller.Summary.AppsLabel}" FontWeight="SemiBold" />
+                                <Run Text=" " />
+                                <Run Text="{Binding FinalSummary.AppsText, Mode=OneWay}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <StackPanel Margin="44,0,0,0">
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">
+                            <Run Text="{loc:Loc Uninstaller.Summary.UninstallLabel}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <Run Text=" " />
+                            <Run Text="{loc:Localized FinalSummary.UninstallStatusText}" FontWeight="SemiBold" />
+                        </TextBlock>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">
+                            <Run Text="{loc:Loc Uninstaller.Summary.AnalysisLabel}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <Run Text=" " />
+                            <Run Text="{loc:Localized FinalSummary.AnalysisStatusText}" />
+                        </TextBlock>
+                        <WrapPanel Margin="0,0,0,2">
+                            <TextBlock TextWrapping="Wrap" Margin="0,0,14,0"
+                                       Visibility="{Binding FinalSummary.FoundText, Converter={StaticResource NullToCollapsed}}">
+                                <Run Text="{loc:Loc Uninstaller.Summary.FoundLabel}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <Run Text=" " />
+                                <Run Text="{loc:Localized FinalSummary.FoundText}" />
+                            </TextBlock>
+                            <TextBlock TextWrapping="Wrap" Margin="0,0,14,0"
+                                       Visibility="{Binding FinalSummary.RemovedText, Converter={StaticResource NullToCollapsed}}">
+                                <Run Text="{loc:Loc Uninstaller.Summary.RemovedLabel}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <Run Text=" " />
+                                <Run Text="{Binding FinalSummary.RemovedText, Mode=OneWay}" FontWeight="SemiBold" />
+                            </TextBlock>
+                            <TextBlock TextWrapping="Wrap"
+                                       Visibility="{Binding FinalSummary.PreservedText, Converter={StaticResource NullToCollapsed}}">
+                                <Run Text="{loc:Loc Uninstaller.Summary.PreservedLabel}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <Run Text=" " />
+                                <Run Text="{Binding FinalSummary.PreservedText, Mode=OneWay}" />
+                            </TextBlock>
+                        </WrapPanel>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2" Foreground="{DynamicResource WarningBrush}"
+                                   Visibility="{Binding FinalSummary.IssuesText, Converter={StaticResource NullToCollapsed}}">
+                            <Run Text="{loc:Loc Uninstaller.Summary.IssuesLabel}" FontWeight="SemiBold" />
+                            <Run Text=" " />
+                            <Run Text="{loc:Localized FinalSummary.IssuesText}" />
+                        </TextBlock>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2" Foreground="{DynamicResource WarningBrush}"
+                                   Visibility="{Binding FinalSummary.RebootText, Converter={StaticResource NullToCollapsed}}">
+                            <Run Text="{loc:Loc Uninstaller.Summary.RebootLabel}" FontWeight="SemiBold" />
+                            <Run Text=" " />
+                            <Run Text="{loc:Localized FinalSummary.RebootText}" />
+                        </TextBlock>
+
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button x:Name="ReviewRemainingButton"
+                                    Content="{loc:Loc Uninstaller.Residue.ReviewRemaining}"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Margin="0,0,8,4"
+                                    Command="{Binding ReviewAllPostUninstallResiduesCommand}"
+                                    Visibility="{Binding FinalSummary.CanReviewRemaining, Converter={StaticResource BoolToVis}}" />
+                            <Button x:Name="InspectNonEligibleButton"
+                                    Content="{loc:Loc Uninstaller.Residue.InspectNonEligible}"
+                                    Margin="0,0,8,4"
+                                    Command="{Binding InspectNonEligibleResiduesCommand}"
+                                    Visibility="{Binding FinalSummary.CanInspectNonEligible, Converter={StaticResource BoolToVis}}" />
+                            <Button x:Name="OpenHistoryButton"
+                                    Content="{loc:Loc Uninstaller.Summary.OpenHistory}"
+                                    Margin="0,0,8,4"
+                                    Command="{Binding OpenHistoryCommand}" />
+                            <Button x:Name="DismissSummaryButton"
+                                    Content="{loc:Loc Uninstaller.Summary.Dismiss}"
+                                    Margin="0,0,0,4"
+                                    Command="{Binding DismissSummaryCommand}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
         <!-- Lista de programas + estado vazio -->
-        <Grid Grid.Row="2">
+        <Grid Grid.Row="3">
             <Border Style="{StaticResource CardBorder}" Padding="0">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -463,10 +649,10 @@
         </Grid>
 
         <!-- Detalhes do programa selecionado -->
-        <Border Grid.Row="3"
+        <Border Grid.Row="4"
                 Style="{StaticResource CardBorder}"
-                Padding="16,14"
-                Margin="0,16,0,0"
+                Padding="16,12"
+                Margin="0,12,0,0"
                 Visibility="{Binding HasSelectedRow, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <Grid>
@@ -515,131 +701,8 @@
                                    Margin="0,4,0,0"
                                    ToolTip="{Binding SelectedRow.Program.RegistryPath}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                        <Button Padding="12,0"
-                                VerticalAlignment="Top"
-                                Margin="0,0,8,0"
-                                IsEnabled="{Binding CanOpenManualResidue}"
-                                Click="OnManualResidueScanClick">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE81C;" Style="{StaticResource IconText}" FontSize="13" Margin="0,0,8,0" />
-                                <TextBlock Text="{loc:Loc Uninstaller.ManualResidueScan}" />
-                            </StackPanel>
-                        </Button>
-                        <Button Padding="12,0"
-                                Style="{StaticResource PrimaryButton}"
-                                VerticalAlignment="Top"
-                                Command="{Binding OpenResidueScanCommand}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE912;" Style="{StaticResource IconText}" FontSize="13" Margin="0,0,8,0" />
-                                <TextBlock Text="{loc:Loc UI.ScanForLeftovers}" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
                 </Grid>
-                <TextBlock Text="{loc:Localized ResidueReport}"
-                           Style="{StaticResource MonoText}"
-                           FontSize="12"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           TextWrapping="Wrap"
-                           Margin="0,10,0,0"
-                           Visibility="{Binding ResidueReport, Converter={StaticResource NullToCollapsed}}" />
             </StackPanel>
-        </Border>
-
-        <!-- Progresso -->
-        <Border Grid.Row="4"
-                Style="{StaticResource CardBorder}"
-                Padding="16,14"
-                Margin="0,16,0,0"
-                Visibility="{Binding IsUninstalling, Converter={StaticResource BoolToVis}}">
-            <StackPanel>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="{loc:Localized CurrentOperation}"
-                               VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" />
-                    <Button Grid.Column="1"
-                            Content="{loc:Localized CancelButtonText}"
-                            Command="{Binding CancelUninstallCommand}"
-                            Margin="16,0,0,0" />
-                </Grid>
-                <ProgressBar Margin="0,12,0,0"
-                             Minimum="0"
-                             Maximum="100"
-                             AutomationProperties.Name="{loc:Loc UI.UninstallProgress}"
-                             Value="{Binding UninstallProgress, Mode=OneWay}"
-                             IsIndeterminate="{Binding IsBusy}" />
-            </StackPanel>
-        </Border>
-
-        <Border Grid.Row="5" Padding="16,10" Margin="0,10,0,0">
-            <Border.Style>
-                <Style TargetType="Border" BasedOn="{StaticResource CardBorder}">
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding PostUninstallResults.Count}" Value="0">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Border.Style>
-            <ScrollViewer MaxHeight="118" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                          Focusable="False" AutomationProperties.LiveSetting="Polite">
-                <ItemsControl ItemsSource="{Binding PostUninstallResults}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Margin="0,2,0,5">
-                                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
-                                <Button Content="{loc:Loc Uninstaller.Residue.Review}" Margin="0,6,0,0" HorizontalAlignment="Left"
-                                        ToolTip="{loc:Loc Uninstaller.Residue.ReviewTip}"
-                                        Visibility="{Binding CanReview, Converter={StaticResource BoolToVis}}"
-                                        Command="{Binding DataContext.ReviewPostUninstallResiduesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
-        </Border>
-
-        <!-- Log -->
-        <Border Grid.Row="6"
-                Style="{StaticResource CardBorder}"
-                Padding="0"
-                Margin="0,16,0,0"
-                Visibility="{Binding HasLog, Converter={StaticResource BoolToVis}}">
-            <DockPanel>
-                <Border DockPanel.Dock="Top"
-                        BorderBrush="{DynamicResource BorderBrush}"
-                        BorderThickness="0,0,0,1"
-                        Padding="16,0"
-                        Height="32">
-                    <TextBlock Text="{loc:Loc UI.Log}" Style="{StaticResource LabelText}" VerticalAlignment="Center" />
-                </Border>
-                <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" Padding="16,10">
-                    <ItemsControl ItemsSource="{Binding LogEntries}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock TextWrapping="Wrap">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource MonoText}">
-                                            <Setter Property="Text" Value="{loc:Localized Text}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsTechnical}" Value="True">
-                                                    <Setter Property="Text" Value="{Binding Text}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-            </DockPanel>
         </Border>
     </Grid>
     </ScrollViewer>

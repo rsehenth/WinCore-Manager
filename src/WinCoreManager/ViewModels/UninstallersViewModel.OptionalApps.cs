@@ -78,21 +78,23 @@ public partial class UninstallersViewModel
         }
 
         UninstallBatchReport report;
+        IReadOnlyList<PostUninstallTarget> targets = [];
+        var hasInterrupted = false;
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
         _uninstallCts = cancellation;
         var batchStarted = false;
         try
         {
             IsUninstalling = true;
-            var targets = await CaptureResidueTargetsAsync(programs, cancellation.Token);
+            targets = await CaptureResidueTargetsAsync(programs, cancellation.Token);
             batchStarted = true;
             report = await _batch.RunAsync(programs, null, progress, cancellation.Token, programs.Length == 1, lease, plans, onItemStarted);
-            if (report.Results.All(result => result.Outcome != UninstallOutcome.Interrupted))
+            hasInterrupted = report.Results.Any(result => result.Outcome == UninstallOutcome.Interrupted);
+            if (!hasInterrupted)
             {
                 await lease.CompleteAsync();
                 lease.Dispose();
             }
-            await AnalyzeCompletedUninstallsAsync(report, targets, cancellation.Token);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested && !batchStarted)
         {
@@ -107,6 +109,7 @@ public partial class UninstallersViewModel
         }
 
         await ScanAsync();
+        await HandlePostUninstallFlowAsync(report, targets, hasInterrupted);
         return report;
     }
 }

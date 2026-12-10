@@ -175,4 +175,9 @@
   <data name="Drivers.SampleInstall" xml:space="preserve"><value>Prototype: nothing is installed.</value></data>
   <data name="Drivers.SampleOnly" xml:space="preserve"><value>Prototype: action not executed.</value></data>
   <data name="Harness.Banner" xml:space="preserve"><value>Visual prototype with synthetic data — nothing is read from or changed in Windows</value></data>
+  <data name="Startup.Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Startup.Discard" xml:space="preserve"><value>Discard pending</value></data>
+  <data name="Startup.PendingCount" xml:space="preserve"><value>Pending changes: {0}</value></data>
+  <data name="Startup.PendingEnable" xml:space="preserve"><value>Pending: enable</value></data>
+  <data name="Startup.PendingDisable" xml:space="preserve"><value>Pending: disable</value></data>
 </root>

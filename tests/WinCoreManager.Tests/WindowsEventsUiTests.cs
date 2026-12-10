@@ -177,6 +177,54 @@ public sealed partial class StartupPresentationTests
             }
         });
 
+    [Fact]
+    public Task Maintenance_view_all_opens_the_shared_window_with_the_current_period() => WpfTestThread.Run(async () =>
+    {
+        var previous = LocalizationService.Current.CultureName;
+        LocalizationService.Current.Apply("pt-BR");
+        var screens = new ScreenFixture { EventsResult = SampleEvents() };
+        var vm = screens.CreateMain();
+        var window = new MainWindow(vm) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0, Width = 1280, Height = 900 };
+        WindowsEventsWindow? modal = null;
+        try
+        {
+            window.Show();
+            vm.NavItems.Single(item => ReferenceEquals(item.ViewModel, vm.Maintenance)).IsSelected = true;
+            await Idle(window);
+            var events = vm.Maintenance.WindowsEvents;
+            await events.LoadAsync();
+            events.PeriodIndex = 2;
+            await Idle(window);
+
+            var page = Assert.Single(Descendants<MaintenancePage>(window));
+            var button = Assert.IsType<Button>(page.FindName("ViewAllEventsButton"));
+            Assert.Equal(LocalizationService.Current["WindowsEvents.All"], button.Content);
+
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                modal = Application.Current.Windows.OfType<WindowsEventsWindow>().LastOrDefault();
+                modal?.Close();
+            };
+            timer.Start();
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            Assert.NotNull(modal);
+            var view = Assert.IsType<WindowsEventsViewModel>(modal.DataContext);
+            Assert.Equal(2, view.PeriodIndex);
+            Assert.Equal(events.Items.Count, view.Items.Count);
+            Assert.Same(vm.Maintenance, vm.CurrentViewModel);
+            Assert.True(page.IsVisible);
+        }
+        finally
+        {
+            modal?.Close();
+            window.Close();
+            LocalizationService.Current.Apply(previous);
+        }
+    });
+
     private static async Task Idle(Window window)
     {
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);

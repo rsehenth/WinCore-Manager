@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Windows.Threading;
+using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
@@ -11,6 +12,16 @@ namespace WinCoreManager.ViewModels;
 public sealed partial class ProcessMonitorViewModel
 {
     private ProcessOutcome? _closeVerdict, _terminateVerdict;
+    private readonly IExternalNavigation _navigation;
+
+    private bool CanOpenExecutableLocation() => Selected is { Exited: false, Sample.Path.Length: > 0 };
+
+    [RelayCommand(CanExecute = nameof(CanOpenExecutableLocation))]
+    private void OpenExecutableLocation()
+    {
+        if (!CanOpenExecutableLocation() || Selected?.Sample.Path is not { } path) return;
+        ActionStatus = _navigation.SelectExecutable(path) ? "" : L("Action.LocationUnavailable");
+    }
 
     public string CloseActionHelp => ActionHelp(_closeVerdict, "Action.CloseHint");
     public string TerminateActionHelp => ActionHelp(_terminateVerdict, "Action.TerminateHint");
@@ -35,6 +46,7 @@ public sealed partial class ProcessMonitorViewModel
 
     private void LoadDetails(ProcessRow? row)
     {
+        OpenExecutableLocationCommand.NotifyCanExecuteChanged();
         _detail?.Cancel();
         MayAct = MayClose = false;
         SetActionVerdicts(null, null);

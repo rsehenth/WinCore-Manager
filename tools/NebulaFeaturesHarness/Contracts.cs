@@ -246,6 +246,8 @@ public sealed record StartupEntryContract(bool CanChange);
 
 public sealed record StartupRowContract(string Name, string Publisher, string Source, string Status, bool Enabled, bool Disabled)
 {
+    public bool? PendingEnabled { get; init; }
+    public bool SwitchEnabled => PendingEnabled ?? Enabled;
     public required StartupEntryContract Entry { get; init; }
     public required string FilePath { get; init; }
     public string Location { get; init; } = "";
@@ -260,6 +262,8 @@ public sealed record StartupRowContract(string Name, string Publisher, string So
 public sealed partial class StartupViewModelContract : ObservableObject
 {
     private readonly List<StartupRowContract> _all;
+    private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
+    public string PendingText => _pending.Count == 0 ? "" : Text.Format("Startup.PendingCount", _pending.Count);
 
     public StartupViewModelContract(IEnumerable<StartupRowContract> rows)
     {
@@ -273,7 +277,7 @@ public sealed partial class StartupViewModelContract : ObservableObject
             .Select((label, index) => new Option<int>(label, index)).ToArray();
         _selectedStatus = StatusOptions[0];
         _selectedSource = SourceOptions[0];
-        Apply();
+        Filter();
     }
 
     public IReadOnlyList<Option<int>> StatusOptions { get; }
@@ -293,12 +297,12 @@ public sealed partial class StartupViewModelContract : ObservableObject
     [ObservableProperty] private string _message = "";
     [ObservableProperty] private string _warning = "";
 
-    partial void OnSearchTextChanged(string value) => Apply();
-    partial void OnSelectedStatusChanged(Option<int> value) => Apply();
-    partial void OnSelectedSourceChanged(Option<int> value) => Apply();
+    partial void OnSearchTextChanged(string value) => Filter();
+    partial void OnSelectedStatusChanged(Option<int> value) => Filter();
+    partial void OnSelectedSourceChanged(Option<int> value) => Filter();
     partial void OnSelectedRowChanged(StartupRowContract? value) => OnPropertyChanged(nameof(HasSelection));
 
-    private void Apply()
+    private void Filter()
     {
         Rows = _all.Where(row => SelectedStatus.Value switch
             {
@@ -306,27 +310,54 @@ public sealed partial class StartupViewModelContract : ObservableObject
             })
             .Where(row => SelectedSource.Value == 0 || row.Source == SelectedSource.Label)
             .Where(row => $"{row.Name} {row.Publisher} {row.FilePath}".Contains(SearchText.Trim(), StringComparison.CurrentCultureIgnoreCase))
+            .Select(row => _pending.Contains(row.Name) ? row with
+                {
+                    PendingEnabled = !row.Enabled,
+                    Status = Text.Get(row.Enabled ? "Startup.PendingDisable" : "Startup.PendingEnable"),
+                } : row)
             .ToArray();
-        foreach (var name in new[] { nameof(Rows), nameof(CountText), nameof(EnabledCount), nameof(DisabledCount) })
+        foreach (var name in new[] { nameof(Rows), nameof(CountText), nameof(EnabledCount), nameof(DisabledCount), nameof(PendingText) })
             OnPropertyChanged(name);
+        ApplyCommand.NotifyCanExecuteChanged();
+        DiscardCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>Simula o comando real: só muda o estado em memória. Confirmação fica com o ViewModel verdadeiro.</summary>
     [RelayCommand]
-    private void Change(StartupRowContract row)
+    private void StageChange(StartupRowContract row)
     {
         if (!row.Entry.CanChange) return;
-        var enable = !row.Enabled;
-        _all[_all.IndexOf(row)] = row with
-        {
-            Enabled = enable, Disabled = !enable,
-            Status = enable ? Text.Of("Ativado", "Enabled") : Text.Of("Desativado", "Disabled"),
-        };
-        Message = Text.Format("Startup.SampleChanged", row.Name);
-        Apply();
+        if (!_pending.Remove(row.Name)) _pending.Add(row.Name);
+        Filter();
     }
 
-    [RelayCommand] private void Refresh() => Apply();
+    private bool HasPending() => _pending.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(HasPending))]
+    private void Apply()
+    {
+        for (var index = 0; index < _all.Count; index++)
+        {
+            var row = _all[index];
+            if (!_pending.Contains(row.Name)) continue;
+            var enable = !row.Enabled;
+            _all[index] = row with
+            {
+                Enabled = enable, Disabled = !enable,
+                Status = enable ? Text.Of("Ativado", "Enabled") : Text.Of("Desativado", "Disabled"),
+            };
+            Message = Text.Format("Startup.SampleChanged", row.Name);
+        }
+        Discard();
+    }
+
+    [RelayCommand(CanExecute = nameof(HasPending))]
+    private void Discard()
+    {
+        _pending.Clear();
+        Filter();
+    }
+
+    [RelayCommand] private void Refresh() => Filter();
     [RelayCommand] private void Cancel() => IsBusy = false;
     [RelayCommand] private void OpenLocation() { }
     [RelayCommand] private void OpenNative(StartupRowContract row) { }

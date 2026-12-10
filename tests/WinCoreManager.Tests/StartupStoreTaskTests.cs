@@ -42,6 +42,33 @@ public sealed class StartupStoreTaskTests
         Assert.Equal(canChange, entry.CanChange);
     }
 
+    [Theory]
+    [InlineData(3, true, false, false, "Startup.StoreTaskPolicy")]
+    [InlineData(4, false, false, true, "Startup.StoreTaskPolicy")]
+    [InlineData(null, false, false, false, "Startup.StoreTaskNotRegistered")]
+    [InlineData(-1, false, false, false, "Startup.StoreTaskStateUnavailable")]
+    [InlineData(1, true, false, false, "Startup.StoreTaskStandardSession")]
+    [InlineData(1, false, false, false, "Startup.StoreTaskAccessDenied")]
+    [InlineData(2, false, true, true, "Startup.StoreTaskAmbiguous")]
+    [InlineData(2, false, false, true, null)]
+    public void Store_task_explains_the_specific_control_limitation(
+        int? state, bool elevated, bool duplicate, bool writable, string? reason)
+        => Assert.Equal(reason, StartupStoreTaskSource.ProtectionKey(state, elevated, duplicate, writable));
+
+    [Theory]
+    [InlineData("electron.app.CurseForge", null, "CurseForge")]
+    [InlineData("electron.app.curseforge", "CurseForge", "CurseForge")]
+    [InlineData("electron.app.CurseForge", "Electron", "CurseForge")]
+    [InlineData("electron.app.unknown.path", "Wrong", "electron.app.unknown.path")]
+    [InlineData("SecurityAgent", "Browser", "SecurityAgent")]
+    public void Technical_run_names_have_a_safe_display_name(string registration, string? product, string display)
+    {
+        var entry = new StartupEntry("identity", registration, null, StartupSource.UserRun, StartupStatus.Enabled,
+            "HKCU", null, null, null) { DisplayName = StartupRunSource.DisplayName(registration, product) };
+        Assert.Equal(registration, entry.Name);
+        Assert.Equal(display, new WinCoreManager.ViewModels.StartupRow(entry).Name);
+    }
+
     [StandardUserFact]
     public void Store_task_switch_writes_the_task_manager_state_and_confirms_it()
     {

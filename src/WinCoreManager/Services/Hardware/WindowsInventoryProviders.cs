@@ -230,7 +230,7 @@ internal sealed class WindowsRamProvider(IHardwareWmi wmi, IMemoryFacts memory) 
             var capacity = InventoryText.Positive(row.Number("Capacity"));
             var part = row.Text("PartNumber");
             return new InventoryDevice($"ram/{index}", HardwareKind.Ram,
-                    LocalizationService.Source("Message.Module0", index + 1) + (capacity is { } bytes ? $" · {HardwareReading.FormatBytes(bytes)}" : ""), time, localizeName: true)
+                    LocalizationService.Source("Message.Module0", index + 1) + (capacity is { } bytes ? $" · {HardwareReading.FormatBytes(bytes, LocalizationService.SourceCulture)}" : ""), time, localizeName: true)
                 .Add(LocalizationService.Source("Message.Capacity"), capacity, source, "B")
                 .Add(LocalizationService.Source("Message.Manufacturer"), row.Text("Manufacturer"), source)
                 .Add(LocalizationService.Source("Message.ModelPartNumber"), part ?? LocalizationService.Source("Message.NotReportedBySMBIOS"), source, localizeValue: part is null)
@@ -242,7 +242,7 @@ internal sealed class WindowsRamProvider(IHardwareWmi wmi, IMemoryFacts memory) 
         var types = modules.Rows.Select(r => MemoryType(r.UInt("SMBIOSMemoryType"))).OfType<string>().Distinct().ToArray();
         var speeds = modules.Rows.Select(r => InventoryText.Positive(r.Number("ConfiguredClockSpeed"))).OfType<ulong>().Distinct().ToArray();
         var name = installed is { } size
-            ? LocalizationService.Source("Message.MemoryInstalledAmount", HardwareReading.FormatBytes(size))
+            ? LocalizationService.Source("Message.MemoryInstalledAmount", HardwareReading.FormatBytes(size, LocalizationService.SourceCulture))
             : LocalizationService.Source("Message.InstalledMemory");
         var device = new InventoryDevice("ram", HardwareKind.Ram, name, time, localizeName: true)
             .Add(LocalizationService.Source("Message.TotalInstalled"), installed, "Windows GetPhysicallyInstalledSystemMemory · SMBIOS", "B")

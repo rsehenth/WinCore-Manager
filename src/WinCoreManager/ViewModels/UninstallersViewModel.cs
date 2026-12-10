@@ -25,13 +25,22 @@ public partial class UninstallersViewModel : ViewModelBase
 
     private CancellationTokenSource? _scanCts;
     private CancellationTokenSource? _uninstallCts;
+    private CancellationTokenSource? _residueScanCts;
+    private readonly Stopwatch _operationStopwatch = new();
+    private DispatcherTimer? _operationTimer;
     private bool _initialized;
     private bool _suspendCatalogRebuild;
 
     public Func<UninstallConfirmationRequest, Task<bool>>? ConfirmHandler { get; set; }
 
+    /// <summary>Apresenta a confirmação de sucesso e a oferta opcional de busca de resíduos após desinstalação confirmada.</summary>
+    public Func<PostUninstallOfferRequest, Task<bool>>? OfferResidueScanHandler { get; set; }
+
     /// <summary>Abre a janela de limpeza avançada de resíduos (definido pela página, com o dono correto).</summary>
     public Func<InstalledProgram, Task>? ShowResidueScanHandler { get; set; }
+
+    /// <summary>Navega para o Histórico filtrado por desinstalações.</summary>
+    internal Action? OpenHistoryRequested { get; set; }
 
     public UninstallersViewModel(
         IProgramInventoryService inventory,
@@ -89,6 +98,7 @@ public partial class UninstallersViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(UninstallSelectedCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelUninstallCommand))]
     [NotifyPropertyChangedFor(nameof(IsBusy))]
+    [NotifyPropertyChangedFor(nameof(ShowOperationProgress))]
     [NotifyPropertyChangedFor(nameof(CanOpenManualResidue))]
     [NotifyCanExecuteChangedFor(nameof(OpenResidueScanCommand))]
     [NotifyCanExecuteChangedFor(nameof(AnalyzeResiduesCommand))]
@@ -124,6 +134,30 @@ public partial class UninstallersViewModel : ViewModelBase
 
     [ObservableProperty]
     private double _uninstallProgress;
+
+    [ObservableProperty]
+    private string _operationPhaseTitle = string.Empty;
+
+    [ObservableProperty]
+    private string _operationItemText = string.Empty;
+
+    [ObservableProperty]
+    private string _operationLocationText = string.Empty;
+
+    [ObservableProperty]
+    private string _operationElapsedText = string.Empty;
+
+    [ObservableProperty]
+    private string _operationProgressCountText = string.Empty;
+
+    [ObservableProperty]
+    private double _operationProgressValue;
+
+    [ObservableProperty]
+    private bool _isOperationProgressIndeterminate = true;
+
+    [ObservableProperty]
+    private bool _isStoppingAfterCurrent;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(EmptyStateTitle))]
@@ -174,9 +208,10 @@ public partial class UninstallersViewModel : ViewModelBase
     [ObservableProperty]
     private string _residueReport = string.Empty;
 
-    public bool IsRunning => IsScanning || IsUninstalling;
+    public bool IsRunning => IsScanning || IsUninstalling || IsAnalyzingPostUninstall;
 
     public bool IsBusy => IsRunning;
+    public bool ShowOperationProgress => IsUninstalling || IsAnalyzingPostUninstall;
     public bool CanOpenManualResidue => !IsBusy && !ApplicationBusy && !MaintenanceRunning;
 
     public bool HasRows => Catalog.Count > 0;
@@ -185,8 +220,11 @@ public partial class UninstallersViewModel : ViewModelBase
 
     public string EmptyStateTitle => ScanFailed ? LocalizationService.Source("Message.ScanUnavailable") : LocalizationService.Source("Message.InstalledPrograms");
 
-    public string CancelButtonText => IsUninstalling && !IsAnalyzingPostUninstall
-        ? LocalizationService.Source("Message.StopAfterCurrent") : LocalizationService.Source("Message.CancelScan");
+    public string CancelButtonText => IsAnalyzingPostUninstall
+        ? LocalizationService.Source("Uninstaller.Progress.CancelAnalysis")
+        : IsUninstalling
+            ? LocalizationService.Source("Message.StopAfterCurrent")
+            : LocalizationService.Source("Message.CancelScan");
 
     partial void OnSearchTextChanged(string value)
     {
@@ -353,6 +391,14 @@ public partial class UninstallersViewModel : ViewModelBase
         await ScanAsync().ConfigureAwait(true);
     }
 
+    // The residue classification compares the target with the other installed programs, so the inventory is
+    // read first when this session never opened the Uninstaller (B1). Already loaded rows are reused as they are.
+    internal async Task<IReadOnlyList<InstalledProgram>> ProgramsForResidueAnalysisAsync()
+    {
+        await LoadAsync().ConfigureAwait(true);
+        return Rows.Select(row => row.Program).ToList();
+    }
+
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync()
     {
@@ -469,6 +515,8 @@ public partial class UninstallersViewModel : ViewModelBase
     {
         using var packageLease = reservation;
         ScheduleNotice = string.Empty;
+        FinalSummary = null;
+        PostUninstallResults.Clear();
 
         foreach (var row in selected)
             row.Status = UninstallRowStatus.Queued;
@@ -478,18 +526,31 @@ public partial class UninstallersViewModel : ViewModelBase
         var ct = cancellation.Token;
 
         IsUninstalling = true;
+        IsStoppingAfterCurrent = false;
         UninstallProgress = 0;
+        OperationProgressValue = 0;
+        IsOperationProgressIndeterminate = true;
+        OperationPhaseTitle = LocalizationService.Source("Uninstaller.Progress.Running");
+        OperationItemText = FormatBatchItem(1, selected.Count, selected[0].Name);
+        OperationLocationText = string.Empty;
+        OperationProgressCountText = selected.Count > 1
+            ? LocalizationService.Source("UpdateOperation.Progress.Queue", 0, selected.Count)
+            : string.Empty;
         CurrentOperation = LocalizationService.Source("Message.Uninstalling0", selected[0].Name);
+        StartOperationTimer();
         AppendLog(LocalizationService.Source("Message.UninstallStartedApps0", selected.Count));
 
         var batchStarted = false;
+        UninstallBatchReport? report = null;
+        IReadOnlyList<PostUninstallTarget> residueTargets = [];
+        var hasInterrupted = false;
+        var cancelledBeforeFinish = false;
         try
         {
-            PostUninstallResults.Clear();
-            var residueTargets = await CaptureResidueTargetsAsync(request.Programs, ct);
+            residueTargets = await CaptureResidueTargetsAsync(request.Programs, ct);
             var completed = 0;
             batchStarted = true;
-            var report = await _batch.RunAsync(
+            report = await _batch.RunAsync(
                 request.Programs,
                 onLog: line => Post(() => AppendLog(line)),
                 onItemCompleted: result => Post(() =>
@@ -510,14 +571,21 @@ public partial class UninstallersViewModel : ViewModelBase
                     }
 
                     UninstallProgress = completed * 100.0 / selected.Count;
+                    OperationProgressValue = UninstallProgress;
+                    if (selected.Count > 1)
+                    {
+                        OperationProgressCountText = LocalizationService.Source("UpdateOperation.Progress.Queue", completed, selected.Count);
+                    }
                     CurrentOperation = $"{result.Program.Name}: {LocalizationService.Current[result.OutcomeLabelKey]}";
                     RecountSelected();
                 }),
                 cancellationToken: ct,
                 reviewConfirmed: selected.Count == 1, reservation: reservation, confirmedPlans: plans,
-                onTechnicalOutput: line => Post(() => AppendLog(line, isTechnical: true))).ConfigureAwait(true);
+                onTechnicalOutput: line => Post(() => AppendLog(line, isTechnical: true)),
+                onProgress: update => Post(() => UpdateUninstallStage(update))).ConfigureAwait(true);
 
-            if (report.Results.Any(result => result.Outcome == UninstallOutcome.Interrupted))
+            hasInterrupted = report.Results.Any(result => result.Outcome == UninstallOutcome.Interrupted);
+            if (hasInterrupted)
             {
                 foreach (var row in selected.Where(row => row.Status == UninstallRowStatus.Queued))
                     row.Status = UninstallRowStatus.Idle;
@@ -528,12 +596,12 @@ public partial class UninstallersViewModel : ViewModelBase
                 if (reservation is not null) await reservation.CompleteAsync();
                 AppendLog(LocalizationService.Source("Message.Complete0Succeeded1Failed2Canceled3",
                     report.SuccessCount, report.FailureCount, report.CancelledCount, report.NotExecutableCount));
-                reservation?.Dispose(); // Read-only inspection need not hold the package lock.
+                reservation?.Dispose(); // Release the package lock before refreshing UI or showing post-uninstall offer.
             }
-            await AnalyzeCompletedUninstallsAsync(report, residueTargets, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
+            cancelledBeforeFinish = true;
             if (!batchStarted && reservation is not null) await reservation.CompleteAsync();
             foreach (var row in selected.Where(row => row.Status == UninstallRowStatus.Queued))
                 row.Status = UninstallRowStatus.Cancelled;
@@ -552,21 +620,86 @@ public partial class UninstallersViewModel : ViewModelBase
         {
             try
             {
+                OperationPhaseTitle = LocalizationService.Source("Uninstaller.Progress.Confirming");
                 await ScanAsync(selected);
             }
             finally
             {
+                StopOperationTimer();
                 IsUninstalling = false;
+                IsStoppingAfterCurrent = false;
                 if (ReferenceEquals(_uninstallCts, cancellation))
                 {
                     _uninstallCts = null;
                     cancellation.Dispose();
                 }
                 UninstallProgress = 100;
+                OperationProgressValue = 0;
+                OperationPhaseTitle = string.Empty;
+                OperationItemText = string.Empty;
+                OperationLocationText = string.Empty;
+                OperationProgressCountText = string.Empty;
                 CurrentOperation = string.Empty;
                 RecountSelected();
             }
         }
+
+        if (report is not null)
+        {
+            await HandlePostUninstallFlowAsync(report, residueTargets, hasInterrupted).ConfigureAwait(true);
+        }
+        else if (cancelledBeforeFinish)
+        {
+            BuildCancelledBeforeStartSummary(request.Programs);
+        }
+    }
+
+    private void UpdateUninstallStage(UninstallProgressUpdate update)
+    {
+        OperationItemText = FormatBatchItem(update.Index, update.Total, update.Program.Name);
+        if (IsStoppingAfterCurrent)
+        {
+            OperationPhaseTitle = LocalizationService.Source("Uninstaller.Progress.StoppingAfterCurrent");
+            return;
+        }
+
+        OperationPhaseTitle = update.Stage switch
+        {
+            UninstallProgressStage.AwaitingUac => LocalizationService.Source("Uninstaller.Progress.AwaitingUac"),
+            UninstallProgressStage.WaitingDelegated => LocalizationService.Source("Uninstaller.Progress.WaitingDelegated"),
+            UninstallProgressStage.ConfirmingResult => LocalizationService.Source("Uninstaller.Progress.Confirming"),
+            _ => LocalizationService.Source("Uninstaller.Progress.Running"),
+        };
+        CurrentOperation = $"{OperationPhaseTitle} — {update.Program.Name}";
+    }
+
+    private static string FormatBatchItem(int index, int total, string appName) => total > 1
+        ? LocalizationService.Source("Uninstaller.Progress.BatchItem", index, total, appName)
+        : appName;
+
+    private void StartOperationTimer()
+    {
+        _operationStopwatch.Restart();
+        UpdateOperationElapsed();
+        _operationTimer ??= new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background,
+            (_, _) => UpdateOperationElapsed(), Dispatcher.CurrentDispatcher);
+        _operationTimer.Start();
+    }
+
+    private void StopOperationTimer()
+    {
+        _operationTimer?.Stop();
+        _operationStopwatch.Stop();
+        OperationElapsedText = string.Empty;
+    }
+
+    private void UpdateOperationElapsed()
+    {
+        var elapsed = _operationStopwatch.Elapsed;
+        var formatted = elapsed.TotalHours >= 1
+            ? $"{(int)elapsed.TotalHours:D2}:{elapsed.Minutes:D2}:{elapsed.Seconds:D2}"
+            : $"{elapsed.Minutes:D2}:{elapsed.Seconds:D2}";
+        OperationElapsedText = LocalizationService.Source("Uninstaller.Progress.Elapsed", formatted);
     }
 
     internal Func<bool>? PackageChangesBlocked { get; set; }
@@ -630,6 +763,12 @@ public partial class UninstallersViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanCancel))]
     private void CancelUninstall()
     {
+        if (IsUninstalling && !IsAnalyzingPostUninstall)
+        {
+            IsStoppingAfterCurrent = true;
+            OperationPhaseTitle = LocalizationService.Source("Uninstaller.Progress.StoppingAfterCurrent");
+        }
+
         try
         {
             _scanCts?.Cancel();
@@ -646,6 +785,15 @@ public partial class UninstallersViewModel : ViewModelBase
         catch (ObjectDisposedException)
         {
             // A desinstalação já terminou; nada a cancelar.
+        }
+
+        try
+        {
+            _residueScanCts?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // A análise de resíduos já terminou; nada a cancelar.
         }
     }
 

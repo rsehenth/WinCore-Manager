@@ -55,6 +55,12 @@ public partial class MaintenancePage : UserControl
         DiskSection.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
     }
 
+    private void OpenWindowsEvents(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MaintenanceViewModel model && Window.GetWindow(this) is { } owner)
+            WindowsEventsWindow.Open(owner, model.WindowsEvents, model.WindowsEvents.PeriodIndex);
+    }
+
     // O botão que inicia fica abaixo do progresso: trazer o cartão (e o Cancelar) à vista.
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {

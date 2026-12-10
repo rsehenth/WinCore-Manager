@@ -319,7 +319,7 @@ public sealed class PostRc22Etapa6bTests
             // Slow download yields a multi-hour ETA (HH:MM:SS) and a KB/s rate translatable to EN-US.
             var en = CultureInfo.GetCultureInfo(LocalizationService.English);
             Assert.Contains("KB/s", vm.DownloadRate, StringComparison.Ordinal);
-            Assert.Matches(@"^\d+[.,]\d KB/s$", PresentationText.Translate(vm.DownloadRate, en));
+            Assert.Matches(@"^\d+(?:[.,]\d)? KB/s$", PresentationText.Translate(vm.DownloadRate, en));
             Assert.Matches(@"^\d{2}:\d{2}:\d{2}$", vm.DownloadEta);
 
             first.SetResult(new() { Observation = WinGetOperationFixture.Complete });

@@ -62,6 +62,11 @@ public partial class App : Application
             ShutdownApplication(ElevatedMaintenanceRunner.ServeWorkerAsync(e.Args).GetAwaiter().GetResult());
             return;
         }
+        if (e.Args.FirstOrDefault() == ElevatedStartupRunner.WorkerOption)
+        {
+            ShutdownApplication(ElevatedStartupRunner.ServeWorkerAsync(e.Args).GetAwaiter().GetResult());
+            return;
+        }
         DiagnosticTrace.EnableFromEnvironment();
 
         if (e.Args is ["--verify-wincore-package", var expectedVersion, .. var contract] && contract.Length <= 1)
@@ -222,6 +227,8 @@ public partial class App : Application
         services.AddSingleton<IEssentialNavigation, EssentialNavigation>();
         services.AddSingleton<IStartupConfirmation, WindowsStartupConfirmation>();
         services.AddSingleton<IStartupRegistry, WindowsStartupRegistry>();
+        services.AddSingleton<IStartupApprovalStore, WindowsStartupApprovalStore>();
+        services.AddSingleton<IElevatedStartupExecutor, ElevatedStartupRunner>();
         services.AddSingleton<IStartupRunRegistry, WindowsStartupRunRegistry>();
         services.AddSingleton(_ => new StartupRunBackups(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "StartupRunBackups")));
@@ -229,13 +236,16 @@ public partial class App : Application
         services.AddSingleton<IStartupProductReader, WindowsStartupProductReader>();
         services.AddSingleton<IStartupShortcutReader, WindowsStartupShortcutReader>();
         services.AddSingleton<StartupPolicy>();
+        static string FunctionalDirectory(string feature) => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", feature);
+        var startupMachineBackupsRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinCoreManager.StartupBackups");
         services.AddSingleton(sp =>
         {
             StartupRunSource MachineRun(StartupSource scope) => new(new WindowsStartupRunRegistry(scope),
                 sp.GetRequiredService<IStartupRegistry>(), sp.GetRequiredService<IStartupProductReader>(),
                 sp.GetRequiredService<StartupPolicy>(), new StartupRunBackups(Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                    "WinCoreManager.StartupBackups", scope.ToString()), machineScoped: true), scope);
+                    startupMachineBackupsRoot, scope.ToString()), machineScoped: true), scope);
             return new MachineStartupSources(MachineRun(StartupSource.MachineRun64), MachineRun(StartupSource.MachineRun32));
         });
         services.AddSingleton(_ => new StartupBackupStore(Path.Combine(
@@ -245,13 +255,14 @@ public partial class App : Application
             Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup, Environment.SpecialFolderOption.DoNotVerify),
             sp.GetRequiredService<IStartupRegistry>(), sp.GetRequiredService<IStartupShortcutReader>(),
             sp.GetRequiredService<IStartupProductReader>(), sp.GetRequiredService<StartupPolicy>(),
-            sp.GetRequiredService<StartupBackupStore>()));
+            sp.GetRequiredService<StartupBackupStore>(), sp.GetRequiredService<IStartupApprovalStore>(),
+            new FunctionalStateStore(FunctionalDirectory("StartupFolderApproval")),
+            new FunctionalStateStore(Path.Combine(startupMachineBackupsRoot, "CommonFolderApproval"), machineScoped: true)));
         services.AddSingleton<IStartupSource>(sp => sp.GetRequiredService<StartupFolderSource>());
         services.AddSingleton<IStartupSource, StartupRegistrySource>();
-        static string FunctionalDirectory(string feature) => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", feature);
         services.AddSingleton(sp => new StartupTaskSource(sp.GetRequiredService<IStartupProductReader>(),
-            sp.GetRequiredService<StartupPolicy>(), new FunctionalStateStore(FunctionalDirectory("StartupTaskBackups"))));
+            sp.GetRequiredService<StartupPolicy>(), new FunctionalStateStore(FunctionalDirectory("StartupTaskBackups")),
+            new FunctionalStateStore(Path.Combine(startupMachineBackupsRoot, "Tasks"), machineScoped: true)));
         services.AddSingleton<IStartupSource>(sp => sp.GetRequiredService<StartupTaskSource>());
         services.AddSingleton<IStartupSource, StartupStoreTaskSource>();
         services.AddSingleton(sp =>

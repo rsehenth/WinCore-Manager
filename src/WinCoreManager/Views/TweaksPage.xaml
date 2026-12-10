@@ -363,8 +363,44 @@
             <TextBlock Text="{loc:Loc Message.ReadingWindowsSettings}" Style="{StaticResource CaptionText}" Margin="0,0,0,8"
                        Visibility="{Binding IsOptimizationLoading, Converter={StaticResource Show}}" AutomationProperties.LiveSetting="Polite" />
             <TextBlock Text="{loc:Localized OptimizationStatus}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" />
-            <ItemsControl x:Name="OptimizationOptions" ItemsSource="{Binding OptimizationRows}"
-                          ItemTemplate="{StaticResource OptimizationCardTemplate}" Focusable="False" />
+            <ItemsControl x:Name="OptimizationOptions" ItemTemplate="{StaticResource OptimizationCardTemplate}" Focusable="False">
+                <ItemsControl.Resources>
+                    <CollectionViewSource x:Key="OptimizationByAction" Source="{Binding OptimizationRows}">
+                        <CollectionViewSource.GroupDescriptions>
+                            <PropertyGroupDescription PropertyName="ActionKind" />
+                        </CollectionViewSource.GroupDescriptions>
+                    </CollectionViewSource>
+                </ItemsControl.Resources>
+                <ItemsControl.ItemsSource>
+                    <Binding Source="{StaticResource OptimizationByAction}" />
+                </ItemsControl.ItemsSource>
+                <ItemsControl.GroupStyle>
+                    <GroupStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate>
+                                <TextBlock Margin="0,12,0,8" TextWrapping="Wrap"
+                                           AutomationProperties.HeadingLevel="Level3">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SectionText}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Name}" Value="Windows">
+                                                    <Setter Property="Text" Value="{loc:Loc SettingsPage.Kind.Windows}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Name}" Value="Edge">
+                                                    <Setter Property="Text" Value="{loc:Loc SettingsPage.Kind.Edge}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Name}" Value="Direct">
+                                                    <Setter Property="Text" Value="{loc:Loc SettingsPage.Kind.Direct}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ItemsControl.GroupStyle>
+            </ItemsControl>
 
             <!-- Restauração do Sistema -->
             <Border Style="{StaticResource CardBorder}">

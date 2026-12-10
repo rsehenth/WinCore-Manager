@@ -250,6 +250,9 @@ public sealed partial class StartupPresentationTests
                 Assert.Equal(Cursors.Arrow, CursorOver(check));
                 Assert.Equal(locale["AppHub.Checking"], AutomationProperties.GetName(check));
                 Assert.True(loader.IsVisible && loader.IsIndeterminate);
+                var progressPanel = Assert.IsType<Border>(page.FindName("CheckProgressPanel"));
+                Assert.True(progressPanel.IsVisible);
+                Assert.Contains(Descendants<TextBlock>(progressPanel), text => text.IsVisible && text.Text == hub.CheckPhaseText);
                 await CaptureRc19((FrameworkElement)window.Content, $"{prefix}-central-verificando");
                 if (outcome == AppInstallState.Cancelled)
                 {
@@ -266,6 +269,9 @@ public sealed partial class StartupPresentationTests
                 Assert.True(model.AppCenterChecked);
                 Assert.True(check.IsEnabled);
                 Assert.False(loader.IsVisible);
+                Assert.True(progressPanel.IsVisible);
+                Assert.Contains(Descendants<TextBlock>(progressPanel), text => text.IsVisible && text.Text == hub.CheckSummaryTitle);
+                await CaptureRc19((FrameworkElement)window.Content, $"{prefix}-central-concluida");
 
                 hub.SelectedCategory = AppCategory.Browser;
                 model.SetAppSelected("chrome", true);

@@ -1,4 +1,3 @@
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -35,10 +34,11 @@ public partial class UninstallersPage : UserControl
         if (_viewModel is not null)
         {
             ApplyCatalogSort(_viewModel.CatalogSort);
-            _viewModel.LogEntries.CollectionChanged += OnLogChanged;
             _viewModel.ConfirmHandler = RequestConfirmation;
+            _viewModel.OfferResidueScanHandler = RequestPostUninstallOffer;
             _viewModel.ShowResidueScanHandler = ShowResidueScan;
             _viewModel.ShowPostUninstallReview = ShowPostUninstallReview;
+            _viewModel.ShowPostUninstallBatchReview = ShowPostUninstallBatchReview;
             _viewModel.LoadCommand.Execute(null);
         }
     }
@@ -47,6 +47,13 @@ public partial class UninstallersPage : UserControl
     {
         if (Window.GetWindow(this) is { } owner && _viewModel is { } model)
             ResidueScanWindow.ShowPostUninstall(owner, review, model);
+    }
+
+    private PostUninstallCleanupOutcome ShowPostUninstallBatchReview(IReadOnlyList<PostUninstallReview> reviews)
+    {
+        if (Window.GetWindow(this) is { } owner && _viewModel is { } model)
+            return ResidueScanWindow.ShowPostUninstallBatch(owner, reviews, model);
+        return new PostUninstallCleanupOutcome();
     }
 
     private void OnOptionalApps(object sender, RoutedEventArgs e)
@@ -141,6 +148,9 @@ public partial class UninstallersPage : UserControl
     private Task<bool> RequestConfirmation(Models.UninstallConfirmationRequest request) =>
         Task.FromResult(Window.GetWindow(this) is { } owner && UninstallConfirmDialog.Show(owner, request));
 
+    private Task<bool> RequestPostUninstallOffer(Models.PostUninstallOfferRequest request) =>
+        Task.FromResult(Window.GetWindow(this) is { } owner && PostUninstallOfferDialog.Show(owner, request));
+
     private Task ShowResidueScan(Models.InstalledProgram program)
     {
         if (Window.GetWindow(this) is not { } owner || _viewModel is null)
@@ -153,37 +163,16 @@ public partial class UninstallersPage : UserControl
         return Task.CompletedTask;
     }
 
-    private void OnManualResidueScanClick(object sender, RoutedEventArgs e)
-    {
-        if (_viewModel?.CanOpenManualResidue != true || Window.GetWindow(this) is not { } owner)
-        {
-            return;
-        }
-
-        var program = ManualResidueDialog.Show(owner);
-        if (program is not null)
-        {
-            ShowResidueScan(program);
-        }
-    }
-
     private void Detach()
     {
         if (_viewModel is not null)
         {
-            _viewModel.LogEntries.CollectionChanged -= OnLogChanged;
             if (_viewModel.ConfirmHandler == RequestConfirmation) _viewModel.ConfirmHandler = null;
+            if (_viewModel.OfferResidueScanHandler == RequestPostUninstallOffer) _viewModel.OfferResidueScanHandler = null;
             if (_viewModel.ShowResidueScanHandler == ShowResidueScan) _viewModel.ShowResidueScanHandler = null;
             if (_viewModel.ShowPostUninstallReview == ShowPostUninstallReview) _viewModel.ShowPostUninstallReview = null;
+            if (_viewModel.ShowPostUninstallBatchReview == ShowPostUninstallBatchReview) _viewModel.ShowPostUninstallBatchReview = null;
             _viewModel = null;
-        }
-    }
-
-    private void OnLogChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        if (e.Action is NotifyCollectionChangedAction.Add or NotifyCollectionChangedAction.Reset)
-        {
-            LogScroll.ScrollToEnd();
         }
     }
 }

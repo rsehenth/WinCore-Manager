@@ -27,9 +27,11 @@ public partial class CleanupRow(CleanupCategory category) : ObservableObject
         "WinCore.Npm" or "WinCore.Pip" or "WinCore.NuGet" => "Icon.Cpu",
         _ => "Icon.Windows",
     };
-    public bool NeedsAttention => Category.Bytes is null || Category.Items > 0 && !Selectable;
+    public bool CanAnalyze => Category.Id == CleanupFiles.UserTemp;
+    internal bool IsDirect => Category.FileScan is not null || Category.AnalysisPending;
+    public bool NeedsAttention => !Category.AnalysisPending && (Category.Bytes is null || Category.Items > 0 && !Selectable);
     public string Description => Category.Description;
-    public string Size => CleanupService.FormatBytes(Category.Bytes);
+    public string Size => Category.AnalysisPending ? LocalizationService.Source("Cleanup.TempPending") : CleanupService.FormatBytes(Category.Bytes);
     public string ItemCount => (Category.Items, Category.Folders) switch
     {
         ({ } files, { } folders) => LocalizationService.Source("Cleanup.FileAndFolderCount", files, folders),
@@ -87,6 +89,7 @@ public partial class CleanupViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AnalyzeUserTempCommand))]
     [NotifyCanExecuteChangedFor(nameof(EmptyCommand))]
     [NotifyCanExecuteChangedFor(nameof(EmptyNativeCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenNativeCommand))]
@@ -130,6 +133,19 @@ public partial class CleanupViewModel : ViewModelBase
         finally { IsBusy = false; }
     }
 
+    private bool CanAnalyzeUserTemp() => !IsBusy && DirectCategories.Any(row => row.CanAnalyze);
+
+    [RelayCommand(CanExecute = nameof(CanAnalyzeUserTemp))]
+    private async Task AnalyzeUserTempAsync(CancellationToken token)
+    {
+        if (!CanAnalyzeUserTemp()) return;
+        IsBusy = true;
+        Message = "";
+        HasResultDetails = false;
+        try { await LoadAsync(token, onlyUserTemp: true); }
+        finally { IsBusy = false; }
+    }
+
     [RelayCommand(CanExecute = nameof(CanOpenNative))]
     private void OpenNative() => Message = _service.OpenNative(_snapshot.Volume).Message;
 
@@ -143,7 +159,7 @@ public partial class CleanupViewModel : ViewModelBase
         var selected = DirectCategories.Where(row => row.Selectable && row.IsSelected).ToArray();
         var loc = LocalizationService.Current;
         var blocks = selected.Select(row =>
-            $"{PresentationText.Translate(row.Name, loc.Culture)} · {CleanupService.FormatBytes(row.Category.Bytes)} · " +
+            $"{PresentationText.Translate(row.Name, loc.Culture)} · {PresentationText.Translate(CleanupService.FormatBytes(row.Category.Bytes), loc.Culture)} · " +
             $"{PresentationText.Translate(row.ItemCount, loc.Culture)}{Environment.NewLine}" +
             $"{PresentationText.Translate(row.Description, loc.Culture)}{Environment.NewLine}" +
             $"{loc.Format(row.PreviewKey, Math.Min(row.PreviewPaths.Count, 4), row.PreviewTotal)}{Environment.NewLine}" +
@@ -178,7 +194,7 @@ public partial class CleanupViewModel : ViewModelBase
         var selection = Recycle!.Category;
         var loc = LocalizationService.Current;
         var confirmed = _confirmation.Confirm(loc["Message.CleanupConfirmTitle"],
-            loc.Format("Message.CleanupConfirmItems", $"{PresentationText.Translate(selection.Name, loc.Culture)} · {CleanupService.FormatBytes(selection.Bytes)}"));
+            loc.Format("Message.CleanupConfirmItems", $"{PresentationText.Translate(selection.Name, loc.Culture)} · {PresentationText.Translate(CleanupService.FormatBytes(selection.Bytes), loc.Culture)}"));
         if (!confirmed) { Message = LocalizationService.Source("Message.CleanupCanceled"); return; }
 
         IsBusy = true;
@@ -202,6 +218,7 @@ public partial class CleanupViewModel : ViewModelBase
     private void Cancel()
     {
         RefreshCommand.Cancel();
+        AnalyzeUserTempCommand.Cancel();
         EmptyCommand.Cancel();
         SampleAnalysis();
         CancelCommand.NotifyCanExecuteChanged();
@@ -213,29 +230,32 @@ public partial class CleanupViewModel : ViewModelBase
             AnalysisProgress = analysis.Read(_analysisToken.IsCancellationRequested);
     }
 
-    private async Task LoadAsync(CancellationToken token = default)
+    private async Task LoadAsync(CancellationToken token = default, bool onlyUserTemp = false)
     {
         ++_progressGeneration;
-        var analysis = _activeAnalysis = new(AnalysisClock, _analysisTimings, CategoryMeasured);
+        var analysis = _activeAnalysis = new(AnalysisClock, onlyUserTemp ? new CleanupAnalysisTimings() : _analysisTimings, CategoryMeasured);
         _analysisToken = token;
         AnalysisResult = new();
         SampleAnalysis();
         IsAnalyzing = true;
-        _analysisCompleted = false;
-        foreach (var previous in Categories) previous.PropertyChanged -= OnSelectionChanged;
-        _snapshot = new(null, [], false, "");
-        Categories = [];
-        DirectCategories = [];
-        NativeCategories = [];
-        Recycle = null;
-        HasRecycle = false;
-        VolumeText = LocalizationService.Source("Message.WindowsVolume");
-        CapacityText = LocalizationService.Source("Message.CapacityUsedSpaceAndFreeSpaceWillAppear");
-        HasUsage = false;
-        EstimateText = "";
-        HasEstimate = false;
-        UpdateSelection();
-        Status = new();
+        if (!onlyUserTemp)
+        {
+            _analysisCompleted = false;
+            foreach (var previous in Categories) previous.PropertyChanged -= OnSelectionChanged;
+            _snapshot = new(null, [], false, "");
+            Categories = [];
+            DirectCategories = [];
+            NativeCategories = [];
+            Recycle = null;
+            HasRecycle = false;
+            VolumeText = LocalizationService.Source("Message.WindowsVolume");
+            CapacityText = LocalizationService.Source("Message.CapacityUsedSpaceAndFreeSpaceWillAppear");
+            HasUsage = false;
+            EstimateText = "";
+            HasEstimate = false;
+            UpdateSelection();
+            Status = new();
+        }
         var generation = ++_volumeGeneration;
         try
         {
@@ -243,10 +263,24 @@ public partial class CleanupViewModel : ViewModelBase
             {
                 if (generation == _volumeGeneration && IsAnalyzing && !token.IsCancellationRequested) SetVolume(result.Volume);
             });
-            var snapshot = await _service.ReadAsync(token, analysis, volumeProgress);
+            var previouslySelected = onlyUserTemp ? DirectCategories.Where(row => row.IsSelected)
+                .Select(row => row.Category.Id).ToHashSet(StringComparer.Ordinal) : null;
+            CleanupSnapshot snapshot;
+            if (onlyUserTemp)
+            {
+                var temp = await _service.AnalyzeUserTempAsync(token, analysis);
+                snapshot = _snapshot with
+                {
+                    Categories = _snapshot.Categories.Select(category => category.Id == temp.Id ? temp : category).ToArray(),
+                };
+            }
+            else snapshot = await _service.ReadAsync(token, analysis, volumeProgress, deferUserTemp: true);
             token.ThrowIfCancellationRequested();
             _analysisCompleted = true;
             SetSnapshot(snapshot);
+            if (previouslySelected is not null)
+                foreach (var row in DirectCategories.Where(row => row.Selectable && previouslySelected.Contains(row.Category.Id)))
+                    row.IsSelected = true;
             var partial = snapshot.StatusKey is "Message.TheWindowsVolumeCouldNotBeIdentified"
                 or "Message.TheDiskCleanupCatalogIsUnavailable";
             partial = analysis.Finish(partial);
@@ -256,12 +290,12 @@ public partial class CleanupViewModel : ViewModelBase
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            _analysisTimings.Record(null);
+            if (!onlyUserTemp) _analysisTimings.Record(null);
             ReportAnalysisFailure("Message.CleanupStopped");
         }
         catch (Exception ex)
         {
-            _analysisTimings.Record(null);
+            if (!onlyUserTemp) _analysisTimings.Record(null);
             DiagnosticTrace.Operation("cleanup.analysis", ex, "analysis failed");
             ReportAnalysisFailure("Cleanup.AnalysisFailed");
         }
@@ -305,10 +339,10 @@ public partial class CleanupViewModel : ViewModelBase
         _snapshot = snapshot;
         foreach (var previous in Categories) previous.PropertyChanged -= OnSelectionChanged;
         Categories = snapshot.Categories.Select(category => new CleanupRow(category)).ToArray();
-        DirectCategories = Categories.Where(row => row.Category.FileScan is not null).ToArray();
+        DirectCategories = Categories.Where(row => row.IsDirect).ToArray();
         Recycle = Categories.SingleOrDefault(row => row.Category.Id.Equals(CleanupService.RecycleBin, StringComparison.OrdinalIgnoreCase));
         HasRecycle = Recycle is not null;
-        NativeCategories = Categories.Where(row => row.Category.FileScan is null && row != Recycle).ToArray();
+        NativeCategories = Categories.Where(row => !row.IsDirect && row != Recycle).ToArray();
         foreach (var row in Categories) row.PropertyChanged += OnSelectionChanged;
 
         var volume = snapshot.Volume;
@@ -326,6 +360,7 @@ public partial class CleanupViewModel : ViewModelBase
         UpdateSelection();
         OpenNativeCommand.NotifyCanExecuteChanged();
         PreviewRecycleBinCommand.NotifyCanExecuteChanged();
+        AnalyzeUserTempCommand.NotifyCanExecuteChanged();
     }
 
     private void SetVolume(WindowsVolume? volume)

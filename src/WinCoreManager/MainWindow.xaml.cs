@@ -32,7 +32,7 @@ public partial class MainWindow : Window
         !viewModel.Updates.HasExternalReservation && LocalWritesIdle(viewModel);
 
     private static bool LocalWritesIdle(MainViewModel viewModel) =>
-        !viewModel.Startup.ChangeCommand.IsRunning && !viewModel.Cleanup.EmptyCommand.IsRunning && !viewModel.Cleanup.EmptyNativeCommand.IsRunning &&
+        !viewModel.Startup.ApplyCommand.IsRunning && !viewModel.Cleanup.EmptyCommand.IsRunning && !viewModel.Cleanup.EmptyNativeCommand.IsRunning &&
         viewModel.Settings.Advanced?.IsBusy != true &&
         !viewModel.Tweaks.IsChanging && viewModel.Benchmark?.IsBusy != true &&
         !viewModel.Settings.ClearHistoryCommand.IsRunning && !viewModel.Essentials.InstallSelectedAppsCommand.IsRunning &&

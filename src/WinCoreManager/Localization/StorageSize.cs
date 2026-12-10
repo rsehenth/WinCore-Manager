@@ -10,16 +10,23 @@ internal static partial class StorageSize
     internal const long Gigabyte = 1_000_000_000;
     internal const int Kibibyte = 1 << 10;
     internal const int Mebibyte = 1 << 20;
-    private static readonly string[] Units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
+    private static readonly string[] Units = ["B", "KB", "MB", "GB", "TB", "PB"];
 
     internal static decimal Megabytes(decimal bytes) => bytes / Megabyte;
     internal static decimal Gigabytes(decimal bytes) => bytes / Gigabyte;
+    internal static double BinaryMegabytesToDecimal(double value) => value * Mebibyte / Megabyte;
 
-    internal static string Format(decimal bytes, CultureInfo? culture = null, int decimals = 2)
+    internal static string Format(decimal bytes, CultureInfo? culture = null, int decimals = 2) =>
+        FormatCore(bytes, culture, decimals, Units.Length - 1);
+
+    internal static string FormatRate(decimal bytesPerSecond, CultureInfo? culture = null, int decimals = 2) =>
+        FormatCore(bytesPerSecond, culture, decimals, 4) + "/s";
+
+    private static string FormatCore(decimal bytes, CultureInfo? culture, int decimals, int maximumUnit)
     {
         culture ??= LocalizationService.Current.Culture;
         var index = 0;
-        while (index < Units.Length - 1 && Math.Abs(decimal.Round(bytes, decimals)) >= Kilobyte)
+        while (index < maximumUnit && Math.Abs(decimal.Round(bytes, decimals)) >= Kilobyte)
         {
             bytes /= Kilobyte;
             index++;

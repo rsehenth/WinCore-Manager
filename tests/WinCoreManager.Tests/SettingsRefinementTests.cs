@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using WinCoreManager.Localization;
+using WinCoreManager.Models;
+using WinCoreManager.Services;
 using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
@@ -88,7 +90,7 @@ public sealed class SettingsRefinementTests
     }
 
     [Fact]
-    public Task Every_setting_is_its_own_card_without_categories_or_counters() => WpfTestThread.Run(async () =>
+    public Task Every_setting_is_its_own_card_grouped_by_action_without_counters() => WpfTestThread.Run(async () =>
     {
         LocalizationService.Current.Apply("pt-BR");
         var fixture = new WindowsFeaturesFixture();
@@ -105,7 +107,15 @@ public sealed class SettingsRefinementTests
             window.UpdateLayout();
             var options = Assert.IsType<ItemsControl>(page.FindName("OptimizationOptions"));
             Assert.Equal(rows.Length, options.Items.Count);
-            // No category expanders and no numeric counters: the only Expanders are the per-row consequences.
+            foreach (var key in new[] { "SettingsPage.Kind.Windows", "SettingsPage.Kind.Edge", "SettingsPage.Kind.Direct" })
+                Assert.Contains(Descendants<TextBlock>(options), text => text.Text == LocalizationService.Current[key]);
+            LocalizationService.Current.Apply("en-US");
+            window.UpdateLayout();
+            foreach (var key in new[] { "SettingsPage.Kind.Windows", "SettingsPage.Kind.Edge", "SettingsPage.Kind.Direct" })
+                Assert.Contains(Descendants<TextBlock>(options), text => text.Text == LocalizationService.Current[key]);
+            LocalizationService.Current.Apply("pt-BR");
+            window.UpdateLayout();
+            // Groups remain visible; the only expanders are the per-row consequences.
             var expanders = Descendants<Expander>(options).ToArray();
             Assert.Equal(rows.Length, expanders.Length);
             Assert.All(expanders, expander => Assert.Equal(LocalizationService.Current["SettingsPage.Consequences"], expander.Header));
@@ -120,6 +130,46 @@ public sealed class SettingsRefinementTests
             await Task.Yield();
         }
         finally { window.Close(); }
+    });
+
+    [Theory]
+    [InlineData("pt-BR", AppTheme.Light)]
+    [InlineData("pt-BR", AppTheme.Dark)]
+    [InlineData("en-US", AppTheme.Light)]
+    [InlineData("en-US", AppTheme.Dark)]
+    public Task Action_groups_preserve_all_rows_in_each_theme_and_language(string culture, AppTheme theme) => WpfTestThread.Run(() =>
+    {
+        var originalTheme = ThemeResources.Current;
+        var fixture = new WindowsFeaturesFixture();
+        var model = fixture.TweaksPage;
+        model.HasOptimization = true;
+        model.OptimizationRows = OptimizationCatalog.All.Where(item => item.Surface != OptimizationSurface.Animation)
+            .Select(item => new OptimizationRow(new(item, new(OptimizationState.Enabled), CanOpen: true))).ToArray();
+        LocalizationService.Current.Apply(culture);
+        ThemeResources.Install(Application.Current.Resources, theme);
+        var page = new TweaksPage { DataContext = model };
+        var window = new Window { Width = 840, Height = 600, ShowInTaskbar = false, ShowActivated = false, Opacity = 0, Content = page };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var options = Assert.IsType<ItemsControl>(page.FindName("OptimizationOptions"));
+            var groups = Assert.IsAssignableFrom<System.Collections.IEnumerable>(options.Items.Groups)
+                .Cast<System.Windows.Data.CollectionViewGroup>().ToArray();
+            Assert.Equal(3, groups.Length);
+            Assert.Equal(model.OptimizationRows.Count, groups.Sum(group => group.ItemCount));
+            Assert.Equal(model.OptimizationRows.OrderBy(row => row.Name), groups.SelectMany(group => group.Items.Cast<OptimizationRow>()).OrderBy(row => row.Name));
+            foreach (var key in new[] { "SettingsPage.Kind.Windows", "SettingsPage.Kind.Edge", "SettingsPage.Kind.Direct" })
+                Assert.Contains(Descendants<TextBlock>(options), text => text.Text == LocalizationService.Current[key]);
+            Assert.Empty(fixture.System.Writes);
+        }
+        finally
+        {
+            window.Close();
+            ThemeResources.Install(Application.Current.Resources, originalTheme);
+            LocalizationService.Current.Apply("pt-BR");
+        }
+        return Task.CompletedTask;
     });
 
     [Fact]

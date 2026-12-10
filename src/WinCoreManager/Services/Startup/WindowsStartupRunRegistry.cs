@@ -15,19 +15,29 @@ internal sealed class WindowsStartupRunRegistry : IStartupRunRegistry
     private const int MoreData = 234;
     private const int ResourceManagerNotActive = 6801;
     private readonly SafeRegistryHandle? _applicationHive;
+    private readonly Func<bool> _canElevate;
 
     private readonly StartupSource _scope = StartupSource.UserRun;
     private bool IsMachine => _scope != StartupSource.UserRun;
     private bool IsWow => _scope == StartupSource.MachineRun32;
     private RegistryView NativeView => Environment.Is64BitOperatingSystem ? RegistryView.Registry64 : RegistryView.Default;
     private int RunViewFlag => !Environment.Is64BitOperatingSystem ? 0 : IsWow ? 0x0200 : 0x0100;
+    private int NativeViewFlag => !Environment.Is64BitOperatingSystem ? 0 : 0x0100;
     private string ActualRunKey => IsWow ? StartupRegistrySource.RunKey.Replace(@"Software\", @"Software\WOW6432Node\", StringComparison.Ordinal) : StartupRegistrySource.RunKey;
     private string ApprovalKey => IsWow ? UserApprovalKey + "32" : UserApprovalKey;
 
-    public WindowsStartupRunRegistry() { }
-    internal WindowsStartupRunRegistry(StartupSource scope) => _scope = scope;
+    public WindowsStartupRunRegistry() => _canElevate = ElevatedMaintenanceRunner.CanUseWinCoreWorker;
+    internal WindowsStartupRunRegistry(StartupSource scope, Func<bool>? canElevate = null)
+    {
+        _scope = scope;
+        _canElevate = canElevate ?? ElevatedMaintenanceRunner.CanUseWinCoreWorker;
+    }
 
-    private WindowsStartupRunRegistry(SafeRegistryHandle applicationHive) => _applicationHive = applicationHive;
+    private WindowsStartupRunRegistry(SafeRegistryHandle applicationHive)
+    {
+        _applicationHive = applicationHive;
+        _canElevate = static () => false;
+    }
 
     internal static WindowsStartupRunRegistry ForApplicationHive(SafeRegistryHandle hive) =>
         KeyPath(hive)?.StartsWith(@"\REGISTRY\A\", StringComparison.OrdinalIgnoreCase) == true
@@ -51,7 +61,7 @@ internal sealed class WindowsStartupRunRegistry : IStartupRunRegistry
     public string? WriteRestriction()
     {
         if (IsMachine && !Environment.IsPrivilegedProcess)
-            return LocalizationService.Source("Startup.MachineWriteRequired");
+            return _canElevate() ? null : LocalizationService.Source("Startup.MachineWriteRequired");
         try
         {
             using var root = OpenRoot();
@@ -110,7 +120,9 @@ internal sealed class WindowsStartupRunRegistry : IStartupRunRegistry
         return true;
     }
 
-    public bool SupportsApprovalChanges => !IsMachine;
+    public bool SupportsApprovalChanges => true;
+    public bool CanElevate => IsMachine && _canElevate();
+    public bool RequiresElevation => IsMachine && _applicationHive is null && !Environment.IsPrivilegedProcess;
 
     internal static bool CompareStoreTaskState(string relative, int before, int after, CancellationToken token)
     {
@@ -135,50 +147,100 @@ internal sealed class WindowsStartupRunRegistry : IStartupRunRegistry
         }
     }
 
-    public bool CompareApproval(StartupRunValue expected, byte[] before, byte[] after, CancellationToken token)
-    {
-        if (IsMachine || !StartupRunSource.ValidName(expected.Name) || expected.Command is null ||
-            before.Length != 12 || after.Length != 12) return false;
-        const string active = "020000000000000000000000/-";
-        var beforeToken = Convert.ToHexString(before) + "/-";
-        var afterToken = Convert.ToHexString(after) + "/-";
-        if (!(StartupApproval.TryEnable(beforeToken, out _) && afterToken == active ||
-            beforeToken == active && StartupApproval.TryEnable(afterToken, out _))) return false;
+    public bool CompareApproval(StartupRunValue expected, byte[] before, byte[] after, CancellationToken token) =>
+        CompareApproval(expected, IsMachine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser, before, after, token);
 
-        using var root = OpenRoot();
-        var path = RootPath();
+    public bool CompareApproval(StartupRunValue expected, RegistryHive targetHive, byte[]? before, byte[]? after, CancellationToken token)
+    {
+        if (!StartupRunSource.ValidName(expected.Name) || expected.Command is null) return false;
+        if (targetHive == RegistryHive.LocalMachine && !Environment.IsPrivilegedProcess) return false;
+        if (!ValidApprovalTransition(before, after)) return false;
+
+        using var runRoot = OpenRoot();
+        var runRootPath = RootPath();
+        using var approvalRoot = OpenApprovalRoot(targetHive);
+        var approvalRootPath = targetHive == RegistryHive.LocalMachine && _applicationHive is null
+            ? @"\REGISTRY\MACHINE" : UserRootPath();
+        var viewFlag = _applicationHive is null ? NativeViewFlag : 0;
+
         using var transaction = Begin();
-        var opened = OpenRun(root, transaction, 1, out var run, out var transacted);
+        var opened = OpenRun(runRoot, transaction, 1, out var run, out var transacted);
         using (run)
         {
             if (opened == NotFound) return false;
             Check(opened);
-            if (!MatchesPath(run, path, StartupRegistrySource.RunKey)) return false;
-            var approvalResult = transacted
-                ? RegOpenKeyTransactedW(root.Handle, ApprovalKey, 0, 3, out var approval, transaction, 0)
-                : RegOpenKeyExW(root.Handle, ApprovalKey, 0, 3, out approval);
+            if (!MatchesPath(run, runRootPath, ActualRunKey) || !expected.Matches(ReadValue(run, expected.Name)))
+                return false;
+
+            // HKLM and HKCU may use different KTM resource managers; use a dedicated write path for approval.
+            var useTransaction = transacted && (_applicationHive is not null || (IsMachine == (targetHive == RegistryHive.LocalMachine)));
+            var approvalResult = OpenOrCreateApproval(approvalRoot, ApprovalKey, viewFlag, useTransaction ? transaction : null,
+                createIfMissing: after is not null, out var approval, out var approvalTransacted);
             using (approval)
             {
-                if (approvalResult == NotFound) return false;
+                if (approvalResult == NotFound) return before is null && after is null;
                 Check(approvalResult);
-                if (!MatchesPath(approval, path, ApprovalKey) || !expected.Matches(ReadValue(run, expected.Name)) ||
-                    ReadValue(approval, expected.Name) is not { Type: 3 } current ||
-                    !current.Bytes.AsSpan().SequenceEqual(before)) return false;
+                if (!MatchesPath(approval, approvalRootPath, ApprovalKey)) return false;
+                var current = ReadValue(approval, expected.Name);
+                if (!MatchesApprovalBytes(current, before)) return false;
                 token.ThrowIfCancellationRequested();
-                Check(RegSetValueExW(approval, expected.Name, 0, 3, after, (uint)after.Length));
-                if (transacted && !CommitTransaction(transaction)) throw new Win32Exception(Marshal.GetLastWin32Error());
+                var writeResult = after is null
+                    ? RegDeleteValueW(approval, expected.Name)
+                    : RegSetValueExW(approval, expected.Name, 0, 3, after, (uint)after.Length);
+                if (after is null && writeResult == NotFound) return false;
+                Check(writeResult);
+                if (approvalTransacted && !CommitTransaction(transaction)) throw new Win32Exception(Marshal.GetLastWin32Error());
             }
         }
 
         try
         {
-            using var committed = root.OpenSubKey(ApprovalKey);
-            if (committed is null || !MatchesPath(committed.Handle, path, ApprovalKey)) throw new Win32Exception(NotFound);
+            using var committed = approvalRoot.OpenSubKey(ApprovalKey);
+            if (committed is null || !MatchesPath(committed.Handle, approvalRootPath, ApprovalKey)) throw new Win32Exception(NotFound);
             Check(RegFlushKey(committed.Handle));
         }
         catch (Exception ex) when (StartupErrors.Expected(ex)) { throw new StartupRunCommitException(ex); }
         return true;
     }
+
+    internal static bool ValidApprovalTransition(byte[]? before, byte[]? after)
+    {
+        if (before is not null && before.Length != 12) return false;
+        if (after is not null && after.Length != 12) return false;
+        if (before is null && after is null) return false;
+        var beforeEnabled = StartupApproval.IsEnabledPart(before);
+        var beforeDisabled = StartupApproval.IsDisabledPart(before);
+        var afterEnabled = StartupApproval.IsEnabledPart(after);
+        var afterDisabled = StartupApproval.IsDisabledPart(after);
+        return (beforeDisabled && afterEnabled) || (beforeEnabled && afterDisabled);
+    }
+
+    internal static bool MatchesApprovalBytes(StartupRunValue? current, byte[]? expected) =>
+        expected is null ? current is null : current is { Type: 3 } && current.Bytes.AsSpan().SequenceEqual(expected);
+
+    internal static int OpenOrCreateApproval(RegistryKey root, string subKey, int viewFlag, SafeFileHandle? transaction,
+        bool createIfMissing, out SafeRegistryHandle handle, out bool transacted)
+    {
+        var access = 3 | viewFlag;
+        if (transaction is not null)
+        {
+            var result = createIfMissing
+                ? RegCreateKeyTransactedW(root.Handle, subKey, 0, null, 0, access, 0, out handle, out _, transaction, 0)
+                : RegOpenKeyTransactedW(root.Handle, subKey, 0, access, out handle, transaction, 0);
+            transacted = result != ResourceManagerNotActive;
+            if (transacted) return result;
+            handle.Dispose();
+        }
+
+        transacted = false;
+        return createIfMissing
+            ? RegCreateKeyExW(root.Handle, subKey, 0, null, 0, access, 0, out handle, out _)
+            : RegOpenKeyExW(root.Handle, subKey, 0, access, out handle);
+    }
+
+    private RegistryKey OpenApprovalRoot(RegistryHive targetHive) => _applicationHive is null
+        ? RegistryKey.OpenBaseKey(targetHive, NativeView)
+        : RegistryKey.FromHandle(new SafeRegistryHandle(_applicationHive.DangerousGetHandle(), ownsHandle: false));
 
     // Some Windows builds keep the user hive without an active KTM resource manager (6801), which left every
     // HKCU Run entry read-only. The compare, approval check and write then run without a transaction; the
@@ -294,8 +356,19 @@ internal sealed class WindowsStartupRunRegistry : IStartupRunRegistry
 
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int RegCreateKeyTransactedW(SafeRegistryHandle key, string subKey, uint reserved, string? lpClass,
+        uint options, int access, nint security, out SafeRegistryHandle result, out uint disposition,
+        SafeFileHandle transaction, nint extendedParameter);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern int RegOpenKeyExW(SafeRegistryHandle key, string subKey, uint options, int access,
         out SafeRegistryHandle result);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int RegCreateKeyExW(SafeRegistryHandle key, string subKey, uint reserved, string? lpClass,
+        uint options, int access, nint security, out SafeRegistryHandle result, out uint disposition);
 
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -318,5 +391,97 @@ internal sealed class WindowsStartupRunRegistry : IStartupRunRegistry
     [DllImport("ntdll.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern int NtQueryKey(SafeRegistryHandle key, int informationClass, [Out] byte[] information,
         uint size, out uint used);
+
+    internal static StartupRunValue? ReadRawValue(SafeRegistryHandle key, string name) => ReadValue(key, name);
+    internal static int DeleteRawValue(SafeRegistryHandle key, string name) => RegDeleteValueW(key, name);
+    internal static int SetRawValue(SafeRegistryHandle key, string name, uint type, byte[] data) =>
+        RegSetValueExW(key, name, 0, type, data, (uint)data.Length);
+    internal static int FlushKey(SafeRegistryHandle key) => RegFlushKey(key);
+    internal static void CheckError(int error) => Check(error);
+}
+
+internal sealed class WindowsStartupApprovalStore : IStartupApprovalStore
+{
+    private const string Prefix = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
+    private const int NotFound = 2;
+    private readonly SafeRegistryHandle? _applicationHive;
+    private readonly Func<bool> _canElevate;
+
+    public WindowsStartupApprovalStore(Func<bool>? canElevate = null) =>
+        _canElevate = canElevate ?? ElevatedMaintenanceRunner.CanUseWinCoreWorker;
+
+    private WindowsStartupApprovalStore(SafeRegistryHandle applicationHive)
+    {
+        _applicationHive = applicationHive;
+        _canElevate = static () => false;
+    }
+
+    internal static WindowsStartupApprovalStore ForApplicationHive(SafeRegistryHandle hive) =>
+        WindowsStartupRunRegistry.KeyPath(hive)?.StartsWith(@"\REGISTRY\A\", StringComparison.OrdinalIgnoreCase) == true
+            ? new(hive)
+            : throw new ArgumentException(LocalizationService.Source("Message.AnIsolatedApplicationRegistryHiveIsRequired"), nameof(hive));
+
+    public bool CanModify(RegistryHive hive, string kind, out bool requiresElevation)
+    {
+        requiresElevation = hive == RegistryHive.LocalMachine && _applicationHive is null && !Environment.IsPrivilegedProcess;
+        if (!ValidKind(kind)) return false;
+        if (requiresElevation) return _canElevate();
+        return true;
+    }
+
+    public bool CompareExchange(RegistryHive hive, string kind, string name, byte[]? expected, byte[]? replacement, CancellationToken token)
+    {
+        if (!ValidKind(kind) || !StartupRunSource.ValidName(name)) return false;
+        if (hive == RegistryHive.LocalMachine && _applicationHive is null && !Environment.IsPrivilegedProcess) return false;
+        if (!WindowsStartupRunRegistry.ValidApprovalTransition(expected, replacement)) return false;
+
+        var subKey = Prefix + kind;
+        var nativeView = Environment.Is64BitOperatingSystem ? RegistryView.Registry64 : RegistryView.Default;
+        var viewFlag = _applicationHive is null && Environment.Is64BitOperatingSystem ? 0x0100 : 0;
+        using var root = _applicationHive is null
+            ? RegistryKey.OpenBaseKey(hive, nativeView)
+            : RegistryKey.FromHandle(new SafeRegistryHandle(_applicationHive.DangerousGetHandle(), ownsHandle: false));
+        var rootPath = ResolveRootPath(hive);
+        using var transaction = WindowsStartupRunRegistry.Begin();
+        var opened = WindowsStartupRunRegistry.OpenOrCreateApproval(root, subKey, viewFlag, transaction,
+            createIfMissing: replacement is not null, out var key, out var transacted);
+        using (key)
+        {
+            if (opened == NotFound) return expected is null && replacement is null;
+            WindowsStartupRunRegistry.CheckError(opened);
+            if (!WindowsStartupRunRegistry.MatchesPath(key, rootPath, subKey)) return false;
+            var current = WindowsStartupRunRegistry.ReadRawValue(key, name);
+            if (!WindowsStartupRunRegistry.MatchesApprovalBytes(current, expected)) return false;
+            token.ThrowIfCancellationRequested();
+            var writeResult = replacement is null
+                ? WindowsStartupRunRegistry.DeleteRawValue(key, name)
+                : WindowsStartupRunRegistry.SetRawValue(key, name, 3, replacement);
+            if (replacement is null && writeResult == NotFound) return false;
+            WindowsStartupRunRegistry.CheckError(writeResult);
+            if (transacted && !WindowsStartupRunRegistry.CommitTransaction(transaction))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+
+        try
+        {
+            using var committed = root.OpenSubKey(subKey);
+            if (committed is null || !WindowsStartupRunRegistry.MatchesPath(committed.Handle, rootPath, subKey))
+                throw new Win32Exception(NotFound);
+            WindowsStartupRunRegistry.CheckError(WindowsStartupRunRegistry.FlushKey(committed.Handle));
+        }
+        catch (Exception ex) when (StartupErrors.Expected(ex)) { throw new StartupRunCommitException(ex); }
+        return true;
+    }
+
+    private string ResolveRootPath(RegistryHive hive)
+    {
+        if (_applicationHive is not null)
+            return WindowsStartupRunRegistry.KeyPath(_applicationHive) ?? throw new UnauthorizedAccessException();
+        if (hive == RegistryHive.LocalMachine) return @"\REGISTRY\MACHINE";
+        using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
+        return identity.User is { } sid ? $@"\REGISTRY\USER\{sid.Value}" : throw new UnauthorizedAccessException();
+    }
+
+    private static bool ValidKind(string kind) => kind is "Run" or "Run32" or "StartupFolder";
 }
 

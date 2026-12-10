@@ -699,6 +699,9 @@
                                             ToolTip="{Binding TerminateActionHelp}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource DangerOutlineButton}"/>
                                     <Button Content="{loc:Loc ProcessMonitor.Action.Tree}" IsEnabled="{Binding CanAct}" Click="EndTree" Margin="0,0,6,3"
                                             ToolTip="{Binding TreeActionHelp}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource DangerOutlineButton}"/>
+                                    <Button Content="{loc:Loc ProcessMonitor.Action.OpenLocation}" Command="{Binding OpenExecutableLocationCommand}"
+                                            Margin="0,0,6,3" ToolTip="{loc:Loc ProcessMonitor.Action.OpenLocationHint}"
+                                            ToolTipService.ShowOnDisabled="True" Style="{StaticResource AppButton}"/>
                                     <Button Content="{loc:Loc ProcessMonitor.Sensors}" Click="OpenSensors" Margin="0,0,6,3"
                                             ToolTip="{loc:Loc ProcessMonitor.Action.SensorsHint}" Style="{StaticResource GhostButton}"/>
                                     <TextBlock Text="{loc:Loc ProcessMonitor.Details.Empty}" Margin="4,0,0,3" VerticalAlignment="Center" MaxWidth="320" TextWrapping="Wrap">

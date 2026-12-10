@@ -27,7 +27,7 @@ public sealed partial class ProcessRow : ObservableObject
     internal FileMetadata? File
     {
         get => _file;
-        set { _file = value; ResetCaches(); }
+        set { _file = value; ResetCaches(keepDisplayName: true); }
     }
     public bool Exited { get; internal set; }
     public int Pid => Sample.Id.Pid;
@@ -36,7 +36,10 @@ public sealed partial class ProcessRow : ObservableObject
     // their inputs change, because sorting, filtering and every binding read would otherwise repeat the lookups.
     public string DisplayName => _displayName ??= ProcessKnowledge.Find(Executable) is { } profile &&
         ProcessKnowledge.MatchesPath(profile, Sample.Path) && Identity != Identification.Incompatible
-        ? profile.Name : File?.Description ?? Executable;
+        ? profile.Name : File?.Description ?? FriendlyExecutableName(Executable);
+    private static string FriendlyExecutableName(string executable) =>
+        executable.Length > 4 && executable.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            ? executable[..^4] : executable;
     internal Identification Identity => _identity ??= ProcessKnowledge.Identify(Executable, Sample.Path, File);
     [ObservableProperty] private ImageSource? _icon;
     internal bool IconAttempted { get; set; }
@@ -74,9 +77,10 @@ public sealed partial class ProcessRow : ObservableObject
     }
     internal ProcessRow(ProcessSample sample) => Sample = sample;
 
-    private void ResetCaches()
+    private void ResetCaches(bool keepDisplayName = false)
     {
-        _displayName = _protection = _appGroup = null;
+        if (!keepDisplayName) _displayName = null;
+        _protection = _appGroup = null;
         _identity = null;
         _guarded = null;
     }
@@ -115,7 +119,7 @@ public sealed partial class ProcessRow : ObservableObject
 
     internal void NotifyDisplay()
     {
-        ResetCaches();
+        ResetCaches(keepDisplayName: true);
         OnPropertyChanged(string.Empty);
     }
 }
@@ -242,7 +246,6 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
     private readonly ObservableCollection<DetailField> _essentials = [];
     private readonly ObservableCollection<DetailField> _advanced = [];
     private static readonly PropertyGroupDescription AppGroup = new(nameof(ProcessRow.AppGroup));
-    private static readonly string[] ByteUnits = ["B", "KiB", "MiB", "GiB", "TiB"];
     private readonly HashSet<ProcessIdentity> _seen = [];
     private readonly Dictionary<int, ProcessSample> _pidIndex = [];
     private readonly WidgetTelemetry _global = new();
@@ -356,8 +359,9 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
     }
 
     internal ProcessMonitorViewModel(SensorPanelViewModel sensors, IHistoryService history,
-        IProcessInventory? inventory = null, IProcessActionRuntime? actionRuntime = null)
+        IProcessInventory? inventory = null, IProcessActionRuntime? actionRuntime = null, IExternalNavigation? navigation = null)
     {
+        _navigation = navigation ?? new WindowsExternalNavigation();
         _sensors = sensors;
         _history = history;
         _inventory = inventory ?? new WindowsProcessInventory();
@@ -370,12 +374,12 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
 
     internal static string L(string key) => LocalizationService.Current[$"ProcessMonitor.{key}"];
     internal static string Percent(double? value) => value is { } n ? n.ToString("0.0", LocalizationService.Current.Culture) + "%" : L("Unavailable");
-    internal static string Bytes(double? value, bool rate = false)
+    internal static string Bytes(double? value, bool rate = false, CultureInfo? culture = null)
     {
-        if (value is not { } number) return L("Unavailable");
-        var unit = 0;
-        while (number >= 1024 && unit < ByteUnits.Length - 1) { number /= 1024; unit++; }
-        return number.ToString("0.##", LocalizationService.Current.Culture) + " " + ByteUnits[unit] + (rate ? "/s" : "");
+        if (value is not { } number || !double.IsFinite(number) || number < 0 || number >= (double)decimal.MaxValue)
+            return L("Unavailable");
+        var displayCulture = culture ?? LocalizationService.Current.Culture;
+        return rate ? StorageSize.FormatRate((decimal)number, displayCulture) : StorageSize.Format((decimal)number, displayCulture);
     }
 
     internal bool Matches(ProcessRow row) =>
@@ -404,7 +408,10 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         }
         TopologyChanged?.Invoke();
     }
-    partial void OnSelectedChanged(ProcessRow? value) => LoadDetails(value);
+    partial void OnSelectedChanged(ProcessRow? value)
+    {
+        LoadDetails(value);
+    }
     partial void OnPausedChanged(bool value) { UpdateSession(); RefreshState(); }
     partial void OnTabChanged(int value)
     {
@@ -816,6 +823,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
             if (Selected == row)
             {
                 row.Exited = true;
+                OpenExecutableLocationCommand.NotifyCanExecuteChanged();
                 row.NotifyDisplay();
                 MayAct = MayClose = false;
             }

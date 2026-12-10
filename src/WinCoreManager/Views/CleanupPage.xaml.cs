@@ -35,13 +35,13 @@ public sealed class CleanupAnalysisTextConverter : IValueConverter
             _ => Text("Cleanup.AnalysisPreparing"),
         };
         var count = progress.Total > 0 ? " · " + Format("Cleanup.AnalysisCount", progress.Completed, progress.Total) : "";
-        var eta = progress.RemainingSeconds is { } seconds ? Format("Cleanup.AnalysisEta", Duration(seconds))
-            : Text(progress.ElapsedSeconds < 5 ? "Cleanup.AnalysisEstimating" : "Cleanup.AnalysisEtaUnknown");
+        var elapsed = Format("Cleanup.AnalysisElapsed", Duration(progress.ElapsedSeconds));
+        var eta = progress.RemainingSeconds is { } seconds ? Format("Cleanup.AnalysisEta", Duration(seconds)) : null;
         var detail = progress.FilesExamined + progress.DirectoriesExamined > 0
             ? Environment.NewLine + Format("Cleanup.AnalysisExamined", progress.FilesExamined, progress.DirectoriesExamined,
                 progress.EligibleItems, StorageSize.Format((ulong)progress.IdentifiedBytes, culture))
             : "";
-        return phase + count + detail + Environment.NewLine + Format("Cleanup.AnalysisElapsed", Duration(progress.ElapsedSeconds)) + " · " + eta;
+        return phase + count + detail + Environment.NewLine + (eta is null ? elapsed : elapsed + " · " + eta);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
@@ -55,7 +55,7 @@ public sealed class CleanupGroupSizeConverter : IValueConverter
     {
         var sizes = (value as IEnumerable<object>)?.OfType<CleanupRow>().Select(row => row.Category.Bytes).OfType<long>().ToArray();
         return sizes is { Length: > 0 }
-            ? CleanupService.FormatBytes(sizes.Sum())
+            ? PresentationText.Translate(CleanupService.FormatBytes(sizes.Sum()), LocalizationService.Current.Culture)
             : "—";
     }
 

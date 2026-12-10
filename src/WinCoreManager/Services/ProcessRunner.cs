@@ -64,7 +64,7 @@ public static partial class ProcessRunner
         ProcessStartInfo startInfo, Action<string>? onOutputLine, Action<string>? onErrorLine,
         CancellationToken cancellationToken, bool terminateOnCancellation, Action? onStarted = null,
         ProcessObservationPolicy? observation = null, WinGetProcessControl? control = null,
-        bool usePseudoConsole = false)
+        bool usePseudoConsole = false, Action? onDelegatedWait = null)
     {
         if (cancellationToken.IsCancellationRequested)
         {
@@ -169,8 +169,8 @@ public static partial class ProcessRunner
             var policy = observation ?? ProcessObservationPolicy.Direct;
             var settle = observation == ProcessObservationPolicy.Uninstall;
             var observed = ownedHandle is not null
-                ? await ObserveExitAsync(ownedHandle, policy, cancellationToken, terminateOnCancellation, control, settle).ConfigureAwait(false)
-                : await ObserveExitAsync(process, policy, cancellationToken, terminateOnCancellation, control, settle).ConfigureAwait(false);
+                ? await ObserveExitAsync(ownedHandle, policy, cancellationToken, terminateOnCancellation, control, settle, onDelegatedWait).ConfigureAwait(false)
+                : await ObserveExitAsync(process, policy, cancellationToken, terminateOnCancellation, control, settle, onDelegatedWait).ConfigureAwait(false);
 
             if (pseudoConsole is not null)
             {
@@ -619,20 +619,20 @@ public static partial class ProcessRunner
 
     internal static Task<(bool Exited, bool TerminationRequested, bool DelegateActive)> ObserveExitAsync(Process process,
         ProcessObservationPolicy policy, CancellationToken cancellationToken, bool terminateOwnedProcess = false,
-        WinGetProcessControl? control = null, bool settleInstallerWork = false) =>
+        WinGetProcessControl? control = null, bool settleInstallerWork = false, Action? onDelegatedWait = null) =>
         ObserveExitCoreAsync(process.WaitForExitAsync, () => RequestOwnedRootTermination(process),
-            policy, cancellationToken, terminateOwnedProcess, control, settleInstallerWork);
+            policy, cancellationToken, terminateOwnedProcess, control, settleInstallerWork, onDelegatedWait);
 
     private static Task<(bool Exited, bool TerminationRequested, bool DelegateActive)> ObserveExitAsync(SafeProcessHandle handle,
         ProcessObservationPolicy policy, CancellationToken cancellationToken, bool terminateOwnedProcess = false,
-        WinGetProcessControl? control = null, bool settleInstallerWork = false) =>
+        WinGetProcessControl? control = null, bool settleInstallerWork = false, Action? onDelegatedWait = null) =>
         ObserveExitCoreAsync(ct => WinGetNative.WaitForExitAsync(handle, ct), () => RequestOwnedRootTermination(handle),
-            policy, cancellationToken, terminateOwnedProcess, control, settleInstallerWork);
+            policy, cancellationToken, terminateOwnedProcess, control, settleInstallerWork, onDelegatedWait);
 
     private static async Task<(bool Exited, bool TerminationRequested, bool DelegateActive)> ObserveExitCoreAsync(
         Func<CancellationToken, Task> waitForExit, Func<bool> terminateRoot,
         ProcessObservationPolicy policy, CancellationToken cancellationToken, bool terminateOwnedProcess,
-        WinGetProcessControl? control, bool settleInstallerWork)
+        WinGetProcessControl? control, bool settleInstallerWork, Action? onDelegatedWait = null)
     {
         using var observationLifetime = new CancellationTokenSource();
         var observation = control is null ? Task.CompletedTask : ObserveDescendantsAsync(control, observationLifetime.Token);
@@ -648,12 +648,20 @@ public static partial class ProcessRunner
             await observation.ConfigureAwait(false);
         }
         var settleClock = Stopwatch.StartNew();
+        var notifiedDelegated = false;
         // The background poll has stopped. One observer now owns the delegate set.
         while (control is not null && exit is { Exited: true, TerminationRequested: false } &&
                !cancellationToken.IsCancellationRequested && clock.Elapsed < policy.MaximumWait &&
                (!settleInstallerWork || settleClock.Elapsed < control.DelegateSettleWindow) &&
                (control.ObserveDelegates() || settleInstallerWork && WinGetNative.WindowsInstallerBusy()))
+        {
+            if (!notifiedDelegated)
+            {
+                notifiedDelegated = true;
+                onDelegatedWait?.Invoke();
+            }
             await Task.Delay(250, CancellationToken.None).ConfigureAwait(false);
+        }
         return (exit.Exited, exit.TerminationRequested, control?.ObserveDelegates() == true);
     }
 

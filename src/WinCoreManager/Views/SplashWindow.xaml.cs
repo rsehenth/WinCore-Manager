@@ -145,9 +145,7 @@ public partial class SplashWindow : Window
             ? measured.Bytes / measured.Elapsed.TotalSeconds : null;
 
     private static string FormatRate(double bytesPerSecond, LocalizationService loc) =>
-        bytesPerSecond >= StorageSize.Megabyte
-            ? loc.Format("Splash.Update.RateMegabytes", bytesPerSecond / StorageSize.Megabyte)
-            : loc.Format("Splash.Update.RateKilobytes", bytesPerSecond / StorageSize.Kilobyte);
+        StorageSize.FormatRate((decimal)bytesPerSecond, loc.Culture, 1);
 
     private static string FormatClock(double seconds)
     {

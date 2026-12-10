@@ -85,6 +85,11 @@ Startup.File|Arquivo: |File:
 Startup.Arguments|Argumentos: |Arguments:
 Startup.Shown|{0} de {1} entradas|{0} of {1} entries
 Startup.SampleChanged|Protótipo: {0} mudou só nesta tela.|Prototype: {0} changed on this screen only.
+Startup.Apply|Aplicar|Apply
+Startup.Discard|Descartar pendentes|Discard pending
+Startup.PendingCount|Alterações pendentes: {0}|Pending changes: {0}
+Startup.PendingEnable|Pendente: ativar|Pending: enable
+Startup.PendingDisable|Pendente: desativar|Pending: disable
 Privacy.Title|Privacidade e Segurança|Privacy & Security
 Privacy.Subtitle|O que o Windows compartilha, quem usa seus dispositivos e como está a proteção.|What Windows shares, who uses your devices and how you are protected.
 Privacy.CheckAgain|Verificar novamente|Check again

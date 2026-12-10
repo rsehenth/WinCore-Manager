@@ -169,7 +169,11 @@ public sealed class Rc22CleanupAnalysisTests
             Assert.Equal(LocalizationService.Current["Cleanup.AnalysisProgressName"], AutomationProperties.GetName(bar));
             LocalizationService.Current.Apply(LocalizationService.English);
             Assert.Equal("Cleanup analysis progress by category", AutomationProperties.GetName(bar));
-            Assert.Contains("Estimating time remaining...", AutomationProperties.GetItemStatus(bar));
+            // RC.25 (9c3cd2c): without an estimate the status keeps the elapsed time and shows no ETA placeholder.
+            var status = AutomationProperties.GetItemStatus(bar);
+            Assert.Contains("Elapsed: ", status);
+            Assert.DoesNotContain("Estimating time remaining...", status);
+            Assert.DoesNotContain("Time remaining unavailable", status);
 
             shell.AboutNavItem.IsSelected = true;
             await PumpLayout();
@@ -183,8 +187,11 @@ public sealed class Rc22CleanupAnalysisTests
             Assert.Same(first, cleanup.RefreshCommand.ExecutionTask);
             Assert.Equal(1, fixture.Reads);
             Assert.True(cleanup.AnalysisProgress!.IsFinalizing);
-            Assert.Contains("Time remaining unavailable", AutomationProperties.GetItemStatus(
-                Assert.IsType<ProgressBar>(FindPage(window)!.FindName("CleanupAnalysisBar"))));
+            // RC.25 (9c3cd2c): still no estimate after 5 s, so only the elapsed time is shown.
+            var finalizing = AutomationProperties.GetItemStatus(
+                Assert.IsType<ProgressBar>(FindPage(window)!.FindName("CleanupAnalysisBar")));
+            Assert.Contains("Elapsed: ", finalizing);
+            Assert.DoesNotContain("Time remaining unavailable", finalizing);
             var visible = notifications;
             for (var sample = 0; sample < 100; sample++) cleanup.SampleAnalysis();
             Assert.Equal(visible, notifications);
@@ -230,14 +237,23 @@ public sealed class Rc22CleanupAnalysisTests
             {
                 await platform.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
                 model.SampleAnalysis();
-                Assert.Equal(2, model.AnalysisProgress!.Completed);
+                Assert.Equal(1, model.AnalysisProgress!.Completed);
                 Assert.True(model.AnalysisProgress.IsIndeterminate);
                 Assert.Empty(model.Categories);
                 Assert.False(model.EmptyCommand.CanExecute(null));
             }
             finally { platform.Release.Set(); await scan; }
             Assert.Contains("Cleanup.AnalysisPartial", model.AnalysisResult.Keys);
+            var pending = Assert.Single(model.DirectCategories, row => row.Category.Id == CleanupFiles.UserTemp);
+            Assert.True(pending.Category.AnalysisPending);
+            Assert.Null(pending.Category.Bytes);
+            Assert.False(pending.Selectable);
+            Assert.Empty(pending.PreviewPaths);
+            Assert.True(model.AnalyzeUserTempCommand.CanExecute(null));
+
+            await model.AnalyzeUserTempCommand.ExecuteAsync(null);
             var temp = Assert.Single(model.DirectCategories, row => row.Category.Id == CleanupFiles.UserTemp);
+            Assert.False(temp.Category.AnalysisPending);
             Assert.Equal(old, Assert.Single(temp.PreviewPaths));
             Assert.True(File.Exists(recent));
             Assert.True(File.Exists(old));
@@ -245,6 +261,46 @@ public sealed class Rc22CleanupAnalysisTests
             Assert.Null(model.AnalysisProgress);
         }
         finally { directory.Delete(true); }
+    });
+
+    [Fact]
+    public Task Canceling_the_on_demand_temp_scan_preserves_the_initial_inventory() => WpfTestThread.Run(async () =>
+    {
+        var state = new WindowsFeaturesFixture();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        var calls = 0;
+        var temp = new UserTempAccess(() =>
+        {
+            if (Interlocked.Increment(ref calls) == 2)
+            {
+                entered.SetResult();
+                release.Wait(TimeSpan.FromSeconds(10));
+            }
+            return null;
+        });
+        var service = new CleanupService(new WindowsCleanupPlatform(), state.Tools, new FakeHistoryService())
+        {
+            DirectFiles = new([], userTemp: temp),
+        };
+        var model = new CleanupViewModel(service, state.Confirmation);
+        await model.RefreshCommand.ExecuteAsync(null);
+        var previous = model.Categories;
+        var analysis = model.AnalyzeUserTempCommand.ExecuteAsync(null);
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            model.CancelCommand.Execute(null);
+            Assert.True(model.AnalysisProgress!.IsCancelling);
+        }
+        finally
+        {
+            release.Set();
+            await analysis;
+        }
+        Assert.Same(previous, model.Categories);
+        Assert.True(Assert.Single(model.DirectCategories).Category.AnalysisPending);
+        Assert.Null(model.AnalysisProgress);
     });
 
     private static CleanupPage? FindPage(DependencyObject root)

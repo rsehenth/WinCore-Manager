@@ -7,7 +7,9 @@ using WinCoreManager.Services.Uninstaller;
 namespace WinCoreManager.Services.Startup;
 
 internal sealed partial class StartupTaskSource(IStartupProductReader products, StartupPolicy policy,
-    Functional.FunctionalStateStore? taskBackups = null) : IStartupSource
+    Functional.FunctionalStateStore? taskBackups = null,
+    Functional.FunctionalStateStore? machineTaskBackups = null,
+    Func<bool>? canElevate = null) : IStartupSource
 {
     public string Label => LocalizationService.Source("Message.TaskScheduler");
 
@@ -101,17 +103,20 @@ internal sealed partial class StartupTaskSource(IStartupProductReader products, 
             : StartupTarget.Unresolved(LocalizationService.Source("Message.TheTaskHasAnIndirectActionOrMultiple"));
         var product = products.Read(target.Path);
         var active = enabled && triggers.Any(t => (string?)t.Element(ns + "Enabled") is not ("false" or "0"));
-        var fingerprint = EligibleTask(root, path, name, triggers, target, product) ? Fingerprint(root) : null;
+        var evaluation = EvaluateTask(root, path, name, triggers, target, product);
+        var fingerprint = evaluation.Protection is null ? Fingerprint(root) : null;
         var id = $"task:{path}";
+        var store = evaluation.IsMachineScoped ? machineTaskBackups : taskBackups;
         return new(id, name, product?.Publisher, StartupSource.ScheduledTask,
             active ? StartupStatus.Enabled : StartupStatus.Disabled, path, target.Path, target.Arguments,
-            target.Problem, policy.Recognized(name, product), fingerprint is null
-                ? LocalizationService.Source("Message.ScheduledTasksAreReadOnly") : null, fingerprint,
-            Stored: fingerprint is not null && StoredTask(id, fingerprint, active))
+            target.Problem, policy.Recognized(name, product), evaluation.Protection, fingerprint,
+            Stored: fingerprint is not null && StoredTask(store, id, fingerprint, active))
         {
             // Comando bruto da tarefa mesmo quando indireto: permite correlacionar o aplicativo real.
             IconLauncher = target.Path is null && actions is [var exec] && exec.Name == ns + "Exec"
                 ? ProgramIconSource.LauncherPath((string?)exec.Element(ns + "Command"), expand: true) : null,
+            RequiresElevation = evaluation.RequiresElevation,
+            ChangeNote = evaluation.ChangeNote,
         };
     }
 }

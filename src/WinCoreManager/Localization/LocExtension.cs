@@ -115,6 +115,22 @@ internal static partial class PresentationText
             return text;
         }
 
+        if (text.Length <= 128 && char.IsAsciiDigit(text[0]) && DecimalTransfer().Match(text) is { Success: true } transfer &&
+            decimal.TryParse(transfer.Groups[1].Value, NumberStyles.Number, LocalizationService.SourceCulture, out var first))
+        {
+            static string Number(decimal value, string original, CultureInfo target)
+            {
+                var comma = original.LastIndexOf(',');
+                var decimals = comma < 0 ? 0 : original.Length - comma - 1;
+                return value.ToString("N" + decimals, target);
+            }
+            var left = Number(first, transfer.Groups[1].Value, culture);
+            if (transfer.Groups[2].Success && decimal.TryParse(transfer.Groups[2].Value, NumberStyles.Number,
+                    LocalizationService.SourceCulture, out var second))
+                return $"{left} of {Number(second, transfer.Groups[2].Value, culture)} {transfer.Groups[3].Value}";
+            return $"{left} {transfer.Groups[3].Value}";
+        }
+
         var catalog = Catalogs.GetOrAdd(culture.Name, _ => new Lazy<Catalog>(() => BuildCatalog(culture))).Value;
         if (catalog.Exact.TryGetValue(text, out var translated))
         {
@@ -308,6 +324,10 @@ internal static partial class PresentationText
 
     [GeneratedRegex(@"\A(-?\d+[.,]\d+)( (?:[KMGTPE]i?B|MHz|W|RPM|°C|%))\z", RegexOptions.CultureInvariant)]
     private static partial Regex LocalizedMeasurement();
+
+    // Only source-culture (pt-BR) numbers: "." must group exactly three digits, so "12.34 MB" is never read as 1234.
+    [GeneratedRegex(@"\A((?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?)(?: / ((?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?))? ((?:B|[KMGTPE]B)(?:/s)?)\z", RegexOptions.CultureInvariant)]
+    private static partial Regex DecimalTransfer();
 
     private sealed record Template(string Key, Lazy<Regex> Pattern, string Format, int Count, int Specificity, string Prefix, string Suffix,
         Dictionary<int, string> SourceFormats);

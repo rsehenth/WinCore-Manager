@@ -150,8 +150,13 @@ public sealed class PostRc22Etapa2CleanupTests
             var details = Assert.IsType<TextBlock>(page.FindName("CleanupAnalysisDetails"));
             Assert.Contains("5", details.Text);                 // tempo decorrido
             Assert.Contains(":05", details.Text);
-            // Tempo restante só aparece quando o mecanismo existente o considera confiável.
-            Assert.Contains(LocalizationService.Current["Cleanup.AnalysisEtaUnknown"], details.Text);
+            // Sem estimativa confiável, a linha do tempo decorrido fica sozinha: sem mensagem e sem separador órfão.
+            var elapsedLine = details.Text.Split(Environment.NewLine)[^1];
+            Assert.DoesNotContain(LocalizationService.Current["Cleanup.AnalysisEstimating"], details.Text);
+            Assert.DoesNotContain(LocalizationService.Current["Cleanup.AnalysisEtaUnknown"], details.Text);
+            Assert.DoesNotContain("·", elapsedLine);
+            Assert.Equal(string.Format(LocalizationService.Current.Culture,
+                LocalizationService.Current["Cleanup.AnalysisElapsed"], "00:05"), elapsedLine);
 
             // Contadores reais continuam publicados pelo modelo enquanto nenhuma categoria termina.
             var scan = new CleanupAnalysis(clock, new CleanupAnalysisTimings());

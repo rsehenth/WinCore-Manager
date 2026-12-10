@@ -526,6 +526,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         Progress = Math.Clamp(p.Fraction, 0, 1);
         PhaseText = PhaseName(p.Phase);
         var value = p.Value ?? p.Rate;
+        if (value is { } cpuRate && p.Unit == "MB/s" && p.Phase.StartsWith("cpu.", StringComparison.Ordinal))
+            value = StorageSize.BinaryMegabytesToDecimal(cpuRate);
         LiveText = value is { } v && p.Unit is { } unit ? $"{N(v, v < 100 ? 1 : 0)} {unit}" : "";
         LiveTelemetry = TelemetryLine(Telemetry?.Latest);
         RecordSession(p.Phase, Telemetry?.Latest);
@@ -775,7 +777,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         double Ratio(string k) => c.Multi.GetValueOrDefault(k) / BenchmarkScoring.CpuMultiRef[k];
         var fastest = CpuBenchmark.Kernels.Max(Ratio);
         CpuKernels = CpuBenchmark.Kernels.Select(k => new BenchmarkKernelRow(KernelName(k),
-            R(c.Single.GetValueOrDefault(k)), R(c.Multi.GetValueOrDefault(k)),
+            R(StorageSize.BinaryMegabytesToDecimal(c.Single.GetValueOrDefault(k))),
+            R(StorageSize.BinaryMegabytesToDecimal(c.Multi.GetValueOrDefault(k))),
             c.Single.GetValueOrDefault(k) > 0 ? N(c.Multi.GetValueOrDefault(k) / c.Single[k], 2) + "×" : "—",
             fastest > 0 ? Ratio(k) / fastest : 0)).ToArray();
 

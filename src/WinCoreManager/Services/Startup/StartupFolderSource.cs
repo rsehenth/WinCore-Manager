@@ -1,25 +1,37 @@
 using WinCoreManager.Localization;
 using System.IO;
 using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Win32;
 
 namespace WinCoreManager.Services.Startup;
 
 internal sealed class StartupFolderSource(
     string personal, string common, IStartupRegistry registry, IStartupShortcutReader shortcuts,
-    IStartupProductReader products, StartupPolicy policy, StartupBackupStore backups) : IStartupSource
+    IStartupProductReader products, StartupPolicy policy, StartupBackupStore backups,
+    IStartupApprovalStore? approvalStore = null,
+    Functional.FunctionalStateStore? userApprovalBackups = null,
+    Functional.FunctionalStateStore? commonApprovalBackups = null) : IStartupSource
 {
+    private sealed record FolderApprovalJournal(int Version, string Id, string FileName, string Digest,
+        string OriginalToken, string? EnabledToken, string? DisabledToken);
+
     private static readonly HashSet<string> StartupExtensions = new(StringComparer.OrdinalIgnoreCase)
     { ".lnk", ".exe", ".bat", ".cmd", ".vbs", ".js", ".ps1", ".url", ".wsf", ".com", ".msi", ".scr", ".pif", ".hta" };
 
     public string Label => LocalizationService.Source("Message.StartupFolders");
     internal string PersonalFolder => personal;
+    internal string CommonFolder => common;
+    internal bool SupportsApprovalChanges => approvalStore is not null;
 
     public void Read(List<StartupEntry> entries, List<string> warnings, CancellationToken token)
     {
         ReadPersonal(entries, warnings, token);
-        ReadFolder(common, StartupSource.CommonFolder, entries, warnings, [], token);
+        ReadCommon(entries, warnings, token);
     }
+
+    internal void ReadCommon(List<StartupEntry> entries, List<string> warnings, CancellationToken token) =>
+        ReadFolder(common, StartupSource.CommonFolder, entries, warnings, [], token);
 
     internal void ReadPersonal(List<StartupEntry> entries, List<string> warnings, CancellationToken token)
     {
@@ -134,21 +146,234 @@ internal sealed class StartupFolderSource(
         }
 
         var product = products.Read(target.Path);
-        var protection = source != StartupSource.UserFolder ? LocalizationService.Source("Message.StartupEntriesForAllUsersAreReadOnly")
-            : !IsPersonalShortcut(original) || digest is null ? LocalizationService.Source("Message.OnlyVerifiablePersonalShortcutsCanBeChanged")
-            : approval.Status != StartupStatus.Enabled ? LocalizationService.Source("Message.WindowsManagesThisSettingOutsideTheApp")
-            : !backups.CanStore(personal, common) ? LocalizationService.Source("Message.ASafeBackupLocationIsUnavailableForThis")
-            : policy.PersonalShortcutProtection(target, product, name);
+        var id = Id(original, source);
+        var fileName = Path.GetFileName(original);
+        var machineScoped = source == StartupSource.CommonFolder;
+        var requiresElevation = false;
+        var disabledByWinCore = false;
+        string? protection;
+
+        if (approvalStore is null)
+        {
+            protection = source != StartupSource.UserFolder ? LocalizationService.Source("Message.StartupEntriesForAllUsersAreReadOnly")
+                : !IsPersonalShortcut(original) || digest is null ? LocalizationService.Source("Message.OnlyVerifiablePersonalShortcutsCanBeChanged")
+                : approval.Status != StartupStatus.Enabled ? LocalizationService.Source("Message.WindowsManagesThisSettingOutsideTheApp")
+                : !backups.CanStore(personal, common) ? LocalizationService.Source("Message.ASafeBackupLocationIsUnavailableForThis")
+                : policy.PersonalShortcutProtection(target, product, name);
+        }
+        else if (stored)
+        {
+            protection = !IsPersonalShortcut(original) || digest is null ? LocalizationService.Source("Message.OnlyVerifiablePersonalShortcutsCanBeChanged")
+                : approval.Status != StartupStatus.Enabled ? LocalizationService.Source("Message.WindowsManagesThisSettingOutsideTheApp")
+                : !backups.CanStore(personal, common) ? LocalizationService.Source("Message.ASafeBackupLocationIsUnavailableForThis")
+                : policy.PersonalShortcutProtection(target, product, name);
+        }
+        else
+        {
+            var validShortcut = machineScoped ? IsCommonShortcut(original) : IsPersonalShortcut(original);
+            if (!validShortcut || digest is null)
+            {
+                protection = LocalizationService.Source(machineScoped
+                    ? "Startup.CommonShortcutUnverifiable"
+                    : "Message.OnlyVerifiablePersonalShortcutsCanBeChanged");
+            }
+            else if (policy.PersonalShortcutProtection(target, product, name) is { } policyProtection)
+            {
+                protection = policyProtection;
+            }
+            else if (approval.Status == StartupStatus.Unknown ||
+                !StartupApproval.TryResolveTarget(approval.Token, machineScoped, out var targetHive, out _))
+            {
+                protection = LocalizationService.Source("Startup.ApprovalStateUnsupported");
+            }
+            else if (!approvalStore.CanModify(targetHive, "StartupFolder", out requiresElevation))
+            {
+                protection = LocalizationService.Source("Startup.ElevationUnavailable");
+            }
+            else
+            {
+                protection = null;
+                var journal = ReadJournalOrNull(ApprovalStoreFor(targetHive), id);
+                if (journal is { Version: 1 } && journal.Id == id
+                    && journal.FileName.Equals(fileName, StringComparison.OrdinalIgnoreCase)
+                    && journal.DisabledToken == approval.Token)
+                {
+                    disabledByWinCore = true;
+                }
+            }
+        }
+
         var status = stored ? StartupStatus.Disabled : approval.Status;
-        return new(Id(original, source), name, product?.Publisher, source, status, original,
+        return new(id, name, product?.Publisher, source, status, original,
             target.Path ?? (!isShortcut && StartupPaths.IsSafeFile(original) ? original : null),
             target.Arguments, target.Problem, policy.Recognized(name, product), protection,
-            digest is null ? null : $"{digest}/{approval.Token}", stored)
+            digest is null ? null : $"{digest}/{approval.Token}", stored || disabledByWinCore)
         {
             IconLauncher = target.Path is null ? target.RawTargetPath : null,
             IconLocation = target.IconLocation,
+            RequiresElevation = requiresElevation,
         };
     }
+
+    internal StartupChangeResult SetApprovalEnabled(StartupEntry expected, bool enabled, CancellationToken token)
+    {
+        if (approvalStore is null || expected.Source is not (StartupSource.UserFolder or StartupSource.CommonFolder)
+            || !expected.CanChange || expected.Fingerprint is null || Id(expected.Location, expected.Source) != expected.Id)
+            return new(StartupChangeStatus.Protected, LocalizationService.Source("Message.ThisEntryIsProtectedAgainstChanges"));
+        if (enabled == (expected.Status == StartupStatus.Enabled))
+            return new(StartupChangeStatus.Unchanged, LocalizationService.Source("Message.NoChangeNeeded"));
+
+        var machineScoped = expected.Source == StartupSource.CommonFolder;
+        var validShortcut = machineScoped ? IsCommonShortcut(expected.Location) : IsPersonalShortcut(expected.Location);
+        if (!validShortcut || !StartupPaths.IsSafeFile(expected.FilePath))
+            return Conflict();
+
+        var initialParts = expected.Fingerprint.Split('/', 2);
+        if (initialParts.Length != 2 || !StartupApproval.TryResolveTarget(initialParts[1], machineScoped, out var targetHive, out _))
+            return Conflict();
+        var journalStore = ApprovalStoreFor(targetHive);
+        if (journalStore is null)
+            return new(StartupChangeStatus.Failed, LocalizationService.Source("Message.ASafeBackupLocationIsUnavailableForThis"));
+
+        using var held = journalStore.Lock();
+        using var targetDirectories = new WindowsStartupFileMove.DirectoryPins();
+        targetDirectories.Pin(Path.GetDirectoryName(expected.FilePath!)!);
+        using var executable = WindowsStartupFileMove.OpenVerifiedFileForRead(expected.FilePath!);
+
+        var current = FindEntry(expected.Source, expected.Id, token);
+        if (current is null || !current.CanChange || current.Fingerprint != expected.Fingerprint
+            || current.Status != expected.Status || current.Stored != expected.Stored
+            || !string.Equals(current.FilePath, expected.FilePath, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(current.Arguments, expected.Arguments, StringComparison.Ordinal))
+            return Conflict();
+
+        var parts = current.Fingerprint!.Split('/', 2);
+        if (parts.Length != 2) return Conflict();
+        var digest = parts[0];
+        var currentToken = parts[1];
+        if (!StartupApproval.TryResolveTarget(currentToken, machineScoped, out var liveHive, out var beforeBytes) || liveHive != targetHive)
+            return Conflict();
+
+        var fileName = Path.GetFileName(current.Location);
+        var key = JournalKey(current.Id);
+        var journal = ReadJournalOrNull(journalStore, current.Id);
+        var createdJournal = false;
+        var restoreOriginal = false;
+        byte[]? afterBytes;
+        string expectedNextToken;
+
+        if (enabled)
+        {
+            if (current.Status != StartupStatus.Disabled) return Conflict();
+            if (journal is { Version: 1, DisabledToken: { } dis } && journal.Id == current.Id && dis == currentToken)
+            {
+                if (!StartupApproval.TryGetHiveBytes(journal.OriginalToken, targetHive, out afterBytes)
+                    || !StartupApproval.IsEnabledPart(afterBytes)) return Conflict();
+                expectedNextToken = journal.OriginalToken;
+                restoreOriginal = true;
+            }
+            else
+            {
+                afterBytes = StartupApproval.EnabledBytes;
+                expectedNextToken = StartupApproval.WithHiveBytes(currentToken, targetHive, afterBytes);
+                if (journal is null || journal.OriginalToken != currentToken || journal.EnabledToken != expectedNextToken)
+                {
+                    journalStore.Save(key, new FolderApprovalJournal(1, current.Id, fileName, digest, currentToken, expectedNextToken, null), replace: true);
+                    createdJournal = true;
+                }
+            }
+        }
+        else
+        {
+            if (current.Status != StartupStatus.Enabled) return Conflict();
+            if (journal is { Version: 1, EnabledToken: { } active } && journal.Id == current.Id && active == currentToken)
+            {
+                if (!StartupApproval.TryGetHiveBytes(journal.OriginalToken, targetHive, out afterBytes)
+                    || !StartupApproval.IsDisabledPart(afterBytes)) return Conflict();
+                expectedNextToken = journal.OriginalToken;
+                restoreOriginal = true;
+            }
+            else
+            {
+                afterBytes = StartupApproval.CreateDisabledBytes();
+                expectedNextToken = StartupApproval.WithHiveBytes(currentToken, targetHive, afterBytes);
+                journalStore.Save(key, new FolderApprovalJournal(1, current.Id, fileName, digest, currentToken, null, expectedNextToken), replace: true);
+                createdJournal = true;
+            }
+        }
+
+        bool changed;
+        try { changed = approvalStore.CompareExchange(targetHive, "StartupFolder", fileName, beforeBytes, afterBytes, token); }
+        catch (StartupRunCommitException) { return Unconfirmed(); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            if (createdJournal) TryDeleteJournal(journalStore, key);
+            throw;
+        }
+        if (!changed)
+        {
+            if (createdJournal) TryDeleteJournal(journalStore, key);
+            return Conflict();
+        }
+
+        try
+        {
+            var confirmed = FindEntry(expected.Source, expected.Id, CancellationToken.None);
+            if (confirmed?.Status == (enabled ? StartupStatus.Enabled : StartupStatus.Disabled)
+                && confirmed.Fingerprint == $"{digest}/{expectedNextToken}")
+            {
+                if (restoreOriginal) TryDeleteJournal(journalStore, key);
+                return new(StartupChangeStatus.Applied, LocalizationService.Source(enabled
+                    ? "Startup.ApprovalEnabled"
+                    : restoreOriginal ? "Startup.ApprovalRestored" : "Startup.ApprovalDisabled"));
+            }
+        }
+        catch (Exception ex) when (StartupErrors.Expected(ex)) { }
+        return Unconfirmed();
+    }
+
+    internal bool HasLegacyFileBackup(StartupEntry entry, CancellationToken token) =>
+        entry.Source == StartupSource.UserFolder && entry.Stored &&
+        backups.Read([], token).Any(item => SamePath(item.Snapshot.Original, entry.Location));
+
+    private StartupEntry? FindEntry(StartupSource source, string id, CancellationToken token)
+    {
+        List<StartupEntry> entries = [];
+        if (source == StartupSource.CommonFolder) ReadCommon(entries, [], token);
+        else ReadPersonal(entries, [], token);
+        return entries.SingleOrDefault(entry => entry.Id == id);
+    }
+
+    private Functional.FunctionalStateStore? ApprovalStoreFor(RegistryHive hive) =>
+        hive == RegistryHive.LocalMachine ? commonApprovalBackups : userApprovalBackups;
+
+    private static string JournalKey(string id) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(id.ToUpperInvariant())));
+
+    private static FolderApprovalJournal? ReadJournalOrNull(Functional.FunctionalStateStore? store, string id)
+    {
+        if (store is null) return null;
+        try { return store.Read<FolderApprovalJournal>(JournalKey(id)); }
+        catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidDataException) { return null; }
+    }
+
+    private static void TryDeleteJournal(Functional.FunctionalStateStore store, string key)
+    {
+        try { store.Delete(key); }
+        catch (Exception ex) when (StartupErrors.Expected(ex)) { }
+    }
+
+    internal bool IsCommonShortcut(string? path) =>
+        StartupPaths.TryLocalPath(path, out var normalized) && path == normalized
+        && SamePath(Path.GetDirectoryName(normalized), common)
+        && !SamePath(personal, common) && !StartupPaths.IsWithin(common, personal)
+        && Path.GetExtension(normalized).Equals(".lnk", StringComparison.OrdinalIgnoreCase);
+
+    private static StartupChangeResult Conflict() =>
+        new(StartupChangeStatus.Conflict, LocalizationService.Source("Message.TheEntryChangedIsInUseOrIs"));
+
+    private static StartupChangeResult Unconfirmed() =>
+        new(StartupChangeStatus.Unconfirmed, LocalizationService.Source("Message.TheValueWasWrittenButItsFinalState"));
 
     internal StartupApproval ApprovalFor(string path) => StartupApproval.For(Path.GetFileName(path),
         StartupApproval.Read(registry, RegistryHive.CurrentUser, "StartupFolder"),

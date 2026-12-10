@@ -203,8 +203,10 @@ public class UninstallerSelectionTests
             Assert.Equal(2, model.SelectedCount);
 
             var approved = ReadDialogAsync(accept: true);
+            var offerHandled = HandleOfferDialogAsync(accept: true);
             await model.UninstallSelectedCommand.ExecuteAsync(null);
             Assert.Equal(expected, await approved);
+            Assert.Equal(expected, await offerHandled);
             Assert.Equal(2, model.PostUninstallResults.Count);
             Assert.All(model.PostUninstallResults, result => Assert.False(result.CanReview));
             Assert.DoesNotContain(Application.Current.Windows.OfType<ResidueScanWindow>(), item => item.IsVisible);
@@ -221,7 +223,36 @@ public class UninstallerSelectionTests
             window.Close();
             foreach (var dialog in Application.Current.Windows.OfType<UninstallConfirmDialog>().ToArray())
                 dialog.Close();
+            foreach (var dialog in Application.Current.Windows.OfType<PostUninstallOfferDialog>().ToArray())
+                dialog.Close();
             ThemeResources.Install(Application.Current.Resources, AppTheme.Dark);
+        }
+
+        async Task<string[]> HandleOfferDialogAsync(bool accept)
+        {
+            for (var attempt = 0; attempt < 200; attempt++)
+            {
+                var dialogs = Application.Current.Windows.OfType<PostUninstallOfferDialog>().ToArray();
+                if (dialogs.Length > 0)
+                {
+                    var dialog = Assert.Single(dialogs);
+                    try
+                    {
+                        dialog.UpdateLayout();
+                        var request = Assert.IsType<PostUninstallOfferRequest>(dialog.DataContext);
+                        var names = request.ConfirmedPrograms.Select(p => p.Name).Order().ToArray();
+                        var button = Assert.IsType<Button>(dialog.FindName(accept ? "ScanButton" : "FinishButton"));
+                        button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                        return names;
+                    }
+                    finally
+                    {
+                        if (dialog.IsVisible) dialog.DialogResult = false;
+                    }
+                }
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            }
+            throw new TimeoutException("PostUninstallOfferDialog did not appear.");
         }
 
         Task<string[]> ReadDialogAsync(bool accept, string? screenshot = null) => Dispatcher.CurrentDispatcher.InvokeAsync(() =>

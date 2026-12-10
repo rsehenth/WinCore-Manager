@@ -70,7 +70,8 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
         ExecuteAsync(plan, onOutputLine, cancellationToken, null);
 
     internal async Task<UninstallExecutionResult> ExecuteAsync(UninstallPlan plan, Action<string>? onOutputLine,
-        CancellationToken cancellationToken, PackageChangeReservation? reservation, Action<string>? onTechnicalOutput = null)
+        CancellationToken cancellationToken, PackageChangeReservation? reservation, Action<string>? onTechnicalOutput = null,
+        Action<UninstallProgressStage>? onStage = null)
     {
         var machine = MachineUninstallPolicy.IsMachine(plan.Program);
         var policy = ProgramClassifier.Evaluate(plan.Program).Policy;
@@ -95,7 +96,7 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
         if (plan.Method == UninstallMethod.CurrentUserAppx)
         {
             if (!plan.ConsentGranted || reservation is null) return Unavailable(plan, LocalizationService.Source("Message.ReviewRequired"));
-            return await ExecuteAppxAsync(plan, onOutputLine, cancellationToken, reservation).ConfigureAwait(false);
+            return await ExecuteAppxAsync(plan, onOutputLine, cancellationToken, reservation, onStage).ConfigureAwait(false);
         }
 
         var needsUac = machine && !IsPrivilegedSession;
@@ -133,6 +134,7 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
                 launched = true;
                 executable.Dispose();
                 directoryPins.Dispose();
+                onStage?.Invoke(UninstallProgressStage.Running);
                 onOutputLine?.Invoke(LocalizationService.Source("Message.Uninstaller.Running", plan.Program.Name));
             }
 
@@ -142,15 +144,19 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
             if (machine || needsStandardToken)
             {
                 if (needsUac)
+                {
+                    onStage?.Invoke(UninstallProgressStage.AwaitingUac);
                     onOutputLine?.Invoke(LocalizationService.Source("Message.Uninstaller.AwaitingUac", plan.Program.Name));
+                }
                 result = await LaunchObservedAsync(startInfo, plan, OnStarted, control, cancellationToken,
-                    needsStandardToken).ConfigureAwait(false);
+                    needsStandardToken, () => onStage?.Invoke(UninstallProgressStage.WaitingDelegated)).ConfigureAwait(false);
             }
             else
                 result = await ProcessRunner.RunObservedAsync(startInfo, onTechnicalOutput ?? onOutputLine,
                     onTechnicalOutput ?? onOutputLine, cancellationToken,
                     terminateOnCancellation: false, observation: ProcessObservationPolicy.Uninstall,
-                    onStarted: OnStarted, control: control).ConfigureAwait(false);
+                    onStarted: OnStarted, control: control,
+                    onDelegatedWait: () => onStage?.Invoke(UninstallProgressStage.WaitingDelegated)).ConfigureAwait(false);
         }
         catch (Exception ex) when (MachineUninstallPolicy.IsValidationError(ex) || ex is InvalidOperationException)
         {
@@ -191,6 +197,7 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
         var (outcome, message) = DescribeExit(result.ExitCode, plan.Method);
         if (outcome is UninstallOutcome.Success or UninstallOutcome.SuccessRebootRequired)
         {
+            onStage?.Invoke(UninstallProgressStage.ConfirmingResult);
             bool? stillInstalled;
             try { stillInstalled = _entryExists(plan.Program); }
             catch (Exception ex) when (MachineUninstallPolicy.IsValidationError(ex)) { stillInstalled = null; }
@@ -216,15 +223,20 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
     }
 
     private static async Task<UninstallExecutionResult> ExecuteAppxAsync(UninstallPlan plan, Action<string>? onOutput,
-        CancellationToken token, PackageChangeReservation reservation)
+        CancellationToken token, PackageChangeReservation reservation, Action<UninstallProgressStage>? onStage = null)
     {
         token.ThrowIfCancellationRequested();
         var start = OfficialAppx.Removal(plan.Program, plan.AppxScope, plan.ApprovedAppxTargets);
         reservation.MarkUninstallLaunchPending(plan.Program.Name);
         var run = await ProcessRunner.RunObservedAsync(start, null, null, token,
             terminateOnCancellation: false, observation: ProcessObservationPolicy.Uninstall,
-            onStarted: () => onOutput?.Invoke(LocalizationService.Source("Message.Uninstaller.Running", plan.Program.Name)),
-            control: reservation.Control).ConfigureAwait(false);
+            onStarted: () =>
+            {
+                onStage?.Invoke(UninstallProgressStage.Running);
+                onOutput?.Invoke(LocalizationService.Source("Message.Uninstaller.Running", plan.Program.Name));
+            },
+            control: reservation.Control,
+            onDelegatedWait: () => onStage?.Invoke(UninstallProgressStage.WaitingDelegated)).ConfigureAwait(false);
         var persisted = reservation.RecordUninstallOutcome(run);
         var exit = run.HasExitCode ? run.ExitCode : -1;
         var outcome = run.StartFailed && persisted ? (run.Cancelled ? UninstallOutcome.Cancelled : UninstallOutcome.Failure)
@@ -331,7 +343,7 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
     }
 
     private async Task<ProcessRunResult> LaunchObservedAsync(ProcessStartInfo startInfo, UninstallPlan plan, Action onStarted,
-        WinGetProcessControl control, CancellationToken token, bool standardToken)
+        WinGetProcessControl control, CancellationToken token, bool standardToken, Action? onDelegatedWait = null)
     {
         var clock = Stopwatch.StartNew();
         Process? started;
@@ -364,7 +376,7 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
         onStarted();
         control.CaptureRoot(process);
         var observed = await ProcessRunner.ObserveExitAsync(process, ProcessObservationPolicy.Uninstall, token,
-            control: control, settleInstallerWork: true).ConfigureAwait(false);
+            control: control, settleInstallerWork: true, onDelegatedWait: onDelegatedWait).ConfigureAwait(false);
         return new ProcessRunResult
         {
             ExitCode = observed.Exited ? process.ExitCode : -1,
@@ -460,21 +472,25 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
     internal async Task<UninstallBatchReport> RunAsync(IReadOnlyList<InstalledProgram> programs, Action<string>? onLog,
         Action<UninstallExecutionResult>? onItemCompleted, CancellationToken cancellationToken, bool reviewConfirmed,
         PackageChangeReservation? reservation, IReadOnlyList<UninstallPlan>? confirmedPlans = null,
-        Action<InstalledProgram>? onItemStarted = null, Action<string>? onTechnicalOutput = null)
+        Action<InstalledProgram>? onItemStarted = null, Action<string>? onTechnicalOutput = null,
+        Action<UninstallProgressUpdate>? onProgress = null)
     {
         var results = new List<UninstallExecutionResult>(programs.Count);
         var cancelledByUser = false;
 
-        foreach (var program in programs)
+        for (var i = 0; i < programs.Count; i++)
         {
+            var program = programs[i];
             if (cancellationToken.IsCancellationRequested)
             {
                 cancelledByUser = true;
                 break;
             }
 
+            var itemIndex = i + 1;
             UninstallExecutionResult result;
             onItemStarted?.Invoke(program);
+            onProgress?.Invoke(new UninstallProgressUpdate(program, itemIndex, programs.Count, UninstallProgressStage.Starting));
             try
             {
                 // Revalidação da política com o inventário atual — a interface não pode contornar.
@@ -518,7 +534,8 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
                         plan.ReviewConfirmed = classification.Policy == RemovalPolicy.RequiresReview && reviewConfirmed;
                         onLog?.Invoke(LocalizationService.Source("Message.Uninstalling0", program.Name));
                         result = executor is ProcessUninstallExecutor processExecutor
-                            ? await processExecutor.ExecuteAsync(plan, onLog, cancellationToken, reservation, onTechnicalOutput).ConfigureAwait(true)
+                            ? await processExecutor.ExecuteAsync(plan, onLog, cancellationToken, reservation, onTechnicalOutput,
+                                stage => onProgress?.Invoke(new UninstallProgressUpdate(program, itemIndex, programs.Count, stage))).ConfigureAwait(true)
                             : await executor.ExecuteAsync(plan, onTechnicalOutput ?? onLog, cancellationToken).ConfigureAwait(true);
                     }
                 }
