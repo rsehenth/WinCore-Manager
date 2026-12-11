@@ -82,6 +82,29 @@ public sealed record StartupRow(StartupEntry Entry) : INotifyPropertyChanged
     public bool SwitchEnabled => PendingEnabled ?? Enabled;
     public string Publisher => Entry.Publisher ?? "—";
     public string Source => Entry.Source.Label();
+    public StartupImpactLevel ImpactLevel => Entry.Impact?.Level ?? StartupImpactLevel.NotMeasured;
+    public int ImpactSortOrder => (int)ImpactLevel;
+    public string Impact => ImpactLevel switch
+    {
+        StartupImpactLevel.High => LocalizationService.Source("Startup.ImpactHigh"),
+        StartupImpactLevel.Medium => LocalizationService.Source("Startup.ImpactMedium"),
+        StartupImpactLevel.Low => LocalizationService.Source("Startup.ImpactLow"),
+        _ => LocalizationService.Source("Startup.ImpactUnknown"),
+    };
+    public string ImpactTooltip
+    {
+        get
+        {
+            if (Entry.Impact is not { Level: not StartupImpactLevel.NotMeasured } impact || impact.SampleCount <= 0)
+                return LocalizationService.Source("Startup.ImpactTooltipUnknown");
+
+            var cpuMs = Math.Max(0, Math.Round(impact.AverageCpuMs, MidpointRounding.AwayFromZero));
+            var disk = StorageSize.Format(Math.Max(0L, impact.AverageDiskBytes), LocalizationService.SourceCulture, decimals: 1);
+            return impact.SampleCount == 1
+                ? LocalizationService.Source("Startup.ImpactTooltipMeasuredOne", cpuMs, disk)
+                : LocalizationService.Source("Startup.ImpactTooltipMeasuredMany", cpuMs, disk, impact.SampleCount);
+        }
+    }
     public string Status => PendingEnabled is { } enabled
         ? LocalizationService.Source(enabled ? "Startup.PendingEnable" : "Startup.PendingDisable")
         : Entry.Status switch

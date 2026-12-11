@@ -294,10 +294,8 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <StackPanel x:Name="HeaderTitle">
+            <StackPanel x:Name="HeaderTitle" VerticalAlignment="Center">
                 <TextBlock x:Name="TitleText" FontSize="21" FontWeight="SemiBold" Text="{loc:Loc ProcessMonitor.Title}" />
-                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis"
-                           MaxWidth="{Binding ActualWidth, ElementName=TitleText}" ToolTip="{Binding Subtitle}" />
             </StackPanel>
             <WrapPanel x:Name="HeaderControls" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0">
                 <Border Style="{StaticResource Chip}" Padding="9,3" Margin="0,0,8,0" x:Name="StatePill" AutomationProperties.AutomationId="StatePill"

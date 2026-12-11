@@ -124,25 +124,150 @@ internal sealed class WindowsStartupRunRegistry : IStartupRunRegistry
     public bool CanElevate => IsMachine && _canElevate();
     public bool RequiresElevation => IsMachine && _applicationHive is null && !Environment.IsPrivilegedProcess;
 
-    internal static bool CompareStoreTaskState(string relative, int before, int after, CancellationToken token)
+    internal static bool CompareStoreTaskState(string relative, int before, int after, CancellationToken token) =>
+        CompareStoreTaskState(applicationHive: null, relative, before, after, token);
+
+    internal static int? ReadStoreTaskState(SafeRegistryHandle? applicationHive, string relative)
     {
-        using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
-        if (Environment.IsPrivilegedProcess || identity.User is not { } sid ||
-            before is not (0 or 1 or 2) || after is not (1 or 2)) return false;
-        using var root = RegistryKey.OpenBaseKey(RegistryHive.Users, RegistryView.Default);
-        var classes = sid.Value + "_Classes";
-        using var transaction = Begin();
-        var result = RegOpenKeyTransactedW(root.Handle, $@"{classes}\{relative}", 0, 3, out var key, transaction, 0);
-        using (key)
+        if (applicationHive is not null)
         {
-            if (result is NotFound or ResourceManagerNotActive) return false;
-            Check(result);
-            if (!MatchesPath(key, $@"\REGISTRY\USER\{classes}", relative) ||
-                ReadValue(key, "State") is not { Type: 4, Bytes.Length: 4 } state || BitConverter.ToInt32(state.Bytes) != before)
-                return false;
-            token.ThrowIfCancellationRequested();
-            Check(RegSetValueExW(key, "State", 0, 4, BitConverter.GetBytes(after), 4));
-            if (!CommitTransaction(transaction)) throw new Win32Exception(Marshal.GetLastWin32Error());
+            var appRoot = KeyPath(applicationHive);
+            if (appRoot?.StartsWith(@"\REGISTRY\A\", StringComparison.OrdinalIgnoreCase) != true)
+                throw new ArgumentException(LocalizationService.Source("Message.AnIsolatedApplicationRegistryHiveIsRequired"), nameof(applicationHive));
+            using var root = RegistryKey.FromHandle(new SafeRegistryHandle(applicationHive.DangerousGetHandle(), ownsHandle: false));
+            using var key = root.OpenSubKey(relative);
+            if (key is null) return null;
+            if (!MatchesPath(key.Handle, appRoot, relative)) return -1;
+            return key.GetValue("State") switch { int value => value, null => null, _ => -1 };
+        }
+
+        using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
+        if (identity.User is not { } sid) return -1;
+        var classes = sid.Value + "_Classes";
+        using var userKey = Registry.Users.OpenSubKey($@"{classes}\{relative}");
+        if (userKey is null) return null;
+        if (!MatchesPath(userKey.Handle, $@"\REGISTRY\USER\{classes}", relative)) return -1;
+        return userKey.GetValue("State") switch { int value => value, null => null, _ => -1 };
+    }
+
+    internal sealed record StoreTaskWrites(
+        Func<SafeRegistryHandle, string, uint, byte[], int> Set,
+        Func<SafeRegistryHandle, string, int> Delete,
+        Func<SafeRegistryHandle, int> Flush);
+
+    private static readonly StoreTaskWrites NativeStoreTaskWrites = new(SetRawValue, DeleteRawValue, FlushKey);
+
+    internal static bool CompareStoreTaskState(SafeRegistryHandle? applicationHive, string relative, int before, int after,
+        CancellationToken token, StoreTaskWrites? isolatedFallback = null)
+    {
+        if (isolatedFallback is not null && applicationHive is null)
+            throw new ArgumentException("Fallback overrides require an isolated application hive.", nameof(isolatedFallback));
+        var writes = isolatedFallback ?? NativeStoreTaskWrites;
+        if (before is not (0 or 1 or 2) || after is not (1 or 2)) return false;
+
+        string subKey;
+        string expectedRootPath;
+        RegistryKey root;
+        if (applicationHive is not null)
+        {
+            var appRoot = KeyPath(applicationHive);
+            if (appRoot?.StartsWith(@"\REGISTRY\A\", StringComparison.OrdinalIgnoreCase) != true)
+                throw new ArgumentException(LocalizationService.Source("Message.AnIsolatedApplicationRegistryHiveIsRequired"), nameof(applicationHive));
+            root = RegistryKey.FromHandle(new SafeRegistryHandle(applicationHive.DangerousGetHandle(), ownsHandle: false));
+            subKey = relative;
+            expectedRootPath = appRoot;
+        }
+        else
+        {
+            if (!StartupStoreTaskSource.CanModifyCurrentUserStoreTasks()) return false;
+            using var identity = WindowsIdentity.GetCurrent(TokenAccessLevels.Query);
+            if (identity.User is not { } sid) return false;
+            var classes = sid.Value + "_Classes";
+            root = RegistryKey.OpenBaseKey(RegistryHive.Users, RegistryView.Default);
+            subKey = $@"{classes}\{relative}";
+            expectedRootPath = $@"\REGISTRY\USER\{classes}";
+        }
+
+        using (root)
+        {
+            using var transaction = isolatedFallback is null ? Begin() : null;
+            SafeRegistryHandle key;
+            int result;
+            var transacted = false;
+            if (transaction is null)
+                result = RegOpenKeyExW(root.Handle, subKey, 0, 3, out key);
+            else
+            {
+                result = RegOpenKeyTransactedW(root.Handle, subKey, 0, 3, out key, transaction, 0);
+                transacted = result != ResourceManagerNotActive;
+                if (!transacted)
+                {
+                    key.Dispose();
+                    result = RegOpenKeyExW(root.Handle, subKey, 0, 3, out key);
+                }
+            }
+            using (key)
+            {
+                if (result == NotFound) return false;
+                Check(result);
+                if (!MatchesPath(key, expectedRootPath, relative) ||
+                    ReadValue(key, "State") is not { Type: 4, Bytes.Length: 4 } state || BitConverter.ToInt32(state.Bytes) != before)
+                    return false;
+                token.ThrowIfCancellationRequested();
+
+                // Write UserEnabledStartupOnce before State when enabling so an early failure leaves State untouched.
+                StartupRunValue? priorEnabledOnce = null;
+                var wroteEnabledOnce = false;
+                if (after == 2)
+                {
+                    priorEnabledOnce = ReadValue(key, "UserEnabledStartupOnce");
+                    if (priorEnabledOnce is not { Type: 4, Bytes.Length: 4 } || BitConverter.ToInt32(priorEnabledOnce.Bytes) != 1)
+                    {
+                        Check(writes.Set(key, "UserEnabledStartupOnce", 4, BitConverter.GetBytes(1)));
+                        wroteEnabledOnce = true;
+                    }
+                }
+
+                var stateWriteError = writes.Set(key, "State", 4, BitConverter.GetBytes(after));
+                if (stateWriteError != 0)
+                {
+                    if (!transacted && wroteEnabledOnce)
+                    {
+                        // The fallback cannot lock an external writer. Do not roll back a value
+                        // that already differs from the one written by this attempt.
+                        if (ReadValue(key, "UserEnabledStartupOnce") is not { Type: 4, Bytes.Length: 4 } written ||
+                            BitConverter.ToInt32(written.Bytes) != 1)
+                            throw new StartupRunCommitException(new Win32Exception(stateWriteError));
+                        var rollbackError = priorEnabledOnce is null
+                            ? writes.Delete(key, "UserEnabledStartupOnce")
+                            : writes.Set(key, "UserEnabledStartupOnce", priorEnabledOnce.Type, priorEnabledOnce.Bytes);
+                        if (rollbackError != 0)
+                        {
+                            var failure = new StartupRunCommitException(new Win32Exception(stateWriteError));
+                            failure.Data["RollbackError"] = rollbackError;
+                            throw failure;
+                        }
+                    }
+                    Check(stateWriteError);
+                }
+
+                if (transacted && !CommitTransaction(transaction!)) throw new Win32Exception(Marshal.GetLastWin32Error());
+            }
+
+            try
+            {
+                using var committed = root.OpenSubKey(subKey);
+                if (committed is null || !MatchesPath(committed.Handle, expectedRootPath, relative))
+                    throw new Win32Exception(NotFound);
+                Check(writes.Flush(committed.Handle));
+                if (ReadValue(committed.Handle, "State") is not { Type: 4, Bytes.Length: 4 } finalState
+                    || BitConverter.ToInt32(finalState.Bytes) != after)
+                    throw new System.IO.IOException("Store startup task state did not match expected value after flush.");
+                if (after == 2 && (ReadValue(committed.Handle, "UserEnabledStartupOnce") is not { Type: 4, Bytes.Length: 4 } finalOnce
+                    || BitConverter.ToInt32(finalOnce.Bytes) != 1))
+                    throw new System.IO.IOException("Store startup task UserEnabledStartupOnce did not match expected value after flush.");
+            }
+            catch (Exception ex) when (StartupErrors.Expected(ex)) { throw new StartupRunCommitException(ex); }
             return true;
         }
     }

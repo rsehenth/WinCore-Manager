@@ -49,13 +49,46 @@ public class WinGetCancellationTests
         Assert.Contains("fixture stderr", result.Errors);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(9)]
+    public async Task Root_exiting_while_identity_is_persisted_remains_supervised(int exitCode)
+    {
+        var observations = 0;
+        var control = new WinGetProcessControl
+        {
+            PersistRoot = identity =>
+            {
+                using var root = Process.GetProcessById((int)identity.Pid);
+                Assert.True(root.WaitForExit(5000));
+                observations++;
+            },
+        };
+        var start = Fixture("supervised-exit-code");
+        start.ArgumentList.Add(exitCode.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+        var result = await ProcessRunner.RunWinGetAsync(start, null, default, control)
+            .WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(1, observations);
+        Assert.True(control.IdentityPersisted);
+        Assert.Null(control.IdentityPersistenceError);
+        Assert.True(result.HasExitCode);
+        Assert.Equal(exitCode, result.ExitCode);
+        Assert.Equal(ControlledProcessState.Exited, result.Observation.ControlledProcesses);
+    }
+
     [Fact]
     public async Task Successful_root_that_leaves_a_job_child_records_it_and_returns_without_terminating_it()
     {
         WinGetProcessIdentity[] observed = [];
         var control = new WinGetProcessControl
         {
-            PersistRoot = _ => { },
+            PersistRoot = identity =>
+            {
+                using var root = Process.GetProcessById((int)identity.Pid);
+                Assert.True(root.WaitForExit(5000));
+            },
             PersistDelegates = members => observed = members,
             DelegateSettleWindow = TimeSpan.FromMilliseconds(250),
         };
@@ -237,6 +270,59 @@ public class WinGetCancellationTests
             Assert.False(fixture.HasExited);
         }
         finally { if (!fixture.HasExited) fixture.Kill(); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_failed_job_assignment_does_not_turn_root_exit_into_tree_evidence(bool exited)
+    {
+        var start = Fixture("supervised-success");
+        start.UseShellExecute = false;
+        start.RedirectStandardInput = true;
+        start.CreateNoWindow = true;
+        using var root = Process.Start(start)!;
+        try
+        {
+            using var queryOnly = OpenProcess(0x1000, false, root.Id);
+            Assert.False(queryOnly.IsInvalid);
+            if (exited)
+            {
+                root.StandardInput.Close();
+                Assert.True(root.WaitForExit(5000));
+            }
+            var errors = new List<string>();
+            using var job = WinGetNative.TryCreateJob(exited ? root.SafeHandle : queryOnly, errors, out var notifications);
+            using var port = notifications;
+            Assert.Null(job);
+            Assert.Contains(WinCoreManager.Localization.LocalizationService.Source("UpdateOperation.JobUnavailable", 5), errors);
+            Assert.Equal(exited, root.HasExited);
+            var result = new ProcessRunResult
+            {
+                HasExitCode = exited,
+                ExitCode = exited ? root.ExitCode : -1,
+                Observation = new(exited ? ControlledProcessState.NotObserved : ControlledProcessState.Active,
+                    DelegatedProcessState.Possible),
+            };
+            var decision = WinGetAttemptDecision.Evaluate(result, "2", "2", verifyInventory: true, identityPersisted: true);
+            Assert.True(decision.KeepReceipt);
+            Assert.Equal(exited ? WinGetPendingReason.TerminationUnverified : WinGetPendingReason.Active, decision.PendingReason);
+        }
+        finally
+        {
+            if (!root.HasExited) root.Kill();
+            Assert.True(root.WaitForExit(5000));
+        }
+    }
+
+    [Fact]
+    public void Process_identity_does_not_accept_the_same_pid_with_a_different_creation_time()
+    {
+        using var self = Process.GetCurrentProcess();
+        var identity = WinGetNative.CaptureIdentity(self.SafeHandle, (uint)self.Id);
+        Assert.NotNull(identity);
+        Assert.True(WinGetNative.OriginalProcessMayStillBeActive(identity, out _));
+        Assert.False(WinGetNative.OriginalProcessMayStillBeActive(identity with { Created = identity.Created - 1 }, out _));
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]

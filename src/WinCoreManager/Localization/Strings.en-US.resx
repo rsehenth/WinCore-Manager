@@ -5156,6 +5156,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="AppHub.CheckCurrent" xml:space="preserve"><value>Verifying: {0}</value></data>
   <data name="AppHub.CheckElapsed" xml:space="preserve"><value>Elapsed: {0}</value></data>
   <data name="AppHub.CheckSummaryTitle" xml:space="preserve"><value>Check complete: {0} apps verified.</value></data>
+  <data name="AppHub.CheckPartial" xml:space="preserve"><value>Partial check: some apps could not be confirmed.</value></data>
   <data name="AppHub.CheckSummaryDetail" xml:space="preserve"><value>{0} installed · {1} not installed · {2} unconfirmed</value></data>
   <data name="AppHub.CheckCancelled" xml:space="preserve"><value>Check cancelled.</value></data>
   <data name="AppHub.CheckProgressName" xml:space="preserve"><value>Installed apps verification progress</value></data>
@@ -5192,7 +5193,13 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Startup.Reading" xml:space="preserve"><value>Reading startup entries</value></data>
   <data name="Startup.Entries" xml:space="preserve"><value>Startup entries</value></data>
   <data name="Startup.Impact" xml:space="preserve"><value>Impact</value></data>
+  <data name="Startup.ImpactLow" xml:space="preserve"><value>Low</value></data>
+  <data name="Startup.ImpactMedium" xml:space="preserve"><value>Medium</value></data>
+  <data name="Startup.ImpactHigh" xml:space="preserve"><value>High</value></data>
   <data name="Startup.ImpactUnknown" xml:space="preserve"><value>Not measured</value></data>
+  <data name="Startup.ImpactTooltipMeasuredOne" xml:space="preserve"><value>Measured by Windows (WDI · 1 startup): avg {0:N0} ms CPU and {1} disk.</value></data>
+  <data name="Startup.ImpactTooltipMeasuredMany" xml:space="preserve"><value>Measured by Windows (WDI · {2:N0} startups): avg {0:N0} ms CPU and {1} disk.</value></data>
+  <data name="Startup.ImpactTooltipUnknown" xml:space="preserve"><value>No measurement available in Windows startup diagnostics (WDI) for the current user.</value></data>
   <data name="Startup.ManageInWindows" xml:space="preserve"><value>Open in Windows</value></data>
   <data name="Startup.Protected" xml:space="preserve"><value>Protected</value></data>
   <data name="Startup.EmptyTitle" xml:space="preserve"><value>No entries match these filters</value></data>
@@ -7226,7 +7233,6 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="ProcessMonitor.State.Paused" xml:space="preserve"><value>Paused</value></data>
   <data name="ProcessMonitor.State.Updating" xml:space="preserve"><value>Updating</value></data>
   <data name="ProcessMonitor.State.Unavailable" xml:space="preserve"><value>Data unavailable</value></data>
-  <data name="ProcessMonitor.Subtitle" xml:space="preserve"><value>See in real time what is using your PC.</value></data>
   <data name="ProcessMonitor.SampleSummary" xml:space="preserve"><value>Last {0} samples · average {1} · peak {2}</value></data>
   <data name="ProcessMonitor.NoData" xml:space="preserve"><value>No data</value></data>
   <data name="ProcessMonitor.LatestSample" xml:space="preserve"><value>latest sample</value></data>
@@ -8015,7 +8021,7 @@ Would you like to open the website?</value></data>
   <data name="Startup.StoreTaskAmbiguous" xml:space="preserve"><value>The package declares more than one task with this identity. Use Windows Startup Apps.</value></data>
   <data name="Startup.StoreTaskNotRegistered" xml:space="preserve"><value>Windows has no registered state for this task in the current profile. Check Startup Apps.</value></data>
   <data name="Startup.StoreTaskStateUnavailable" xml:space="preserve"><value>The task state could not be read or was unrecognized. Use Windows Startup Apps.</value></data>
-  <data name="Startup.StoreTaskStandardSession" xml:space="preserve"><value>Open WinCore without elevation to change the task for the current profile, or use Windows Startup Apps.</value></data>
+  <data name="Startup.StoreTaskStandardSession" xml:space="preserve"><value>The elevated session belongs to another user account rather than the current desktop profile. Open WinCore in the user's profile or use Windows Startup Apps.</value></data>
   <data name="Startup.StoreTaskAccessDenied" xml:space="preserve"><value>Windows denied write access to the task state. Use Windows Startup Apps.</value></data>
   <data name="Cleanup.TempPending" xml:space="preserve"><value>Analysis pending</value></data>
   <data name="Cleanup.AnalyzeTemp" xml:space="preserve"><value>Analyze user temporary files</value></data>

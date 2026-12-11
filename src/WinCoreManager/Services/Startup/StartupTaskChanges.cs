@@ -13,6 +13,7 @@ internal sealed partial class StartupTaskSource
     private sealed record TaskBackup(int Version, string Id, string Fingerprint, bool Before, bool After);
     private sealed record TaskEvaluation(string? Protection, bool IsMachineScoped, bool RequiresElevation, string? ChangeNote);
     private readonly string? _userSid = CurrentSid();
+    private readonly string? _userName = CurrentUserName();
     private bool CanElevate() => (canElevate ?? ElevatedMaintenanceRunner.CanUseWinCoreWorker)();
 
     internal StartupChangeResult SetEnabled(StartupEntry expected, bool enabled, CancellationToken token)
@@ -179,16 +180,21 @@ internal sealed partial class StartupTaskSource
         var groupId = ((string?)principal.Element(ns + "GroupId"))?.Trim();
         var logonType = ((string?)principal.Element(ns + "LogonType"))?.Trim();
         var runLevel = ((string?)principal.Element(ns + "RunLevel"))?.Trim();
-        return string.Equals(_userSid, userId, StringComparison.OrdinalIgnoreCase)
+        return MatchesCurrentUser(userId)
             && string.IsNullOrEmpty(groupId)
             && logonType is (null or "" or "InteractiveToken" or "InteractiveTokenOrPassword")
             && runLevel is (null or "" or "LeastPrivilege")
             && logonTriggers.All(t =>
             {
                 var triggerUser = ((string?)t.Element(ns + "UserId"))?.Trim();
-                return string.IsNullOrEmpty(triggerUser) || string.Equals(_userSid, triggerUser, StringComparison.OrdinalIgnoreCase);
+                return string.IsNullOrEmpty(triggerUser) || MatchesCurrentUser(triggerUser);
             });
     }
+
+    private bool MatchesCurrentUser(string? identifier) =>
+        !string.IsNullOrWhiteSpace(identifier)
+        && (string.Equals(_userSid, identifier, StringComparison.OrdinalIgnoreCase)
+            || (!string.IsNullOrWhiteSpace(_userName) && string.Equals(_userName, identifier, StringComparison.OrdinalIgnoreCase)));
 
     private bool IsMachineScopedXml(string xml)
     {
@@ -229,6 +235,12 @@ internal sealed partial class StartupTaskSource
     {
         using var identity = WindowsIdentity.GetCurrent();
         return identity.User?.Value;
+    }
+
+    private static string? CurrentUserName()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return string.IsNullOrWhiteSpace(identity.Name) ? null : identity.Name;
     }
 
     private static StartupChangeResult Conflict() => new(StartupChangeStatus.Conflict,

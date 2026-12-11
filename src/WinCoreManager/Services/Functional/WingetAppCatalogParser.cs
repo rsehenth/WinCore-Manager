@@ -24,14 +24,52 @@ public static partial class WingetTableParser
 
     internal static IReadOnlyDictionary<string, EssentialDetection>? ParseAppInventory(string output, string source, out bool complete)
     {
-        var rows = ReadCatalogRows(output, inventory: true, out var hasTable, out var partial);
-        complete = hasTable && !partial && !rows.Any(row => row.Source.Length > 0 && row.Source != source);
-        if (!hasTable) return null;
-        return rows.Where(row => row.Source.Length == 0 || row.Source == source)
-            .GroupBy(row => row.Id, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(group => group.Key, group => group.Count() == 1 ? new EssentialDetection(EssentialState.Installed,
-                IsUnknownVersion(group.First().Version) ? null : group.First().Version) : new(EssentialState.NotVerified),
-                StringComparer.OrdinalIgnoreCase);
+        complete = false;
+        if (!WinGetTrust.IsAllowedSource(source)) return null;
+        var lines = AnsiEscape().Replace(output, "").Split('\n');
+        var rows = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var starts = Array.Empty<int>();
+        var sourceColumn = -1;
+        var partial = false;
+        for (var i = 1; i < lines.Length; i++)
+        {
+            var line = lines[i].TrimEnd('\r');
+            var separator = line.Trim();
+            if (starts.Length == 0)
+            {
+                if (separator.Length < 15 || separator.Any(ch => ch != '-')) continue;
+                var header = lines[i - 1].TrimEnd();
+                var columns = PaddedColumns().Matches(header);
+                if (columns.Count is < 3 or > 5 ||
+                    !columns[1].Value.Equals("Id", StringComparison.OrdinalIgnoreCase)) continue;
+                starts = columns.Select(column => DisplayWidth(header[..column.Index])).ToArray();
+                // The invocation is scoped to a trusted source. Some versions omit the Source column
+                // entirely and some leave it blank. A populated column must agree with the scope.
+                sourceColumn = columns.Count == 5 || columns.Count == 4 &&
+                    columns[3].Value is ("Source" or "Origem" or "Fonte" or "Quelle" or "Origen") ? columns.Count - 1 : -1;
+                continue;
+            }
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            if (char.IsAsciiDigit(separator[0]) && (separator.EndsWith(" upgrades available.", StringComparison.Ordinal) ||
+                separator.EndsWith(" atualizações disponíveis.", StringComparison.Ordinal))) continue;
+            var fields = SplitRow(line, starts, minimumFields: 3);
+            if (fields is null || string.IsNullOrWhiteSpace(fields[0]) || !AppPackageIdentity.IsValid(fields[1], source) ||
+                sourceColumn >= 0 && fields[sourceColumn] is { Length: > 0 } origin &&
+                !string.Equals(origin, source, StringComparison.OrdinalIgnoreCase))
+            {
+                partial = true;
+                continue;
+            }
+            // A complete ID is sufficient evidence even if the display name or version was ellipsized.
+            if (!rows.TryGetValue(fields[1], out var versions))
+                rows.Add(fields[1], versions = new(StringComparer.OrdinalIgnoreCase));
+            if (IsSafePresentationField(fields[2], 128) && !IsUnknownVersion(fields[2])) versions.Add(fields[2]);
+        }
+        if (starts.Length == 0) return null;
+        complete = rows.Count > 0 && !partial;
+        return rows.ToDictionary(row => row.Key,
+            row => new EssentialDetection(EssentialState.Installed, row.Value.Count == 1 ? row.Value.Single() : null),
+            StringComparer.OrdinalIgnoreCase);
     }
 
     internal static (WinGetPackage Package, string? Publisher)? ReadExactApp(string output, AppPackageIdentity identity)

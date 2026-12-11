@@ -14,15 +14,7 @@ internal sealed class StartupStoreTaskSource : IStartupSource
     private const string StateRoot = @"Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData";
 
     internal static Func<string, string, int?> ReadState { get; set; } = (family, task) =>
-    {
-        var classes = UserClasses();
-        if (classes is null) return -1;
-        var relative = StatePath(family, task);
-        using var key = Registry.Users.OpenSubKey($@"{classes}\{relative}");
-        if (key is null) return null;
-        if (!WindowsStartupRunRegistry.MatchesPath(key.Handle, $@"\REGISTRY\USER\{classes}", relative)) return -1;
-        return key.GetValue("State") switch { int value => value, null => null, _ => -1 };
-    };
+        WindowsStartupRunRegistry.ReadStoreTaskState(applicationHive: null, StatePath(family, task));
 
     internal static Func<string, string, int, int, CancellationToken, bool> CompareState { get; set; } =
         (family, task, before, after, token) => WindowsStartupRunRegistry.CompareStoreTaskState(StatePath(family, task), before, after, token);
@@ -48,13 +40,18 @@ internal sealed class StartupStoreTaskSource : IStartupSource
         { return false; }
     }
 
-    internal static string? ProtectionKey(int? state, bool elevated, bool duplicate, bool writable = true) => state switch
+    internal static Func<bool> IsElevatedSession { get; set; } = static () => Environment.IsPrivilegedProcess;
+    internal static Func<bool> MatchesInteractiveDesktopUser { get; set; } = WindowsSessionCapabilities.IsInteractiveDesktopUser;
+    internal static bool CanModifyCurrentUserStoreTasks() => !IsElevatedSession() || MatchesInteractiveDesktopUser();
+
+    internal static string? ProtectionKey(int? state, bool elevated, bool duplicate, bool writable = true,
+        bool matchesDesktopUser = false) => state switch
     {
         3 or 4 => "Startup.StoreTaskPolicy",
         _ when duplicate => "Startup.StoreTaskAmbiguous",
         null => "Startup.StoreTaskNotRegistered",
         not (0 or 1 or 2) => "Startup.StoreTaskStateUnavailable",
-        _ when elevated => "Startup.StoreTaskStandardSession",
+        _ when elevated && !matchesDesktopUser => "Startup.StoreTaskStandardSession",
         _ when !writable => "Startup.StoreTaskAccessDenied",
         _ => null,
     };
@@ -77,18 +74,24 @@ internal sealed class StartupStoreTaskSource : IStartupSource
         if (parts is not [var family, var app, var task] || !SafeIdentifier(family) || !SafeIdentifier(app) ||
             !SafeIdentifier(task) || expected.Source != StartupSource.StoreTask || expected.Location != family || expected.Fingerprint is null)
             return new(StartupChangeStatus.Protected, LocalizationService.Source("Message.ThisEntryIsProtectedAgainstChanges"));
+        var elevated = IsElevatedSession();
+        var matchesDesktop = !elevated || MatchesInteractiveDesktopUser();
         var state = ReadState(family, task);
         var current = Evaluate(state);
         if (current.Fingerprint != expected.Fingerprint || current.Status != expected.Status) return conflict();
-        if (!expected.CanChange || current.Policy || state is null || Environment.IsPrivilegedProcess)
+        if (!expected.CanChange || current.Policy || state is null || (elevated && !matchesDesktop))
             return new(StartupChangeStatus.Protected, expected.Protection ?? LocalizationService.Source(
-                ProtectionKey(state, Environment.IsPrivilegedProcess, duplicate: false) ?? "Startup.StoreTaskStateUnavailable"));
+                ProtectionKey(state, elevated, duplicate: false, matchesDesktopUser: matchesDesktop) ?? "Startup.StoreTaskStateUnavailable"));
         if (current.Status == (enabled ? StartupStatus.Enabled : StartupStatus.Disabled))
             return new(StartupChangeStatus.Unchanged, LocalizationService.Source("Message.NoChangeNeeded"));
         var target = enabled ? 2 : 1;
         try
         {
             if (!CompareState(family, task, state.Value, target, token)) return conflict();
+        }
+        catch (StartupRunCommitException)
+        {
+            return new(StartupChangeStatus.Unconfirmed, LocalizationService.Source("Message.TheValueWasWrittenButItsFinalState"));
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException
             or System.ComponentModel.Win32Exception { NativeErrorCode: 5 })
@@ -97,7 +100,7 @@ internal sealed class StartupStoreTaskSource : IStartupSource
         }
         return ReadStateOrNull(family, task) == target
             ? new(StartupChangeStatus.Applied, LocalizationService.Source("Message.ChangesTakeEffectAtTheNextSignIn"))
-            : new(StartupChangeStatus.Unconfirmed, LocalizationService.Source("Message.CouldNotFinishChangingTheEntry"));
+            : new(StartupChangeStatus.Unconfirmed, LocalizationService.Source("Message.TheValueWasWrittenButItsFinalState"));
     }
 
     private sealed record ManifestTask(string Family, string AppId, string TaskId, string DisplayName, string? InstallLocation);
@@ -144,6 +147,8 @@ internal sealed class StartupStoreTaskSource : IStartupSource
             var scan = JsonSerializer.Deserialize<Scan>(string.Join("", result.Output));
             if (scan?.Rows is not null)
             {
+                var elevated = IsElevatedSession();
+                var matchesDesktop = !elevated || MatchesInteractiveDesktopUser();
                 var valid = scan.Rows.Where(row => SafeIdentifier(row.Family) && SafeIdentifier(row.AppId) && SafeIdentifier(row.TaskId))
                     .GroupBy(row => $"{row.Family}!{row.TaskId}", StringComparer.OrdinalIgnoreCase);
                 entries.AddRange(valid.Select(group =>
@@ -152,7 +157,7 @@ internal sealed class StartupStoreTaskSource : IStartupSource
                     token.ThrowIfCancellationRequested();
                     var state = ReadStateOrNull(row.Family, row.TaskId);
                     var (status, fingerprint, _) = Evaluate(state);
-                    var protection = ProtectionKey(state, Environment.IsPrivilegedProcess, group.Skip(1).Any());
+                    var protection = ProtectionKey(state, elevated, group.Skip(1).Any(), writable: true, matchesDesktopUser: matchesDesktop);
                     if (protection is null && !CanWrite(row.Family, row.TaskId))
                         protection = "Startup.StoreTaskAccessDenied";
                     return new StartupEntry($"store:{row.Family}!{row.AppId}:{row.TaskId}",

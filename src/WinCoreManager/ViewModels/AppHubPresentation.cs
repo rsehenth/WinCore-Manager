@@ -108,9 +108,10 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
     public string Subtitle => F("Functional.AppCatalog", _cards.Count);
     public bool HasSelection => _model.SelectedAppIds.Count > 0;
     public bool IsLoading => _model.RefreshAppCenterCommand.IsRunning;
-    public bool ShowCheckPanel => IsLoading || _model.AppCenterCheckStage is AppCenterCheckStage.Completed or AppCenterCheckStage.Cancelled;
+    public bool ShowCheckPanel => IsLoading || ShowCheckSummary;
     public bool ShowCheckProgress => IsLoading;
-    public bool ShowCheckSummary => !IsLoading && _model.AppCenterCheckStage is AppCenterCheckStage.Completed or AppCenterCheckStage.Cancelled;
+    public bool ShowCheckSummary => !IsLoading && _model.AppCenterCheckStage is
+        AppCenterCheckStage.Completed or AppCenterCheckStage.Partial or AppCenterCheckStage.Cancelled;
     public string CheckPhaseText => _model.AppCenterCheckStage switch
     {
         AppCenterCheckStage.Availability => L("AppHub.CheckPhaseAvailability"),
@@ -134,15 +135,16 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
     {
         AppCenterCheckStage.Cancelled => L("AppHub.CheckCancelled"),
         AppCenterCheckStage.Completed => F("AppHub.CheckSummaryTitle", _model.AppCenterCheckVerified),
+        AppCenterCheckStage.Partial => L("AppHub.CheckPartial"),
         _ => "",
     };
-    public string CheckSummaryDetail => _model.AppCenterCheckStage == AppCenterCheckStage.Completed
+    public string CheckSummaryDetail => _model.AppCenterCheckStage is AppCenterCheckStage.Completed or AppCenterCheckStage.Partial
         ? F("AppHub.CheckSummaryDetail", _model.AppCenterCheckInstalled, _model.AppCenterCheckNotInstalled,
             _model.AppCenterCheckNotVerified) : "";
     public bool IsEmpty => !IsLoading && !_model.Results.Any(Matches);
     public string EmptyBody => L(!_model.AppCenterChecked && SelectedFilter is AppHubFilter.Installed or AppHubFilter.NotInstalled
         ? "AppHub.EmptyUnchecked" : "AppHub.EmptyBody");
-    public string InstalledText => !_model.AppCenterChecked || IsLoading || _model.InstallationAvailabilityReason is "WinGetUnavailable" or "WinGetUserContextUnavailable"
+    public string InstalledText => !_model.AppCenterChecked || IsLoading
         ? L("Functional.InstalledUnknown") : F("AppHub.InstalledSummary", _cards.Values.Count(card => !card.ManualOnly && card.Installed),
         _cards.Values.Count(card => !card.ManualOnly));
     public string SelectedText => F("AppHub.SelectedCount", _model.SelectedAppIds.Count);

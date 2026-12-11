@@ -245,7 +245,8 @@ internal sealed class ElevatedStartupRunner : IElevatedStartupExecutor
         StartupRunSource MachineRun(StartupSource scope) => new(
             new WindowsStartupRunRegistry(scope, static () => false),
             registry, products, policy,
-            new StartupRunBackups(Path.Combine(programFilesRoot, scope.ToString()), machineScoped: true), scope);
+            new StartupRunBackups(Path.Combine(programFilesRoot, scope.ToString()), machineScoped: true), scope,
+            new StartupRunBackups(Path.Combine(localDataRoot, "StartupRunBackups", scope.ToString())));
 
         var machine64 = MachineRun(StartupSource.MachineRun64);
         var machine32 = MachineRun(StartupSource.MachineRun32);

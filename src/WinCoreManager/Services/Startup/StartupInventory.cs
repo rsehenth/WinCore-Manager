@@ -27,6 +27,9 @@ public sealed record StartupEntry(
     /// <summary>Nota técnica adicional exibida ao usuário antes e durante a revisão da entrada elegível.</summary>
     public string? ChangeNote { get; init; }
 
+    /// <summary>Impacto real medido pelo Windows (WDI StartupInfo) em inicializações recentes do usuário atual.</summary>
+    public StartupImpactMeasurement? Impact { get; init; }
+
     public bool CanChange => Source is StartupSource.UserFolder or StartupSource.CommonFolder or StartupSource.UserRun
         or StartupSource.MachineRun32 or StartupSource.MachineRun64 or StartupSource.ScheduledTask or StartupSource.StoreTask
         && Fingerprint is not null && Protection is null && Status != StartupStatus.Unknown;
@@ -48,7 +51,7 @@ internal interface IStartupSource
     void Read(List<StartupEntry> entries, List<string> warnings, CancellationToken token);
 }
 
-internal sealed class StartupInventory(IEnumerable<IStartupSource> sources) : IStartupInventory
+internal sealed class StartupInventory(IEnumerable<IStartupSource> sources, IStartupImpactReader? impactReader = null) : IStartupInventory
 {
     public Task<StartupInventoryResult> LoadAsync(CancellationToken cancellationToken) =>
         RunOnSta(() =>
@@ -61,6 +64,26 @@ internal sealed class StartupInventory(IEnumerable<IStartupSource> sources) : IS
                 try { source.Read(entries, warnings, cancellationToken); }
                 catch (Exception ex) when (StartupErrors.Expected(ex))
                 { warnings.Add(LocalizationService.Source("Message.0IncompleteScan", source.Label)); }
+            }
+
+            if (impactReader is not null && entries.Count > 0)
+            {
+                try
+                {
+                    var measured = impactReader.Measure(entries, cancellationToken);
+                    if (measured.Count > 0)
+                    {
+                        for (var i = 0; i < entries.Count; i++)
+                        {
+                            if (measured.TryGetValue(entries[i].Id, out var impact))
+                                entries[i] = entries[i] with { Impact = impact };
+                        }
+                    }
+                }
+                catch (Exception ex) when (StartupErrors.Expected(ex))
+                {
+                    // Medição de impacto é complementar; indisponibilidade de logs WDI nunca invalida o inventário.
+                }
             }
 
             return new StartupInventoryResult(entries

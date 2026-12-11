@@ -31,6 +31,7 @@ public sealed partial class WinGetService : IAppCatalogSource
         var complete = inventoryState == AppCatalogState.NoResults;
         var inventory = inventoryState == AppCatalogState.Ready
             ? WingetTableParser.ParseAppInventory(string.Join('\n', inventoryRun!.Output), query.Source, out complete) : null;
+        complete &= inventoryRun is { OutputIncomplete: false };
         var entries = packages.Take(AppSearchLimit).Select(package => new AppCatalogEntry(package,
             inventory?.GetValueOrDefault(package.Id) ?? new EssentialDetection(complete ? EssentialState.NotInstalled : EssentialState.NotVerified)))
             .ToArray();
@@ -73,7 +74,7 @@ public sealed partial class WinGetService : IAppCatalogSource
             var start = WinGetTrust.StartInfo(path, [..args, "--source", source, "--disable-interactivity", "--accept-source-agreements"]);
             var run = await RunScopedAsync(start, source, null, deadline.Token, null, false).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
-            if (deadline.IsCancellationRequested) return (null, AppCatalogState.TimedOut);
+            if (deadline.IsCancellationRequested) return (run, AppCatalogState.TimedOut);
             if (run.StartFailed && run.StartError == LocalizationService.Source("UpdateOperation.UntrustedSource"))
                 return (null, AppCatalogState.UntrustedSource);
             if (run.StartFailed && run.StartError == LocalizationService.Source("UpdateOperation.StandardUserContextUnavailable"))
@@ -81,9 +82,9 @@ public sealed partial class WinGetService : IAppCatalogSource
             if (run.StartFailed && run.StartError == LocalizationService.Source("UpdateOperation.UntrustedAppInstaller"))
                 return (null, AppCatalogState.WinGetUnavailable);
             if (run.StartFailed || run.Cancelled || run.Interrupted || !run.HasExitCode)
-                return (null, AppCatalogState.Failed);
+                return (run, AppCatalogState.Failed);
             if (FindSourceWarning(run) is not null || IsCatalogNetworkError(run.ExitCode))
-                return (null, AppCatalogState.Offline);
+                return (run, AppCatalogState.Offline);
             return (run, run.ExitCode == 0 ? AppCatalogState.Ready
                 : (uint)run.ExitCode == 0x8A150014 ? AppCatalogState.NoResults : AppCatalogState.Failed);
         }

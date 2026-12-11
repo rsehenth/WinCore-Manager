@@ -245,7 +245,8 @@ public partial class App : Application
             StartupRunSource MachineRun(StartupSource scope) => new(new WindowsStartupRunRegistry(scope),
                 sp.GetRequiredService<IStartupRegistry>(), sp.GetRequiredService<IStartupProductReader>(),
                 sp.GetRequiredService<StartupPolicy>(), new StartupRunBackups(Path.Combine(
-                    startupMachineBackupsRoot, scope.ToString()), machineScoped: true), scope);
+                    startupMachineBackupsRoot, scope.ToString()), machineScoped: true), scope,
+                new StartupRunBackups(Path.Combine(FunctionalDirectory("StartupRunBackups"), scope.ToString())));
             return new MachineStartupSources(MachineRun(StartupSource.MachineRun64), MachineRun(StartupSource.MachineRun32));
         });
         services.AddSingleton(_ => new StartupBackupStore(Path.Combine(
@@ -283,6 +284,7 @@ public partial class App : Application
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinCoreManager.DriverBackups"),
             machineScoped: true)));
         services.AddSingleton(sp => new WindowsAppsViewModel(sp.GetRequiredService<UninstallersViewModel>()));
+        services.AddSingleton<IStartupImpactReader, WindowsStartupImpactReader>();
         services.AddSingleton<IStartupInventory, StartupInventory>();
         services.AddSingleton<IStartupFileMove, WindowsStartupFileMove>();
         services.AddSingleton<IStartupChanges, StartupChanges>();
