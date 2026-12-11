@@ -76,6 +76,9 @@ public sealed class ResiduePathRules
         };
     }
 
+    internal static string? VolumeQuarantineDirectory(string path) =>
+        Path.GetPathRoot(path) is { Length: 3 } root ? Path.Combine(root, MachineQuarantineName) : null;
+
     private const string MachineQuarantineName = "WinCoreManager.MachineQuarantine";
 
     /// <summary>
@@ -317,6 +320,11 @@ public sealed class ResiduePathRules
             {
                 return LocalizationService.Source("Message.OutsideTheApprovedScopeUserProfile");
             }
+        }
+
+        if (VolumeQuarantineDirectory(normalized) is { } volumeStore && IsSameOrUnder(normalized, volumeStore))
+        {
+            return LocalizationService.Source("Message.AResourceUsedByWinCoreManager");
         }
 
         if ((AppBaseDirectory.Length > 0 && IsSameOrUnder(normalized, AppBaseDirectory))

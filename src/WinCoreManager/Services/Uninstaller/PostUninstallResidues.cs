@@ -239,7 +239,8 @@ internal sealed partial class PostUninstallResidues(
             if (location is null && program.IsMsi)
                 location = Normalize(WindowsMsiInventory.ReadInstallLocation(program.MsiProductCode, program.MsiContext));
             if (location is null) return new(program, Limitation: Metadata);
-            if (!IsDedicatedLocation(program, location)) return new(program, location);
+            if (!IsDedicatedLocation(program, location) && !IsCustomMachineInstallLocation(program, location))
+                return new(program, location);
             if (!ProbePath(location)) return new(program, location);
             var attributes = ReadAttributes(location);
             if (attributes is null) return new(program, location);
@@ -691,6 +692,12 @@ internal sealed partial class PostUninstallResidues(
         });
     }
 
+    private bool IsCustomMachineInstallLocation(InstalledProgram program, string location) =>
+        MachineUninstallPolicy.IsMachine(program) && ResiduePathRules.IsUninstallEntryPath(program.RegistryPath) &&
+        !rules.IsInsideApprovedScope(location, installLocation: null) &&
+        rules.DescribeFileSystemProtection(location, isReparsePoint: false) is null &&
+        ResidueNameMatcher.IsExactProductName(program.Name, Path.GetFileName(location));
+
     private bool IsDedicatedLocation(InstalledProgram program, string location) =>
         ResiduePathRules.IsUninstallEntryPath(program.RegistryPath) &&
         rules.IsInsideApprovedScope(location, installLocation: null) && !rules.IsMachineCleanupPath(location) &&
@@ -702,7 +709,7 @@ internal sealed partial class PostUninstallResidues(
         program.RegistryPath.Length > 0 && program.Is64Bit == other.Is64Bit &&
         program.RegistryPath.Equals(other.RegistryPath, StringComparison.OrdinalIgnoreCase);
 
-    private static bool ConflictsWith(string? location, string product, InstalledProgram other)
+    internal static bool ConflictsWith(string? location, string product, InstalledProgram other)
     {
         if (ResidueNameMatcher.MatchProduct(product, other.Name).Quality is
             ResidueNameMatcher.MatchQuality.Perfect or ResidueNameMatcher.MatchQuality.Containment) return true;

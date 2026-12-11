@@ -1197,6 +1197,13 @@ public partial class ResidueScanViewModel : ViewModelBase
                 {
                     ++_sessionRemovedCount;
                     Rows.Remove(row);
+                    if (row.Item.Policy is not null && row.Item.Investigation is { Category: ResidueCategory.Folder, Children.Count: > 0 })
+                    {
+                        foreach (var child in Rows.Where(child => !child.Item.IsRegistry &&
+                            ReferenceEquals(child.PostUninstallTarget, row.PostUninstallTarget) &&
+                            ResiduePathRules.IsSameOrUnder(child.Location, row.Location)).ToArray())
+                            Rows.Remove(child);
+                    }
                 }
                 else if (result.Outcome == ResidueCleanupItemOutcome.SkippedInvalid) ++_sessionBlockedCount;
                 else if (result.Outcome == ResidueCleanupItemOutcome.SkippedCancelled) _sessionCanceled = true;
@@ -1501,7 +1508,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         {
             try
             {
-                var receipts = await Task.Run(selective.GetReceipts).ConfigureAwait(true);
+                var receipts = await Task.Run(() => selective.GetReceipts(includeTreeMembers: showReceipts)).ConfigureAwait(true);
                 foreach (var receipt in receipts.Where(selective.IsRecoverable).OrderByDescending(r => r.Timestamp))
                 {
                     QuarantineEntries.Add(new QuarantineEntryRow(new QuarantineEntry
@@ -1564,9 +1571,11 @@ public partial class ResidueScanViewModel : ViewModelBase
         {
             try
             {
-                firstAttempt = await Task.Run(() => row.Selective
-                    ? SelectiveExecution!.Restore(row.Entry.Id, CancellationToken.None)
-                    : _quarantine.Restore(row.Entry.Id, overwriteConfirmed: false, CancellationToken.None)).ConfigureAwait(true);
+                firstAttempt = row.Selective
+                    ? await Task.Run(() => SelectiveExecution!.RestoreWithHistoryAsync(row.Entry.Id, row.ProgramName,
+                        CancellationToken.None)).ConfigureAwait(true)
+                    : await Task.Run(() => _quarantine.Restore(row.Entry.Id, overwriteConfirmed: false,
+                        CancellationToken.None)).ConfigureAwait(true);
             }
             finally
             {

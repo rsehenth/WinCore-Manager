@@ -8217,7 +8217,7 @@ Select this item for this review?</value></data>
     <value>{0} removed · {1} failed · {2} blocked · {3} skipped after cancellation. Check quarantine for recovery.</value>
   </data>
   <data name="Uninstaller.Selective.Folder" xml:space="preserve">
-    <value>Removing the folder requires it to be empty and its metadata to be verifiable. Review its children to select eligible items.</value>
+    <value>Complete verification of the folder and its descendants is required for full removal.</value>
   </data>
   <data name="Uninstaller.Selective.FileScope" xml:space="preserve">
     <value>Safe recovery for this path requires an NTFS volume in the permitted scope.</value>
@@ -8302,5 +8302,23 @@ Select this item for this review?</value></data>
   </data>
   <data name="Uninstaller.Selective.MachineSource" xml:space="preserve">
     <value>Machine cleanup requires a same-account session and a portable package whose code and dependencies are protected from writes by standard accounts.</value>
+  </data>
+  <data name="Uninstaller.Selective.VolumeUnsupported" xml:space="preserve">
+    <value>This operation requires a fixed local NTFS volume.</value>
+  </data>
+  <data name="Uninstaller.Selective.VolumeUnavailable" xml:space="preserve">
+    <value>The source drive is unavailable. Reconnect the same volume to continue.</value>
+  </data>
+  <data name="Uninstaller.Selective.VolumeTrust" xml:space="preserve">
+    <value>A folder in the path or the item allows changes by standard accounts. The machine operation was blocked.</value>
+  </data>
+  <data name="Uninstaller.Selective.TransferAttributes" xml:space="preserve">
+    <value>The volume or operation cannot safely preserve the attributes and permissions of this item.</value>
+  </data>
+  <data name="Uninstaller.Selective.TreeRestorePending" xml:space="preserve">
+    <value>Recovery has {0} item(s) pending. {1}</value>
+  </data>
+  <data name="Uninstaller.Selective.RestoreHistory" xml:space="preserve">
+    <value>Residue recovery · receipt {0}</value>
   </data>
 </root>

@@ -21,7 +21,11 @@ internal sealed record SelectiveResidueReceipt(
     SelectiveResidueState State = SelectiveResidueState.Selected, string? Message = null,
     string? Integrity = null, string? ParentIdentity = null, bool AlternateVolume = false,
     long? RegistryGuardStamp = null, bool AdditionalConsent = false, Guid? LegacyBackupId = null,
-    SelectiveProgramRegistration? Registration = null, bool RegistryRenamed = false)
+    SelectiveProgramRegistration? Registration = null, bool RegistryRenamed = false,
+    Guid? TreeId = null, bool Tree = false, string? OriginalIdentity = null, string? RestoredIdentity = null,
+    string? VolumeStore = null, string? BackupIdentity = null, ResidueFileTransfer.Metadata? Transfer = null,
+    EmptyResidueDirectory? DirectoryMetadata = null, string? MachineScope = null,
+    ResidueFileTransfer.Metadata? MovedMetadata = null, string? BackupDescriptorDigest = null)
 {
     internal string ReviewedPath => ValueName is null ? Path : $"{Path} · " + (ValueName.Length == 0
         ? Localization.LocalizationService.Current["Uninstaller.RegistryDiscovery.DefaultValue"] : ValueName);
@@ -46,6 +50,7 @@ internal sealed class SelectiveResidueJournal(string root, string? alternateRoot
     internal bool Machine => machine;
     // Test seam: a standard-token fixture cannot create an Administrators-owned chain.
     internal bool TrustCurrentUserForTest { get; init; }
+    internal Func<string, string?>? SourceVolumeStoreForTest { get; init; }
     private bool AdminOnly => machine && !TrustCurrentUserForTest;
     internal string Root(bool alternate) => alternate ? alternateRoot ?? throw new IOException() : root;
 
@@ -59,8 +64,14 @@ internal sealed class SelectiveResidueJournal(string root, string? alternateRoot
     {
         var parent = Path.GetDirectoryName(directory)!;
         if (adminOnly && create && !Directory.Exists(parent))
+        {
+            var ancestor = Path.GetDirectoryName(parent) ?? throw new IOException();
+            pins.Pin(ancestor);
+            if (!WindowsRecycleRemover.IsAdministratorControlledChain(ancestor))
+                throw new UnauthorizedAccessException(Localization.LocalizationService.Source("Uninstaller.Selective.MachineStore"));
             WindowsRecycleRemover.CreateProtectedDirectory(parent);
-        pins.Pin(parent, create);
+        }
+        pins.Pin(parent, create && !adminOnly);
         if (create && !Directory.Exists(directory))
             WindowsRecycleRemover.CreateProtectedDirectory(directory);
         pins.Pin(directory);
@@ -80,8 +91,41 @@ internal sealed class SelectiveResidueJournal(string root, string? alternateRoot
 
     internal string Payload(Guid id, bool alternate = false) => Path.Combine(Root(alternate), $"{id:N}.backup");
 
-    internal void Save(SelectiveResidueReceipt receipt, bool first = false) =>
-        Write(ReceiptPath(receipt.Id), JsonSerializer.SerializeToUtf8Bytes(receipt), replace: !first);
+    internal string? SourceVolumeStore(string path) => SourceVolumeStoreForTest is { } fixture
+        ? fixture(path)
+        : machine ? ResiduePathRules.VolumeQuarantineDirectory(path) : null;
+
+    internal string Payload(SelectiveResidueReceipt receipt) => Path.Combine(
+        PayloadRoot(receipt), $"{receipt.Id:N}.backup");
+
+    internal string PayloadRoot(SelectiveResidueReceipt receipt)
+    {
+        if (receipt.VolumeStore is null) return Root(receipt.AlternateVolume);
+        var expected = SourceVolumeStore(receipt.Path);
+        if (expected is null || !expected.Equals(receipt.VolumeStore, StringComparison.OrdinalIgnoreCase))
+            throw new IOException();
+        return expected;
+    }
+
+    internal void PinPayloadRoot(WindowsStartupFileMove.DirectoryPins pins, SelectiveResidueReceipt receipt) =>
+        PinPrivateDirectory(pins, PayloadRoot(receipt), create: false, AdminOnly);
+
+    internal void PinSourceVolumeStore(WindowsStartupFileMove.DirectoryPins pins, string directory)
+    {
+        var parent = Path.GetDirectoryName(directory)!;
+        pins.Pin(parent);
+        // Check the ancestor before creating anything through an elevated token.
+        if (AdminOnly && !WindowsRecycleRemover.IsAdministratorControlledChain(parent))
+            throw new UnauthorizedAccessException(Localization.LocalizationService.Source("Uninstaller.Selective.MachineStore"));
+        PinPrivateDirectory(pins, directory, create: true, AdminOnly);
+    }
+
+    internal void Save(SelectiveResidueReceipt receipt, bool first = false)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(receipt);
+        if (bytes.Length > MaxReceiptSize) throw new IOException();
+        Write(ReceiptPath(receipt.Id), bytes, replace: !first);
+    }
 
     internal void SavePayload(Guid id, byte[] bytes) => Write(Payload(id), bytes, replace: false);
 
@@ -99,11 +143,14 @@ internal sealed class SelectiveResidueJournal(string root, string? alternateRoot
     {
         if (!Directory.Exists(root)) return [];
         using var lease = Acquire(create: false);
-        return Directory.EnumerateFiles(root, "*.json", SearchOption.TopDirectoryOnly)
+        return ReadReceipts();
+    }
+
+    internal IReadOnlyList<SelectiveResidueReceipt> ReadReceipts() =>
+        Directory.EnumerateFiles(root, "*.json", SearchOption.TopDirectoryOnly)
             .Select(Path.GetFileNameWithoutExtension)
             .Where(name => Guid.TryParseExact(name, "N", out _))
             .Select(name => Read(Guid.ParseExact(name!, "N"))).ToArray();
-    }
 
     internal static FileStream OpenPlain(string path)
     {

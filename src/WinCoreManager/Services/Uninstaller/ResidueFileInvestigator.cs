@@ -367,14 +367,12 @@ internal sealed partial class ResidueFileInvestigator(
             {
                 var childBasis = new ResidueAssociation(scan.Source, ResidueDiscoveryBasis.Descendant, candidate.Path);
                 var complete = true;
-                var empty = true;
                 foreach (var child in Directory.EnumerateFileSystemEntries(candidate.Path))
                 {
-                    empty = false;
                     complete &= Visit(child, null, [childBasis], scan, depth - 1,
                         candidate.Content == ResidueContentKind.Driver, parentPinned: true) is not null;
                 }
-                if (empty && EmptyResidueDirectory.Observe(candidate.Path) is { } fingerprint)
+                if (complete && EmptyResidueDirectory.Observe(candidate.Path, requireEmpty: false) is { } fingerprint)
                 {
                     candidate.ParentIdentity = ResidueFileGuard.ReadRecoveryIdentity(Path.GetDirectoryName(candidate.Path)!, directory: true);
                     candidate.EmptyDirectoryFingerprint = fingerprint;

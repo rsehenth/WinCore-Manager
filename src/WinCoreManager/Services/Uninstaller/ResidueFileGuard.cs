@@ -161,6 +161,20 @@ internal static class ResidueFileGuard
     internal static bool DeleteCleanupFile(SafeFileHandle handle) =>
         SetFileInformationByHandle(handle, 4, [1], 1);
 
+    internal static void RestoreDirectoryLastWrite(string path, string identity, long lastWrite)
+    {
+        const uint writeAttributes = 0x100;
+        using var directory = Open(path, writeAttributes | FileReadAttributes, ShareRead);
+        if (directory.IsInvalid || ReadCleanupDirectoryIdentity(directory, path) is null ||
+            ReadRecoveryIdentity(path, directory: true) != identity)
+            throw new IOException(LocalizationService.Source("Uninstaller.Selective.FolderChanged"));
+        // FILE_BASIC_INFO. Zero leaves the other times and attributes unchanged.
+        var basic = new byte[Marshal.SizeOf<CleanupBasicInfo>()];
+        BitConverter.TryWriteBytes(basic.AsSpan(16), new DateTime(lastWrite, DateTimeKind.Utc).ToFileTimeUtc());
+        if (!SetFileInformationByHandle(directory, 0, basic, (uint)basic.Length))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+    }
+
     internal static void DeleteEmptyDirectory(GuardedFile directory)
     {
         if (!directory.IsDirectory) throw new ArgumentException(nameof(directory));

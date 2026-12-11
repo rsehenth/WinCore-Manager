@@ -51,6 +51,49 @@ public sealed class Rc27ResidueOwnershipTests(ITestOutputHelper output) : IDispo
         Report(scope, result);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Stage07C_FreshInvestigationFeedsSelectiveTreeExecution(bool mixed)
+    {
+        var image = typeof(ResidueItem).Assembly.Location;
+        var metadata = FileVersionInfo.GetVersionInfo(image);
+        var name = Assert.IsType<string>(metadata.ProductName);
+        var install = Folder(_paths.Local, name);
+        var executable = Write(install, "FixtureImage.exe", "registered fixture image");
+        var library = Path.Combine(Folder(install, "Bin"), "FixtureLibrary.dll");
+        File.Copy(image, library);
+        var canary = Path.Combine(install, "family.pdf");
+        if (mixed) File.WriteAllText(canary, "keep");
+        var program = new InstalledProgram
+        {
+            Name = name, InstallLocation = install, DisplayIconRegistration = executable,
+            Publisher = metadata.CompanyName ?? "",
+            RegistryPath = @"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Stage07C",
+            RegistryKeyName = "Stage07C", DisplayVersion = "1.0",
+        };
+        var (scanner, target) = await Capture(program);
+        var emptyInventory = new FakeProgramInventory();
+        var scan = await scanner.ScanAsync(target, emptyInventory, default);
+        var root = At(scan, install);
+        Assert.Equal(!mixed, root.IsSelectable);
+        var selected = mixed ? At(scan, library) : root;
+        var journal = new SelectiveResidueJournal(Path.Combine(_paths.Root, "Stage07C"), null);
+        var executor = new SelectiveResidueExecution(journal, _paths.Rules, new ResidueRegistryMutation(_paths.Rules),
+            new FakeHistoryService(), (_, _) => true);
+
+        var report = await executor.ExecuteAsync([new(target, selected, true)],
+            (candidate, token) => scanner.ScanAsync(candidate, emptyInventory, token),
+            (_, _, _) => throw new InvalidOperationException(), _ => { }, default);
+        Assert.True(report.IsFullSuccess, Assert.Single(report.Results).Message);
+        Assert.False(File.Exists(library));
+        Assert.Equal(mixed, Directory.Exists(install));
+        if (mixed) Assert.Equal("keep", File.ReadAllText(canary));
+        var restored = executor.Restore(Assert.Single(executor.GetReceipts()).Id, default);
+        Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
+        Assert.Equal(File.ReadAllBytes(image), File.ReadAllBytes(library));
+    }
+
     [Fact]
     public async Task PhysicalRegistryValuesAndCompleteLeavesAreSelectableWithoutPromotingVendorOrSystemKeys()
     {

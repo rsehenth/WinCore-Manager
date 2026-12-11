@@ -8217,7 +8217,7 @@ Deseja selecionar este item nesta revisão?</value></data>
     <value>{0} removidos · {1} falhas · {2} bloqueados · {3} ignorados por cancelamento. Consulte a quarentena para verificar a recuperação.</value>
   </data>
   <data name="Uninstaller.Selective.Folder" xml:space="preserve">
-    <value>A remoção da pasta exige que ela esteja vazia e que seus metadados possam ser verificados. Revise os filhos para selecionar itens elegíveis.</value>
+    <value>A pasta e todos os descendentes precisam de comprovação completa para a remoção integral.</value>
   </data>
   <data name="Uninstaller.Selective.FileScope" xml:space="preserve">
     <value>A recuperação segura deste caminho exige um volume NTFS no escopo permitido.</value>
@@ -8302,5 +8302,23 @@ Deseja selecionar este item nesta revisão?</value></data>
   </data>
   <data name="Uninstaller.Selective.MachineSource" xml:space="preserve">
     <value>A limpeza de máquina exige uma sessão com a mesma conta e um portátil em pasta cujo código e dependências sejam protegidos contra gravação por contas comuns.</value>
+  </data>
+  <data name="Uninstaller.Selective.VolumeUnsupported" xml:space="preserve">
+    <value>A operação exige um volume local fixo com NTFS.</value>
+  </data>
+  <data name="Uninstaller.Selective.VolumeUnavailable" xml:space="preserve">
+    <value>A unidade de origem está indisponível. Reconecte o mesmo volume para continuar.</value>
+  </data>
+  <data name="Uninstaller.Selective.VolumeTrust" xml:space="preserve">
+    <value>A cadeia de pastas ou o objeto permite alterações por contas comuns. A operação de máquina foi bloqueada.</value>
+  </data>
+  <data name="Uninstaller.Selective.TransferAttributes" xml:space="preserve">
+    <value>O volume ou a operação não permite preservar os atributos e as permissões deste objeto com segurança.</value>
+  </data>
+  <data name="Uninstaller.Selective.TreeRestorePending" xml:space="preserve">
+    <value>A recuperação ainda tem {0} item(ns) pendente(s). {1}</value>
+  </data>
+  <data name="Uninstaller.Selective.RestoreHistory" xml:space="preserve">
+    <value>Recuperação de resíduo · recibo {0}</value>
   </data>
 </root>

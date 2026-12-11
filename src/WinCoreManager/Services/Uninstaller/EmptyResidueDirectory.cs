@@ -16,21 +16,21 @@ internal sealed record EmptyResidueDirectory(FileAttributes Attributes, long Cre
 
     internal string Fingerprint() => ResidueOwnershipPolicy.Stamp(this);
 
-    internal static EmptyResidueDirectory Capture(string path)
+    internal static EmptyResidueDirectory Capture(string path, bool requireEmpty = true)
     {
         if (!ResidueFileGuard.IsPlainDirectory(path)) throw Changed();
         var info = new DirectoryInfo(path);
         if ((info.Attributes & ~Supported) != 0 || !info.Attributes.HasFlag(FileAttributes.Directory) ||
-            Directory.EnumerateFileSystemEntries(path, "*", Enumeration).Any() ||
+            requireEmpty && Directory.EnumerateFileSystemEntries(path, "*", Enumeration).Any() ||
             ResidueRecoveryIntegrity.HasDirectoryStreams(path))
             throw Changed();
         return new(info.Attributes, info.CreationTimeUtc.Ticks, info.LastWriteTimeUtc.Ticks,
             info.GetAccessControl(Sections).GetSecurityDescriptorBinaryForm());
     }
 
-    internal static string? Observe(string path)
+    internal static string? Observe(string path, bool requireEmpty = true)
     {
-        try { return Capture(path).Fingerprint(); }
+        try { return Capture(path, requireEmpty).Fingerprint(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or
             System.Security.SecurityException or Win32Exception)
         {
@@ -38,7 +38,8 @@ internal sealed record EmptyResidueDirectory(FileAttributes Attributes, long Cre
         }
     }
 
-    internal void CreateVerifiedBackup(string path, string sourceParent, Guid receiptId)
+    internal void CreateVerifiedBackup(string path, string sourceParent, Guid receiptId,
+        Action<string>? beforePublish = null)
     {
         // Windows derives inherited ACEs at creation. Use the original parent and keep the
         // resulting descriptor intact during the same-volume rename to quarantine.
@@ -59,6 +60,7 @@ internal sealed record EmptyResidueDirectory(FileAttributes Attributes, long Cre
             copy.LastWriteTimeUtc = new DateTime(LastWrite, DateTimeKind.Utc);
             copy.Attributes = Attributes;
             if (Capture(staging).Fingerprint() != Fingerprint()) throw Changed();
+            beforePublish?.Invoke(ResidueFileGuard.ReadRecoveryIdentity(staging, directory: true));
             ResidueFileGuard.RenameNoReplace(guarded.Handle, path);
         }
         catch

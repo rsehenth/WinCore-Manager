@@ -13,7 +13,7 @@ internal sealed partial class SelectiveResidueExecution
         Action<SelectiveResidueReceipt> checkpoint, CancellationToken token)
     {
         var path = receipt.Path;
-        if (FileProtection(path) is { } protection)
+        if (FileProtection(path, receipt.MachineScope) is { } protection)
             throw new IOException(LocalizationService.Source(protection));
         if (!rules.IsInsideApprovedScope(path, choice.Target.Location) || current.Investigation is not
             { Children.Count: 0, DirectoryIdentity: { } identity, ParentIdentity: { } parentIdentity, EmptyDirectoryFingerprint: { } expected })
@@ -26,11 +26,21 @@ internal sealed partial class SelectiveResidueExecution
         if (ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true) != parentIdentity)
             throw FolderChanged();
 
-        var alternate = !SameVolume(path, journal.Root(false));
-        if (alternate && (!journal.HasAlternate || !SameVolume(path, journal.Root(true))))
-            throw new IOException(LocalizationService.Source("Message.QuarantineCrossVolume"));
-        journal.PinPayloadRoot(pins, alternate, create: true);
-        var payload = journal.Payload(receipt.Id, alternate);
+        EnsureMachinePath(receipt, parent, path);
+        if (!journal.Machine) receipt = PreparePayloadLocation(receipt, pins);
+        if (journal.Machine || !SameVolume(path, journal.PayloadRoot(receipt)))
+        {
+            var metadata = EmptyResidueDirectory.Capture(path);
+            using var handle = ResidueFileGuard.OpenCleanupFile(path, deleting: false);
+            if (metadata.Fingerprint() != expected || ResidueFileGuard.ReadCleanupDirectoryIdentity(handle, path) != identity)
+                throw FolderChanged();
+            var initial = receipt with { ParentIdentity = parentIdentity,
+                OriginalIdentity = ResidueFileGuard.ReadRecoveryIdentity(path, directory: true) };
+            RemoveDirectoryMetadata(choice, current, initial, metadata, checkpoint, token);
+            return;
+        }
+        var payload = journal.Payload(receipt);
+        var alternate = receipt.AlternateVolume;
 
         using (var directory = ResidueFileGuard.OpenForMove(path, ResidueCategory.Folder, denyWrites: true))
         {

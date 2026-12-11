@@ -10,7 +10,7 @@ namespace WinCoreManager.Services.Uninstaller;
 
 internal static class ResidueRecoveryIntegrity
 {
-    private const long MaximumBytes = 1024L * 1024 * 1024;
+    internal const long MaximumBytes = 1024L * 1024 * 1024;
     private const int MaximumStreams = 128;
     private const AccessControlSections Security = AccessControlSections.Access | AccessControlSections.Owner | AccessControlSections.Group;
 
@@ -76,7 +76,7 @@ internal static class ResidueRecoveryIntegrity
 
     internal static bool HasDirectoryStreams(string path) => ListStreams(path).Count != 0;
 
-    private static List<(string Name, long Length)> ListStreams(string path)
+    internal static List<(string Name, long Length)> ListStreams(string path)
     {
         const int endOfStreams = 38;
         using var find = FindFirstStreamW(@"\\?\" + path, 0, out var data, 0);
