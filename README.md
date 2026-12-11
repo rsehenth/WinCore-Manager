@@ -14,9 +14,9 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 
 WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings, hardware information, process monitoring and benchmarks into one window. It reads first, shows what it found and asks before it changes your system. The changes it makes on its own are updating itself, which you can [turn off](#updating-wincore-manager), and keeping the WinGet App Installer current at startup, at most once a day. It is written in C# with WPF on .NET 10.
 
-**Status: release candidate (pre-release).** This page describes **1.0.0-rc.25**. It is not a stable version. The [releases page](https://github.com/rsehenth/WinCore-Manager/releases) shows what has been published; until 1.0.0-rc.25 is listed there, the newest download is [1.0.0-rc.24](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.24), which lacks some of what is described here. Read [Known limitations](#known-limitations) before you use it.
+**Status: release candidate (pre-release).** This page describes **1.0.0-rc.26**. Until it is published, the latest download is [1.0.0-rc.25](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.25). Read [Known limitations](#known-limitations) before use.
 
-**Contents:** [Goals](#goals), [What is new](#what-is-new-in-100-rc25), [Screenshots](#screenshots), [Features](#features), [Requirements](#system-requirements-and-compatibility), [Download](#download-and-portable-use), [Updates](#updating-wincore-manager), [Security and privacy](#security-and-privacy), [Limitations](#known-limitations), [Technology](#technology), [Build](#build-from-source), [Links](#official-links), [License](#license)
+**Contents:** [Goals](#goals), [What is new](#what-is-new-in-100-rc26), [Screenshots](#screenshots), [Features](#features), [Requirements](#system-requirements-and-compatibility), [Download](#download-and-portable-use), [Updates](#updating-wincore-manager), [Security and privacy](#security-and-privacy), [Limitations](#known-limitations), [Technology](#technology), [Build](#build-from-source), [Links](#official-links), [License](#license)
 
 ## Goals
 
@@ -27,19 +27,20 @@ WinCore Manager brings application and driver updates, system repair, uninstalli
 
 WinCore Manager is not an antivirus and does not replace Microsoft Defender or other security tools.
 
-## What is new in 1.0.0-rc.25
+## What is new in 1.0.0-rc.26
 
-- **Maintenance and Cleanup:** open the existing Windows Events viewer; user Temp analysis is on demand and ETA appears only when valid.
-- **Process Monitor and App Center:** stable friendly process names and executable location; installed-app verification shows real progress and confirmed installations cannot be selected.
-- **Advanced Uninstaller:** optional, authorized post-uninstall residue analysis with evidence, review, explicit removal confirmation, backup and recovery.
-- **Startup:** expanded support for eligible entries, reversible changes and batch Apply or Discard, with elevation when necessary.
-- **Decimal units and Tweaks:** consistent decimal sizes and rates, culture-aware parsing and a clearer grouping of Windows tweaks.
+- **Startup:** improved control of eligible entries and real impact based on available Windows measurements.
+- **App Center:** refreshed Registry, MSIX and WinGet inventory, with improved identification and partial-result handling.
+- **Process Monitor:** a more compact header.
+- **Reliability:** improved backups, rollback and WinGet process supervision.
 
-The full list and limitations are in the [changelog](CHANGELOG.md) and [release notes](docs/releases/v1.0.0-rc.25.md).
+See the [release notes](docs/releases/v1.0.0-rc.26.md) and [changelog](CHANGELOG.md) for details and limitations.
 
 ## Screenshots
 
-The images show the 1.0.0-rc.25 pages, rendered by the repository's visual harness with **demonstration data**: the hardware, apps, processes and readings are invented. The native title bar is not included. Select an image to see it at full size.
+[About](docs/assets/screenshots/en/about.webp)
+
+The images show the 1.0.0-rc.26 pages, rendered by the repository's visual harness with **demonstration data**: the hardware, apps, processes and readings are invented. The native title bar is not included. Select an image to see it at full size.
 
 ![Dashboard with CPU, memory, GPU and disk gauges, Windows status, drive health and recent activity (Dark theme)](docs/assets/screenshots/en/dashboard.webp)
 
@@ -288,7 +289,7 @@ WinCore starts with your normal permissions. When something needs more, it says 
 
 ### Moving from an older version
 
-From 1.0.0-rc.24, once rc.25 is published: **Settings → WinCore Manager updates → Check for updates**, then download and install. rc.24 installs an eligible update automatically on startup when **Automatically update on startup** is on, which is the default.
+From 1.0.0-rc.25, once rc.26 is published: **Settings → WinCore Manager updates → Check for updates**, then download and install. rc.24 installs an eligible update automatically on startup when **Automatically update on startup** is on, which is the default.
 
 <details>
 <summary>From a copy that cannot update itself, or from 0.2.0-rc.5</summary>

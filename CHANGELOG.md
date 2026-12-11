@@ -1,6 +1,14 @@
 # Changelog
 
-## 1.0.0-rc.25 - Unreleased (pre-release)
+## 1.0.0-rc.26 - Unreleased (pre-release)
+
+- Improved eligible startup controls, measured startup impact and recovery of startup changes.
+- Refreshed App Center inventory and improved identification and partial-result handling.
+- Compacted the Process Monitor header and improved WinGet process supervision.
+
+See the [bilingual release notes](docs/releases/v1.0.0-rc.26.md) for details and limitations.
+
+## 1.0.0-rc.25 - Pre-release
 
 Changes since 1.0.0-rc.24:
 
