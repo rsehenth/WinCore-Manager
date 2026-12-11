@@ -105,7 +105,7 @@ Não há expiração automática, prazo de sete dias aplicado a backups nem excl
 - **ZIP:** `D:\Testes\WinCoreManager-Evidence\post-rc26\09-desempenho-observabilidade\package-qualified-clean\WinCoreManager-1.0.0-rc.26-win-x64-portable.zip`.
 - **SHA-256 do ZIP:** `055e275547aebe362b2510f9aaa2ae4fc7566230a863e1c6fca3fd57c2cab3b3`.
 - **Portátil extraído:** `...\portable-win-x64-final-clean\WinCoreManager\WinCoreManager.exe`.
-- **Procedência:** `Test-ReleaseChecksums.ps1` aprovado em modo `UnsignedCandidate` para `1.0.0-rc.26`, commit `243e62e`; **316 / 316** entradas do manifesto verificadas; `--verify-wincore-package 1.0.0-rc.26` retornou código 0.
+- **Procedência:** `Test-ReleaseChecksums.ps1` aprovado em modo `UnsignedCandidate` para `1.0.0-rc.26`, commit `243e62e`; **311 / 311** entradas de `WinCoreManager.package.sha256` verificadas (316 entradas no ZIP, incluindo diretórios/artefatos auxiliares); `--verify-wincore-package 1.0.0-rc.26` retornou código 0.
 - **SHA-256 EXE:** `52E51BF53A32ED38ECB8BCD9E651101DB6A249BDE4224DEF1AA46BB657204A7E`.
 - **SHA-256 DLL:** `2FC6CA8A3046373159E67968D8D86F65B98ED6393B3EF45142810E53191A00A5`.
 - **Smoke PT-BR e EN-US:** janela principal aberta nas duas localidades, encerramento por `WM_CLOSE` com código 0, SQLite `PRAGMA quick_check = ok` e **0 processos residuais** (`smoke-clean.log`).
