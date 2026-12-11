@@ -175,9 +175,11 @@ Definir gestão de capacidade e descarte explícito de backups de máquina com d
 
 ## 13C — Cobertura, exclusividade e demais correções
 
-- [ ] E11-M02 e I05 sobre o contrato da 13B (projeção única de estados, fases `RegistryMove`, prova pós-rename). Permitir remoção e recuperação de chaves comprovadamente exclusivas, incluindo vazias e tipadas, hoje limitadas a REG_SZ/REG_EXPAND_SZ na rota sem KTM. Preservar compartilhadas, referências e componentes ativos.
-- [ ] E11-M03, B03, B04, I02 e I04. Aprofundamento progressivo com revalidação, foco e seleção acessíveis, proteção de backups pessoais e diferenciação das causas de recusa.
-- **Modelo.** GPT 6.2 Sol Extra High. Complexidade alta.
+- [x] E11-M02 e I05 para folhas exclusivas. Capturar e conferir dados nativos e escopo físico. Preservar a prova pós-rename da 13B e separar a autoridade de máquina das pistas de perfil.
+- [ ] Completar a cobertura obrigatória de E11-M02 para classes de protocolo exclusivas e para subárvores comprovadas. Avaliar poda depois de remoção avulsa com nova prova e consentimento. Manter proteção de compartilhadas, referências ativas e pais.
+- [x] E11-M03, B03, B04, I02 e I04. Investigação focalizada com revalidação, foco e seleção acessíveis, proteção de dados pessoais e cobertura com motivos distintos.
+- [ ] Qualificar a ampliação do Registro em HKLM real e as rotas nativas restantes da matriz.
+- **Evidências e matriz.** [Entrega 13C](post-rc26-etapa13c-correcoes-pos-auditoria.md).
 
 ## 14 — Revalidação técnica independente
 
