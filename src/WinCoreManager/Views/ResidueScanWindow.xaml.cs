@@ -25,8 +25,8 @@ public partial class ResidueScanWindow : Window
         Loaded += OnLoaded;
         Closing += OnClosing;
         _viewModel.ConfirmAdditionalConsent = row => LocalizedDialog.Confirm(this,
-            LocalizationService.Source("Uninstaller.Ownership.ConfirmTitle"),
-            LocalizationService.Source("Uninstaller.Ownership.ConfirmBody", row.Location, row.Item.Policy?.Explanation ?? ""));
+            LocalizationService.Current["Uninstaller.Ownership.ConfirmTitle"],
+            LocalizationService.Current.Format("Uninstaller.Ownership.ConfirmBody", row.Location, row.Item.Policy?.Explanation ?? ""));
         Closed += (_, _) =>
         {
             _viewModel.ConfirmAdditionalConsent = null;

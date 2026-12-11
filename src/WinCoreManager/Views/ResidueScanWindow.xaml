@@ -168,6 +168,7 @@
                     <StackPanel>
                         <TextBlock Text="{Binding Location}" Style="{StaticResource MonoText}" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding DetailedValue}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                        <TextBlock Text="{loc:Localized ConfidenceLabel, FormatKey=Uninstaller.Ownership.Confidence}" TextWrapping="Wrap" />
                         <TextBlock Text="{loc:Localized Justification}" TextWrapping="Wrap" />
                     </StackPanel>
                 </ScrollViewer>

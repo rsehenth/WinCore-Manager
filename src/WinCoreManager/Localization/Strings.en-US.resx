@@ -8145,7 +8145,7 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.RegistryDiscovery.Partial" xml:space="preserve"><value>Some Registry sources were only partially inspected. See coverage on the Registry tab.</value></data>
   <data name="Uninstaller.Ownership.Class.Exclusive" xml:space="preserve"><value>Exclusive · high confidence</value></data>
   <data name="Uninstaller.Ownership.Class.Review" xml:space="preserve"><value>Additional confirmation</value></data>
-  <data name="Uninstaller.Ownership.Class.AppData" xml:space="preserve"><value>App data · optional</value></data>
+  <data name="Uninstaller.Ownership.Class.AppData" xml:space="preserve"><value>App data</value></data>
   <data name="Uninstaller.Ownership.Class.Protected" xml:space="preserve"><value>Protected</value></data>
   <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve"><value>Inconclusive association</value></data>
   <data name="Uninstaller.Ownership.Reason.DirectOwnership" xml:space="preserve"><value>The file identity and its exclusive link to the installation were verified.</value></data>
@@ -8183,4 +8183,5 @@ Select this item for this review?</value></data>
   <data name="Uninstaller.Ownership.Reason.DriverActive" xml:space="preserve"><value>The driver is running or changing state in Service Control Manager.</value></data>
   <data name="Uninstaller.Ownership.Reason.DriverDevice" xml:space="preserve"><value>The driver service has a registered device association.</value></data>
   <data name="Uninstaller.Ownership.Reason.UnverifiedShortcut" xml:space="preserve"><value>Exclusive ownership of the shortcut target could not be verified.</value></data>
+  <data name="Uninstaller.Ownership.Confidence" xml:space="preserve"><value>Identity confidence: {0}</value></data>
 </root>

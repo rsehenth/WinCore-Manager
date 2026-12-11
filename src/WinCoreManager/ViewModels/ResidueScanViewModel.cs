@@ -61,7 +61,7 @@ public partial class ResidueItemRow : ObservableObject
             : LocalizationService.Source("Uninstaller.Residue.StateNotEligible");
 
     public string ProtectionStateLabel => Item.Policy is { } decision
-        ? $"{decision.Label}\n{ConfidenceLabel}" : _postUninstall && Item.Confidence != ResidueConfidence.Protected
+        ? decision.Label : _postUninstall && Item.Confidence != ResidueConfidence.Protected
         ? $"{SelectionStateLabel}\n{Item.ConfidenceLabel}" : SelectionStateLabel;
 
     /// <summary>
@@ -97,9 +97,21 @@ public partial class ResidueItemRow : ObservableObject
     internal bool CanExecuteCleanup => CanSelect && Item.IsEligibleForCleanup;
     internal bool Authorizes(ResidueItem current) => IsSelected && _consent.Authorizes(Item, current);
 
-    public string Justification => string.Join(" · ",
-        new[] { Item.Policy?.Explanation, Item.Policy?.CanSelect == true ? LocalizationService.Source(ResiduePolicyDecision.PendingExecutor) : null }
-            .Concat(Item.Justifications).Append(UnavailableReason).Where(reason => !string.IsNullOrEmpty(reason)).Distinct(StringComparer.Ordinal));
+    public string Justification
+    {
+        get
+        {
+            var reasons = Item.Justifications.Append(UnavailableReason).OfType<string>().Where(reason => reason.Length > 0);
+            if (Item.Policy is { } decision)
+            {
+                var localization = LocalizationService.Current;
+                reasons = reasons.Select(reason => PresentationText.Translate(reason, localization.Culture))
+                    .Prepend(decision.Explanation);
+                if (decision.CanSelect) reasons = reasons.Append(localization[ResiduePolicyDecision.PendingExecutor]);
+            }
+            return string.Join(" · ", reasons.Distinct(StringComparer.Ordinal));
+        }
+    }
 
     public string SizeText => Item.Category is ResidueCategory.RegistryKey || Item.SizeBytes == 0
         ? "—"
@@ -233,7 +245,7 @@ public partial class ResidueScanViewModel : ViewModelBase
             Rows.Add(new ResidueItemRow(item, programName: review.Target.Program.Name, postUninstall: true) { PostUninstallTarget = review.Target });
         foreach (var item in review.NonEligibleItems)
         {
-            var reason = item.Justifications.FirstOrDefault() ?? LocalizationService.Source("Uninstaller.Residue.ProtectedLocation");
+            var reason = item.Policy is null ? item.Justifications.FirstOrDefault() ?? LocalizationService.Source("Uninstaller.Residue.ProtectedLocation") : null;
             Rows.Add(new ResidueItemRow(item, unavailableReason: reason, programName: review.Target.Program.Name, postUninstall: true) { PostUninstallTarget = review.Target });
         }
         _initialEligibleCount = review.Items.Count;
@@ -285,7 +297,7 @@ public partial class ResidueScanViewModel : ViewModelBase
                 Rows.Add(new ResidueItemRow(item, programName: review.Target.Program.Name, postUninstall: true) { PostUninstallTarget = review.Target });
             foreach (var item in review.NonEligibleItems)
             {
-                var reason = item.Justifications.FirstOrDefault() ?? LocalizationService.Source("Uninstaller.Residue.ProtectedLocation");
+                var reason = item.Policy is null ? item.Justifications.FirstOrDefault() ?? LocalizationService.Source("Uninstaller.Residue.ProtectedLocation") : null;
                 Rows.Add(new ResidueItemRow(item, unavailableReason: reason, programName: review.Target.Program.Name, postUninstall: true) { PostUninstallTarget = review.Target });
             }
         }

@@ -8145,7 +8145,7 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.RegistryDiscovery.Partial" xml:space="preserve"><value>A investigação de algumas fontes do Registro foi parcial. Consulte a cobertura na aba Registro.</value></data>
   <data name="Uninstaller.Ownership.Class.Exclusive" xml:space="preserve"><value>Exclusivo · alta confiança</value></data>
   <data name="Uninstaller.Ownership.Class.Review" xml:space="preserve"><value>Confirmação adicional</value></data>
-  <data name="Uninstaller.Ownership.Class.AppData" xml:space="preserve"><value>Dados do aplicativo · opcional</value></data>
+  <data name="Uninstaller.Ownership.Class.AppData" xml:space="preserve"><value>Dados do aplicativo</value></data>
   <data name="Uninstaller.Ownership.Class.Protected" xml:space="preserve"><value>Protegido</value></data>
   <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve"><value>Associação inconclusiva</value></data>
   <data name="Uninstaller.Ownership.Reason.DirectOwnership" xml:space="preserve"><value>Identidade do arquivo e vínculo exclusivo com a instalação foram confirmados.</value></data>
@@ -8183,4 +8183,5 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Uninstaller.Ownership.Reason.DriverActive" xml:space="preserve"><value>O driver está ativo ou mudando de estado no Gerenciador de Controle de Serviços.</value></data>
   <data name="Uninstaller.Ownership.Reason.DriverDevice" xml:space="preserve"><value>O serviço do driver tem vínculo registrado com um dispositivo.</value></data>
   <data name="Uninstaller.Ownership.Reason.UnverifiedShortcut" xml:space="preserve"><value>A propriedade exclusiva do destino do atalho não foi comprovada.</value></data>
+  <data name="Uninstaller.Ownership.Confidence" xml:space="preserve"><value>Confiança da identidade: {0}</value></data>
 </root>

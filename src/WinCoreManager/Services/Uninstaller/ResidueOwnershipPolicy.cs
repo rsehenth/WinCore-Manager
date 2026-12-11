@@ -27,7 +27,7 @@ internal sealed record ResiduePolicyDecision(ResiduePolicyClass Classification, 
     internal bool CanSelectInBulk => CanSelect && Classification == ResiduePolicyClass.Exclusive;
     internal bool RequiresAdditionalConsent => CanSelect && !CanSelectInBulk;
     internal string Label => LocalizationService.Source($"Uninstaller.Ownership.Class.{Classification}");
-    internal string Explanation => LocalizationService.Source($"Uninstaller.Ownership.Reason.{Reason}");
+    internal string Explanation => LocalizationService.Current[$"Uninstaller.Ownership.Reason.{Reason}"];
 }
 
 // Consent is deliberately session-local. A later executor must re-observe the object and decision.

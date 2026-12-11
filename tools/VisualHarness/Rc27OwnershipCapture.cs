@@ -1,9 +1,11 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using WinCoreManager;
 using WinCoreManager.Models;
+using WinCoreManager.Localization;
 using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
@@ -55,11 +57,38 @@ internal static partial class Program
             window.Show();
             await Settle(240);
             model.SelectEligible(true);
+            if (model.QuarantineEntries.Count != 0)
+                throw new InvalidOperationException("The capture must stay isolated from recovery data.");
+            var shared = model.Rows.Single(row => row.Item.IsRegistry && row.Item.ValueName is null);
+            var localizedReason = LocalizationService.Current["Uninstaller.Ownership.Reason.Shared"];
+            if (shared.Justification != localizedReason)
+                throw new InvalidOperationException("The shared Registry reason must use the active locale.");
             if (model.SelectedCount != 2 || model.ExecutableSelectionCount != 0)
                 throw new InvalidOperationException("Bulk selection must include only the two class A fixture files.");
             ((DataGrid)window.FindName("FileResults")).SelectedItem = model.Rows.Single(row => row.Item.Location == install + @"\drivers\video.sys");
             await Settle(180);
             Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{tag}-files.png"), scale);
+
+            var settings = model.Rows.Single(row => row.Item.Location == data + @"\settings.xml");
+            var consentFrame = window.Dispatcher.InvokeAsync(async () =>
+            {
+                await Settle(180);
+                var dialog = Application.Current.Windows.OfType<LocalizedDialog>().Single();
+                try
+                {
+                    if (!dialog.Message.Contains(settings.Item.Policy!.Explanation, StringComparison.Ordinal))
+                        throw new InvalidOperationException("The confirmation must show the localized data-loss warning.");
+                    Shot((FrameworkElement)dialog.Content, Path.Combine(directory, $"{tag}-consent.png"), scale);
+                }
+                finally
+                {
+                    dialog.DialogResult = true;
+                }
+            }, DispatcherPriority.ApplicationIdle).Task.Unwrap();
+            settings.IsSelected = true;
+            await consentFrame;
+            if (!settings.Authorizes(settings.Item)) throw new InvalidOperationException("The confirmed data row was not selected.");
+            settings.IsSelected = false;
 
             ((TabControl)window.FindName("ResultTabs")).SelectedIndex = 1;
             ((DataGrid)window.FindName("RegistryResults")).SelectedItem = model.Rows.Single(row => row.Item.ValueName == "");
