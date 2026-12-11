@@ -34,6 +34,9 @@ internal static partial class Program
         };
         var review = new PostUninstallReview(target, selectable)
         {
+            Investigation = new ResidueFileInvestigation([], [
+                new("Uninstaller.Investigation.ProgramFilesX86", install, ResidueSourceState.Completed, 12, TimeSpan.Zero),
+                new("Uninstaller.Investigation.ProgramData", data, ResidueSourceState.AccessDenied, 2, TimeSpan.Zero)], TimeSpan.Zero),
             NonEligibleItems =
             [
                 Item(ResidueCategory.Folder, install, ResiduePolicyClass.Protected, ResiduePolicyReason.Mixed),
@@ -69,6 +72,14 @@ internal static partial class Program
             ((DataGrid)window.FindName("FileResults")).SelectedItem = model.Rows.Single(row => row.Item.Location == install + @"\drivers\video.sys");
             await Settle(180);
             Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{tag}-files.png"), scale);
+
+            var folder = model.Rows.Single(row => row.Item.Location == install && row.Item.Category == ResidueCategory.Folder);
+            model.ShowFolderContentsCommand.Execute(folder);
+            if (!model.HasDirectoryFilter || !model.FilterRow(model.Rows.Single(row => row.Item.Location == install + @"\drivers\video.sys")))
+                throw new InvalidOperationException("The mixed folder must expose its investigated protected child.");
+            await Settle(180);
+            Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{tag}-mixed-partial.png"), scale);
+            model.ClearFolderFilterCommand.Execute(null);
 
             var settings = model.Rows.Single(row => row.Item.Location == data + @"\settings.xml");
             var consentFrame = window.Dispatcher.InvokeAsync(async () =>
@@ -118,6 +129,18 @@ internal static partial class Program
         {
             Id = Guid.NewGuid(), Location = location, Category = category, Confidence = identity,
             ValueName = valueName, ValueType = valueName is null ? null : "REG_SZ",
+            Investigation = category is ResidueCategory.File or ResidueCategory.Folder
+                ? new ResidueCandidateEvidence(location, category,
+                    category == ResidueCategory.Folder ? ResidueContentKind.Directory : location.EndsWith("settings.xml", StringComparison.OrdinalIgnoreCase)
+                        ? ResidueContentKind.Configuration : location.EndsWith("license.dat", StringComparison.OrdinalIgnoreCase)
+                            ? ResidueContentKind.License : ResidueContentKind.Unknown,
+                    "vMix", Guid.Empty, null, null, [], [], ResidueInspectionFlags.None,
+                    category == ResidueCategory.File ? 2048 : null, null, null, null, null) : null,
+            RegistryInvestigation = category == ResidueCategory.RegistryValue
+                ? new RegistryInvestigationFinding(new(true, null, RegistryInvestigationView.Registry64),
+                    RegistryInvestigationSource.Software, location["HKEY_LOCAL_MACHINE\\".Length..],
+                    @"\REGISTRY\MACHINE\" + location["HKEY_LOCAL_MACHINE\\".Length..], 0,
+                    valueName, "REG_SZ", null, [RegistryAssociationBasis.Directory], null) : null,
             Policy = new(classification, identity, selectable ? ResidueOwnership.Exclusive : ResidueOwnership.Unknown,
                 risk, reason, selectable ? ResidueOwnershipPolicy.Stamp(new { location, valueName, classification }) : null,
                 DateTimeOffset.UtcNow.AddHours(1)),

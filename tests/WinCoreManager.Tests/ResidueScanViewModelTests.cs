@@ -158,6 +158,105 @@ public class ResidueScanViewModelTests : IDisposable
     }
 
     [Fact]
+    public void MixedFolderFilterKeepsSelectionsAndExcludesSimilarSiblingPaths()
+    {
+        var program = Program();
+        var folder = Item(ResidueCategory.Folder, @"C:\Apps\Mixed", ResidueConfidence.Protected);
+        var child = Item(ResidueCategory.File, @"C:\Apps\Mixed\owned.exe", ResidueConfidence.High);
+        var protectedChild = Item(ResidueCategory.File, @"C:\Apps\Mixed\driver.sys", ResidueConfidence.Protected);
+        var sibling = Item(ResidueCategory.File, @"C:\Apps\MixedOther\other.exe", ResidueConfidence.High);
+        var key = Item(ResidueCategory.RegistryKey, @"HKEY_CURRENT_USER\SOFTWARE\Example", ResidueConfidence.High);
+        var review = new PostUninstallReview(new(program), [child, sibling, key]) { NonEligibleItems = [folder, protectedChild] };
+        var vm = CreateViewModel(new FakeResidueAnalysisService());
+        vm.InitializePostUninstallReview(review, _ => Task.FromResult(review), null);
+        var owned = vm.Rows.Single(row => row.Item == child);
+        var outside = vm.Rows.Single(row => row.Item == sibling);
+        var protectedRow = vm.Rows.Single(row => row.Item == protectedChild);
+        var registry = vm.Rows.Single(row => row.Item == key);
+        owned.IsSelected = true;
+        registry.IsSelected = true;
+        vm.ShowRegistryTab(false);
+        vm.ShowFolderContentsCommand.Execute(vm.Rows.Single(row => row.Item == folder));
+        Assert.True(vm.HasDirectoryFilter);
+        Assert.True(vm.FilterRow(owned));
+        Assert.True(vm.FilterRow(protectedRow));
+        Assert.False(protectedRow.CanSelect);
+        Assert.False(vm.FilterRow(outside));
+        Assert.True(owned.IsSelected);
+        vm.ShowRegistryTab(true);
+        Assert.True(vm.FilterRow(registry));
+        Assert.True(registry.IsSelected);
+        vm.ClearFolderFilterCommand.Execute(null);
+        vm.ShowRegistryTab(false);
+        Assert.True(vm.FilterRow(outside));
+        Assert.True(owned.IsSelected);
+        Assert.True(registry.IsSelected);
+    }
+
+    [Fact]
+    public void KnownZeroLengthIsNotTreatedAsUnknown()
+    {
+        var evidence = new ResidueCandidateEvidence(@"C:\Apps\empty.txt", ResidueCategory.File,
+            ResidueContentKind.Configuration, "Example", Guid.Empty, null, null, [], [],
+            ResidueInspectionFlags.None, 0, null, null, null, null);
+        var empty = new ResidueItemRow(evidence.ToReviewItem());
+        var unknown = new ResidueItemRow((evidence with { Length = null }).ToReviewItem());
+        Assert.Equal(0, empty.KnownSize);
+        Assert.Null(unknown.KnownSize);
+        Assert.NotEqual("—", empty.SizeText);
+        Assert.Equal("—", unknown.SizeText);
+    }
+
+    [Fact]
+    public void SummaryDoesNotDoubleCountLegacyParentAndChild()
+    {
+        var program = Program();
+        var parent = Item(ResidueCategory.Folder, @"C:\Apps\Example", ResidueConfidence.High);
+        var child = Item(ResidueCategory.File, @"C:\Apps\Example\a.txt", ResidueConfidence.High);
+        var review = new PostUninstallReview(new(program), [child, parent]);
+        var vm = CreateViewModel(new FakeResidueAnalysisService());
+        vm.InitializePostUninstallReview(review, _ => Task.FromResult(review), null);
+        foreach (var row in vm.Rows) row.IsSelected = true;
+        Assert.Equal(2, vm.Rows.Count(row => row.IsSelected));
+        var expectedSize = WinCoreManager.Localization.StorageSize.Format(1024, WinCoreManager.Localization.LocalizationService.Current.Culture);
+        var expected = WinCoreManager.Localization.LocalizationService.Current.Format("Uninstaller.Review.SelectionSummary", 0, 1, 0, expectedSize, 0, 0, 0);
+        Assert.Equal(expected, vm.SelectionSummary);
+    }
+
+    [Fact]
+    public void ConsentExplanationIncludesSpecificKnownDataConsequence()
+    {
+        var evidence = new ResidueCandidateEvidence(@"C:\Apps\backup.zip", ResidueCategory.File,
+            ResidueContentKind.Backup, "Example", Guid.Empty, null, null, [], [],
+            ResidueInspectionFlags.None, 10, null, null, null, null);
+        var policy = new ResiduePolicyDecision(ResiduePolicyClass.AppData, ResidueConfidence.High,
+            ResidueOwnership.Exclusive, ResidueRemovalRisk.DataLoss, ResiduePolicyReason.AppData, "revision", DateTimeOffset.UtcNow.AddHours(1));
+        var row = new ResidueItemRow(evidence.ToReviewItem(policy: policy));
+        Assert.Contains(policy.Explanation, row.ConsentExplanation);
+        Assert.Contains(WinCoreManager.Localization.LocalizationService.Current["Uninstaller.Review.Consequence.Backup"], row.ConsentExplanation);
+    }
+
+    [Fact]
+    public void PartialAndCanceledSourcesRemainVisibleWithValidFindings()
+    {
+        var program = Program();
+        var child = Item(ResidueCategory.File, @"C:\Apps\Mixed\owned.exe", ResidueConfidence.High);
+        var investigation = new ResidueFileInvestigation([], [
+            new("Uninstaller.Investigation.ProgramFiles", @"C:\Apps", ResidueSourceState.AccessDenied, 1, TimeSpan.Zero),
+            new("Uninstaller.Investigation.Local", null, ResidueSourceState.Canceled, 0, TimeSpan.Zero)], TimeSpan.Zero);
+        var review = new PostUninstallReview(new(program), [child], "Uninstaller.Residue.Canceled") { Investigation = investigation };
+        var vm = CreateViewModel(new FakeResidueAnalysisService());
+        vm.InitializePostUninstallReview(review, _ => Task.FromResult(review), null);
+        Assert.Single(vm.Rows);
+        Assert.True(vm.HasFileCoverage);
+        Assert.Contains("C:\\Apps", vm.FileCoverage);
+        Assert.Contains("1", vm.FileCoverage);
+        Assert.Equal(ResidueInvestigationState.Canceled, investigation.State);
+        Assert.Contains(WinCoreManager.Localization.LocalizationService.Current["Uninstaller.Review.SourceState.AccessDenied"], vm.FileCoverage);
+        Assert.Contains(WinCoreManager.Localization.LocalizationService.Current["Uninstaller.Review.SourceState.Canceled"], vm.FileCoverage);
+    }
+
+    [Fact]
     public async Task MuitosResultadosSaoListadosEFiltrados()
     {
         var items = new List<ResidueItem>();

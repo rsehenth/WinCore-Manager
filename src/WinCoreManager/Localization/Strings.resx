@@ -8185,11 +8185,29 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Uninstaller.Ownership.Reason.UnverifiedShortcut" xml:space="preserve"><value>A propriedade exclusiva do destino do atalho não foi comprovada.</value></data>
   <data name="Uninstaller.Ownership.Confidence" xml:space="preserve"><value>Confiança da identidade: {0}</value></data>
   <data name="Uninstaller.Review.ClearSelection" xml:space="preserve"><value>Desmarcar todos</value></data>
-  <data name="Uninstaller.Review.SelectionSummary" xml:space="preserve"><value>Selecionados: {0} arquivos e pastas, {1} itens do Registro · Espaço estimado: {2} · Protegidos: {3} · Inconclusivos: {4} · Exigem confirmação: {5}</value></data>
+  <data name="Uninstaller.Review.SelectionSummary" xml:space="preserve"><value>Selecionados: {0} arquivos, {1} pastas, {2} itens do Registro · Espaço estimado: {3} · Protegidos: {4} · Inconclusivos: {5} · Exigem confirmação: {6}</value></data>
   <data name="Uninstaller.Review.SizePartial" xml:space="preserve"><value>{0} + tamanho desconhecido</value></data>
   <data name="Uninstaller.Review.CopyPath" xml:space="preserve"><value>Copiar caminho</value></data>
   <data name="Uninstaller.Review.CopyFailed" xml:space="preserve"><value>Não foi possível copiar o caminho.</value></data>
   <data name="Uninstaller.Review.OpenLocation" xml:space="preserve"><value>Abrir localização</value></data>
   <data name="Uninstaller.Review.OpenFailed" xml:space="preserve"><value>Não foi possível abrir a localização. O caminho pode não existir ou não estar acessível.</value></data>
   <data name="Uninstaller.Review.FilesEmptyPartial" xml:space="preserve"><value>Nenhum arquivo ou pasta encontrado nas fontes examinadas. A investigação não cobriu todas as fontes.</value></data>
+  <data name="Uninstaller.Review.ShowFolderContents" xml:space="preserve"><value>Ver conteúdo investigado</value></data>
+  <data name="Uninstaller.Review.ShowAllFolders" xml:space="preserve"><value>Mostrar todos</value></data>
+  <data name="Uninstaller.Review.FilteredFolder" xml:space="preserve"><value>Pasta: {0}</value></data>
+  <data name="Uninstaller.Review.PhysicalRegistry" xml:space="preserve"><value>Origem física: {0}</value></data>
+  <data name="Uninstaller.Review.CoverageRow" xml:space="preserve"><value>{0} · {1} · {2} · verificações: {3}</value></data>
+  <data name="Uninstaller.Review.SourceState.Completed" xml:space="preserve"><value>Concluída</value></data>
+  <data name="Uninstaller.Review.SourceState.Unavailable" xml:space="preserve"><value>Indisponível</value></data>
+  <data name="Uninstaller.Review.SourceState.AccessDenied" xml:space="preserve"><value>Acesso negado</value></data>
+  <data name="Uninstaller.Review.SourceState.Limited" xml:space="preserve"><value>Limite atingido</value></data>
+  <data name="Uninstaller.Review.SourceState.Changed" xml:space="preserve"><value>Alterada durante a investigação</value></data>
+  <data name="Uninstaller.Review.SourceState.Canceled" xml:space="preserve"><value>Cancelada</value></data>
+  <data name="Uninstaller.Review.Consequence.Configuration" xml:space="preserve"><value>Este item foi identificado como configuração. Preferências ou perfis armazenados nele podem ser perdidos.</value></data>
+  <data name="Uninstaller.Review.Consequence.Backup" xml:space="preserve"><value>Este item foi identificado como backup. Sua remoção pode impedir a recuperação dos dados guardados nele.</value></data>
+  <data name="Uninstaller.Review.Consequence.License" xml:space="preserve"><value>Este item foi identificado como licença. Sua remoção pode exigir uma nova ativação.</value></data>
+  <data name="Uninstaller.Review.Consequence.Log" xml:space="preserve"><value>Este item foi identificado como registro de atividade. Seu histórico local pode ser perdido.</value></data>
+  <data name="Uninstaller.Review.Name" xml:space="preserve"><value>Nome</value></data>
+  <data name="Uninstaller.Review.FileCoverage" xml:space="preserve"><value>Cobertura de arquivos e pastas</value></data>
+  <data name="Uninstaller.Review.CopyPhysical" xml:space="preserve"><value>Copiar origem física</value></data>
 </root>

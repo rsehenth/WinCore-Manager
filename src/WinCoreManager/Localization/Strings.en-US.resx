@@ -8185,11 +8185,29 @@ Select this item for this review?</value></data>
   <data name="Uninstaller.Ownership.Reason.UnverifiedShortcut" xml:space="preserve"><value>Exclusive ownership of the shortcut target could not be verified.</value></data>
   <data name="Uninstaller.Ownership.Confidence" xml:space="preserve"><value>Identity confidence: {0}</value></data>
   <data name="Uninstaller.Review.ClearSelection" xml:space="preserve"><value>Clear all</value></data>
-  <data name="Uninstaller.Review.SelectionSummary" xml:space="preserve"><value>Selected: {0} files and folders, {1} Registry items · Estimated size: {2} · Protected: {3} · Inconclusive: {4} · Require confirmation: {5}</value></data>
+  <data name="Uninstaller.Review.SelectionSummary" xml:space="preserve"><value>Selected: {0} files, {1} folders, {2} Registry items · Estimated size: {3} · Protected: {4} · Inconclusive: {5} · Require confirmation: {6}</value></data>
   <data name="Uninstaller.Review.SizePartial" xml:space="preserve"><value>{0} + unknown size</value></data>
   <data name="Uninstaller.Review.CopyPath" xml:space="preserve"><value>Copy path</value></data>
   <data name="Uninstaller.Review.CopyFailed" xml:space="preserve"><value>The path could not be copied.</value></data>
   <data name="Uninstaller.Review.OpenLocation" xml:space="preserve"><value>Open location</value></data>
   <data name="Uninstaller.Review.OpenFailed" xml:space="preserve"><value>The location could not be opened. The path may no longer exist or be inaccessible.</value></data>
   <data name="Uninstaller.Review.FilesEmptyPartial" xml:space="preserve"><value>No files or folders were found in the sources examined. The investigation did not cover every source.</value></data>
+  <data name="Uninstaller.Review.ShowFolderContents" xml:space="preserve"><value>View investigated contents</value></data>
+  <data name="Uninstaller.Review.ShowAllFolders" xml:space="preserve"><value>Show all</value></data>
+  <data name="Uninstaller.Review.FilteredFolder" xml:space="preserve"><value>Folder: {0}</value></data>
+  <data name="Uninstaller.Review.PhysicalRegistry" xml:space="preserve"><value>Physical origin: {0}</value></data>
+  <data name="Uninstaller.Review.CoverageRow" xml:space="preserve"><value>{0} · {1} · {2} · checks: {3}</value></data>
+  <data name="Uninstaller.Review.SourceState.Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Uninstaller.Review.SourceState.Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Uninstaller.Review.SourceState.AccessDenied" xml:space="preserve"><value>Access denied</value></data>
+  <data name="Uninstaller.Review.SourceState.Limited" xml:space="preserve"><value>Limit reached</value></data>
+  <data name="Uninstaller.Review.SourceState.Changed" xml:space="preserve"><value>Changed during investigation</value></data>
+  <data name="Uninstaller.Review.SourceState.Canceled" xml:space="preserve"><value>Canceled</value></data>
+  <data name="Uninstaller.Review.Consequence.Configuration" xml:space="preserve"><value>This item was identified as configuration. Preferences or profiles stored in it may be lost.</value></data>
+  <data name="Uninstaller.Review.Consequence.Backup" xml:space="preserve"><value>This item was identified as a backup. Removing it may prevent recovery of the data it contains.</value></data>
+  <data name="Uninstaller.Review.Consequence.License" xml:space="preserve"><value>This item was identified as a license. Removing it may require activation again.</value></data>
+  <data name="Uninstaller.Review.Consequence.Log" xml:space="preserve"><value>This item was identified as an activity log. Its local history may be lost.</value></data>
+  <data name="Uninstaller.Review.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Uninstaller.Review.FileCoverage" xml:space="preserve"><value>File and folder coverage</value></data>
+  <data name="Uninstaller.Review.CopyPhysical" xml:space="preserve"><value>Copy physical origin</value></data>
 </root>

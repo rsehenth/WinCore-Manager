@@ -43,7 +43,7 @@ internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnly
                 return loc["Uninstaller.Residue.SavedIdentity"];
             if (Investigation is { } investigation)
             {
-                var state = Limitation == "Uninstaller.Residue.Canceled" ? ResidueInvestigationState.Canceled
+                var state = Limitation == "Uninstaller.Residue.Canceled" || investigation.State == ResidueInvestigationState.Canceled ? ResidueInvestigationState.Canceled
                     : Limitation is not null || RegistryInvestigation?.Partial == true ? ResidueInvestigationState.Partial : investigation.State;
                 var summary = loc.Format($"Uninstaller.Investigation.Status.{state}", program);
                 var outcomes = Items.Count + NonEligibleItems.Count == 0
@@ -57,8 +57,8 @@ internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnly
                     details = details.Append(loc[Limitation]);
                 return string.Join("\n", new[] { summary, outcomes }.Concat(details));
             }
-            if (Items.Count > 0)
-                return loc.Format("Uninstaller.Residue.Found", program, Items.Count) +
+            if (Items.Count + NonEligibleItems.Count > 0)
+                return loc.Format("Uninstaller.Residue.Found", program, Items.Count + NonEligibleItems.Count) +
                     (Limitation is null ? "" : "\n" + loc[Limitation]);
             return Limitation is null ? loc.Format("Uninstaller.Residue.None", program)
                 : loc.Format("Uninstaller.Residue.Incomplete", program, loc[Limitation]);

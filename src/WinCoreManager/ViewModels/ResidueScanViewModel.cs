@@ -73,6 +73,11 @@ public partial class ResidueItemRow : ObservableObject
     public ResidueCategory Category => Item.Category;
 
     public bool CanOpenFileLocation => !Item.IsRegistry;
+    public bool CanShowChildren => Item.Category == ResidueCategory.Folder;
+
+    public string? PhysicalRegistryLocation => Item.RegistryInvestigation is { } finding
+        ? LocalizationService.Current.Format("Uninstaller.Review.PhysicalRegistry", finding.DisplayPhysical()) : null;
+    public bool HasPhysicalRegistryLocation => Item.RegistryInvestigation is not null;
 
     public string CategoryLabel => Item.CategoryLabel;
 
@@ -85,6 +90,19 @@ public partial class ResidueItemRow : ObservableObject
 
     public string? DetailedValue => Item.ValueName is null ? null : $"{ValueDisplayName(Item.ValueName)} · {Item.ValueType ?? "—"}";
     public string ValueDetails => DetailedValue ?? "—";
+
+    public string ConsentExplanation
+    {
+        get
+        {
+            var explanation = Item.Policy?.Explanation ?? string.Empty;
+            var content = Item.Investigation?.Content;
+            if (Item.Policy?.Reason != ResiduePolicyReason.AppData || content is not
+                (ResidueContentKind.Configuration or ResidueContentKind.Backup or ResidueContentKind.License or ResidueContentKind.Log))
+                return explanation;
+            return explanation + "\n\n" + LocalizationService.Current[$"Uninstaller.Review.Consequence.{content}"];
+        }
+    }
 
     public Brush ConfidenceBrush => Item.Confidence switch
     {
@@ -115,9 +133,11 @@ public partial class ResidueItemRow : ObservableObject
         }
     }
 
-    public string SizeText => Item.Category is ResidueCategory.RegistryKey || Item.SizeBytes == 0
-        ? "—"
-        : Services.Hardware.HardwareReading.FormatBytes((ulong)Item.SizeBytes, LocalizationService.SourceCulture);
+    internal long? KnownSize => Item.IsRegistry ? null : Item.Investigation is { } evidence
+        ? evidence.Length : Item.SizeBytes > 0 ? Item.SizeBytes : null;
+
+    public string SizeText => KnownSize is { } size && size >= 0
+        ? Services.Hardware.HardwareReading.FormatBytes((ulong)size, LocalizationService.SourceCulture) : "—";
 
     private bool _isSelected;
 
@@ -289,9 +309,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         SetRegistryCoverage(reviews);
         var totalEligible = reviews.Sum(r => r.Items.Count);
         var totalNonEligible = reviews.Sum(r => r.NonEligibleItems.Count);
-        StatusText = totalEligible > 0
-            ? LocalizationService.Source("Message.PossibleLeftoversFound0ReviewTheClassificationBefore", totalEligible + totalNonEligible)
-            : LocalizationService.Source("Uninstaller.Summary.AnalysisCompletedProtectedOnly", totalNonEligible);
+        StatusText = string.Join("\n\n", reviews.Select(review => review.Status));
 
         foreach (var review in reviews)
         {
@@ -513,6 +531,8 @@ public partial class ResidueScanViewModel : ViewModelBase
     /// </summary>
     public string RegistryCoverage { get; private set; } = string.Empty;
     public bool HasRegistryCoverage => RegistryCoverage.Length != 0;
+    public string FileCoverage { get; private set; } = string.Empty;
+    public bool HasFileCoverage => FileCoverage.Length != 0;
     private bool _partialRegistryCoverage;
     private bool _partialFileCoverage;
 
@@ -520,12 +540,19 @@ public partial class ResidueScanViewModel : ViewModelBase
     {
         _partialFileCoverage = reviews.Any(review => review.Investigation is { State: not ResidueInvestigationState.Completed } ||
             review.Limitation is not null);
-        _partialRegistryCoverage = reviews.Any(review => review.RegistryInvestigation?.Partial == true);
+        _partialRegistryCoverage = reviews.Any(review => review.RegistryInvestigation?.Partial == true || review.Limitation is not null);
+        var loc = LocalizationService.Current;
+        FileCoverage = string.Join("\n\n", reviews.Where(review => review.Investigation is not null)
+            .Select(review => $"{review.Target.Program.Name}\n" + string.Join("\n", review.Investigation!.Coverage.Select(source =>
+                loc.Format("Uninstaller.Review.CoverageRow", loc[source.Source], source.Scope ?? "—",
+                    loc[$"Uninstaller.Review.SourceState.{source.State}"], source.Probes)))));
         RegistryCoverage = string.Join("\n\n", reviews.Where(review => review.RegistryInvestigation is not null)
             .Select(review => $"{review.Target.Program.Name}\n" +
                 string.Join("\n", review.RegistryInvestigation!.Coverage.Select(source => source.Describe()))));
         OnPropertyChanged(nameof(RegistryCoverage));
         OnPropertyChanged(nameof(HasRegistryCoverage));
+        OnPropertyChanged(nameof(FileCoverage));
+        OnPropertyChanged(nameof(HasFileCoverage));
         OnPropertyChanged(nameof(RegistryEmptyMessage));
         OnPropertyChanged(nameof(FilesEmptyMessage));
     }
@@ -533,7 +560,7 @@ public partial class ResidueScanViewModel : ViewModelBase
     public string RegistryEmptyMessage => ProgramStillInstalled
         ? LocalizationService.Source("Message.AppStillInstalledNoResidues")
         : RegistryCount == 0
-        ? HasRegistryCoverage
+        ? HasRegistryCoverage || _partialRegistryCoverage
             ? LocalizationService.Source(_partialRegistryCoverage ? "Uninstaller.RegistryDiscovery.EmptyPartial" : "Uninstaller.RegistryDiscovery.Empty")
             : LocalizationService.Source("ResidueAdvanced.RegistryEmpty")
         : LocalizationService.Source("ResidueAdvanced.RegistryProtectedOnly0", RegistryCount);
@@ -621,8 +648,33 @@ public partial class ResidueScanViewModel : ViewModelBase
         RefreshFilter();
     }
 
+    private string? _directoryFilter;
+    public bool HasDirectoryFilter => _directoryFilter is not null;
+    public string DirectoryFilterText => _directoryFilter is null ? string.Empty :
+        LocalizationService.Current.Format("Uninstaller.Review.FilteredFolder", _directoryFilter);
+
+    [RelayCommand]
+    private void ShowFolderContents(ResidueItemRow? row)
+    {
+        if (row?.CanShowChildren != true || !ResiduePathRules.TryNormalize(row.Item.Location, out var path)) return;
+        _directoryFilter = path;
+        OnPropertyChanged(nameof(HasDirectoryFilter));
+        OnPropertyChanged(nameof(DirectoryFilterText));
+        RefreshFilter();
+    }
+
+    [RelayCommand]
+    private void ClearFolderFilter()
+    {
+        _directoryFilter = null;
+        OnPropertyChanged(nameof(HasDirectoryFilter));
+        OnPropertyChanged(nameof(DirectoryFilterText));
+        RefreshFilter();
+    }
+
     internal bool FilterRow(object item) => item is not ResidueItemRow row ||
-        (registryTab is null || row.Item.IsRegistry == registryTab) && MatchesFilters(row);
+        (registryTab is null || row.Item.IsRegistry == registryTab) && MatchesFilters(row) &&
+        (_directoryFilter is null || row.Item.IsRegistry || ResiduePathRules.IsSameOrUnder(row.Item.Location, _directoryFilter));
 
     private bool MatchesFilters(ResidueItemRow row)
     {
@@ -807,19 +859,22 @@ public partial class ResidueScanViewModel : ViewModelBase
     {
         get
         {
-            var selected = Rows.Where(row => row.IsSelected && row.CanSelect).ToArray();
+            var selected = new List<ResidueItemRow>();
+            foreach (var row in Rows.Where(row => row.IsSelected && row.CanSelect).OrderBy(row => row.Item.Location.Length))
+                if (!selected.Any(other => ResidueOwnershipPolicy.Overlaps(row.Item, other.Item))) selected.Add(row);
             var files = selected.Where(row => !row.Item.IsRegistry).ToArray();
-            var bytes = files.Sum(row => Math.Max(0, row.Item.SizeBytes));
+            var bytes = files.Sum(row => Math.Max(0, row.KnownSize ?? 0));
             var size = StorageSize.Format(bytes, LocalizationService.Current.Culture);
-            // SizeBytes == 0 is also the existing model's sentinel for an unknown size.
-            if (files.Any(row => row.Item.SizeBytes <= 0))
+            // Legacy results use zero as an unknown-size sentinel; investigation evidence has a nullable length.
+            if (files.Any(row => row.KnownSize is null))
                 size = LocalizationService.Current.Format("Uninstaller.Review.SizePartial", size);
             var protectedCount = Rows.Count(row => row.Item.Policy?.Classification == ResiduePolicyClass.Protected ||
                 row.Item.Policy is null && row.Item.Confidence == ResidueConfidence.Protected);
             var inconclusive = Rows.Count(row => row.Item.Policy?.Classification == ResiduePolicyClass.Inconclusive ||
                 row.Item.Policy is null && !row.CanSelect && row.Item.Confidence != ResidueConfidence.Protected);
             var consent = Rows.Count(row => row.Item.Policy?.RequiresAdditionalConsent == true);
-            return LocalizationService.Current.Format("Uninstaller.Review.SelectionSummary", files.Length,
+            return LocalizationService.Current.Format("Uninstaller.Review.SelectionSummary",
+                files.Count(row => row.Category == ResidueCategory.File), files.Count(row => row.Category == ResidueCategory.Folder),
                 selected.Count(row => row.Item.IsRegistry), size, protectedCount, inconclusive, consent);
         }
     }

@@ -26,7 +26,7 @@ public partial class ResidueScanWindow : Window
         Closing += OnClosing;
         _viewModel.ConfirmAdditionalConsent = row => LocalizedDialog.Confirm(this,
             LocalizationService.Current["Uninstaller.Ownership.ConfirmTitle"],
-            LocalizationService.Current.Format("Uninstaller.Ownership.ConfirmBody", row.Location, row.Item.Policy?.Explanation ?? ""));
+            LocalizationService.Current.Format("Uninstaller.Ownership.ConfirmBody", row.Location, row.ConsentExplanation));
         Closed += (_, _) =>
         {
             _viewModel.ConfirmAdditionalConsent = null;
@@ -186,7 +186,18 @@ public partial class ResidueScanWindow : Window
     private void CopyResiduePath(object sender, RoutedEventArgs e)
     {
         if (ResultDetails.DataContext is not ResidueItemRow row) return;
-        try { Clipboard.SetText(row.Item.Location); }
+        CopyPath(row.Item.Location);
+    }
+
+    private void CopyPhysicalRegistryPath(object sender, RoutedEventArgs e)
+    {
+        if (ResultDetails.DataContext is ResidueItemRow { Item.RegistryInvestigation: { } finding })
+            CopyPath(finding.DisplayPhysical());
+    }
+
+    private void CopyPath(string path)
+    {
+        try { Clipboard.SetText(path); }
         catch (System.Runtime.InteropServices.ExternalException)
         {
             LocalizedDialog.Inform(this, LocalizationService.Source("Uninstaller.Review.CopyPath"),

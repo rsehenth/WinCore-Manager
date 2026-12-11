@@ -72,9 +72,10 @@
     <Border Padding="24,20,24,16" Height="{Binding ActualHeight, ElementName=ResidueViewport}">
         <Border.Style>
             <Style TargetType="Border">
+                <Setter Property="MinHeight" Value="760" />
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding ShowProtectedResiduesPanel}" Value="True">
-                        <Setter Property="MinHeight" Value="650" />
+                        <Setter Property="MinHeight" Value="760" />
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
@@ -165,6 +166,10 @@
             </Button>
             <TextBlock Text="{loc:Localized PolicySelectionText}" TextWrapping="Wrap" VerticalAlignment="Center"
                        Margin="8,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <Button Content="{loc:Loc Uninstaller.Review.ShowAllFolders}" Command="{Binding ClearFolderFilterCommand}"
+                    Margin="8,0,0,0" Visibility="{Binding HasDirectoryFilter, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Text="{loc:Localized DirectoryFilterText}" Margin="8,0,0,0" TextWrapping="Wrap"
+                       VerticalAlignment="Center" Visibility="{Binding HasDirectoryFilter, Converter={StaticResource BoolToVis}}" />
         </WrapPanel>
 
         <!-- Lista de resíduos -->
@@ -176,14 +181,20 @@
                     <StackPanel>
                         <TextBlock Text="{Binding Location}" Style="{StaticResource MonoText}" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding DetailedValue}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                        <TextBlock Text="{loc:Localized PhysicalRegistryLocation}" Style="{StaticResource MonoText}" TextWrapping="Wrap" />
                         <TextBlock Text="{loc:Localized ConfidenceLabel, FormatKey=Uninstaller.Ownership.Confidence}" TextWrapping="Wrap" />
                         <TextBlock Text="{loc:Localized Justification}" TextWrapping="Wrap" />
                     </StackPanel>
                 </ScrollViewer>
                 <WrapPanel Margin="8,4,0,0">
                     <Button Content="{loc:Loc Uninstaller.Review.CopyPath}" Click="CopyResiduePath" Margin="0,0,8,0" />
+                    <Button Content="{loc:Loc Uninstaller.Review.CopyPhysical}" Click="CopyPhysicalRegistryPath" Margin="0,0,8,0"
+                            Visibility="{Binding HasPhysicalRegistryLocation, Converter={StaticResource BoolToVis}}" />
                     <Button Content="{loc:Loc Uninstaller.Review.OpenLocation}" Click="OpenResidueLocation"
-                            IsEnabled="{Binding CanOpenFileLocation}" />
+                            Visibility="{Binding CanOpenFileLocation, Converter={StaticResource BoolToVis}}" />
+                    <Button Content="{loc:Loc Uninstaller.Review.ShowFolderContents}" Margin="8,0,0,0"
+                            Command="{Binding DataContext.ShowFolderContentsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding}" Visibility="{Binding CanShowChildren, Converter={StaticResource BoolToVis}}" />
                 </WrapPanel>
                 </StackPanel>
             </Expander>
@@ -220,7 +231,14 @@
                             </DataGridTemplateColumn>
 
                             <DataGridTextColumn x:Name="FileProgramColumn" Header="{loc:Loc Uninstaller.Residue.ColumnApp}" Binding="{Binding ProgramName}" Width="140" IsReadOnly="True" Visibility="Collapsed" />
-                            <DataGridTextColumn Header="{loc:Loc UI.Category}" Binding="{loc:Localized CategoryLabel}" Width="88" IsReadOnly="True" />
+                            <DataGridTextColumn Header="{loc:Loc Uninstaller.Review.Name}" Binding="{Binding ItemName}" Width="125" IsReadOnly="True">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="ToolTip" Value="{Binding ItemName}" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="{loc:Loc Uninstaller.Residue.ColumnState}" Binding="{loc:Localized ProtectionStateLabel}" Width="108" IsReadOnly="True">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
@@ -258,7 +276,8 @@
                             </DataGridTextColumn>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock Grid.Row="1" Text="{loc:Localized FilesEmptyMessage}"
+                    <StackPanel Grid.Row="1">
+                    <TextBlock Text="{loc:Localized FilesEmptyMessage}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
                                Margin="12,8"
@@ -266,6 +285,12 @@
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                TextWrapping="Wrap"
                                Visibility="{Binding ShowFilesEmpty, Converter={StaticResource BoolToVis}}" />
+                    <Expander Header="{loc:Loc Uninstaller.Review.FileCoverage}" Margin="12,4"
+                              Visibility="{Binding HasFileCoverage, Converter={StaticResource BoolToVis}}">
+                        <TextBox Text="{Binding FileCoverage, Mode=OneWay}" IsReadOnly="True"
+                                 TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MaxHeight="168" />
+                    </Expander>
+                    </StackPanel>
                     </Grid>
                 </TabItem>
                 <TabItem Header="{loc:Localized RegistryCount, FormatKey=ResidueAdvanced.TabRegistry0}" Style="{StaticResource ResidueTab}">
