@@ -406,6 +406,7 @@ internal sealed partial class ResidueFileInvestigator(
                 return; // Counting hard-link aliases would overstate the available bytes.
             }
 
+            candidate.ParentIdentity = ResidueFileGuard.ReadRecoveryIdentity(Path.GetDirectoryName(candidate.Path)!, directory: true);
             candidate.FileIdentity = stamp;
             candidate.Length = stamp.Value.Length;
             if (_historicalFiles.TryGetValue(candidate.Path, out var historical))
@@ -538,6 +539,7 @@ internal sealed partial class ResidueFileInvestigator(
             internal HashSet<ResidueAssociation> Associations { get; } = [];
             internal CleanupDirectoryIdentity? DirectoryIdentity { get; set; }
             internal CleanupFileIdentity? FileIdentity { get; set; }
+            internal string? ParentIdentity { get; set; }
             internal ResidueExecutableMetadata? Executable { get; set; }
             internal long? Length { get; set; }
             internal bool Validated { get; set; }
@@ -548,7 +550,7 @@ internal sealed partial class ResidueFileInvestigator(
             internal ResidueCandidateEvidence ToEvidence(PostUninstallTarget target, bool inventoryKnown) => new(Path, Category, Content,
                 target.Program.Name, target.Program.MsiProductCode, target.IdentitySnapshot?.Id, Parent, Children.ToArray(),
                 Associations.ToArray(), inventoryKnown && Validated ? Flags : Flags | ResidueInspectionFlags.Incomplete,
-                Length, Executable, FileIdentity, DirectoryIdentity, ShortcutTarget);
+                Length, Executable, FileIdentity, DirectoryIdentity, ShortcutTarget) { ParentIdentity = ParentIdentity };
         }
     }
 

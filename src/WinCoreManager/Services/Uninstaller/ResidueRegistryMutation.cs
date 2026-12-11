@@ -32,7 +32,7 @@ internal interface IAtomicResidueRegistryWriter
     RegistryRestoreOutcome RestoreVerifiedOutcome(ResidueRegistryHive hive, string path, bool is64Bit, RegistryKeyData snapshot);
 }
 
-internal sealed class ResidueRegistryMutation(ResiduePathRules rules, SafeRegistryHandle? isolatedHive = null)
+internal sealed partial class ResidueRegistryMutation(ResiduePathRules rules, SafeRegistryHandle? isolatedHive = null)
 {
     private const int KeyRead = 0x20019;
     private const int KeyCreateSubKey = 0x0004;

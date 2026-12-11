@@ -114,7 +114,8 @@ public partial class ResidueItemRow : ObservableObject
 
     public bool CanSelect => Item.IsSelectable && UnavailableReason is null;
     internal bool CanSelectInBulk => CanSelect && (Item.Policy?.CanSelectInBulk ?? true);
-    internal bool CanExecuteCleanup => CanSelect && Item.IsEligibleForCleanup;
+    internal bool SelectiveExecutionAvailable { get; init; }
+    internal bool CanExecuteCleanup => CanSelect && (Item.IsEligibleForCleanup || SelectiveExecutionAvailable);
     internal bool Authorizes(ResidueItem current) => IsSelected && _consent.Authorizes(Item, current);
 
     public string Justification
@@ -127,7 +128,8 @@ public partial class ResidueItemRow : ObservableObject
                 var localization = LocalizationService.Current;
                 reasons = reasons.Select(reason => PresentationText.Translate(reason, localization.Culture))
                     .Prepend(decision.Explanation);
-                if (decision.CanSelect) reasons = reasons.Append(localization[ResiduePolicyDecision.PendingExecutor]);
+                if (decision.CanSelect && !SelectiveExecutionAvailable && UnavailableReason is null)
+                    reasons = reasons.Append(localization[ResiduePolicyDecision.PendingExecutor]);
             }
             return string.Join(" · ", reasons.Distinct(StringComparer.Ordinal));
         }
@@ -178,6 +180,7 @@ public sealed class QuarantineEntryRow
     }
 
     public QuarantineEntry Entry { get; }
+    internal bool Selective { get; init; }
     public bool CanRestore { get; }
     public string? RestoreUnavailableReason => CanRestore ? null
         : LocalizationService.Source("Message.Safety.RegistryMutationUnavailable");
@@ -195,7 +198,8 @@ public sealed class QuarantineEntryRow
 
     public string TimestampText => Entry.Timestamp.LocalDateTime.ToString("g", LocalizationService.Current.Culture);
 
-    public string RestoreLabel => Entry.Category == ResidueCategory.RegistryKey ? LocalizationService.Source("Message.RestoreSupervised") : LocalizationService.Source("Message.Restore");
+    public string RestoreLabel => Selective ? LocalizationService.Source("Uninstaller.Selective.ValidateAndRestore")
+        : Entry.Category == ResidueCategory.RegistryKey ? LocalizationService.Source("Message.RestoreSupervised") : LocalizationService.Source("Message.Restore");
 }
 
 /// <summary>Pedido de confirmação da limpeza (resumo completo antes de qualquer exclusão).</summary>
@@ -218,6 +222,8 @@ public partial class ResidueScanViewModel : ViewModelBase
     private readonly IResidueQuarantineService _quarantine;
     private readonly ResiduePathRules? _rules;
     private readonly IResidueRecycleRemover _remover;
+    internal SelectiveResidueExecution? SelectiveExecution { get; init; }
+    internal TryReserveOperation? ReserveRecovery { get; set; }
     private readonly SynchronizationContext _ui;
     private CancellationTokenSource? _cts;
     private ICollectionView? _filteredView;
@@ -264,7 +270,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         StatusText = review.Status;
         SetRegistryCoverage([review]);
         foreach (var item in review.Items)
-            Rows.Add(new ResidueItemRow(item, programName: review.Target.Program.Name, postUninstall: true) { PostUninstallTarget = review.Target });
+            Rows.Add(ReviewedRow(review.Target, item));
         foreach (var item in review.NonEligibleItems)
         {
             var reason = item.Policy is null ? item.Justifications.FirstOrDefault() ?? LocalizationService.Source("Uninstaller.Residue.ProtectedLocation") : null;
@@ -314,7 +320,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         foreach (var review in reviews)
         {
             foreach (var item in review.Items)
-                Rows.Add(new ResidueItemRow(item, programName: review.Target.Program.Name, postUninstall: true) { PostUninstallTarget = review.Target });
+                Rows.Add(ReviewedRow(review.Target, item));
             foreach (var item in review.NonEligibleItems)
             {
                 var reason = item.Policy is null ? item.Justifications.FirstOrDefault() ?? LocalizationService.Source("Uninstaller.Residue.ProtectedLocation") : null;
@@ -333,6 +339,17 @@ public partial class ResidueScanViewModel : ViewModelBase
         OnPropertyChanged(nameof(ProgramDetails));
         OnPropertyChanged(nameof(ShowFilesEmpty));
         OnPropertyChanged(nameof(ShowRegistryEmpty));
+    }
+
+    private ResidueItemRow ReviewedRow(PostUninstallTarget target, ResidueItem item)
+    {
+        var runtimeReason = item.Policy is null ? null : SelectiveExecution?.UnsupportedReason(item);
+        return new ResidueItemRow(item, runtimeReason is null ? null : LocalizationService.Source(runtimeReason),
+            programName: target.Program.Name, postUninstall: true)
+        {
+            PostUninstallTarget = target,
+            SelectiveExecutionAvailable = SelectiveExecution is not null && item.Policy is not null && runtimeReason is null,
+        };
     }
 
     internal PostUninstallCleanupOutcome GetSessionOutcome() => new()
@@ -892,7 +909,8 @@ public partial class ResidueScanViewModel : ViewModelBase
         get
         {
             var count = SelectedEligibleRows.Count(row => row.Item.Policy is not null);
-            return count > 0 ? LocalizationService.Source("Uninstaller.Ownership.Selected", count) : string.Empty;
+            return count > 0 && SelectiveExecution is null
+                ? LocalizationService.Source("Uninstaller.Ownership.Selected", count) : string.Empty;
         }
     }
 
@@ -949,6 +967,12 @@ public partial class ResidueScanViewModel : ViewModelBase
 
         try
         {
+            if (IsPostUninstallReview && SelectiveExecution is { } selective)
+            {
+                await RunSelectiveAsync(selective, selectedRows, ct).ConfigureAwait(true);
+                return;
+            }
+
             var totalSuccess = 0;
             var totalFailed = 0;
             var totalSkipped = 0;
@@ -1136,13 +1160,59 @@ public partial class ResidueScanViewModel : ViewModelBase
 
             // A autorização vale para uma única execução: nova limpeza exige nova seleção.
             SelectAllEligible = false;
+            if (IsPostUninstallReview) ClearSelection();
             await RefreshQuarantineAsync().ConfigureAwait(true);
             OnPropertyChanged(nameof(SummaryText));
         }
     }
 
+    private async Task RunSelectiveAsync(SelectiveResidueExecution selective, IReadOnlyList<ResidueItemRow> rows, CancellationToken token)
+    {
+        var selected = rows.Select(row => new ReviewedResidueSelection(
+            row.PostUninstallTarget ?? throw new InvalidOperationException(), row.Item,
+            row.Item.Policy is null || row.Authorizes(row.Item))).ToArray();
+        var completed = 0;
+        var report = await Task.Run(() => selective.ExecuteAsync(selected,
+            (target, ct) => _postUninstallBatchValidation is { } validateBatch ? validateBatch(target, ct) : _postUninstallValidation!(ct),
+            ExecuteLegacyReviewedItemAsync,
+            result => Post(() =>
+            {
+                Progress = ++completed * 100.0 / selected.Length;
+                var row = rows.First(r => ReferenceEquals(r.Item, result.Item));
+                AppendLog($"{row.Location} · {result.Message}");
+                if (result.Outcome == ResidueCleanupItemOutcome.Success)
+                {
+                    ++_sessionRemovedCount;
+                    Rows.Remove(row);
+                }
+                else if (result.Outcome == ResidueCleanupItemOutcome.SkippedInvalid) ++_sessionBlockedCount;
+                else if (result.Outcome == ResidueCleanupItemOutcome.SkippedCancelled) _sessionCanceled = true;
+                else ++_sessionFailedCount;
+                RecountSelected();
+            }), token), CancellationToken.None).ConfigureAwait(true);
+        StatusText = SelectiveResidueExecution.Summary(report);
+        AppendLog(StatusText);
+    }
+
+    private async Task<ResidueCleanupItemResult> ExecuteLegacyReviewedItemAsync(ReviewedResidueSelection choice,
+        PostUninstallReview review, CancellationToken token)
+    {
+        var plan = await _planner.BuildPlanAsync(choice.Target.Program, _allPrograms, [choice.Item], token,
+            _ => Task.FromResult(review)).ConfigureAwait(false);
+        plan.RegistryConsentGranted = true;
+        var report = await _executor.ExecuteAsync(plan, cancellationToken: token).ConfigureAwait(false);
+        var result = report.Results.Single();
+        return new ResidueCleanupItemResult
+        {
+            Item = choice.Item, Outcome = result.Outcome, Message = result.Message,
+            QuarantineEntryId = result.QuarantineEntryId, RegistryBackupFile = result.RegistryBackupFile,
+        };
+    }
+
     private string DescribeQuarantineDestination(IReadOnlyList<ResidueItem> selected)
     {
+        if (IsPostUninstallReview && SelectiveExecution is not null && selected.Any(item => item.Policy is not null))
+            return LocalizationService.Source("Uninstaller.Selective.Confirmation");
         var description = LocalizationService.Source("Message.FilesAndFoldersWillBeMovedToQuarantine");
         var alternate = selected.Select(_quarantine.AlternateStorage).FirstOrDefault(path => path is not null);
         if (alternate is not null)
@@ -1399,18 +1469,44 @@ public partial class ResidueScanViewModel : ViewModelBase
                 var restored = await Task.Run(() => recycle.RecoverPendingStaging());
                 if (restored > 0) AppendLog(LocalizationService.Source("Message.ItemRestoredToItsOriginalLocation"));
             }
-            await RefreshQuarantineAsync();
+            await RefreshQuarantineAsync(showReceipts: true);
         }
         finally { IsBusy = false; }
     }
 
-    public async Task RefreshQuarantineAsync()
+    public async Task RefreshQuarantineAsync(bool showReceipts = false)
     {
         var entries = await Task.Run(() => _quarantine.GetEntries()).ConfigureAwait(true);
         QuarantineEntries.Clear();
         foreach (var entry in entries.OrderByDescending(e => e.Timestamp))
         {
             QuarantineEntries.Add(new QuarantineEntryRow(entry, _quarantine.CanRestoreRegistryEntry(entry)));
+        }
+
+        if (SelectiveExecution is { } selective)
+        {
+            try
+            {
+                var receipts = await Task.Run(selective.GetReceipts).ConfigureAwait(true);
+                foreach (var receipt in receipts.Where(selective.IsRecoverable).OrderByDescending(r => r.Timestamp))
+                {
+                    QuarantineEntries.Add(new QuarantineEntryRow(new QuarantineEntry
+                    {
+                        Id = receipt.Id, Category = receipt.Category,
+                        ProgramName = receipt.Program, OriginalPath = receipt.ReviewedPath, Timestamp = receipt.Timestamp,
+                    }) { Selective = true });
+                }
+                if (showReceipts)
+                    foreach (var receipt in receipts.OrderBy(r => r.Timestamp).TakeLast(350))
+                        AppendLog($"{receipt.OperationId:N} · {receipt.ReviewedPath} · " +
+                            LocalizationService.Source($"Uninstaller.Selective.State.{receipt.State}") +
+                            (receipt.Message is null ? "" : $" · {receipt.Message}"));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or
+                System.Text.Json.JsonException or Win32Exception or System.Security.SecurityException)
+            {
+                AppendLog(LocalizationService.Source("Uninstaller.Selective.JournalUnavailable", ex.Message));
+            }
         }
 
         OnPropertyChanged(nameof(HasQuarantineEntries));
@@ -1441,12 +1537,37 @@ public partial class ResidueScanViewModel : ViewModelBase
 
     private async Task RestoreEntryAsync(QuarantineEntryRow row)
     {
-        var firstAttempt = await Task.Run(() => _quarantine.Restore(row.Entry.Id, overwriteConfirmed: false, CancellationToken.None))
-            .ConfigureAwait(true);
+        PackageChangeReservation? reservation = null;
+        if (row.Selective && ((ReserveRecovery ?? _reservePostUninstallCleanup)?.Invoke(
+                PackageChangeKind.Uninstall, row.ProgramName, out reservation) != true || reservation is null))
+        {
+            StatusText = LocalizationService.Source("Uninstaller.Residue.ReservationUnavailable");
+            return;
+        }
+
+        QuarantineRestoreResult firstAttempt;
+        using (reservation)
+        {
+            try
+            {
+                firstAttempt = await Task.Run(() => row.Selective
+                    ? SelectiveExecution!.Restore(row.Entry.Id, CancellationToken.None)
+                    : _quarantine.Restore(row.Entry.Id, overwriteConfirmed: false, CancellationToken.None)).ConfigureAwait(true);
+            }
+            finally
+            {
+                if (reservation is not null)
+                    try { await reservation.CompleteAsync().ConfigureAwait(true); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+                    {
+                        AppendLog(LocalizationService.Source("Uninstaller.Residue.ReservationPending"));
+                    }
+            }
+        }
 
         // Chave existente nunca é mesclada: a comparação com o backup é manual.
         if (firstAttempt.Status == QuarantineRestoreStatus.ConflictDestinationExists
-            && row.Entry.Category != ResidueCategory.RegistryKey)
+            && !row.Selective && row.Entry.Category != ResidueCategory.RegistryKey)
         {
             if (AskOverwriteHandler is null || !await AskOverwriteHandler(row.Entry).ConfigureAwait(true))
             {

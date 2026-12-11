@@ -137,6 +137,11 @@ public partial class MainViewModel : ObservableObject
             else
                 History.StatusText = LocalizationService.Source("History.ResidueSnapshotUnavailable");
         };
+        History.ShowResidueRecoveryRequested = (owner, targetName) =>
+        {
+            if (Uninstallers.CanOpenManualResidue)
+                Views.ResidueScanWindow.ShowSelectiveRecovery(owner, targetName, Uninstallers.TryReservePackageChange);
+        };
         History.RecoverResiduesRequested = async (owner, targetName) =>
         {
             if (!Uninstallers.CanOpenManualResidue) return;

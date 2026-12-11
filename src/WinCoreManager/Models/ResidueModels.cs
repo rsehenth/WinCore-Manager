@@ -55,6 +55,8 @@ public sealed class ResidueItem
     public string? ValueType { get; init; }
 
     public bool IsRegistry => Category is ResidueCategory.RegistryKey or ResidueCategory.RegistryValue;
+    public string ConfirmationLocation => ValueName is null ? ReviewedLocation :
+        $"{ReviewedLocation} · " + (ValueName.Length == 0 ? LocalizationService.Current["Uninstaller.RegistryDiscovery.DefaultValue"] : ValueName);
     public string ReviewedLocation => RegistryInvestigation is { } finding
         ? $"{Location} [{LocalizationService.Current[$"Uninstaller.RegistryDiscovery.View.{finding.Scope.View}"]}]"
         : IsRegistry

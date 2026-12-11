@@ -891,7 +891,7 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
         return true;
     }
 
-    private static void CreateProtectedDirectory(string path)
+    internal static void CreateProtectedDirectory(string path)
     {
         var security = BuildProtectedStagingSecurity();
         FileSystemAclExtensions.CreateDirectory(security, path);

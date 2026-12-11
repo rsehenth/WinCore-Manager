@@ -128,7 +128,7 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
         return IsPath(relative);
     }
 
-    private static RegistryInvestigationValue? ReadValue(SafeRegistryHandle key, string name, bool readNumber, ref bool limited)
+    internal static RegistryInvestigationValue? ReadValue(SafeRegistryHandle key, string name, bool readNumber, ref bool limited)
     {
         var size = 0;
         var error = RegQueryValueExW(key, name, 0, out var type, null, ref size);

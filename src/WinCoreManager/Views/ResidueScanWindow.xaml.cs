@@ -12,6 +12,7 @@ namespace WinCoreManager.Views;
 public partial class ResidueScanWindow : Window
 {
     private readonly ResidueScanViewModel _viewModel;
+    private bool _recoveryOnly;
 
     internal ResidueScanWindow(ResidueScanViewModel viewModel)
     {
@@ -123,7 +124,21 @@ public partial class ResidueScanWindow : Window
             App.Services.GetRequiredService<ResidueCleanupExecutor>(),
             App.Services.GetRequiredService<IResidueQuarantineService>(),
             pathRules: App.Services.GetRequiredService<ResiduePathRules>(),
-            recycleRemover: App.Services.GetRequiredService<IResidueRecycleRemover>());
+            recycleRemover: App.Services.GetRequiredService<IResidueRecycleRemover>())
+        {
+            SelectiveExecution = App.Services.GetRequiredService<SelectiveResidueExecution>(),
+        };
+
+    internal static void ShowSelectiveRecovery(Window owner, string name, TryReserveOperation? reserve)
+    {
+        var model = CreateModel(new InstalledProgram { Name = name }, []);
+        model.ReserveRecovery = reserve;
+        var window = new ResidueScanWindow(model) { Owner = owner, _recoveryOnly = true };
+        window.ResultTabs.Visibility = Visibility.Collapsed;
+        window.QuarantinePanel.IsExpanded = true;
+        window.Title = LocalizationService.Source("History.RecoverResidues");
+        window.ShowDialog();
+    }
 
     private static void ShowModel(Window owner, ResidueScanViewModel viewModel)
     {
@@ -227,7 +242,7 @@ public partial class ResidueScanWindow : Window
         _viewModel.ShowRegistryTab(ResultTabs.SelectedIndex == 1);
         _viewModel.AttachFilter(System.Windows.Data.CollectionViewSource.GetDefaultView(_viewModel.Rows));
         await _viewModel.LoadRecoveryAsync();
-        if (IsLoaded && !_viewModel.IsPostUninstallReview)
+        if (IsLoaded && !_viewModel.IsPostUninstallReview && !_recoveryOnly)
             _viewModel.ScanCommand.Execute(null);
     }
 }

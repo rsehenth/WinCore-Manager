@@ -75,6 +75,18 @@ public sealed class HistoryService : IHistoryService
         return count;
     });
 
+    internal Task<int> UpdateResidueOperationAsync(string details, HistoryStatus status, string message) => WriteAsync(() =>
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE history SET status = @status, message = @message WHERE type = @type AND details = @details";
+        command.Parameters.AddWithValue("@status", (int)status);
+        command.Parameters.AddWithValue("@message", message);
+        command.Parameters.AddWithValue("@type", (int)HistoryType.ResidueCleanup);
+        command.Parameters.AddWithValue("@details", details);
+        return command.ExecuteNonQuery();
+    });
+
     public Task<IReadOnlyList<HistoryRecord>> QueryAsync(HistoryFilter filter) => Task.Run<IReadOnlyList<HistoryRecord>>(() =>
     {
         var conditions = new List<string> { $"{UtcTimestamp} IS NOT NULL" };

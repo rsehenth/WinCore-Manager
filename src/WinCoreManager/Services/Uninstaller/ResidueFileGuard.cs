@@ -67,9 +67,9 @@ internal static class ResidueFileGuard
         ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta",
     };
 
-    public static GuardedFile OpenForMove(string normalizedPath, ResidueCategory category)
+    public static GuardedFile OpenForMove(string normalizedPath, ResidueCategory category, bool denyWrites = false)
     {
-        var handle = Open(normalizedPath, Delete | FileReadAttributes | Synchronize, ShareRead | ShareWrite);
+        var handle = Open(normalizedPath, Delete | FileReadAttributes | Synchronize, denyWrites ? ShareRead : ShareRead | ShareWrite);
         if (handle.IsInvalid)
         {
             var error = Marshal.GetLastPInvokeError();
@@ -264,6 +264,18 @@ internal static class ResidueFileGuard
         }
 
         return ReadInfo(handle).VolumeSerialNumber;
+    }
+
+    internal static void VerifyCanRestoreFileIn(string directory)
+    {
+        const uint fileAddFile = 0x2;
+        using var handle = Open(directory, fileAddFile | FileReadAttributes, ShareRead | ShareWrite | ShareDelete);
+        if (handle.IsInvalid)
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        var attributes = (FileAttributes)ReadInfo(handle).FileAttributes;
+        if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory ||
+            !string.Equals(GetFinalPath(handle), directory, StringComparison.OrdinalIgnoreCase))
+            throw new IOException(LocalizationService.Source("Message.TheDestinationCrossesALinkJunctionOrMount"));
     }
 
     internal static string ReadRecoveryIdentity(string path, bool directory)

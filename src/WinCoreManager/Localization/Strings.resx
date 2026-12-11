@@ -8210,4 +8210,55 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Uninstaller.Review.Name" xml:space="preserve"><value>Nome</value></data>
   <data name="Uninstaller.Review.FileCoverage" xml:space="preserve"><value>Cobertura de arquivos e pastas</value></data>
   <data name="Uninstaller.Review.CopyPhysical" xml:space="preserve"><value>Copiar origem física</value></data>
+  <data name="Uninstaller.Selective.History" xml:space="preserve">
+    <value>Operação seletiva {0}. Consulte os recibos individuais em Recuperar resíduos.</value>
+  </data>
+  <data name="Uninstaller.Selective.Summary" xml:space="preserve">
+    <value>{0} removidos · {1} falhas · {2} bloqueados · {3} ignorados por cancelamento. Consulte a quarentena para verificar a recuperação.</value>
+  </data>
+  <data name="Uninstaller.Selective.Folder" xml:space="preserve">
+    <value>A remoção seletiva exige arquivos individuais. Use a revisão da pasta para selecionar os filhos elegíveis.</value>
+  </data>
+  <data name="Uninstaller.Selective.FileScope" xml:space="preserve">
+    <value>A recuperação segura deste caminho exige um volume NTFS no escopo permitido.</value>
+  </data>
+  <data name="Uninstaller.Selective.Conflict" xml:space="preserve">
+    <value>O destino está ocupado ou seu contexto mudou. A recuperação foi bloqueada.</value>
+  </data>
+  <data name="Uninstaller.Selective.ValidateAndRestore" xml:space="preserve">
+    <value>Verificar e recuperar</value>
+  </data>
+  <data name="Uninstaller.Selective.JournalUnavailable" xml:space="preserve">
+    <value>Recibos de remoção indisponíveis. {0}</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Selected" xml:space="preserve">
+    <value>Selecionado. Execução sem confirmação</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Checking" xml:space="preserve">
+    <value>Execução interrompida durante a revalidação</value>
+  </data>
+  <data name="Uninstaller.Selective.State.BackedUp" xml:space="preserve">
+    <value>Execução interrompida após registrar a intenção. Remoção sem confirmação</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Removed" xml:space="preserve">
+    <value>Remoção verificada</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Blocked" xml:space="preserve">
+    <value>Bloqueado</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Canceled" xml:space="preserve">
+    <value>Ignorado por cancelamento</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Failed" xml:space="preserve">
+    <value>Falha</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Restoring" xml:space="preserve">
+    <value>Recuperação interrompida ou sem confirmação</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Restored" xml:space="preserve">
+    <value>Recuperação verificada</value>
+  </data>
+  <data name="Uninstaller.Selective.Confirmation" xml:space="preserve">
+    <value>Somente os itens listados serão revalidados. Arquivos elegíveis irão para a quarentena no mesmo volume. A remoção do Registro exige um backup verificado.</value>
+  </data>
 </root>

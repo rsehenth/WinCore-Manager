@@ -438,7 +438,7 @@
         </Border>
 
         <!-- Quarentena -->
-        <Expander Grid.Row="6"
+        <Expander x:Name="QuarantinePanel" Grid.Row="6"
                   Margin="0,12,0,0"
                   Header="{loc:Localized QuarantineEntries.Count, FormatKey=Residue.Quarantine}"
                   Visibility="{Binding HasQuarantineEntries, Converter={StaticResource BoolToVis}}">

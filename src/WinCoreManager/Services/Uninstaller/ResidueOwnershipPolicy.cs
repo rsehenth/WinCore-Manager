@@ -235,7 +235,7 @@ internal sealed class ResidueOwnershipPolicy
         return Eligible(classification, direct || classification == ResiduePolicyClass.Exclusive ? ResidueConfidence.High : identity,
             reason, new
             {
-                item.Path, item.FileIdentity, item.DirectoryIdentity, item.Content, item.Executable, item.Flags,
+                item.Path, item.FileIdentity, item.DirectoryIdentity, item.ParentIdentity, item.Content, item.Executable, item.Flags,
                 item.ShortcutTarget, scope = scope is null ? null : _scopes[scope], shortcut,
                 evidence = item.Associations.OrderBy(a => a.Basis).ThenBy(a => a.Source, StringComparer.Ordinal)
                     .ThenBy(a => a.Reference, Paths).ThenBy(a => a.OriginalSource),

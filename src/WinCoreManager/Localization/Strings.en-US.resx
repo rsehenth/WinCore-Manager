@@ -8210,4 +8210,55 @@ Select this item for this review?</value></data>
   <data name="Uninstaller.Review.Name" xml:space="preserve"><value>Name</value></data>
   <data name="Uninstaller.Review.FileCoverage" xml:space="preserve"><value>File and folder coverage</value></data>
   <data name="Uninstaller.Review.CopyPhysical" xml:space="preserve"><value>Copy physical origin</value></data>
+  <data name="Uninstaller.Selective.History" xml:space="preserve">
+    <value>Selective operation {0}. View individual receipts in Recover leftovers.</value>
+  </data>
+  <data name="Uninstaller.Selective.Summary" xml:space="preserve">
+    <value>{0} removed · {1} failed · {2} blocked · {3} skipped after cancellation. Check quarantine for recovery.</value>
+  </data>
+  <data name="Uninstaller.Selective.Folder" xml:space="preserve">
+    <value>Selective removal requires individual files. Review the folder to select eligible children.</value>
+  </data>
+  <data name="Uninstaller.Selective.FileScope" xml:space="preserve">
+    <value>Safe recovery for this path requires an NTFS volume in the permitted scope.</value>
+  </data>
+  <data name="Uninstaller.Selective.Conflict" xml:space="preserve">
+    <value>The destination is occupied or its context has changed. Recovery was blocked.</value>
+  </data>
+  <data name="Uninstaller.Selective.ValidateAndRestore" xml:space="preserve">
+    <value>Verify and restore</value>
+  </data>
+  <data name="Uninstaller.Selective.JournalUnavailable" xml:space="preserve">
+    <value>Removal receipts are unavailable. {0}</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Selected" xml:space="preserve">
+    <value>Selected. Execution unconfirmed</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Checking" xml:space="preserve">
+    <value>Execution interrupted during revalidation</value>
+  </data>
+  <data name="Uninstaller.Selective.State.BackedUp" xml:space="preserve">
+    <value>Execution interrupted after recording intent. Removal unconfirmed</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Removed" xml:space="preserve">
+    <value>Removal verified</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Blocked" xml:space="preserve">
+    <value>Blocked</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Canceled" xml:space="preserve">
+    <value>Skipped after cancellation</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Restoring" xml:space="preserve">
+    <value>Recovery interrupted or unconfirmed</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Restored" xml:space="preserve">
+    <value>Recovery verified</value>
+  </data>
+  <data name="Uninstaller.Selective.Confirmation" xml:space="preserve">
+    <value>Only the listed items will be revalidated. Eligible files will go to quarantine on the same volume. Registry removal requires a verified backup.</value>
+  </data>
 </root>

@@ -81,7 +81,7 @@ public partial class HistoryViewModel : ViewModelBase
     private HistoryRecord? _selectedRecord;
 
     public bool HasSelectedRecord => SelectedRecord is not null;
-    public bool CanRecoverResidues => SelectedRecord is { Type: HistoryType.Uninstall };
+    public bool CanRecoverResidues => SelectedRecord is { Type: HistoryType.Uninstall or HistoryType.ResidueCleanup };
     public bool HasResidueSnapshot => CanRecoverResidues && SelectedRecord?.ResidueSnapshotId is not null;
 
     // Mirrors the Uninstaller's availability, so the button is disabled instead of ignoring a click while it is busy.
@@ -89,6 +89,7 @@ public partial class HistoryViewModel : ViewModelBase
     private bool _residueRecoveryAvailable = true;
 
     internal Func<Window, string, Task>? RecoverResiduesRequested { get; set; }
+    internal Action<Window, string>? ShowResidueRecoveryRequested { get; set; }
     internal Func<Window, HistoryRecord, Task>? ShowResidueSnapshotRequested { get; set; }
 
     internal Task TriggerShowResidueSnapshot(Window owner) =>
@@ -96,10 +97,16 @@ public partial class HistoryViewModel : ViewModelBase
             ? ShowResidueSnapshotRequested?.Invoke(owner, record) ?? Task.CompletedTask
             : Task.CompletedTask;
 
-    internal Task TriggerRecoverResidues(Window owner) =>
-        ResidueRecoveryAvailable && SelectedRecord is { Type: HistoryType.Uninstall } record && !string.IsNullOrWhiteSpace(record.Target)
-            ? RecoverResiduesRequested?.Invoke(owner, record.Target) ?? Task.CompletedTask
-            : Task.CompletedTask;
+    internal Task TriggerRecoverResidues(Window owner)
+    {
+        if (!ResidueRecoveryAvailable || !CanRecoverResidues || SelectedRecord is not { } record ||
+            string.IsNullOrWhiteSpace(record.Target))
+            return Task.CompletedTask;
+        if (record.Type == HistoryType.Uninstall)
+            return RecoverResiduesRequested?.Invoke(owner, record.Target) ?? Task.CompletedTask;
+        ShowResidueRecoveryRequested?.Invoke(owner, record.Target);
+        return Task.CompletedTask;
+    }
 
     partial void OnSelectedTypeChanged(HistoryTypeOption? value) => _ = ReloadAsync();
 

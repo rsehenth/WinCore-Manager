@@ -34,6 +34,8 @@ internal sealed record ResidueCandidateEvidence(string Path, ResidueCategory Cat
     ResidueExecutableMetadata? Executable, CleanupFileIdentity? FileIdentity, CleanupDirectoryIdentity? DirectoryIdentity,
     string? ShortcutTarget)
 {
+    internal string? ParentIdentity { get; init; }
+
     internal ResidueItem ToReviewItem(ResidueItem? existing = null, ResiduePolicyDecision? policy = null)
     {
         var reasons = Associations.Select(evidence => LocalizationService.Source(
