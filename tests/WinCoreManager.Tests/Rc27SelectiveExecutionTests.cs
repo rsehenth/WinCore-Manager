@@ -234,24 +234,45 @@ public sealed partial class Rc27SelectiveExecutionTests : IDisposable
     public async Task BusyAndDeniedFilesStayInPlaceAndIndependentItemCompletes()
     {
         var busy = FileChoice("busy.dll");
-        var denied = FileChoice("denied.dll");
+        var denied = FileChoice("denied.dll", parentRoot: Directory.CreateDirectory(Path.Combine(_env.Local, "DeniedFixture")).FullName);
         var safe = FileChoice("safe.dll");
         using var lease = File.Open(busy.Item.Location, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
         var info = new FileInfo(denied.Item.Location);
         using var identity = WindowsIdentity.GetCurrent();
-        var originalSecurity = info.GetAccessControl();
-        var deniedSecurity = info.GetAccessControl();
+        var parent = info.Directory!;
+        var deniedSecurity = info.GetAccessControl(AccessControlSections.Access);
+        var parentSecurity = parent.GetAccessControl(AccessControlSections.Access);
+        var originalSecurity = deniedSecurity.GetSecurityDescriptorBinaryForm();
+        var originalParent = parentSecurity.GetSecurityDescriptorBinaryForm();
+        // NTFS also authorizes deletion through DELETE_CHILD on the parent. Isolate its ACEs
+        // from the busy and successful siblings so the test does not depend on TEMP inheritance.
+        parentSecurity.AddAccessRule(new FileSystemAccessRule(identity.User!, FileSystemRights.DeleteSubdirectoriesAndFiles,
+            AccessControlType.Deny));
         deniedSecurity.AddAccessRule(new FileSystemAccessRule(identity.User!, FileSystemRights.Delete, AccessControlType.Deny));
-        info.SetAccessControl(deniedSecurity);
         try
         {
+            parent.SetAccessControl(parentSecurity);
+            info.SetAccessControl(deniedSecurity);
+            using (var deniedProbe = ResidueFileGuard.OpenCleanupFile(info.FullName, deleting: true))
+            {
+                var error = System.Runtime.InteropServices.Marshal.GetLastPInvokeError();
+                Assert.True(deniedProbe.IsInvalid);
+                Assert.Equal(5, error);
+            }
             var report = await Run(Executor(), [busy, denied, safe], [busy.Item, denied.Item, safe.Item]);
             Assert.Equal(2, report.FailureCount);
             Assert.Equal(1, report.SuccessCount);
             Assert.True(File.Exists(busy.Item.Location));
             Assert.True(File.Exists(denied.Item.Location));
+            Assert.False(File.Exists(safe.Item.Location));
         }
-        finally { info.SetAccessControl(originalSecurity); }
+        finally
+        {
+            deniedSecurity.SetSecurityDescriptorBinaryForm(originalSecurity, AccessControlSections.Access);
+            parentSecurity.SetSecurityDescriptorBinaryForm(originalParent, AccessControlSections.Access);
+            if (File.Exists(info.FullName)) info.SetAccessControl(deniedSecurity);
+            parent.SetAccessControl(parentSecurity);
+        }
     }
 
     [Fact]

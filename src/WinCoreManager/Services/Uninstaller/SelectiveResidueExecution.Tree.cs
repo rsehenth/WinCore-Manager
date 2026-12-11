@@ -48,7 +48,8 @@ internal sealed partial class SelectiveResidueExecution
             if (ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true) != parentIdentity)
                 throw FolderChanged();
             var directory = item.Category == ResidueCategory.Folder;
-            EnsureMachinePath(operation, parent, item.Location, requireProtectedPath: true);
+            using var programData = PinProgramData(parent);
+            EnsureMachinePath(operation, parent, item.Location, requireProtectedPath: true, programData);
             var identity = ResidueFileGuard.ReadRecoveryIdentity(item.Location, directory);
             var receipt = NewReceipt(choice with { Item = item }, operation.OperationId, operation.OwnerSid) with
             {
@@ -85,20 +86,24 @@ internal sealed partial class SelectiveResidueExecution
     }
 
     private void RemoveDirectoryMetadata(ReviewedResidueSelection choice, ResidueItem item, SelectiveResidueReceipt receipt,
-        EmptyResidueDirectory metadata, Action<SelectiveResidueReceipt> checkpoint, CancellationToken token)
+        EmptyResidueDirectory metadata, Action<SelectiveResidueReceipt> checkpoint, CancellationToken token,
+        ProgramDataResiduePath? inheritedProgramData = null)
     {
         var path = receipt.Path;
         var parent = Path.GetDirectoryName(path)!;
         using var pins = new WindowsStartupFileMove.DirectoryPins();
         pins.Pin(parent);
-        EnsureMachinePath(receipt, parent, path, requireProtectedPath: true);
+        using var ownedProgramData = inheritedProgramData is null ? PinProgramData(parent) : null;
+        var programData = inheritedProgramData ?? ownedProgramData;
+        EnsureMachinePath(receipt, parent, path, requireProtectedPath: true, programData);
         ResidueFileGuard.VerifyCanRestoreFileIn(parent, restoreDirectory: true);
         if (FileProtection(path, receipt.MachineScope) is not null ||
             !rules.IsInsideApprovedScope(path, choice.Target.Location) ||
             ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true) != receipt.ParentIdentity)
             throw FolderChanged();
 
-        using (var directory = ResidueFileGuard.OpenForMove(path, ResidueCategory.Folder, denyWrites: true))
+        using (var directory = ResidueFileGuard.OpenForMove(path, ResidueCategory.Folder, denyWrites: true,
+            readSecurity: programData is not null))
         {
             VerifyEmpty();
             var bytes = JsonSerializer.SerializeToUtf8Bytes(metadata);
@@ -108,7 +113,7 @@ internal sealed partial class SelectiveResidueExecution
             checkpoint(receipt with { State = SelectiveResidueState.BackedUp, Integrity = digest, DirectoryMetadata = metadata });
             AfterBackupForTest?.Invoke();
             EnsureCurrent(choice, item, token);
-            EnsureMachinePath(receipt, parent, path, requireProtectedPath: true);
+            EnsureMachinePath(receipt, parent, path, requireProtectedPath: true, programData, directory.Handle);
             VerifyEmpty();
             BeforeEmptyDirectoryDeleteForTest?.Invoke();
             ResidueFileGuard.DeleteEmptyDirectory(directory);
@@ -135,19 +140,23 @@ internal sealed partial class SelectiveResidueExecution
         var parent = Path.GetDirectoryName(path)!;
         using var pins = new WindowsStartupFileMove.DirectoryPins();
         pins.Pin(parent);
-        EnsureMachinePath(receipt, parent, null, requireProtectedPath: true);
+        using var programData = PinProgramData(parent);
+        EnsureMachinePath(receipt, parent, null, requireProtectedPath: true, programData);
         if (ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true) != receipt.ParentIdentity)
             return DestinationConflict();
         using var backup = ReadPayload(receipt, receipt.Integrity!, maxLength: 64 * 1024);
         var metadata = JsonSerializer.Deserialize<EmptyResidueDirectory>(backup) ?? throw new IOException();
         if (metadata.Fingerprint() != receipt.DirectoryMetadata?.Fingerprint())
             throw new IOException(LocalizationService.Source(TransferChanged));
+        if (programData is not null) ProgramDataResiduePath.VerifyRestoreDescriptor(metadata.Security);
 
         if (!IsAbsent(path))
         {
             if (receipt.State != SelectiveResidueState.Restoring || receipt.RestoredIdentity is null)
                 return DestinationConflict();
-            using var existing = ResidueFileGuard.OpenForMove(path, ResidueCategory.Folder, denyWrites: true);
+            using var existing = ResidueFileGuard.OpenForMove(path, ResidueCategory.Folder, denyWrites: true,
+                readSecurity: programData is not null);
+            programData?.Verify(parent, path, existing.Handle);
             if (ResidueFileGuard.ReadRecoveryIdentity(path, directory: true) != receipt.RestoredIdentity ||
                 EmptyResidueDirectory.Capture(path).Fingerprint() != metadata.Fingerprint())
                 return DestinationConflict();
@@ -159,9 +168,10 @@ internal sealed partial class SelectiveResidueExecution
             metadata.CreateVerifiedBackup(path, parent, Guid.NewGuid(), identity =>
             {
                 EnsureRecoveryContext(receipt, token);
+                programData?.Verify(parent, null);
                 receipt = receipt with { State = SelectiveResidueState.Restoring, RestoredIdentity = identity };
                 journal.Save(receipt);
-            });
+            }, protectStaging: programData?.IsSharedRoot(parent) == true);
         }
         journal.Save(receipt with { State = SelectiveResidueState.Restored });
         return Restored();
@@ -218,6 +228,9 @@ internal sealed partial class SelectiveResidueExecution
                 continue;
             using var pins = new WindowsStartupFileMove.DirectoryPins();
             pins.Pin(entry.Path);
+            var parent = Path.GetDirectoryName(entry.Path)!;
+            using var programData = PinProgramData(parent);
+            programData?.Verify(parent, entry.Path);
             if (Directory.EnumerateFileSystemEntries(entry.Path).All(plannedPaths.Contains))
                 ResidueFileGuard.RestoreDirectoryLastWrite(entry.Path, identity, metadata.LastWrite);
         }

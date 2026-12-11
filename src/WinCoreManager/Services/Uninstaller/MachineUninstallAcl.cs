@@ -24,6 +24,9 @@ internal static class MachineUninstallAcl
     internal static RawSecurityDescriptor ReadFile(string path) =>
         ReadDescriptor(GetNamedSecurityInfo(path, 1, OwnerGroupAndDacl, 0, 0, 0, 0, out var descriptor), descriptor);
 
+    internal static RawSecurityDescriptor ReadFile(SafeFileHandle file) =>
+        ReadDescriptor(GetSecurityInfo(file, 1, OwnerGroupAndDacl, 0, 0, 0, 0, out var descriptor), descriptor);
+
     internal static RawSecurityDescriptor ReadRegistryKey(SafeRegistryHandle key) =>
         ReadDescriptor(GetSecurityInfo(key, 4, OwnerGroupAndDacl, 0, 0, 0, 0, out var descriptor), descriptor);
 
@@ -238,6 +241,11 @@ internal static class MachineUninstallAcl
     [DllImport("advapi32.dll", EntryPoint = "GetNamedSecurityInfoW", CharSet = CharSet.Unicode, ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern uint GetNamedSecurityInfo(string name, int type, uint flags,
+        nint owner, nint group, nint dacl, nint sacl, out nint descriptor);
+
+    [DllImport("advapi32.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern uint GetSecurityInfo(SafeFileHandle file, int type, uint flags,
         nint owner, nint group, nint dacl, nint sacl, out nint descriptor);
 
     [DllImport("advapi32.dll", ExactSpelling = true)]

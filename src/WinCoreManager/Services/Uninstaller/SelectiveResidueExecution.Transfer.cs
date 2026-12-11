@@ -44,11 +44,12 @@ internal sealed partial class SelectiveResidueExecution
     }
 
     private void TransferToQuarantine(ReviewedResidueSelection choice, ResidueItem current, SelectiveResidueReceipt receipt,
-        GuardedFile file, CleanupFileIdentity identity, Action<SelectiveResidueReceipt> checkpoint, CancellationToken token)
+        GuardedFile file, CleanupFileIdentity identity, Action<SelectiveResidueReceipt> checkpoint, CancellationToken token,
+        ProgramDataResiduePath? programData)
     {
         var path = receipt.Path;
         var parent = Path.GetDirectoryName(path)!;
-        EnsureMachinePath(receipt, parent, path, requireProtectedPath: true);
+        EnsureMachinePath(receipt, parent, path, requireProtectedPath: true, programData, file.Handle);
         var payload = journal.Payload(receipt);
         var staging = payload + ".transfer";
         var metadata = ResidueFileTransfer.CaptureMetadata(path);
@@ -64,7 +65,7 @@ internal sealed partial class SelectiveResidueExecution
         });
         AfterBackupForTest?.Invoke();
         EnsureCurrent(choice, current, token);
-        EnsureMachinePath(receipt, parent, path, requireProtectedPath: true);
+        EnsureMachinePath(receipt, parent, path, requireProtectedPath: true, programData, file.Handle);
         if (ResidueFileTransfer.Digest(path, token) != digest ||
             !ResidueFileTransfer.MatchesMetadata(path, metadata) ||
             ResidueFileGuard.ReadCleanupIdentity(file.Handle, path) != identity)
@@ -79,12 +80,14 @@ internal sealed partial class SelectiveResidueExecution
             throw new IOException(LocalizationService.Source(Unverified));
     }
 
-    private QuarantineRestoreResult RestoreTransfer(SelectiveResidueReceipt receipt, CancellationToken token)
+    private QuarantineRestoreResult RestoreTransfer(SelectiveResidueReceipt receipt, CancellationToken token,
+        ProgramDataResiduePath? programData)
     {
         var path = receipt.Path;
         var parent = Path.GetDirectoryName(path)!;
         var metadata = receipt.Transfer!;
-        EnsureMachinePath(receipt, parent, null, requireProtectedPath: true);
+        EnsureMachinePath(receipt, parent, null, requireProtectedPath: true, programData);
+        if (programData is not null) ProgramDataResiduePath.VerifyRestoreDescriptor(metadata.Descriptor);
         if (ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true) != receipt.ParentIdentity)
             return DestinationConflict();
 
@@ -92,7 +95,9 @@ internal sealed partial class SelectiveResidueExecution
         {
             if (receipt.State != SelectiveResidueState.Restoring || receipt.RestoredIdentity is null)
                 return DestinationConflict();
-            using var prior = ResidueFileGuard.OpenForMove(path, ResidueCategory.File, denyWrites: true);
+            using var prior = ResidueFileGuard.OpenForMove(path, ResidueCategory.File, denyWrites: true,
+                readSecurity: programData is not null);
+            programData?.Verify(parent, path, prior.Handle);
             if (ResidueFileGuard.ReadRecoveryIdentity(path, directory: false) != receipt.RestoredIdentity ||
                 !ResidueFileTransfer.MatchesMetadata(path, metadata) ||
                 ResidueFileTransfer.Digest(path, token) != receipt.Integrity)
@@ -110,13 +115,16 @@ internal sealed partial class SelectiveResidueExecution
         EnsureRecoveryContext(receipt, token);
         ResidueFileGuard.VerifyCanRestoreFileIn(parent);
         var staging = Path.Combine(parent, $".wincore-residue-{receipt.Id:N}-{Guid.NewGuid():N}.transfer");
-        if (ResidueFileTransfer.Digest(payload, token, staging, DuringTransferForTest) != receipt.Integrity)
+        var stagingDescriptor = programData?.IsSharedRoot(parent) == true
+            ? ProgramDataResiduePath.ProtectStagingDescriptor(metadata.Descriptor) : null;
+        if (ResidueFileTransfer.Digest(payload, token, staging, DuringTransferForTest, stagingDescriptor) != receipt.Integrity)
             throw new IOException(LocalizationService.Source(TransferChanged));
 
         // The original ACL is applied only in the destination, after the copy has been flushed.
         ResidueFileTransfer.ApplyMetadata(staging, metadata);
-        using var restored = ResidueFileGuard.OpenForMove(staging, ResidueCategory.File, denyWrites: true);
-        EnsureMachinePath(receipt, parent, staging, requireProtectedPath: true);
+        using var restored = ResidueFileGuard.OpenForMove(staging, ResidueCategory.File, denyWrites: true,
+            readSecurity: programData is not null);
+        EnsureMachinePath(receipt, parent, staging, requireProtectedPath: true, programData, restored.Handle);
         if (ResidueFileTransfer.Digest(staging, token) != receipt.Integrity ||
             !ResidueFileTransfer.MatchesMetadata(staging, metadata))
             throw new IOException(LocalizationService.Source(TransferChanged));
@@ -127,6 +135,7 @@ internal sealed partial class SelectiveResidueExecution
             RestoredIdentity = ResidueFileGuard.ReadRecoveryIdentity(staging, directory: false),
         };
         journal.Save(receipt);
+        programData?.Verify(parent, staging, restored.Handle);
         ResidueFileGuard.RenameNoReplace(restored.Handle, path);
         if (ResidueFileGuard.ReadRecoveryIdentity(path, directory: false) != receipt.RestoredIdentity ||
             !ResidueFileTransfer.MatchesMetadata(path, metadata))
@@ -142,20 +151,24 @@ internal sealed partial class SelectiveResidueExecution
         ResidueFileTransfer.MatchesMetadata(actual, receipt.MovedMetadata!, includeDescriptor: false) &&
         ResidueFileTransfer.Digest(path, token) == receipt.Integrity;
 
-    private QuarantineRestoreResult RestoreMovedFile(SelectiveResidueReceipt receipt, CancellationToken token)
+    private QuarantineRestoreResult RestoreMovedFile(SelectiveResidueReceipt receipt, CancellationToken token,
+        ProgramDataResiduePath? programData)
     {
         var path = receipt.Path;
         var parent = Path.GetDirectoryName(path)!;
         var payload = journal.Payload(receipt);
         var metadata = receipt.MovedMetadata!;
+        if (programData is not null) ProgramDataResiduePath.VerifyRestoreDescriptor(metadata.Descriptor);
         if (ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true) != receipt.ParentIdentity)
             return DestinationConflict();
 
         var resuming = receipt.State == SelectiveResidueState.Restoring && IsAbsent(payload);
         if (IsAbsent(path) == resuming) return DestinationConflict();
         var current = resuming ? path : payload;
-        using var file = ResidueFileGuard.OpenForMove(current, ResidueCategory.File, denyWrites: true);
-        EnsureMachinePath(receipt, Path.GetDirectoryName(current)!, current, requireProtectedPath: true);
+        using var file = ResidueFileGuard.OpenForMove(current, ResidueCategory.File, denyWrites: true,
+            readSecurity: programData is not null);
+        EnsureMachinePath(receipt, Path.GetDirectoryName(current)!, current, requireProtectedPath: true,
+            resuming ? programData : null, file.Handle);
         var observed = ResidueFileTransfer.CaptureMetadata(current, ordinaryOnly: false);
         if (!MatchesMovedFile(receipt, current, observed, token) ||
             !resuming && receipt.BackupDescriptorDigest is { } expected && expected != Digest(observed.Descriptor))
@@ -166,12 +179,14 @@ internal sealed partial class SelectiveResidueExecution
         {
             receipt = receipt with { State = SelectiveResidueState.Restoring };
             journal.Save(receipt);
+            programData?.Verify(parent, null);
             ResidueFileGuard.RenameNoReplace(file.Handle, path);
         }
 
         try
         {
             ResidueFileTransfer.ApplyMetadata(path, metadata, descriptorOnly: true);
+            programData?.Verify(parent, path, file.Handle);
         }
         catch (Exception error) when (Expected(error))
         {

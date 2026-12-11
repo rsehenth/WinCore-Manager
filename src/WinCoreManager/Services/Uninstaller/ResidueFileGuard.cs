@@ -67,9 +67,16 @@ internal static class ResidueFileGuard
         ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta",
     };
 
-    public static GuardedFile OpenForMove(string normalizedPath, ResidueCategory category, bool denyWrites = false)
+    private const uint ReadControl = 0x20000;
+
+    internal static SafeFileHandle OpenForSecurity(string normalizedPath, bool pin = false) =>
+        Open(normalizedPath, ReadControl | FileReadAttributes | (pin ? 0x20u : 0), // FILE_TRAVERSE for relative operations.
+            pin ? ShareRead | ShareWrite : ShareRead | ShareWrite | ShareDelete);
+
+    public static GuardedFile OpenForMove(string normalizedPath, ResidueCategory category, bool denyWrites = false, bool readSecurity = false)
     {
-        var handle = Open(normalizedPath, Delete | FileReadAttributes | Synchronize, denyWrites ? ShareRead : ShareRead | ShareWrite);
+        var access = Delete | FileReadAttributes | Synchronize | (readSecurity ? ReadControl : 0);
+        var handle = Open(normalizedPath, access, denyWrites ? ShareRead : ShareRead | ShareWrite);
         if (handle.IsInvalid)
         {
             var error = Marshal.GetLastPInvokeError();
@@ -305,10 +312,16 @@ internal static class ResidueFileGuard
     internal static string ReadRecoveryIdentity(string path, bool directory)
     {
         using var handle = Open(path, FileReadAttributes, ShareRead | ShareWrite | ShareDelete);
+        return ReadRecoveryIdentity(handle, path, directory);
+    }
+
+    internal static string ReadRecoveryIdentity(SafeFileHandle handle, string path, bool? directory)
+    {
         var info = ReadInfo(handle);
         var attributes = (FileAttributes)info.FileAttributes;
-        if (attributes.HasFlag(FileAttributes.ReparsePoint) || attributes.HasFlag(FileAttributes.Directory) != directory ||
-            (!directory && info.NumberOfLinks != 1) ||
+        var isDirectory = attributes.HasFlag(FileAttributes.Directory);
+        if (attributes.HasFlag(FileAttributes.ReparsePoint) || directory is { } expected && isDirectory != expected ||
+            (!isDirectory && info.NumberOfLinks != 1) ||
             !string.Equals(GetFinalPath(handle), path, StringComparison.OrdinalIgnoreCase))
         {
             throw new IOException();

@@ -39,14 +39,14 @@ internal sealed record EmptyResidueDirectory(FileAttributes Attributes, long Cre
     }
 
     internal void CreateVerifiedBackup(string path, string sourceParent, Guid receiptId,
-        Action<string>? beforePublish = null)
+        Action<string>? beforePublish = null, bool protectStaging = false)
     {
         // Windows derives inherited ACEs at creation. Use the original parent and keep the
         // resulting descriptor intact during the same-volume rename to quarantine.
         var staging = Path.Combine(sourceParent, $".wincore-residue-{receiptId:N}");
-        if (!CreateDirectoryW(@"\\?\" + staging, IntPtr.Zero))
-            throw new Win32Exception(Marshal.GetLastPInvokeError());
-        using var guarded = ResidueFileGuard.OpenForMove(staging, ResidueCategory.Folder, denyWrites: true);
+        CreateStagingDirectory(staging, protectStaging ? ProgramDataResiduePath.ProtectStagingDescriptor(Security) : null);
+        using var guarded = ResidueFileGuard.OpenForMove(staging, ResidueCategory.Folder, denyWrites: true,
+            readSecurity: protectStaging);
         var copy = new DirectoryInfo(staging);
         try
         {
@@ -60,7 +60,9 @@ internal sealed record EmptyResidueDirectory(FileAttributes Attributes, long Cre
             copy.LastWriteTimeUtc = new DateTime(LastWrite, DateTimeKind.Utc);
             copy.Attributes = Attributes;
             if (Capture(staging).Fingerprint() != Fingerprint()) throw Changed();
-            beforePublish?.Invoke(ResidueFileGuard.ReadRecoveryIdentity(staging, directory: true));
+            beforePublish?.Invoke(ResidueFileGuard.ReadRecoveryIdentity(guarded.Handle, staging, directory: true));
+            if (protectStaging && !ProgramDataResiduePath.AllowsObject(MachineUninstallAcl.ReadFile(guarded.Handle)))
+                throw Changed();
             ResidueFileGuard.RenameNoReplace(guarded.Handle, path);
         }
         catch
@@ -71,6 +73,24 @@ internal sealed record EmptyResidueDirectory(FileAttributes Attributes, long Cre
         }
 
         if (Capture(path).Fingerprint() != Fingerprint()) throw Changed();
+    }
+
+    private static unsafe void CreateStagingDirectory(string path, byte[]? descriptor)
+    {
+        fixed (byte* security = descriptor)
+        {
+            var attributes = new SecurityAttributes { Length = (uint)sizeof(SecurityAttributes), Descriptor = security };
+            if (!CreateDirectoryW(@"\\?\" + path, descriptor is null ? 0 : (nint)(&attributes)))
+                throw new Win32Exception(Marshal.GetLastPInvokeError());
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private unsafe struct SecurityAttributes
+    {
+        internal uint Length;
+        internal byte* Descriptor;
+        private int InheritHandle;
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]

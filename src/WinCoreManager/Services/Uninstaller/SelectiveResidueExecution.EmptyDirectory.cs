@@ -22,11 +22,12 @@ internal sealed partial class SelectiveResidueExecution
         var parent = Path.GetDirectoryName(path)!;
         using var pins = new WindowsStartupFileMove.DirectoryPins();
         pins.Pin(parent);
+        using var programData = PinProgramData(parent);
+        EnsureMachinePath(receipt, parent, path, programData: programData);
         ResidueFileGuard.VerifyCanRestoreFileIn(parent, restoreDirectory: true);
         if (ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true) != parentIdentity)
             throw FolderChanged();
 
-        EnsureMachinePath(receipt, parent, path);
         if (!journal.Machine) receipt = PreparePayloadLocation(receipt, pins);
         if (journal.Machine)
         {
@@ -36,7 +37,7 @@ internal sealed partial class SelectiveResidueExecution
                 throw FolderChanged();
             var initial = receipt with { ParentIdentity = parentIdentity,
                 OriginalIdentity = ResidueFileGuard.ReadRecoveryIdentity(path, directory: true) };
-            RemoveDirectoryMetadata(choice, current, initial, metadata, checkpoint, token);
+            RemoveDirectoryMetadata(choice, current, initial, metadata, checkpoint, token, programData);
             return;
         }
         var payload = journal.Payload(receipt);

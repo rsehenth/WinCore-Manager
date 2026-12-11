@@ -52,11 +52,20 @@ internal static class ResidueFileTransfer
             throw new IOException(LocalizationService.Source("Uninstaller.Selective.TransferAttributes"));
     }
 
+    private static FileStream CreateStagingFile(string path, byte[]? descriptor)
+    {
+        if (descriptor is null) return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
+        var security = new FileSecurity();
+        security.SetSecurityDescriptorBinaryForm(descriptor, Security);
+        return new FileInfo(path).Create(FileMode.CreateNew, FileSystemRights.Write, FileShare.Read,
+            bufferSize: 4096, FileOptions.None, security);
+    }
+
     internal static string Digest(string source, CancellationToken token, string? newFile = null,
-        Action? afterWrite = null)
+        Action? afterWrite = null, byte[]? stagingDescriptor = null)
     {
         // CreateNew on the primary stream establishes ownership of the staging name.
-        using var primary = newFile is null ? null : new FileStream(newFile, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
+        using var primary = newFile is null ? null : CreateStagingFile(newFile, stagingDescriptor);
         using var manifest = new MemoryStream();
         using var writer = new BinaryWriter(manifest, Encoding.UTF8);
         var streams = ResidueRecoveryIntegrity.ListStreams(source).OrderBy(entry => entry.Name, StringComparer.Ordinal).ToArray();

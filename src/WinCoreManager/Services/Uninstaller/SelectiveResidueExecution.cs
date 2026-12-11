@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services.Startup;
@@ -352,11 +353,13 @@ internal sealed partial class SelectiveResidueExecution(
         var parent = Path.GetDirectoryName(path)!;
         using var pins = new WindowsStartupFileMove.DirectoryPins();
         pins.Pin(parent);
+        using var programData = PinProgramData(parent);
+        EnsureMachinePath(receipt, parent, path, requireProtectedPath: true, programData);
         ResidueFileGuard.VerifyCanRestoreFileIn(parent);
-        EnsureMachinePath(receipt, parent, path, requireProtectedPath: true);
         receipt = PreparePayloadLocation(receipt, pins);
 
-        using var file = ResidueFileGuard.OpenForMove(path, ResidueCategory.File, denyWrites: true);
+        using var file = ResidueFileGuard.OpenForMove(path, ResidueCategory.File, denyWrites: true,
+            readSecurity: programData is not null);
         var identity = current.Investigation?.FileIdentity;
         if (identity is null || ResidueFileGuard.ReadCleanupIdentity(file.Handle, path) != identity)
             throw new IOException(LocalizationService.Source(Changed));
@@ -370,7 +373,7 @@ internal sealed partial class SelectiveResidueExecution(
         var payload = journal.Payload(receipt);
         if (file.VolumeSerial != ResidueFileGuard.GetVolumeSerial(journal.PayloadRoot(receipt)))
         {
-            TransferToQuarantine(choice, current, receipt, file, identity.Value, checkpoint, token);
+            TransferToQuarantine(choice, current, receipt, file, identity.Value, checkpoint, token, programData);
             return;
         }
         var metadata = ResidueFileTransfer.CaptureMetadata(path, ordinaryOnly: false);
@@ -379,7 +382,7 @@ internal sealed partial class SelectiveResidueExecution(
         checkpoint(receipt);
         AfterBackupForTest?.Invoke();
         EnsureCurrent(choice, current, token);
-        EnsureMachinePath(receipt, parent, path, requireProtectedPath: true);
+        EnsureMachinePath(receipt, parent, path, requireProtectedPath: true, programData, file.Handle);
         if (ResidueFileTransfer.Digest(path, token) != fingerprint ||
             !ResidueFileTransfer.MatchesMetadata(path, metadata) ||
             ResidueFileGuard.ReadCleanupIdentity(file.Handle, path) != identity)
@@ -403,10 +406,11 @@ internal sealed partial class SelectiveResidueExecution(
         var payload = journal.Payload(receipt);
         using var pins = new WindowsStartupFileMove.DirectoryPins();
         pins.Pin(parent);
+        using var programData = PinProgramData(parent);
         journal.PinPayloadRoot(pins, receipt);
-        EnsureMachinePath(receipt, parent, null, requireProtectedPath: receipt.MovedMetadata is not null);
-        if (receipt.Transfer is not null) return RestoreTransfer(receipt, token);
-        if (receipt.MovedMetadata is not null) return RestoreMovedFile(receipt, token);
+        EnsureMachinePath(receipt, parent, null, requireProtectedPath: receipt.MovedMetadata is not null, programData);
+        if (receipt.Transfer is not null) return RestoreTransfer(receipt, token, programData);
+        if (receipt.MovedMetadata is not null) return RestoreMovedFile(receipt, token, programData);
         if (receipt.State == SelectiveResidueState.Restoring && IsAbsent(payload) &&
             !IsAbsent(path) && ResidueFileGuard.ReadRecoveryIdentity(parent, true) == receipt.ParentIdentity)
         {
@@ -421,10 +425,13 @@ internal sealed partial class SelectiveResidueExecution(
             return new(QuarantineRestoreStatus.ConflictDestinationExists, LocalizationService.Source(Conflict), null);
 
         using var file = ResidueFileGuard.OpenForMove(payload, ResidueCategory.File, denyWrites: true);
+        if (programData is not null)
+            ProgramDataResiduePath.VerifyRestoreDescriptor(ResidueFileTransfer.CaptureMetadata(payload, ordinaryOnly: false).Descriptor);
         if (ResidueRecoveryIntegrity.Capture(payload, false, token) != receipt.Integrity)
             throw new IOException(LocalizationService.Source("Message.TheQuarantinedContentChangedOrIsIncompleteRestore"));
         EnsureRecoveryContext(receipt, token);
         journal.Save(receipt with { State = SelectiveResidueState.Restoring });
+        programData?.Verify(parent, null);
         ResidueFileGuard.RenameNoReplace(file.Handle, path);
         if (!IsAbsent(payload) || ResidueRecoveryIntegrity.Capture(path, false, CancellationToken.None) != receipt.Integrity)
             throw new IOException(LocalizationService.Source(Unverified));
@@ -504,8 +511,22 @@ internal sealed partial class SelectiveResidueExecution(
             o.Source is ResidueIdentitySource.InstallLocation or ResidueIdentitySource.WindowsInstaller &&
             PathsEqual(o.Location, scope) && o.DirectoryIdentity is not null) ? scope : null;
 
-    private void EnsureMachinePath(SelectiveResidueReceipt receipt, string parent, string? path, bool requireProtectedPath = false)
+    private ProgramDataResiduePath? PinProgramData(string parent) =>
+        journal.Machine && !journal.TrustCurrentUserForTest &&
+        ResiduePathRules.TryNormalize(rules.ProgramData, out var programData) &&
+        ResiduePathRules.IsSameOrUnder(parent, programData)
+            ? ProgramDataResiduePath.Open(programData)
+            : null;
+
+    private void EnsureMachinePath(SelectiveResidueReceipt receipt, string parent, string? path,
+        bool requireProtectedPath = false, ProgramDataResiduePath? programData = null, SafeFileHandle? target = null)
     {
+        if (programData is not null)
+        {
+            programData.Verify(parent, path, target);
+            return;
+        }
+
         if (!journal.Machine || journal.TrustCurrentUserForTest || receipt.MachineScope is null && !requireProtectedPath) return;
         const uint writeOrReplace = 0x000D0156;
         if (!WindowsRecycleRemover.IsAdministratorControlledChain(parent) ||
