@@ -8142,4 +8142,5 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.RegistryDiscovery.Source.Associations" xml:space="preserve"><value>File associations and extensions</value></data>
   <data name="Uninstaller.RegistryDiscovery.Source.ShellExtensions" xml:space="preserve"><value>Shell extensions and context menus</value></data>
   <data name="Uninstaller.RegistryDiscovery.Issue.NotApplicable" xml:space="preserve"><value>No applicable identity lead</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Partial" xml:space="preserve"><value>Some Registry sources were only partially inspected. See coverage on the Registry tab.</value></data>
 </root>

@@ -327,7 +327,8 @@ internal sealed partial class PostUninstallResidues(
             Investigation = investigation,
             RegistryInvestigation = registryDiscovery,
             Limitation = token.IsCancellationRequested ? "Uninstaller.Residue.Canceled" :
-                legacy.Limitation ?? (investigation.State == ResidueInvestigationState.Partial ? "Uninstaller.Investigation.Partial" : null),
+                legacy.Limitation ?? (investigation.State == ResidueInvestigationState.Partial ? "Uninstaller.Investigation.Partial" :
+                    registryDiscovery?.Partial == true ? "Uninstaller.RegistryDiscovery.Partial" : null),
         };
 
         static bool SameRegistry(RegistryInvestigationFinding candidate, ResidueItem item) =>

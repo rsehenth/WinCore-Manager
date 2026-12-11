@@ -8142,4 +8142,5 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.RegistryDiscovery.Source.Associations" xml:space="preserve"><value>Associações e extensões de arquivo</value></data>
   <data name="Uninstaller.RegistryDiscovery.Source.ShellExtensions" xml:space="preserve"><value>Extensões de shell e menus de contexto</value></data>
   <data name="Uninstaller.RegistryDiscovery.Issue.NotApplicable" xml:space="preserve"><value>Sem pista aplicável</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Partial" xml:space="preserve"><value>A investiga??o de algumas fontes do Registro foi parcial. Consulte a cobertura na aba Registro.</value></data>
 </root>
