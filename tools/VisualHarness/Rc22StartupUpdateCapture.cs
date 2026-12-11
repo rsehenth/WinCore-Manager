@@ -22,17 +22,17 @@ internal static partial class Program
         var phases = new (string Name, StartupUpdateStatus Status)[]
         {
             ("checking", new(StartupUpdatePhase.Checking)),
-            ("available", new(StartupUpdatePhase.Available, "1.0.0-rc.25")),
-            ("download-waiting", new(StartupUpdatePhase.Downloading, "1.0.0-rc.25")),
-            ("download-bytes", new(StartupUpdatePhase.Downloading, "1.0.0-rc.25",
+            ("available", new(StartupUpdatePhase.Available, "1.0.0-rc.26")),
+            ("download-waiting", new(StartupUpdatePhase.Downloading, "1.0.0-rc.26")),
+            ("download-bytes", new(StartupUpdatePhase.Downloading, "1.0.0-rc.26",
                 new UpdateTransfer(24_352_768, 60_000_000, TimeSpan.FromSeconds(4)))),
-            ("verifying", new(StartupUpdatePhase.Verifying, "1.0.0-rc.25")),
-            ("handoff", new(StartupUpdatePhase.Handoff, "1.0.0-rc.25")),
+            ("verifying", new(StartupUpdatePhase.Verifying, "1.0.0-rc.26")),
+            ("handoff", new(StartupUpdatePhase.Handoff, "1.0.0-rc.26")),
             ("current", new(StartupUpdatePhase.Current)),
             ("offline", new(StartupUpdatePhase.CheckFailed)),
         };
         var frame = new Grid { Width = window.Width, Height = window.Height };
-        var splash = new SplashWindow(theme, loc["Shell.Tagline"], "1.0.0-rc.25", loc["Splash.Dashboard"])
+        var splash = new SplashWindow(theme, loc["Shell.Tagline"], "1.0.0-rc.26", loc["Splash.Dashboard"])
         {
             ShowActivated = false,
         };
@@ -55,7 +55,7 @@ internal static partial class Program
                     splash.ShowComponents(progress);
                     Capture(name);
                 }
-                splash.ShowUpdate(new(StartupUpdatePhase.Verifying, "1.0.0-rc.25"));
+                splash.ShowUpdate(new(StartupUpdatePhase.Verifying, "1.0.0-rc.26"));
                 Capture("portable-updater");
                 return;
             }

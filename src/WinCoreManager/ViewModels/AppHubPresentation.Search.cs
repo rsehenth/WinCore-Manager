@@ -76,6 +76,11 @@ public sealed partial class AppHubPresentation
 
     private void SearchInputChanged() => SearchTask = ScheduleSearchAsync();
 
+    internal void RefreshSearchInventory()
+    {
+        if (QueriesWinGet) SearchTask = ScheduleSearchAsync(immediate: true);
+    }
+
     [RelayCommand]
     private void ReturnToRecommended()
     {

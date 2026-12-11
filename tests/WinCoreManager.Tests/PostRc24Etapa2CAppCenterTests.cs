@@ -26,23 +26,24 @@ public sealed class PostRc24Etapa2CAppCenterTests
     [Fact]
     public void Local_app_inventory_uses_exact_registry_ids_and_registered_store_families()
     {
-        var registry = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+        WinGetPackage[] packages = [new() { Id = "google.chrome", Source = "winget", Name = "Google Chrome" },
+            new() { Id = "Google.Chrome.Beta", Source = "winget", Name = "Google Chrome Beta" },
+            AppCenterCatalog.PackageFor("whatsapp")!, AppCenterCatalog.PackageFor("xbox")!];
+        var registry = WinGetService.MatchRecommendedRegistrations(packages,
+            [new("Google.Chrome", "Chrome", "Google LLC", "123", true),
+             new("9NKSQGP7F2NH", "WhatsApp", "WhatsApp", "99", true)]);
+        var store = WinGetService.ReadStoreInventory(new ProcessRunResult
         {
-            ["Google.Chrome"] = "123",
-            ["Microsoft.EdgeWebView2Runtime"] = null,
-            ["9NKSQGP7F2NH"] = "foreign",
-        };
-        var store = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["5319275A.WhatsAppDesktop_cv1g1gvanyjgm"] = "2.1",
-            ["Microsoft.GamingApp_fake"] = "9",
-        };
-        Assert.Equal(new(EssentialState.Installed, "123"), WinGetService.MatchLocal(new("google.chrome", "winget"), registry, store));
-        Assert.Equal(new(EssentialState.Installed), WinGetService.MatchLocal(new("Microsoft.EdgeWebView2Runtime", "winget"), registry, store));
-        Assert.Equal(new(EssentialState.Installed, "2.1"), WinGetService.MatchLocal(new("9NKSQGP7F2NH", "msstore"), registry, store));
-        Assert.Null(WinGetService.MatchLocal(new("9MV0B5HZVK9Z", "msstore"), registry, store));
-        Assert.Null(WinGetService.MatchLocal(new("Google.Chrome.Beta", "winget"), registry, store));
-        Assert.Null(WinGetService.MatchLocal(new("Google.Chrome", "msstore"), registry, store));
+            Output = [
+                """{"Family":"5319275A.WhatsAppDesktop_cv1g1gvanyjgm","Version":"2.1","Installed":true}""",
+                """{"Family":"Microsoft.GamingApp_fake","Version":"9","Installed":true}""",
+                "WinCore.AppxInventory.End"],
+        }, packages, false, 100);
+        Assert.Equal(new(EssentialState.Installed, "123"), registry[AppPackageIdentity.From(packages[0])]);
+        Assert.Single(registry);
+        Assert.True(store.Complete);
+        Assert.Equal(new(EssentialState.Installed, "2.1"), store.Matches[AppPackageIdentity.From(packages[2])]);
+        Assert.Single(store.Matches);
     }
 
     [Theory]
@@ -52,7 +53,7 @@ public sealed class PostRc24Etapa2CAppCenterTests
     [InlineData("discord", "Discord Canary", "DiscordCanary", false)]
     [InlineData("brave", "Brave", "BraveSoftware Brave-Browser", true)]
     [InlineData("brave", "Brave Beta", "BraveSoftware Brave-Browser-Beta", false)]
-    public void Unmatched_registry_registration_requires_an_exact_catalog_probe(
+    public void Registry_name_hints_flag_ambiguity_without_confirming_installation(
         string appId, string display, string registration, bool expected)
     {
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { registration };
@@ -83,6 +84,7 @@ public sealed class PostRc24Etapa2CAppCenterTests
         public TaskCompletionSource Entered { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Release { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public bool GateFirst { get; set; } = true;
+        public bool ReturnOldResultAfterCancellation { get; init; }
         public bool Throw { get; set; }
         public Func<WinGetPackage, EssentialDetection> Result { get; set; } = _ => new(EssentialState.NotVerified);
         public int Calls => _calls;
@@ -113,6 +115,11 @@ public sealed class PostRc24Etapa2CAppCenterTests
             if (Interlocked.Increment(ref _calls) == 1 && GateFirst)
             {
                 Entered.TrySetResult();
+                if (ReturnOldResultAfterCancellation)
+                {
+                    await Release.Task;
+                    return new(EssentialState.Installed, "old");
+                }
                 await Release.Task.WaitAsync(token);
             }
             token.ThrowIfCancellationRequested();
@@ -188,12 +195,12 @@ public sealed class PostRc24Etapa2CAppCenterTests
         }
         await refresh;
 
-        Assert.Equal(AppCenterCheckStage.Completed, model.AppCenterCheckStage);
+        Assert.Equal(AppCenterCheckStage.Partial, model.AppCenterCheckStage);
         Assert.Equal(model.AppCenterCheckTotal, model.AppCenterCheckCompleted);
         Assert.Equal(model.AppCenterCheckTotal, model.AppCenterCheckVerified);
         Assert.True(hub.ShowCheckSummary);
         Assert.False(hub.ShowCheckProgress);
-        Assert.Contains(model.AppCenterCheckTotal.ToString(), hub.CheckSummaryTitle);
+        Assert.Equal(Text("AppHub.CheckPartial"), hub.CheckSummaryTitle);
         Assert.False(string.IsNullOrWhiteSpace(hub.CheckSummaryDetail));
     });
 
@@ -239,6 +246,29 @@ public sealed class PostRc24Etapa2CAppCenterTests
     });
 
     [Fact]
+    public Task A_late_cancelled_generation_cannot_publish_or_contend_with_the_latest_check() => WpfTestThread.Run(async () =>
+    {
+        var probe = new Probe { ReturnOldResultAfterCancellation = true, Result = _ => new(EssentialState.NotInstalled) };
+        var model = CreateModel(probe);
+        var first = model.RefreshAppCenterCommand.ExecuteAsync(null);
+        await probe.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var latest = model.RefreshAppCenterCommand.ExecuteAsync(null);
+        try
+        {
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.Equal(1, probe.Calls);
+        }
+        finally { probe.Release.TrySetResult(); }
+        await Task.WhenAll(first, latest);
+        // The unconfigured curated feature probe can leave .NET Framework 3.5 unconfirmed.
+        Assert.True(model.AppCenterCheckStage is AppCenterCheckStage.Completed or AppCenterCheckStage.Partial);
+        Assert.Equal(0, model.AppCenterCheckInstalled);
+        Assert.Equal(model.AppCenterCheckTotal - (CuratedAppInstallation.FeatureSupported ? 1 : 0),
+            model.AppCenterCheckNotInstalled);
+        Assert.True(model.AppHub!.CatalogCards.Single(card => card.Key == "chrome").CanSelect);
+    });
+
+    [Fact]
     public Task Summary_separates_installed_not_installed_and_unconfirmed() => WpfTestThread.Run(async () =>
     {
         var probe = new Probe
@@ -269,7 +299,7 @@ public sealed class PostRc24Etapa2CAppCenterTests
         var probe = new Probe { GateFirst = false };
         var model = CreateModel(probe);
         await model.RefreshAppCenterCommand.ExecuteAsync(null);
-        Assert.Equal(AppCenterCheckStage.Completed, model.AppCenterCheckStage);
+        Assert.Equal(AppCenterCheckStage.Partial, model.AppCenterCheckStage);
         Assert.True(model.AppCenterCheckTotal > 0);
 
         probe.Reset();
@@ -288,7 +318,7 @@ public sealed class PostRc24Etapa2CAppCenterTests
             probe.Release.TrySetResult();
         }
         await refresh;
-        Assert.Equal(AppCenterCheckStage.Completed, model.AppCenterCheckStage);
+        Assert.Equal(AppCenterCheckStage.Partial, model.AppCenterCheckStage);
     });
 
     [Theory]
@@ -383,6 +413,7 @@ public sealed class PostRc24Etapa2CAppCenterTests
             Assert.True(chrome.CanSelect);
             chrome.IsSelected = true;
             Assert.True(model.IsAppSelected("chrome"));
+            await model.SaveAppKitAsync("Browser kit", null);
 
             probe.Result = package => package.Id == "Google.Chrome"
                 ? new(EssentialState.Installed, "1.0") : new(EssentialState.NotInstalled);
@@ -391,6 +422,16 @@ public sealed class PostRc24Etapa2CAppCenterTests
             Assert.False(model.IsAppSelected("chrome"));
             Assert.True(chrome.Installed);
             Assert.False(chrome.CanSelect);
+            model.SelectAppKit(Assert.Single(model.AppKits));
+            Assert.False(model.IsAppSelected("chrome"));
+
+            probe.Result = _ => new(EssentialState.NotInstalled);
+            await model.RefreshAppCenterCommand.ExecuteAsync(null);
+
+            Assert.False(chrome.Installed);
+            Assert.True(chrome.CanSelect);
+            model.SelectAppKit(Assert.Single(model.AppKits));
+            Assert.True(model.IsAppSelected("chrome"));
         });
 
     [Theory]

@@ -120,7 +120,7 @@ internal static partial class Program
         {
             var loc = LocalizationService.Current;
             var splash = new SplashWindow(Args["theme"] == "Light" ? AppTheme.Light : AppTheme.Dark, loc["Shell.Tagline"],
-                "1.0.0-rc.25", loc["Splash.Dashboard"]) { ShowActivated = false };
+                "1.0.0-rc.26", loc["Splash.Dashboard"]) { ShowActivated = false };
             var content = (FrameworkElement)splash.Content;
             var frame = new Grid { Width = splash.Width, Height = splash.Height };
             splash.Content = null;
@@ -230,6 +230,7 @@ internal static partial class Program
             await model.Essentials.RefreshCommand.ExecuteAsync(null);
         });
         await Page(model.History, "history");
+        await Page(model.AboutNavItem.ViewModel, "about");
         await Page(model.Settings, "settings", async () =>
         {
             await model.Settings.Advanced!.CheckCommand.ExecuteAsync(null);
@@ -377,11 +378,11 @@ internal static partial class Program
             Task.FromResult(new StartupInventoryResult(
             [
                 new("demo-1", "Atlas Notes", "Atlas Labs", StartupSource.UserRun, StartupStatus.Enabled,
-                    @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", @"C:\Program Files\Atlas Notes\Atlas.exe", null, null, Fingerprint: "demo"),
+                    @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", @"C:\Program Files\Atlas Notes\Atlas.exe", null, null, Fingerprint: "demo") { Impact = new(StartupImpactLevel.High, 1930.6, 19800000, 4) },
                 new("demo-2", "Orchard Sync", "Orchard", StartupSource.ScheduledTask, StartupStatus.Disabled,
-                    @"\Orchard\Sync", null, null, null, Fingerprint: "demo"),
+                    @"\Orchard\Sync", null, null, null, Fingerprint: "demo") { Impact = new(StartupImpactLevel.Medium, 110.7, 579300, 4) },
                 new("demo-3", "Tailspin Chat", "Tailspin Toys", StartupSource.UserRun, StartupStatus.Enabled,
-                    @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", @"C:\Program Files\Tailspin Chat\Chat.exe", null, null, Fingerprint: "demo"),
+                    @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", @"C:\Program Files\Tailspin Chat\Chat.exe", null, null, Fingerprint: "demo") { Impact = new(StartupImpactLevel.Low, 64.8, 109000, 4) },
                 new("demo-4", "Litware Backup", "Litware", StartupSource.ScheduledTask, StartupStatus.Enabled,
                     @"\Litware\Backup", @"C:\Program Files\Litware Backup\Backup.exe", null, null, Fingerprint: "demo"),
             ], []));

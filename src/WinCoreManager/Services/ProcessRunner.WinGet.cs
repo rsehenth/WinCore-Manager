@@ -35,6 +35,7 @@ public static partial class ProcessRunner
         SafeProcessHandle? ownedHandle = null;
         WinGetNative.WinGetPseudoConsole? pseudoConsole = null;
         SafeFileHandle? pseudoOut = null;
+        WinGetNative.WinGetPipedProcess? pipedProcess = null;
         try
         {
             if (token.IsCancellationRequested)
@@ -69,7 +70,9 @@ public static partial class ProcessRunner
                     }
                     else
                     {
-                        started = process.Start();
+                        if (control is not null && Path.IsPathFullyQualified(startInfo.FileName))
+                            pipedProcess = WinGetNative.TryStartInJob(startInfo, diagnostics);
+                        started = pipedProcess is not null || process.Start();
                     }
                 }
                 catch (Win32Exception)
@@ -84,22 +87,18 @@ public static partial class ProcessRunner
             if (!started)
                 return new() { StartFailed = true, HasExitCode = false, StartError = LocalizationService.Source("Message.TheProcessDidNotStart") };
 
-            if (ownedHandle is not null)
-            {
-                handle = ownedHandle;
-            }
-            else
-            {
-                handle = process.SafeHandle;
-                pid = process.Id;
-                // Close the only input writer. A hidden WinGet instance can never wait for console entry.
-                process.StandardInput.Close();
-            }
+            var nativeHandle = pipedProcess?.Process ?? ownedHandle;
+            handle = nativeHandle ?? process.SafeHandle;
+            pid = pipedProcess?.Pid ?? (ownedHandle is not null ? pid : process.Id);
             bool OwnsRoot() => !handle.IsInvalid && !handle.IsClosed && WinGetNative.GetProcessId(handle) == (uint)pid;
+            SafeFileHandle? lateNotifications = null;
+            using var lateJob = pipedProcess is not null || control is null || !OwnsRoot() ? null
+                : WinGetNative.TryCreateJob(handle, diagnostics, out lateNotifications);
+            using var lateNotificationsGuard = lateNotifications;
+            var job = pipedProcess?.Job ?? lateJob;
+            var jobNotifications = pipedProcess?.Notifications ?? lateNotifications;
+            if (nativeHandle is null) process.StandardInput.Close();
             if (control is not null && OwnsRoot()) control.RootIdentity = WinGetNative.CaptureIdentity(handle, (uint)pid);
-            SafeFileHandle? jobNotifications = null;
-            using var job = control is null || !OwnsRoot() ? null : WinGetNative.TryCreateJob(handle, diagnostics, out jobNotifications);
-            using var jobNotificationsGuard = jobNotifications;
             bool CaptureNewJobMembers()
             {
                 if (control is { RootIdentity: { } rootIdentity } && jobNotifications is not null &&
@@ -111,20 +110,24 @@ public static partial class ProcessRunner
                 return false;
             }
             pseudoConsole?.Resume();
-            using var stdoutReader = pseudoConsole is null ? process.StandardOutput : null;
-            using var stderrReader = pseudoConsole is null ? process.StandardError : null;
+            using var stdoutReader = nativeHandle is null ? process.StandardOutput : null;
+            using var stderrReader = nativeHandle is null ? process.StandardError : null;
             var rebootWarning = false;
             void ObserveOutput(string line)
             {
                 if (externalInstallerPossible && !rebootWarning) rebootWarning = WingetExitCodes.IsRebootWarning(line);
                 output?.Invoke(line);
             }
-            var stdout = pseudoOut is not null
-                ? new WinGetPipe(pseudoOut, startInfo.StandardOutputEncoding, ObserveOutput, control is null ? 16_384 : 600, stripTransientHistory: true)
-                : new WinGetPipe(stdoutReader!, startInfo.StandardOutputEncoding, ObserveOutput, control is null ? 16_384 : 600);
-            var stderr = stderrReader is not null
-                ? new WinGetPipe(stderrReader, startInfo.StandardErrorEncoding, ObserveOutput, 600)
-                : WinGetPipe.ClosedEmpty();
+            var outputCapacity = control is null ? 16_384 : 600;
+            var outputHandle = pipedProcess?.Output ?? pseudoOut;
+            var stdout = outputHandle is not null
+                ? new WinGetPipe(outputHandle, startInfo.StandardOutputEncoding, ObserveOutput, outputCapacity, stripTransientHistory: pseudoOut is not null)
+                : new WinGetPipe(stdoutReader!, startInfo.StandardOutputEncoding, ObserveOutput, outputCapacity);
+            var stderr = pipedProcess is not null
+                ? new WinGetPipe(pipedProcess.Error, startInfo.StandardErrorEncoding, ObserveOutput, 600, stripTransientHistory: false)
+                : stderrReader is not null
+                    ? new WinGetPipe(stderrReader, startInfo.StandardErrorEncoding, ObserveOutput, 600)
+                    : WinGetPipe.ClosedEmpty();
             if (control is not null) control.State = WinGetControlState.Running;
 
             var cancelSent = false;
@@ -142,15 +145,15 @@ public static partial class ProcessRunner
                 var outputRead = stdout.Pump() | stderr.Pump();
                 if (!exited)
                 {
-                    if (pseudoConsole is null && process.HasExited)
+                    if (nativeHandle is null && process.HasExited)
                     {
                         exited = true;
                         exitCode = process.ExitCode;
                     }
-                    else if (pseudoConsole is not null && WinGetNative.HasExited(handle, out var conPtyExit))
+                    else if (nativeHandle is not null && WinGetNative.HasExited(handle, out var nativeExit))
                     {
                         exited = true;
-                        exitCode = conPtyExit;
+                        exitCode = nativeExit;
                     }
                 }
 
@@ -224,7 +227,7 @@ public static partial class ProcessRunner
                     {
                         try
                         {
-                            if (pseudoConsole is null) normalCloseSent = process.CloseMainWindow();
+                            if (nativeHandle is null) normalCloseSent = process.CloseMainWindow();
                             else
                             {
                                 using var targetProcess = Process.GetProcessById(pid);
@@ -424,6 +427,7 @@ public static partial class ProcessRunner
         {
             pseudoConsole?.Dispose();
             ownedHandle?.Dispose();
+            pipedProcess?.Dispose();
             if (control is not null) control.State = WinGetControlState.Finished;
         }
 

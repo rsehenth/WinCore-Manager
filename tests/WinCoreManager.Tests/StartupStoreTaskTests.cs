@@ -2,6 +2,7 @@ using WinCoreManager.Services.Startup;
 
 namespace WinCoreManager.Tests;
 
+[Collection("StartupStoreTaskSequential")]
 public sealed class StartupStoreTaskTests
 {
     private const string Family = "Claude_pzs8sxrjxfjjc";

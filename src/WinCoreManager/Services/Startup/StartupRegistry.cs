@@ -165,10 +165,10 @@ internal sealed record StartupApproval(StartupStatus Status, string Token)
         && ClassifyPart(userPart) != PartKind.Unsupported && ClassifyPart(machinePart) != PartKind.Unsupported;
 
     internal static bool IsDisabledPart(byte[]? bytes) =>
-        bytes is { Length: 12 } && bytes[0] == 3 && bytes[1] == 0 && bytes[2] == 0 && bytes[3] == 0;
+        bytes is { Length: 12 } && bytes[0] is 3 or 7 && bytes[1] == 0 && bytes[2] == 0 && bytes[3] == 0;
 
     internal static bool IsEnabledPart(byte[]? bytes) =>
-        bytes is null || (bytes.Length == 12 && bytes[0] == 2 && bytes[1] == 0 && bytes[2] == 0 && bytes[3] == 0);
+        bytes is null || (bytes.Length == 12 && bytes[0] is 2 or 6 && bytes[1] == 0 && bytes[2] == 0 && bytes[3] == 0);
 
     private enum PartKind { Absent, Enabled, Disabled, Unsupported }
 
@@ -187,8 +187,10 @@ internal sealed record StartupApproval(StartupStatus Status, string Token)
     {
         if (part == "-") return PartKind.Absent;
         if (part.Length != 24 || !part.All(char.IsAsciiHexDigit)) return PartKind.Unsupported;
-        if (part.StartsWith("02000000", StringComparison.OrdinalIgnoreCase)) return PartKind.Enabled;
-        if (part.StartsWith("03000000", StringComparison.OrdinalIgnoreCase)) return PartKind.Disabled;
+        if (part.StartsWith("02000000", StringComparison.OrdinalIgnoreCase)
+            || part.StartsWith("06000000", StringComparison.OrdinalIgnoreCase)) return PartKind.Enabled;
+        if (part.StartsWith("03000000", StringComparison.OrdinalIgnoreCase)
+            || part.StartsWith("07000000", StringComparison.OrdinalIgnoreCase)) return PartKind.Disabled;
         return PartKind.Unsupported;
     }
 

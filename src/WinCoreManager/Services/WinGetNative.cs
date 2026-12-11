@@ -20,6 +20,19 @@ internal static partial class WinGetNative
     internal static SafeFileHandle? TryCreateJob(SafeProcessHandle root, List<string> diagnostics,
         out SafeFileHandle? notifications)
     {
+        var job = CreateJob(diagnostics, out notifications);
+        if (job is null || AssignProcessToJobObject(job, root) != 0) return job;
+
+        var assignError = Marshal.GetLastPInvokeError();
+        diagnostics.Add(LocalizationService.Source("UpdateOperation.JobUnavailable", assignError));
+        notifications?.Dispose();
+        notifications = null;
+        job.Dispose();
+        return null;
+    }
+
+    private static SafeFileHandle? CreateJob(List<string> diagnostics, out SafeFileHandle? notifications)
+    {
         notifications = null;
         var job = CreateJobObject(0, 0);
         // No kill-on-close. Allow installers that explicitly request breakaway to leave the job.
@@ -48,15 +61,7 @@ internal static partial class WinGetNative
             port.Dispose();
         }
 
-        if (AssignProcessToJobObject(job, root) != 0)
-            return job;
-
-        var assignError = Marshal.GetLastPInvokeError();
-        diagnostics.Add(LocalizationService.Source("UpdateOperation.JobUnavailable", assignError));
-        notifications?.Dispose();
-        notifications = null;
-        job.Dispose();
-        return null;
+        return job;
     }
 
     internal static IReadOnlyList<WinGetProcessIdentity> DrainNewJobMembers(SafeFileHandle? notifications, WinGetProcessIdentity root)

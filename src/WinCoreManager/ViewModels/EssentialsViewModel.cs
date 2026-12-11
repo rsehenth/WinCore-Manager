@@ -84,9 +84,7 @@ public partial class EssentialsViewModel : ViewModelBase
     {
         var local = _states.GetValueOrDefault(id);
         var catalog = _catalogStates.GetValueOrDefault(id);
-        return local?.State == EssentialState.Installed ? local
-            : catalog is not null && catalog.State != EssentialState.NotVerified ? catalog
-            : local ?? new(EssentialState.NotVerified);
+        return catalog ?? local ?? new(EssentialState.NotVerified);
     }
 
     [RelayCommand]

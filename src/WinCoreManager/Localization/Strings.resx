@@ -5156,6 +5156,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="AppHub.CheckCurrent" xml:space="preserve"><value>Verificando: {0}</value></data>
   <data name="AppHub.CheckElapsed" xml:space="preserve"><value>Tempo decorrido: {0}</value></data>
   <data name="AppHub.CheckSummaryTitle" xml:space="preserve"><value>Verificação concluída: {0} aplicativos verificados.</value></data>
+  <data name="AppHub.CheckPartial" xml:space="preserve"><value>Verificação parcial: alguns aplicativos ficaram sem confirmação.</value></data>
   <data name="AppHub.CheckSummaryDetail" xml:space="preserve"><value>{0} instalados · {1} não instalados · {2} não confirmados</value></data>
   <data name="AppHub.CheckCancelled" xml:space="preserve"><value>Verificação cancelada.</value></data>
   <data name="AppHub.CheckProgressName" xml:space="preserve"><value>Progresso da verificação de aplicativos instalados</value></data>
@@ -5192,7 +5193,13 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Startup.Reading" xml:space="preserve"><value>Lendo a inicialização</value></data>
   <data name="Startup.Entries" xml:space="preserve"><value>Entradas de inicialização</value></data>
   <data name="Startup.Impact" xml:space="preserve"><value>Impacto</value></data>
+  <data name="Startup.ImpactLow" xml:space="preserve"><value>Baixo</value></data>
+  <data name="Startup.ImpactMedium" xml:space="preserve"><value>Médio</value></data>
+  <data name="Startup.ImpactHigh" xml:space="preserve"><value>Alto</value></data>
   <data name="Startup.ImpactUnknown" xml:space="preserve"><value>Não medido</value></data>
+  <data name="Startup.ImpactTooltipMeasuredOne" xml:space="preserve"><value>Medição do Windows (WDI · 1 inicialização): média de {0:N0} ms de CPU e {1} de disco.</value></data>
+  <data name="Startup.ImpactTooltipMeasuredMany" xml:space="preserve"><value>Medição do Windows (WDI · {2:N0} inicializações): média de {0:N0} ms de CPU e {1} de disco.</value></data>
+  <data name="Startup.ImpactTooltipUnknown" xml:space="preserve"><value>Sem medição disponível nos registros de inicialização do Windows (WDI) para o usuário atual.</value></data>
   <data name="Startup.ManageInWindows" xml:space="preserve"><value>Abrir no Windows</value></data>
   <data name="Startup.Protected" xml:space="preserve"><value>Protegido</value></data>
   <data name="Startup.EmptyTitle" xml:space="preserve"><value>Nenhuma entrada com esses filtros</value></data>
@@ -7226,7 +7233,6 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="ProcessMonitor.State.Paused" xml:space="preserve"><value>Pausado</value></data>
   <data name="ProcessMonitor.State.Updating" xml:space="preserve"><value>Atualizando</value></data>
   <data name="ProcessMonitor.State.Unavailable" xml:space="preserve"><value>Dados indisponíveis</value></data>
-  <data name="ProcessMonitor.Subtitle" xml:space="preserve"><value>Veja em tempo real o que está usando o seu PC.</value></data>
   <data name="ProcessMonitor.SampleSummary" xml:space="preserve"><value>Últimas {0} amostras · média {1} · pico {2}</value></data>
   <data name="ProcessMonitor.NoData" xml:space="preserve"><value>Sem dados</value></data>
   <data name="ProcessMonitor.LatestSample" xml:space="preserve"><value>amostra atual</value></data>
@@ -8015,7 +8021,7 @@ Deseja acessar a página?</value></data>
   <data name="Startup.StoreTaskAmbiguous" xml:space="preserve"><value>O pacote declara mais de uma tarefa com esta identidade. Use os Aplicativos de inicialização do Windows.</value></data>
   <data name="Startup.StoreTaskNotRegistered" xml:space="preserve"><value>O Windows ainda não registrou um estado para esta tarefa no perfil atual. Verifique em Aplicativos de inicialização.</value></data>
   <data name="Startup.StoreTaskStateUnavailable" xml:space="preserve"><value>O estado desta tarefa não pôde ser lido ou não é reconhecido. Use os Aplicativos de inicialização do Windows.</value></data>
-  <data name="Startup.StoreTaskStandardSession" xml:space="preserve"><value>Abra o WinCore sem elevação para alterar a tarefa no perfil atual ou use os Aplicativos de inicialização do Windows.</value></data>
+  <data name="Startup.StoreTaskStandardSession" xml:space="preserve"><value>A sessão elevada pertence a outra conta de usuário e não ao perfil da área de trabalho atual. Abra o WinCore no perfil do usuário ou use os Aplicativos de inicialização do Windows.</value></data>
   <data name="Startup.StoreTaskAccessDenied" xml:space="preserve"><value>O Windows não concedeu acesso de gravação ao estado desta tarefa. Use os Aplicativos de inicialização do Windows.</value></data>
   <data name="Cleanup.TempPending" xml:space="preserve"><value>Aguardando análise</value></data>
   <data name="Cleanup.AnalyzeTemp" xml:space="preserve"><value>Analisar arquivos temporários do usuário</value></data>

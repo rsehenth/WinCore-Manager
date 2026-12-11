@@ -14,7 +14,7 @@ using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.ViewModels;
 
-public enum AppCenterCheckStage { Idle, Availability, Icons, LocalInventory, Catalog, Completed, Cancelled, Failed }
+public enum AppCenterCheckStage { Idle, Availability, Icons, LocalInventory, Catalog, Completed, Cancelled, Failed, Partial }
 
 public partial class EssentialsViewModel
 {
@@ -23,6 +23,8 @@ public partial class EssentialsViewModel
     private AppCenterIcons? _icons;
     private Task? _iconRefresh;
     private readonly Stopwatch _checkClock = new();
+    private readonly SemaphoreSlim _checkGate = new(1, 1);
+    private long _checkGeneration;
     private DispatcherTimer? _checkTimer;
     private readonly IProgramInventoryService? _inventory;
     private readonly SemaphoreSlim _iconInventoryGate = new(1, 1);
@@ -143,62 +145,124 @@ public partial class EssentialsViewModel
 
     // Abrir a Central carrega disponibilidade, histórico e kits; detectar instalados só a pedido.
     [RelayCommand]
-    private Task OpenAppCenterAsync() => LoadAppCenterAsync(detectInstalled: false, CancellationToken.None);
-
-    [RelayCommand(IncludeCancelCommand = true)]
-    private Task RefreshAppCenterAsync(CancellationToken token) => LoadAppCenterAsync(detectInstalled: true, token);
-
-    private async Task LoadAppCenterAsync(bool detectInstalled, CancellationToken token)
+    private async Task OpenAppCenterAsync()
     {
-        if (_appCenter is null || _kits is null) return;
+        if (RefreshAppCenterCommand.IsRunning) return;
+        var generation = _checkGeneration;
         AppCenterError = null;
-        AppCenterAvailabilityChecked = false;
-        if (detectInstalled)
-        {
-            StartCheck();
-            // Deixe o primeiro estado chegar à tela antes de qualquer espera do inventário.
-            await Dispatcher.Yield(DispatcherPriority.Background);
-        }
+        await _checkGate.WaitAsync();
         try
         {
-            InstallationAvailabilityReason = await _appCenter.CheckInstallationAsync(token);
-            AppCenterAvailabilityChecked = true;
-            AppInstallationHistory = await _appCenter.HistoryAsync();
-            AppKits = await Task.Run(_kits.Read, token);
-            if (!detectInstalled) return;
+            if (generation == _checkGeneration) await LoadAppCenterContextAsync(generation, CancellationToken.None);
+        }
+        catch (Exception ex) when (AppCenterFailure(ex))
+        {
+            DiagnosticTrace.Operation("app-center.context", ex, "previous context retained");
+            if (generation == _checkGeneration) AppCenterError = "RefreshFailed";
+        }
+        finally { _checkGate.Release(); }
+    }
+
+    private async Task LoadAppCenterContextAsync(long generation, CancellationToken token)
+    {
+        if (_appCenter is null || _kits is null) return;
+        var reason = await _appCenter.CheckInstallationAsync(token);
+        token.ThrowIfCancellationRequested();
+        if (generation != _checkGeneration) return;
+        InstallationAvailabilityReason = reason;
+        AppCenterAvailabilityChecked = true;
+        var history = await _appCenter.HistoryAsync();
+        var kits = await Task.Run(_kits.Read, token);
+        token.ThrowIfCancellationRequested();
+        if (generation != _checkGeneration) return;
+        AppInstallationHistory = history;
+        AppKits = kits;
+    }
+
+    [RelayCommand(IncludeCancelCommand = true)]
+    private async Task RefreshAppCenterAsync(CancellationToken token)
+    {
+        if (_appCenter is null || _kits is null) return;
+        var generation = ++_checkGeneration;
+        AppCenterError = null;
+        StartCheck();
+        // Deixe o primeiro estado chegar à tela antes de qualquer espera do inventário.
+        await Dispatcher.Yield(DispatcherPriority.Background);
+        var entered = false;
+        try
+        {
+            await _checkGate.WaitAsync(token);
+            entered = true;
+            if (generation != _checkGeneration) return;
+            try { await LoadAppCenterContextAsync(generation, token); }
+            catch (Exception ex) when (AppCenterFailure(ex))
+            {
+                DiagnosticTrace.Operation("app-center.context", ex, "inventory continuing");
+            }
+            token.ThrowIfCancellationRequested();
+            if (generation != _checkGeneration) return;
             SetCheckStage(AppCenterCheckStage.LocalInventory);
             var local = ReadLocalInventoryAsync(token);
-            var catalog = _appCenter.DetectAsync(token, new Progress<AppCenterCheckProgress>(OnCheckProgress),
-                InstallationAvailabilityReason is not ("WinGetUnavailable" or "WinGetUserContextUnavailable"));
+            var catalog = _appCenter.DetectAsync(token, new Progress<AppCenterCheckProgress>(progress =>
+            {
+                if (generation != _checkGeneration || token.IsCancellationRequested || !local.IsCompleted ||
+                    AppCenterCheckStage is not (AppCenterCheckStage.LocalInventory or AppCenterCheckStage.Catalog)) return;
+                if (progress.CurrentAppName is not null && AppCenterCheckStage != AppCenterCheckStage.Catalog)
+                    SetCheckStage(AppCenterCheckStage.Catalog);
+                OnCheckProgress(progress);
+            }));
             await Task.WhenAll(local, catalog);
             token.ThrowIfCancellationRequested();
+            if (generation != _checkGeneration) return;
             _states = await local;
-            _catalogStates = await catalog;
+            _catalogStates = (await catalog).ToDictionary(row => row.Key, row =>
+            {
+                // The Windows runtime probe identifies the exact framework and major version.
+                var native = _states.GetValueOrDefault(row.Key);
+                return row.Key is ("desktop8" or "desktop10" or "desktop11") && native?.State == EssentialState.Installed
+                    ? native : row.Value;
+            });
+            Catalog?.InvalidateInventory();
             AppCenterChecked = true;
             CompleteCheck();
             UpdateResults();
             PruneInstalledSelection();
+            AppHub?.RefreshSearchInventory();
             if (_icons is { } icons && _iconRefresh is not { IsCompleted: false })
                 _iconRefresh = RefreshOfficialIconsAsync(icons);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            if (detectInstalled && AppCenterCheckStage != AppCenterCheckStage.Completed) CancelCheck();
+            if (generation == _checkGeneration) CancelCheck();
         }
         catch (Exception ex) when (AppCenterFailure(ex))
         {
-            if (detectInstalled && AppCenterCheckStage != AppCenterCheckStage.Completed) FailCheck();
-            DiagnosticTrace.Operation("app-center.inventory", ex, "previous results retained");
-            AppCenterError = "RefreshFailed";
+            DiagnosticTrace.Operation("app-center.inventory", ex, "refresh failed");
+            if (generation == _checkGeneration)
+            {
+                FailCheck();
+                AppCenterError = "RefreshFailed";
+            }
         }
+        finally { if (entered) _checkGate.Release(); }
     }
 
     private async Task<IReadOnlyDictionary<string, EssentialDetection>> ReadLocalInventoryAsync(CancellationToken token)
     {
-        var local = await _installation.DetectAsync(token);
-        token.ThrowIfCancellationRequested();
-        SetCheckStage(AppCenterCheckStage.Catalog);
-        return local;
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            var local = await _installation.DetectAsync(token);
+            token.ThrowIfCancellationRequested();
+            Trace.TraceInformation("app-center.local ms={0} confirmed={1}", clock.ElapsedMilliseconds,
+                string.Join(",", local.Where(row => row.Value.State == EssentialState.Installed).Select(row => row.Key)));
+            return local;
+        }
+        catch (Exception ex) when (AppCenterFailure(ex))
+        {
+            DiagnosticTrace.Operation("app-center.local", ex, "local inventory unavailable");
+            return new Dictionary<string, EssentialDetection>();
+        }
     }
 
     private async Task RefreshOfficialIconsAsync(AppCenterIcons icons)
@@ -257,9 +321,13 @@ public partial class EssentialsViewModel
     {
         AppCenterCheckCurrent = null;
         UpdateCheckSummary();
-        AppCenterCheckCompleted = AppCenterCheckTotal;
-        AppCenterCheckStage = AppCenterCheckStage.Completed;
+        AppCenterCheckCompleted = AppCenterCheckTotal = _catalogStates.Count;
+        AppCenterCheckStage = AppCenterCheckNotVerified == 0 ? AppCenterCheckStage.Completed : AppCenterCheckStage.Partial;
         StopCheck();
+        Trace.TraceInformation("app-center.check run={0} status={1} installed={2} absent={3} unconfirmed={4} ms={5} identities={6}",
+            _checkGeneration, AppCenterCheckStage, AppCenterCheckInstalled, AppCenterCheckNotInstalled,
+            AppCenterCheckNotVerified, _checkClock.ElapsedMilliseconds,
+            string.Join(",", _catalogStates.Where(row => row.Value.State == EssentialState.Installed).Select(row => row.Key)));
     }
 
     private void CancelCheck()
@@ -267,6 +335,7 @@ public partial class EssentialsViewModel
         AppCenterCheckCurrent = null;
         AppCenterCheckStage = AppCenterCheckStage.Cancelled;
         StopCheck();
+        Trace.TraceInformation("app-center.check run={0} status=Cancelled ms={1}", _checkGeneration, _checkClock.ElapsedMilliseconds);
     }
 
     private void FailCheck()

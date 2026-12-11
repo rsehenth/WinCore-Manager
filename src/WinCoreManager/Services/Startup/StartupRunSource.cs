@@ -60,11 +60,19 @@ internal sealed record StartupRunSnapshot(StartupRunValue Value, string Approval
 }
 
 internal sealed class StartupRunSource(IStartupRunRegistry values, IStartupRegistry approvals,
-    IStartupProductReader products, StartupPolicy policy, StartupRunBackups backups, StartupSource source = StartupSource.UserRun) : IStartupSource
+    IStartupProductReader products, StartupPolicy policy, StartupRunBackups backups, StartupSource source = StartupSource.UserRun,
+    StartupRunBackups? userApprovalBackups = null) : IStartupSource
 {
     private RegistryHive Hive => source == StartupSource.UserRun ? RegistryHive.CurrentUser : RegistryHive.LocalMachine;
     private string ApprovalKey => source == StartupSource.MachineRun32 ? "Run32" : "Run";
     public string Label => source == StartupSource.UserRun ? "HKCU Run" : source == StartupSource.MachineRun32 ? "HKLM Run (32 bits)" : "HKLM Run (64 bits)";
+
+    private static bool IsApprovalJournal(StartupRunSnapshot snapshot) =>
+        snapshot.EnabledApproval is not null || snapshot.DisabledApproval is not null;
+
+    private StartupRunBackups BackupsFor(RegistryHive targetHive) =>
+        Hive == RegistryHive.LocalMachine && targetHive == RegistryHive.CurrentUser && userApprovalBackups is not null
+            ? userApprovalBackups : backups;
 
     private StartupApproval ReadApproval(string name)
     {
@@ -76,30 +84,44 @@ internal sealed class StartupRunSource(IStartupRunRegistry values, IStartupRegis
     public void Read(List<StartupEntry> entries, List<string> warnings, CancellationToken token)
     {
         var live = values.Read();
+        var approved = StartupApproval.Read(approvals, RegistryHive.CurrentUser, ApprovalKey);
+        var machine = Hive == RegistryHive.LocalMachine ? StartupApproval.Read(approvals, Hive, ApprovalKey) : StartupApproval.Empty;
+        bool MatchesPending(StartupRunSnapshot pending) =>
+            live.Any(value => pending.Value.Matches(value)) &&
+            MatchesAppliedApproval(pending, StartupApproval.For(pending.Value.Name, approved, machine).Token);
+
         Dictionary<string, StartupRunSnapshot?> stored = new(StringComparer.OrdinalIgnoreCase);
         var backupAvailable = backups.IsAvailable();
         if (backupAvailable)
         {
-            try { stored = backups.Read(warnings); }
+            try { stored = backups.Read(warnings, MatchesPending); }
             catch (Exception ex) when (StartupErrors.Expected(ex)) { backupAvailable = false; }
         }
-        var approved = StartupApproval.Read(approvals, RegistryHive.CurrentUser, ApprovalKey);
-        var machine = Hive == RegistryHive.LocalMachine ? StartupApproval.Read(approvals, Hive, ApprovalKey) : StartupApproval.Empty;
+        Dictionary<string, StartupRunSnapshot?> userStored = new(StringComparer.OrdinalIgnoreCase);
+        var userBackupAvailable = userApprovalBackups is null || userApprovalBackups.IsAvailable();
+        if (Hive == RegistryHive.LocalMachine && userApprovalBackups is not null && userBackupAvailable)
+        {
+            try { userStored = userApprovalBackups.Read(warnings, MatchesPending); }
+            catch (Exception ex) when (StartupErrors.Expected(ex)) { userBackupAvailable = false; }
+        }
         var restriction = values.WriteRestriction();
         if (approved is null || machine is null) warnings.Add(LocalizationService.Source("Message.0PartialStatus", Label));
-        if (!backupAvailable) warnings.Add(LocalizationService.Source("Message.ASafeBackupLocationIsUnavailable"));
+        if (!backupAvailable || !userBackupAvailable) warnings.Add(LocalizationService.Source("Message.ASafeBackupLocationIsUnavailable"));
         foreach (var value in live)
         {
             token.ThrowIfCancellationRequested();
             if (!ValidName(value.Name)) continue;
             var approval = StartupApproval.For(value.Name, approved, machine);
             var hasSnapshot = stored.TryGetValue(value.Name, out var snapshot);
-            var disabledByWinCore = hasSnapshot && snapshot is { DisabledApproval: { } dis } && snapshot.Value.Matches(value) && dis == approval.Token;
+            var hasUserSnapshot = userStored.TryGetValue(value.Name, out var userSnapshot);
+            var disabledByWinCore = (hasSnapshot && snapshot is { DisabledApproval: { } dis } && snapshot.Value.Matches(value) && dis == approval.Token)
+                || (hasUserSnapshot && userSnapshot is { DisabledApproval: { } userDis } && userSnapshot.Value.Matches(value) && userDis == approval.Token);
             var approvalJournalActive = hasSnapshot && snapshot is not null && snapshot.Value.Matches(value) &&
-                (snapshot.Approval == approval.Token || snapshot.EnabledApproval == approval.Token || snapshot.DisabledApproval == approval.Token
-                 || (snapshot.DisabledApproval is not null && approval.Status == StartupStatus.Enabled));
-            var entry = Inspect(value, approval, backupAvailable, restriction, stored: false, disabledByWinCore: disabledByWinCore);
-            if (backups.HasCorruption(value.Name, stored) || (hasSnapshot && !approvalJournalActive))
+                (IsApprovalJournal(snapshot) || snapshot.Approval == approval.Token);
+            var userJournalValid = !hasUserSnapshot || (userSnapshot is not null && userSnapshot.Value.Matches(value) && IsApprovalJournal(userSnapshot));
+            var entry = Inspect(value, approval, backupAvailable && userBackupAvailable, restriction, stored: false, disabledByWinCore: disabledByWinCore);
+            if (backups.HasCorruption(value.Name, stored) || (hasSnapshot && !approvalJournalActive)
+                || (userApprovalBackups?.HasCorruption(value.Name, userStored) == true) || !userJournalValid)
                 entry = entry with { Protection = LocalizationService.Source("Message.ThisValueHasAConflictingOrInvalidBackup") };
             entries.Add(entry);
         }
@@ -110,9 +132,7 @@ internal sealed class StartupRunSource(IStartupRunRegistry values, IStartupRegis
             if (backup is null) continue;
             var current = live.FirstOrDefault(value => value.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             var approval = StartupApproval.For(name, approved, machine);
-            if (backup.Value.Matches(current) &&
-                (backup.Approval == approval.Token || backup.EnabledApproval == approval.Token || backup.DisabledApproval == approval.Token
-                 || (backup.DisabledApproval is not null && approval.Status == StartupStatus.Enabled))) continue;
+            if (backup.Value.Matches(current) && (IsApprovalJournal(backup) || backup.Approval == approval.Token)) continue;
             var entry = Inspect(backup.Value, approval, backupAvailable, restriction, stored: true, disabledByWinCore: false);
             if (current is not null)
                 entry = entry with { Id = entry.Id + ":backup", Protection = LocalizationService.Source("Message.AnotherValueUsesTheOriginalRegistryName") };
@@ -130,17 +150,26 @@ internal sealed class StartupRunSource(IStartupRunRegistry values, IStartupRegis
         if (enabled == (expected.Status == StartupStatus.Enabled))
             return new(StartupChangeStatus.Unchanged, LocalizationService.Source("Message.NoChangeNeeded"));
 
-        using var backupLock = backups.Lock();
+        var lockStore = backups;
+        if (!expected.Stored && values.SupportsApprovalChanges && Hive == RegistryHive.LocalMachine && userApprovalBackups is not null)
+        {
+            var initialApproval = ReadApproval(expected.Name);
+            if (StartupApproval.TryResolveTarget(initialApproval.Token, machineScoped: true, out var resolvedHive, out _))
+                lockStore = BackupsFor(resolvedHive);
+        }
+
+        using var backupLock = lockStore.Lock();
         var current = Find(expected.Id, token);
         if (current is null || !current.CanChange || current.Status != expected.Status || current.Stored != expected.Stored
             || current.Fingerprint != expected.Fingerprint || current.FilePath != expected.FilePath
             || current.Arguments != expected.Arguments) return Conflict();
 
-        var snapshots = backups.Read([]);
-        snapshots.TryGetValue(expected.Name, out var snapshot);
         var liveNow = values.Read().SingleOrDefault(value => value.Name == expected.Name);
         if (liveNow is not null && values.SupportsApprovalChanges)
-            return SetApproval(current, liveNow, snapshot, enabled, token);
+            return SetApproval(current, liveNow, lockStore, enabled, token);
+
+        var snapshots = lockStore.Read([]);
+        snapshots.TryGetValue(expected.Name, out var snapshot);
         StartupRunSnapshot? prepared = null;
         if (!enabled)
         {
@@ -185,7 +214,11 @@ internal sealed class StartupRunSource(IStartupRunRegistry values, IStartupRegis
         return Unconfirmed();
     }
 
-    private StartupChangeResult SetApproval(StartupEntry current, StartupRunValue live, StartupRunSnapshot? journal, bool enabled, CancellationToken token)
+    private static bool MatchesAppliedApproval(StartupRunSnapshot snapshot, string token) =>
+        snapshot.EnabledApproval == token || snapshot.DisabledApproval == token;
+
+    private StartupChangeResult SetApproval(StartupEntry current, StartupRunValue live,
+        StartupRunBackups store, bool enabled, CancellationToken token)
     {
         if (!values.SupportsApprovalChanges) return Conflict();
         var approval = ReadApproval(live.Name);
@@ -194,6 +227,10 @@ internal sealed class StartupRunSource(IStartupRunRegistry values, IStartupRegis
         var machineScoped = Hive == RegistryHive.LocalMachine;
         if (!StartupApproval.TryResolveTarget(approval.Token, machineScoped, out var targetHive, out var beforeBytes))
             return Conflict();
+        if (!ReferenceEquals(store, BackupsFor(targetHive))) return Conflict();
+        var journals = store.Read([], pending => pending.Value.Matches(live) && MatchesAppliedApproval(pending, approval.Token));
+        if (store.HasCorruption(live.Name, journals)) return Conflict();
+        journals.TryGetValue(live.Name, out var journal);
 
         StartupRunSnapshot? prepared = null;
         StartupRunSnapshot? superseded = null;
@@ -213,11 +250,16 @@ internal sealed class StartupRunSource(IStartupRunRegistry values, IStartupRegis
             }
             else
             {
+                if (journal is not null)
+                {
+                    if (IsApprovalJournal(journal) && journal.Value.Matches(live))
+                        superseded = journal;
+                    else
+                        return Conflict();
+                }
                 afterBytes = StartupApproval.EnabledBytes;
                 expectedNextToken = StartupApproval.WithHiveBytes(approval.Token, targetHive, afterBytes);
-                if (journal is not null && (!journal.Value.Matches(live) || journal.Approval != approval.Token
-                    || journal.EnabledApproval != expectedNextToken)) return Conflict();
-                journal ??= prepared = backups.Prepare(snapshot with { EnabledApproval = expectedNextToken });
+                prepared = snapshot with { EnabledApproval = expectedNextToken };
             }
         }
         else
@@ -234,16 +276,21 @@ internal sealed class StartupRunSource(IStartupRunRegistry values, IStartupRegis
             {
                 if (journal is not null)
                 {
-                    if (journal.DisabledApproval is not null && journal.Value.Matches(live))
+                    if (IsApprovalJournal(journal) && journal.Value.Matches(live))
                         superseded = journal;
                     else
                         return Conflict();
                 }
                 afterBytes = StartupApproval.CreateDisabledBytes();
                 expectedNextToken = StartupApproval.WithHiveBytes(approval.Token, targetHive, afterBytes);
-                if (superseded is not null) backups.Complete(superseded);
-                journal = prepared = backups.Prepare(snapshot with { DisabledApproval = expectedNextToken });
+                prepared = snapshot with { DisabledApproval = expectedNextToken };
             }
+        }
+
+        if (prepared is not null)
+        {
+            if (superseded is null) store.Prepare(prepared);
+            else store.StageReplacement(superseded, prepared);
         }
 
         bool changed;
@@ -251,12 +298,12 @@ internal sealed class StartupRunSource(IStartupRunRegistry values, IStartupRegis
         catch (StartupRunCommitException) { return Unconfirmed(); }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            DiscardPreparedBackup(prepared);
+            DiscardPreparedApproval();
             throw;
         }
         if (!changed)
         {
-            DiscardPreparedBackup(prepared);
+            DiscardPreparedApproval();
             return Conflict();
         }
 
@@ -266,7 +313,8 @@ internal sealed class StartupRunSource(IStartupRunRegistry values, IStartupRegis
             var verified = new StartupRunSnapshot(live, expectedNextToken);
             if (next?.Fingerprint == verified.Fingerprint() && next.Status == (enabled ? StartupStatus.Enabled : StartupStatus.Disabled))
             {
-                if (restoreOriginal && journal is not null) backups.Complete(journal);
+                if (restoreOriginal && journal is not null) store.Complete(journal);
+                else if (superseded is not null && prepared is not null) store.KeepOnly(prepared);
                 return new(StartupChangeStatus.Applied, LocalizationService.Source(enabled
                     ? "Startup.ApprovalEnabled"
                     : restoreOriginal ? "Startup.ApprovalRestored" : "Startup.ApprovalDisabled"));
@@ -274,12 +322,24 @@ internal sealed class StartupRunSource(IStartupRunRegistry values, IStartupRegis
         }
         catch (Exception ex) when (StartupErrors.Expected(ex)) { }
         return Unconfirmed();
+
+        void DiscardPreparedApproval()
+        {
+            if (superseded is null) DiscardPreparedBackup(store, prepared);
+            else
+            {
+                try { store.KeepOnly(superseded); }
+                catch (Exception ex) when (StartupErrors.Expected(ex)) { }
+            }
+        }
     }
 
-    private void DiscardPreparedBackup(StartupRunSnapshot? prepared)
+    private void DiscardPreparedBackup(StartupRunSnapshot? prepared) => DiscardPreparedBackup(backups, prepared);
+
+    private static void DiscardPreparedBackup(StartupRunBackups store, StartupRunSnapshot? prepared)
     {
         if (prepared is null) return;
-        try { backups.Complete(prepared); }
+        try { store.Complete(prepared); }
         catch (Exception ex) when (StartupErrors.Expected(ex)) { }
     }
 

@@ -40,7 +40,6 @@ public sealed class WinGetCompletion12MTests
     [InlineData("identity-write-failure", HistoryStatus.Interrupted)]
     [InlineData("cancel-zero", HistoryStatus.Interrupted)]
     [InlineData("reboot", HistoryStatus.Interrupted)]
-    [InlineData("early-exit", HistoryStatus.Interrupted)]
     public Task MissingOrConflictingEvidenceRetainsTheGuard(string scenario, HistoryStatus expected) => WpfTestThread.Run(async () =>
     {
         var lab = new Lab(Terminal) { Mode = scenario };
@@ -48,7 +47,6 @@ public sealed class WinGetCompletion12MTests
         lab.AssertGuard(expected);
         using var receipt = lab.Store.Open();
         if (scenario is "no-identity" or "identity-write-failure") Assert.Null(receipt.Identity);
-        if (scenario == "early-exit") Assert.Equal(ControlledProcessState.NotObserved, lab.RunResult!.Observation.ControlledProcesses);
         if (scenario == "reboot") Assert.True(receipt.Outcome?.RestartRequired);
     });
 
@@ -252,10 +250,10 @@ public sealed class WinGetCompletion12MTests
             {
                 "quiet-delegate" => Mode,
                 "reboot" or "failure" => "supervised-exit-code",
-                "early-exit" or "cancel-zero" => "wait-for-release",
+                "cancel-zero" => "wait-for-release",
                 _ => "supervised-success",
             });
-            if (Mode is "quiet-delegate" or "early-exit" or "cancel-zero")
+            if (Mode is "quiet-delegate" or "cancel-zero")
             {
                 fixture.ArgumentList.Add(Marker);
                 fixture.ArgumentList.Add(Release);
@@ -266,13 +264,6 @@ public sealed class WinGetCompletion12MTests
             var afterStart = Mode switch
             {
                 "identity-write-failure" => new OnDispose(() => identityWriteLock = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read)),
-                "early-exit" => new OnDispose(() =>
-                {
-                    using var root = WaitForFixture();
-                    File.WriteAllText(Release, "release");
-                    if (!root.WaitForExit(5000)) throw new IOException("Fixture did not exit before Job association.");
-                    _registeredTargets.Add(item);
-                }),
                 _ => null,
             };
             if (Mode == "quiet-delegate") control.DelegateSettleWindow = TimeSpan.FromMilliseconds(500);

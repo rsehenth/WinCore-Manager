@@ -4,6 +4,7 @@
              xmlns:h="clr-namespace:WinCoreManager.Helpers"
              xmlns:loc="clr-namespace:WinCoreManager.Localization"
              xmlns:c="clr-namespace:WinCoreManager.Components"
+             xmlns:s="clr-namespace:WinCoreManager.Services.Startup"
              xmlns:v="clr-namespace:WinCoreManager.Views">
     <!-- Evolução de Views/StartupPage.xaml: mesmos bindings e comandos de StartupViewModel; Impact é o único campo novo. -->
     <Grid Margin="{StaticResource PagePadding}">
@@ -130,12 +131,30 @@
                         </DataGridTemplateColumn>
                         <DataGridTextColumn x:Name="SourceColumn" Header="{loc:Loc Common.Source}" Binding="{loc:Localized Source}" Width="*"
                                             MinWidth="110" ElementStyle="{StaticResource Cell}" />
-                        <DataGridTemplateColumn x:Name="ImpactColumn" Header="{loc:Loc Startup.Impact}" Width="108" CanUserSort="False">
+                        <DataGridTemplateColumn x:Name="ImpactColumn" Header="{loc:Loc Startup.Impact}" Width="112" SortMemberPath="ImpactSortOrder">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <!-- Sem medição: o travessão e o texto, nunca um valor estimado. -->
-                                    <TextBlock Style="{StaticResource Cell}"
-                                               Text="{loc:Loc Startup.ImpactUnknown}" />
+                                    <!-- Medição real do Windows (WDI StartupInfo); entradas sem evidência permanecem como "Não medido". -->
+                                    <TextBlock Text="{loc:Localized Impact}" ToolTip="{loc:Localized ImpactTooltip}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Cell}">
+                                                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ImpactLevel}" Value="{x:Static s:StartupImpactLevel.Low}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding ImpactLevel}" Value="{x:Static s:StartupImpactLevel.Medium}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding ImpactLevel}" Value="{x:Static s:StartupImpactLevel.High}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
