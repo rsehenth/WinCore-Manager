@@ -1,5 +1,7 @@
 # Protocolo de homologação 07B
 
+Use também o [roteiro consolidado da Etapa 10](post-rc26-etapa10.md#7-roteiro-consolidado-para-o-proprietário), que acrescenta descarte concorrente, privilégios e Administrator Protection.
+
 Use um Windows 11 x64 isolado com NTFS, desktop interativo e um checkpoint recuperável. Registre o build do Windows, SID da área de trabalho e SID do token, estado do UAC, estado do Administrator Protection e volumes disponíveis. Preserve a configuração do sistema. Execute somente sobre programas e dados descartáveis. Guarde logs, recibos e capturas de resultado com nomes sintéticos.
 
 1. Confirme o SHA-256 do ZIP de laboratório contra SHA256SUMS.txt e a procedência do binário. Extraia o ZIP em diretório local com proprietário Administradores ou SYSTEM, com código e dependências protegidos contra escrita por contas comuns. Abra o pacote a partir de um ambiente administrativo confiável. Use uma cópia separada, gravável pela conta padrão, no controle negativo de procedência. Recuse a 07B de máquina nessa cópia e confirme que o modo padrão funciona.

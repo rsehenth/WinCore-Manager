@@ -113,10 +113,15 @@ Definir gestão de capacidade e descarte explícito de backups de máquina com d
 
 ## 10 — Matriz de integração automatizada
 
-Qualificar a sessão elevada com Administrator Protection, inclusive SID isolado, consentimento, recuperação e rejeição de material associado a outra conta.
+**Estado.** Matriz de integração executada em laboratório, com 291 aprovados e um skip de symlink na rodada instrumentada. A suíte integral executou 3.509 casos, com 3.506 aprovados e três timeouts de WinGet. O controle combinado de 77 casos passou. O portátil continua em 1.0.0-rc.26. A análise de Administrator Protection estabeleceu o ponto de recusa com SID isolado e preservou as guardas. [Matriz, evidências e roteiro consolidado](post-rc26-etapa10.md)
 
-- [ ] Transformar as reproduções temporárias em testes permanentes de regressão. Usar diretórios descartáveis, fixtures do Registro e VMs para testes nativos. Exercitar inventário → captura → nativo simulado/controlado → investigação → revisão → limpeza → pós-verificação → recuperação → Histórico.
-- [ ] Cobrir positivos e canários negativos por fonte, tecnologia, privilégio e estado. Executar a suíte integral e auxiliares pertinentes. Preservar logs e evidência de skips com motivo e execução alternativa onde forem exigidos.
+- [ ] Qualificar em ambiente Windows isolado. UAC real com usuário padrão, admin filtrado/elevado, aceite, recusa e outra conta. Qualificar Administrator Protection com SID isolado, continuidade, consentimento explícito, atestado protegido, quarentena e recuperação. Preservar guardas de SID e procedência.
+- [ ] Qualificar escrita e commit em HKLM, Program Files, criação elevada do armazenamento protegido, ACLs de máquina, descarte administrativo real, symlinks com privilégio, volume fisicamente indisponível, falta real de espaço e âncoras históricas nativas da Etapa 08. Aplicar o roteiro consolidado da Etapa 10.
+- [ ] Reavaliar com carga controlada a recusa intermitente de árvore e os três timeouts de WinGet observados durante a suíte integral. Preservar as guardas de revalidação e os limites temporais.
+- **KTM.** A hive de aplicação retornou 6801 na linha de base. O teste nativo de leitura obteve 0 em HKCU e HKLM. A rota de valores exige transação e a de chave folha conserva recuperação por renomeação. O commit e a recuperação de valor de máquina aguardam a fixture nativa elevada.
+
+- [x] Transformar as reproduções temporárias em testes permanentes de regressão. Usar diretórios descartáveis, fixtures do Registro e VMs para testes nativos. Exercitar inventário → captura → nativo simulado/controlado → investigação → revisão → limpeza → pós-verificação → recuperação → Histórico.
+- [x] Cobrir positivos e canários negativos por fonte, tecnologia, privilégio e estado. Executar a suíte integral e auxiliares pertinentes. Preservar logs e evidência de skips com motivo e execução alternativa onde forem exigidos.
 - **Modelo e complexidade.** DeepSeek 4.1 Flash e Gemini Hydrogen 4, Medium, para casos combinatórios e evidências. GPT 6.2 Sol, High, para revisão de fixtures de mutação e análise de falhas. Alta pela matriz de ambientes.
 - **Dependências e arquivos.** 09. `tests/WinCoreManager.Tests/Rc20PostUninstallTests.cs`, `PostRc24Etapa4ResidueTests.cs`, `ResidueHardeningTests.cs`, `ResidueQuarantineTests.cs`, `ResidueSupervisedRemovalTests.cs`, testes de inventário/execução/Histórico e projetos auxiliares impactados. Acrescentar testes dedicados RC.27 junto aos equivalentes.
 - **Testes.** `dotnet test WinCoreManager.sln -c Release` com artefatos isolados, filtros de reprodução, harness WPF e testes de Windows necessários em VMs de usuário padrão/admin. Exercitar matriz a seguir.
