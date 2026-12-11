@@ -28,6 +28,7 @@ O [roadmap](post-rc26-roadmap.md) fixa o diagnóstico, a arquitetura proposta e 
 - [x] Investigar raízes conhecidas e personalizadas, volumes associados, AppData, Menu Iniciar, Área de Trabalho e inicialização de usuário e máquina. Registrar candidatos e cobertura por fonte.
 - [x] Deduplicar caminhos, investigar descendentes sob orçamento, preservar resultados parciais e cruzar a identidade anterior com o inventário concorrente. Manter os novos candidatos em modo de consulta.
 - **Estado.** Implementada e validada em fixtures de Windows. A [entrega da etapa 03](post-rc26-etapa03.md) registra cobertura, limites e evidências. A retomada em outros perfis, a política final de propriedade e a homologação em aplicativos reais pertencem às entregas correspondentes.
+- **Regressão de idioma.** A Etapa 03 observou divergência de PT-BR/EN-US na execução paralela com o singleton de localização. O controle serial passou. Manter a investigação aberta até reproduzir e validar a concorrência, no escopo de localização da Etapa 06.
 - **Modelo e complexidade.** GPT 6.2 Sol, High. Alta pela convergência dos dois caminhos de descoberta. DeepSeek 4.1 Flash recomendado para extensões mecânicas de fixtures.
 - **Dependências e arquivos.** 02. `ResidueDetection.cs`, `PostUninstallResidueSources.cs`, `ResidueSafety.cs`, `ResidueFileGuard.cs`, `ResidueSimilarity.cs`, `ResidueModels.cs` e fontes de atalhos em `Services/Startup`.
 - **Testes.** Program Files x64 e x86, ProgramData, AppData Local/LocalLow/Roaming, instalação personalizada noutro volume, atalhos válidos e indiretos, filhos mistos, alias, nome semelhante, reparse points, hard links e acesso negado.
@@ -36,13 +37,12 @@ O [roadmap](post-rc26-roadmap.md) fixa o diagnóstico, a arquitetura proposta e 
 
 ## 04 — Registro multi-hive/multi-view
 
-- [ ] Implementar scanners estritos de Software, ARP, App Paths, Run/RunOnce/StartupApproved, classes, associações, protocolos, COM, serviços, tarefas e referências MSI. Tratar HKU carregado dentro de autorização explícita. Usar caminhos de origem, visões físicas e referências exatas. Estender `ReadSmallLeaf` com resultados de cobertura distinguindo subárvore, tamanho, acesso negado e ausência.
-- [ ] Separar chaves exclusivas, filhos exclusivos e valores. Definir operações simétricas para backup, exclusão verificada e recuperação. Guardar bytes e tipos nativos, nome padrão/vazio e visor correto. Fazer a revisão de segurança antes de expor escrita nas novas superfícies. Tratar ARP remanescente como possível instalação ainda presente até confirmação por outras fontes.
+- [x] Implementar investigação pós-nativa somente leitura por hive, visão e fonte. Consultar Software, VirtualStore, ARP, App Paths, Run/RunOnce, StartupApproved, aplicações registradas, classes, associações, protocolos, COM, MSI/MSIX, serviços e tarefas dentro dos vínculos permitidos.
+- [x] Identificar chave, subchave e valor individual, inclusive valor padrão. Registrar caminho físico, visão/SID, tipo, vínculo, fatores de proteção e cobertura parcial na aba Registro. Preservar candidatos já observados em cancelamento e detectar mudanças durante a leitura.
 - **Modelo e complexidade.** GPT 6.2 Sol, Extra High. Muito alta.
-- **Dependências e arquivos.** 03. `ResidueRegistry.cs`, `ResidueRegistryMutation.cs`, `ResidueQuarantine.cs`, `PostUninstallResidueSources.cs`, `ResidueDetection.cs`, `ResidueModels.cs` e `WindowsMsiInventory.cs`.
-- **Testes.** HKCU/HKLM, 32/64 e visão compartilhada, HKU autorizado versus indisponível, subchave e valor padrão, tipos expandível/multi/binário, siblings intactos, CLSID/ProgID/AppID/TypeLib correlacionados, chave simbólica, ProductCode exato e áreas MSI mantidas. Cenários após remoção ARP.
-- **Aceite.** Item preserva identidade e granularidade do objeto real. Remoção e restauração de valor deixam chave compartilhada e vizinhos intactos. Entradas sem evidência forte mantêm estado explicável. Serviços, tarefas, Windows Installer e componentes compartilhados usam proteção explícita.
-- **Riscos e evidências.** Visão incorreta, alteração de vizinho, volta incompleta após falha e classes dependentes. Anexar snapshots simulados antes/depois, prova de round-trip e matriz de fontes × política.
+- **Dependências e arquivos.** 03. Snapshot, investigação de arquivos, scanners de Registro, regras existentes e janela Revisar resíduos.
+- **Aceite.** Fixture vMix com ARP removida passou de zero para oito candidatos, sem atribuir a chave inteira do fabricante. Fixture Streamlabs com dados incompletos, cenários COM, visões, acesso negado, cancelamento e timeout validados. A consulta real somente leitura identificou uma referência vMix e zero candidatos para Streamlabs no escopo investigado.
+- **Estado.** Implementada. A política de elegibilidade segue na Etapa 05. Operações simétricas de backup, remoção e recuperação seletiva seguem na Etapa 07, com preservação de tipos, irmãos, origem/visão e verificação antes da mutação. [Entrega da Etapa 04](post-rc26-etapa04.md)
 
 ## 05 — Política de propriedade, proteção e consentimento
 
