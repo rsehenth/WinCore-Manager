@@ -15,7 +15,7 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
     private readonly ResidueTestEnvironment _paths = new("rc27-files");
 
     [Fact]
-    public async Task VMixLike_DisplaysUniqueChildrenAndMixedContentWithoutAuthorizingRemoval()
+    public async Task VMixLike_DisplaysMixedContentAndSelectsOnlyIndividuallyProvenChildren()
     {
         var install = Folder(_paths.ProgramFilesX86, "vMix");
         var data = Folder(_paths.ProgramData, "vMix");
@@ -39,9 +39,19 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
         var result = Assert.IsType<ResidueFileInvestigation>(review.Investigation);
         var map = result.Candidates.ToDictionary(item => item.Path);
 
-        Assert.Empty(review.Items);
         Assert.Equal(2, baseline.NonEligibleItems.Count);
-        Assert.Equal(12, review.NonEligibleItems.Count);
+        Assert.Equal(12, review.Items.Count + review.NonEligibleItems.Count);
+        Assert.Contains(review.Items, item => item.Location == executable && item.Policy?.Classification == ResiduePolicyClass.Exclusive);
+        Assert.All(new[] { configuration, license, backup, log }, path => Assert.Contains(review.Items,
+            item => item.Location == path && item.Policy?.Classification == ResiduePolicyClass.AppData));
+        Assert.Contains(review.NonEligibleItems, item => item.Location == dll &&
+            item.Policy?.Classification == ResiduePolicyClass.Inconclusive);
+        Assert.Contains(review.NonEligibleItems, item => item.Location == driver &&
+            item.Policy?.Reason == ResiduePolicyReason.DriverUnknown);
+        Assert.Contains(review.NonEligibleItems, item => item.Location == install &&
+            item.Policy?.Reason == ResiduePolicyReason.Mixed);
+        Assert.All(review.Items, item => Assert.False(item.IsEligibleForCleanup));
+        PolicyMetrics("vMix", review, previouslyBlocked: 12);
         Assert.Equal(12, map.Count);
         Assert.Equal(executable, map[install].Children.Single(path => path == executable));
         Assert.Equal(install, map[dll].Parent);
@@ -53,7 +63,7 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
         Assert.Equal(ResidueContentKind.Backup, map[backup].Content);
         Assert.Equal(ResidueContentKind.Log, map[log].Content);
         Assert.Equal(ResidueContentKind.Unknown, map[unknown].Content);
-        Assert.Equal(8 * 9L, review.NonEligibleItems.Sum(item => item.SizeBytes));
+        Assert.Equal(8 * 9L, review.Items.Concat(review.NonEligibleItems).Sum(item => item.SizeBytes));
         Assert.DoesNotContain(personal, map.Keys);
         Assert.True(File.Exists(personal));
         Assert.All(review.NonEligibleItems, item => Assert.False(item.IsEligibleForCleanup));
@@ -80,10 +90,15 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
         var before = Stopwatch.StartNew();
         var baseline = scanner.Scan(snapshot, [], default);
         before.Stop();
-        var result = Assert.IsType<ResidueFileInvestigation>(
-            (await scanner.ScanAsync(snapshot, new FakeProgramInventory(), default)).Investigation);
+        var review = await scanner.ScanAsync(snapshot, new FakeProgramInventory(), default);
+        var result = Assert.IsType<ResidueFileInvestigation>(review.Investigation);
 
         Assert.Empty(baseline.NonEligibleItems);
+        Assert.Contains(review.Items, item => item.Location == preferences && item.Policy?.Classification == ResiduePolicyClass.AppData);
+        Assert.Contains(review.Items, item => item.Location == uninstaller && item.Policy?.Classification == ResiduePolicyClass.Review);
+        Assert.Contains(review.NonEligibleItems, item => item.Location == application &&
+            item.Policy?.Classification == ResiduePolicyClass.Inconclusive);
+        PolicyMetrics("Streamlabs", review, previouslyBlocked: 10);
         var map = result.Candidates.ToDictionary(item => item.Path);
         Assert.Equal(ResidueContentKind.Installer, map[uninstaller].Content);
         Assert.Equal(ResidueContentKind.Executable, map[application].Content);
@@ -212,14 +227,14 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
         var current = Program("Audio Workshop", install);
         var other = Program("Video Workshop", nextProduct);
         var result = Investigate(new(current), [other]);
-        Assert.True(At(result, install).Flags.HasFlag(ResidueInspectionFlags.Shared));
+        Assert.True(At(result, install).Flags.HasFlag(ResidueInspectionFlags.ContainsOtherProduct));
         Assert.True(At(result, nextProduct).Flags.HasFlag(ResidueInspectionFlags.OtherProduct));
         Assert.False(At(result, library).Flags.HasFlag(ResidueInspectionFlags.OtherProduct));
         Assert.DoesNotContain(result.Candidates, item => item.Path == nextFile || item.Path == similarlyNamed);
     }
 
     [Fact]
-    public void JunctionAndSymlinkAreObservedWithoutVisitingTheirTargets()
+    public async Task JunctionAndSymlinkAreObservedWithoutVisitingTheirTargets()
     {
         var install = Folder(_paths.Local, "MusicBox");
         var outside = Folder(_paths.Root, "Private");
@@ -235,10 +250,20 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
         try
         {
             var symlinkCreated = TryCreateSymlink(symlink, outside);
-            var scan = Investigate(new(Program("MusicBox", install)));
+            var executable = FileAt(install, "MusicBox.exe");
+            var scanner = Scanner();
+            var target = Assert.Single(await scanner.CaptureAsync([Program("MusicBox", install, executable)], default));
+            var review = await scanner.ScanAsync(target, new FakeProgramInventory(), default);
+            var scan = Assert.IsType<ResidueFileInvestigation>(review.Investigation);
+            Assert.Contains(review.NonEligibleItems, item => item.Location == junction && item.Policy?.Reason == ResiduePolicyReason.Indirect);
+            Assert.Contains(review.Items, item => item.Location == executable);
+            Assert.DoesNotContain(review.Items, item => item.Location == install || item.Location == symlink);
             Assert.True(At(scan, junction).Flags.HasFlag(ResidueInspectionFlags.Indirect));
             if (symlinkCreated)
+            {
                 Assert.True(At(scan, symlink).Flags.HasFlag(ResidueInspectionFlags.Indirect));
+                Assert.Contains(review.NonEligibleItems, item => item.Location == symlink && item.Policy?.Reason == ResiduePolicyReason.Indirect);
+            }
             Assert.DoesNotContain(scan.Candidates, item => item.Path.EndsWith("private.txt", StringComparison.OrdinalIgnoreCase));
             Assert.True(File.Exists(canary));
         }
@@ -407,6 +432,20 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
     private ResidueFileInvestigation Investigate(PostUninstallTarget target, IReadOnlyList<InstalledProgram>? others = null,
         Action<ResidueScanProgress>? progress = null) =>
         new ResidueFileInvestigator(_paths.Rules, []).Scan(target, others ?? [], progress, default);
+
+    private void PolicyMetrics(string scenario, PostUninstallReview review, int previouslyBlocked) =>
+        output.WriteLine(JsonSerializer.Serialize(new
+        {
+            scenario, previouslyBlocked,
+            counts = review.Items.Concat(review.NonEligibleItems).GroupBy(item => item.Policy?.Classification.ToString() ?? "Legacy")
+                .ToDictionary(group => group.Key, group => group.Count()),
+            items = review.Items.Concat(review.NonEligibleItems).Select(item => new
+            {
+                path = Path.GetRelativePath(_paths.Root, item.Location),
+                classification = item.Policy?.Classification.ToString(),
+                reason = item.Policy?.Reason.ToString(),
+            }),
+        }));
 
     private void Metrics(string scenario, TimeSpan before, PostUninstallReview baseline, ResidueFileInvestigation result)
     {

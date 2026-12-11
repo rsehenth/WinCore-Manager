@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
+using WinCoreManager.Services.Functional;
 using static WinCoreManager.Services.Uninstaller.ResidueRegistryIdentity;
 
 namespace WinCoreManager.Services.Uninstaller;
@@ -28,16 +29,21 @@ internal sealed record RegistryInvestigationCoverage(RegistryInvestigationSource
 
 internal sealed record RegistryInvestigationFinding(RegistryInvestigationScope Scope, RegistryInvestigationSource Source,
     string Path, string PhysicalPath, long LastWrite, string? ValueName, string? ValueType, string? Parent,
-    IReadOnlyList<RegistryAssociationBasis> Reasons, Guid? SnapshotId)
+    IReadOnlyList<RegistryAssociationBasis> Reasons, Guid? SnapshotId, bool NarrowReference = false,
+    string? ReferencePath = null, string? ContentFingerprint = null, bool ExactProductCode = false,
+    ServiceRunState ServiceState = ServiceRunState.Unavailable, bool DeviceAssociation = false)
 {
     internal string Location => $@"{Scope.Hive}\{Path}";
     internal bool IsProtected => Reasons.Any(reason => reason is RegistryAssociationBasis.Shared or
         RegistryAssociationBasis.OtherProduct or RegistryAssociationBasis.Restricted);
-    internal ResidueItem ToReviewItem(ResidueItem? legacy = null)
+    internal ResidueItem ToReviewItem(ResidueItem? legacy = null, ResiduePolicyDecision? policy = null)
     {
         var reasons = Reasons.Select(reason => LocalizationService.Source($"Uninstaller.RegistryDiscovery.Basis.{reason}")).ToList();
         reasons.Insert(0, LocalizationService.Source($"Uninstaller.RegistryDiscovery.Source.{Source}"));
         reasons.Add(LocalizationService.Source("Uninstaller.RegistryDiscovery.Physical", DisplayPhysical()));
+        if (ServiceState is ServiceRunState.Running or ServiceRunState.Pending)
+            reasons.Add(LocalizationService.Source("Uninstaller.Ownership.Reason.ActiveReference"));
+        if (DeviceAssociation) reasons.Add(LocalizationService.Source("Uninstaller.Ownership.Reason.DriverDevice"));
         if (Parent is not null) reasons.Add(LocalizationService.Source("Uninstaller.Investigation.Parent", Parent));
         if (legacy is not null) reasons.AddRange(legacy.Justifications);
         return new()
@@ -45,10 +51,12 @@ internal sealed record RegistryInvestigationFinding(RegistryInvestigationScope S
             Id = Guid.NewGuid(),
             Category = ValueName is null ? ResidueCategory.RegistryKey : ResidueCategory.RegistryValue,
             Location = Location, Is64BitView = Scope.View != RegistryInvestigationView.Registry32,
-            Confidence = IsProtected ? ResidueConfidence.Protected :
+            Confidence = policy is not null ? policy.Classification == ResiduePolicyClass.Protected
+                ? ResidueConfidence.Protected : policy.IdentityConfidence
+                : IsProtected ? ResidueConfidence.Protected :
                 Reasons.All(reason => reason is RegistryAssociationBasis.Name or RegistryAssociationBasis.Alias)
                     ? ResidueConfidence.Low : ResidueConfidence.Medium,
-            ValueName = ValueName, ValueType = ValueType, RegistryInvestigation = this,
+            ValueName = ValueName, ValueType = ValueType, RegistryInvestigation = this, Policy = policy,
             Justifications = reasons.Distinct().ToArray(),
         };
     }
@@ -87,6 +95,7 @@ internal sealed partial class ResidueRegistryInvestigator(IRegistryInvestigation
         PostUninstallTarget target, string? sid, Action<ResidueScanProgress>? progress, CancellationToken token)
     {
         private readonly Dictionary<(string Path, string? Value), RegistryInvestigationFinding> _findings = new(new FindingComparer());
+        private readonly HashSet<(string Path, string? Value)> _changed = new(new FindingComparer());
         private readonly List<RegistryInvestigationCoverage> _coverage = [];
         private readonly List<(RegistryInvestigationScope Scope, string Name)> _startup = [];
         private readonly List<(RegistryInvestigationScope Scope, string Kind, string Id)> _comLinks = [];
@@ -176,12 +185,14 @@ internal sealed partial class ResidueRegistryInvestigator(IRegistryInvestigation
                 (budget.Scope.View == RegistryInvestigationView.Shared || item.Is64BitView == (budget.Scope.View == RegistryInvestigationView.Registry64)) &&
                 Comparer.Equals(item.ValueName, value?.Name) && item.RegistryLastWrite is { } stamp && stamp == read.Stamp);
             var key = (physical, value?.Name);
+            if (_changed.Contains(key)) return false;
             if (historical) reasons = [.. reasons, RegistryAssociationBasis.Historical];
             if (_findings.TryGetValue(key, out var existing))
             {
                 if (existing.LastWrite != read.Stamp)
                 {
                     _findings.Remove(key);
+                    _changed.Add(key);
                     budget.Issues.Add(RegistryInvestigationIssue.Changed);
                     return false;
                 }
@@ -196,21 +207,85 @@ internal sealed partial class ResidueRegistryInvestigator(IRegistryInvestigation
         }
 
         private bool ReadReferences(Budget budget, string path, RegistryInvestigationRead read, bool shared,
-            bool restricted = false, bool pathNames = false)
+            bool restricted = false, bool pathNames = false, bool allowNarrow = false)
         {
             var matched = false;
             foreach (var value in read.Values ?? [])
             {
-                var associations = value.Text.Select(text => identity.Match(text, value.Type == 2, command: true))
+                var textValues = value.Text.Select(text => budget.Source == RegistryInvestigationSource.Services &&
+                    text.StartsWith(@"\??\", StringComparison.Ordinal) ? text[4..] : text).ToArray();
+                var associations = textValues.Select(text => identity.Match(text, value.Type == 2, command: true))
                     .OfType<RegistryAssociationBasis>().Distinct().ToList();
                 if (pathNames && identity.Match(value.Name, false, command: false, externalOnly: true) is { } nameBasis)
                     associations.Add(nameBasis);
                 if (!associations.Any(IsPositive)) continue;
                 if (shared || value.Text.Length > 1) associations.Add(RegistryAssociationBasis.Shared);
                 if (restricted) associations.Add(RegistryAssociationBasis.Restricted);
-                matched |= Add(budget, path, read, value, associations.ToArray());
+                if (!Add(budget, path, read, value, associations.ToArray())) continue;
+                matched = true;
+                var key = (read.PhysicalPath!, value.Name);
+                var finding = _findings[key];
+                var observed = textValues is [var raw] ? CommandPath(raw, value.Type == 2) : null;
+                if (observed is not null && finding.ReferencePath is null)
+                    _findings[key] = finding = finding with { ReferencePath = observed };
+                if (allowNarrow && !restricted && read.Issue is null &&
+                    NarrowProof(value, out var exact, out var code) && (exact is not null || code))
+                    _findings[key] = finding with
+                    {
+                        NarrowReference = true, ReferencePath = exact, ExactProductCode = code,
+                        ContentFingerprint = value.Fingerprint ?? ResidueOwnershipPolicy.Stamp(new { value.Name, value.Type, value.Text }),
+                    };
             }
             return matched;
+        }
+
+        private bool NarrowProof(RegistryInvestigationValue value, out string? reference, out bool productCode)
+        {
+            reference = null;
+            productCode = false;
+            if (value.Type is not (1 or 2) || value.Text is not [var raw]) return false;
+            var basis = identity.Match(raw, value.Type == 2, command: true);
+            productCode = Comparer.Equals(value.Name, "ProductCode") && basis == RegistryAssociationBasis.ProductCode;
+            if (productCode) return true;
+            if (basis is not (RegistryAssociationBasis.Executable or RegistryAssociationBasis.Library or RegistryAssociationBasis.Directory))
+                return false;
+            var literal = raw.Trim();
+            var path = literal;
+            if (literal.StartsWith('"'))
+            {
+                var end = literal.IndexOf('"', 1);
+                if (end < 2 || literal[(end + 1)..].Trim() is not ("" or "\"%1\"" or "%1" or "\"%L\""))
+                    return false;
+                path = literal[1..end];
+            }
+            var resolved = value.Type == 2 ? Environment.ExpandEnvironmentVariables(path) : path;
+            reference = CommandPath(raw, value.Type == 2);
+            return reference is not null && Comparer.Equals(reference, resolved.TrimEnd('\\'));
+        }
+
+        private void ProveLeaf(Budget budget, string path, RegistryInvestigationRead read)
+        {
+            if (read.Issue is not null || read.PhysicalPath is not { } physical || read.Children is not { Count: 0 } ||
+                read.Values is not { Count: > 0 } values || read.TotalValues != values.Count ||
+                !values.All(value => NarrowProof(value, out _, out _))) return;
+            // Require a single exact target for the whole leaf. Objects with mixed references stay separate.
+            var proofs = values.Select(value =>
+            {
+                NarrowProof(value, out var reference, out var productCode);
+                return (value, reference, productCode);
+            }).ToArray();
+            if (proofs.Any(proof => !Comparer.Equals(proof.reference, proofs[0].reference) ||
+                proof.productCode != proofs[0].productCode)) return;
+
+            var basis = proofs[0].productCode ? RegistryAssociationBasis.ProductCode :
+                identity.Match(values[0].Text[0], values[0].Type == 2, command: true)!.Value;
+            if (!Add(budget, path, read, null, basis)) return;
+            var key = (physical, (string?)null);
+            _findings[key] = _findings[key] with
+            {
+                NarrowReference = true, ReferencePath = proofs[0].reference, ExactProductCode = proofs[0].productCode,
+                ContentFingerprint = ResidueOwnershipPolicy.Stamp(values.OrderBy(v => v.Name, Comparer)),
+            };
         }
 
         private static bool IsPositive(RegistryAssociationBasis basis) => basis != RegistryAssociationBasis.OtherProduct;

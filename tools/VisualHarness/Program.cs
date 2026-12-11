@@ -172,6 +172,12 @@ internal static partial class Program
         window.Width = double.Parse(size[0]); window.Height = double.Parse(size[1]);
         await Settle(300);
 
+        if (Args.ContainsKey("rc27-ownership"))
+        {
+            await CaptureRc27Ownership(window, outDir, tag, scale);
+            return;
+        }
+
         if (Args.ContainsKey("post-rc22-etapa3"))
         {
             await CapturePostRc22Etapa3Async(window, vm, outDir, tag, scale);

@@ -235,16 +235,25 @@ internal sealed partial class ResidueFileInvestigator
                 pins.Pin(parent, forCleanup: true);
                 if (!ResidueFileGuard.PathIsCanonical(parent)) return;
                 using var input = WindowsStartupFileMove.OpenVerifiedFileForRead(manifest);
-                if (!ResidueFileGuard.IsPlainReadFile(input.SafeFileHandle, manifest)) return;
+                if (!_candidates.TryGetValue(manifest, out var file) || file.FileIdentity is not { } stamp ||
+                    !ResidueFileGuard.IsPlainReadFile(input.SafeFileHandle, manifest) ||
+                    ResidueFileGuard.ReadUninstallIdentity(input.SafeFileHandle, manifest) != stamp)
+                    return;
                 if (input.Length > 65536) { scan.Note(ResidueSourceState.Limited); return; }
                 using var json = JsonDocument.Parse(input, new JsonDocumentOptions { MaxDepth = 16 });
                 if (json.RootElement.ValueKind != JsonValueKind.Object ||
                     !json.RootElement.TryGetProperty("productName", out var product) || product.ValueKind != JsonValueKind.String ||
                     !ProductMatches(product.GetString()) ||
                     !json.RootElement.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String) return;
+                if (ResidueFileGuard.ReadUninstallIdentity(input.SafeFileHandle, manifest) != stamp)
+                {
+                    file.Flags |= ResidueInspectionFlags.Changed;
+                    scan.Note(ResidueSourceState.Changed);
+                    return;
+                }
                 var evidence = new ResidueAssociation(scan.Source, ResidueDiscoveryBasis.ElectronManifest, manifest);
                 root.Associations.Add(evidence);
-                if (_candidates.TryGetValue(manifest, out var file)) file.Associations.Add(evidence);
+                file.Associations.Add(evidence);
                 AddAlias(name.GetString(), evidence);
             }
             catch (Exception error) when (Expected(error))
@@ -332,7 +341,7 @@ internal sealed partial class ResidueFileInvestigator
             candidate.FileIdentity = ResidueFileGuard.ReadUninstallIdentity(read.SafeFileHandle, path);
             candidate.Length = candidate.FileIdentity?.Length;
             candidate.ShortcutTarget = binary;
-            candidate.Flags |= ResidueInspectionFlags.RestrictedPath;
+            candidate.Flags |= source.IsStartup ? ResidueInspectionFlags.Referenced : ResidueInspectionFlags.RestrictedPath;
             AddEvidence(_references, binary, evidence);
             if (_candidates.TryGetValue(binary, out var referenced) && source.IsStartup)
                 referenced.Flags |= ResidueInspectionFlags.Referenced;

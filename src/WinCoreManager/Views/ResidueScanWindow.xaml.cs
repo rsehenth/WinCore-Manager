@@ -24,6 +24,14 @@ public partial class ResidueScanWindow : Window
         ResultDetails.DataContext = null;
         Loaded += OnLoaded;
         Closing += OnClosing;
+        _viewModel.ConfirmAdditionalConsent = row => LocalizedDialog.Confirm(this,
+            LocalizationService.Source("Uninstaller.Ownership.ConfirmTitle"),
+            LocalizationService.Source("Uninstaller.Ownership.ConfirmBody", row.Location, row.Item.Policy?.Explanation ?? ""));
+        Closed += (_, _) =>
+        {
+            _viewModel.ConfirmAdditionalConsent = null;
+            foreach (var row in _viewModel.Rows) row.IsSelected = false;
+        };
     }
 
     // Fechar durante a limpeza apenas solicita o cancelamento; o item em andamento termina e é registrado.

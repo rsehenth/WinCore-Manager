@@ -125,7 +125,7 @@
                       SelectedItem="{Binding SelectedConfidence}" />
 
             <CheckBox
-                      Content="{loc:Loc UI.SelectEligibleItems}"
+                      Content="{loc:Loc Uninstaller.Ownership.SelectHigh}"
                       VerticalAlignment="Center"
                       Margin="0,0,12,0"
                       IsChecked="{Binding SelectAllEligible, Mode=TwoWay}"
@@ -138,7 +138,7 @@
                     Command="{Binding CleanupSelectedCommand}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE74D;" Style="{StaticResource IconText}" FontSize="13" Margin="0,0,8,0" />
-                    <TextBlock Text="{loc:Localized SelectedCount, FormatKey=Residue.CleanSelected}" />
+                    <TextBlock Text="{loc:Localized ExecutableSelectionCount, FormatKey=Residue.CleanSelected}" />
                 </StackPanel>
             </Button>
 
@@ -156,6 +156,8 @@
                     <TextBlock Text="{loc:Loc ResidueAdvanced.Supervised.RemoveButton}" />
                 </StackPanel>
             </Button>
+            <TextBlock Text="{loc:Localized PolicySelectionText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                       Margin="8,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
         </WrapPanel>
 
         <!-- Lista de resíduos -->

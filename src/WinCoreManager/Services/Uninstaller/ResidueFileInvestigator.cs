@@ -154,12 +154,10 @@ internal sealed partial class ResidueFileInvestigator(
 
         private void CheckDirectObservations(Budget scan)
         {
-            foreach (var item in _candidates.Values.Where(item => item.Associations.Any(association => association.Basis
-                is ResidueDiscoveryBasis.RegisteredBinary or ResidueDiscoveryBasis.HistoricalIdentity or
-                    ResidueDiscoveryBasis.BinaryMetadata or ResidueDiscoveryBasis.ShortcutTarget) || _rootHints.Contains(item.Path)))
+            foreach (var item in _candidates.Values)
             {
-                scan.Step();
                 if (item.DirectoryIdentity is null && item.FileIdentity is null) continue;
+                scan.Step();
                 try
                 {
                     using var pins = new WindowsStartupFileMove.DirectoryPins();
@@ -176,6 +174,8 @@ internal sealed partial class ResidueFileInvestigator(
                         : ResidueFileGuard.ReadUninstallIdentity(handle, item.Path) != item.FileIdentity ||
                           !ResidueFileGuard.IsPlainReadFile(handle, item.Path))
                         MarkChanged();
+                    else
+                        item.Validated = true;
                 }
                 catch (Exception error) when (Expected(error))
                 {
@@ -284,7 +284,7 @@ internal sealed partial class ResidueFileInvestigator(
                     scan.Note(ResidueSourceState.Unavailable);
                     return candidate;
                 }
-                if ((attributes & FileAttributes.System) != 0)
+                if ((attributes & FileAttributes.System) != 0 || IsStructural(path, directory))
                 {
                     candidate.Flags |= ResidueInspectionFlags.RestrictedPath;
                     return candidate;
@@ -324,7 +324,7 @@ internal sealed partial class ResidueFileInvestigator(
                 if (competitorOwnsPath || competitorRefersToPath)
                     candidate.Flags |= ResidueInspectionFlags.OtherProduct | ResidueInspectionFlags.Shared;
                 if (directory && _otherContainers.Contains(path))
-                    candidate.Flags |= ResidueInspectionFlags.Shared;
+                    candidate.Flags |= ResidueInspectionFlags.ContainsOtherProduct;
                 _candidates.Add(path, candidate);
             }
             candidate.Associations.UnionWith(evidence);
@@ -366,10 +366,13 @@ internal sealed partial class ResidueFileInvestigator(
             try
             {
                 var childBasis = new ResidueAssociation(scan.Source, ResidueDiscoveryBasis.Descendant, candidate.Path);
+                var complete = true;
                 foreach (var child in Directory.EnumerateFileSystemEntries(candidate.Path))
-                    Visit(child, null, [childBasis], scan, depth - 1, candidate.Content == ResidueContentKind.Driver, parentPinned: true);
+                    complete &= Visit(child, null, [childBasis], scan, depth - 1,
+                        candidate.Content == ResidueContentKind.Driver, parentPinned: true) is not null;
                 _expanded.Add(candidate.Path);
-                candidate.Flags &= ~ResidueInspectionFlags.Incomplete;
+                if (complete) candidate.Flags &= ~ResidueInspectionFlags.Incomplete;
+                else candidate.Flags |= ResidueInspectionFlags.Incomplete;
             }
             catch (Exception error) when (error is StopSource or OperationCanceledException || Expected(error))
             {
@@ -537,13 +540,14 @@ internal sealed partial class ResidueFileInvestigator(
             internal CleanupFileIdentity? FileIdentity { get; set; }
             internal ResidueExecutableMetadata? Executable { get; set; }
             internal long? Length { get; set; }
+            internal bool Validated { get; set; }
             internal string? ShortcutTarget { get; set; }
             internal string? Parent { get; set; }
             internal List<string> Children { get; } = [];
 
             internal ResidueCandidateEvidence ToEvidence(PostUninstallTarget target, bool inventoryKnown) => new(Path, Category, Content,
                 target.Program.Name, target.Program.MsiProductCode, target.IdentitySnapshot?.Id, Parent, Children.ToArray(),
-                Associations.ToArray(), inventoryKnown ? Flags : Flags | ResidueInspectionFlags.Incomplete,
+                Associations.ToArray(), inventoryKnown && Validated ? Flags : Flags | ResidueInspectionFlags.Incomplete,
                 Length, Executable, FileIdentity, DirectoryIdentity, ShortcutTarget);
         }
     }

@@ -2,9 +2,11 @@ using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Security.Cryptography;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Services.Startup;
+using WinCoreManager.Services.Functional;
 
 namespace WinCoreManager.Services.Uninstaller;
 
@@ -17,7 +19,7 @@ internal readonly record struct RegistryInvestigationScope(bool Machine, string?
     internal string PhysicalRoot => Machine ? "HKEY_LOCAL_MACHINE" : $@"HKEY_USERS\{Sid}";
 }
 
-internal sealed record RegistryInvestigationValue(string Name, int Type, string[] Text, int? Number = null)
+internal sealed record RegistryInvestigationValue(string Name, int Type, string[] Text, int? Number = null, string? Fingerprint = null)
 {
     internal string TypeName => Type switch
     {
@@ -28,12 +30,13 @@ internal sealed record RegistryInvestigationValue(string Name, int Type, string[
 
 internal sealed record RegistryInvestigationRead(string? PhysicalPath = null, long Stamp = 0,
     IReadOnlyList<string>? Children = null, IReadOnlyList<RegistryInvestigationValue>? Values = null,
-    RegistryInvestigationIssue? Issue = null, int ValuesExamined = 0);
+    RegistryInvestigationIssue? Issue = null, int ValuesExamined = 0, uint? TotalValues = null);
 
 internal interface IRegistryInvestigationReader
 {
     bool HasAlternateView { get; }
     string? CurrentSid { get; }
+    ServiceRunState ReadServiceState(string name) => ServiceRunState.Unavailable;
     RegistryInvestigationRead Read(RegistryInvestigationScope scope, string path, bool children,
         Func<string, bool>? readValue, Action checkpoint);
 }
@@ -43,6 +46,8 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
     private const string Classes = @"Software\Classes";
     public bool HasAlternateView => Environment.Is64BitOperatingSystem;
     public string? CurrentSid => WindowsSessionCapabilities.CurrentUserSid() is { Length: > 0 } sid ? sid : null;
+
+    public ServiceRunState ReadServiceState(string name) => WindowsServiceInventory.ReadRunState(name);
 
     public RegistryInvestigationRead Read(RegistryInvestigationScope scope, string path, bool children,
         Func<string, bool>? readValue, Action checkpoint)
@@ -72,14 +77,17 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
                     checkpoint();
                     if (!readValue(name)) continue;
                     visited++;
-                    if (ReadValue(key.Handle, name, path.Equals(@"SYSTEM\Select", StringComparison.OrdinalIgnoreCase), ref limited) is { } value) values.Add(value);
+                    var readNumber = path.Equals(@"SYSTEM\Select", StringComparison.OrdinalIgnoreCase) ||
+                        path.StartsWith(@"SYSTEM\ControlSet", StringComparison.OrdinalIgnoreCase) &&
+                        path.EndsWith(@"\Enum", StringComparison.OrdinalIgnoreCase) && name.Equals("Count", StringComparison.OrdinalIgnoreCase);
+                    if (ReadValue(key.Handle, name, readNumber, ref limited) is { } value) values.Add(value);
                 }
             }
 
             if (WindowsResidueRegistry.QueryLeafInfo(key.Handle, out var currentChildren, out var currentValues) != stamp ||
                 currentChildren != childCount || currentValues != valueCount)
                 return new(Issue: RegistryInvestigationIssue.Changed, ValuesExamined: visited);
-            return new(physical, stamp, names, values, limited ? RegistryInvestigationIssue.Limited : null, visited);
+            return new(physical, stamp, names, values, limited ? RegistryInvestigationIssue.Limited : null, visited, valueCount);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or Win32Exception)
         {
@@ -147,7 +155,8 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
             limited = true;
             return null;
         }
-        return new(name, type, type == 7 ? raw.Split('\0', StringSplitOptions.RemoveEmptyEntries) : [raw]);
+        return new(name, type, type == 7 ? raw.Split('\0', StringSplitOptions.RemoveEmptyEntries) : [raw],
+            Fingerprint: Convert.ToHexString(SHA256.HashData(bytes)));
     }
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

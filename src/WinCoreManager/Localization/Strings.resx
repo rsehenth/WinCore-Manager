@@ -8143,4 +8143,43 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.RegistryDiscovery.Source.ShellExtensions" xml:space="preserve"><value>Extensões de shell e menus de contexto</value></data>
   <data name="Uninstaller.RegistryDiscovery.Issue.NotApplicable" xml:space="preserve"><value>Sem pista aplicável</value></data>
   <data name="Uninstaller.RegistryDiscovery.Partial" xml:space="preserve"><value>A investigação de algumas fontes do Registro foi parcial. Consulte a cobertura na aba Registro.</value></data>
+  <data name="Uninstaller.Ownership.Class.Exclusive" xml:space="preserve"><value>Exclusivo · alta confiança</value></data>
+  <data name="Uninstaller.Ownership.Class.Review" xml:space="preserve"><value>Confirmação adicional</value></data>
+  <data name="Uninstaller.Ownership.Class.AppData" xml:space="preserve"><value>Dados do aplicativo · opcional</value></data>
+  <data name="Uninstaller.Ownership.Class.Protected" xml:space="preserve"><value>Protegido</value></data>
+  <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve"><value>Associação inconclusiva</value></data>
+  <data name="Uninstaller.Ownership.Reason.DirectOwnership" xml:space="preserve"><value>Identidade do arquivo e vínculo exclusivo com a instalação foram confirmados.</value></data>
+  <data name="Uninstaller.Ownership.Reason.ExactReference" xml:space="preserve"><value>O valor aponta exclusivamente para o aplicativo. Removê-lo pode desativar essa integração. A chave e os valores irmãos são preservados.</value></data>
+  <data name="Uninstaller.Ownership.Reason.AppData" xml:space="preserve"><value>A remoção pode apagar configurações, perfis, caches, logs ou backups e exigir nova ativação da licença.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Installer" xml:space="preserve"><value>O instalador foi vinculado ao aplicativo. A remoção pode impedir o uso da cópia local do instalador.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Shortcut" xml:space="preserve"><value>O destino exclusivo do atalho foi verificado. A remoção apaga o atalho.</value></data>
+  <data name="Uninstaller.Ownership.Reason.WholeDirectory" xml:space="preserve"><value>A inspeção confirmou a propriedade e a elegibilidade de todo o conteúdo da pasta.</value></data>
+  <data name="Uninstaller.Ownership.Reason.WholeKey" xml:space="preserve"><value>A inspeção confirmou que todos os valores da chave folha pertencem ao aplicativo. A remoção pode apagar configurações ou desativar uma integração.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Structural" xml:space="preserve"><value>Local estrutural, de sistema ou mantido por um gerenciador do Windows.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Shared" xml:space="preserve"><value>Objeto compartilhado ou com vínculos a mais de um componente.</value></data>
+  <data name="Uninstaller.Ownership.Reason.OtherProduct" xml:space="preserve"><value>Há vínculo com outro produto ou fabricante.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Installed" xml:space="preserve"><value>A ausência da instalação ou de outra versão do produto não foi confirmada.</value></data>
+  <data name="Uninstaller.Ownership.Reason.ActiveReference" xml:space="preserve"><value>Há um processo em execução ou uma referência de inicialização ou de serviço para este objeto.</value></data>
+  <data name="Uninstaller.Ownership.Reason.DriverRegistration" xml:space="preserve"><value>Existe uma referência de driver registrada. A limpeza de arquivos preserva o componente.</value></data>
+  <data name="Uninstaller.Ownership.Reason.DriverUnknown" xml:space="preserve"><value>Possível driver. A atividade e o vínculo com o dispositivo e o pacote não foram confirmados.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Personal" xml:space="preserve"><value>Possível arquivo pessoal. O conteúdo é preservado.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Indirect" xml:space="preserve"><value>Junction, link, ponto de nova análise ou redirecionamento detectado.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Changed" xml:space="preserve"><value>A identidade observada mudou durante ou após a investigação.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Incomplete" xml:space="preserve"><value>A inspeção ficou incompleta ou não confirmou a identidade do objeto.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Mixed" xml:space="preserve"><value>Nem todos os descendentes são elegíveis. Revise individualmente os itens da pasta.</value></data>
+  <data name="Uninstaller.Ownership.Reason.SnapshotUnavailable" xml:space="preserve"><value>A captura anterior está ausente, expirada ou vinculada a outra identidade.</value></data>
+  <data name="Uninstaller.Ownership.Reason.AbsenceUnverified" xml:space="preserve"><value>A ausência do aplicativo não pôde ser verificada no inventário atual.</value></data>
+  <data name="Uninstaller.Ownership.Reason.InsufficientEvidence" xml:space="preserve"><value>As evidências disponíveis não demonstram propriedade exclusiva.</value></data>
+  <data name="Uninstaller.Ownership.PendingExecutor" xml:space="preserve"><value>A seleção registra a decisão nesta revisão. A remoção deste item aguarda o executor seguro.</value></data>
+  <data name="Uninstaller.Ownership.ConfirmTitle" xml:space="preserve"><value>Confirmar seleção individual</value></data>
+  <data name="Uninstaller.Ownership.ConfirmBody" xml:space="preserve"><value>{0}
+
+{1}
+
+Deseja selecionar este item nesta revisão?</value></data>
+  <data name="Uninstaller.Ownership.Selected" xml:space="preserve"><value>{0} item(ns) selecionado(s) para revisão. A remoção desses itens aguarda o executor seguro.</value></data>
+  <data name="Uninstaller.Ownership.SelectHigh" xml:space="preserve"><value>Selecionar alta confiança</value></data>
+  <data name="Uninstaller.Investigation.Flag.ContainsOtherProduct" xml:space="preserve"><value>A pasta contém um caminho associado a outro produto</value></data>
+  <data name="Uninstaller.Ownership.Reason.DriverActive" xml:space="preserve"><value>O driver está ativo ou mudando de estado no Gerenciador de Controle de Serviços.</value></data>
+  <data name="Uninstaller.Ownership.Reason.DriverDevice" xml:space="preserve"><value>O serviço do driver tem vínculo registrado com um dispositivo.</value></data>
 </root>

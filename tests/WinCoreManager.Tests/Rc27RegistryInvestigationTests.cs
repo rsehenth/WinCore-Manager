@@ -1,5 +1,6 @@
 using System.Text.Json;
 using WinCoreManager.Models;
+using WinCoreManager.Services.Functional;
 using WinCoreManager.Services.Uninstaller;
 using Xunit.Abstractions;
 
@@ -244,15 +245,17 @@ public sealed class Rc27RegistryInvestigationTests(ITestOutputHelper output)
         internal void Advance() => _stamp += 2000;
     }
 
-    private sealed class RegistryFixture : IRegistryInvestigationReader
+    internal sealed class RegistryFixture(bool supplyFullCounts = false, string sid = Sid) : IRegistryInvestigationReader
     {
         private readonly Dictionary<(bool Machine, RegistryInvestigationView View, string Path), Node> _nodes = [];
         private sealed record Node(string Physical, Dictionary<string, RegistryInvestigationValue> Values, HashSet<string> Children);
         internal Func<RegistryInvestigationScope, string, RegistryInvestigationIssue?>? Handle { get; set; }
         internal List<string> RequestedValues { get; } = [];
         internal List<string?> AccountReads { get; } = [];
+        internal Func<string, ServiceRunState>? ServiceState { get; set; }
+        public ServiceRunState ReadServiceState(string name) => ServiceState?.Invoke(name) ?? ServiceRunState.Unavailable;
         public bool HasAlternateView => true;
-        public string CurrentSid => Sid;
+        public string CurrentSid => sid;
 
         internal void Add(bool machine, RegistryInvestigationView view, string path, params RegistryInvestigationValue[] values)
         {
@@ -264,9 +267,9 @@ public sealed class Rc27RegistryInvestigationTests(ITestOutputHelper output)
                 if (!_nodes.TryGetValue(key, out var node))
                 {
                     var physical = machine ? $@"\REGISTRY\MACHINE\{current}" :
-                        $@"\REGISTRY\USER\{Sid}\{current}";
+                        $@"\REGISTRY\USER\{sid}\{current}";
                     if (!machine && current.StartsWith(Classes + "\\", StringComparison.OrdinalIgnoreCase))
-                        physical = $@"\REGISTRY\USER\{Sid}_Classes\{current[(Classes.Length + 1)..]}";
+                        physical = $@"\REGISTRY\USER\{sid}_Classes\{current[(Classes.Length + 1)..]}";
                     if (view == RegistryInvestigationView.Registry32)
                         physical = physical.Replace("\\SOFTWARE\\", "\\SOFTWARE\\Wow6432Node\\", StringComparison.OrdinalIgnoreCase);
                     _nodes.Add(key, node = new(physical, new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase)));
@@ -294,7 +297,8 @@ public sealed class Rc27RegistryInvestigationTests(ITestOutputHelper output)
                 return new(Issue: RegistryInvestigationIssue.Missing);
             var values = node.Values.Values.Where(value => readValue?.Invoke(value.Name) == true).ToArray();
             RequestedValues.AddRange(values.Select(value => value.Name));
-            return new(node.Physical, 1234, children ? node.Children.ToArray() : [], values, ValuesExamined: values.Length);
+            return new(node.Physical, 1234, children ? node.Children.ToArray() : [], values, ValuesExamined: values.Length,
+                TotalValues: supplyFullCounts ? (uint)node.Values.Count : null);
         }
     }
 }

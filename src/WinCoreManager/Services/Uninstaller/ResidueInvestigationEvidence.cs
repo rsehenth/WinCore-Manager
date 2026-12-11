@@ -20,7 +20,7 @@ internal enum ResidueContentKind
 internal enum ResidueInspectionFlags
 {
     None = 0, RestrictedPath = 1, Indirect = 2, OtherProduct = 4, Shared = 8, Referenced = 16,
-    Sensitive = 32, Changed = 64, Unreadable = 128, Mixed = 256, Incomplete = 512,
+    Sensitive = 32, Changed = 64, Unreadable = 128, Mixed = 256, Incomplete = 512, ContainsOtherProduct = 1024,
 }
 
 internal sealed record ResidueAssociation(string Source, ResidueDiscoveryBasis Basis, string Reference,
@@ -34,7 +34,7 @@ internal sealed record ResidueCandidateEvidence(string Path, ResidueCategory Cat
     ResidueExecutableMetadata? Executable, CleanupFileIdentity? FileIdentity, CleanupDirectoryIdentity? DirectoryIdentity,
     string? ShortcutTarget)
 {
-    internal ResidueItem ToReviewItem(ResidueItem? existing = null)
+    internal ResidueItem ToReviewItem(ResidueItem? existing = null, ResiduePolicyDecision? policy = null)
     {
         var reasons = Associations.Select(evidence => LocalizationService.Source(
             $"Uninstaller.Investigation.Basis.{evidence.Basis}", evidence.Reference)).ToList();
@@ -47,10 +47,12 @@ internal sealed record ResidueCandidateEvidence(string Path, ResidueCategory Cat
         return new ResidueItem
         {
             Id = Guid.NewGuid(), Category = Category, Location = Path, SizeBytes = Length ?? 0,
-            Confidence = Flags == 0 && existing?.Confidence != ResidueConfidence.Protected
-                ? ResidueConfidence.Low : ResidueConfidence.Protected,
+            Confidence = policy is not null ? policy.Classification == ResiduePolicyClass.Protected
+                ? ResidueConfidence.Protected : policy.IdentityConfidence
+                : Flags == 0 && existing?.Confidence != ResidueConfidence.Protected ? ResidueConfidence.Low : ResidueConfidence.Protected,
             Justifications = reasons.Distinct().ToArray(),
             Investigation = this,
+            Policy = policy,
         };
     }
 }

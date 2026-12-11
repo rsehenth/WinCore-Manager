@@ -28,6 +28,8 @@ public partial class ResidueItemRow : ObservableObject
     }
 
     private readonly bool _postUninstall;
+    private readonly ResidueConsentSession _consent = new();
+    internal Func<ResidueItemRow, bool>? ConfirmAdditionalConsent { get; set; }
     public ResidueItem Item { get; }
     public string? UnavailableReason { get; }
     public string ProgramName { get; }
@@ -58,7 +60,8 @@ public partial class ResidueItemRow : ObservableObject
             ? LocalizationService.Source("Uninstaller.Residue.StateProtected")
             : LocalizationService.Source("Uninstaller.Residue.StateNotEligible");
 
-    public string ProtectionStateLabel => _postUninstall && Item.Confidence != ResidueConfidence.Protected
+    public string ProtectionStateLabel => Item.Policy is { } decision
+        ? $"{decision.Label}\n{ConfidenceLabel}" : _postUninstall && Item.Confidence != ResidueConfidence.Protected
         ? $"{SelectionStateLabel}\n{Item.ConfidenceLabel}" : SelectionStateLabel;
 
     /// <summary>
@@ -74,7 +77,7 @@ public partial class ResidueItemRow : ObservableObject
     public string Location => _postUninstall && Item.ValueName is { } valueName
         ? $"{Item.ReviewedLocation} · {ValueDisplayName(valueName)}" : Item.ReviewedLocation;
 
-    public string ConfidenceLabel => LocalizationService.Source($"ResidueAdvanced.Confidence.{Item.Confidence}");
+    public string ConfidenceLabel => LocalizationService.Source($"ResidueAdvanced.Confidence.{Item.Policy?.IdentityConfidence ?? Item.Confidence}");
     private static string ValueDisplayName(string name) => name.Length == 0
         ? LocalizationService.Current["Uninstaller.RegistryDiscovery.DefaultValue"] : name;
 
@@ -89,11 +92,14 @@ public partial class ResidueItemRow : ObservableObject
         _ => BrushExtensions.SolidDanger,
     };
 
-    /// <summary>Somente itens de alta confiança são selecionáveis.</summary>
-    public bool CanSelect => Item.IsEligibleForCleanup && UnavailableReason is null;
+    public bool CanSelect => Item.IsSelectable && UnavailableReason is null;
+    internal bool CanSelectInBulk => CanSelect && (Item.Policy?.CanSelectInBulk ?? true);
+    internal bool CanExecuteCleanup => CanSelect && Item.IsEligibleForCleanup;
+    internal bool Authorizes(ResidueItem current) => IsSelected && _consent.Authorizes(Item, current);
 
     public string Justification => string.Join(" · ",
-        Item.Justifications.Append(UnavailableReason).Where(reason => !string.IsNullOrEmpty(reason)).Distinct(StringComparer.Ordinal));
+        new[] { Item.Policy?.Explanation, Item.Policy?.CanSelect == true ? LocalizationService.Source(ResiduePolicyDecision.PendingExecutor) : null }
+            .Concat(Item.Justifications).Append(UnavailableReason).Where(reason => !string.IsNullOrEmpty(reason)).Distinct(StringComparer.Ordinal));
 
     public string SizeText => Item.Category is ResidueCategory.RegistryKey || Item.SizeBytes == 0
         ? "—"
@@ -104,7 +110,25 @@ public partial class ResidueItemRow : ObservableObject
     public bool IsSelected
     {
         get => _isSelected;
-        set => SetProperty(ref _isSelected, value && CanSelect);
+        set
+        {
+            if (value == _isSelected) return;
+            if (value && !TrySelect())
+            {
+                OnPropertyChanged();
+                return;
+            }
+            if (!value) _consent.Revoke(Item);
+            SetProperty(ref _isSelected, value);
+        }
+    }
+
+    private bool TrySelect()
+    {
+        if (!CanSelect) return false;
+        if (Item.Policy is not { } decision) return true;
+        var confirmed = decision.RequiresAdditionalConsent && ConfirmAdditionalConsent?.Invoke(this) == true;
+        return _consent.Grant(Item, confirmed);
     }
 }
 
@@ -362,6 +386,8 @@ public partial class ResidueScanViewModel : ViewModelBase
 
     public ObservableCollection<QuarantineEntryRow> QuarantineEntries { get; } = [];
 
+    internal Func<ResidueItemRow, bool>? ConfirmAdditionalConsent { get; set; }
+
     public bool HasRows => Rows.Count > 0;
 
     public bool HasLog => LogLines.Count > 0;
@@ -413,7 +439,7 @@ public partial class ResidueScanViewModel : ViewModelBase
     /// <summary>Somente itens elegíveis são marcados (nunca ambíguos, protegidos ou de baixa confiança).</summary>
     public bool SelectAllEligible
     {
-        get => VisibleEligibleRows.Any() && VisibleEligibleRows.All(row => row.IsSelected);
+        get => VisibleBulkRows.Any() && VisibleBulkRows.All(row => row.IsSelected || HasSelectedOverlap(row));
         set => SelectEligible(value);
     }
 
@@ -428,7 +454,7 @@ public partial class ResidueScanViewModel : ViewModelBase
 
     private int EligibleFileCount => Rows.Count(row => !row.Item.IsRegistry && row.CanSelect);
 
-    private int EligibleRegistryCount => Rows.Count(row => row.Item.IsRegistry && row.Item.IsEligibleForCleanup && row.CanSelect);
+    private int EligibleRegistryCount => Rows.Count(row => row.Item.IsRegistry && row.CanSelect);
 
     /// <summary>Falso somente após uma varredura concluída sem falha; evita estado vazio enganoso.</summary>
     private bool ScanSucceeded { get; set; }
@@ -566,6 +592,7 @@ public partial class ResidueScanViewModel : ViewModelBase
     private bool IsVisible(ResidueItemRow row) => _filteredView?.Filter?.Invoke(row) ?? FilterRow(row);
 
     private IEnumerable<ResidueItemRow> VisibleEligibleRows => Rows.Where(row => row.CanSelect && IsVisible(row));
+    private IEnumerable<ResidueItemRow> VisibleBulkRows => VisibleEligibleRows.Where(row => row.CanSelectInBulk);
     private IEnumerable<ResidueItemRow> SelectedEligibleRows => registryTab is null
         ? VisibleEligibleRows.Where(row => row.IsSelected)
         : Rows.Where(row => row.IsSelected && row.CanSelect && MatchesFilters(row));
@@ -604,18 +631,29 @@ public partial class ResidueScanViewModel : ViewModelBase
     /// <summary>Somente itens elegíveis entram na seleção (nunca ambíguos/protegidos).</summary>
     public void SelectEligible(bool select)
     {
-        foreach (var row in VisibleEligibleRows)
+        if (select)
         {
-            row.IsSelected = select;
+            foreach (var row in VisibleBulkRows.OrderBy(row => row.Item.Location.Length))
+                if (!HasSelectedOverlap(row)) row.IsSelected = true;
+        }
+        else
+        {
+            foreach (var row in SelectedEligibleRows.ToArray()) row.IsSelected = false;
         }
 
         RecountSelected();
     }
 
+    private bool HasSelectedOverlap(ResidueItemRow row) => Rows.Any(other => other != row && other.IsSelected &&
+        (row.Item.Policy is not null || other.Item.Policy is not null) && ResidueOwnershipPolicy.Overlaps(row.Item, other.Item));
+
     private void RecountSelected()
     {
         SelectedCount = SelectedEligibleRows.Count();
         OnPropertyChanged(nameof(SelectAllEligible));
+        OnPropertyChanged(nameof(PolicySelectionText));
+        OnPropertyChanged(nameof(ExecutableSelectionCount));
+        CleanupSelectedCommand.NotifyCanExecuteChanged();
     }
 
     public void HookRowEvents()
@@ -623,6 +661,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         // Chamado após popular as linhas: reconstrói os handlers de seleção.
         foreach (var row in Rows)
         {
+            row.ConfirmAdditionalConsent = item => ConfirmAdditionalConsent?.Invoke(item) == true;
             row.PropertyChanged -= OnRowPropertyChanged;
             row.PropertyChanged += OnRowPropertyChanged;
         }
@@ -630,10 +669,12 @@ public partial class ResidueScanViewModel : ViewModelBase
 
     private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ResidueItemRow.IsSelected))
-        {
-            RecountSelected();
-        }
+        if (e.PropertyName != nameof(ResidueItemRow.IsSelected)) return;
+        if (sender is ResidueItemRow { IsSelected: true } row)
+            foreach (var other in Rows.Where(other => other != row && other.IsSelected &&
+                (row.Item.Policy is not null || other.Item.Policy is not null) && ResidueOwnershipPolicy.Overlaps(row.Item, other.Item)))
+                other.IsSelected = false;
+        RecountSelected();
     }
 
     [RelayCommand]
@@ -743,12 +784,23 @@ public partial class ResidueScanViewModel : ViewModelBase
         }
     }
 
-    private bool CanCleanupSelected() => !IsScanning && !IsCleaning && SelectedCount > 0;
+    public int ExecutableSelectionCount => SelectedEligibleRows.Count(row => row.CanExecuteCleanup);
+
+    public string PolicySelectionText
+    {
+        get
+        {
+            var count = SelectedEligibleRows.Count(row => row.Item.Policy is not null);
+            return count > 0 ? LocalizationService.Source("Uninstaller.Ownership.Selected", count) : string.Empty;
+        }
+    }
+
+    private bool CanCleanupSelected() => !IsScanning && !IsCleaning && SelectedEligibleRows.Any(row => row.CanExecuteCleanup);
 
     [RelayCommand(CanExecute = nameof(CanCleanupSelected))]
     private async Task CleanupSelectedAsync()
     {
-        var selectedRows = SelectedEligibleRows.ToList();
+        var selectedRows = SelectedEligibleRows.Where(row => row.CanExecuteCleanup).ToList();
         var selected = selectedRows.Select(row => row.Item).ToList();
         if (selected.Count == 0 || IsScanning || IsCleaning)
         {
@@ -1005,7 +1057,7 @@ public partial class ResidueScanViewModel : ViewModelBase
     // ------------------------------------------------------- Remoção supervisionada (ProgramData)
 
     private bool CanRemoveResidue(ResidueItemRow? row) =>
-        !IsScanning && !IsCleaning && row is { CanRemoveSupervised: true };
+        !IsScanning && !IsCleaning && row is { CanRemoveSupervised: true, Item.Policy: null };
 
     /// <summary>
     /// Remoção supervisionada de uma pasta de resíduo em ProgramData: revalidação completa
@@ -1017,7 +1069,7 @@ public partial class ResidueScanViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanRemoveResidue))]
     private async Task RemoveResidueAsync(ResidueItemRow? row)
     {
-        if (row is not { CanRemoveSupervised: true } || _rules is null || IsScanning || IsCleaning)
+        if (row is not { CanRemoveSupervised: true, Item.Policy: null } || _rules is null || IsScanning || IsCleaning)
         {
             return;
         }

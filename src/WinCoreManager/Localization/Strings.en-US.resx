@@ -8143,4 +8143,43 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.RegistryDiscovery.Source.ShellExtensions" xml:space="preserve"><value>Shell extensions and context menus</value></data>
   <data name="Uninstaller.RegistryDiscovery.Issue.NotApplicable" xml:space="preserve"><value>No applicable identity lead</value></data>
   <data name="Uninstaller.RegistryDiscovery.Partial" xml:space="preserve"><value>Some Registry sources were only partially inspected. See coverage on the Registry tab.</value></data>
+  <data name="Uninstaller.Ownership.Class.Exclusive" xml:space="preserve"><value>Exclusive · high confidence</value></data>
+  <data name="Uninstaller.Ownership.Class.Review" xml:space="preserve"><value>Additional confirmation</value></data>
+  <data name="Uninstaller.Ownership.Class.AppData" xml:space="preserve"><value>App data · optional</value></data>
+  <data name="Uninstaller.Ownership.Class.Protected" xml:space="preserve"><value>Protected</value></data>
+  <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve"><value>Inconclusive association</value></data>
+  <data name="Uninstaller.Ownership.Reason.DirectOwnership" xml:space="preserve"><value>The file identity and its exclusive link to the installation were verified.</value></data>
+  <data name="Uninstaller.Ownership.Reason.ExactReference" xml:space="preserve"><value>The value refers exclusively to this app. Removing it may disable that integration. The key and sibling values are preserved.</value></data>
+  <data name="Uninstaller.Ownership.Reason.AppData" xml:space="preserve"><value>Removal may erase settings, profiles, caches, logs or backups and require license reactivation.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Installer" xml:space="preserve"><value>The installer was linked to this app. Removal may prevent use of the local installer copy.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Shortcut" xml:space="preserve"><value>The shortcut's exclusive target was verified. Removal deletes the shortcut.</value></data>
+  <data name="Uninstaller.Ownership.Reason.WholeDirectory" xml:space="preserve"><value>Inspection verified ownership and eligibility for the entire directory contents.</value></data>
+  <data name="Uninstaller.Ownership.Reason.WholeKey" xml:space="preserve"><value>Inspection verified that every value in this leaf key belongs to the app. Removal may erase settings or disable an integration.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Structural" xml:space="preserve"><value>Structural, system or Windows-managed location.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Shared" xml:space="preserve"><value>Shared object or references to multiple components.</value></data>
+  <data name="Uninstaller.Ownership.Reason.OtherProduct" xml:space="preserve"><value>Evidence links this object to another product or publisher.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Installed" xml:space="preserve"><value>The app or another version has not been confirmed absent.</value></data>
+  <data name="Uninstaller.Ownership.Reason.ActiveReference" xml:space="preserve"><value>A running process, startup entry or service references this object.</value></data>
+  <data name="Uninstaller.Ownership.Reason.DriverRegistration" xml:space="preserve"><value>A driver registration references this object. File cleanup preserves it.</value></data>
+  <data name="Uninstaller.Ownership.Reason.DriverUnknown" xml:space="preserve"><value>Potential driver. Activity and device and package ownership could not be verified.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Personal" xml:space="preserve"><value>Potential personal file. Its contents are preserved.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Indirect" xml:space="preserve"><value>A junction, link, reparse point or redirection was detected.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Changed" xml:space="preserve"><value>The observed identity changed during or after investigation.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Incomplete" xml:space="preserve"><value>Inspection was incomplete or could not verify the object's identity.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Mixed" xml:space="preserve"><value>Some descendants are ineligible. Review the items in this directory individually.</value></data>
+  <data name="Uninstaller.Ownership.Reason.SnapshotUnavailable" xml:space="preserve"><value>The prior snapshot is missing, expired or tied to a different identity.</value></data>
+  <data name="Uninstaller.Ownership.Reason.AbsenceUnverified" xml:space="preserve"><value>The current inventory could not verify the app's absence.</value></data>
+  <data name="Uninstaller.Ownership.Reason.InsufficientEvidence" xml:space="preserve"><value>Available evidence does not establish exclusive ownership.</value></data>
+  <data name="Uninstaller.Ownership.PendingExecutor" xml:space="preserve"><value>Selection records your decision in this review. Removing this item awaits the safe executor.</value></data>
+  <data name="Uninstaller.Ownership.ConfirmTitle" xml:space="preserve"><value>Confirm individual selection</value></data>
+  <data name="Uninstaller.Ownership.ConfirmBody" xml:space="preserve"><value>{0}
+
+{1}
+
+Select this item for this review?</value></data>
+  <data name="Uninstaller.Ownership.Selected" xml:space="preserve"><value>{0} item(s) selected for review. Removing these items awaits the safe executor.</value></data>
+  <data name="Uninstaller.Ownership.SelectHigh" xml:space="preserve"><value>Select high-confidence items</value></data>
+  <data name="Uninstaller.Investigation.Flag.ContainsOtherProduct" xml:space="preserve"><value>Directory contains a path associated with another product</value></data>
+  <data name="Uninstaller.Ownership.Reason.DriverActive" xml:space="preserve"><value>The driver is running or changing state in Service Control Manager.</value></data>
+  <data name="Uninstaller.Ownership.Reason.DriverDevice" xml:space="preserve"><value>The driver service has a registered device association.</value></data>
 </root>

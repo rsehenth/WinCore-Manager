@@ -24,12 +24,14 @@ internal sealed record PostUninstallRegistryEvidence(string Fingerprint, long? L
 
 internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnlyList<ResidueItem> Items, string? Limitation = null)
 {
+    internal bool AbsenceVerified { get; init; }
     internal ResidueFileInvestigation? Investigation { get; init; }
     internal ResidueRegistryInvestigation? RegistryInvestigation { get; init; }
     /// <summary>Candidatos detectados nos locais verificados, mas protegidos ou não elegíveis (somente leitura).</summary>
     internal IReadOnlyList<ResidueItem> NonEligibleItems { get; init; } = [];
-    internal int ProtectedCount => NonEligibleItems.Count(item => item.Confidence == ResidueConfidence.Protected);
-    internal int IneligibleCount => NonEligibleItems.Count(item => item.Confidence != ResidueConfidence.Protected);
+    internal int ProtectedCount => NonEligibleItems.Count(item => item.Policy?.Classification == ResiduePolicyClass.Protected ||
+        item.Policy is null && item.Confidence == ResidueConfidence.Protected);
+    internal int IneligibleCount => NonEligibleItems.Count - ProtectedCount;
 
     public string Status
     {
@@ -63,18 +65,38 @@ internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnly
         }
     }
 
-    public PostUninstallReview Intersect(PostUninstallReview current) => current with
+    public PostUninstallReview Intersect(PostUninstallReview current)
     {
-        Items = current.Items.Where(candidate => Items.Any(previous => SameCandidate(previous, candidate))).ToArray(),
-        NonEligibleItems = current.NonEligibleItems,
-        Limitation = current.Limitation ?? Limitation,
-    };
+        var preserved = new List<ResidueItem>(current.NonEligibleItems);
+        var selectable = new List<ResidueItem>();
+        foreach (var candidate in current.Items)
+        {
+            if (Items.Any(previous => SameCandidate(previous, candidate)))
+                selectable.Add(candidate);
+            else if (candidate.Policy is { } decision)
+            {
+                var changed = decision with
+                {
+                    Classification = ResiduePolicyClass.Protected, Reason = ResiduePolicyReason.Changed,
+                    Risk = ResidueRemovalRisk.Blocked, Revision = null,
+                };
+                if (candidate.Investigation is { } file) preserved.Add(file.ToReviewItem(policy: changed));
+                else if (candidate.RegistryInvestigation is { } key) preserved.Add(key.ToReviewItem(policy: changed));
+            }
+        }
+        return current with { Items = selectable, NonEligibleItems = preserved, Limitation = current.Limitation ?? Limitation };
+    }
 
     internal static bool SameCandidate(ResidueItem previous, ResidueItem candidate) =>
         previous.Category == candidate.Category && previous.Is64BitView == candidate.Is64BitView &&
         string.Equals(previous.Location, candidate.Location, StringComparison.OrdinalIgnoreCase) &&
-        previous.Fingerprint is not null && previous.Fingerprint == candidate.Fingerprint &&
-        previous.ObservedRegistryWrite == candidate.ObservedRegistryWrite;
+        string.Equals(previous.ValueName, candidate.ValueName, StringComparison.OrdinalIgnoreCase) &&
+        (previous.Policy is not null || candidate.Policy is not null
+            ? previous.Policy is { CanSelect: true } && previous.Policy == candidate.Policy &&
+                previous.ValueType == candidate.ValueType && previous.RegistryInvestigation?.Scope == candidate.RegistryInvestigation?.Scope &&
+                string.Equals(previous.RegistryInvestigation?.PhysicalPath, candidate.RegistryInvestigation?.PhysicalPath, StringComparison.OrdinalIgnoreCase)
+            : previous.Fingerprint is not null && previous.Fingerprint == candidate.Fingerprint &&
+                previous.ObservedRegistryWrite == candidate.ObservedRegistryWrite);
 }
 
 internal interface IPostUninstallResidues
@@ -303,27 +325,38 @@ internal sealed partial class PostUninstallResidues(
         if (token.IsCancellationRequested && investigation.Candidates.Count == 0 && registryDiscovery is null)
             token.ThrowIfCancellationRequested();
 
+        var sameProductLive = installed.Any(other => SameRegistration(target.Program, other) ||
+            string.Equals(ResidueNameMatcher.TrimProductName(target.Program.Name),
+                ResidueNameMatcher.TrimProductName(other.Name), StringComparison.OrdinalIgnoreCase));
+        var policy = new ResidueOwnershipPolicy(target, rules, investigation, WindowsSessionCapabilities.CurrentUserSid(),
+            legacy.AbsenceVerified && inventoryIssue is null && !token.IsCancellationRequested,
+            sameProductLive || legacy.Limitation == "Uninstaller.Residue.InstallationUnverified", DateTimeOffset.UtcNow);
+        var fileDecisions = policy.ClassifyFiles(registryDiscovery, RunningImages(investigation.Candidates));
         var findings = investigation.Candidates.ToDictionary(candidate => candidate.Path, StringComparer.OrdinalIgnoreCase);
-        var authorized = token.IsCancellationRequested ? [] : legacy.Items.Where(item => item.IsRegistry ||
-            !findings.TryGetValue(item.Location, out var evidence) ||
-            (evidence.Flags & (ResidueInspectionFlags.OtherProduct | ResidueInspectionFlags.Shared |
-                ResidueInspectionFlags.Referenced | ResidueInspectionFlags.Changed)) == 0).ToArray();
+        var registryCandidates = registryDiscovery?.Findings ?? [];
+        var authorized = token.IsCancellationRequested || sameProductLive ? [] : legacy.Items.Where(item =>
+            item.IsRegistry
+                ? !registryCandidates.Any(candidate => SameRegistry(candidate, item) && candidate.IsProtected)
+                : !fileDecisions.TryGetValue(item.Location, out var decision) ||
+                    decision.Classification is ResiduePolicyClass.Exclusive or ResiduePolicyClass.Inconclusive).ToArray();
         var existingFiles = new HashSet<string>(authorized.Where(item => !item.IsRegistry).Select(item => item.Location),
             StringComparer.OrdinalIgnoreCase);
         var existingObservations = legacy.NonEligibleItems.Where(item => !item.IsRegistry)
             .ToLookup(item => item.Location, StringComparer.OrdinalIgnoreCase);
-        var registryCandidates = registryDiscovery?.Findings ?? [];
         var oldRegistry = legacy.NonEligibleItems.Where(item => item.IsRegistry).ToArray();
-        var observations = legacy.NonEligibleItems.Where(item => item.IsRegistry
+        var observations = legacy.NonEligibleItems.Concat(legacy.Items.Except(authorized))
+            .Where(item => item.IsRegistry
                 ? !registryCandidates.Any(candidate => SameRegistry(candidate, item)) : !findings.ContainsKey(item.Location))
             .Concat(investigation.Candidates.Where(item => !existingFiles.Contains(item.Path))
-                .Select(item => item.ToReviewItem(existingObservations[item.Path].OrderByDescending(old => old.Confidence).FirstOrDefault())))
+                .Select(item => item.ToReviewItem(existingObservations[item.Path].OrderByDescending(old => old.Confidence).FirstOrDefault(),
+                    fileDecisions[item.Path])))
             .Concat(registryCandidates.Where(candidate => !authorized.Any(old => SameRegistry(candidate, old)))
-                .Select(candidate => candidate.ToReviewItem(oldRegistry.FirstOrDefault(old => SameRegistry(candidate, old))))).ToArray();
+                .Select(candidate => candidate.ToReviewItem(oldRegistry.FirstOrDefault(old => SameRegistry(candidate, old)),
+                    policy.ClassifyRegistry(candidate)))).ToArray();
         return legacy with
         {
-            Items = authorized,
-            NonEligibleItems = observations,
+            Items = authorized.Concat(observations.Where(item => item.Policy?.CanSelect == true)).ToArray(),
+            NonEligibleItems = observations.Where(item => item.Policy?.CanSelect != true).ToArray(),
             Investigation = investigation,
             RegistryInvestigation = registryDiscovery,
             Limitation = token.IsCancellationRequested ? "Uninstaller.Residue.Canceled" :
@@ -358,6 +391,34 @@ internal sealed partial class PostUninstallResidues(
                 return new(target, [], LimitationFor(ex));
             }
         }
+    }
+
+    private static HashSet<string> RunningImages(IEnumerable<ResidueCandidateEvidence> candidates)
+    {
+        var images = candidates.Where(item => item.Content == ResidueContentKind.Executable)
+            .ToLookup(item => Path.GetFileNameWithoutExtension(item.Path), StringComparer.OrdinalIgnoreCase);
+        var running = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (images.Count == 0) return running;
+        foreach (var process in Process.GetProcesses())
+        {
+            using (process)
+            {
+                string? name = null;
+                try
+                {
+                    name = process.ProcessName;
+                    if (!images.Contains(name)) continue;
+                    if (process.MainModule?.FileName is { } image) running.Add(image);
+                    else running.UnionWith(images[name].Select(item => item.Path));
+                }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException
+                                           or NotSupportedException)
+                {
+                    if (name is not null) running.UnionWith(images[name].Select(item => item.Path));
+                }
+            }
+        }
+        return running;
     }
 
     internal PostUninstallReview Scan(PostUninstallTarget target, IReadOnlyList<InstalledProgram> installed,
@@ -433,7 +494,7 @@ internal sealed partial class PostUninstallResidues(
         }
         token.ThrowIfCancellationRequested();
         return entryExists(program) == false && !WinGetNative.WindowsInstallerBusy()
-            ? new PostUninstallReview(target, items, limitation) { NonEligibleItems = nonEligible }
+            ? new PostUninstallReview(target, items, limitation) { NonEligibleItems = nonEligible, AbsenceVerified = true }
             : new(target, [], "Uninstaller.Residue.InstallationUnverified");
 
         bool Probe(Action action)

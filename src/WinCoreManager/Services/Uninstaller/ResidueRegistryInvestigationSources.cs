@@ -30,7 +30,7 @@ internal sealed partial class ResidueRegistryInvestigator
             {
                 var path = $@"{root}\{publisher}";
                 var read = budget.Read(path, children: true, select: ReferenceValues.Contains);
-                ReadReferences(budget, path, read, shared: true);
+                ReadReferences(budget, path, read, shared: true, allowNarrow: true);
                 foreach (var child in (read.Children ?? []).Where(SafeChild))
                 {
                     if (identity.IsOtherName(child)) continue;
@@ -41,9 +41,10 @@ internal sealed partial class ResidueRegistryInvestigator
             void Visit(string path, int depth, RegistryAssociationBasis? basis)
             {
                 var read = budget.Read(path, children: true, select: ReferenceValues.Contains);
-                ReadReferences(budget, path, read, shared: false);
+                ReadReferences(budget, path, read, shared: false, allowNarrow: true);
                 if (basis is { } name) Add(budget, path, read, null, name);
                 if (basis is null && depth == 0) return;
+                ProveLeaf(budget, path, read);
                 foreach (var child in (read.Children ?? []).Where(SafeChild))
                 {
                     if (depth == 2)
@@ -103,8 +104,9 @@ internal sealed partial class ResidueRegistryInvestigator
             foreach (var child in (budget.Read(root, children: true).Children ?? []).Where(SafeChild).OrderByDescending(images.Contains))
             {
                 var path = $@"{root}\{child}";
-                var read = budget.Read(path, select: ReferenceValues.Contains);
-                ReadReferences(budget, path, read, shared: false);
+                var read = budget.Read(path, children: true, select: ReferenceValues.Contains);
+                ReadReferences(budget, path, read, shared: false, allowNarrow: images.Contains(child));
+                if (images.Contains(child)) ProveLeaf(budget, path, read);
                 if (images.Contains(child) && Field(read, "") is { } image &&
                     identity.Match(image, Expand(read, ""), command: true) == RegistryAssociationBasis.Executable)
                     Add(budget, path, read, null, RegistryAssociationBasis.Executable);
@@ -252,7 +254,7 @@ internal sealed partial class ResidueRegistryInvestigator
         private void ScanClasses(Budget budget)
         {
             foreach (var image in identity.Images.Where(SafeChild))
-                ScanVerbs(budget, $@"{Classes}\Applications\{image}");
+                ScanVerbs(budget, $@"{Classes}\Applications\{image}", image);
             var known = identity.Names.Where(SafeChild).ToArray();
             var entries = known.Concat(ClassEntries(budget).Where(name => !name.StartsWith('.'))).Distinct(Comparer);
             foreach (var entry in entries)
@@ -324,7 +326,7 @@ internal sealed partial class ResidueRegistryInvestigator
             }
         }
 
-        private bool ScanVerbs(Budget budget, string path)
+        private bool ScanVerbs(Budget budget, string path, string? applicationImage = null)
         {
             var shell = path + @"\shell";
             var verbs = budget.Read(shell, children: true);
@@ -334,7 +336,10 @@ internal sealed partial class ResidueRegistryInvestigator
                 var verbPath = $@"{shell}\{verb}";
                 var command = verbPath + @"\command";
                 var read = budget.Read(command, select: name => name.Length == 0 || Comparer.Equals(name, "DelegateExecute"));
-                found |= ReadReferences(budget, command, read, shared: true);
+                var exclusiveCommand = applicationImage is not null && read.TotalValues == 1 &&
+                    read.Values is [{ Name.Length: 0, Text: [var commandText] } value] &&
+                    Comparer.Equals(Path.GetFileName(CommandPath(commandText, value.Type == 2)), applicationImage);
+                found |= ReadReferences(budget, command, read, shared: true, allowNarrow: exclusiveCommand);
                 AddHandlers(command, read);
                 AddHandlers(verbPath, budget.Read(verbPath, select: name => Comparer.Equals(name, "ExplorerCommandHandler") ||
                     Comparer.Equals(name, "DelegateExecute")));
@@ -408,7 +413,18 @@ internal sealed partial class ResidueRegistryInvestigator
             foreach (var service in (budget.Read(root, children: true).Children ?? []).Where(SafeChild))
             {
                 var path = $@"{root}\{service}";
-                ReadReferences(budget, path, budget.Read(path, select: name => Comparer.Equals(name, "ImagePath")), shared: true, restricted: true);
+                var image = budget.Read(path, select: name => Comparer.Equals(name, "ImagePath"));
+                if (ReadReferences(budget, path, image, shared: true, restricted: true))
+                {
+                    budget.Check();
+                    var state = owner._reader.ReadServiceState(service);
+                    var key = (image.PhysicalPath!, "ImagePath");
+                    var finding = _findings[key];
+                    var device = string.Equals(Path.GetExtension(finding.ReferencePath), ".sys", StringComparison.OrdinalIgnoreCase) &&
+                        budget.Read(path + @"\Enum", select: name => Comparer.Equals(name, "Count"))
+                            .Values?.FirstOrDefault()?.Number is > 0;
+                    _findings[key] = finding with { ServiceState = state, DeviceAssociation = device };
+                }
                 var parameters = path + @"\Parameters";
                 ReadReferences(budget, parameters, budget.Read(parameters, select: name => Comparer.Equals(name, "ServiceDll")),
                     shared: true, restricted: true);
@@ -434,7 +450,13 @@ internal sealed partial class ResidueRegistryInvestigator
                 var task = $@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\Tasks\{guid:B}";
                 var registration = budget.Read(task, select: value => Comparer.Equals(value, "Path"));
                 if (Comparer.Equals(Field(registration, "Path"), "\\" + name))
-                    Add(budget, path, read, null, RegistryAssociationBasis.Historical, RegistryAssociationBasis.Restricted);
+                {
+                    if (Add(budget, path, read, null, RegistryAssociationBasis.Historical, RegistryAssociationBasis.Restricted))
+                    {
+                        var key = (read.PhysicalPath!, (string?)null);
+                        _findings[key] = _findings[key] with { ReferencePath = item.Target };
+                    }
+                }
             }
         }
 

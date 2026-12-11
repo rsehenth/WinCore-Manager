@@ -1,0 +1,96 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using Microsoft.Extensions.DependencyInjection;
+using WinCoreManager;
+using WinCoreManager.Models;
+using WinCoreManager.Services.Uninstaller;
+using WinCoreManager.ViewModels;
+using WinCoreManager.Views;
+
+namespace VisualHarness;
+
+internal static partial class Program
+{
+    private static async Task CaptureRc27Ownership(MainWindow owner, string directory, string tag, double scale)
+    {
+        const string install = @"C:\Program Files (x86)\vMix";
+        const string data = @"C:\ProgramData\vMix";
+        const string vendor = @"HKEY_LOCAL_MACHINE\SOFTWARE\StudioCoast";
+        var program = new InstalledProgram { Name = "vMix (fixture)" };
+        var target = new PostUninstallTarget(program);
+        var selectable = new[]
+        {
+            Item(ResidueCategory.File, install + @"\vMix64.exe", ResiduePolicyClass.Exclusive, ResiduePolicyReason.DirectOwnership),
+            Item(ResidueCategory.File, install + @"\vMixEngine.dll", ResiduePolicyClass.Exclusive, ResiduePolicyReason.DirectOwnership),
+            Item(ResidueCategory.File, data + @"\settings.xml", ResiduePolicyClass.AppData, ResiduePolicyReason.AppData),
+            Item(ResidueCategory.File, data + @"\license.dat", ResiduePolicyClass.AppData, ResiduePolicyReason.AppData),
+            Item(ResidueCategory.RegistryValue, vendor, ResiduePolicyClass.Review, ResiduePolicyReason.ExactReference, "InstallPath"),
+            Item(ResidueCategory.RegistryValue, @"HKEY_LOCAL_MACHINE\SOFTWARE\Classes\Applications\vMix64.exe\shell\Open\command",
+                ResiduePolicyClass.Review, ResiduePolicyReason.ExactReference, ""),
+        };
+        var review = new PostUninstallReview(target, selectable)
+        {
+            NonEligibleItems =
+            [
+                Item(ResidueCategory.Folder, install, ResiduePolicyClass.Protected, ResiduePolicyReason.Mixed),
+                Item(ResidueCategory.File, install + @"\drivers\video.sys", ResiduePolicyClass.Protected, ResiduePolicyReason.DriverUnknown),
+                Item(ResidueCategory.File, data + @"\unknown.bin", ResiduePolicyClass.Inconclusive, ResiduePolicyReason.InsufficientEvidence),
+                Item(ResidueCategory.RegistryKey, vendor, ResiduePolicyClass.Protected, ResiduePolicyReason.Shared),
+            ],
+        };
+        var services = App.Services;
+        var model = new ResidueScanViewModel(program, [], services.GetRequiredService<IResidueAnalysisService>(),
+            services.GetRequiredService<ResidueCleanupPlanner>(), services.GetRequiredService<ResidueCleanupExecutor>(),
+            services.GetRequiredService<IResidueQuarantineService>());
+        model.InitializePostUninstallReview(review, _ => Task.FromResult(review), null);
+        var window = new ResidueScanWindow(model)
+        {
+            Owner = owner,
+            Width = Math.Min(1200, owner.ActualWidth),
+            Height = Math.Min(780, owner.ActualHeight),
+        };
+        try
+        {
+            window.Show();
+            await Settle(240);
+            model.SelectEligible(true);
+            if (model.SelectedCount != 2 || model.ExecutableSelectionCount != 0)
+                throw new InvalidOperationException("Bulk selection must include only the two class A fixture files.");
+            ((DataGrid)window.FindName("FileResults")).SelectedItem = model.Rows.Single(row => row.Item.Location == install + @"\drivers\video.sys");
+            await Settle(180);
+            Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{tag}-files.png"), scale);
+
+            ((TabControl)window.FindName("ResultTabs")).SelectedIndex = 1;
+            ((DataGrid)window.FindName("RegistryResults")).SelectedItem = model.Rows.Single(row => row.Item.ValueName == "");
+            await Settle(180);
+            Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{tag}-registry.png"), scale);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static ResidueItem Item(ResidueCategory category, string location, ResiduePolicyClass classification,
+        ResiduePolicyReason reason, string? valueName = null)
+    {
+        var selectable = classification is ResiduePolicyClass.Exclusive or ResiduePolicyClass.AppData or ResiduePolicyClass.Review;
+        var identity = selectable ? ResidueConfidence.High : ResidueConfidence.Low;
+        var risk = classification switch
+        {
+            ResiduePolicyClass.Exclusive => ResidueRemovalRisk.Routine,
+            ResiduePolicyClass.Review => ResidueRemovalRisk.Integration,
+            ResiduePolicyClass.AppData => ResidueRemovalRisk.DataLoss,
+            _ => ResidueRemovalRisk.Blocked,
+        };
+        return new ResidueItem
+        {
+            Id = Guid.NewGuid(), Location = location, Category = category, Confidence = identity,
+            ValueName = valueName, ValueType = valueName is null ? null : "REG_SZ",
+            Policy = new(classification, identity, selectable ? ResidueOwnership.Exclusive : ResidueOwnership.Unknown,
+                risk, reason, selectable ? ResidueOwnershipPolicy.Stamp(new { location, valueName, classification }) : null,
+                DateTimeOffset.UtcNow.AddHours(1)),
+        };
+    }
+}
