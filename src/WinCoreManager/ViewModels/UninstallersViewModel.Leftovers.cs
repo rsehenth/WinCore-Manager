@@ -22,7 +22,7 @@ public sealed class PostUninstallResultRow : ObservableObject
     internal PostUninstallReview Review => _review;
     public string Status => _review.Status;
     public bool CanReview => _review.Items.Count > 0;
-    public bool HasNonEligible => _review.NonEligibleItems.Count > 0 || _review.RegistryInvestigation is not null;
+    public bool HasNonEligible => _review.NonEligibleItems.Count > 0 || _review.Investigation is not null || _review.RegistryInvestigation is not null;
 
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e) => OnPropertyChanged(nameof(Status));
 

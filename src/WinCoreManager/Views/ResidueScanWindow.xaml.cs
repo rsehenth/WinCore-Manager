@@ -91,7 +91,7 @@ public partial class ResidueScanWindow : Window
 
     internal static PostUninstallCleanupOutcome ShowPostUninstall(Window owner, PostUninstallReview review, UninstallersViewModel uninstaller)
     {
-        if (review.Items.Count == 0 && review.NonEligibleItems.Count == 0)
+        if (review.Items.Count == 0 && review.NonEligibleItems.Count == 0 && review.Investigation is null && review.RegistryInvestigation is null)
             return new PostUninstallCleanupOutcome();
         var viewModel = CreateModel(review.Target.Program, []);
         viewModel.InitializePostUninstallReview(review,
@@ -103,7 +103,7 @@ public partial class ResidueScanWindow : Window
     internal static PostUninstallCleanupOutcome ShowPostUninstallBatch(Window owner,
         IReadOnlyList<PostUninstallReview> reviews, UninstallersViewModel uninstaller)
     {
-        if (reviews.Count == 0 || reviews.All(r => r.Items.Count == 0 && r.NonEligibleItems.Count == 0))
+        if (reviews.Count == 0 || reviews.All(r => r.Items.Count == 0 && r.NonEligibleItems.Count == 0 && r.Investigation is null && r.RegistryInvestigation is null))
             return new PostUninstallCleanupOutcome();
         if (reviews.Count == 1)
             return ShowPostUninstall(owner, reviews[0], uninstaller);

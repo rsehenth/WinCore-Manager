@@ -257,6 +257,25 @@ public class ResidueScanViewModelTests : IDisposable
     }
 
     [Fact]
+    public void EmptyPartialInvestigationStillOffersCoverageDetails()
+    {
+        var program = Program();
+        var investigation = new ResidueFileInvestigation([], [
+            new("Uninstaller.Investigation.Local", null, ResidueSourceState.AccessDenied, 1, TimeSpan.Zero)], TimeSpan.Zero);
+        var review = new PostUninstallReview(new(program), [], "Uninstaller.Investigation.Partial") { Investigation = investigation };
+        var result = new PostUninstallResultRow(review);
+        var vm = CreateViewModel(new FakeResidueAnalysisService());
+        vm.InitializePostUninstallReview(review, _ => Task.FromResult(review), null);
+        Assert.False(result.CanReview);
+        Assert.True(result.HasNonEligible);
+        Assert.Empty(vm.Rows);
+        Assert.True(vm.HasFileCoverage);
+        Assert.True(vm.ShowFilesEmpty);
+        Assert.Equal(WinCoreManager.Localization.LocalizationService.Source("Uninstaller.Review.FilesEmptyPartial"), vm.FilesEmptyMessage);
+        Assert.Equal(WinCoreManager.Localization.LocalizationService.Source("Uninstaller.RegistryDiscovery.EmptyPartial"), vm.RegistryEmptyMessage);
+    }
+
+    [Fact]
     public async Task MuitosResultadosSaoListadosEFiltrados()
     {
         var items = new List<ResidueItem>();
