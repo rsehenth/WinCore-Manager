@@ -15,6 +15,10 @@ internal sealed partial class ResidueFileInvestigator(
 {
     private const int TreeDepth = 6;
     private const int ShortcutDepth = 4;
+    private const int FocusDepth = 24;
+    private const int CandidateLimit = 24_000;
+    private const string DeepScan = "Uninstaller.Investigation.DeepScan";
+    private const string DeepValidation = "Uninstaller.Investigation.DeepValidation";
     private static readonly StringComparer Paths = StringComparer.OrdinalIgnoreCase;
 
     internal ResidueFileInvestigation Scan(PostUninstallTarget target, IReadOnlyList<InstalledProgram> competing,
@@ -87,7 +91,17 @@ internal sealed partial class ResidueFileInvestigator(
             ScanKnownRoot(duration, Key + "Local", Rules.AppDataLocal);
             ScanKnownRoot(duration, Key + "LocalLow", _localLow);
             ScanKnownRoot(duration, Key + "Roaming", Rules.AppDataRoaming);
-            Run(duration, Key + "Validation", null, CheckDirectObservations);
+            var focus = target.InvestigationFocus;
+            if (focus is not null)
+            {
+                Run(duration, DeepScan, focus.Path, scan => InvestigateFocus(focus, scan),
+                    owner.FocusTime, ResidueQuarantineService.MaxTreeEntries);
+                Run(duration, DeepValidation, focus.Path,
+                    scan => CheckDirectObservations(scan, item => ResiduePathRules.IsSameOrUnder(item.Path, focus.Path)),
+                    owner.FocusTime, ResidueQuarantineService.MaxTreeEntries);
+            }
+            Run(duration, Key + "Validation", null,
+                scan => CheckDirectObservations(scan, item => focus is null || !ResiduePathRules.IsSameOrUnder(item.Path, focus.Path)));
 
             // Data and shortcut references can add provenance to an already visited resource.
             foreach (var (path, associations) in _references)
@@ -113,9 +127,12 @@ internal sealed partial class ResidueFileInvestigator(
                 _coverage.ToArray(), duration.Elapsed);
         }
 
-        private void Run(Stopwatch elapsed, string source, string? scope, Action<Budget> probe)
+        private void Run(Stopwatch elapsed, string source, string? scope, Action<Budget> probe,
+            TimeSpan? limit = null, int? probes = null)
         {
-            var scan = new Budget(source, _clock, owner.TimePerSource, owner.ProbesPerSource, token);
+            var lastProgress = TimeSpan.Zero;
+            var scan = new Budget(source, _clock, limit ?? owner.TimePerSource, probes ?? owner.ProbesPerSource, token,
+                source is DeepScan or DeepValidation ? ReportProgress : null);
             try
             {
                 scan.Check();
@@ -125,13 +142,53 @@ internal sealed partial class ResidueFileInvestigator(
                 probe(scan);
                 scan.Check();
             }
-            catch (StopSource) { scan.Note(ResidueSourceState.Limited); }
+            catch (StopSource stopped) { scan.NoteLimit(stopped.Limit); }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { scan.Note(ResidueSourceState.Canceled); }
             catch (Exception error) when (Expected(error)) { scan.Note(ErrorState(error)); }
             progress?.Invoke(new ResidueScanProgress(Program.Name, ResidueScanPhase.Files,
                 scope ?? LocalizationService.Source(source), scan.Probes, _candidates.Count, elapsed.Elapsed));
-            _coverage.Add(new(source, scope, scan.State, scan.Probes, scan.Elapsed));
+            _coverage.Add(new(source, scope, scan.State, scan.Probes, scan.Elapsed, scan.Limit));
+
+            void ReportProgress(int processed)
+            {
+                if (progress is null || elapsed.Elapsed - lastProgress < TimeSpan.FromMilliseconds(250)) return;
+                lastProgress = elapsed.Elapsed;
+                progress(new(Program.Name, ResidueScanPhase.Files, scope, processed, _candidates.Count, elapsed.Elapsed));
+            }
         }
+
+        private void InvestigateFocus(ResidueInvestigationFocus focus, Budget scan)
+        {
+            _candidates.TryGetValue(focus.Path, out var previous);
+            if (previous is not null && (previous.DirectoryIdentity != focus.Identity ||
+                (previous.Flags & (ResidueInspectionFlags.Changed | ResidueInspectionFlags.Indirect |
+                    ResidueInspectionFlags.Unreadable | ResidueInspectionFlags.OtherProduct |
+                    ResidueInspectionFlags.RestrictedPath)) != 0))
+            {
+                // The prior authorization context is stale. Preserve the newly observed branch as read-only.
+                foreach (var candidate in _candidates.Values.Where(item => ResiduePathRules.IsSameOrUnder(item.Path, focus.Path)))
+                    candidate.Flags |= ResidueInspectionFlags.Changed;
+                scan.Note(ResidueSourceState.Changed);
+                return;
+            }
+
+            // Re-enumerate this branch from its pinned identity on every pass. No open enumerators or
+            // old authorization evidence cross user requests. Earlier candidates outside the branch survive.
+            foreach (var path in _candidates.Keys.Where(path => ResiduePathRules.IsSameOrUnder(path, focus.Path)).ToArray())
+            {
+                _expanded.Remove(path);
+                if (!Paths.Equals(path, focus.Path)) _candidates.Remove(path);
+            }
+            _focusedRoot = focus;
+            try
+            {
+                if (Visit(focus.Path, true, previous?.Associations.ToArray() ?? [], scan, FocusDepth, driverContext: false) is null)
+                    scan.Note(ResidueSourceState.Unavailable);
+            }
+            finally { _focusedRoot = null; }
+        }
+
+        private ResidueInvestigationFocus? _focusedRoot;
 
         private void IndexCompetitors(Budget scan)
         {
@@ -157,43 +214,72 @@ internal sealed partial class ResidueFileInvestigator(
             catch (StopSource) { _inventoryKnown = false; throw; }
         }
 
-        private void CheckDirectObservations(Budget scan)
+        private void CheckDirectObservations(Budget scan, Func<Candidate, bool> include)
         {
-            foreach (var item in _candidates.Values)
+            var siblings = _candidates.Values.Where(item => include(item) &&
+                (item.DirectoryIdentity is not null || item.FileIdentity is not null))
+                .GroupBy(item => Path.GetDirectoryName(item.Path)!, Paths);
+            foreach (var group in siblings)
             {
-                if (item.DirectoryIdentity is null && item.FileIdentity is null) continue;
-                scan.Step();
+                using var pins = new WindowsStartupFileMove.DirectoryPins();
                 try
                 {
-                    using var pins = new WindowsStartupFileMove.DirectoryPins();
-                    var parent = Path.GetDirectoryName(item.Path)!;
-                    pins.Pin(parent, forCleanup: true);
-                    if (!ResidueFileGuard.PathIsCanonical(parent))
+                    scan.Check();
+                    pins.Pin(group.Key, forCleanup: true);
+                    if (!ResidueFileGuard.PathIsCanonical(group.Key))
                     {
-                        MarkChanged();
+                        foreach (var item in group) MarkChanged(item);
                         continue;
                     }
+                }
+                catch (Exception error) when (Expected(error))
+                {
+                    foreach (var item in group) MarkUnreadable(item, error);
+                    continue;
+                }
+
+                foreach (var item in group)
+                {
+                    scan.Step();
+                    Validate(item);
+                }
+            }
+
+            void Validate(Candidate item)
+            {
+                try
+                {
                     using var handle = ResidueFileGuard.OpenCleanupFile(item.Path, deleting: false);
                     if (item.DirectoryIdentity is { } directory
                         ? ResidueFileGuard.ReadCleanupDirectoryIdentity(handle, item.Path) != directory
                         : ResidueFileGuard.ReadUninstallIdentity(handle, item.Path) != item.FileIdentity ||
                           !ResidueFileGuard.IsPlainReadFile(handle, item.Path))
-                        MarkChanged();
+                        MarkChanged(item);
                     else
                         item.Validated = true;
                 }
                 catch (Exception error) when (Expected(error))
                 {
-                    MarkChanged();
-                    scan.Note(ErrorState(error));
+                    if (error is FileNotFoundException or DirectoryNotFoundException ||
+                        error is System.ComponentModel.Win32Exception { NativeErrorCode: 2 or 3 })
+                        MarkChanged(item);
+                    else
+                        MarkUnreadable(item, error);
                 }
+            }
 
-                void MarkChanged()
-                {
-                    item.Flags |= ResidueInspectionFlags.Changed;
-                    item.Length = null;
-                    scan.Note(ResidueSourceState.Changed);
-                }
+            void MarkUnreadable(Candidate item, Exception error)
+            {
+                item.Flags |= ResidueInspectionFlags.Unreadable;
+                item.Length = null;
+                scan.Note(ErrorState(error));
+            }
+
+            void MarkChanged(Candidate item)
+            {
+                item.Flags |= ResidueInspectionFlags.Changed;
+                item.Length = null;
+                scan.Note(ResidueSourceState.Changed);
             }
         }
 
@@ -281,6 +367,8 @@ internal sealed partial class ResidueFileInvestigator(
                 var attributes = File.GetAttributes(path);
                 var directory = attributes.HasFlag(FileAttributes.Directory);
                 if (directoryExpected.HasValue && directory != directoryExpected.Value) return null;
+                if (seen is null && _candidates.Count >= CandidateLimit)
+                    throw new StopSource(ResidueInvestigationLimit.Candidates);
                 var candidate = GetCandidate(path, directory, driverContext, evidence);
 
                 if ((attributes & WindowsFeatures.CleanupFiles.IndirectAttributes) != 0)
@@ -322,7 +410,7 @@ internal sealed partial class ResidueFileInvestigator(
                 if (!directory && _installers.Contains(path)) content = ResidueContentKind.Installer;
                 candidate = new(path, directory ? ResidueCategory.Folder : ResidueCategory.File, content);
                 if (content is ResidueContentKind.Driver or ResidueContentKind.License or ResidueContentKind.Backup ||
-                    ExtensionIsPersonal(path))
+                    !directory && ResidueOwnershipPolicy.IsPersonal(path))
                     candidate.Flags |= ResidueInspectionFlags.Sensitive;
                 var competitorOwnsPath = OtherProductDirectory(path);
                 var competitorRefersToPath = _otherReferences.Contains(path);
@@ -338,13 +426,6 @@ internal sealed partial class ResidueFileInvestigator(
 
         private void InspectDirectory(Candidate candidate, Budget scan, int depth)
         {
-            // Keep an observed child even at the boundary. Each deeper branch remains explicitly incomplete.
-            if (depth < 0)
-            {
-                candidate.Flags |= ResidueInspectionFlags.Incomplete;
-                scan.Note(ResidueSourceState.Limited);
-                return;
-            }
             if (candidate.Flags.HasFlag(ResidueInspectionFlags.OtherProduct))
             {
                 candidate.Flags |= ResidueInspectionFlags.Incomplete;
@@ -359,7 +440,20 @@ internal sealed partial class ResidueFileInvestigator(
                 scan.Note(ResidueSourceState.Unavailable);
                 return;
             }
+            if (_focusedRoot is { } focus && Paths.Equals(focus.Path, candidate.Path) && focus.Identity != before)
+            {
+                candidate.Flags |= ResidueInspectionFlags.Changed;
+                scan.Note(ResidueSourceState.Changed);
+                return;
+            }
             candidate.DirectoryIdentity = before;
+            // Keep the boundary directory's identity so it can be reopened for focused investigation.
+            if (depth < 0)
+            {
+                candidate.Flags |= ResidueInspectionFlags.Incomplete;
+                scan.NoteLimit(ResidueInvestigationLimit.Depth);
+                return;
+            }
             if (_historicalDirectories.TryGetValue(candidate.Path, out var historical))
             {
                 if (historical.SameDirectory(before.Value))
@@ -428,7 +522,9 @@ internal sealed partial class ResidueFileInvestigator(
                 else
                     candidate.Flags |= ResidueInspectionFlags.Changed;
             }
-            if (candidate.Content is not (ResidueContentKind.Executable or ResidueContentKind.Library or ResidueContentKind.Installer)
+            var binaryBackup = candidate.Content == ResidueContentKind.Backup &&
+                ResidueOwnershipPolicy.BinaryBackupName(candidate.Path) is not null;
+            if (!binaryBackup && candidate.Content is not (ResidueContentKind.Executable or ResidueContentKind.Library or ResidueContentKind.Installer)
                 || candidate.Flags.HasFlag(ResidueInspectionFlags.OtherProduct)) return;
 
             using var read = WindowsStartupFileMove.OpenVerifiedFileForRead(candidate.Path);
@@ -508,9 +604,6 @@ internal sealed partial class ResidueFileInvestigator(
         private static bool WithinDriverPath(string path) => path.Split(Path.DirectorySeparatorChar)
             .Any(part => part.Equals("drivers", StringComparison.OrdinalIgnoreCase) || part.Equals("driverstore", StringComparison.OrdinalIgnoreCase));
 
-        private static bool ExtensionIsPersonal(string path) => Path.GetExtension(path).ToLowerInvariant() is
-            ".doc" or ".docx" or ".pdf" or ".xlsx" or ".pptx" or ".jpg" or ".jpeg" or ".heic" or ".mp4" or ".mov";
-
         private static ResidueContentKind ContentOf(string path, bool directory, bool driverContext)
         {
             var name = Path.GetFileName(path).ToLowerInvariant();
@@ -518,7 +611,7 @@ internal sealed partial class ResidueFileInvestigator(
             if (driverContext || extension is ".sys" or ".inf" or ".cat") return ResidueContentKind.Driver;
             if (name.StartsWith("license", StringComparison.Ordinal) || extension is ".lic" or ".key")
                 return ResidueContentKind.License;
-            if (name is "backup" or "backups" or "settingbackups" || extension is ".bak" or ".old")
+            if (name is "backup" or "backups" or "settingbackups" || ResidueOwnershipPolicy.IsBackupSuffix(extension))
                 return ResidueContentKind.Backup;
             if (directory) return ResidueContentKind.Directory;
             return extension switch
@@ -545,9 +638,14 @@ internal sealed partial class ResidueFileInvestigator(
         }
 
         private static bool Expected(Exception error) => StartupErrors.Expected(error) || error is SecurityException;
-        private static ResidueSourceState ErrorState(Exception error) =>
-            error is UnauthorizedAccessException or SecurityException or System.ComponentModel.Win32Exception { NativeErrorCode: 5 }
-                ? ResidueSourceState.AccessDenied : ResidueSourceState.Unavailable;
+        private static ResidueSourceState ErrorState(Exception error) => error switch
+        {
+            UnauthorizedAccessException or SecurityException or System.ComponentModel.Win32Exception { NativeErrorCode: 5 }
+                => ResidueSourceState.AccessDenied,
+            System.ComponentModel.Win32Exception { NativeErrorCode: 32 or 33 } or IOException { HResult: unchecked((int)0x80070020) }
+                => ResidueSourceState.Busy,
+            _ => ResidueSourceState.Unavailable,
+        };
 
         private sealed class Candidate(string path, ResidueCategory category, ResidueContentKind content)
         {
@@ -578,29 +676,41 @@ internal sealed partial class ResidueFileInvestigator(
     private TimeProvider Clock => clock ?? TimeProvider.System;
     private TimeSpan TimePerSource => timePerSource ?? TimeSpan.FromMilliseconds(1500);
     private int ProbesPerSource => probesPerSource;
+    private TimeSpan FocusTime => timePerSource ?? TimeSpan.FromSeconds(15);
     private ResiduePathRules Rules => rules;
     private IReadOnlyList<PostUninstallShortcutRoot> ShortcutRoots => shortcutRoots;
     private Func<Guid, uint, string?> ReadMsiLocation => readMsiLocation ?? WindowsMsiInventory.ReadInstallLocation;
 
-    private sealed class StopSource : Exception;
+    private sealed class StopSource(ResidueInvestigationLimit limit) : Exception
+    {
+        internal ResidueInvestigationLimit Limit { get; } = limit;
+    }
 
-    private sealed class Budget(string source, TimeProvider clock, TimeSpan limit, int probes, CancellationToken token)
+    private sealed class Budget(string source, TimeProvider clock, TimeSpan limit, int probes, CancellationToken token,
+        Action<int>? progress)
     {
         private readonly long _start = clock.GetTimestamp();
         internal string Source => source;
         internal int Probes { get; private set; }
         internal ResidueSourceState State { get; private set; }
+        internal ResidueInvestigationLimit? Limit { get; private set; }
         internal TimeSpan Elapsed => clock.GetElapsedTime(_start);
         internal void Check()
         {
             token.ThrowIfCancellationRequested();
-            if (Elapsed > limit) throw new StopSource();
+            if (Elapsed > limit) throw new StopSource(ResidueInvestigationLimit.Time);
         }
         internal void Step()
         {
             Check();
-            if (Probes >= probes) throw new StopSource();
+            if (Probes >= probes) throw new StopSource(ResidueInvestigationLimit.Probes);
             Probes++;
+            if (Probes % 64 == 0) progress?.Invoke(Probes);
+        }
+        internal void NoteLimit(ResidueInvestigationLimit cause)
+        {
+            Limit = cause;
+            Note(ResidueSourceState.Limited);
         }
         internal void Note(ResidueSourceState state)
         {

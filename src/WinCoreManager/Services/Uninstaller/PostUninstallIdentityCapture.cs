@@ -90,6 +90,7 @@ internal sealed partial class PostUninstallResidues
             });
         }
 
+        var configurationProbes = 0;
         // Progressive fallback: probe Configuration keys and App Paths even when DisplayIcon/InstallLocation were absent.
         foreach (var (hive, view) in IdentityViews())
         {
@@ -316,15 +317,39 @@ internal sealed partial class PostUninstallResidues
         }
 
         void ObserveRegistry(ResidueIdentitySource source, ResidueRegistryHive hive, bool view, string path,
-            string? valueName, bool requireCommand = false) => Probe(source, () =>
+            string? valueName, bool requireCommand = false, int configurationDepth = 0) => Probe(source, () =>
         {
-            var contents = registry.ReadSmallLeaf(hive, path, view, maxValues: requireCommand ? StartupValueLimit : 32);
+            if (source == ResidueIdentitySource.Configuration && ++configurationProbes > 128)
+            {
+                LimitSource(source);
+                return;
+            }
+            var contents = source == ResidueIdentitySource.Configuration
+                ? registry.ReadSmallConfiguration(hive, path, view, maxValues: 32)
+                : registry.ReadSmallLeaf(hive, path, view, maxValues: requireCommand ? StartupValueLimit : 32);
             if (contents is null) return;
             if (contents.IsSymbolicLink) { limitations.Add(new(source, ResidueIdentityIssue.Indirect)); return; }
             var fullPath = (hive == ResidueRegistryHive.CurrentUser ? "HKEY_CURRENT_USER" : "HKEY_LOCAL_MACHINE") + "\\" + path;
             if (source == ResidueIdentitySource.Configuration)
             {
-                Add(new(source, ResidueIdentityKind.RegistryKey, fullPath) { Is64BitView = view, RegistryLastWrite = contents.LastWrite });
+                Add(new(source, ResidueIdentityKind.RegistryKey, fullPath)
+                {
+                    Is64BitView = view,
+                    RegistryLastWrite = contents.LastWrite,
+                    RegistryConfigurationFingerprint = contents.SubKeyNames.Count == 0 &&
+                        contents.Values.All(value => ResidueRegistryInvestigator.SafeConfigurationName(value.Name))
+                        ? WindowsRegistryInvestigationReader.ConfigurationFingerprint(contents.Values) : null,
+                });
+                foreach (var child in contents.SubKeyNames)
+                {
+                    if (!SafeProductSegment(child) || !ResidueRegistryInvestigator.SafeConfigurationName(child)) continue;
+                    if (configurationDepth == 2)
+                    {
+                        LimitSource(source);
+                        break;
+                    }
+                    ObserveRegistry(source, hive, view, $@"{path}\{child}", null, configurationDepth: configurationDepth + 1);
+                }
                 foreach (var value in contents.Values)
                 {
                     if (!InstallationValueNames.Contains(value.Name) &&

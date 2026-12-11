@@ -1,3 +1,8 @@
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Uninstaller;
@@ -28,6 +33,47 @@ public sealed class Rc27Stage09BackupWindowTests
         finally
         {
             directory.Delete(recursive: true);
+        }
+    });
+
+    [Fact]
+    public Task Stage13C_BackupCheckboxAutomationNameUsesProgramAndLocation() => WpfTestThread.Run(async () =>
+    {
+        using var fixture = new ResidueTestEnvironment("13c-backup-automation");
+        var inventory = new ResidueBackupInventory(
+            new FakeQuarantineService(), new TestSettings(fixture.Root), fixture.Rules);
+        var model = new ResidueBackupViewModel(inventory);
+        var window = new ResidueBackupWindow(model);
+        try
+        {
+            window.Show();
+            await window.Dispatcher.InvokeAsync(() => window.UpdateLayout(), DispatcherPriority.ApplicationIdle);
+            for (var i = 0; i < 100 && model.IsBusy; i++) await Task.Delay(10);
+            Assert.False(model.IsBusy);
+            var entry = new ResidueBackupEntry("fixture", "fixture", ResidueBackupStore.User, ResidueBackupKind.Selective,
+                "Fixture Studio", ResidueCategory.File, DateTimeOffset.Now, 8, ResidueBackupState.Available,
+                Path.Combine(fixture.Local, "cache.log"), null, CanRecover: true, CanDiscard: true);
+            var row = new ResidueBackupRow(entry);
+            model.Entries.Add(row);
+            window.UpdateLayout();
+
+            var check = Assert.Single(Descendants<CheckBox>(window), candidate => ReferenceEquals(candidate.DataContext, row));
+            var peer = new CheckBoxAutomationPeer(check);
+            Assert.Contains(entry.Program, peer.GetName());
+            Assert.Contains(entry.Location, peer.GetName());
+            Localization.LocalizationService.Current.Apply("en-US");
+            Assert.StartsWith("Select backup for discard", peer.GetName());
+        }
+        finally { window.Close(); }
+
+        static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is T match) yield return match;
+                foreach (var descendant in Descendants<T>(child)) yield return descendant;
+            }
         }
     });
 

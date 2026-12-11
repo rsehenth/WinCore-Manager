@@ -39,6 +39,9 @@ internal interface IRegistryInvestigationReader
     ServiceRunState ReadServiceState(string name) => ServiceRunState.Unavailable;
     RegistryInvestigationRead Read(RegistryInvestigationScope scope, string path, bool children,
         Func<string, bool>? readValue, Action checkpoint);
+
+    RegistryInvestigationRead ReadConfigurationLeaf(RegistryInvestigationScope scope, string path, Action checkpoint) =>
+        Read(scope, path, children: true, _ => true, checkpoint);
 }
 
 internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigationReader
@@ -50,7 +53,15 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
     public ServiceRunState ReadServiceState(string name) => WindowsServiceInventory.ReadRunState(name);
 
     public RegistryInvestigationRead Read(RegistryInvestigationScope scope, string path, bool children,
-        Func<string, bool>? readValue, Action checkpoint)
+        Func<string, bool>? readValue, Action checkpoint) =>
+        ReadCore(scope, path, children, readValue, checkpoint, configurationLeaf: false);
+
+    public RegistryInvestigationRead ReadConfigurationLeaf(RegistryInvestigationScope scope, string path, Action checkpoint) =>
+        ReadCore(scope, path, children: true, name => name.Length <= 256 && !name.Any(char.IsControl) &&
+            ResidueRegistryInvestigator.SafeConfigurationName(name), checkpoint, configurationLeaf: true);
+
+    private RegistryInvestigationRead ReadCore(RegistryInvestigationScope scope, string path, bool children,
+        Func<string, bool>? readValue, Action checkpoint, bool configurationLeaf)
     {
         if (!scope.Machine && scope.Sid is null) return new(Issue: RegistryInvestigationIssue.Unavailable);
         var view = scope.View == RegistryInvestigationView.Registry32 ? RegistryView.Registry32 :
@@ -66,13 +77,16 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
                 return new(Issue: RegistryInvestigationIssue.Redirected);
 
             var stamp = WindowsResidueRegistry.QueryLeafInfo(key.Handle, out var childCount, out var valueCount);
+            if (configurationLeaf && (childCount != 0 || valueCount > 64))
+                return new(physical, stamp, Issue: RegistryInvestigationIssue.Limited, TotalValues: valueCount);
+
             var limited = (children && childCount > 24_000) || readValue is not null && valueCount > 4096;
             var names = children && childCount <= 24_000 ? key.GetSubKeyNames() : [];
             var values = new List<RegistryInvestigationValue>();
             var visited = 0;
             if (readValue is not null && valueCount is > 0 and <= 4096)
             {
-                var readAllNative = ResiduePathRules.IsUninstallEntryPath($@"{scope.Hive}\{path}");
+                var readAllNative = configurationLeaf || ResiduePathRules.IsUninstallEntryPath($@"{scope.Hive}\{path}");
                 foreach (var name in key.GetValueNames())
                 {
                     checkpoint();
@@ -157,9 +171,39 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
             }
             if (error != 0) throw new Win32Exception(error);
         }
+        return DescribeValue(name, type, bytes, readAllNative, ref limited);
+    }
+
+    internal static string? ConfigurationFingerprint(IReadOnlyList<RegistryRawValue> rawValues)
+    {
+        var values = new List<RegistryInvestigationValue>(rawValues.Count);
+        foreach (var value in rawValues)
+        {
+            var limited = false;
+            if (value.Data is not NativeRegistryValue data ||
+                DescribeValue(value.Name, NativeRegistryValue.GetTypeCode(value.Kind), data.Bytes,
+                    readAllNative: true, ref limited) is not { } described)
+                return null;
+            values.Add(described);
+        }
+        return ResidueOwnershipPolicy.Stamp(values.OrderBy(value => value.Name, StringComparer.OrdinalIgnoreCase));
+    }
+
+    // Use the same representation for discovery and both mutation routes.
+    internal static RegistryInvestigationValue? DescribeValue(string name, int type, byte[] bytes,
+        bool readAllNative, ref bool limited)
+    {
+        if (bytes.Length > 8192 || type is not (0 or 1 or 2 or 3 or 4 or 7 or 11) ||
+            (type is 1 or 2 or 7 && bytes.Length % 2 != 0) ||
+            (type == 4 && bytes.Length != 4) || (type == 11 && bytes.Length != 8))
+        {
+            limited = true;
+            return null;
+        }
+
         var digest = Convert.ToHexString(SHA256.HashData(bytes));
         if (type == 4) return new(name, type, [], BitConverter.ToInt32(bytes), readAllNative ? digest : null);
-        if (!isText) return new(name, type, [], Fingerprint: digest);
+        if (type is not (1 or 2 or 7)) return new(name, type, [], Fingerprint: digest);
         var raw = Encoding.Unicode.GetString(bytes).TrimEnd('\0');
         if (type != 7 && raw.Contains('\0'))
         {

@@ -24,6 +24,7 @@ internal sealed partial class ResidueRegistryMutation
     internal bool CanWriteSelective(RegistryInvestigationFinding finding) =>
         finding.NarrowReference && finding.ContentFingerprint is not null && finding.LastWrite > 0 &&
         finding.ValueName?.Any(char.IsControl) != true &&
+        (!finding.DedicatedConfiguration || finding is { Source: RegistryInvestigationSource.Software, ValueName: null, IsProtected: false }) &&
         (finding.Scope.Machine
             ? CanWriteMachine(finding.Path, allowUninstallEntry: finding.Source == RegistryInvestigationSource.Arp && finding.OrphanArpVerified) &&
               MachinePhysicalPath(finding.Path, finding.PhysicalPath) is not null
@@ -137,7 +138,7 @@ internal sealed partial class ResidueRegistryMutation
     {
         using var key = session.Open(path, KeyRead | (leaf ? DeleteAccess : KeySetValue));
         var stamp = WindowsResidueRegistry.QueryLeafInfo(key, out var children, out var count);
-        if (stamp != finding.LastWrite || (leaf && (children != 0 || count is 0 or > 64)))
+        if (stamp != finding.LastWrite || (leaf && (children != 0 || count > 64)))
             throw Changed();
         var names = leaf ? RegistryKey.FromHandle(key).GetValueNames() : [name!];
         if (leaf && names.Length != count) throw Changed();
@@ -152,6 +153,7 @@ internal sealed partial class ResidueRegistryMutation
         var backup = new SelectiveRegistryBackup(names.Select(value => ReadSelectiveValue(key, value)).ToArray(),
             leaf ? ReadSecurity(key) : null);
         if (backup.Values.Zip(observations).Any(pair =>
+            pair.Second.Type != pair.First.Type ||
             pair.Second.Fingerprint != Convert.ToHexString(SHA256.HashData(pair.First.Bytes))))
             throw Changed();
         saveBackup(backup, false);
@@ -168,8 +170,9 @@ internal sealed partial class ResidueRegistryMutation
         RegistryInvestigationValue ReadObservation(string value)
         {
             var limited = false;
-            return WindowsRegistryInvestigationReader.ReadValue(key, value, finding.OrphanArpVerified, ref limited,
-                readAllNative: finding.OrphanArpVerified) is { Fingerprint: not null } observation && !limited
+            var nativeLeaf = finding.OrphanArpVerified || finding.DedicatedConfiguration;
+            return WindowsRegistryInvestigationReader.ReadValue(key, value, nativeLeaf, ref limited,
+                readAllNative: nativeLeaf) is { Fingerprint: not null } observation && !limited
                 ? observation : throw Changed();
         }
     }
@@ -274,7 +277,7 @@ internal sealed partial class ResidueRegistryMutation
 
     private static void ValidateBackup(SelectiveRegistryBackup backup, bool leaf)
     {
-        if (leaf && (backup.Security is not { Length: > 0 and <= 65536 } || backup.Values.Length is 0 or > 64))
+        if (leaf && (backup.Security is not { Length: > 0 and <= 65536 } || backup.Values.Length > 64))
             throw Changed();
     }
 

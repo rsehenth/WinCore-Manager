@@ -8390,4 +8390,19 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Uninstaller.Selective.RestoreHistory" xml:space="preserve">
     <value>Recuperação de resíduo · recibo {0}</value>
   </data>
+  <data name="Uninstaller.Review.SelectRow" xml:space="preserve"><value>Selecionar resíduo para limpeza: {0}</value></data>
+  <data name="Uninstaller.Backup.SelectRow" xml:space="preserve"><value>Selecionar backup para descarte: {0}</value></data>
+  <data name="Uninstaller.Investigation.DeepScan" xml:space="preserve"><value>Aprofundar investigação</value></data>
+  <data name="Uninstaller.Investigation.DeepValidation" xml:space="preserve"><value>Revalidação da pasta investigada</value></data>
+  <data name="Uninstaller.Investigation.DeepProgress" xml:space="preserve"><value>{0} · {1} sondagens · {2} candidatos</value></data>
+  <data name="Uninstaller.Investigation.Limit.Probes" xml:space="preserve"><value>limite de sondagens</value></data>
+  <data name="Uninstaller.Investigation.Limit.Time" xml:space="preserve"><value>limite de tempo</value></data>
+  <data name="Uninstaller.Investigation.Limit.Depth" xml:space="preserve"><value>limite de profundidade</value></data>
+  <data name="Uninstaller.Investigation.Limit.Candidates" xml:space="preserve"><value>limite de candidatos</value></data>
+  <data name="Uninstaller.Review.SourceState.Busy" xml:space="preserve"><value>em uso</value></data>
+  <data name="Uninstaller.Investigation.Source.Busy" xml:space="preserve"><value>{0} — item em uso durante a inspeção.</value></data>
+  <data name="Uninstaller.Selective.RevalidationCoverage" xml:space="preserve"><value>A revalidação atingiu um limite de cobertura. O item foi preservado.</value></data>
+  <data name="Uninstaller.Investigation.SnapshotWindow" xml:space="preserve"><value>Identidade capturada em {0:g}, válida até {1:g}. O histórico de identidade armazena até {2} capturas de {3} KiB cada. Os backups de recuperação têm controles próprios.</value></data>
+  <data name="Uninstaller.Investigation.SnapshotExpired" xml:space="preserve"><value>A prova de identidade expirou.</value></data>
+  <data name="Uninstaller.Investigation.SnapshotNotStored" xml:space="preserve"><value>A captura tem evidência apenas nesta sessão.</value></data>
 </root>

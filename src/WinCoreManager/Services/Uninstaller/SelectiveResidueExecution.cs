@@ -116,10 +116,13 @@ internal sealed partial class SelectiveResidueExecution(
                         (decision.ExpiresAt <= DateTimeOffset.UtcNow || decision.Ownership != ResidueOwnership.Exclusive))
                     {
                         var currentProtection = review.NonEligibleItems.FirstOrDefault(candidate => SameLocation(item, candidate))?.Policy;
+                        var focusCoverage = review.Investigation?.Coverage.LastOrDefault(source =>
+                            source.Scope is { } scope && source.State == ResidueSourceState.Limited && source.Limit is not null &&
+                            ResiduePathRules.IsSameOrUnder(item.Location, scope));
                         result = Result(item, ResidueCleanupItemOutcome.SkippedInvalid,
                             review.Limitation is "Uninstaller.Residue.InstallationUnverified" or "Uninstaller.Residue.Reboot"
-                                ? review.Limitation : currentProtection is null ? Changed :
-                                    $"Uninstaller.Ownership.Reason.{currentProtection.Reason}");
+                                ? review.Limitation : focusCoverage is not null ? "Uninstaller.Selective.RevalidationCoverage" :
+                                currentProtection is null ? Changed : $"Uninstaller.Ownership.Reason.{currentProtection.Reason}");
                     }
                     else if (current.Policy is null)
                     {

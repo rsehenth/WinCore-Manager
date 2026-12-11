@@ -90,6 +90,8 @@ public sealed class Rc27RegistryInvestigationTests(ITestOutputHelper output)
 
         var result = Scan(fixture, new(app) { IdentitySnapshot = snapshot });
         Assert.Contains(result.Findings, item => item.Path == @"SOFTWARE\slobs" && item.Reasons.Contains(RegistryAssociationBasis.Alias));
+        Assert.Contains(result.Findings, item => item.Path == Classes + @"\slobs-protocol" &&
+            item.ValueName is null && item.IsProtected && item.Reasons.Contains(RegistryAssociationBasis.CrossReference));
         Assert.Contains(result.Findings, item => item.Path.EndsWith(@"slobs-protocol\shell\open\command") &&
             item.Reasons.Contains(RegistryAssociationBasis.Executable));
         Assert.Contains(result.Findings, item => item.ValueName == "Preload");

@@ -42,8 +42,10 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
         Assert.Equal(2, baseline.NonEligibleItems.Count);
         Assert.Equal(12, review.Items.Count + review.NonEligibleItems.Count);
         Assert.Contains(review.Items, item => item.Location == executable && item.Policy?.Classification == ResiduePolicyClass.Exclusive);
-        Assert.All(new[] { configuration, license, backup, log }, path => Assert.Contains(review.Items,
+        Assert.All(new[] { configuration, license, log }, path => Assert.Contains(review.Items,
             item => item.Location == path && item.Policy?.Classification == ResiduePolicyClass.AppData));
+        Assert.Contains(review.NonEligibleItems, item => item.Location == backup &&
+            item.Policy?.Reason == ResiduePolicyReason.Personal);
         Assert.Contains(review.NonEligibleItems, item => item.Location == dll &&
             item.Policy?.Classification == ResiduePolicyClass.Inconclusive);
         Assert.Contains(review.NonEligibleItems, item => item.Location == driver &&
@@ -425,6 +427,93 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
         Assert.Contains(review.NonEligibleItems, item => item.Location == data);
         Assert.Empty(review.Items);
         Assert.Contains(review.Investigation!.Coverage, entry => entry.Source == Key + "Inventory" && entry.State == ResidueSourceState.Unavailable);
+    }
+
+    [Fact]
+    public async Task Stage13C_FocusedElectronTreeProvesCoverageBeyondInitialProbeAndDepthLimits()
+    {
+        const string product = "Stream fixture";
+        var root = Folder(_paths.Local, "Programs", product);
+        var deep = Folder(root, "Cache", "a", "b", "c", "d", "e", "f", "g", "h", "i");
+        var deepest = FileAt(deep, "session.log");
+        for (var index = 0; index < 4100; index++) FileAt(root, $"trace-{index}.log");
+
+        var scanner = Scanner();
+        var target = Assert.Single(await scanner.CaptureAsync([Program(product, root)], default));
+        var inventory = new FakeProgramInventory();
+        var initial = await scanner.ScanAsync(target, inventory, default);
+        var initialRoot = At(initial.Investigation!, root);
+        Assert.Contains(initial.NonEligibleItems, item => item.Location == root);
+        Assert.Contains(initial.Investigation!.Coverage, entry => entry.State == ResidueSourceState.Limited);
+        var retained = GC.GetTotalMemory(forceFullCollection: true);
+        var timer = Stopwatch.StartNew();
+        var expanded = await scanner.ScanAsync(target with
+        {
+            InvestigationFocus = new(root, initialRoot.DirectoryIdentity!.Value),
+        }, inventory, default);
+        timer.Stop();
+
+        var scan = expanded.Investigation!;
+        Assert.Equal(scan.Candidates.Count, scan.Candidates.Select(item => item.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Contains(expanded.Items, item => item.Location == root && item.Policy?.CanSelect == true);
+        Assert.Contains(expanded.Items, item => item.Location == deepest);
+        Assert.Equal(4112, scan.Candidates.Count);
+        var deepScan = Assert.Single(scan.Coverage, entry => entry.Source == Key + "DeepScan");
+        var validation = Assert.Single(scan.Coverage, entry => entry.Source == Key + "DeepValidation");
+        Assert.Equal(ResidueSourceState.Completed, deepScan.State);
+        Assert.Equal(ResidueSourceState.Completed, validation.State);
+        var retainedDelta = GC.GetTotalMemory(forceFullCollection: true) - retained;
+        Assert.InRange(retainedDelta, long.MinValue, 64L * 1024 * 1024);
+        output.WriteLine($"initial={initial.Investigation.Candidates.Count} in {initial.Investigation.Duration.TotalMilliseconds:N0} ms; focused={scan.Candidates.Count} in {timer.ElapsedMilliseconds} ms, discovery={deepScan.Duration.TotalMilliseconds:N0} ms, validation={validation.Duration.TotalMilliseconds:N0} ms, retained delta={retainedDelta} bytes");
+
+        var canary = FileAt(root, "personal.kdbx.bak");
+        var changed = await scanner.ScanAsync(expanded.Target, inventory, default);
+        Assert.DoesNotContain(changed.Items, item => item.Location == root || item.Location == canary);
+        Assert.Contains(changed.Investigation!.Coverage, entry => entry.Source == Key + "DeepScan" &&
+            entry.State == ResidueSourceState.Changed);
+        Assert.True(File.Exists(canary));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Stage13C_FocusedWorkReportsTimeoutOrCancellation(bool cancel)
+    {
+        var root = Folder(_paths.Local, "Programs", "Stream fixture");
+        var old = FileAt(root, "before.log");
+        var target = new PostUninstallTarget(Program("Stream fixture", root));
+        var initial = Investigate(target);
+        using var cancellation = new CancellationTokenSource();
+        var clock = new ManualClock();
+        var investigator = new ResidueFileInvestigator(_paths.Rules, [], TimeSpan.FromSeconds(1), clock: clock);
+        var scan = investigator.Scan(target with { InvestigationFocus = new(root, At(initial, root).DirectoryIdentity!.Value) },
+            [], progress =>
+            {
+                if (progress.Location != root || progress.Processed != 0) return;
+                if (cancel) cancellation.Cancel();
+                else clock.Advance(TimeSpan.FromSeconds(2));
+            }, cancellation.Token);
+        var deep = Assert.Single(scan.Coverage, item => item.Source == Key + "DeepScan");
+        Assert.Equal(cancel ? ResidueSourceState.Canceled : ResidueSourceState.Limited, deep.State);
+        Assert.Equal(cancel ? null : ResidueInvestigationLimit.Time, deep.Limit);
+        Assert.Contains(scan.Candidates, item => item.Path == old);
+    }
+
+    [Fact]
+    public async Task Stage13C_PersonalAndCredentialBackupsStayProtectedInsideProductScope()
+    {
+        var root = Folder(_paths.Local, "Programs", "Video fixture");
+        var backup = Folder(root, "backups");
+        var appData = FileAt(root, "session.log");
+        var personal = new[] { "vault.kdbx.bak", "client.pfx.old.bak", "art.psd", "draft.odt",
+            "clip.mkv", "settings.json", "unknown.bak" }.Select(name => FileAt(backup, name)).ToArray();
+        var scanner = Scanner();
+        var target = Assert.Single(await scanner.CaptureAsync([Program("Video fixture", root)], default));
+        var review = await scanner.ScanAsync(target, new FakeProgramInventory(), default);
+        Assert.All(personal, path => Assert.Contains(review.NonEligibleItems,
+            item => item.Location == path && item.Policy?.Reason == ResiduePolicyReason.Personal));
+        Assert.DoesNotContain(review.Items, item => item.Location == root || item.Location == backup);
+        Assert.Contains(review.Items, item => item.Location == appData && item.Policy?.RequiresAdditionalConsent == true);
     }
 
     private PostUninstallResidues Scanner(params PostUninstallShortcutRoot[] shortcutRoots) =>

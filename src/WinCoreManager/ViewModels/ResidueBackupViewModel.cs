@@ -25,6 +25,7 @@ public sealed partial class ResidueBackupRow : ObservableObject
     public string TimestampLabel => Entry.Timestamp.ToLocalTime().ToString("G", LocalizationService.Current.Culture);
     public string SizeText => StorageSize.Format(Entry.SizeBytes, LocalizationService.Current.Culture);
     public string Location => Entry.Location;
+    public string SelectionLabel => $"{Program} · {Location}";
     public string? Detail => Entry.Detail;
     public long SizeBytes => Entry.SizeBytes;
 

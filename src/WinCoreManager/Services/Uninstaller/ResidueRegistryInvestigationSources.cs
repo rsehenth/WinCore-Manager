@@ -24,7 +24,9 @@ internal sealed partial class ResidueRegistryInvestigator
                 .Where(name => !new[] { "Classes", "Microsoft", "Policies", "Clients", "WOW6432Node" }.Contains(name, Comparer))
                 .ToArray();
             foreach (var name in names)
-                if (!publishers.Contains(name, Comparer)) Visit($@"{root}\{name}", 0, identity.Name(name));
+                if (!publishers.Contains(name, Comparer))
+                    Visit($@"{root}\{name}", 0, identity.Name(name), root == Software && Comparer.Equals(name, identity.Product),
+                        requireOwnerFields: true);
 
             foreach (var publisher in publishers)
             {
@@ -34,17 +36,26 @@ internal sealed partial class ResidueRegistryInvestigator
                 foreach (var child in (read.Children ?? []).Where(SafeChild))
                 {
                     if (identity.IsOtherName(child)) continue;
-                    Visit($@"{path}\{child}", 0, names.Contains(child, Comparer) ? RegistryAssociationBasis.PublisherProduct : null);
+                    var dedicated = IsDedicatedRoot(publisher, child);
+                    Visit($@"{path}\{child}", 0, names.Contains(child, Comparer) ? RegistryAssociationBasis.PublisherProduct : null,
+                        dedicated);
                 }
             }
 
-            void Visit(string path, int depth, RegistryAssociationBasis? basis)
+            bool IsDedicatedRoot(string publisher, string product) => root == Software &&
+                identity.SnapshotId is not null && target.IdentitySnapshot is { Publisher: { Length: > 0 } capturedPublisher } &&
+                Comparer.Equals(publisher, capturedPublisher.Trim()) && Comparer.Equals(product, identity.Product) &&
+                !Comparer.Equals(product, publisher);
+
+            void Visit(string path, int depth, RegistryAssociationBasis? basis, bool dedicated = false,
+                bool requireOwnerFields = false)
             {
                 var read = budget.Read(path, children: true, select: ReferenceValues.Contains);
                 ReadReferences(budget, path, read, shared: false, allowNarrow: true);
                 if (basis is { } name) Add(budget, path, read, null, name);
                 if (basis is null && depth == 0) return;
-                ProveLeaf(budget, path, read);
+                if (!dedicated || !ProveConfigurationLeaf(budget, path, read, requireOwnerFields))
+                    ProveLeaf(budget, path, read);
                 foreach (var child in (read.Children ?? []).Where(SafeChild))
                 {
                     if (depth == 2)
@@ -52,9 +63,78 @@ internal sealed partial class ResidueRegistryInvestigator
                         budget.Issues.Add(RegistryInvestigationIssue.Limited);
                         break;
                     }
-                    if (!identity.IsOtherName(child)) Visit($@"{path}\{child}", depth + 1, null);
+                    if (!identity.IsOtherName(child))
+                        Visit($@"{path}\{child}", depth + 1, null, dedicated && !requireOwnerFields);
                 }
             }
+        }
+
+        private bool ProveConfigurationLeaf(Budget budget, string path, RegistryInvestigationRead observed,
+            bool requireOwnerFields)
+        {
+            if (observed.Issue is not null || observed.Stamp <= 0 || observed.Children is not { Count: 0 } ||
+                observed.PhysicalPath is null) return false;
+
+            var captured = identity.History.FirstOrDefault(item =>
+                item is { Source: ResidueIdentitySource.Configuration, Kind: ResidueIdentityKind.RegistryKey,
+                    RegistryConfigurationFingerprint: not null } &&
+                item.RegistryLastWrite == observed.Stamp &&
+                (budget.Scope.View == RegistryInvestigationView.Shared ||
+                    item.Is64BitView == (budget.Scope.View == RegistryInvestigationView.Registry64)) &&
+                Comparer.Equals(RegistryPath(item.Location), $@"{budget.Scope.Hive}\{path}"));
+            if (captured is null) return false;
+
+            var read = budget.ReadConfigurationLeaf(path);
+            if (read.Issue is not null || !Comparer.Equals(read.PhysicalPath, observed.PhysicalPath) ||
+                read.Stamp != observed.Stamp || read.Children is not { Count: 0 } ||
+                read.Values is not { Count: <= 64 } values || values.Count != read.TotalValues ||
+                values.Any(value => !CompatibleConfigurationValue(value)) ||
+                requireOwnerFields && !ConfirmsConfigurationOwner(read)) return false;
+
+            var fingerprint = ResidueOwnershipPolicy.Stamp(values.OrderBy(value => value.Name, Comparer));
+            if (fingerprint != captured.RegistryConfigurationFingerprint ||
+                !Add(budget, path, read, null, RegistryAssociationBasis.PublisherProduct)) return false;
+            var key = (read.PhysicalPath!, (string?)null);
+            _findings[key] = _findings[key] with
+            {
+                NarrowReference = true,
+                DedicatedConfiguration = true,
+                ContentFingerprint = fingerprint,
+            };
+            return true;
+        }
+
+        private bool ConfirmsConfigurationOwner(RegistryInvestigationRead read)
+        {
+            if (Field(read, "ProductCode") is { } code &&
+                identity.Match(code, false, false) == RegistryAssociationBasis.ProductCode) return true;
+
+            return (Field(read, "Publisher") ?? Field(read, "CompanyName")) is { Length: > 0 } publisher &&
+                Comparer.Equals(publisher.Trim(), target.IdentitySnapshot?.Publisher?.Trim()) &&
+                (Field(read, "ProductName") ?? Field(read, "DisplayName") ?? Field(read, "ApplicationName")) is { } product &&
+                Comparer.Equals(ResidueNameMatcher.TrimProductName(product), identity.Product);
+        }
+
+        private bool CompatibleConfigurationValue(RegistryInvestigationValue value)
+        {
+            if (value.Fingerprint is null || value.Name.Length > 256 || value.Name.Any(char.IsControl) ||
+                !SafeConfigurationName(value.Name)) return false;
+
+            foreach (var text in value.Text)
+            {
+                if (Comparer.Equals(value.Name, "ProductCode") &&
+                    identity.Match(text, false, false) != RegistryAssociationBasis.ProductCode) return false;
+                if (new[] { "ProductName", "DisplayName", "ApplicationName" }.Contains(value.Name, Comparer) &&
+                    !Comparer.Equals(ResidueNameMatcher.TrimProductName(text), identity.Product)) return false;
+                if (new[] { "Publisher", "CompanyName" }.Contains(value.Name, Comparer) &&
+                    !Comparer.Equals(text.Trim(), target.IdentitySnapshot?.Publisher?.Trim())) return false;
+                var basis = identity.Match(text, value.Type == 2, command: true);
+                if (basis == RegistryAssociationBasis.OtherProduct || identity.IsOtherName(text)) return false;
+                if (CommandPath(text, value.Type == 2) is not null &&
+                    basis is not (RegistryAssociationBasis.Directory or RegistryAssociationBasis.Executable or
+                        RegistryAssociationBasis.Library)) return false;
+            }
+            return true;
         }
 
         private void ScanArp(Budget budget)
@@ -272,6 +352,12 @@ internal sealed partial class ResidueRegistryInvestigator
                 var clsid = budget.Read(path + @"\CLSID", select: name => name.Length == 0);
                 if (linked || OwnedClsid(budget.Scope, Field(clsid, "")))
                     _linkedClasses.Add((budget.Scope.Machine, entry.ToUpperInvariant()));
+                if (linked)
+                {
+                    var marker = budget.Read(path, select: name => Comparer.Equals(name, "URL Protocol"));
+                    if (marker.Values?.Any(value => Comparer.Equals(value.Name, "URL Protocol")) == true)
+                        Add(budget, path, marker, null, RegistryAssociationBasis.CrossReference, RegistryAssociationBasis.Shared);
+                }
             }
         }
 

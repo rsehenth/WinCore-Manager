@@ -33,6 +33,8 @@ internal sealed record ResidueIdentityObservation(ResidueIdentitySource Source, 
     public CleanupFileIdentity? FileIdentity { get; init; }
     public CleanupDirectoryIdentity? DirectoryIdentity { get; init; }
     public long? RegistryLastWrite { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? RegistryConfigurationFingerprint { get; init; }
     public ResidueExecutableMetadata? Executable { get; init; }
 }
 
@@ -49,8 +51,8 @@ internal sealed class ResidueIdentitySnapshotStore(string directory, TimeProvide
     MachineResidueEvidence? machineEvidence = null)
 {
     internal static readonly TimeSpan Retention = TimeSpan.FromDays(7);
-    private const int MaxBytes = 512 * 1024;
-    private const int MaxRetained = 256;
+    internal const int MaxBytes = 512 * 1024;
+    internal const int MaxRetained = 256;
 
     private DateTimeOffset Now => (clock ?? TimeProvider.System).GetUtcNow();
     private string Owner => owner?.Invoke() ?? WindowsSessionCapabilities.CurrentUserSid();

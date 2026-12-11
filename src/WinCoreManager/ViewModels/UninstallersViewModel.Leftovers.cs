@@ -743,8 +743,12 @@ public partial class UninstallersViewModel
             ? await scanner.ReviewHistoricalUserAsync(clue, _inventory, CancellationToken.None)
             : null;
 
-    internal async Task<PostUninstallReview> RevalidatePostUninstallAsync(PostUninstallTarget target, CancellationToken token) =>
+    internal Task<PostUninstallReview> RevalidatePostUninstallAsync(PostUninstallTarget target, CancellationToken token) =>
+        RescanPostUninstallAsync(target, null, token);
+
+    internal async Task<PostUninstallReview> RescanPostUninstallAsync(PostUninstallTarget target,
+        Action<ResidueScanProgress>? progress, CancellationToken token) =>
         _residues is IPostUninstallResidues scanner
-            ? await scanner.ScanAsync(target, _inventory, token)
+            ? await scanner.ScanAsync(target, _inventory, progress, token)
             : new(target, [], "Uninstaller.Residue.Metadata");
 }

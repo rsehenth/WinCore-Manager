@@ -32,7 +32,7 @@ internal sealed record RegistryInvestigationFinding(RegistryInvestigationScope S
     IReadOnlyList<RegistryAssociationBasis> Reasons, Guid? SnapshotId, bool NarrowReference = false,
     string? ReferencePath = null, string? ContentFingerprint = null, bool ExactProductCode = false,
     ServiceRunState ServiceState = ServiceRunState.Unavailable, bool DeviceAssociation = false,
-    bool OrphanArpVerified = false)
+    bool OrphanArpVerified = false, bool DedicatedConfiguration = false)
 {
     internal string Location => $@"{Scope.Hive}\{Path}";
     internal bool IsProtected => Reasons.Any(reason => reason is RegistryAssociationBasis.Shared or
@@ -80,6 +80,10 @@ internal sealed partial class ResidueRegistryInvestigator(IRegistryInvestigation
     private const string Classes = @"SOFTWARE\Classes";
     private const string CurrentVersion = @"SOFTWARE\Microsoft\Windows\CurrentVersion";
     private const string Uninstall = CurrentVersion + @"\Uninstall";
+    internal static bool SafeConfigurationName(string name) => !new[] { "password", "credential", "secret", "token",
+        "license", "privatekey", "recentfiles", "mru", "history", "symboliclinkvalue" }
+        .Any(fragment => name.Contains(fragment, StringComparison.OrdinalIgnoreCase));
+
     private readonly IRegistryInvestigationReader _reader = reader;
     private readonly TimeSpan? _sourceDuration = sourceDuration;
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
@@ -329,8 +333,7 @@ internal sealed partial class ResidueRegistryInvestigator(IRegistryInvestigation
         private static bool IsPositive(RegistryAssociationBasis basis) => basis != RegistryAssociationBasis.OtherProduct;
         private static bool SafeChild(string name) => SafeName(name) && !SensitiveName(name) &&
             !name.Equals("Wow6432Node", StringComparison.OrdinalIgnoreCase) && !name.Equals("WowAA32Node", StringComparison.OrdinalIgnoreCase);
-        private static bool SensitiveName(string name) => new[] { "password", "credential", "secret", "token", "license", "privatekey",
-            "recentfiles", "mru", "history" }.Any(fragment => name.Contains(fragment, StringComparison.OrdinalIgnoreCase));
+        private static bool SensitiveName(string name) => !SafeConfigurationName(name);
 
         private sealed class Budget(IRegistryInvestigationReader reader, TimeProvider clock, RegistryInvestigationScope scope,
             RegistryInvestigationSource source, TimeSpan duration, CancellationToken token)
@@ -358,6 +361,17 @@ internal sealed partial class ResidueRegistryInvestigator(IRegistryInvestigation
                 var result = reader.Read(scope, path, children, select is null ? null : name =>
                     (name.Length == 0 || !name.Any(char.IsControl) && name.Length <= 256 && !SensitiveName(name)) &&
                     select(name), Check);
+                _values += result.ValuesExamined;
+                if (result.PhysicalPath is not null) _keys++;
+                if (result.Issue is { } issue && issue != RegistryInvestigationIssue.Missing) Issues.Add(issue);
+                return result;
+            }
+
+            internal RegistryInvestigationRead ReadConfigurationLeaf(string path)
+            {
+                Check();
+                if (++_probes > 18_000) throw new SourceStopped(RegistryInvestigationIssue.Limited);
+                var result = reader.ReadConfigurationLeaf(scope, path, Check);
                 _values += result.ValuesExamined;
                 if (result.PhysicalPath is not null) _keys++;
                 if (result.Issue is { } issue && issue != RegistryInvestigationIssue.Missing) Issues.Add(issue);

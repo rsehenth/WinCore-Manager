@@ -97,6 +97,7 @@ public partial class ResidueScanWindow : Window
         var viewModel = CreateModel(review.Target.Program, []);
         viewModel.InitializePostUninstallReview(review,
             token => uninstaller.RevalidatePostUninstallAsync(review.Target, token), uninstaller.TryReservePackageChange);
+        viewModel.RescanInvestigation = uninstaller.RescanPostUninstallAsync;
         ShowModel(owner, viewModel);
         return viewModel.GetSessionOutcome();
     }
@@ -111,6 +112,7 @@ public partial class ResidueScanWindow : Window
         var viewModel = CreateModel(reviews[0].Target.Program, []);
         viewModel.InitializePostUninstallBatchReview(reviews,
             (target, token) => uninstaller.RevalidatePostUninstallAsync(target, token), uninstaller.TryReservePackageChange);
+        viewModel.RescanInvestigation = uninstaller.RescanPostUninstallAsync;
         ShowModel(owner, viewModel);
         return viewModel.GetSessionOutcome();
     }

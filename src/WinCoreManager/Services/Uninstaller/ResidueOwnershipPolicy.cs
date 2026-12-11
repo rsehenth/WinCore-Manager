@@ -188,7 +188,9 @@ internal sealed class ResidueOwnershipPolicy
         var identity = _binaries.ContainsKey(item.Path) || VerifiedMetadata(item)
             ? ResidueConfidence.High : scope is null ? ResidueConfidence.Low : ResidueConfidence.Medium;
         if (HardProtection(item) is { } protection) return Block(protection, identity);
-        if (IsPersonal(item.Path)) return Block(ResiduePolicyReason.Personal, identity);
+        if (item.Category == ResidueCategory.File && (IsPersonal(item.Path) ||
+            IsBackupContext(item, scope) && !VerifiedProductBinaryBackup(item)))
+            return Block(ResiduePolicyReason.Personal, identity);
         if (item.Content == ResidueContentKind.Driver)
         {
             var driver = references[item.Path].Where(r => r.Source == RegistryInvestigationSource.Services).ToArray();
@@ -257,7 +259,8 @@ internal sealed class ResidueOwnershipPolicy
             "profile" or "profiles" or "manifest" or "package" || ResidueNameMatcher.IsExactProductName(_target.Program.Name, name);
         return item.Content switch
         {
-            ResidueContentKind.Configuration or ResidueContentKind.Backup => knownName || appData,
+            ResidueContentKind.Configuration => knownName || appData,
+            ResidueContentKind.Backup => item.Category == ResidueCategory.Folder || VerifiedProductBinaryBackup(item),
             ResidueContentKind.Directory => appData,
             ResidueContentKind.Unknown => (appData && Path.GetExtension(item.Path).ToLowerInvariant() is
                 ".cache" or ".db" or ".sqlite" or ".sqlite3" or ".ldb" or ".prefs") ||
@@ -267,14 +270,35 @@ internal sealed class ResidueOwnershipPolicy
         };
     }
 
-    private static bool IsPersonal(string path)
+    private static bool IsBackupContext(ResidueCandidateEvidence item, string? scope) =>
+        item.Content == ResidueContentKind.Backup ||
+        Path.GetDirectoryName(item.Path) is { } parent &&
+        (scope is not null && parent.Length >= scope.Length ? parent[scope.Length..] : parent).Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries)
+            .Any(part => part.ToLowerInvariant() is "backup" or "backups" or "settingbackups");
+
+    private bool VerifiedProductBinaryBackup(ResidueCandidateEvidence item) =>
+        BinaryBackupName(item.Path) is { } original &&
+        item.Executable is { OriginalFileName.Length: > 0 } metadata &&
+        Paths.Equals(original, metadata.OriginalFileName) && VerifiedMetadata(item);
+
+    internal static string? BinaryBackupName(string path)
+    {
+        if (!IsBackupSuffix(Path.GetExtension(path))) return null;
+        var original = Path.GetFileNameWithoutExtension(path);
+        return Path.GetExtension(original).ToLowerInvariant() is ".exe" or ".dll" ? original : null;
+    }
+
+    internal static bool IsBackupSuffix(string extension) => extension.ToLowerInvariant() is ".bak" or ".old" or ".backup";
+
+    internal static bool IsPersonal(string path)
     {
         var name = Path.GetFileName(path);
-        if (name.EndsWith(".bak", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".old", StringComparison.OrdinalIgnoreCase))
-            name = Path.GetFileNameWithoutExtension(name);
+        while (IsBackupSuffix(Path.GetExtension(name))) name = Path.GetFileNameWithoutExtension(name);
         return Path.GetExtension(name).ToLowerInvariant() is
             ".doc" or ".docx" or ".pdf" or ".xlsx" or ".xls" or ".pptx" or ".jpg" or ".jpeg" or ".png" or ".heic" or
-            ".mp4" or ".mov" or ".mp3" or ".wav" or ".zip" or ".7z" or ".rar" or ".txt" or ".csv" or ".pst";
+            ".mp4" or ".mov" or ".mp3" or ".wav" or ".zip" or ".7z" or ".rar" or ".txt" or ".csv" or ".pst" or
+            ".kdbx" or ".pfx" or ".p12" or ".pem" or ".psd" or ".odt" or ".ods" or ".rtf" or ".md" or ".mkv" or
+            ".flac" or ".sav";
     }
 
     private ResiduePolicyReason? HardProtection(ResidueCandidateEvidence item)
@@ -300,6 +324,29 @@ internal sealed class ResidueOwnershipPolicy
     internal ResiduePolicyDecision ClassifyRegistry(RegistryInvestigationFinding finding)
     {
         var claim = finding.ReferencePath is { } path ? RegistryTargetClaim(path) : null;
+        if (finding.DedicatedConfiguration)
+        {
+            if (_snapshot is null || _snapshot.Id != finding.SnapshotId) return Unknown(ResidueConfidence.Low);
+            if (_activeImages.Any(image => _binaries.ContainsKey(image) || _scopes.Keys.Any(scope => Under(image, scope))))
+                return Block(ResiduePolicyReason.ActiveReference, ResidueConfidence.Medium);
+            // An attested snapshot can still contain profile-derived clues. Require a currently protected
+            // key and a verified product binary from protected machine storage before granting HKLM authority.
+            if (finding.Scope.Machine)
+            {
+                if (!_snapshot.Machine ||
+                    !new ResidueRegistryMutation(_rules).IsProtectedHistoricalRegistryKey(finding.Path, finding.PhysicalPath))
+                    return Block(ResiduePolicyReason.Structural, ResidueConfidence.Medium);
+                claim = _binaries.OrderBy(entry => entry.Key, Paths)
+                    .FirstOrDefault(entry => VerifiedMetadata(_files[entry.Key]) &&
+                        IsProtectedRegistryOwnerImage(entry.Key)).Value;
+            }
+            else
+                claim = _scopes.TryGetValue(_target.Location ?? "", out var installation) ? installation
+                    : _binaries.OrderBy(entry => entry.Key, Paths).Select(entry => entry.Value).FirstOrDefault() ??
+                        (_target.ReferenceExecutable is { } historical && VerifiedHistoricalImage(historical)
+                            ? Stamp(_snapshot.Observations.Where(observation => Paths.Equals(observation.Location, historical)))
+                            : null);
+        }
         var direct = claim is not null;
         var productCode = finding.ExactProductCode && _snapshot is { ProductCode: var code } && code != Guid.Empty;
         var orphanArp = finding.Source == RegistryInvestigationSource.Arp && finding.OrphanArpVerified &&
@@ -325,7 +372,8 @@ internal sealed class ResidueOwnershipPolicy
         if (_reviewBlock is { } blocked) return Block(blocked, identity);
         if (finding.ReferencePath is { } destination && _activeImages.Contains(destination))
             return Block(ResiduePolicyReason.ActiveReference, identity);
-        if (finding.Reasons.Contains(RegistryAssociationBasis.Shared) && !finding.NarrowReference)
+        if (finding.Reasons.Contains(RegistryAssociationBasis.Shared) &&
+            (finding.DedicatedConfiguration || !finding.NarrowReference))
             return Block(ResiduePolicyReason.Shared, identity);
         if (!(direct || productCode) || !finding.NarrowReference) return Unknown(identity);
         return Eligible(ResiduePolicyClass.Review, identity,
@@ -334,8 +382,16 @@ internal sealed class ResidueOwnershipPolicy
             {
                 finding.Scope, finding.PhysicalPath, finding.LastWrite, finding.ValueName, finding.ValueType,
                 finding.ContentFingerprint, finding.ReferencePath, finding.ExactProductCode, finding.Source,
+                finding.DedicatedConfiguration, finding.SnapshotId,
                 reasons = finding.Reasons.Order(), claim,
             });
+    }
+
+    private static bool IsProtectedRegistryOwnerImage(string path)
+    {
+        try { return MachineUninstallPolicy.IsProtectedUninstallImage(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
+            System.ComponentModel.Win32Exception or System.Security.SecurityException) { return false; }
     }
 
     private string? RegistryTargetClaim(string path)

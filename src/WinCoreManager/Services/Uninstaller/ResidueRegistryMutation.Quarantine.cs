@@ -3,7 +3,6 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
-using System.Text;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Localization;
@@ -68,7 +67,7 @@ internal sealed partial class ResidueRegistryMutation
         using var key = session.Open(path, KeyRead | KeyCreateSubKey | KeySetValue | DeleteAccess);
         var backup = CaptureLeaf(key, out var stamp);
         RequireMachineRegistryChain(session, path, finding.Scope.Machine);
-        if (stamp != finding.LastWrite || finding.ContentFingerprint != LeafFingerprint(backup))
+        if (stamp != finding.LastWrite || finding.ContentFingerprint != LeafFingerprint(backup, finding.DedicatedConfiguration))
             throw Changed();
 
         saveBackup(backup, true);
@@ -248,7 +247,7 @@ internal sealed partial class ResidueRegistryMutation
     private static SelectiveRegistryBackup CaptureLeaf(SafeRegistryHandle key, out long stamp)
     {
         stamp = WindowsResidueRegistry.QueryLeafInfo(key, out var children, out var count);
-        if (children != 0 || count is 0 or > 64 || !ValueAbsent(key, "SymbolicLinkValue")) throw Changed();
+        if (children != 0 || count > 64 || !ValueAbsent(key, "SymbolicLinkValue")) throw Changed();
         using var wrapper = RegistryKey.FromHandle(new SafeRegistryHandle(key.DangerousGetHandle(), ownsHandle: false));
         var names = wrapper.GetValueNames();
         if (names.Length != count || names.Any(name => name.Any(char.IsControl))) throw Changed();
@@ -278,14 +277,13 @@ internal sealed partial class ResidueRegistryMutation
         current.Values.Zip(backup.Values).All(pair => pair.First.Name == pair.Second.Name &&
             pair.First.Type == pair.Second.Type && pair.First.Bytes.SequenceEqual(pair.Second.Bytes));
 
-    private static string LeafFingerprint(SelectiveRegistryBackup backup) =>
+    private static string LeafFingerprint(SelectiveRegistryBackup backup, bool dedicatedConfiguration) =>
         ResidueOwnershipPolicy.Stamp(backup.Values.Select(value =>
         {
-            if (value.Type is not (1 or 2) || value.Bytes.Length % 2 != 0) throw Changed();
-            var text = Encoding.Unicode.GetString(value.Bytes).TrimEnd('\0');
-            if (text.Contains('\0')) throw Changed();
-            return new RegistryInvestigationValue(value.Name, value.Type, [text],
-                Fingerprint: Convert.ToHexString(SHA256.HashData(value.Bytes)));
+            if (!dedicatedConfiguration && value.Type is not (1 or 2)) throw Changed();
+            var limited = false;
+            return WindowsRegistryInvestigationReader.DescribeValue(value.Name, value.Type, value.Bytes,
+                dedicatedConfiguration, ref limited) ?? throw Changed();
         }));
 
     internal bool IsProtectedHistoricalRegistryKey(string logical, string physical)

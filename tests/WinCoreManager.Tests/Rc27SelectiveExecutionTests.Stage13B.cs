@@ -369,11 +369,14 @@ public sealed partial class Rc27SelectiveExecutionTests
     public async Task Stage13B_I01_NativeKtmRemovalHandlesCommitOutcomeAndRecoversAfterKtmLoss()
     {
         var path = @"Software\WinCoreSelectiveFixture-" + Guid.NewGuid().ToString("N");
+        // Use distinct guard keys. Rebuilding a child changes the last-write stamp of its parent.
+        var leafPath = path + @"\LeafOwner\Leaf";
+        var valuePath = path + @"\ValueOwner";
         try
         {
-            using (var fixture = Registry.CurrentUser.CreateSubKey(path + @"\Leaf"))
+            using (var fixture = Registry.CurrentUser.CreateSubKey(leafPath))
                 fixture.SetValue("Mode", "fixture");
-            using (var fixture = Registry.CurrentUser.OpenSubKey(path, writable: true)!)
+            using (var fixture = Registry.CurrentUser.CreateSubKey(valuePath))
                 fixture.SetValue("Path", @"C:\Fixture\App.exe");
             var registry = new ResidueRegistryMutation(_env.Rules)
             {
@@ -381,8 +384,8 @@ public sealed partial class Rc27SelectiveExecutionTests
                 KtmUnavailableForTest = phase => phase == "committed",
             };
             var executor = new SelectiveResidueExecution(Journal, _env.Rules, registry, _history, (_, _) => true);
-            var value = RegistryChoice(path, "Path");
-            var leaf = RegistryChoice(path + @"\Leaf", null);
+            var value = RegistryChoice(valuePath, "Path");
+            var leaf = RegistryChoice(leafPath, null);
             var report = await Run(executor, [value, leaf], [value.Item, leaf.Item]);
             Assert.True(report.IsFullSuccess, string.Join(" | ", report.Results.Select(r => r.Message)));
             Assert.All(executor.GetReceipts(), r => Assert.False(r.RegistryRenamed));
@@ -393,7 +396,7 @@ public sealed partial class Rc27SelectiveExecutionTests
             var leafReceipt = Assert.Single(executor.GetReceipts(), r => r.Category == ResidueCategory.RegistryKey);
             var restored = executor.Restore(leafReceipt.Id, default);
             Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
-            using (var recovered = Registry.CurrentUser.OpenSubKey(path + @"\Leaf")!)
+            using (var recovered = Registry.CurrentUser.OpenSubKey(leafPath)!)
                 Assert.Equal("fixture", recovered.GetValue("Mode"));
             var valueReceipt = Assert.Single(executor.GetReceipts(), r => r.Category == ResidueCategory.RegistryValue);
             Assert.Equal(QuarantineRestoreStatus.Failed, executor.Restore(valueReceipt.Id, default).Status);
@@ -401,6 +404,8 @@ public sealed partial class Rc27SelectiveExecutionTests
             registry.KtmUnavailableForTest = null;
             var value2 = executor.Restore(valueReceipt.Id, default);
             Assert.True(value2.Status == QuarantineRestoreStatus.Restored, value2.Message);
+            using var valueOwner = Registry.CurrentUser.OpenSubKey(valuePath)!;
+            Assert.Equal(@"C:\Fixture\App.exe", valueOwner.GetValue("Path"));
         }
         finally { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); }
     }

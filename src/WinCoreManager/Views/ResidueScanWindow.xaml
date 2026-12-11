@@ -195,6 +195,9 @@
                     <Button Content="{loc:Loc Uninstaller.Review.ShowFolderContents}" Margin="8,0,0,0"
                             Command="{Binding DataContext.ShowFolderContentsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                             CommandParameter="{Binding}" Visibility="{Binding CanShowChildren, Converter={StaticResource BoolToVis}}" />
+                    <Button Content="{loc:Loc Uninstaller.Investigation.DeepScan}" Margin="8,0,0,0"
+                            Command="{Binding DataContext.DeepenInvestigationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding}" Visibility="{Binding CanDeepenInvestigation, Converter={StaticResource BoolToVis}}" />
                 </WrapPanel>
                 </StackPanel>
             </Expander>
@@ -213,6 +216,11 @@
                               IsReadOnly="False"
                               SelectionMode="Single"
                               RowHeight="36"
+                              EnableRowVirtualization="True"
+                              VirtualizingPanel.IsVirtualizing="True"
+                              VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                              VirtualizingPanel.VirtualizationMode="Recycling"
+                              ScrollViewer.CanContentScroll="True"
                               HeadersVisibility="Column"
                               AutomationProperties.Name="{loc:Loc UI.LeftoversFound}">
                         <DataGrid.GroupStyle>
@@ -225,7 +233,7 @@
                                         <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
                                                   IsEnabled="{Binding CanSelect}"
                                                   HorizontalAlignment="Center"
-                                                  AutomationProperties.Name="{loc:Loc UI.SelectLeftoverForCleanup}" />
+                                                  AutomationProperties.Name="{loc:Localized SelectionLabel, FormatKey=Uninstaller.Review.SelectRow, Translate=False}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -305,6 +313,11 @@
                               IsReadOnly="False"
                               SelectionMode="Single"
                               RowHeight="36"
+                              EnableRowVirtualization="True"
+                              VirtualizingPanel.IsVirtualizing="True"
+                              VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                              VirtualizingPanel.VirtualizationMode="Recycling"
+                              ScrollViewer.CanContentScroll="True"
                               HeadersVisibility="Column"
                               AutomationProperties.Name="{loc:Loc UI.LeftoversFound}">
                         <DataGrid.GroupStyle>
@@ -317,7 +330,7 @@
                                         <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
                                                   IsEnabled="{Binding CanSelect}"
                                                   HorizontalAlignment="Center"
-                                                  AutomationProperties.Name="{loc:Loc UI.SelectLeftoverForCleanup}" />
+                                                  AutomationProperties.Name="{loc:Localized SelectionLabel, FormatKey=Uninstaller.Review.SelectRow, Translate=False}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>

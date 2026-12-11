@@ -34,6 +34,12 @@ public partial class ResidueItemRow : ObservableObject
     public ResidueItem Item { get; }
     public string? UnavailableReason { get; }
     public string ProgramName { get; }
+    public string SelectionLabel => string.IsNullOrEmpty(ProgramName) ? Item.ConfirmationLocation : $"{ProgramName} · {Item.ConfirmationLocation}";
+    public bool CanDeepenInvestigation => PostUninstallTarget is not null &&
+        Item.Investigation is { DirectoryIdentity: not null } evidence &&
+        (evidence.Flags & (ResidueInspectionFlags.Incomplete | ResidueInspectionFlags.Mixed)) != 0 &&
+        (evidence.Flags & (ResidueInspectionFlags.Changed | ResidueInspectionFlags.Indirect |
+            ResidueInspectionFlags.Unreadable | ResidueInspectionFlags.OtherProduct | ResidueInspectionFlags.RestrictedPath)) == 0;
     internal PostUninstallTarget? PostUninstallTarget { get; init; }
 
     public string ItemName
@@ -237,6 +243,8 @@ public partial class ResidueScanViewModel : ViewModelBase
     private Func<CancellationToken, Task<PostUninstallReview>>? _postUninstallValidation;
     private Func<PostUninstallTarget, CancellationToken, Task<PostUninstallReview>>? _postUninstallBatchValidation;
     private TryReserveOperation? _reservePostUninstallCleanup;
+    private IReadOnlyList<PostUninstallReview> _currentPostUninstallReviews = [];
+    internal Func<PostUninstallTarget, Action<ResidueScanProgress>?, CancellationToken, Task<PostUninstallReview>>? RescanInvestigation { get; set; }
     private bool _isBatchPostUninstall;
     private int _initialEligibleCount;
     private int _initialNonEligibleCount;
@@ -268,6 +276,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         _sessionBlockedCount = 0;
         _sessionCanceled = false;
         _removalAttempted = false;
+        _currentPostUninstallReviews = [review];
         Rows.Clear();
         Title = LocalizationService.Source("Uninstaller.Residue.Review");
         StatusText = review.Status;
@@ -316,6 +325,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         _sessionBlockedCount = 0;
         _sessionCanceled = false;
         _removalAttempted = false;
+        _currentPostUninstallReviews = reviews;
         Rows.Clear();
         Title = LocalizationService.Source("Uninstaller.Residue.BatchTitle", reviews.Count);
         SetRegistryCoverage(reviews);
@@ -348,6 +358,78 @@ public partial class ResidueScanViewModel : ViewModelBase
         OnPropertyChanged(nameof(ProgramDetails));
         OnPropertyChanged(nameof(ShowFilesEmpty));
         OnPropertyChanged(nameof(ShowRegistryEmpty));
+    }
+
+    private bool CanDeepenInvestigation(ResidueItemRow? row) =>
+        RescanInvestigation is not null && !IsBusy && row?.CanDeepenInvestigation == true && Rows.Contains(row);
+
+    [RelayCommand(CanExecute = nameof(CanDeepenInvestigation))]
+    private async Task DeepenInvestigationAsync(ResidueItemRow? row)
+    {
+        if (!CanDeepenInvestigation(row) || row?.PostUninstallTarget is not { } previous ||
+            row.Item.Investigation?.DirectoryIdentity is not { } identity || RescanInvestigation is not { } rescan)
+            return;
+
+        var focus = new ResidueInvestigationFocus(row.Location, identity);
+        var version = ++_scanVersion;
+        var cancellation = new CancellationTokenSource();
+        _cts = cancellation;
+        IsScanning = IsBusy = true;
+        DeepenInvestigationCommand.NotifyCanExecuteChanged();
+        CurrentOperation = LocalizationService.Source("Uninstaller.Investigation.DeepScan");
+        try
+        {
+            var review = await rescan(previous with { InvestigationFocus = focus }, progress => Post(() =>
+            {
+                if (version == _scanVersion && ReferenceEquals(_cts, cancellation) && !cancellation.IsCancellationRequested)
+                    CurrentOperation = LocalizationService.Source("Uninstaller.Investigation.DeepProgress",
+                        progress.Location ?? focus.Path, progress.Processed, progress.Found);
+            }), cancellation.Token);
+            if (version != _scanVersion) return;
+            if (review.Investigation is null && cancellation.IsCancellationRequested)
+            {
+                StatusText = LocalizationService.Source("Message.ScanCanceled2");
+                return;
+            }
+
+            ClearSelection();
+            _currentPostUninstallReviews = _currentPostUninstallReviews
+                .Select(current => ReferenceEquals(current.Target, previous) ? review : current).ToArray();
+            if (!_isBatchPostUninstall)
+                _postUninstallValidation = token => rescan(review.Target, null, token);
+
+            var machine = SelectiveExecution?.HasMachineEvidence(review.Target);
+            var next = Rows.Where(item => !ReferenceEquals(item.PostUninstallTarget, previous))
+                .Concat(review.Items.Select(item => ReviewedRow(review.Target, item, machine)))
+                .Concat(review.NonEligibleItems.Select(item => new ResidueItemRow(item,
+                    programName: review.Target.Program.Name, postUninstall: true) { PostUninstallTarget = review.Target }))
+                .ToArray();
+            Rows.ReplaceAll(next);
+            HookRowEvents();
+            SetRegistryCoverage(_currentPostUninstallReviews);
+            StatusText = review.Status;
+            _initialEligibleCount = _currentPostUninstallReviews.Sum(current => current.Items.Count);
+            _initialNonEligibleCount = _currentPostUninstallReviews.Sum(current => current.NonEligibleItems.Count);
+            RecountSelected();
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            if (version == _scanVersion) StatusText = LocalizationService.Source("Message.ScanCanceled2");
+        }
+        catch (Exception ex) when (version == _scanVersion)
+        {
+            StatusText = LocalizationService.Source("Message.ScanFailed0", ex.Message);
+        }
+        finally
+        {
+            if (ReferenceEquals(_cts, cancellation))
+            {
+                _cts = null;
+                IsScanning = IsBusy = false;
+                DeepenInvestigationCommand.NotifyCanExecuteChanged();
+            }
+            cancellation.Dispose();
+        }
     }
 
     private ResidueItemRow ReviewedRow(PostUninstallTarget target, ResidueItem item, bool? hasMachineEvidence)
@@ -544,6 +626,7 @@ public partial class ResidueScanViewModel : ViewModelBase
             _selectedResidueRow = value;
             OnPropertyChanged();
             RemoveResidueCommand.NotifyCanExecuteChanged();
+            DeepenInvestigationCommand.NotifyCanExecuteChanged();
         }
     }
 
@@ -577,7 +660,21 @@ public partial class ResidueScanViewModel : ViewModelBase
         FileCoverage = string.Join("\n\n", reviews.Where(review => review.Investigation is not null)
             .Select(review => $"{review.Target.Program.Name}\n" + string.Join("\n", review.Investigation!.Coverage.Select(source =>
                 loc.Format("Uninstaller.Review.CoverageRow", loc[source.Source], source.Scope ?? "—",
-                    loc[$"Uninstaller.Review.SourceState.{source.State}"], source.Probes)))));
+                    loc[$"Uninstaller.Review.SourceState.{source.State}"] +
+                        (source.Limit is { } limit ? " · " + loc[$"Uninstaller.Investigation.Limit.{limit}"] : ""),
+                    source.Probes)))));
+        var identityDetails = reviews.Where(review => review.Target.IdentitySnapshot is not null).Select(review =>
+        {
+            var snapshot = review.Target.IdentitySnapshot!;
+            var expiration = snapshot.CapturedAt + ResidueIdentitySnapshotStore.Retention;
+            var detail = loc.Format("Uninstaller.Investigation.SnapshotWindow", snapshot.CapturedAt.LocalDateTime,
+                expiration.LocalDateTime, ResidueIdentitySnapshotStore.MaxRetained, ResidueIdentitySnapshotStore.MaxBytes / 1024);
+            if (expiration <= DateTimeOffset.UtcNow) detail += " " + loc["Uninstaller.Investigation.SnapshotExpired"];
+            if (snapshot.Limitations.Any(limit => limit.Source == ResidueIdentitySource.Persistence))
+                detail += " " + loc["Uninstaller.Investigation.SnapshotNotStored"];
+            return $"{review.Target.Program.Name}\n{detail}";
+        });
+        FileCoverage = string.Join("\n\n", new[] { FileCoverage }.Concat(identityDetails).Where(text => text.Length > 0));
         RegistryCoverage = string.Join("\n\n", reviews.Where(review => review.RegistryInvestigation is not null)
             .Select(review => $"{review.Target.Program.Name}\n" +
                 string.Join("\n", review.RegistryInvestigation!.Coverage.Select(source => source.Describe()))));

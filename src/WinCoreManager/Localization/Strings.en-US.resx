@@ -8390,4 +8390,19 @@ Select this item for this review?</value></data>
   <data name="Uninstaller.Selective.RestoreHistory" xml:space="preserve">
     <value>Residue recovery · receipt {0}</value>
   </data>
+  <data name="Uninstaller.Review.SelectRow" xml:space="preserve"><value>Select leftover for cleanup: {0}</value></data>
+  <data name="Uninstaller.Backup.SelectRow" xml:space="preserve"><value>Select backup for discard: {0}</value></data>
+  <data name="Uninstaller.Investigation.DeepScan" xml:space="preserve"><value>Investigate further</value></data>
+  <data name="Uninstaller.Investigation.DeepValidation" xml:space="preserve"><value>Focused folder revalidation</value></data>
+  <data name="Uninstaller.Investigation.DeepProgress" xml:space="preserve"><value>{0} · {1} probes · {2} candidates</value></data>
+  <data name="Uninstaller.Investigation.Limit.Probes" xml:space="preserve"><value>probe limit</value></data>
+  <data name="Uninstaller.Investigation.Limit.Time" xml:space="preserve"><value>time limit</value></data>
+  <data name="Uninstaller.Investigation.Limit.Depth" xml:space="preserve"><value>depth limit</value></data>
+  <data name="Uninstaller.Investigation.Limit.Candidates" xml:space="preserve"><value>candidate limit</value></data>
+  <data name="Uninstaller.Review.SourceState.Busy" xml:space="preserve"><value>in use</value></data>
+  <data name="Uninstaller.Investigation.Source.Busy" xml:space="preserve"><value>{0} — an item was in use during inspection.</value></data>
+  <data name="Uninstaller.Selective.RevalidationCoverage" xml:space="preserve"><value>Revalidation reached a coverage limit. The item was preserved.</value></data>
+  <data name="Uninstaller.Investigation.SnapshotWindow" xml:space="preserve"><value>Identity captured at {0:g}, valid until {1:g}. Identity history holds up to {2} snapshots of {3} KiB each. Recovery backups have their own controls.</value></data>
+  <data name="Uninstaller.Investigation.SnapshotExpired" xml:space="preserve"><value>The identity evidence has expired.</value></data>
+  <data name="Uninstaller.Investigation.SnapshotNotStored" xml:space="preserve"><value>The capture provides evidence only in this session.</value></data>
 </root>
