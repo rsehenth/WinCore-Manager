@@ -142,10 +142,37 @@ public sealed class Rc27Stage10IntegrationTests(ITestOutputHelper output) : IDis
 
             var selected = new[] { key, app }.Select(item => new ReviewedResidueSelection(target, item, consent.Authorizes(item, item))).ToArray();
             clock.Restart();
-            var cleanup = await executor.ExecuteAsync(selected, (item, token) => scanner.ScanAsync(item, inventory, token),
-                (_, _, _) => throw new InvalidOperationException("Unexpected legacy mutation."), _ => { }, default);
+            var validations = new List<PostUninstallReview?>();
+            PostUninstallReview? lastValidation = null;
+            var cleanup = await executor.ExecuteAsync(selected, async (item, token) =>
+                lastValidation = await scanner.ScanAsync(item, inventory, token),
+                (_, _, _) => throw new InvalidOperationException("Unexpected legacy mutation."),
+                _ =>
+                {
+                    validations.Add(lastValidation);
+                    lastValidation = null;
+                }, default);
             var cleanupMs = clock.Elapsed.TotalMilliseconds;
-            Assert.True(cleanup.IsFullSuccess, string.Join(" | ", cleanup.Results.Select(item => item.Message)));
+            if (!cleanup.IsFullSuccess)
+            {
+                for (var i = 0; i < cleanup.Results.Count; i++)
+                {
+                    var itemResult = cleanup.Results[i];
+                    var validated = validations.ElementAtOrDefault(i);
+                    var comparable = validated?.Items.Concat(validated.NonEligibleItems)
+                        .FirstOrDefault(item => item.Location == itemResult.Item.Location && item.ValueName == itemResult.Item.ValueName);
+                    output.WriteLine(JsonSerializer.Serialize(new
+                    {
+                        itemResult.Item.Category, itemResult.Outcome, itemResult.Message, validated?.Limitation,
+                        matchingRevision = comparable?.Policy?.Revision == itemResult.Item.Policy?.Revision,
+                        actual = comparable?.Policy?.Reason,
+                        before = itemResult.Item.Investigation?.FileIdentity, after = comparable?.Investigation?.FileIdentity,
+                        coverage = validated?.Investigation?.Coverage.Where(source => source.State != ResidueSourceState.Completed)
+                            .Select(source => new { source.Source, source.State, source.Probes }),
+                    }));
+                }
+            }
+            Assert.True(cleanup.IsFullSuccess, string.Join(" | ", cleanup.Results.Select(item => $"{item.Outcome} {item.Item.Category}: {item.Message}")));
             Assert.False(File.Exists(application));
             using (var absent = hkcu.OpenSubKey(keyPath)) Assert.Null(absent);
             Assert.True(File.Exists(link));
