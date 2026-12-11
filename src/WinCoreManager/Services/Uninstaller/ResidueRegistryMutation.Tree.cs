@@ -134,7 +134,7 @@ internal sealed partial class ResidueRegistryMutation
                 WriteBackupValues(key, new(node.Values, node.Security));
                 // Apply the parent descriptor before creating descendants so Windows derives their inherited entries.
                 ApplySecurity(key, node.Security);
-                if (!ReadSecurity(key).SequenceEqual(node.Security)) throw Changed();
+                if (!ReadReconstructibleSecurity(key).SequenceEqual(node.Security)) throw Changed();
             }
         }
 
@@ -166,7 +166,7 @@ internal sealed partial class ResidueRegistryMutation
                 children.Any(name => !RegistryResidueTree.SafeSegment(name))) throw Changed();
 
             var values = names.Order(RegistryResidueTree.Names).Select(name => ReadSelectiveValue(handle, name)).ToArray();
-            var security = ReadSecurity(handle);
+            var security = ReadReconstructibleSecurity(handle);
             bytes += security.Length + values.Sum(value => value.Bytes.Length);
             if (bytes > RegistryResidueTree.MaxBytes) throw Changed();
 
@@ -177,7 +177,7 @@ internal sealed partial class ResidueRegistryMutation
                 Read(relative.Length == 0 ? child : relative + "\\" + child, depth + 1);
             if (WindowsResidueRegistry.QueryLeafInfo(handle, out childCount, out valueCount) != stamp ||
                 childCount != children.Length || valueCount != values.Length ||
-                !ReadSecurity(handle).SequenceEqual(security)) throw Changed();
+                !ReadReconstructibleSecurity(handle).SequenceEqual(security)) throw Changed();
         }
     }
 

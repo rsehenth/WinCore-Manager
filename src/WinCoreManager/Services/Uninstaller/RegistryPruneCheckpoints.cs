@@ -33,7 +33,11 @@ internal sealed class RegistryPruneCheckpoints
             {
                 if (string.Equals(WindowsStartupRunRegistry.KeyPath(entry.Handle), physical, StringComparison.OrdinalIgnoreCase) &&
                     WindowsResidueRegistry.QueryLeafInfo(entry.Handle, out var children, out var values) == stamp &&
-                    children == 0 && values == 0) return entry.ReceiptId;
+                    children == 0 && values == 0)
+                {
+                    ResidueRegistryMutation.ReadReconstructibleSecurity(entry.Handle);
+                    return entry.ReceiptId;
+                }
             }
             catch (Exception ex) when (ex is Win32Exception or IOException or UnauthorizedAccessException) { }
             RemoveAt(physical);

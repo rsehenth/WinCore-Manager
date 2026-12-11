@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Models;
 using WinCoreManager.Services.Uninstaller;
 
@@ -49,6 +51,48 @@ public sealed partial class Rc27SelectiveExecutionTests
             Assert.Contains(review.Items, item => item.RegistryInvestigation?.Path == productKey + @"\Deep\A\B\C\D\Empty");
             Assert.Equal(@"D:\Another\Product.exe", ReadValue(productKey + @"\Mixed", "AppPath"));
         }, mixed: true);
+    }
+
+    [HkcuKtmFact]
+    public async Task RegistryCompletion_MandatoryLabelAddedAfterBackupKeepsTheTree()
+    {
+        await WithRegistryCompletion(async (scanner, target, _, productKey, _) =>
+        {
+            var review = await scanner.ScanAsync(target, new FakeProgramInventory(), default);
+            var item = TreeChoice(review, productKey);
+            var executor = Executor();
+            var protectedChild = productKey + @"\Deep";
+            executor.AfterBackupForTest = () => SetLowIntegrityLabel(protectedChild);
+            Assert.False((await Execute(executor, scanner, new(target, item, true))).IsFullSuccess);
+            Assert.Equal(31, ReadValue(productKey, "Number"));
+            var reader = new WindowsRegistryInvestigationReader();
+            Assert.Equal(RegistryInvestigationIssue.AccessDenied, reader.ReadTreeNode(
+                new(false, reader.CurrentSid, RegistryInvestigationView.Shared), protectedChild, () => { }).Issue);
+            var updated = await scanner.ScanAsync(target, new FakeProgramInventory(), default);
+            Assert.DoesNotContain(updated.Items, row =>
+                row.RegistryInvestigation is { TreeProof: not null } finding && finding.Path == productKey);
+        });
+    }
+
+    [HkcuKtmFact]
+    public async Task RegistryCompletion_ValueCanBeRemovedWithoutOfferingPruneOfLabelledKey()
+    {
+        await WithRegistryCompletion(async (scanner, target, _, productKey, _) =>
+        {
+            var path = productKey + @"\Single";
+            SetLowIntegrityLabel(path);
+            var review = await scanner.ScanAsync(target, new FakeProgramInventory(), default);
+            var value = Assert.Single(review.Items, item =>
+                item.RegistryInvestigation?.Path == path && item.ValueName == "InstallPath");
+            var executor = Executor();
+            Assert.True((await Execute(executor, scanner, new(target, value, true))).IsFullSuccess);
+            var next = await scanner.ScanAsync(target, new FakeProgramInventory(), default);
+            Assert.DoesNotContain(next.Items, row => row.RegistryInvestigation?.PruneAfterValue is not null);
+            using var kept = Registry.CurrentUser.OpenSubKey(path);
+            Assert.NotNull(kept);
+            Assert.Empty(kept.GetValueNames());
+            Assert.Throws<UnauthorizedAccessException>(() => ResidueRegistryMutation.ReadReconstructibleSecurity(kept.Handle));
+        }, single: true);
     }
 
     [HkcuKtmFact]
@@ -419,6 +463,21 @@ public sealed partial class Rc27SelectiveExecutionTests
         using var key = Registry.CurrentUser.OpenSubKey(path)!;
         return key.GetAccessControl().GetSecurityDescriptorBinaryForm();
     }
+
+    private static void SetLowIntegrityLabel(string path)
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(path, RegistryKeyPermissionCheck.ReadWriteSubTree,
+            RegistryRights.ReadKey | RegistryRights.TakeOwnership)!;
+        var security = new RawSecurityDescriptor("S:(ML;;NW;;;LW)");
+        var bytes = new byte[security.BinaryLength];
+        security.GetBinaryForm(bytes, 0);
+        const int labelSecurityInformation = 0x10;
+        Assert.Equal(0, RegSetKeySecurity(key.Handle, labelSecurityInformation, bytes));
+    }
+
+    [DllImport("advapi32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int RegSetKeySecurity(SafeRegistryHandle key, int securityInformation, byte[] security);
 
     private static object? ReadValue(string path, string name)
     {

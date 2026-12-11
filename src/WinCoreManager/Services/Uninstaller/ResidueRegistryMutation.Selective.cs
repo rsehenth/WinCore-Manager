@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using Microsoft.Win32;
@@ -169,8 +170,9 @@ internal sealed partial class ResidueRegistryMutation
             !leaf && finding.ValueType != observations.Single().TypeName)
             throw Changed();
 
+        var checkSystemAcl = leaf && (finding.DedicatedConfiguration || finding.PruneAfterValue is not null);
         var backup = new SelectiveRegistryBackup(names.Select(value => ReadSelectiveValue(key, value)).ToArray(),
-            leaf ? ReadSecurity(key) : null);
+            leaf ? ReadLeafSecurity(key) : null);
         if (backup.Values.Zip(observations).Any(pair =>
             pair.Second.Type != pair.First.Type ||
             pair.Second.Fingerprint != Convert.ToHexString(SHA256.HashData(pair.First.Bytes))))
@@ -179,13 +181,22 @@ internal sealed partial class ResidueRegistryMutation
         token.ThrowIfCancellationRequested();
         EnsureInstallerIdle();
         RequireMachineRegistryChain(direct, path, finding.Scope.Machine);
+        if (checkSystemAcl)
+        {
+            using var current = direct.Open(path, KeyRead);
+            if (!ReadReconstructibleSecurity(current).AsSpan().SequenceEqual(backup.Security))
+                throw Changed();
+        }
         if (WindowsResidueRegistry.QueryLeafInfo(key, out children, out _) != stamp || leaf && children != 0 ||
-            leaf && !ReadSecurity(key).SequenceEqual(backup.Security!) ||
+            leaf && !ReadLeafSecurity(key).SequenceEqual(backup.Security!) ||
             finding.CanProveEmptyAfterRemoval && !HasSingleValue(key))
             throw Changed();
         FaultKtm("mutate");
         if (!leaf)
             Check(RegDeleteValueW(key, name!));
+
+        byte[] ReadLeafSecurity(SafeRegistryHandle handle) =>
+            checkSystemAcl ? ReadReconstructibleSecurity(handle) : ReadSecurity(handle);
 
         RegistryInvestigationValue ReadObservation(string value)
         {
@@ -288,7 +299,8 @@ internal sealed partial class ResidueRegistryMutation
                             throw Conflict();
                         WriteBackupValues(key, backup);
                         ApplySecurity(key, backup.Security!);
-                        if (!ReadSecurity(key).SequenceEqual(backup.Security!))
+                        var security = receipt.PrunedFromValue is null ? ReadSecurity(key) : ReadReconstructibleSecurity(key);
+                        if (!security.SequenceEqual(backup.Security!))
                             throw Changed();
                     }
                 }
@@ -423,13 +435,26 @@ internal sealed partial class ResidueRegistryMutation
         return new(name, NativeRegistryValue.GetTypeCode(raw.Kind), ((NativeRegistryValue)raw.Data).Bytes);
     }
 
-    internal static byte[] ReadSecurity(SafeRegistryHandle key)
+    internal static byte[] ReadSecurity(SafeRegistryHandle key) => ReadSecurity(key, OwnerGroupDacl);
+
+    internal static byte[] ReadReconstructibleSecurity(SafeRegistryHandle key)
+    {
+        // The label projection is readable with READ_CONTROL and can expose a system ACL even without audit access.
+        // Reconstruction only writes owner, group and DACL, so preserve keys with any visible system ACL.
+        const int labelSecurityInformation = 0x10;
+        var descriptor = new RawSecurityDescriptor(ReadSecurity(key, labelSecurityInformation), 0);
+        if ((descriptor.ControlFlags & (ControlFlags.SystemAclPresent | ControlFlags.SystemAclProtected)) != 0)
+            throw new UnauthorizedAccessException();
+        return ReadSecurity(key);
+    }
+
+    private static byte[] ReadSecurity(SafeRegistryHandle key, int information)
     {
         uint size = 0;
-        if (RegGetKeySecurity(key, OwnerGroupDacl, null, ref size) != 122 || size is 0 or > 65536)
+        if (RegGetKeySecurity(key, information, null, ref size) != 122 || size is 0 or > 65536)
             throw Changed();
         var bytes = new byte[size];
-        Check(RegGetKeySecurity(key, OwnerGroupDacl, bytes, ref size));
+        Check(RegGetKeySecurity(key, information, bytes, ref size));
         if (size != bytes.Length) throw Changed();
         return bytes;
     }

@@ -97,7 +97,7 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
             var names = children && childCount <= 24_000 ? key.GetSubKeyNames() : [];
             var values = new List<RegistryInvestigationValue>();
             var visited = 0;
-            byte[]? security = treeNode ? ResidueRegistryMutation.ReadSecurity(key.Handle) : null;
+            byte[]? security = treeNode ? ResidueRegistryMutation.ReadReconstructibleSecurity(key.Handle) : null;
             var nativeBytes = security?.Length ?? 0;
             if (readValue is not null && valueCount is > 0 and <= 4096)
             {
@@ -126,7 +126,8 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
             if (WindowsResidueRegistry.QueryLeafInfo(key.Handle, out var currentChildren, out var currentValues) != stamp ||
                 currentChildren != childCount || currentValues != valueCount)
                 return new(Issue: RegistryInvestigationIssue.Changed, ValuesExamined: visited);
-            if (security is not null && !security.AsSpan().SequenceEqual(ResidueRegistryMutation.ReadSecurity(key.Handle)))
+            if (security is not null &&
+                !security.AsSpan().SequenceEqual(ResidueRegistryMutation.ReadReconstructibleSecurity(key.Handle)))
                 return new(Issue: RegistryInvestigationIssue.Changed, ValuesExamined: visited);
             return new(physical, stamp, names, values, limited ? RegistryInvestigationIssue.Limited : null, visited, valueCount,
                 security is null ? null : Convert.ToHexString(SHA256.HashData(security)), nativeBytes);
