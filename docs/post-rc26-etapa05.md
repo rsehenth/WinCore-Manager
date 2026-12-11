@@ -1,0 +1,68 @@
+# RC.27 — 05 — Política de propriedade, proteção e consentimento
+
+A revisão pós-desinstalação permite selecionar resíduos comprovadamente exclusivos em pastas da máquina, do perfil e de instalações personalizadas. A classificação examina cada objeto. Uma pasta mista fica protegida e os filhos comprovados podem ser selecionados. Valores exclusivos podem ser selecionados dentro de chaves compartilhadas.
+
+A versão declarada permanece `1.0.0-rc.26`. Baseline pública `f3f692d89d6aaae8b6ccb7db1ee8de22d169dbbd`. Entrada homologada da Etapa 04 `acd1e5dd010a172be5b6b0e7b848f00d5069f6e0`. Implementação inicial `d137cf10c4504c8e8041c0b048328d0fa6ca4e9a`. Controles de proteção de atalhos em `67e9c5a998c393be56c5e9f370a6f46524c3b549`. Revisão qualificada do código e do portátil `9e4f2683c77a5b53f830bf4636e16ed2994e38df`. [Roadmap](post-rc26-roadmap.md) · [Backlog](post-rc26-backlog.md)
+
+## Arquitetura e decisão
+
+1. **Inventário e snapshot.** A descoberta continua usando os scanners das Etapas 03 e 04. A política exige inventário e ausência da instalação verificados e snapshot da mesma identidade, conta e produto, com validade de sete dias. Outra versão cadastrada e referências conflitantes têm precedência. Se a fonte de inventário falhar, os achados continuam visíveis. [Integração](../src/WinCoreManager/Services/Uninstaller/PostUninstallResidues.cs) · [Snapshot](../src/WinCoreManager/Services/Uninstaller/ResidueIdentitySnapshot.cs)
+2. **Propriedade de arquivos.** O caminho exato e a continuidade da identidade do diretório ancoram o escopo quando associados à imagem registrada ou a PE compatível. Uma instalação sem InstallLocation pode ser atribuída por comando NSIS específico capturado, corroborado por manifesto Electron ou PE do produto. O manifesto é lido sob as mesmas guardas de identidade e pode atribuir um alias a dados do usuário. Um diretório de dados de nome correspondente precisa de identidade observada antes da remoção e de uma instalação comprovada, ou de um alias validado. Nomes semelhantes, pistas repetidas e permissões são insuficientes. Executáveis e DLLs requerem prova própria. [Política](../src/WinCoreManager/Services/Uninstaller/ResidueOwnershipPolicy.cs) · [Fontes](../src/WinCoreManager/Services/Uninstaller/ResidueInvestigationSources.cs)
+3. **Proteção e pastas mistas.** Windows, raízes, âncoras do WinCore, componentes estruturais, outros produtos, hard links, junctions, symlinks, reparse points e referências ativas observadas recebem bloqueios específicos. A validação dos candidatos usa IDs e atributos de arquivos, identidade dos diretórios e caminho canônico. Filhos omitidos ou inacessíveis impedem a seleção da pasta. A decisão de uma pasta incorpora as decisões dos filhos e as consequências mais restritivas. [Investigação de arquivos](../src/WinCoreManager/Services/Uninstaller/ResidueFileInvestigator.cs)
+4. **Registro.** A unidade selecionável é o objeto físico com hive, SID, visão, chave, nome do valor inclusive vazio, tipo, carimbo da chave e impressão do conteúdo. Para um valor elegível, a ligação precisa apontar exatamente para imagem, pasta ou ProductCode comprovado. Para uma chave folha elegível, a leitura deve confirmar contagem completa, ausência de subchaves e referências exclusivas em todos os valores. Valores ocultos ao scanner impedem a prova da folha. Valores irmãos e contêineres de fabricante ficam preservados. COM, protocolos compartilhados, MSI/MSIX, serviços, tarefas e associações globais continuam protegidos ou disponíveis para consulta conforme as evidências. HKCR é consultado nas origens físicas e a deduplicação usa caminho físico e nome de valor. [Leitura](../src/WinCoreManager/Services/Uninstaller/ResidueRegistryInvestigationReader.cs) · [Prova seletiva](../src/WinCoreManager/Services/Uninstaller/ResidueRegistryInvestigator.cs)
+5. **Consentimento e execução.** O contrato distingue confiança na identidade, propriedade, risco, elegibilidade e decisão do usuário. O aceite da revisão é local à janela e vinculado à revisão criptográfica do objeto, evidências, classificação e snapshot. Trocar caminho, SID, visão, valor, tipo, carimbo, conteúdo, descendentes ou decisão invalida o consentimento anterior. Desmarcar ou fechar revoga. O planejador e o executor legados bloqueiam itens novos mesmo se recebidos por chamada direta. A rota supervisionada também os rejeita. A execução dos novos itens dependerá do executor da Etapa 07 com revalidação pré-mutação, backup e recuperação seletivos. [Consentimento](../src/WinCoreManager/ViewModels/ResidueScanViewModel.cs) · [Planejador e executor](../src/WinCoreManager/Services/Uninstaller/ResidueCleanup.cs)
+
+| Classe | Decisão | Exemplo e efeito |
+| --- | --- | --- |
+| A | Seleção individual e em massa | Executável identificado, DLL de produto com PE compatível ou pasta completamente inspecionada com filhos A. |
+| B | Seleção individual com confirmação | Instalador NSIS validado, atalho com destino exclusivo, chave folha ou valor exclusivo. A confirmação informa a possível perda da integração ou da cópia local. |
+| C | Seleção voluntária, desmarcada, com confirmação | Configurações, caches, perfis, logs, backups ou licenças em escopo comprovado. O aviso cobre perda dos dados, preferências, backups ou necessidade de reativação. |
+| D | Bloqueado com motivo | Árvore mista, referências ativas, drivers, componentes compartilhados, arquivo pessoal, redirecionamento, mudança concorrente ou inspeção incompleta. |
+| E | Consulta | Arquivo desconhecido e DLL observada sem prova própria. Nome e posição dentro da instalação geram pistas. |
+
+A seleção em massa inclui apenas A. Selecionar um ancestral ou descendente sobreposto revoga a seleção anterior. O valor padrão usa nome vazio e distingue-se da chave e de valores nomeados. Linhas de hives ou visões físicas distintos podem ser selecionadas individualmente. A interface PT-BR/EN-US mantém o desenho atual, exibe o motivo e indica quando a operação aguarda o executor seguro.
+
+## Comparação em fixtures
+
+| Cenário | Antes | A | B | C | D | E |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Arquivos vMix, fixture da Etapa 03 | RC.26 bloqueava as duas pastas. A Etapa 03 mostrava 12 itens sem seleção. | 1 | 0 | 5 | 4 | 2 |
+| Streamlabs sem InstallLocation, fixture da Etapa 03 | Sondagem RC.26 com zero. A Etapa 03 mostrava 10 itens sem seleção. | 0 | 1 | 5 | 2 | 2 |
+| Registro vMix, fixture de decisão expandida | Os 14 objetos desta fixture seriam somente consulta na investigação da Etapa 04. | 0 | 10 | 0 | 3 | 1 |
+| Instalação completa em cada uma das quatro topologias | Sem elegibilidade para estes três objetos pela política ampliada anterior. | 3 | 0 | 0 | 0 | 0 |
+
+O ensaio vMix de arquivos continua com a DLL textual original como E. Nos quatro ensaios PE, a DLL com identidade de produto corresponde e é A, junto do executável registrado e da pasta integral. As topologias são Program Files (x86), ProgramData, AppData e instalação personalizada. O vMix misto mantém a pasta de instalação e a pasta de dados bloqueadas enquanto o executável e os itens de dados comprovados podem ser selecionados separadamente. Um serviço referenciando uma DLL, arquivos pessoais e caminhos de outro produto permanecem preservados.
+
+O ensaio do Registro mantém a contagem histórica de oito candidatos da Etapa 04 em sua fixture original. A fixture de decisão adiciona evidência de instalação prévia e cenários físicos distintos. Ela valida o valor do fabricante, as folhas nas duas visões, a subchave exclusiva e o comando padrão vMix em origens de máquina e usuário. Com a instalação ainda presente, o comando torna-se protegido. A referência real observada na Etapa 04 foi usada como formato de fixture. A instalação real e seu Registro permanecem preservados.
+
+No ensaio Streamlabs, o comando NSIS e o manifesto corroboram `streamlabs-obs` e `slobs-client`. O instalador capturado pode ser escolhido com confirmação e as preferências no caminho de alias entram em C. O executável textual sem PE nem outra prova própria permanece E, assim como o vizinho ou bootstrapper sem vínculo permanecem fora da seleção.
+
+## Drivers e limites
+
+Serviços registrados e referências a dispositivos têm proteção específica. O estado em execução ou transição é consultado no Gerenciador de Controle de Serviços apenas para um serviço com referência encontrada. O Driver Store fica protegido pela raiz do Windows. Arquivos de pacote e possíveis drivers continuam preservados quando o vínculo com dispositivo, pacote e atividade é indeterminado. Para um pacote confirmado, o diagnóstico nativo começa pela associação de dispositivo e pacote no Gerenciador de Dispositivos ou PnPUtil. A retirada do dispositivo ou pacote segue o procedimento documentado do Windows, fora da limpeza de resíduos. [Sintaxe PnPUtil](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/pnputil-command-syntax) · [Remoção de dispositivos e pacotes](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/how-devices-and-driver-packages-are-uninstalled)
+
+A política permanece conservadora com binários sem recurso PE identificável, dados de formato ambíguo, árvores de Registro que excedem a cobertura, instalações de outras contas e dependências não observadas. A classificação de atividade corresponde às referências disponíveis no momento da investigação. A Etapa 07 precisa repetir a verificação imediatamente antes de cada mutação. A divergência paralela de idioma da Etapa 03 e as cinco falhas iniciais da regressão da Etapa 04 permanecem no backlog com seus controles. A topologia definitiva da fixture da Lixeira e a reconciliação dos snapshots sem vínculo no Histórico seguem na Etapa 07.
+
+## Validação e evidências
+
+Evidências em `D:\Testes\WinCoreManager-Evidence\post-rc26\05-propriedade-protecao-consentimento`. O diretório `qualified` reúne os resultados do commit do portátil.
+
+- **Testes.** 41 casos direcionados das Etapas 02–05, 528 regressões pertinentes e 54 casos no NebulaFeaturesHarness. Todos passaram, sem ignorados. Os três casos de quarentena entre volumes usaram TEMP em D: e destino NTFS em E:. A Lixeira passou separadamente com TEMP no perfil em C:. A fixture de links exercitou uma junction e um symlink real DrvFs em NTFS após o Windows negar a criação nativa. Logs `qualified/*.trx`, `qualified/test-topology.txt` e `fixture-eligibility.jsonl`.
+- **Controles desta etapa.** A primeira regressão teve 525 aprovações e três falhas. Duas eram a proteção de atalhos sem propriedade demonstrada, preservada no commit `67e9c5a`. A terceira comparava literalmente `Temp` com `temp`. O controle usou a grafia retornada pelo sistema de arquivos e passou nos quatro casos, incluindo o atalho histórico com prova. Logs `regressions.trx` e `regressions-control.trx`. A revisão visual do commit intermediário identificou um motivo de proteção em PT-BR no EN-US e a leitura da contagem de quarentena do ambiente pelo harness. O commit `9e4f268` usa o idioma ativo no aviso, separa a confiança nos detalhes e injeta quarentena em memória no harness. As evidências intermediárias estão em `control-67e9c5a`.
+- **Builds.** `WinCoreManager.sln`, `VisualHarness`, `PortableReleaseVerifier` e `NebulaFeaturesHarness.Tests`, Release com `-warnaserror --no-incremental`. Quatro códigos de saída zero, zero avisos e zero erros. Logs `qualified/build-*.log`.
+- **Portátil.** Candidato local win-x64, autocontido com runtime 10.0.15, sem assinatura. EXE em `D:\Testes\WinCoreManager-Evidence\post-rc26\05-propriedade-protecao-consentimento\portable-win-x64\WinCoreManager.exe`. O verificador retornou 0 e conferiu 311 entradas no manifesto. O smoke abriu uma janela de 1280 × 820 em PT-BR e EN-US e confirmou os textos de navegação. As duas sessões encerraram com WM_CLOSE e código 0. SQLite `quick_check` retornou `ok` e a busca por processos do diretório isolado retornou zero. Logs `package.log`, `portable-layout.log` e `portable-smoke-ui.log`.
+- **Capturas.** Arquivos, Registro e confirmação de dados em PT-BR e EN-US. A fixture visual usa dados e quarentena isolados. O harness verifica seleção em massa, botão legado indisponível, aviso traduzido e concessão individual. `captures/`, `capture-results.txt` e `localization-parity.txt` com 36 chaves de política em cada idioma.
+- **Graphify.** Atualização incremental com 19.806 nós, 63.097 arestas e 534 comunidades. A consulta localizou a política e os pontos de consentimento e bloqueio. O extrator manteve o aviso preexistente de análise parcial de `MemoryBenchmark.cs`. Logs `graphify-update-final.log` e `graphify-query.log`.
+
+| Arquivo | SHA-256 |
+| --- | --- |
+| `WinCoreManager.exe` | `52E51BF53A32ED38ECB8BCD9E651101DB6A249BDE4224DEF1AA46BB657204A7E` |
+| `WinCoreManager.dll` | `CA894EE3F332BD4821E9CDF3ED625DC34F1F2BCA90BF54E4700C239BB9EEC28E` |
+
+A limpeza removeu o worktree de empacotamento e as fixtures em C: e E:. O cache `VBCSCompiler` da sessão em D: permanece em uso pelo compilador compartilhado. Logs `cleanup.log` e `cleanup-final.log`.
+
+O HEAD de entrega e o estado da árvore estão em `delivery-head.txt` e `working-tree.txt`. O pacote corresponde ao commit de código identificado acima. O commit posterior reúne a documentação da entrega e o enquadramento da janela de confirmação na captura do aviso. O VisualHarness foi recompilado com as mesmas flags e as capturas foram repetidas. O trabalho ficou na branch local `feature/post-rc26-improvements`.
+
+## Continuação
+
+**06 — Interface Revisar resíduos e localização.** GPT 6.1 Terra, raciocínio High. Gemini Hydrogen 4, Medium, para revisão mecânica dos recursos bilíngues. A homologação manual permanece com o proprietário.

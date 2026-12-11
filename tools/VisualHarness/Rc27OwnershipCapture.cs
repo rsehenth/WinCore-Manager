@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using WinCoreManager;
@@ -78,7 +79,7 @@ internal static partial class Program
                 {
                     if (!dialog.Message.Contains(settings.Item.Policy!.Explanation, StringComparison.Ordinal))
                         throw new InvalidOperationException("The confirmation must show the localized data-loss warning.");
-                    Shot((FrameworkElement)dialog.Content, Path.Combine(directory, $"{tag}-consent.png"), scale);
+                    Shot((FrameworkElement)VisualTreeHelper.GetChild(dialog, 0), Path.Combine(directory, $"{tag}-consent.png"), scale);
                 }
                 finally
                 {
