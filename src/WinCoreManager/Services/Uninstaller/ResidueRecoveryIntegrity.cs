@@ -74,6 +74,8 @@ internal static class ResidueRecoveryIntegrity
         return Convert.ToHexString(SHA256.HashData(manifest.GetBuffer().AsSpan(0, (int)manifest.Length)));
     }
 
+    internal static bool HasDirectoryStreams(string path) => ListStreams(path).Count != 0;
+
     private static List<(string Name, long Length)> ListStreams(string path)
     {
         const int endOfStreams = 38;

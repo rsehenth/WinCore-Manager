@@ -240,6 +240,7 @@ internal sealed class ResidueOwnershipPolicy
                 evidence = item.Associations.OrderBy(a => a.Basis).ThenBy(a => a.Source, StringComparer.Ordinal)
                     .ThenBy(a => a.Reference, Paths).ThenBy(a => a.OriginalSource),
                 children = children.Select(child => child!.Revision),
+                item.EmptyDirectoryFingerprint,
             });
     }
 

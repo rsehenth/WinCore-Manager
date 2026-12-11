@@ -10,7 +10,7 @@ namespace WinCoreManager.Services.Uninstaller;
 
 internal sealed record ReviewedResidueSelection(PostUninstallTarget Target, ResidueItem Item, bool ConsentGranted);
 
-internal sealed class SelectiveResidueExecution(
+internal sealed partial class SelectiveResidueExecution(
     SelectiveResidueJournal journal, ResiduePathRules rules, ResidueRegistryMutation registry, IHistoryService history,
     Func<PostUninstallTarget, string, bool> canMutate, bool elevated = false)
 {
@@ -21,11 +21,14 @@ internal sealed class SelectiveResidueExecution(
 
     internal Action? AfterFileMoveForTest { get; set; }
     internal Action? AfterBackupForTest { get; set; }
+    internal Action? AfterRegistryCommitForTest { get; set; }
 
     internal string? UnsupportedReason(ResidueItem item) => item.Category switch
     {
         _ when elevated => "Message.WinCoreManagerIsRunningAsAnAdministratorQuarantine",
-        ResidueCategory.Folder => "Uninstaller.Selective.Folder",
+        ResidueCategory.Folder => item.Investigation is
+            { Children.Count: 0, DirectoryIdentity: not null, ParentIdentity: not null, EmptyDirectoryFingerprint: not null }
+                ? FileProtection(item.Location) : "Uninstaller.Selective.Folder",
         ResidueCategory.RegistryKey or ResidueCategory.RegistryValue =>
             item.RegistryInvestigation is { } finding && registry.CanWriteSelective(finding)
                 ? null : "ResidueAdvanced.RegistryReadOnly",
@@ -107,7 +110,12 @@ internal sealed class SelectiveResidueExecution(
                             Checkpoint(receipt with { State = SelectiveResidueState.BackedUp, Integrity = Digest(bytes) });
                             EnsureCurrent(choice, current, token);
                         }, token);
+                        AfterRegistryCommitForTest?.Invoke();
                         receipt = receipt with { RegistryGuardStamp = stamp };
+                    }
+                    else if (current.Category == ResidueCategory.Folder)
+                    {
+                        RemoveEmptyDirectory(choice, current, receipt, Checkpoint, token);
                     }
                     else
                     {
@@ -190,7 +198,9 @@ internal sealed class SelectiveResidueExecution(
         (receipt.Category == ResidueCategory.File
             ? receipt.State is SelectiveResidueState.Removed or SelectiveResidueState.BackedUp or SelectiveResidueState.Restoring or SelectiveResidueState.Failed
                 && receipt.ParentIdentity is not null && File.Exists(journal.Payload(receipt.Id, receipt.AlternateVolume))
-            : receipt.State == SelectiveResidueState.Removed && receipt.RegistryGuardStamp is not null);
+            : receipt.Category == ResidueCategory.Folder
+                ? receipt.State == SelectiveResidueState.Removed && VerifyDirectoryBackup(receipt)
+                : receipt.State == SelectiveResidueState.Removed && receipt.RegistryGuardStamp is not null);
 
     internal QuarantineRestoreResult Restore(Guid id, CancellationToken token)
     {
@@ -204,6 +214,8 @@ internal sealed class SelectiveResidueExecution(
 
             if (receipt.Category == ResidueCategory.File)
                 return RestoreFile(receipt, token);
+            if (receipt.Category == ResidueCategory.Folder)
+                return RestoreEmptyDirectory(receipt, token);
 
             using var content = ReadPayload(receipt, receipt.Integrity!, maxLength: 2 * 1024 * 1024);
             var backup = JsonSerializer.Deserialize<SelectiveRegistryBackup>(content) ?? throw new IOException();

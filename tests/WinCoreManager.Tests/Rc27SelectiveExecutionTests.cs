@@ -90,6 +90,116 @@ public sealed class Rc27SelectiveExecutionTests : IDisposable
     }
 
     [Fact]
+    public async Task EmptyDirectoryRemovalAndRecoveryPreserveMetadataAndRejectCollision()
+    {
+        var choice = EmptyDirectoryChoice("empty");
+        var path = choice.Item.Location;
+        var metadata = EmptyResidueDirectory.Capture(path).Fingerprint();
+        var executor = Executor();
+        var report = await Run(executor, [choice], [choice.Item]);
+        Assert.True(report.IsFullSuccess, Assert.Single(report.Results).Message);
+        Assert.False(Directory.Exists(path));
+        var receipt = Assert.Single(executor.GetReceipts());
+        Assert.True(executor.IsRecoverable(receipt));
+
+        Directory.CreateDirectory(path);
+        var canary = Path.Combine(path, "new.txt");
+        File.WriteAllText(canary, "user data");
+        Assert.Equal(QuarantineRestoreStatus.ConflictDestinationExists, executor.Restore(receipt.Id, default).Status);
+        Assert.Equal("user data", File.ReadAllText(canary));
+        File.Delete(canary);
+        Directory.Delete(path);
+
+        var restored = Executor().Restore(receipt.Id, default);
+        Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
+        Assert.Equal(metadata, EmptyResidueDirectory.Capture(path).Fingerprint());
+    }
+
+    [Fact]
+    public async Task ChildCreatedAtFinalDeleteStaysInPlace()
+    {
+        var choice = EmptyDirectoryChoice("racing");
+        var canary = Path.Combine(choice.Item.Location, "unreviewed.txt");
+        var executor = Executor();
+        var finalDelete = false;
+        executor.BeforeEmptyDirectoryDeleteForTest = () =>
+        {
+            File.WriteAllText(canary, "unreviewed");
+            finalDelete = true;
+        };
+        var result = await Run(executor, [choice], [choice.Item]);
+        Assert.True(finalDelete, Assert.Single(result.Results).Message);
+        Assert.Equal(1, result.FailureCount);
+        Assert.Equal("unreviewed", File.ReadAllText(canary));
+        var receipt = Assert.Single(executor.GetReceipts());
+        Assert.Contains("Win32 145", receipt.Message);
+        Assert.False(executor.IsRecoverable(receipt));
+    }
+
+    [Fact]
+    public async Task DirectoryChangedAfterReviewAndCorruptedBackupAreBlocked()
+    {
+        var choice = EmptyDirectoryChoice("stale");
+        var stale = Path.Combine(choice.Item.Location, "unreviewed.txt");
+        File.WriteAllText(stale, "preserve");
+        var executor = Executor();
+        var rejected = await Run(executor, [choice], [choice.Item]);
+        Assert.Equal(1, rejected.FailureCount);
+        Assert.Equal("preserve", File.ReadAllText(stale));
+
+        var intact = EmptyDirectoryChoice("intact");
+        var report = await Run(executor, [intact], [intact.Item]);
+        Assert.True(report.IsFullSuccess, Assert.Single(report.Results).Message);
+        var receipt = Assert.Single(executor.GetReceipts(), entry => entry.Path == intact.Item.Location);
+        File.WriteAllText(Path.Combine(Journal.Payload(receipt.Id), "changed.txt"), "foreign");
+        Assert.False(executor.IsRecoverable(receipt));
+        Assert.Equal(QuarantineRestoreStatus.Failed, executor.Restore(receipt.Id, default).Status);
+        Assert.False(Directory.Exists(intact.Item.Location));
+    }
+
+    [Fact]
+    public async Task DirectoryCancellationAfterBackupKeepsTheOriginal()
+    {
+        var choice = EmptyDirectoryChoice("cancel-empty");
+        using var cancellation = new CancellationTokenSource();
+        var executor = Executor();
+        executor.AfterBackupForTest = cancellation.Cancel;
+        var result = await executor.ExecuteAsync([choice], Review([choice.Item]), NoLegacy, _ => { }, cancellation.Token);
+        Assert.True(result.WasCancelledByUser);
+        Assert.True(Directory.Exists(choice.Item.Location));
+        var receipt = Assert.Single(executor.GetReceipts());
+        Assert.Equal(SelectiveResidueState.Canceled, receipt.State);
+        Assert.False(executor.IsRecoverable(receipt));
+    }
+
+    [Fact]
+    public async Task ExplicitSelectionCannotPromoteMachineObjectsInTheStandardRoute()
+    {
+        var machineFile = FileChoice("machine.dll", parentRoot: _env.ProgramFiles);
+        var scope = new RegistryInvestigationScope(Machine: true, Sid: null, RegistryInvestigationView.Registry64);
+        var finding = new RegistryInvestigationFinding(scope, RegistryInvestigationSource.Software, @"Software\Fixture",
+            @"\REGISTRY\MACHINE\Software\Fixture", 1, "Path", "REG_SZ", null, [], null, NarrowReference: true,
+            ContentFingerprint: "synthetic");
+        var machineRegistry = new ReviewedResidueSelection(_target, finding.ToReviewItem(policy: Decision()), true);
+        var report = await Run(Executor(), [machineFile, machineRegistry], [machineFile.Item, machineRegistry.Item]);
+        Assert.Equal(2, report.SkippedCount);
+        Assert.Equal("machine.dll", File.ReadAllText(machineFile.Item.Location));
+    }
+
+    [Fact]
+    public async Task EmptyDirectoryInterruptionKeepsUnconfirmedBackup()
+    {
+        var choice = EmptyDirectoryChoice("interrupted-empty");
+        var executor = Executor();
+        executor.AfterFileMoveForTest = () => throw new SimulatedInterruption();
+        await Assert.ThrowsAsync<SimulatedInterruption>(() => Run(executor, [choice], [choice.Item]));
+        var receipt = Assert.Single(Executor().GetReceipts());
+        Assert.Equal(SelectiveResidueState.BackedUp, receipt.State);
+        Assert.True(Directory.Exists(Journal.Payload(receipt.Id)));
+        Assert.False(Executor().IsRecoverable(receipt));
+    }
+
+    [Fact]
     public async Task ChangedFileAndFinalInstallationCheckInvalidateReview()
     {
         var replaced = FileChoice("changed.dll");
@@ -238,6 +348,37 @@ public sealed class Rc27SelectiveExecutionTests : IDisposable
     }
 
     [Fact]
+    public async Task RegistryInterruptionAfterCommitPreservesBackupWithoutAuthorizingRestore()
+    {
+        var path = @"Software\WinCoreSelectiveFixture-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            using (var fixture = Registry.CurrentUser.CreateSubKey(path))
+            {
+                fixture.SetValue("Path", @"C:\Fixture\App.exe");
+                fixture.SetValue("Canary", 17);
+            }
+            var choice = RegistryChoice(path, "Path");
+            var executor = Executor();
+            executor.AfterRegistryCommitForTest = () => throw new SimulatedInterruption();
+            await Assert.ThrowsAsync<SimulatedInterruption>(() => Run(executor, [choice], [choice.Item]));
+
+            var reopened = Executor();
+            var receipt = Assert.Single(reopened.GetReceipts());
+            Assert.Equal(SelectiveResidueState.BackedUp, receipt.State);
+            Assert.NotNull(receipt.Integrity);
+            Assert.True(File.Exists(Journal.Payload(receipt.Id)));
+            Assert.Null(receipt.RegistryGuardStamp);
+            Assert.False(reopened.IsRecoverable(receipt));
+            Assert.Equal(QuarantineRestoreStatus.Failed, reopened.Restore(receipt.Id, default).Status);
+            using var saved = Registry.CurrentUser.OpenSubKey(path)!;
+            Assert.Null(saved.GetValue("Path"));
+            Assert.Equal(17, saved.GetValue("Canary"));
+        }
+        finally { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); }
+    }
+
+    [Fact]
     public async Task RegistryValueConflictDoesNotTouchReplacementOrSiblings()
     {
         var path = @"Software\WinCoreSelectiveFixture-" + Guid.NewGuid().ToString("N");
@@ -338,9 +479,24 @@ public sealed class Rc27SelectiveExecutionTests : IDisposable
         return new(_target, finding.ToReviewItem(policy: decision), true);
     }
 
-    private ReviewedResidueSelection FileChoice(string name, ResidueContentKind content = ResidueContentKind.Library)
+    private ReviewedResidueSelection EmptyDirectoryChoice(string name)
     {
         var parent = Directory.CreateDirectory(Path.Combine(_env.Local, "Reviewed")).FullName;
+        var path = Directory.CreateDirectory(Path.Combine(parent, name)).FullName;
+        using var handle = ResidueFileGuard.OpenCleanupFile(path, deleting: false);
+        var evidence = new ResidueCandidateEvidence(path, ResidueCategory.Folder, ResidueContentKind.Directory,
+            _target.Program.Name, Guid.Empty, null, parent, [], [], ResidueInspectionFlags.None, null, null,
+            null, ResidueFileGuard.ReadCleanupDirectoryIdentity(handle, path), null)
+        {
+            ParentIdentity = ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true),
+            EmptyDirectoryFingerprint = EmptyResidueDirectory.Capture(path).Fingerprint(),
+        };
+        return new(_target, evidence.ToReviewItem(policy: Decision() with { Reason = ResiduePolicyReason.WholeDirectory }), true);
+    }
+
+    private ReviewedResidueSelection FileChoice(string name, ResidueContentKind content = ResidueContentKind.Library, string? parentRoot = null)
+    {
+        var parent = Directory.CreateDirectory(Path.Combine(parentRoot ?? _env.Local, "Reviewed")).FullName;
         var path = Path.Combine(parent, name);
         File.WriteAllText(path, name);
         using var handle = ResidueFileGuard.OpenCleanupFile(path, deleting: false);

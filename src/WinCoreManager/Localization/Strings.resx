@@ -8217,7 +8217,7 @@ Deseja selecionar este item nesta revisão?</value></data>
     <value>{0} removidos · {1} falhas · {2} bloqueados · {3} ignorados por cancelamento. Consulte a quarentena para verificar a recuperação.</value>
   </data>
   <data name="Uninstaller.Selective.Folder" xml:space="preserve">
-    <value>A remoção seletiva exige arquivos individuais. Use a revisão da pasta para selecionar os filhos elegíveis.</value>
+    <value>A remoção da pasta exige que ela esteja vazia e que seus metadados possam ser verificados. Revise os filhos para selecionar itens elegíveis.</value>
   </data>
   <data name="Uninstaller.Selective.FileScope" xml:space="preserve">
     <value>A recuperação segura deste caminho exige um volume NTFS no escopo permitido.</value>
@@ -8259,6 +8259,9 @@ Deseja selecionar este item nesta revisão?</value></data>
     <value>Recuperação verificada</value>
   </data>
   <data name="Uninstaller.Selective.Confirmation" xml:space="preserve">
-    <value>Somente os itens listados serão revalidados. Arquivos elegíveis irão para a quarentena no mesmo volume. A remoção do Registro exige um backup verificado.</value>
+    <value>Somente os itens listados serão revalidados. Arquivos elegíveis irão para a quarentena no mesmo volume. Pastas vazias e itens do Registro exigem um backup verificado antes da remoção.</value>
+  </data>
+  <data name="Uninstaller.Selective.FolderChanged" xml:space="preserve">
+    <value>A pasta mudou, contém dados ou seus metadados não puderam ser preservados.</value>
   </data>
 </root>

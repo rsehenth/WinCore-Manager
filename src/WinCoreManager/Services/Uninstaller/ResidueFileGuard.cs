@@ -161,6 +161,14 @@ internal static class ResidueFileGuard
     internal static bool DeleteCleanupFile(SafeFileHandle handle) =>
         SetFileInformationByHandle(handle, 4, [1], 1);
 
+    internal static void DeleteEmptyDirectory(GuardedFile directory)
+    {
+        if (!directory.IsDirectory) throw new ArgumentException(nameof(directory));
+        // NTFS checks emptiness while setting delete-pending on this specific directory.
+        if (!SetFileInformationByHandle(directory.Handle, 4, [1], 1))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+    }
+
     internal static CleanupDirectoryIdentity? ReadCleanupDirectoryIdentity(SafeFileHandle handle, string path)
     {
         var excluded = WindowsFeatures.CleanupFiles.IndirectAttributes | FileAttributes.System | FileAttributes.ReadOnly;
@@ -266,10 +274,12 @@ internal static class ResidueFileGuard
         return ReadInfo(handle).VolumeSerialNumber;
     }
 
-    internal static void VerifyCanRestoreFileIn(string directory)
+    internal static void VerifyCanRestoreFileIn(string directory, bool restoreDirectory = false)
     {
         const uint fileAddFile = 0x2;
-        using var handle = Open(directory, fileAddFile | FileReadAttributes, ShareRead | ShareWrite | ShareDelete);
+        const uint fileAddSubdirectory = 0x4;
+        var add = restoreDirectory ? fileAddSubdirectory : fileAddFile;
+        using var handle = Open(directory, add | FileReadAttributes, ShareRead | ShareWrite | ShareDelete);
         if (handle.IsInvalid)
             throw new Win32Exception(Marshal.GetLastPInvokeError());
         var attributes = (FileAttributes)ReadInfo(handle).FileAttributes;

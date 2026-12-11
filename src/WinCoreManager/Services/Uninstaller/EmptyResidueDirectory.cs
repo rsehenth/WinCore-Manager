@@ -1,0 +1,88 @@
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using WinCoreManager.Localization;
+using WinCoreManager.Models;
+
+namespace WinCoreManager.Services.Uninstaller;
+
+internal sealed record EmptyResidueDirectory(FileAttributes Attributes, long Creation, long LastWrite, byte[] Security)
+{
+    private const FileAttributes Supported = FileAttributes.Directory | FileAttributes.Hidden | FileAttributes.Archive |
+        FileAttributes.NotContentIndexed;
+    private const AccessControlSections Sections = AccessControlSections.Owner | AccessControlSections.Group | AccessControlSections.Access;
+    private static readonly EnumerationOptions Enumeration = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
+
+    internal string Fingerprint() => ResidueOwnershipPolicy.Stamp(this);
+
+    internal static EmptyResidueDirectory Capture(string path)
+    {
+        if (!ResidueFileGuard.IsPlainDirectory(path)) throw Changed();
+        var info = new DirectoryInfo(path);
+        if ((info.Attributes & ~Supported) != 0 || !info.Attributes.HasFlag(FileAttributes.Directory) ||
+            Directory.EnumerateFileSystemEntries(path, "*", Enumeration).Any() ||
+            ResidueRecoveryIntegrity.HasDirectoryStreams(path))
+            throw Changed();
+        return new(info.Attributes, info.CreationTimeUtc.Ticks, info.LastWriteTimeUtc.Ticks,
+            info.GetAccessControl(Sections).GetSecurityDescriptorBinaryForm());
+    }
+
+    internal static string? Observe(string path)
+    {
+        try { return Capture(path).Fingerprint(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or
+            System.Security.SecurityException or Win32Exception)
+        {
+            return null;
+        }
+    }
+
+    internal void CreateVerifiedBackup(string path, string sourceParent, Guid receiptId)
+    {
+        // Windows derives inherited ACEs at creation. Use the original parent and keep the
+        // resulting descriptor intact during the same-volume rename to quarantine.
+        var staging = Path.Combine(sourceParent, $".wincore-residue-{receiptId:N}");
+        if (!CreateDirectoryW(@"\\?\" + staging, IntPtr.Zero))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        using var guarded = ResidueFileGuard.OpenForMove(staging, ResidueCategory.Folder, denyWrites: true);
+        var copy = new DirectoryInfo(staging);
+        try
+        {
+            if (!copy.GetAccessControl(Sections).GetSecurityDescriptorBinaryForm().SequenceEqual(Security))
+            {
+                var security = new DirectorySecurity();
+                security.SetSecurityDescriptorBinaryForm(Security, Sections);
+                copy.SetAccessControl(security);
+            }
+            copy.CreationTimeUtc = new DateTime(Creation, DateTimeKind.Utc);
+            copy.LastWriteTimeUtc = new DateTime(LastWrite, DateTimeKind.Utc);
+            copy.Attributes = Attributes;
+            if (Capture(staging).Fingerprint() != Fingerprint()) throw Changed();
+            ResidueFileGuard.RenameNoReplace(guarded.Handle, path);
+        }
+        catch
+        {
+            // This can only dispose of our empty staging directory, never its children.
+            _ = ResidueFileGuard.DeleteCleanupFile(guarded.Handle);
+            throw;
+        }
+
+        if (Capture(path).Fingerprint() != Fingerprint()) throw Changed();
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateDirectoryW(string path, IntPtr securityAttributes);
+
+    internal static string BackupFingerprint(string path) =>
+        ResidueOwnershipPolicy.Stamp(new
+        {
+            Metadata = Capture(path).Fingerprint(),
+            Identity = ResidueFileGuard.ReadRecoveryIdentity(path, directory: true),
+        });
+
+    private static IOException Changed() =>
+        new(LocalizationService.Source("Uninstaller.Selective.FolderChanged"));
+}

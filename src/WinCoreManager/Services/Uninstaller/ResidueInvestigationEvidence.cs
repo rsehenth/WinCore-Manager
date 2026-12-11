@@ -35,6 +35,7 @@ internal sealed record ResidueCandidateEvidence(string Path, ResidueCategory Cat
     string? ShortcutTarget)
 {
     internal string? ParentIdentity { get; init; }
+    internal string? EmptyDirectoryFingerprint { get; init; }
 
     internal ResidueItem ToReviewItem(ResidueItem? existing = null, ResiduePolicyDecision? policy = null)
     {

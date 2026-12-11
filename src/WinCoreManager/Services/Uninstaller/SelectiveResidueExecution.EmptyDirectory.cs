@@ -1,0 +1,109 @@
+using System.IO;
+using WinCoreManager.Localization;
+using WinCoreManager.Models;
+using WinCoreManager.Services.Startup;
+
+namespace WinCoreManager.Services.Uninstaller;
+
+internal sealed partial class SelectiveResidueExecution
+{
+    internal Action? BeforeEmptyDirectoryDeleteForTest { get; set; }
+
+    private void RemoveEmptyDirectory(ReviewedResidueSelection choice, ResidueItem current, SelectiveResidueReceipt receipt,
+        Action<SelectiveResidueReceipt> checkpoint, CancellationToken token)
+    {
+        var path = receipt.Path;
+        if (FileProtection(path) is { } protection)
+            throw new IOException(LocalizationService.Source(protection));
+        if (!rules.IsInsideApprovedScope(path, choice.Target.Location) || current.Investigation is not
+            { Children.Count: 0, DirectoryIdentity: { } identity, ParentIdentity: { } parentIdentity, EmptyDirectoryFingerprint: { } expected })
+            throw FolderChanged();
+
+        var parent = Path.GetDirectoryName(path)!;
+        using var pins = new WindowsStartupFileMove.DirectoryPins();
+        pins.Pin(parent);
+        ResidueFileGuard.VerifyCanRestoreFileIn(parent, restoreDirectory: true);
+        if (ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true) != parentIdentity)
+            throw FolderChanged();
+
+        var alternate = !SameVolume(path, journal.Root(false));
+        if (alternate && (!journal.HasAlternate || !SameVolume(path, journal.Root(true))))
+            throw new IOException(LocalizationService.Source("Message.QuarantineCrossVolume"));
+        journal.PinPayloadRoot(pins, alternate, create: true);
+        var payload = journal.Payload(receipt.Id, alternate);
+
+        using (var directory = ResidueFileGuard.OpenForMove(path, ResidueCategory.Folder, denyWrites: true))
+        {
+            if (directory.VolumeSerial != ResidueFileGuard.GetVolumeSerial(journal.Root(alternate)) ||
+                ResidueFileGuard.ReadCleanupDirectoryIdentity(directory.Handle, path) != identity)
+                throw FolderChanged();
+            var metadata = EmptyResidueDirectory.Capture(path);
+            if (metadata.Fingerprint() != expected) throw FolderChanged();
+
+            metadata.CreateVerifiedBackup(payload, parent, receipt.Id);
+            using var backup = ResidueFileGuard.OpenForMove(payload, ResidueCategory.Folder, denyWrites: true);
+            var integrity = EmptyResidueDirectory.BackupFingerprint(payload);
+            checkpoint(receipt with
+            {
+                State = SelectiveResidueState.BackedUp, Integrity = integrity, ParentIdentity = parentIdentity,
+                AlternateVolume = alternate,
+            });
+            AfterBackupForTest?.Invoke();
+            EnsureCurrent(choice, current, token);
+            if (ResidueFileGuard.ReadCleanupDirectoryIdentity(directory.Handle, path) != identity ||
+                EmptyResidueDirectory.Capture(path).Fingerprint() != expected ||
+                EmptyResidueDirectory.BackupFingerprint(payload) != integrity)
+                throw FolderChanged();
+
+            // Even if a child appears after the last comparison, this operation cannot remove it.
+            BeforeEmptyDirectoryDeleteForTest?.Invoke();
+            ResidueFileGuard.DeleteEmptyDirectory(directory);
+        }
+
+        AfterFileMoveForTest?.Invoke();
+        if (!IsAbsent(path)) throw new IOException(LocalizationService.Source(Unverified));
+    }
+
+    private bool VerifyDirectoryBackup(SelectiveResidueReceipt receipt)
+    {
+        try
+        {
+            using var pins = new WindowsStartupFileMove.DirectoryPins();
+            journal.PinPayloadRoot(pins, receipt.AlternateVolume);
+            var payload = journal.Payload(receipt.Id, receipt.AlternateVolume);
+            return EmptyResidueDirectory.BackupFingerprint(payload) == receipt.Integrity;
+        }
+        catch (Exception ex) when (Expected(ex))
+        {
+            return false;
+        }
+    }
+
+    private QuarantineRestoreResult RestoreEmptyDirectory(SelectiveResidueReceipt receipt, CancellationToken token)
+    {
+        var path = receipt.Path;
+        if (FileProtection(path) is { } protection)
+            throw new IOException(LocalizationService.Source(protection));
+        var parent = Path.GetDirectoryName(path)!;
+        var payload = journal.Payload(receipt.Id, receipt.AlternateVolume);
+
+        using var pins = new WindowsStartupFileMove.DirectoryPins();
+        pins.Pin(parent);
+        journal.PinPayloadRoot(pins, receipt.AlternateVolume);
+        if (!IsAbsent(path) || ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true) != receipt.ParentIdentity)
+            return new(QuarantineRestoreStatus.ConflictDestinationExists, LocalizationService.Source(Conflict), null);
+        ResidueFileGuard.VerifyCanRestoreFileIn(parent, restoreDirectory: true);
+        using var backup = ResidueFileGuard.OpenForMove(payload, ResidueCategory.Folder, denyWrites: true);
+        if (EmptyResidueDirectory.BackupFingerprint(payload) != receipt.Integrity)
+            throw new IOException(LocalizationService.Source("Message.TheQuarantinedContentChangedOrIsIncompleteRestore"));
+        EnsureRecoveryContext(receipt, token);
+        journal.Save(receipt with { State = SelectiveResidueState.Restoring });
+        ResidueFileGuard.RenameNoReplace(backup.Handle, path);
+        if (EmptyResidueDirectory.BackupFingerprint(path) != receipt.Integrity || !IsAbsent(payload))
+            throw new IOException(LocalizationService.Source(Unverified));
+        journal.Save(receipt with { State = SelectiveResidueState.Restored });
+        return new(QuarantineRestoreStatus.Restored, LocalizationService.Source("Message.ItemRestoredToItsOriginalLocation"), null);
+    }
+
+    private static IOException FolderChanged() => new(LocalizationService.Source("Uninstaller.Selective.FolderChanged"));
+}

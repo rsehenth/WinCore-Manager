@@ -8217,7 +8217,7 @@ Select this item for this review?</value></data>
     <value>{0} removed · {1} failed · {2} blocked · {3} skipped after cancellation. Check quarantine for recovery.</value>
   </data>
   <data name="Uninstaller.Selective.Folder" xml:space="preserve">
-    <value>Selective removal requires individual files. Review the folder to select eligible children.</value>
+    <value>Removing the folder requires it to be empty and its metadata to be verifiable. Review its children to select eligible items.</value>
   </data>
   <data name="Uninstaller.Selective.FileScope" xml:space="preserve">
     <value>Safe recovery for this path requires an NTFS volume in the permitted scope.</value>
@@ -8259,6 +8259,9 @@ Select this item for this review?</value></data>
     <value>Recovery verified</value>
   </data>
   <data name="Uninstaller.Selective.Confirmation" xml:space="preserve">
-    <value>Only the listed items will be revalidated. Eligible files will go to quarantine on the same volume. Registry removal requires a verified backup.</value>
+    <value>Only the listed items will be revalidated. Eligible files will go to quarantine on the same volume. Empty folders and Registry items require a verified backup before removal.</value>
+  </data>
+  <data name="Uninstaller.Selective.FolderChanged" xml:space="preserve">
+    <value>The folder changed, contains data, or its metadata could not be preserved.</value>
   </data>
 </root>
