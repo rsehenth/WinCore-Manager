@@ -25,8 +25,9 @@ O [roadmap](post-rc26-roadmap.md) fixa o diagnóstico, a arquitetura proposta e 
 
 ## 03 — Investigação de arquivos, pastas e atalhos
 
-- [ ] Introduzir fontes explícitas com saída de candidatos e cobertura por fase. Reusar `ResidueDetectionEngine`, `ResidueSimilarity` e `ResidueFileGuard`. Consultar raízes conhecidas, pastas padrão e personalizadas, volumes associados, subpastas de AppData, Menu Iniciar, área de trabalho, inicialização e atalhos de usuário/máquina.
-- [ ] Indexar candidatos e deduplicar identidade. Inspecionar descendentes com orçamento e sem percorrer reparse points. Correlacionar localização, sinais do snapshot e inventários concorrentes. Calibrar cobertura e métricas em modo de leitura; manter bloqueada a mutação nova.
+- [x] Investigar raízes conhecidas e personalizadas, volumes associados, AppData, Menu Iniciar, Área de Trabalho e inicialização de usuário e máquina. Registrar candidatos e cobertura por fonte.
+- [x] Deduplicar caminhos, investigar descendentes sob orçamento, preservar resultados parciais e cruzar a identidade anterior com o inventário concorrente. Manter os novos candidatos em modo de consulta.
+- **Estado.** Implementada e validada em fixtures de Windows. A [entrega da etapa 03](post-rc26-etapa03.md) registra cobertura, limites e evidências. A retomada em outros perfis, a política final de propriedade e a homologação em aplicativos reais pertencem às entregas correspondentes.
 - **Modelo e complexidade.** GPT 6.2 Sol, High. Alta pela convergência dos dois caminhos de descoberta. DeepSeek 4.1 Flash recomendado para extensões mecânicas de fixtures.
 - **Dependências e arquivos.** 02. `ResidueDetection.cs`, `PostUninstallResidueSources.cs`, `ResidueSafety.cs`, `ResidueFileGuard.cs`, `ResidueSimilarity.cs`, `ResidueModels.cs` e fontes de atalhos em `Services/Startup`.
 - **Testes.** Program Files x64 e x86, ProgramData, AppData Local/LocalLow/Roaming, instalação personalizada noutro volume, atalhos válidos e indiretos, filhos mistos, alias, nome semelhante, reparse points, hard links e acesso negado.
