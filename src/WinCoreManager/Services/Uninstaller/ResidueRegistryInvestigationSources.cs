@@ -54,11 +54,13 @@ internal sealed partial class ResidueRegistryInvestigator
                 ReadReferences(budget, path, read, shared: false, allowNarrow: true);
                 if (basis is { } name) Add(budget, path, read, null, name);
                 if (basis is null && depth == 0) return;
+                if (depth == 0 && dedicated && read.Children is { Count: > 0 })
+                    ProveConfigurationTree(budget, path, read, requireOwnerFields);
                 if (!dedicated || !ProveConfigurationLeaf(budget, path, read, requireOwnerFields))
                     ProveLeaf(budget, path, read);
                 foreach (var child in (read.Children ?? []).Where(SafeChild))
                 {
-                    if (depth == 2)
+                    if (depth == (dedicated ? RegistryResidueTree.MaxDepth : 2))
                     {
                         budget.Issues.Add(RegistryInvestigationIssue.Limited);
                         break;
@@ -75,24 +77,20 @@ internal sealed partial class ResidueRegistryInvestigator
             if (observed.Issue is not null || observed.Stamp <= 0 || observed.Children is not { Count: 0 } ||
                 observed.PhysicalPath is null) return false;
 
-            var captured = identity.History.FirstOrDefault(item =>
-                item is { Source: ResidueIdentitySource.Configuration, Kind: ResidueIdentityKind.RegistryKey,
-                    RegistryConfigurationFingerprint: not null } &&
-                item.RegistryLastWrite == observed.Stamp &&
-                (budget.Scope.View == RegistryInvestigationView.Shared ||
-                    item.Is64BitView == (budget.Scope.View == RegistryInvestigationView.Registry64)) &&
-                Comparer.Equals(RegistryPath(item.Location), $@"{budget.Scope.Hive}\{path}"));
-            if (captured is null) return false;
+            var pruneAfterValue = observed.TotalValues == 0
+                ? target.RegistryPruning.Match(observed.PhysicalPath, observed.Stamp) : null;
+            var captured = CapturedConfiguration(budget.Scope, path, observed.Stamp);
+            if (captured is null && pruneAfterValue is null) return false;
 
             var read = budget.ReadConfigurationLeaf(path);
             if (read.Issue is not null || !Comparer.Equals(read.PhysicalPath, observed.PhysicalPath) ||
                 read.Stamp != observed.Stamp || read.Children is not { Count: 0 } ||
                 read.Values is not { Count: <= 64 } values || values.Count != read.TotalValues ||
                 values.Any(value => !CompatibleConfigurationValue(value)) ||
-                requireOwnerFields && !ConfirmsConfigurationOwner(read)) return false;
+                requireOwnerFields && pruneAfterValue is null && !ConfirmsConfigurationOwner(read)) return false;
 
             var fingerprint = ResidueOwnershipPolicy.Stamp(values.OrderBy(value => value.Name, Comparer));
-            if (fingerprint != captured.RegistryConfigurationFingerprint ||
+            if ((pruneAfterValue is not null ? values.Count != 0 : fingerprint != captured?.RegistryConfigurationFingerprint) ||
                 !Add(budget, path, read, null, RegistryAssociationBasis.PublisherProduct)) return false;
             var key = (read.PhysicalPath!, (string?)null);
             _findings[key] = _findings[key] with
@@ -100,7 +98,11 @@ internal sealed partial class ResidueRegistryInvestigator
                 NarrowReference = true,
                 DedicatedConfiguration = true,
                 ContentFingerprint = fingerprint,
+                PruneAfterValue = pruneAfterValue,
             };
+            if (values is [var single] && _findings.TryGetValue((read.PhysicalPath!, single.Name), out var value) &&
+                value.NarrowReference && !value.IsProtected && value.ContentFingerprint == single.Fingerprint)
+                _findings[(read.PhysicalPath!, single.Name)] = value with { CanProveEmptyAfterRemoval = true };
             return true;
         }
 
@@ -344,7 +346,9 @@ internal sealed partial class ResidueRegistryInvestigator
             foreach (var image in identity.Images.Where(SafeChild))
                 ScanVerbs(budget, $@"{Classes}\Applications\{image}", image);
             var known = identity.Names.Where(SafeChild).ToArray();
-            var entries = known.Concat(ClassEntries(budget).Where(name => !name.StartsWith('.'))).Distinct(Comparer);
+            var entries = known.Concat(ClassEntries(budget).Where(name => !name.StartsWith('.'))).Distinct(Comparer)
+                .OrderByDescending(entry => identity.SnapshotId is not null && RegistryProtocolReferences.IsPrivateScheme(entry) &&
+                    HasProtocolNamespace(entry));
             foreach (var entry in entries)
             {
                 var path = $@"{Classes}\{entry}";
@@ -356,7 +360,10 @@ internal sealed partial class ResidueRegistryInvestigator
                 {
                     var marker = budget.Read(path, select: name => Comparer.Equals(name, "URL Protocol"));
                     if (marker.Values?.Any(value => Comparer.Equals(value.Name, "URL Protocol")) == true)
+                    {
                         Add(budget, path, marker, null, RegistryAssociationBasis.CrossReference, RegistryAssociationBasis.Shared);
+                        ProveProtocol(budget, entry, path, marker);
+                    }
                 }
             }
         }

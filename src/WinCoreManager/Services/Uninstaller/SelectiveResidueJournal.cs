@@ -40,7 +40,9 @@ internal sealed record SelectiveResidueReceipt(
     string? VolumeStore = null, string? BackupIdentity = null, ResidueFileTransfer.Metadata? Transfer = null,
     EmptyResidueDirectory? DirectoryMetadata = null, string? MachineScope = null,
     ResidueFileTransfer.Metadata? MovedMetadata = null, string? BackupDescriptorDigest = null,
-    SelectiveRegistryMove RegistryMove = SelectiveRegistryMove.None)
+    SelectiveRegistryMove RegistryMove = SelectiveRegistryMove.None,
+    RegistryResidueStructure RegistryStructure = RegistryResidueStructure.Leaf,
+    Guid? PrunedFromValue = null, long? BeforePruneStamp = null)
 {
     internal string ReviewedPath => ValueName is null ? Path : $"{Path} · " + (ValueName.Length == 0
         ? Localization.LocalizationService.Current["Uninstaller.RegistryDiscovery.DefaultValue"] : ValueName);

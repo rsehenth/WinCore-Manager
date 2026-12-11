@@ -30,7 +30,8 @@ internal sealed record RegistryInvestigationValue(string Name, int Type, string[
 
 internal sealed record RegistryInvestigationRead(string? PhysicalPath = null, long Stamp = 0,
     IReadOnlyList<string>? Children = null, IReadOnlyList<RegistryInvestigationValue>? Values = null,
-    RegistryInvestigationIssue? Issue = null, int ValuesExamined = 0, uint? TotalValues = null);
+    RegistryInvestigationIssue? Issue = null, int ValuesExamined = 0, uint? TotalValues = null,
+    string? SecurityDigest = null, int NativeBytes = 0);
 
 internal interface IRegistryInvestigationReader
 {
@@ -42,6 +43,9 @@ internal interface IRegistryInvestigationReader
 
     RegistryInvestigationRead ReadConfigurationLeaf(RegistryInvestigationScope scope, string path, Action checkpoint) =>
         Read(scope, path, children: true, _ => true, checkpoint);
+
+    RegistryInvestigationRead ReadTreeNode(RegistryInvestigationScope scope, string path, Action checkpoint) =>
+        ReadConfigurationLeaf(scope, path, checkpoint);
 }
 
 internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigationReader
@@ -60,8 +64,12 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
         ReadCore(scope, path, children: true, name => name.Length <= 256 && !name.Any(char.IsControl) &&
             ResidueRegistryInvestigator.SafeConfigurationName(name), checkpoint, configurationLeaf: true);
 
+    public RegistryInvestigationRead ReadTreeNode(RegistryInvestigationScope scope, string path, Action checkpoint) =>
+        ReadCore(scope, path, children: true, name => name.Length <= 256 && !name.Any(char.IsControl) &&
+            ResidueRegistryInvestigator.SafeConfigurationName(name), checkpoint, configurationLeaf: false, treeNode: true);
+
     private RegistryInvestigationRead ReadCore(RegistryInvestigationScope scope, string path, bool children,
-        Func<string, bool>? readValue, Action checkpoint, bool configurationLeaf)
+        Func<string, bool>? readValue, Action checkpoint, bool configurationLeaf, bool treeNode = false)
     {
         if (!scope.Machine && scope.Sid is null) return new(Issue: RegistryInvestigationIssue.Unavailable);
         var view = scope.View == RegistryInvestigationView.Registry32 ? RegistryView.Registry32 :
@@ -80,10 +88,17 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
             if (configurationLeaf && (childCount != 0 || valueCount > 64))
                 return new(physical, stamp, Issue: RegistryInvestigationIssue.Limited, TotalValues: valueCount);
 
+            if (treeNode && (childCount > RegistryResidueTree.MaxChildren || valueCount > RegistryResidueTree.MaxValues))
+                return new(physical, stamp, Issue: RegistryInvestigationIssue.Limited, TotalValues: valueCount);
+            if (treeNode && !ResidueRegistryMutation.RegistryKeyIsPlain(key.Handle))
+                return new(Issue: RegistryInvestigationIssue.Redirected);
+
             var limited = (children && childCount > 24_000) || readValue is not null && valueCount > 4096;
             var names = children && childCount <= 24_000 ? key.GetSubKeyNames() : [];
             var values = new List<RegistryInvestigationValue>();
             var visited = 0;
+            byte[]? security = treeNode ? ResidueRegistryMutation.ReadSecurity(key.Handle) : null;
+            var nativeBytes = security?.Length ?? 0;
             if (readValue is not null && valueCount is > 0 and <= 4096)
             {
                 var readAllNative = configurationLeaf || ResiduePathRules.IsUninstallEntryPath($@"{scope.Hive}\{path}");
@@ -96,16 +111,27 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
                         path.Equals(@"SYSTEM\Select", StringComparison.OrdinalIgnoreCase) ||
                         path.StartsWith(@"SYSTEM\ControlSet", StringComparison.OrdinalIgnoreCase) &&
                         path.EndsWith(@"\Enum", StringComparison.OrdinalIgnoreCase) && name.Equals("Count", StringComparison.OrdinalIgnoreCase);
-                    if (ReadValue(key.Handle, name, readNumber, ref limited, readAllNative) is { } value) values.Add(value);
+                    if (treeNode)
+                    {
+                        var raw = WindowsResidueRegistry.ReadNativeValue(key.Handle, name, 8192);
+                        var bytes = ((NativeRegistryValue)raw.Data).Bytes;
+                        nativeBytes += bytes.Length;
+                        if (DescribeValue(name, NativeRegistryValue.GetTypeCode(raw.Kind), bytes,
+                                readAllNative: true, ref limited) is { } described) values.Add(described);
+                    }
+                    else if (ReadValue(key.Handle, name, readNumber, ref limited, readAllNative) is { } value) values.Add(value);
                 }
             }
 
             if (WindowsResidueRegistry.QueryLeafInfo(key.Handle, out var currentChildren, out var currentValues) != stamp ||
                 currentChildren != childCount || currentValues != valueCount)
                 return new(Issue: RegistryInvestigationIssue.Changed, ValuesExamined: visited);
-            return new(physical, stamp, names, values, limited ? RegistryInvestigationIssue.Limited : null, visited, valueCount);
+            if (security is not null && !security.AsSpan().SequenceEqual(ResidueRegistryMutation.ReadSecurity(key.Handle)))
+                return new(Issue: RegistryInvestigationIssue.Changed, ValuesExamined: visited);
+            return new(physical, stamp, names, values, limited ? RegistryInvestigationIssue.Limited : null, visited, valueCount,
+                security is null ? null : Convert.ToHexString(SHA256.HashData(security)), nativeBytes);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or Win32Exception)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or Win32Exception or InvalidOperationException)
         {
             return new(Issue: ex switch
             {

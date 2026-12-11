@@ -12,7 +12,7 @@ internal enum ResidueOwnership { Exclusive, Shared, Other, Unknown }
 internal enum ResidueRemovalRisk { Routine, Integration, DataLoss, Blocked }
 internal enum ResiduePolicyReason
 {
-    DirectOwnership, ExactReference, AppData, Installer, Shortcut, WholeDirectory, WholeKey, OrphanArp,
+    DirectOwnership, ExactReference, AppData, Installer, Shortcut, WholeDirectory, WholeKey, RegistryTree, PruneEmptyKey, OrphanArp,
     Structural, Shared, OtherProduct, Installed, ActiveReference, UnverifiedShortcut, DriverActive, DriverDevice, DriverRegistration, DriverUnknown,
     Personal, Indirect, Changed, Incomplete, Mixed, SnapshotUnavailable, AbsenceUnverified, InsufficientEvidence,
 }
@@ -333,8 +333,11 @@ internal sealed class ResidueOwnershipPolicy
             // key and a verified product binary from protected machine storage before granting HKLM authority.
             if (finding.Scope.Machine)
             {
-                if (!_snapshot.Machine ||
-                    !new ResidueRegistryMutation(_rules).IsProtectedHistoricalRegistryKey(finding.Path, finding.PhysicalPath))
+                var registry = new ResidueRegistryMutation(_rules);
+                if (!_snapshot.Machine || !registry.IsProtectedHistoricalRegistryKey(finding.Path, finding.PhysicalPath) ||
+                    finding.TreeProof is { } tree && tree.Skip(1).Any(member => !registry.IsProtectedHistoricalRegistryKey(
+                        RegistryResidueTree.Address(finding.Path, member.RelativePath),
+                        RegistryResidueTree.Address(finding.PhysicalPath, member.RelativePath))))
                     return Block(ResiduePolicyReason.Structural, ResidueConfidence.Medium);
                 claim = _binaries.OrderBy(entry => entry.Key, Paths)
                     .FirstOrDefault(entry => VerifiedMetadata(_files[entry.Key]) &&
@@ -347,6 +350,12 @@ internal sealed class ResidueOwnershipPolicy
                             ? Stamp(_snapshot.Observations.Where(observation => Paths.Equals(observation.Location, historical)))
                             : null);
         }
+        if (finding.ExclusiveProtocol && finding.Scope.Machine &&
+            (_snapshot?.Machine != true || finding.ReferencePath is not { } machineImage ||
+             !_files.TryGetValue(machineImage, out var file) || !VerifiedMetadata(file) ||
+             !IsProtectedRegistryOwnerImage(machineImage) ||
+             !new ResidueRegistryMutation(_rules).IsProtectedHistoricalRegistryKey(finding.Path, finding.PhysicalPath)))
+            return Block(ResiduePolicyReason.Structural, ResidueConfidence.Medium);
         var direct = claim is not null;
         var productCode = finding.ExactProductCode && _snapshot is { ProductCode: var code } && code != Guid.Empty;
         var orphanArp = finding.Source == RegistryInvestigationSource.Arp && finding.OrphanArpVerified &&
@@ -377,12 +386,15 @@ internal sealed class ResidueOwnershipPolicy
             return Block(ResiduePolicyReason.Shared, identity);
         if (!(direct || productCode) || !finding.NarrowReference) return Unknown(identity);
         return Eligible(ResiduePolicyClass.Review, identity,
-            finding.ValueName is null ? ResiduePolicyReason.WholeKey : ResiduePolicyReason.ExactReference,
+            finding.TreeProof is not null ? ResiduePolicyReason.RegistryTree :
+                finding.PruneAfterValue is not null ? ResiduePolicyReason.PruneEmptyKey :
+                finding.ValueName is null ? ResiduePolicyReason.WholeKey : ResiduePolicyReason.ExactReference,
             new
             {
                 finding.Scope, finding.PhysicalPath, finding.LastWrite, finding.ValueName, finding.ValueType,
                 finding.ContentFingerprint, finding.ReferencePath, finding.ExactProductCode, finding.Source,
                 finding.DedicatedConfiguration, finding.SnapshotId,
+                finding.CanProveEmptyAfterRemoval, finding.PruneAfterValue, finding.ExclusiveProtocol,
                 reasons = finding.Reasons.Order(), claim,
             });
     }

@@ -8405,4 +8405,8 @@ Select this item for this review?</value></data>
   <data name="Uninstaller.Investigation.SnapshotWindow" xml:space="preserve"><value>Identity captured at {0:g}, valid until {1:g}. Identity history holds up to {2} snapshots of {3} KiB each. Recovery backups have their own controls.</value></data>
   <data name="Uninstaller.Investigation.SnapshotExpired" xml:space="preserve"><value>The identity evidence has expired.</value></data>
   <data name="Uninstaller.Investigation.SnapshotNotStored" xml:space="preserve"><value>The capture provides evidence only in this session.</value></data>
+  <data name="Uninstaller.Selective.RegistryTreeNeedsKtm" xml:space="preserve"><value>Removing or restoring this registry structure requires KTM.</value></data>
+  <data name="Uninstaller.Ownership.Reason.RegistryTree" xml:space="preserve"><value>Inspection verified the complete registry structure. Removal includes its reviewed subkeys and values.</value></data>
+  <data name="Uninstaller.Ownership.Reason.PruneEmptyKey" xml:space="preserve"><value>The original key is empty after its last value was removed. This selection authorizes removal of this key only.</value></data>
+  <data name="Uninstaller.RegistryDiscovery.TreeMembers" xml:space="preserve"><value>Reviewed structure with {0} keys, including its root.</value></data>
 </root>

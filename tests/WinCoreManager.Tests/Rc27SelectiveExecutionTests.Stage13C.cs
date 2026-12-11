@@ -221,5 +221,7 @@ public sealed partial class Rc27SelectiveExecutionTests
                 : new(Issue: RegistryInvestigationIssue.Missing);
         public RegistryInvestigationRead ReadConfigurationLeaf(RegistryInvestigationScope scope, string path, Action checkpoint) =>
             _native.ReadConfigurationLeaf(scope, path, checkpoint);
+        public RegistryInvestigationRead ReadTreeNode(RegistryInvestigationScope scope, string path, Action checkpoint) =>
+            _native.ReadTreeNode(scope, path, checkpoint);
     }
 }

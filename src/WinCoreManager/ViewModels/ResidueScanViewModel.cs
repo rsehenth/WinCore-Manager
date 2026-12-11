@@ -1327,6 +1327,12 @@ public partial class ResidueScanViewModel : ViewModelBase
                 {
                     ++_sessionRemovedCount;
                     Rows.Remove(row);
+                    if (row.Item.RegistryInvestigation?.TreeProof is not null)
+                    {
+                        foreach (var child in Rows.Where(child => ReferenceEquals(child.PostUninstallTarget, row.PostUninstallTarget) &&
+                            ResidueOwnershipPolicy.Overlaps(child.Item, row.Item)).ToArray())
+                            Rows.Remove(child);
+                    }
                     if (row.Item.Policy is not null && row.Item.Investigation is { Category: ResidueCategory.Folder, Children.Count: > 0 })
                     {
                         foreach (var child in Rows.Where(child => !child.Item.IsRegistry &&
@@ -1345,6 +1351,41 @@ public partial class ResidueScanViewModel : ViewModelBase
         }
         StatusText = SelectiveResidueExecution.Summary(report);
         AppendLog(StatusText);
+        if (!token.IsCancellationRequested)
+        {
+            var prunes = completed.Where(result => result.Outcome == ResidueCleanupItemOutcome.Success &&
+                result.Item.RegistryInvestigation?.CanProveEmptyAfterRemoval == true).ToArray();
+            if (prunes.Length > 0)
+            {
+                try { await ShowPruneChoicesAsync(rows, prunes, token); }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            }
+        }
+    }
+
+    private async Task ShowPruneChoicesAsync(IReadOnlyList<ResidueItemRow> selected,
+        IReadOnlyList<ResidueCleanupItemResult> removals, CancellationToken token)
+    {
+        var proved = removals.Where(result => result.QuarantineEntryId is not null)
+            .Select(result => result.QuarantineEntryId!.Value).ToHashSet();
+        var targets = selected.Where(row => removals.Any(result => ReferenceEquals(result.Item, row.Item)))
+            .Select(row => row.PostUninstallTarget!).Distinct();
+        foreach (var target in targets)
+        {
+            var review = _postUninstallBatchValidation is { } batch
+                ? await batch(target, token) : await _postUninstallValidation!(token);
+            if (token.IsCancellationRequested) return;
+            foreach (var item in review.Items.Where(candidate =>
+                candidate.RegistryInvestigation?.PruneAfterValue is { } previous && proved.Contains(previous)))
+            {
+                foreach (var obsolete in Rows.Where(row => ReferenceEquals(row.PostUninstallTarget, target) &&
+                    row.Item.Category == ResidueCategory.RegistryKey && ResidueOwnershipPolicy.Overlaps(row.Item, item)).ToArray())
+                    Rows.Remove(obsolete);
+                Rows.Add(ReviewedRow(target, item, SelectiveExecution?.HasMachineEvidence(target)));
+            }
+        }
+        HookRowEvents();
+        RecountSelected();
     }
 
     private async Task<ResidueCleanupItemResult> ExecuteLegacyReviewedItemAsync(ReviewedResidueSelection choice,

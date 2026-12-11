@@ -8405,4 +8405,8 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Uninstaller.Investigation.SnapshotWindow" xml:space="preserve"><value>Identidade capturada em {0:g}, válida até {1:g}. O histórico de identidade armazena até {2} capturas de {3} KiB cada. Os backups de recuperação têm controles próprios.</value></data>
   <data name="Uninstaller.Investigation.SnapshotExpired" xml:space="preserve"><value>A prova de identidade expirou.</value></data>
   <data name="Uninstaller.Investigation.SnapshotNotStored" xml:space="preserve"><value>A captura tem evidência apenas nesta sessão.</value></data>
+  <data name="Uninstaller.Selective.RegistryTreeNeedsKtm" xml:space="preserve"><value>A remoção ou recuperação desta estrutura do Registro exige KTM disponível.</value></data>
+  <data name="Uninstaller.Ownership.Reason.RegistryTree" xml:space="preserve"><value>A inspeção confirmou a estrutura completa do Registro. A remoção inclui as subchaves e os valores apresentados.</value></data>
+  <data name="Uninstaller.Ownership.Reason.PruneEmptyKey" xml:space="preserve"><value>Depois da remoção do último valor, a chave original está vazia. Esta seleção autoriza a remoção apenas da chave indicada.</value></data>
+  <data name="Uninstaller.RegistryDiscovery.TreeMembers" xml:space="preserve"><value>Estrutura revisada com {0} chaves, incluindo a raiz.</value></data>
 </root>

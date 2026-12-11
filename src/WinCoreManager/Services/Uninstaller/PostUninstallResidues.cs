@@ -20,6 +20,7 @@ internal sealed record PostUninstallTarget(InstalledProgram Program, string? Loc
     internal Guid? SavedSnapshotId { get; init; }
     internal HistoricalMachineAnchor? HistoricalAnchor { get; init; }
     internal ResidueInvestigationFocus? InvestigationFocus { get; init; }
+    internal RegistryPruneCheckpoints RegistryPruning { get; } = new();
 }
 
 internal sealed record PostUninstallRegistryEvidence(string Fingerprint, long? LastWrite);

@@ -236,22 +236,17 @@ public sealed class WindowsResidueRegistry : IResidueRegistryReader, IResidueReg
             (redirectedPath is null || !WindowsStartupRunRegistry.MatchesPath(key.Handle, rootPath, redirectedPath)))
             throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Identity"));
         var write = QueryLeafInfo(key.Handle, out var subKeys, out var valueCount);
-        if (subKeys > 0)
-        {
-            if (!configuration) return new RegistryKeyContents([], ["*"], false);
-            if (subKeys > 16) throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
-            var children = key.GetSubKeyNames();
-            if (QueryLeafInfo(key.Handle, out var observedChildren, out _) != write || observedChildren != children.Length)
-                throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Identity"));
-            return new RegistryKeyContents([], children, false) { LastWrite = write };
-        }
+        if (subKeys > 0 && !configuration) return new RegistryKeyContents([], ["*"], false);
+        if (subKeys > RegistryResidueTree.MaxChildren)
+            throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
+        var children = subKeys == 0 ? [] : key.GetSubKeyNames();
         if (valueCount > maxValues) throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
         var names = key.GetValueNames();
         if (names.Length > maxValues) throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
         var values = names.Select(name => ReadNativeValue(key.Handle, name, 4096)).ToArray();
-        if (QueryLeafInfo(key.Handle, out subKeys, out valueCount) != write || subKeys != 0 || valueCount != values.Length)
+        if (QueryLeafInfo(key.Handle, out subKeys, out valueCount) != write || subKeys != children.Length || valueCount != values.Length)
             throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Identity"));
-        return new RegistryKeyContents(values, [], false) { LastWrite = write };
+        return new RegistryKeyContents(values, children, false) { LastWrite = write };
     }
 
     internal static long QueryLeafInfo(SafeRegistryHandle key, out uint subKeys, out uint values)

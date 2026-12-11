@@ -90,6 +90,7 @@ internal sealed partial class SelectiveResidueExecution(
             var result = default(ResidueCleanupItemResult);
             string? technical = null;
             var inconclusive = false;
+            using var emptyProof = new EmptyKeyHandle();
             try
             {
                 token.ThrowIfCancellationRequested();
@@ -142,7 +143,8 @@ internal sealed partial class SelectiveResidueExecution(
                             });
                             AfterBackupForTest?.Invoke();
                             EnsureCurrent(choice, current, token);
-                        }, token, move => Checkpoint(receipt with { RegistryRenamed = true, RegistryMove = move }));
+                        }, token, move => Checkpoint(receipt with { RegistryRenamed = true, RegistryMove = move }),
+                            (handle, _) => emptyProof.Handle = handle);
                         AfterRegistryCommitForTest?.Invoke();
                         receipt = receipt with { RegistryGuardStamp = stamp };
                     }
@@ -203,6 +205,15 @@ internal sealed partial class SelectiveResidueExecution(
                 Message = technical is null ? result.Message : $"{result.Message} ({technical})",
                 LegacyBackupId = item.Policy is null ? result.QuarantineEntryId : null,
             });
+            if (receipt.State == SelectiveResidueState.Removed && receipt.PhysicalRegistryPath is { } physical)
+            {
+                if (emptyProof.Handle is { } handle && receipt.RegistryGuardStamp is { } recordedStamp)
+                {
+                    choice.Target.RegistryPruning.Save(physical, receipt.Id, recordedStamp, handle);
+                    emptyProof.Handle = null;
+                }
+                else if (receipt.PrunedFromValue is not null) choice.Target.RegistryPruning.Forget(physical);
+            }
             results.Add(result);
             completed(result);
 
@@ -368,6 +379,22 @@ internal sealed partial class SelectiveResidueExecution(
                 throw;
             }
             journal.Save(current with { State = SelectiveResidueState.Restored, Message = null });
+            if (receipt.PrunedFromValue is { } previous && receipt.PhysicalRegistryPath is { } physical)
+            {
+                // Recovery of the empty key and its value are still separate operations. Rebind the earlier
+                // value receipt only after verified publication, under the same journal lease.
+                try
+                {
+                    var predecessor = journal.Read(previous);
+                    if (IsPrunePredecessor(predecessor, receipt.SnapshotId, receipt.Path, physical, receipt.BeforePruneStamp) &&
+                        ReadRegistryBackup(journal, predecessor) is not null)
+                        journal.Save(predecessor with { RegistryGuardStamp = registry.RestoredPruneStamp(receipt, backup) });
+                }
+                catch (Exception ex) when (Expected(ex))
+                {
+                    System.Diagnostics.Trace.WriteLine($"Registry prune predecessor remained guarded: {ex.GetType().Name}");
+                }
+            }
             return new(QuarantineRestoreStatus.Restored, LocalizationService.Source("Message.ItemRestoredToItsOriginalLocation"), null);
         }
         catch (SelectiveRegistryConflictException ex)
@@ -499,6 +526,10 @@ internal sealed partial class SelectiveResidueExecution(
                 throw new IOException(LocalizationService.Source("Uninstaller.Residue.InstallationUnverified"));
             return;
         }
+        if (item.RegistryInvestigation is { PruneAfterValue: { } prior, PhysicalPath: var physical, LastWrite: var stamp } &&
+            (choice.Target.RegistryPruning.Match(physical, stamp) != prior ||
+                !IsPrunePredecessor(journal.Read(prior), choice.Target.IdentitySnapshot?.Id, item.Location, physical, stamp)))
+            throw new IOException(LocalizationService.Source(Changed));
         if (!canMutate(choice.Target, item.Location))
             throw new IOException(LocalizationService.Source("Uninstaller.Residue.InstallationUnverified"));
     }
@@ -592,7 +623,24 @@ internal sealed partial class SelectiveResidueExecution(
             AdditionalConsent: choice.ConsentGranted && choice.Item.Policy?.RequiresAdditionalConsent == true,
             Registration: new(choice.Target.Program.RegistryPath, choice.Target.Program.RegistryKeyName, choice.Target.Program.Is64Bit,
                 choice.Target.Program.Kind, choice.Target.Program.MsiProductCode, choice.Target.Program.MsiContext),
-            MachineScope: MachineScope(choice.Target));
+            MachineScope: MachineScope(choice.Target),
+            RegistryStructure: choice.Item.RegistryInvestigation is { ExclusiveProtocol: true }
+                ? RegistryResidueStructure.Protocol : choice.Item.RegistryInvestigation?.TreeProof is not null
+                    ? RegistryResidueStructure.ConfigurationTree : RegistryResidueStructure.Leaf,
+            PrunedFromValue: choice.Item.RegistryInvestigation?.PruneAfterValue,
+            BeforePruneStamp: choice.Item.RegistryInvestigation is { PruneAfterValue: not null } prune ? prune.LastWrite : null);
+
+    private static bool IsPrunePredecessor(SelectiveResidueReceipt predecessor, Guid? snapshot, string path,
+        string physical, long? stamp) => snapshot is not null && predecessor.SnapshotId == snapshot &&
+            predecessor.State == SelectiveResidueState.Removed && predecessor.Category == ResidueCategory.RegistryValue &&
+            predecessor.RegistryGuardStamp == stamp && PathsEqual(predecessor.Path, path) &&
+            PathsEqual(predecessor.PhysicalRegistryPath, physical);
+
+    private sealed class EmptyKeyHandle : IDisposable
+    {
+        internal Microsoft.Win32.SafeHandles.SafeRegistryHandle? Handle { get; set; }
+        public void Dispose() => Handle?.Dispose();
+    }
 
     private static bool SameLocation(ResidueItem item, ResidueItem other) =>
         item.Category == other.Category && item.Is64BitView == other.Is64BitView &&

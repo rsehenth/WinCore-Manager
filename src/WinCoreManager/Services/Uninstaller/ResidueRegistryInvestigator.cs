@@ -32,7 +32,8 @@ internal sealed record RegistryInvestigationFinding(RegistryInvestigationScope S
     IReadOnlyList<RegistryAssociationBasis> Reasons, Guid? SnapshotId, bool NarrowReference = false,
     string? ReferencePath = null, string? ContentFingerprint = null, bool ExactProductCode = false,
     ServiceRunState ServiceState = ServiceRunState.Unavailable, bool DeviceAssociation = false,
-    bool OrphanArpVerified = false, bool DedicatedConfiguration = false)
+    bool OrphanArpVerified = false, bool DedicatedConfiguration = false,
+    RegistryResidueTreeMember[]? TreeProof = null, bool ExclusiveProtocol = false, bool CanProveEmptyAfterRemoval = false, Guid? PruneAfterValue = null)
 {
     internal string Location => $@"{Scope.Hive}\{Path}";
     internal bool IsProtected => Reasons.Any(reason => reason is RegistryAssociationBasis.Shared or
@@ -46,6 +47,8 @@ internal sealed record RegistryInvestigationFinding(RegistryInvestigationScope S
             reasons.Add(LocalizationService.Source("Uninstaller.Ownership.Reason.ActiveReference"));
         if (DeviceAssociation) reasons.Add(LocalizationService.Source("Uninstaller.Ownership.Reason.DriverDevice"));
         if (Parent is not null) reasons.Add(LocalizationService.Source("Uninstaller.Investigation.Parent", Parent));
+        if (TreeProof is { } tree)
+            reasons.Add(LocalizationService.Source("Uninstaller.RegistryDiscovery.TreeMembers", tree.Length));
         if (legacy is not null) reasons.AddRange(legacy.Justifications);
         return new()
         {
@@ -367,11 +370,11 @@ internal sealed partial class ResidueRegistryInvestigator(IRegistryInvestigation
                 return result;
             }
 
-            internal RegistryInvestigationRead ReadConfigurationLeaf(string path)
+            internal RegistryInvestigationRead ReadConfigurationLeaf(string path, bool treeNode = false)
             {
                 Check();
                 if (++_probes > 18_000) throw new SourceStopped(RegistryInvestigationIssue.Limited);
-                var result = reader.ReadConfigurationLeaf(scope, path, Check);
+                var result = treeNode ? reader.ReadTreeNode(scope, path, Check) : reader.ReadConfigurationLeaf(scope, path, Check);
                 _values += result.ValuesExamined;
                 if (result.PhysicalPath is not null) _keys++;
                 if (result.Issue is { } issue && issue != RegistryInvestigationIssue.Missing) Issues.Add(issue);

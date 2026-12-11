@@ -12,7 +12,10 @@ using WinCoreManager.Services.Startup;
 namespace WinCoreManager.Services.Uninstaller;
 
 internal sealed record SelectiveRegistryValue(string Name, int Type, byte[] Bytes);
-internal sealed record SelectiveRegistryBackup(SelectiveRegistryValue[] Values, byte[]? Security);
+internal sealed record SelectiveRegistryBranch(string RelativePath, SelectiveRegistryValue[] Values, byte[] Security);
+
+internal sealed record SelectiveRegistryBackup(SelectiveRegistryValue[] Values, byte[]? Security,
+    SelectiveRegistryBranch[]? Branches = null);
 internal sealed class SelectiveRegistryConflictException(string message) : IOException(message);
 
 internal sealed partial class ResidueRegistryMutation
@@ -25,7 +28,7 @@ internal sealed partial class ResidueRegistryMutation
         finding.NarrowReference && finding.ContentFingerprint is not null && finding.LastWrite > 0 &&
         finding.ValueName?.Any(char.IsControl) != true &&
         (!finding.DedicatedConfiguration || finding is { Source: RegistryInvestigationSource.Software, ValueName: null, IsProtected: false }) &&
-        (finding.Scope.Machine
+        (finding.ExclusiveProtocol ? CanWriteProtocol(finding) : finding.Scope.Machine
             ? CanWriteMachine(finding.Path, allowUninstallEntry: finding.Source == RegistryInvestigationSource.Arp && finding.OrphanArpVerified) &&
               MachinePhysicalPath(finding.Path, finding.PhysicalPath) is not null
             : finding.Scope.Sid is { } sid && CanWrite(ResidueRegistryHive.CurrentUser, finding.Path) &&
@@ -38,16 +41,20 @@ internal sealed partial class ResidueRegistryMutation
     /// </summary>
     internal string? TransactionRestriction(RegistryInvestigationFinding finding, bool value)
     {
-        if (!value && finding.Source == RegistryInvestigationSource.Software) return null;
+        if (!value && finding.Source == RegistryInvestigationSource.Software && finding.TreeProof is null) return null;
         try
         {
+            var currentUserProtocol = finding.ExclusiveProtocol && !finding.Scope.Machine;
             using var root = finding.Scope.Machine
                 ? RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)
-                : RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Default);
+                : RegistryKey.OpenBaseKey(currentUserProtocol ? RegistryHive.Users : RegistryHive.CurrentUser, RegistryView.Default);
             var separator = finding.Path.IndexOf('\\');
+            var probe = currentUserProtocol ? finding.Scope.Sid + "_Classes"
+                : finding.ExclusiveProtocol ? RegistryProtocolReferences.Classes
+                : separator < 0 ? finding.Path : finding.Path[..separator];
             using var transaction = WindowsStartupRunRegistry.Begin();
-            var status = WindowsStartupRunRegistry.RegOpenKeyTransactedW(isolatedHive ?? root.Handle,
-                separator < 0 ? finding.Path : finding.Path[..separator], OpenLink, KeyRead, out var key, transaction, 0);
+            var status = WindowsStartupRunRegistry.RegOpenKeyTransactedW(isolatedHive ?? root.Handle, probe,
+                OpenLink, KeyRead, out var key, transaction, 0);
             key.Dispose();
             if (status != ResourceManagerNotActive && KtmUnavailableForTest?.Invoke("probe") != true) return null;
         }
@@ -55,7 +62,7 @@ internal sealed partial class ResidueRegistryMutation
         {
             return null;
         }
-        return value ? "Uninstaller.Selective.RegistryValueNeedsKtm"
+        return finding.TreeProof is not null ? RegistryTreeNeedsKtm : value ? "Uninstaller.Selective.RegistryValueNeedsKtm"
             : finding.Source == RegistryInvestigationSource.Arp ? "Uninstaller.Selective.RegistryUninstallNeedsKtm"
             : "Uninstaller.Selective.RegistryLeafNeedsKtm";
     }
@@ -87,9 +94,11 @@ internal sealed partial class ResidueRegistryMutation
     }
 
     internal long? RemoveSelective(SelectiveResidueReceipt receipt, RegistryInvestigationFinding finding,
-        Action<SelectiveRegistryBackup, bool> saveBackup, CancellationToken token, Action<SelectiveRegistryMove>? moved = null)
+        Action<SelectiveRegistryBackup, bool> saveBackup, CancellationToken token, Action<SelectiveRegistryMove>? moved = null,
+        Action<SafeRegistryHandle, long>? emptied = null)
     {
-        if (!CanWriteSelective(finding))
+        if (!CanWriteSelective(finding) || (receipt.RegistryStructure != RegistryResidueStructure.Leaf) != (finding.TreeProof is not null) ||
+            (receipt.RegistryStructure == RegistryResidueStructure.Protocol) != finding.ExclusiveProtocol)
             throw new UnauthorizedAccessException();
 
         using var root = OpenSelectiveRoot(receipt, out var path, out var rootPath, out var view);
@@ -114,21 +123,30 @@ internal sealed partial class ResidueRegistryMutation
                 // A retained handle cannot resolve to a replacement key after the transaction commits.
                 guard = direct.Open(guardPath, KeyRead);
                 guardBefore = WindowsResidueRegistry.QueryLeafInfo(guard, out _, out _);
-                StageRemoval(session, direct, path, leaf, name, finding, saveBackup, token);
-                if (leaf)
+                if (finding.TreeProof is { } tree)
+                    StageRegistryTreeRemoval(session, direct, path, tree, finding, saveBackup, token);
+                else
                 {
-                    using var parent = session.Open(parentPath, KeyRead);
-                    Check(RegDeleteKeyTransactedW(parent, path[(parentPath.Length + 1)..], view, 0, transaction, 0));
+                    StageRemoval(session, direct, path, leaf, name, finding, saveBackup, token);
+                    if (leaf) DeleteTransactedKey(session, path);
                 }
                 FaultKtm("commit");
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == ResourceManagerNotActive)
             {
                 transaction.Dispose();
+                if (finding.TreeProof is not null)
+                    throw new SelectiveRegistryKtmUnavailableException(RegistryTreeNeedsKtm);
                 QuarantineRegistryLeaf(direct, path, receipt, finding, saveBackup, moved, token);
                 return null;
             }
-            return CommitRemoval(transaction, direct, guard, guardPath, guardBefore, path, leaf, name);
+            var stamp = CommitRemoval(transaction, direct, guard, guardPath, guardBefore, path, leaf, name);
+            if (!leaf && finding.CanProveEmptyAfterRemoval && emptied is not null && IsEmptyAt(guard, stamp))
+            {
+                emptied(guard, stamp);
+                guard = null;
+            }
+            return stamp;
         }
         finally { guard?.Dispose(); }
     }
@@ -138,7 +156,8 @@ internal sealed partial class ResidueRegistryMutation
     {
         using var key = session.Open(path, KeyRead | (leaf ? DeleteAccess : KeySetValue));
         var stamp = WindowsResidueRegistry.QueryLeafInfo(key, out var children, out var count);
-        if (stamp != finding.LastWrite || (leaf && (children != 0 || count > 64)))
+        if (stamp != finding.LastWrite || (leaf && (children != 0 || count > 64)) ||
+            finding.CanProveEmptyAfterRemoval && (children != 0 || count != 1))
             throw Changed();
         var names = leaf ? RegistryKey.FromHandle(key).GetValueNames() : [name!];
         if (leaf && names.Length != count) throw Changed();
@@ -161,7 +180,8 @@ internal sealed partial class ResidueRegistryMutation
         EnsureInstallerIdle();
         RequireMachineRegistryChain(direct, path, finding.Scope.Machine);
         if (WindowsResidueRegistry.QueryLeafInfo(key, out children, out _) != stamp || leaf && children != 0 ||
-            leaf && !ReadSecurity(key).SequenceEqual(backup.Security!))
+            leaf && !ReadSecurity(key).SequenceEqual(backup.Security!) ||
+            finding.CanProveEmptyAfterRemoval && !HasSingleValue(key))
             throw Changed();
         FaultKtm("mutate");
         if (!leaf)
@@ -175,6 +195,22 @@ internal sealed partial class ResidueRegistryMutation
                 readAllNative: nativeLeaf) is { Fingerprint: not null } observation && !limited
                 ? observation : throw Changed();
         }
+    }
+
+    private static bool HasSingleValue(SafeRegistryHandle handle)
+    {
+        WindowsResidueRegistry.QueryLeafInfo(handle, out var children, out var values);
+        return children == 0 && values == 1;
+    }
+
+    private static bool IsEmptyAt(SafeRegistryHandle handle, long stamp)
+    {
+        try
+        {
+            return WindowsResidueRegistry.QueryLeafInfo(handle, out var children, out var values) == stamp &&
+                children == 0 && values == 0;
+        }
+        catch (Exception ex) when (IsExpected(ex)) { return false; }
     }
 
     // A failed commit has an unknown outcome: the Registry itself decides between "not applied" and "applied".
@@ -238,8 +274,11 @@ internal sealed partial class ResidueRegistryMutation
                     (!isUninstallLeaf && WindowsResidueRegistry.QueryLeafInfo(guard, out _, out _) != receipt.RegistryGuardStamp))
                     throw Conflict();
                 EnsureInstallerIdle();
-                if (leaf)
+                if (receipt.RegistryStructure != RegistryResidueStructure.Leaf)
+                    StageRegistryTreeRestore(session, direct, path, receipt, backup);
+                else if (leaf)
                 {
+                    if (backup.Branches is not null) throw Changed();
                     ValidateBackup(backup, leaf: true);
                     Check(RegCreateKeyTransactedW(guard, path[(parentPath.Length + 1)..], 0, null, 0,
                         KeyRead | KeySetValue | WriteSecurity | view, 0, out var key, out var disposition, transaction, 0));
@@ -263,6 +302,8 @@ internal sealed partial class ResidueRegistryMutation
         catch (Win32Exception ex) when (ex.NativeErrorCode == ResourceManagerNotActive)
         {
             transaction.Dispose();
+            if (receipt.RegistryStructure != RegistryResidueStructure.Leaf)
+                throw new SelectiveRegistryKtmUnavailableException(RegistryTreeNeedsKtm);
             RestoreLeafWithoutKtm(direct, path, receipt, backup, beforeCommit, moved);
             return;
         }
@@ -270,9 +311,26 @@ internal sealed partial class ResidueRegistryMutation
         beforeCommit();
         Commit(transaction);
         using var committed = direct.Open(path, KeyRead);
-        foreach (var value in backup.Values)
-            VerifyValue(committed, value);
+        if (receipt.RegistryStructure != RegistryResidueStructure.Leaf)
+        {
+            if (!SameTree(ReadNativeTree(direct.Open, path, CancellationToken.None).Backup, backup)) throw Changed();
+        }
+        else
+            foreach (var value in backup.Values)
+                VerifyValue(committed, value);
         Check(RegFlushKey(committed));
+    }
+
+    internal long RestoredPruneStamp(SelectiveResidueReceipt receipt, SelectiveRegistryBackup backup)
+    {
+        if (receipt.PrunedFromValue is null || backup is not { Values.Length: 0, Branches: null, Security: not null })
+            throw Changed();
+        using var root = OpenSelectiveRoot(receipt, out var path, out var rootPath, out var view);
+        var session = new DirectSession(isolatedHive ?? root.Handle, rootPath, view);
+        RequireMachineRegistryChain(session, path, IsMachineReceipt(receipt));
+        using var key = session.Open(path, KeyRead);
+        if (!SameLeaf(CaptureLeaf(key, out var stamp), backup)) throw Changed();
+        return stamp;
     }
 
     private static void ValidateBackup(SelectiveRegistryBackup backup, bool leaf)
@@ -306,6 +364,13 @@ internal sealed partial class ResidueRegistryMutation
     {
         using var identity = WindowsIdentity.GetCurrent();
         var sid = identity.User?.Value;
+        if (receipt.RegistryStructure is not (RegistryResidueStructure.Leaf or RegistryResidueStructure.ConfigurationTree or
+                RegistryResidueStructure.Protocol) ||
+            receipt.RegistryStructure != RegistryResidueStructure.Leaf &&
+                (receipt.Category != ResidueCategory.RegistryKey || receipt.ValueName is not null || receipt.RegistryRenamed))
+            throw new UnauthorizedAccessException();
+        if (receipt.RegistryStructure == RegistryResidueStructure.Protocol)
+            return OpenProtocolRoot(receipt, sid, out path, out rootPath, out view);
         if (sid is not null && sid == receipt.OwnerSid && ResiduePathRules.TryParseRegistryPath(receipt.Path, out var machineHive, out var logical) &&
             machineHive == ResidueRegistryHive.LocalMachine)
         {
@@ -358,7 +423,7 @@ internal sealed partial class ResidueRegistryMutation
         return new(name, NativeRegistryValue.GetTypeCode(raw.Kind), ((NativeRegistryValue)raw.Data).Bytes);
     }
 
-    private static byte[] ReadSecurity(SafeRegistryHandle key)
+    internal static byte[] ReadSecurity(SafeRegistryHandle key)
     {
         uint size = 0;
         if (RegGetKeySecurity(key, OwnerGroupDacl, null, ref size) != 122 || size is 0 or > 65536)

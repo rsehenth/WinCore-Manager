@@ -336,14 +336,13 @@ internal sealed partial class PostUninstallResidues
                 {
                     Is64BitView = view,
                     RegistryLastWrite = contents.LastWrite,
-                    RegistryConfigurationFingerprint = contents.SubKeyNames.Count == 0 &&
-                        contents.Values.All(value => ResidueRegistryInvestigator.SafeConfigurationName(value.Name))
+                    RegistryConfigurationFingerprint = contents.Values.All(value => ResidueRegistryInvestigator.SafeConfigurationName(value.Name))
                         ? WindowsRegistryInvestigationReader.ConfigurationFingerprint(contents.Values) : null,
                 });
                 foreach (var child in contents.SubKeyNames)
                 {
-                    if (!SafeProductSegment(child) || !ResidueRegistryInvestigator.SafeConfigurationName(child)) continue;
-                    if (configurationDepth == 2)
+                    if (!RegistryResidueTree.SafeSegment(child)) continue;
+                    if (configurationDepth == RegistryResidueTree.MaxDepth)
                     {
                         LimitSource(source);
                         break;

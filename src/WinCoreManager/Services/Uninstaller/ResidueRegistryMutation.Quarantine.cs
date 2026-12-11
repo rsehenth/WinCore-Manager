@@ -224,6 +224,9 @@ internal sealed partial class ResidueRegistryMutation
     {
         using var root = OpenSelectiveRoot(receipt, out var path, out var rootPath, out var view);
         var session = new DirectSession(isolatedHive ?? root.Handle, rootPath, view);
+        if (receipt.RegistryStructure != RegistryResidueStructure.Leaf)
+            return IsKeyAbsent(session.Root, path, session.View) ? null :
+                SameTree(ReadNativeTree(session.Open, path, CancellationToken.None).Backup, backup);
         if (receipt.Category == ResidueCategory.RegistryKey) return Inspect(session, path, backup);
         if (backup.Values is not [var expected] || IsKeyAbsent(session.Root, path, session.View)) return null;
         using var key = session.Open(path, KeyRead);
