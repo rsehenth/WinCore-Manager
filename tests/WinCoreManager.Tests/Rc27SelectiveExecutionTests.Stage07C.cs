@@ -91,7 +91,8 @@ public sealed partial class Rc27SelectiveExecutionTests
         if (busy)
         {
             using var open = File.Open(last.Item.Location, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
-            Assert.Equal(1, (await Run(executor, [folder], items)).FailureCount);
+            // E11-M01: one member left with a backup and the busy one stayed, so the tree is partial, not failed.
+            Assert.Equal(1, (await Run(executor, [folder], items)).PartialCount);
         }
         else
         {
@@ -125,7 +126,7 @@ public sealed partial class Rc27SelectiveExecutionTests
         var added = Path.Combine(Path.GetDirectoryName(files[1].Item.Location)!, "new.txt");
         executor.BeforeEmptyDirectoryDeleteForTest = () => File.WriteAllText(added, "late data");
         var report = await Run(executor, [folder], items);
-        Assert.Equal(1, report.FailureCount);
+        Assert.Equal(1, report.PartialCount);
         Assert.Equal("late data", File.ReadAllText(added));
         Assert.False(File.Exists(files[1].Item.Location));
         var receipt = Assert.Single(executor.GetReceipts());
@@ -133,7 +134,8 @@ public sealed partial class Rc27SelectiveExecutionTests
         Assert.True(result.Status == QuarantineRestoreStatus.Restored, result.Message);
         Assert.Equal("late data", File.ReadAllText(added));
         Assert.True(File.Exists(files[1].Item.Location));
-        Assert.Equal(new[] { HistoryStatus.Failure, HistoryStatus.Success }, _history.Records.Select(row => row.Status));
+        // A partial removal is recorded as interrupted (E11-M01), then the recovery as a success.
+        Assert.Equal(new[] { HistoryStatus.Interrupted, HistoryStatus.Success }, _history.Records.Select(row => row.Status));
     }
 
     [Stage07CSymbolicLinkFact]

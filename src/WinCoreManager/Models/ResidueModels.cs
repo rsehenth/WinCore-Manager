@@ -111,6 +111,10 @@ public enum ResidueCleanupItemOutcome
     SkippedInvalid = 4,
     /// <summary>Não executado porque o usuário cancelou antes.</summary>
     SkippedCancelled = 5,
+    /// <summary>Parte da árvore saiu com backup verificado; o restante foi preservado ou ficou pendente.</summary>
+    PartiallyRemoved = 6,
+    /// <summary>Houve mutação cujo resultado não pôde ser comprovado; as cópias foram preservadas.</summary>
+    Inconclusive = 7,
 }
 
 public sealed class ResidueCleanupItemResult
@@ -135,6 +139,8 @@ public sealed class ResidueCleanupReport
     public int SuccessCount => Results.Count(r => r.Outcome == ResidueCleanupItemOutcome.Success);
     public int FailureCount => Results.Count(r => r.Outcome is ResidueCleanupItemOutcome.BackupFailed or ResidueCleanupItemOutcome.Failed);
     public int SkippedCount => Results.Count(r => r.Outcome is ResidueCleanupItemOutcome.SkippedInvalid or ResidueCleanupItemOutcome.SkippedCancelled);
+    public int PartialCount => Results.Count(r => r.Outcome == ResidueCleanupItemOutcome.PartiallyRemoved);
+    public int InconclusiveCount => Results.Count(r => r.Outcome == ResidueCleanupItemOutcome.Inconclusive);
     /// <summary>Verdadeiro somente quando TODOS os itens foram concluídos.</summary>
     public bool IsFullSuccess => Results.Count > 0 && !WasCancelledByUser && SuccessCount == Results.Count;
 }

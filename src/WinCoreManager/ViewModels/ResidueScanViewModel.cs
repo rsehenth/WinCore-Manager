@@ -1240,6 +1240,8 @@ public partial class ResidueScanViewModel : ViewModelBase
                 }
                 else if (result.Outcome == ResidueCleanupItemOutcome.SkippedInvalid) ++_sessionBlockedCount;
                 else if (result.Outcome == ResidueCleanupItemOutcome.SkippedCancelled) _sessionCanceled = true;
+                // A partial tree stays listed: its remaining members were preserved and the removed ones are recoverable.
+                else if (result.Outcome == ResidueCleanupItemOutcome.PartiallyRemoved) _sessionCanceled |= token.IsCancellationRequested;
                 else ++_sessionFailedCount;
             }
             RecountSelected();
@@ -1541,8 +1543,11 @@ public partial class ResidueScanViewModel : ViewModelBase
         {
             try
             {
-                var receipts = await Task.Run(() => selective.GetReceipts(includeTreeMembers: showReceipts)).ConfigureAwait(true);
-                foreach (var receipt in receipts.Where(selective.IsRecoverable).OrderByDescending(r => r.Timestamp))
+                // Tree members feed the same assessment that Backups shows; only top-level receipts are listed.
+                var all = await Task.Run(() => selective.GetReceipts(includeTreeMembers: true)).ConfigureAwait(true);
+                var recoverable = await Task.Run(() => all.Where(r => selective.IsRecoverable(r, all)).ToArray()).ConfigureAwait(true);
+                var receipts = showReceipts ? all : all.Where(r => r.TreeId is null).ToArray();
+                foreach (var receipt in recoverable.OrderByDescending(r => r.Timestamp))
                 {
                     QuarantineEntries.Add(new QuarantineEntryRow(new QuarantineEntry
                     {

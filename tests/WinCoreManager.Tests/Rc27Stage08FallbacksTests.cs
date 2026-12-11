@@ -315,7 +315,7 @@ public sealed class Rc27Stage08FallbacksTests(ITestOutputHelper output) : IDispo
         Assert.Contains(review.Items, item => item.Location == exe && item.Policy?.Classification == ResiduePolicyClass.Exclusive);
     }
 
-    [Fact]
+    [HkcuKtmFact]
     public async Task OrphanArpRealHkcuEntryRequiresIndividualConsentDeletesTransactionallyAndRestoresAllNativeTypes()
     {
         var keyName = "WinCoreStage08Orphan_" + Guid.NewGuid().ToString("N");

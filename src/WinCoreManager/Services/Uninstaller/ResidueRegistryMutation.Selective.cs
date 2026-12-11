@@ -30,6 +30,35 @@ internal sealed partial class ResidueRegistryMutation
             : finding.Scope.Sid is { } sid && CanWrite(ResidueRegistryHive.CurrentUser, finding.Path) &&
               PathsEqual(finding.PhysicalPath, $@"\REGISTRY\USER\{sid}\{finding.Path}"));
 
+    /// <summary>
+    /// Restriction shown before consent: values and Uninstall entries have no route without a Registry transaction
+    /// (E11-A02). KTM can change within a boot, so the hive that would be written is probed on each call. The
+    /// operation probes again and refuses without mutation if KTM becomes unavailable afterwards.
+    /// </summary>
+    internal string? TransactionRestriction(RegistryInvestigationFinding finding, bool value)
+    {
+        if (!value && finding.Source == RegistryInvestigationSource.Software) return null;
+        try
+        {
+            using var root = finding.Scope.Machine
+                ? RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)
+                : RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Default);
+            var separator = finding.Path.IndexOf('\\');
+            using var transaction = WindowsStartupRunRegistry.Begin();
+            var status = WindowsStartupRunRegistry.RegOpenKeyTransactedW(isolatedHive ?? root.Handle,
+                separator < 0 ? finding.Path : finding.Path[..separator], OpenLink, KeyRead, out var key, transaction, 0);
+            key.Dispose();
+            if (status != ResourceManagerNotActive && KtmUnavailableForTest?.Invoke("probe") != true) return null;
+        }
+        catch (Exception ex) when (IsExpected(ex))
+        {
+            return null;
+        }
+        return value ? "Uninstaller.Selective.RegistryValueNeedsKtm"
+            : finding.Source == RegistryInvestigationSource.Arp ? "Uninstaller.Selective.RegistryUninstallNeedsKtm"
+            : "Uninstaller.Selective.RegistryLeafNeedsKtm";
+    }
+
     // HKLM is written only by an elevated instance (or a loaded test hive), under the same protections as the review.
     internal bool CanWriteMachine(string path, bool allowUninstallEntry = false)
     {
@@ -57,158 +86,217 @@ internal sealed partial class ResidueRegistryMutation
     }
 
     internal long? RemoveSelective(SelectiveResidueReceipt receipt, RegistryInvestigationFinding finding,
-        Action<SelectiveRegistryBackup, bool> saveBackup, CancellationToken token)
+        Action<SelectiveRegistryBackup, bool> saveBackup, CancellationToken token, Action<SelectiveRegistryMove>? moved = null)
     {
         if (!CanWriteSelective(finding))
             throw new UnauthorizedAccessException();
 
         using var root = OpenSelectiveRoot(receipt, out var path, out var rootPath, out var view);
-        using var transaction = WindowsStartupRunRegistry.Begin();
-        var session = new TransactedSession(isolatedHive ?? root.Handle, rootPath, transaction, view);
-        var direct = new DirectSession(session.Root, rootPath, view);
-        string parentPath;
-        try { parentPath = OpenSelectiveAncestors(session.Open, path); }
-        catch (Win32Exception ex) when (ex.NativeErrorCode == ResourceManagerNotActive)
-        {
-            QuarantineRegistryLeaf(direct, path, receipt, finding, saveBackup, token);
-            return null;
-        }
+        var direct = new DirectSession(isolatedHive ?? root.Handle, rootPath, view);
         var leaf = receipt.Category == ResidueCategory.RegistryKey;
         var name = receipt.ValueName;
-        var guardPath = leaf ? parentPath : path;
-        RequireMachineRegistryChain(direct, path, finding.Scope.Machine);
-        // A retained handle cannot resolve to a replacement key after the transaction commits.
-        using var guard = direct.Open(guardPath, KeyRead);
-        var guardBefore = WindowsResidueRegistry.QueryLeafInfo(guard, out _, out _);
-        using (var key = session.Open(path, KeyRead | (leaf ? DeleteAccess : KeySetValue)))
+        using var transaction = WindowsStartupRunRegistry.Begin();
+        var session = new TransactedSession(direct.Root, rootPath, transaction, view);
+        SafeRegistryHandle? guard = null;
+        try
         {
-            var stamp = WindowsResidueRegistry.QueryLeafInfo(key, out var children, out var count);
-            if (stamp != finding.LastWrite || (leaf && (children != 0 || count is 0 or > 64)))
-                throw Changed();
-            var names = leaf ? RegistryKey.FromHandle(key).GetValueNames() : [name!];
-            if (leaf && names.Length != count) throw Changed();
-            var observations = names.Select(ReadObservation).ToArray();
-            var fingerprint = leaf
-                ? ResidueOwnershipPolicy.Stamp(observations.OrderBy(value => value.Name, StringComparer.OrdinalIgnoreCase))
-                : observations.Single().Fingerprint;
-            if (finding.ContentFingerprint != fingerprint ||
-                !leaf && finding.ValueType != observations.Single().TypeName)
-                throw Changed();
-
-            var backup = new SelectiveRegistryBackup(names.Select(value => ReadSelectiveValue(key, value)).ToArray(),
-                leaf ? ReadSecurity(key) : null);
-            if (backup.Values.Zip(observations).Any(pair =>
-                pair.Second.Fingerprint != Convert.ToHexString(SHA256.HashData(pair.First.Bytes))))
-                throw Changed();
-            saveBackup(backup, false);
-            token.ThrowIfCancellationRequested();
-            EnsureInstallerIdle();
-            RequireMachineRegistryChain(direct, path, finding.Scope.Machine);
-            if (WindowsResidueRegistry.QueryLeafInfo(key, out children, out _) != stamp || leaf && children != 0 ||
-                leaf && !ReadSecurity(key).SequenceEqual(backup.Security!))
-                throw Changed();
-            if (!leaf)
-                Check(RegDeleteValueW(key, name!));
-
-            RegistryInvestigationValue ReadObservation(string value)
+            string guardPath;
+            long guardBefore;
+            // KTM can become unavailable within a boot (E11-I01), so the route is chosen per operation and per phase.
+            // Every failure in this block precedes the commit: disposing the transaction leaves the Registry untouched.
+            try
             {
-                var limited = false;
-                return WindowsRegistryInvestigationReader.ReadValue(key, value, finding.OrphanArpVerified, ref limited,
-                    readAllNative: finding.OrphanArpVerified) is { Fingerprint: not null } observation && !limited
-                    ? observation : throw Changed();
+                FaultKtm("open");
+                var parentPath = OpenSelectiveAncestors(session.Open, path);
+                guardPath = leaf ? parentPath : path;
+                RequireMachineRegistryChain(direct, path, finding.Scope.Machine);
+                // A retained handle cannot resolve to a replacement key after the transaction commits.
+                guard = direct.Open(guardPath, KeyRead);
+                guardBefore = WindowsResidueRegistry.QueryLeafInfo(guard, out _, out _);
+                StageRemoval(session, direct, path, leaf, name, finding, saveBackup, token);
+                if (leaf)
+                {
+                    using var parent = session.Open(parentPath, KeyRead);
+                    Check(RegDeleteKeyTransactedW(parent, path[(parentPath.Length + 1)..], view, 0, transaction, 0));
+                }
+                FaultKtm("commit");
             }
+            catch (Win32Exception ex) when (ex.NativeErrorCode == ResourceManagerNotActive)
+            {
+                transaction.Dispose();
+                QuarantineRegistryLeaf(direct, path, receipt, finding, saveBackup, moved, token);
+                return null;
+            }
+            return CommitRemoval(transaction, direct, guard, guardPath, guardBefore, path, leaf, name);
         }
-
-        if (leaf)
-        {
-            using var parent = session.Open(parentPath, KeyRead);
-            Check(RegDeleteKeyTransactedW(parent, path[(parentPath.Length + 1)..], view, 0, transaction, 0));
-        }
-
-        Commit(transaction);
-        if (!WindowsStartupRunRegistry.MatchesPath(guard, rootPath, guardPath) ||
-            !(leaf ? IsKeyAbsent(session.Root, path, view) : ValueAbsent(guard, name!)))
-            throw Changed();
-        Check(RegFlushKey(guard));
-        var guardStamp = WindowsResidueRegistry.QueryLeafInfo(guard, out _, out _);
-        if (guardStamp <= guardBefore) throw Changed();
-        return guardStamp;
+        finally { guard?.Dispose(); }
     }
 
-    internal void RestoreSelective(SelectiveResidueReceipt receipt, SelectiveRegistryBackup backup, Action beforeCommit)
+    private void StageRemoval(TransactedSession session, DirectSession direct, string path, bool leaf, string? name,
+        RegistryInvestigationFinding finding, Action<SelectiveRegistryBackup, bool> saveBackup, CancellationToken token)
+    {
+        using var key = session.Open(path, KeyRead | (leaf ? DeleteAccess : KeySetValue));
+        var stamp = WindowsResidueRegistry.QueryLeafInfo(key, out var children, out var count);
+        if (stamp != finding.LastWrite || (leaf && (children != 0 || count is 0 or > 64)))
+            throw Changed();
+        var names = leaf ? RegistryKey.FromHandle(key).GetValueNames() : [name!];
+        if (leaf && names.Length != count) throw Changed();
+        var observations = names.Select(ReadObservation).ToArray();
+        var fingerprint = leaf
+            ? ResidueOwnershipPolicy.Stamp(observations.OrderBy(value => value.Name, StringComparer.OrdinalIgnoreCase))
+            : observations.Single().Fingerprint;
+        if (finding.ContentFingerprint != fingerprint ||
+            !leaf && finding.ValueType != observations.Single().TypeName)
+            throw Changed();
+
+        var backup = new SelectiveRegistryBackup(names.Select(value => ReadSelectiveValue(key, value)).ToArray(),
+            leaf ? ReadSecurity(key) : null);
+        if (backup.Values.Zip(observations).Any(pair =>
+            pair.Second.Fingerprint != Convert.ToHexString(SHA256.HashData(pair.First.Bytes))))
+            throw Changed();
+        saveBackup(backup, false);
+        token.ThrowIfCancellationRequested();
+        EnsureInstallerIdle();
+        RequireMachineRegistryChain(direct, path, finding.Scope.Machine);
+        if (WindowsResidueRegistry.QueryLeafInfo(key, out children, out _) != stamp || leaf && children != 0 ||
+            leaf && !ReadSecurity(key).SequenceEqual(backup.Security!))
+            throw Changed();
+        FaultKtm("mutate");
+        if (!leaf)
+            Check(RegDeleteValueW(key, name!));
+
+        RegistryInvestigationValue ReadObservation(string value)
+        {
+            var limited = false;
+            return WindowsRegistryInvestigationReader.ReadValue(key, value, finding.OrphanArpVerified, ref limited,
+                readAllNative: finding.OrphanArpVerified) is { Fingerprint: not null } observation && !limited
+                ? observation : throw Changed();
+        }
+    }
+
+    // A failed commit has an unknown outcome: the Registry itself decides between "not applied" and "applied".
+    // After the commit, any check that cannot be completed leaves the receipt inconclusive instead of failed.
+    private long CommitRemoval(SafeFileHandle transaction, DirectSession direct, SafeRegistryHandle guard, string guardPath,
+        long guardBefore, string path, bool leaf, string? name)
+    {
+        bool Applied() => WindowsStartupRunRegistry.MatchesPath(guard, direct.RootPath, guardPath) &&
+            (leaf ? IsKeyAbsent(direct.Root, path, direct.View) : ValueAbsent(guard, name!));
+        try
+        {
+            Commit(transaction);
+            FaultKtm("committed");
+        }
+        catch (Win32Exception ex)
+        {
+            bool applied;
+            try { applied = Applied(); }
+            catch (Exception check) when (IsExpected(check)) { throw new SelectiveRegistryInconclusiveException(ex); }
+            if (!applied) throw;
+        }
+        try
+        {
+            if (!Applied()) throw Changed();
+            Check(RegFlushKey(guard));
+            var guardStamp = WindowsResidueRegistry.QueryLeafInfo(guard, out _, out _);
+            if (guardStamp <= guardBefore) throw Changed();
+            return guardStamp;
+        }
+        catch (Exception ex) when (IsExpected(ex))
+        {
+            throw new SelectiveRegistryInconclusiveException(ex);
+        }
+    }
+
+    internal void RestoreSelective(SelectiveResidueReceipt receipt, SelectiveRegistryBackup backup, Action beforeCommit,
+        Action<SelectiveRegistryMove>? moved = null)
     {
         using var root = OpenSelectiveRoot(receipt, out var path, out var rootPath, out var view);
+        var direct = new DirectSession(isolatedHive ?? root.Handle, rootPath, view);
         if (receipt.RegistryRenamed)
         {
-            RestoreRegistryLeaf(new DirectSession(isolatedHive ?? root.Handle, rootPath, view), path, receipt, backup, beforeCommit);
+            RestoreRegistryLeaf(direct, path, receipt, backup, beforeCommit, moved);
             return;
         }
         using var transaction = WindowsStartupRunRegistry.Begin();
-        var session = new TransactedSession(isolatedHive ?? root.Handle, rootPath, transaction, view);
-        var parentPath = OpenSelectiveAncestors(session.Open, path);
+        var session = new TransactedSession(direct.Root, rootPath, transaction, view);
         var leaf = receipt.Category == ResidueCategory.RegistryKey;
         var name = receipt.ValueName;
         if (!leaf && (name is null || backup.Security is not null || backup.Values is not [var single] || single.Name != name))
             throw Changed();
 
-        var isUninstallLeaf = leaf && ResiduePathRules.IsUninstallEntryPath(receipt.Path);
-        using (var guard = session.Open(leaf ? parentPath : path, KeyRead | (leaf ? KeyCreateSubKey : KeySetValue)))
+        try
         {
-            if (receipt.RegistryGuardStamp is null ||
-                (!isUninstallLeaf && WindowsResidueRegistry.QueryLeafInfo(guard, out _, out _) != receipt.RegistryGuardStamp))
-                throw Conflict();
-            EnsureInstallerIdle();
-            if (leaf)
+            FaultKtm("restore");
+            var parentPath = OpenSelectiveAncestors(session.Open, path);
+            var isUninstallLeaf = leaf && ResiduePathRules.IsUninstallEntryPath(receipt.Path);
+            using (var guard = session.Open(leaf ? parentPath : path, KeyRead | (leaf ? KeyCreateSubKey : KeySetValue)))
             {
-                if (backup.Security is not { Length: > 0 and <= 65536 } || backup.Values.Length is 0 or > 64)
-                    throw Changed();
-                Check(RegCreateKeyTransactedW(guard, path[(parentPath.Length + 1)..], 0, null, 0,
-                    KeyRead | KeySetValue | WriteSecurity | view, 0, out var key, out var disposition, transaction, 0));
-                using (key)
+                if (receipt.RegistryGuardStamp is null ||
+                    (!isUninstallLeaf && WindowsResidueRegistry.QueryLeafInfo(guard, out _, out _) != receipt.RegistryGuardStamp))
+                    throw Conflict();
+                EnsureInstallerIdle();
+                if (leaf)
                 {
-                    if (disposition != 1 || !WindowsStartupRunRegistry.MatchesPath(key, rootPath, path))
-                        throw Conflict();
-                    WriteAndVerify(key);
-                    Check(RegSetKeySecurity(key, OwnerGroupDacl, backup.Security));
-                    if (!ReadSecurity(key).SequenceEqual(backup.Security))
-                        throw Changed();
+                    ValidateBackup(backup, leaf: true);
+                    Check(RegCreateKeyTransactedW(guard, path[(parentPath.Length + 1)..], 0, null, 0,
+                        KeyRead | KeySetValue | WriteSecurity | view, 0, out var key, out var disposition, transaction, 0));
+                    using (key)
+                    {
+                        if (disposition != 1 || !WindowsStartupRunRegistry.MatchesPath(key, rootPath, path))
+                            throw Conflict();
+                        WriteBackupValues(key, backup);
+                        ApplySecurity(key, backup.Security!);
+                        if (!ReadSecurity(key).SequenceEqual(backup.Security!))
+                            throw Changed();
+                    }
+                }
+                else
+                {
+                    if (!ValueAbsent(guard, name!)) throw Conflict();
+                    WriteBackupValues(guard, backup);
                 }
             }
-            else
-            {
-                if (!ValueAbsent(guard, name!)) throw Conflict();
-                WriteAndVerify(guard);
-            }
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == ResourceManagerNotActive)
+        {
+            transaction.Dispose();
+            RestoreLeafWithoutKtm(direct, path, receipt, backup, beforeCommit, moved);
+            return;
         }
 
         beforeCommit();
         Commit(transaction);
-        var direct = new DirectSession(session.Root, rootPath, view);
         using var committed = direct.Open(path, KeyRead);
         foreach (var value in backup.Values)
-            Verify(committed, value);
+            VerifyValue(committed, value);
         Check(RegFlushKey(committed));
+    }
 
-        void WriteAndVerify(SafeRegistryHandle key)
-        {
-            foreach (var value in backup.Values)
-            {
-                if (value.Name.Any(char.IsControl) || value.Type is not (0 or 1 or 2 or 3 or 4 or 7 or 11) ||
-                    value.Bytes.Length > 8192 ||
-                    value.Type is 1 or 2 or 7 && value.Bytes.Length % 2 != 0 ||
-                    value.Type == 4 && value.Bytes.Length != 4 ||
-                    value.Type == 11 && value.Bytes.Length != 8)
-                    throw Changed();
-                Check(RegSetValueExW(key, value.Name, 0, value.Type, value.Bytes, value.Bytes.Length));
-                Verify(key, value);
-            }
-        }
+    private static void ValidateBackup(SelectiveRegistryBackup backup, bool leaf)
+    {
+        if (leaf && (backup.Security is not { Length: > 0 and <= 65536 } || backup.Values.Length is 0 or > 64))
+            throw Changed();
+    }
 
-        static void Verify(SafeRegistryHandle key, SelectiveRegistryValue value)
+    private static void WriteBackupValues(SafeRegistryHandle key, SelectiveRegistryBackup backup)
+    {
+        foreach (var value in backup.Values)
         {
-            var observed = ReadSelectiveValue(key, value.Name);
-            if (value.Type != observed.Type || !value.Bytes.SequenceEqual(observed.Bytes)) throw Changed();
+            if (value.Name.Any(char.IsControl) || value.Type is not (0 or 1 or 2 or 3 or 4 or 7 or 11) ||
+                value.Bytes.Length > 8192 ||
+                value.Type is 1 or 2 or 7 && value.Bytes.Length % 2 != 0 ||
+                value.Type == 4 && value.Bytes.Length != 4 ||
+                value.Type == 11 && value.Bytes.Length != 8)
+                throw Changed();
+            Check(RegSetValueExW(key, value.Name, 0, value.Type, value.Bytes, value.Bytes.Length));
+            VerifyValue(key, value);
         }
+    }
+
+    private static void VerifyValue(SafeRegistryHandle key, SelectiveRegistryValue value)
+    {
+        var observed = ReadSelectiveValue(key, value.Name);
+        if (value.Type != observed.Type || !value.Bytes.SequenceEqual(observed.Bytes)) throw Changed();
     }
 
     private RegistryKey OpenSelectiveRoot(SelectiveResidueReceipt receipt, out string path, out string rootPath, out int view)

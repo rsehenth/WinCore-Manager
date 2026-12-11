@@ -10,9 +10,22 @@ using WinCoreManager.Services.Startup;
 
 namespace WinCoreManager.Services.Uninstaller;
 
+// New values go at the end: receipts store the numeric value.
 internal enum SelectiveResidueState
 {
     Selected, Checking, BackedUp, Removed, Blocked, Canceled, Failed, Restoring, Restored, Inconclusive, Discarding,
+    /// <summary>Tree: some members were removed with a backup and the others were preserved or remain unresolved.</summary>
+    PartiallyRemoved,
+}
+
+/// <summary>Registry rename that the kernel confirmed on the verified handle, persisted before any later check.</summary>
+internal enum SelectiveRegistryMove
+{
+    None,
+    /// <summary>The key was moved to its quarantine name.</summary>
+    Parked,
+    /// <summary>The key was moved back to its original name.</summary>
+    Original,
 }
 
 internal sealed record SelectiveResidueReceipt(
@@ -26,7 +39,8 @@ internal sealed record SelectiveResidueReceipt(
     Guid? TreeId = null, bool Tree = false, string? OriginalIdentity = null, string? RestoredIdentity = null,
     string? VolumeStore = null, string? BackupIdentity = null, ResidueFileTransfer.Metadata? Transfer = null,
     EmptyResidueDirectory? DirectoryMetadata = null, string? MachineScope = null,
-    ResidueFileTransfer.Metadata? MovedMetadata = null, string? BackupDescriptorDigest = null)
+    ResidueFileTransfer.Metadata? MovedMetadata = null, string? BackupDescriptorDigest = null,
+    SelectiveRegistryMove RegistryMove = SelectiveRegistryMove.None)
 {
     internal string ReviewedPath => ValueName is null ? Path : $"{Path} · " + (ValueName.Length == 0
         ? Localization.LocalizationService.Current["Uninstaller.RegistryDiscovery.DefaultValue"] : ValueName);

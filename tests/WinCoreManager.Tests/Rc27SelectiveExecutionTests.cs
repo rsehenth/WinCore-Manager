@@ -196,7 +196,12 @@ public sealed partial class Rc27SelectiveExecutionTests : IDisposable
         var receipt = Assert.Single(Executor().GetReceipts());
         Assert.Equal(SelectiveResidueState.BackedUp, receipt.State);
         Assert.True(Directory.Exists(Journal.Payload(receipt.Id)));
-        Assert.False(Executor().IsRecoverable(receipt));
+        // E11-B01: the directory left and its backup matches the receipt, so the interrupted receipt is recoverable.
+        Assert.False(Directory.Exists(choice.Item.Location));
+        Assert.True(Executor().IsRecoverable(receipt));
+        var restored = Executor().Restore(receipt.Id, default);
+        Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
+        Assert.True(Directory.Exists(choice.Item.Location));
     }
 
     [Fact]
@@ -368,7 +373,7 @@ public sealed partial class Rc27SelectiveExecutionTests : IDisposable
         }
     }
 
-    [Fact]
+    [HkcuKtmFact]
     public async Task RegistryInterruptionAfterCommitPreservesBackupWithoutAuthorizingRestore()
     {
         var path = @"Software\WinCoreSelectiveFixture-" + Guid.NewGuid().ToString("N");
@@ -399,7 +404,7 @@ public sealed partial class Rc27SelectiveExecutionTests : IDisposable
         finally { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); }
     }
 
-    [Fact]
+    [HkcuKtmFact]
     public async Task RegistryValueConflictDoesNotTouchReplacementOrSiblings()
     {
         var path = @"Software\WinCoreSelectiveFixture-" + Guid.NewGuid().ToString("N");
@@ -424,7 +429,7 @@ public sealed partial class Rc27SelectiveExecutionTests : IDisposable
         finally { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); }
     }
 
-    [Fact]
+    [HkcuKtmFact]
     public async Task RegistryValueAndLeafPreserveNativeTypeAndSiblings()
     {
         var vendor = "WinCoreSelectiveFixture-" + Guid.NewGuid().ToString("N");

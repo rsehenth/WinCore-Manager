@@ -209,7 +209,7 @@ public sealed class Rc27Stage10IntegrationTests(ITestOutputHelper output) : IDis
             else Assert.Null(historical); // The vMix fixture's executable has no corroborating product metadata.
             Assert.Null(await scanner.ReviewHistoricalUserAsync(snapshot with { OwnerSid = "S-1-5-18" }, inventory, default));
 
-            var backupVm = new ResidueBackupViewModel(backups) { ConfirmDiscard = (_, _) => Task.FromResult(true) };
+            var backupVm = new ResidueBackupViewModel(backups) { ConfirmDiscard = (_, _, _) => Task.FromResult(true) };
             await backupVm.LoadAsync();
             backupVm.SelectAllDiscardable = true;
             Assert.Equal(2, backupVm.SelectedCount);

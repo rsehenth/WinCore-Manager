@@ -116,6 +116,51 @@ public sealed class Rc27Stage09BackupTests : IDisposable
     }
 
     [Fact]
+    public async Task Stage13B_B05_DiscardConfirmationCountsBackupsThatLoseRecovery()
+    {
+        var settings = new TestSettings(Path.Combine(_env.Root, "DataB05"));
+        var journalRoot = Path.Combine(settings.DataDirectory, "Quarantine", "Selective");
+        CreateJournalRoot(journalRoot);
+        var journal = new SelectiveResidueJournal(journalRoot, null);
+        Save(journal, SelectiveResidueState.Removed, "Recoverable A", payload: true);
+        Save(journal, SelectiveResidueState.Removed, "Recoverable B", payload: true);
+        Save(journal, SelectiveResidueState.Canceled, "Unchanged", payload: false);
+        var vm = new WinCoreManager.ViewModels.ResidueBackupViewModel(CreateInventory(Path.Combine(_env.Root, "LegacyB05"), settings));
+        await vm.LoadAsync();
+        Assert.Contains(vm.Entries, row => row.Entry.State == ResidueBackupState.NotChanged && row.CanDiscard && !row.CanRecover);
+        vm.SelectAllDiscardable = true;
+        (int Count, int Recoverable)? asked = null;
+        vm.ConfirmDiscard = (count, _, recoverable) =>
+        {
+            asked = (count, recoverable);
+            return Task.FromResult(false);
+        };
+        await vm.DiscardSelectedCommand.ExecuteAsync(null);
+        Assert.Equal((3, 2), asked);
+        Assert.Equal(3, vm.Entries.Count);
+    }
+
+    [Fact]
+    public void Stage13B_LegacyReceiptWithoutNewFieldsReadsWithDefaultsAndKeepsItsState()
+    {
+        var settings = new TestSettings(Path.Combine(_env.Root, "DataLegacyReceipt"));
+        var journalRoot = Path.Combine(settings.DataDirectory, "Quarantine", "Selective");
+        CreateJournalRoot(journalRoot);
+        var journal = new SelectiveResidueJournal(journalRoot, null);
+        var receipt = Save(journal, SelectiveResidueState.Removed, "Legacy", payload: true);
+        // Receipts written before Etapa 13B have no RegistryMove property; states are stored as numbers.
+        var path = Path.Combine(journalRoot, $"{receipt.Id:N}.json");
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        Assert.True(json.Remove(nameof(SelectiveResidueReceipt.RegistryMove)));
+        Assert.Equal((int)SelectiveResidueState.Removed, json[nameof(SelectiveResidueReceipt.State)]!.GetValue<int>());
+        File.WriteAllText(path, json.ToJsonString());
+        var read = journal.Read(receipt.Id);
+        Assert.Equal((SelectiveResidueState.Removed, SelectiveRegistryMove.None), (read.State, read.RegistryMove));
+        var entry = Assert.Single(CreateInventory(Path.Combine(_env.Root, "LegacyReceiptLegacy"), settings).Enumerate().Entries);
+        Assert.Equal((ResidueBackupState.Available, true, true), (entry.State, entry.CanRecover, entry.CanDiscard));
+    }
+
+    [Fact]
     public void CorruptReceiptDoesNotHideValidEntries()
     {
         var settings = new TestSettings(Path.Combine(_env.Root, "DataCorrupt"));
@@ -201,11 +246,11 @@ public sealed class Rc27Stage09BackupTests : IDisposable
         await vm.DiscardSelectedCommand.ExecuteAsync(null);
         Assert.True(File.Exists(backup.QuarantinedPath));
 
-        vm.ConfirmDiscard = (_, _) => Task.FromResult(false);
+        vm.ConfirmDiscard = (_, _, _) => Task.FromResult(false);
         await vm.DiscardSelectedCommand.ExecuteAsync(null);
         Assert.True(File.Exists(backup.QuarantinedPath));
 
-        vm.ConfirmDiscard = (_, _) => Task.FromResult(true);
+        vm.ConfirmDiscard = (_, _, _) => Task.FromResult(true);
         await vm.DiscardSelectedCommand.ExecuteAsync(null);
         Assert.False(File.Exists(backup.QuarantinedPath));
     }

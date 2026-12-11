@@ -177,18 +177,20 @@ public sealed partial class Rc27SelectiveExecutionTests
                 var leafChoice = MachineRegistryChoice(root, @"Fixture\Leaf", null);
                 var registry = new ResidueRegistryMutation(_env.Rules, hive);
                 var executor = MachineExecutor(registry: registry);
-                Assert.Null(executor.UnsupportedReason(value.Item, _target));
+                // The restriction is visible before consent when KTM is unavailable (E11-A02).
+                Assert.Equal(ktm == 6801 ? "Uninstaller.Selective.RegistryValueNeedsKtm" : null, executor.UnsupportedReason(value.Item, _target));
                 var report = await Run(executor, [value, leafChoice], [value.Item, leafChoice.Item]);
                 if (ktm == 6801)
                 {
-                    Assert.Equal(1, report.FailureCount);
+                    Assert.Equal(0, report.FailureCount);
+                    Assert.Equal(1, report.SkippedCount);
                     Assert.Equal(1, report.SuccessCount);
                     using var preserved = root.OpenSubKey(@"SOFTWARE\WOW6432Node\Fixture")!;
                     Assert.Equal(RegistryValueKind.ExpandString, preserved.GetValueKind("Path"));
                     Assert.Equal(17, preserved.GetValue("Canary"));
                     Assert.Null(preserved.OpenSubKey("Leaf"));
                     var uncommitted = Assert.Single(executor.GetReceipts(), r => r.Category == ResidueCategory.RegistryValue);
-                    Assert.Equal(SelectiveResidueState.Failed, uncommitted.State);
+                    Assert.Equal(SelectiveResidueState.Blocked, uncommitted.State);
                     Assert.False(File.Exists(MachineJournal.Payload(uncommitted.Id)));
                     var parked = Assert.Single(executor.GetReceipts(), r => r.Category == ResidueCategory.RegistryKey);
                     Assert.True(parked.RegistryRenamed);
@@ -258,9 +260,9 @@ public sealed partial class Rc27SelectiveExecutionTests
                 if (ktm == 6801)
                 {
                     var result = await Run(executor, [choice], [choice.Item]);
-                    Assert.Equal(1, result.FailureCount);
+                    Assert.Equal(1, result.SkippedCount);
                     var blocked = Assert.Single(executor.GetReceipts());
-                    Assert.Equal(SelectiveResidueState.Failed, blocked.State);
+                    Assert.Equal(SelectiveResidueState.Blocked, blocked.State);
                     Assert.False(File.Exists(MachineJournal.Payload(blocked.Id)));
                     Assert.False(executor.IsRecoverable(blocked));
                     using var unchanged = root.OpenSubKey(@"SOFTWARE\WOW6432Node\Fixture")!;

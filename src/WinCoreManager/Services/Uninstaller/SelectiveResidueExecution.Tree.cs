@@ -6,6 +6,12 @@ using WinCoreManager.Services.Startup;
 
 namespace WinCoreManager.Services.Uninstaller;
 
+/// <summary>A tree stopped after at least one member left with a verified backup (E11-M01).</summary>
+internal sealed class SelectiveTreePartialException(string message, bool canceled, Exception cause) : IOException(message, cause)
+{
+    internal bool Canceled { get; } = canceled;
+}
+
 internal sealed partial class SelectiveResidueExecution
 {
     private sealed record TreeMember(ResidueItem Item, SelectiveResidueReceipt Receipt, EmptyResidueDirectory? Metadata);
@@ -22,16 +28,27 @@ internal sealed partial class SelectiveResidueExecution
         checkpoint(operation with { Tree = true, State = SelectiveResidueState.BackedUp });
 
         // Files and child directories go first. The kernel arbitrates directory emptiness at deletion.
-        foreach (var member in members.AsEnumerable().Reverse())
+        try
         {
-            var selection = choice with { Item = member.Item };
-            void Save(SelectiveResidueReceipt next) => journal.Save(next);
-            if (member.Metadata is { } metadata)
-                RemoveDirectoryMetadata(selection, member.Item, member.Receipt, metadata, Save, token);
-            else
-                MoveFile(selection, member.Item, member.Receipt, Save, token);
-            var committed = journal.Read(member.Receipt.Id);
-            journal.Save(committed with { State = SelectiveResidueState.Removed });
+            foreach (var member in members.AsEnumerable().Reverse())
+            {
+                var selection = choice with { Item = member.Item };
+                void Save(SelectiveResidueReceipt next) => journal.Save(next);
+                if (member.Metadata is { } metadata)
+                    RemoveDirectoryMetadata(selection, member.Item, member.Receipt, metadata, Save, token);
+                else
+                    MoveFile(selection, member.Item, member.Receipt, Save, token);
+                var committed = journal.Read(member.Receipt.Id);
+                journal.Save(committed with { State = SelectiveResidueState.Removed });
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException || Expected(ex))
+        {
+            var canceled = ex is OperationCanceledException;
+            var (removed, preserved, uncertain) = SettleTree(members, canceled ? Canceled : "Uninstaller.Selective.TreeStopped");
+            if (removed + uncertain == 0) throw;
+            throw new SelectiveTreePartialException(LocalizationService.Source("Uninstaller.Selective.TreePartial",
+                removed, preserved, uncertain, canceled ? LocalizationService.Source(Canceled) : ex.Message), canceled, ex);
         }
 
         void Plan(ResidueItem item, string parent)
@@ -83,6 +100,40 @@ internal sealed partial class SelectiveResidueExecution
                 Plan(eligible, item.Location);
             }
         }
+    }
+
+    // Members the stop left untouched are marked as preserved; a member whose result cannot be read from the
+    // filesystem keeps its backup checkpoint for recovery and reconciliation.
+    private (int Removed, int Preserved, int Uncertain) SettleTree(IEnumerable<TreeMember> members, string reason)
+    {
+        int removed = 0, preserved = 0, uncertain = 0;
+        foreach (var member in members)
+        {
+            try
+            {
+                var current = journal.Read(member.Receipt.Id);
+                if (current.State == SelectiveResidueState.Removed)
+                {
+                    removed++;
+                }
+                else if (current.State is SelectiveResidueState.Selected or SelectiveResidueState.Checking ||
+                    current.State == SelectiveResidueState.BackedUp && OriginalStillPresent(current, member.Metadata is not null) &&
+                    (member.Metadata is not null || journal.TryPayload(current) is not { } payload || IsAbsent(payload)))
+                {
+                    journal.Save(current with { State = SelectiveResidueState.Canceled, Message = LocalizationService.Source(reason) });
+                    preserved++;
+                }
+                else
+                {
+                    uncertain++;
+                }
+            }
+            catch (Exception ex) when (Expected(ex))
+            {
+                uncertain++;
+            }
+        }
+        return (removed, preserved, uncertain);
     }
 
     private void RemoveDirectoryMetadata(ReviewedResidueSelection choice, ResidueItem item, SelectiveResidueReceipt receipt,

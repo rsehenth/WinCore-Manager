@@ -62,7 +62,8 @@ public sealed partial class Rc27SelectiveExecutionTests
                     using var untouched = root.OpenSubKey(originalPath)!;
                     Assert.Equal(scenario == "edit-before-rename" ? "concurrent" : @"%ProgramFiles%\Fixture",
                         untouched.GetValue("Expanded", null, RegistryValueOptions.DoNotExpandEnvironmentNames));
-                    Assert.Equal(SelectiveResidueState.Failed, receipt.State);
+                    // A value has no route without KTM: refused before any mutation (E11-A02).
+                    Assert.Equal(scenario == "single-value" ? SelectiveResidueState.Blocked : SelectiveResidueState.Failed, receipt.State);
                     return;
                 }
 

@@ -8020,7 +8020,7 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.Backup.Loaded" xml:space="preserve"><value>{0} backup(s) read.</value></data>
   <data name="Uninstaller.Backup.Empty" xml:space="preserve"><value>No stored backups.</value></data>
   <data name="Uninstaller.Backup.LoadFailed" xml:space="preserve"><value>Could not read backups: {0}</value></data>
-  <data name="Uninstaller.Backup.Summary" xml:space="preserve"><value>{0} item(s) · {1} in total · {2} available for recovery · {3} pending · {4} inconclusive</value></data>
+  <data name="Uninstaller.Backup.Summary" xml:space="preserve"><value>{0} item(s) · {1} in total · {2} available for recovery · {3} partial · {4} pending · {5} inconclusive · {6} in conflict</value></data>
   <data name="Uninstaller.Backup.Volume" xml:space="preserve"><value>{0}: {1} across {2} item(s) · {3} free of {4}</value></data>
   <data name="Uninstaller.Backup.VolumeUnavailableRow" xml:space="preserve"><value>{0}: volume unavailable · {1} across {2} item(s)</value></data>
   <data name="Uninstaller.Backup.MachineStoreUnavailable" xml:space="preserve"><value>The machine store is not accessible in this session; it requires the elevated instance.</value></data>
@@ -8029,7 +8029,7 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.Backup.SelectDiscardable" xml:space="preserve"><value>Select discardable backups</value></data>
   <data name="Uninstaller.Backup.Discard" xml:space="preserve"><value>Discard selected</value></data>
   <data name="Uninstaller.Backup.DiscardConfirmTitle" xml:space="preserve"><value>Discard backups</value></data>
-  <data name="Uninstaller.Backup.DiscardConfirmBody" xml:space="preserve"><value>The {0} selected backup(s) ({1}) will be permanently deleted. Backups of pending or inconclusive operations are not discardable and will remain available.</value></data>
+  <data name="Uninstaller.Backup.DiscardConfirmBody" xml:space="preserve"><value>The {0} selected backup(s) ({1}) will be permanently deleted. {2} of them can still recover removed items and will lose that recovery. Backups of pending, unconfirmed partial, conflicting or inconclusive operations are not discardable and will remain available.</value></data>
   <data name="Uninstaller.Backup.DiscardResult" xml:space="preserve"><value>{0} discarded, {1} preserved, {2} failed.</value></data>
   <data name="Uninstaller.Backup.DiscardIncomplete" xml:space="preserve"><value>Discard was interrupted. The receipt and remaining data were preserved.</value></data>
   <data name="Uninstaller.Backup.DiscardBlocked" xml:space="preserve"><value>The backup could not be discarded safely.</value></data>
@@ -8265,7 +8265,7 @@ Select this item for this review?</value></data>
     <value>Selective operation {0}. View individual receipts in Recover leftovers.</value>
   </data>
   <data name="Uninstaller.Selective.Summary" xml:space="preserve">
-    <value>{0} removed · {1} failed · {2} blocked · {3} skipped after cancellation. Check quarantine for recovery.</value>
+    <value>{0} removed · {1} partial · {2} inconclusive · {3} failed · {4} blocked · {5} not run after cancellation. Check quarantine for recovery.</value>
   </data>
   <data name="Uninstaller.Selective.Folder" xml:space="preserve">
     <value>Complete verification of the folder and its descendants is required for full removal.</value>
@@ -8310,7 +8310,7 @@ Select this item for this review?</value></data>
     <value>Blocked</value>
   </data>
   <data name="Uninstaller.Selective.State.Canceled" xml:space="preserve">
-    <value>Skipped after cancellation</value>
+    <value>Not run; nothing was changed</value>
   </data>
   <data name="Uninstaller.Selective.State.Failed" xml:space="preserve">
     <value>Failed</value>
@@ -8328,10 +8328,10 @@ Select this item for this review?</value></data>
     <value>The folder changed, contains data, or its metadata could not be preserved.</value>
   </data>
   <data name="Uninstaller.Selective.RegistryValueNeedsKtm" xml:space="preserve">
-    <value>KTM is unavailable (6801). This value requires a registry transaction for removal.</value>
+    <value>KTM is unavailable (6801). This value is removed or recovered only within a registry transaction, because its key is shared with other values. Nothing was changed; try again when KTM is available.</value>
   </data>
   <data name="Uninstaller.Selective.RegistryLeafNeedsKtm" xml:space="preserve">
-    <value>KTM is unavailable (6801). In-place quarantine supports only software settings leaf keys.</value>
+    <value>KTM is unavailable (6801). Without a transaction, only software settings leaf keys are preserved in in-place registry quarantine. Nothing was changed; try again when KTM is available.</value>
   </data>
   <data name="Uninstaller.Selective.RegistryQuarantined" xml:space="preserve">
     <value>Key removed from its original path and preserved in registry quarantine.</value>
@@ -8339,6 +8339,24 @@ Select this item for this review?</value></data>
   <data name="Uninstaller.Selective.RegistryInconclusive" xml:space="preserve">
     <value>The registry changed and the outcome could not be verified. Copies were preserved for review.</value>
   </data>
+  <data name="Uninstaller.Selective.State.PartiallyRemoved" xml:space="preserve"><value>Partially removed: some items left with a verified backup</value></data>
+  <data name="Uninstaller.Selective.TreePartial" xml:space="preserve"><value>Folder partially removed: {0} item(s) removed with a backup, {1} preserved and {2} unconfirmed. The removed items can be recovered. Cause: {3}</value></data>
+  <data name="Uninstaller.Selective.TreeStopped" xml:space="preserve"><value>Preserved: the folder removal stopped before this item.</value></data>
+  <data name="Uninstaller.Selective.RegistryUninstallNeedsKtm" xml:space="preserve"><value>KTM is unavailable (6801). Uninstall entries are removed or recovered only within a registry transaction, so that no temporary entry appears in the program list. Nothing was changed; try again when KTM is available.</value></data>
+  <data name="Uninstaller.Backup.State.Partial" xml:space="preserve"><value>Partial</value></data>
+  <data name="Uninstaller.Backup.State.NotChanged" xml:space="preserve"><value>Not changed</value></data>
+  <data name="Uninstaller.Backup.Detail.Partial" xml:space="preserve"><value>{0} removed · {1} preserved · {2} unconfirmed · {3} recovered</value></data>
+  <data name="Uninstaller.Backup.Detail.Interrupted" xml:space="preserve"><value>The operation was interrupted after the item left its location. Recovery verifies the backup before returning it.</value></data>
+  <data name="Uninstaller.Backup.Detail.Reconciled" xml:space="preserve"><value>Outcome confirmed by the current check of the item and its backup.</value></data>
+  <data name="Uninstaller.Backup.Detail.OriginalPreserved" xml:space="preserve"><value>The original item is still in place and unchanged. Nothing was removed.</value></data>
+  <data name="Uninstaller.Backup.Detail.OriginalPresentUnproven" xml:space="preserve"><value>The original item exists again with the same content, but there is no proof that the recovery returned it. The backup was preserved.</value></data>
+  <data name="Uninstaller.Backup.Detail.Conflict" xml:space="preserve"><value>The original location is occupied and the preserved copy is intact. Both were kept.</value></data>
+  <data name="Uninstaller.Backup.Detail.ParkedChanged" xml:space="preserve"><value>The preserved copy changed after the removal. Nothing will be recovered or discarded automatically.</value></data>
+  <data name="Uninstaller.Backup.Detail.OriginalChanged" xml:space="preserve"><value>The original location holds other content and no matching preserved copy exists. The backup was preserved.</value></data>
+  <data name="Uninstaller.Backup.Detail.Missing" xml:space="preserve"><value>Neither the preserved copy nor the original was found. The backup was preserved.</value></data>
+  <data name="Uninstaller.Backup.Detail.Unverifiable" xml:space="preserve"><value>The current state could not be verified. Nothing was changed.</value></data>
+  <data name="Uninstaller.Backup.Detail.BackupInvalid" xml:space="preserve"><value>The backup does not match its receipt. Nothing will be recovered or discarded automatically.</value></data>
+  <data name="Uninstaller.Backup.Detail.RemovedUnconfirmed" xml:space="preserve"><value>The item left its original location, but the operation did not record the confirmation needed to recover it. The backup was preserved.</value></data>
   <data name="Uninstaller.Selective.State.Inconclusive" xml:space="preserve">
     <value>Inconclusive</value>
   </data>

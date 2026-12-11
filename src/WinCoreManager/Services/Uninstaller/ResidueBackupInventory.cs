@@ -38,6 +38,10 @@ internal enum ResidueBackupState
     VolumeUnavailable = 6,
     /// <summary>Armazenamento de máquina não acessível com o token atual.</summary>
     AccessDenied = 7,
+    /// <summary>Parte do grupo foi removida ou recuperada; o restante foi preservado ou está pendente.</summary>
+    Partial = 8,
+    /// <summary>Operação cancelada, bloqueada ou com falha sem nenhuma alteração no item original.</summary>
+    NotChanged = 9,
 }
 
 internal sealed record ResidueBackupEntry(
@@ -80,6 +84,8 @@ internal sealed class ResidueBackupReport
     public int CompletedCount => Entries.Count(entry => entry.State == ResidueBackupState.Completed);
     public int PendingCount => Entries.Count(entry => entry.State == ResidueBackupState.Pending);
     public int InconclusiveCount => Entries.Count(entry => entry.State == ResidueBackupState.Inconclusive);
+    public int PartialCount => Entries.Count(entry => entry.State == ResidueBackupState.Partial);
+    public int ConflictCount => Entries.Count(entry => entry.State == ResidueBackupState.Conflict);
     public int UnavailableCount => Entries.Count(entry =>
         entry.State is ResidueBackupState.VolumeUnavailable or ResidueBackupState.AccessDenied);
     public int DiscardableCount => Entries.Count(entry => entry.CanDiscard);
@@ -94,8 +100,11 @@ internal sealed record ResidueBackupDiscardResult(int Discarded, int Skipped, in
 internal sealed class ResidueBackupInventory(
     IResidueQuarantineService legacy,
     ISettingsService settings,
-    ResiduePathRules rules)
+    ResiduePathRules rules,
+    ResidueRegistryMutation? registryMutation = null)
 {
+    private readonly ResidueRegistryMutation registry = registryMutation ?? new ResidueRegistryMutation(rules);
+
     private const string MachineStoreUnexpected = "Uninstaller.Backup.MachineStoreUnavailable";
     private const string UserStoreUnexpected = "Uninstaller.Backup.UserStoreUnavailable";
 
@@ -273,16 +282,12 @@ internal sealed class ResidueBackupInventory(
                 ?? VolumeRootOf(receipt.Category is ResidueCategory.RegistryKey or ResidueCategory.RegistryValue
                     ? SafeRoot(journal, receipt)
                     : receipt.Path);
-            var state = DescribeSelectiveState(receipt, related);
-            if (!VolumeReady(root)) state = ResidueBackupState.VolumeUnavailable;
-            var payloadAvailable = payloadPath is not null && File.Exists(payloadPath) ||
-                related.Any(member => journal.TryPayload(member) is { } path && File.Exists(path));
-            var canRecover = state is ResidueBackupState.Available or ResidueBackupState.Pending &&
-                (receipt.State == SelectiveResidueState.Restoring || payloadAvailable ||
-                    receipt.DirectoryMetadata is not null || receipt.Transfer is not null ||
-                    receipt.RegistryRenamed || receipt.VolumeStore is not null);
-            var canDiscard = state is ResidueBackupState.Available or ResidueBackupState.Completed or ResidueBackupState.Recovered &&
-                CanDiscardGroup(receipt, related, sid, unreadable);
+            // Same projection as the History recovery list and the recovery itself.
+            var assessment = SelectiveResidueExecution.Assess(journal, registry, receipt, related);
+            var state = VolumeReady(root) ? assessment.State : ResidueBackupState.VolumeUnavailable;
+            var canRecover = state == assessment.State && assessment.CanRecover;
+            var canDiscard = state == assessment.State && assessment.CanDiscard && CanDiscardGroup(receipt, related, sid, unreadable);
+            var detail = string.Join(" · ", new[] { assessment.DetailText, receipt.Message }.Where(text => !string.IsNullOrEmpty(text)));
             entries.Add(new ResidueBackupEntry(
                 $"selective:{(machine ? "machine" : "user")}:{receipt.Id:N}",
                 receipt.OperationId.ToString("N"),
@@ -297,7 +302,7 @@ internal sealed class ResidueBackupInventory(
                 root,
                 canRecover,
                 canDiscard,
-                receipt.Message));
+                detail.Length == 0 ? null : detail));
         }
 
         return true;
@@ -330,7 +335,9 @@ internal sealed class ResidueBackupInventory(
             var receipt = receipts.SingleOrDefault(item => item.Id == id);
             if (receipt is null) return (false, null);
             var related = receipts.Where(item => item.TreeId == id).ToArray();
-            if (!CanDiscardGroup(receipt, related, WindowsSessionCapabilities.CurrentUserSid(), unreadable))
+            // Revalidated under the lease that also serializes recovery, from current evidence.
+            if (!CanDiscardGroup(receipt, related, WindowsSessionCapabilities.CurrentUserSid(), unreadable) ||
+                !SelectiveResidueExecution.Assess(journal, registry, receipt, related).CanDiscard)
                 return (false, null);
 
             var group = related.Append(receipt).ToArray();
@@ -373,7 +380,7 @@ internal sealed class ResidueBackupInventory(
 
     private static bool CanDiscardGroup(SelectiveResidueReceipt receipt, IReadOnlyList<SelectiveResidueReceipt> related,
         string sid, int unreadable) =>
-        receipt.TreeId is null && receipt.OwnerSid == sid && CanDiscardItem(receipt) &&
+        receipt.TreeId is null && receipt.OwnerSid == sid &&
         (receipt.Tree ? unreadable == 0 && related.Count > 0 : related.Count == 0) &&
         related.All(member => !member.Tree && member.OwnerSid == sid && member.OperationId == receipt.OperationId &&
             member.SnapshotId == receipt.SnapshotId && member.Program == receipt.Program && member.Category is ResidueCategory.File or ResidueCategory.Folder &&
@@ -386,22 +393,6 @@ internal sealed class ResidueBackupInventory(
     private static bool IsDiscardableState(SelectiveResidueState state) => state is
         SelectiveResidueState.Removed or SelectiveResidueState.Restored or
         SelectiveResidueState.Blocked or SelectiveResidueState.Canceled;
-
-    private static ResidueBackupState DescribeSelectiveState(SelectiveResidueReceipt receipt, IReadOnlyList<SelectiveResidueReceipt> related)
-    {
-        if (related.Any(item => item.State is SelectiveResidueState.Inconclusive or SelectiveResidueState.Failed or SelectiveResidueState.Discarding))
-            return ResidueBackupState.Inconclusive;
-        return receipt.State switch
-        {
-            SelectiveResidueState.Restored => ResidueBackupState.Recovered,
-            SelectiveResidueState.Removed => ResidueBackupState.Available,
-            SelectiveResidueState.Selected or SelectiveResidueState.Checking or SelectiveResidueState.BackedUp or
-                SelectiveResidueState.Restoring => ResidueBackupState.Pending,
-            SelectiveResidueState.Inconclusive or SelectiveResidueState.Failed or SelectiveResidueState.Discarding => ResidueBackupState.Inconclusive,
-            SelectiveResidueState.Blocked or SelectiveResidueState.Canceled => ResidueBackupState.Completed,
-            _ => ResidueBackupState.Pending,
-        };
-    }
 
     private static long MeasureLegacy(QuarantineEntry entry)
     {

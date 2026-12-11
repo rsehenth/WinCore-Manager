@@ -46,8 +46,8 @@ internal partial class ResidueBackupViewModel : ViewModelBase
 
     public BulkObservableCollection<ResidueBackupRow> Entries { get; } = [];
 
-    /// <summary>Confirmação explícita; recebe a quantidade e o total de bytes selecionados.</summary>
-    public Func<int, long, Task<bool>>? ConfirmDiscard { get; set; }
+    /// <summary>Confirmação explícita; recebe a quantidade, o total de bytes e quantos ainda permitem recuperação.</summary>
+    public Func<int, long, int, Task<bool>>? ConfirmDiscard { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
@@ -122,7 +122,7 @@ internal partial class ResidueBackupViewModel : ViewModelBase
 
             var bytes = StorageSize.Format(report.TotalBytes, LocalizationService.Current.Culture);
             SummaryText = LocalizationService.Source("Uninstaller.Backup.Summary", report.TotalItems, bytes,
-                report.AvailableCount, report.PendingCount, report.InconclusiveCount);
+                report.AvailableCount, report.PartialCount, report.PendingCount, report.InconclusiveCount, report.ConflictCount);
             VolumesText = string.Join(Environment.NewLine, report.Volumes.Select(volume =>
                 LocalizationService.Source(volume.Ready ? "Uninstaller.Backup.Volume" : "Uninstaller.Backup.VolumeUnavailableRow",
                     volume.Root, StorageSize.Format(volume.StoreBytes, LocalizationService.Current.Culture), volume.Items,
@@ -177,7 +177,8 @@ internal partial class ResidueBackupViewModel : ViewModelBase
         DiscardSelectedCommand.NotifyCanExecuteChanged();
         try
         {
-            if (!await confirm(selected.Length, bytes).ConfigureAwait(true)) return;
+            // E11-B05: the confirmation says how many selected items would lose their recovery.
+            if (!await confirm(selected.Length, bytes, selected.Count(row => row.CanRecover)).ConfigureAwait(true)) return;
             var result = await Task.Run(() => _inventory.Discard(selected.Select(row => row.Entry.Id).ToArray()))
                 .ConfigureAwait(true);
             await ReloadAsync(result).ConfigureAwait(true);
