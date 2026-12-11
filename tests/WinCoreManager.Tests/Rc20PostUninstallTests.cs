@@ -269,6 +269,80 @@ public sealed class Rc20PostUninstallTests : IDisposable
         }
     });
 
+    [Fact]
+    public Task Finished_review_ignores_late_progress_from_its_worker() => WpfTestThread.Run(async () =>
+    {
+        var target = new PostUninstallTarget(Product(Location));
+        var review = new PostUninstallReview(target, [ReviewItem()]);
+        Action<ResidueScanProgress>? reportProgress = null;
+        var analysis = new ScriptedAnalysis
+        {
+            AnalyzeWithProgress = (_, progress, _) =>
+            {
+                reportProgress = progress;
+                return Task.FromResult(review);
+            },
+        };
+        var model = CreateReviewModel(analysis, review);
+        var row = Assert.Single(model.PostUninstallResults);
+        await model.ReviewPostUninstallResiduesCommand.ExecuteAsync(row);
+        Assert.False(model.IsAnalyzingPostUninstall);
+
+        Assert.NotNull(reportProgress);
+        reportProgress(new(target.Program.Name, ResidueScanPhase.Registry, "late progress"));
+        await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        Assert.Empty(model.OperationLocationText);
+        Assert.Empty(model.OperationPhaseTitle);
+    });
+
+    [Fact]
+    public Task Concurrent_bulk_review_cannot_replace_an_active_individual_review() => WpfTestThread.Run(async () =>
+    {
+        var target = new PostUninstallTarget(Product(Location));
+        var review = new PostUninstallReview(target, [ReviewItem()]);
+        var release = new TaskCompletionSource<PostUninstallReview>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var analysis = new ScriptedAnalysis
+        {
+            AnalyzeWithProgress = (_, _, _) => ++calls == 1 ? release.Task : Task.FromResult(review),
+        };
+        var model = CreateReviewModel(analysis, review);
+        model.ShowPostUninstallBatchReview = _ => new PostUninstallCleanupOutcome();
+        var row = Assert.Single(model.PostUninstallResults);
+        var individual = model.ReviewPostUninstallResiduesCommand.ExecuteAsync(row);
+        try
+        {
+            Assert.True(model.IsAnalyzingPostUninstall);
+            Assert.False(model.ReviewAllPostUninstallResiduesCommand.CanExecute(null));
+            await model.ReviewAllPostUninstallResiduesCommand.ExecuteAsync(null);
+            Assert.Equal(1, calls);
+            Assert.True(model.IsAnalyzingPostUninstall);
+        }
+        finally
+        {
+            release.TrySetResult(review);
+            await individual;
+        }
+    });
+
+    private UninstallersViewModel CreateReviewModel(ScriptedAnalysis analysis, PostUninstallReview review)
+    {
+        var planner = new UninstallPlanner();
+        var model = new UninstallersViewModel(new FakeProgramInventory(), planner,
+            new UninstallBatchRunner(planner, new FakeUninstallExecutor(), _history), analysis)
+        {
+            ShowPostUninstallReview = _ => { },
+        };
+        model.PostUninstallResults.Add(new PostUninstallResultRow(review));
+        return model;
+    }
+
+    private ResidueItem ReviewItem() => new()
+    {
+        Id = Guid.NewGuid(), Category = ResidueCategory.File, Location = Path.Combine(Location, "fixture.bin"),
+        Confidence = ResidueConfidence.High, Fingerprint = "fixture",
+    };
+
     private sealed class DynamicInventory(List<InstalledProgram> items) : IProgramInventoryService
     {
         public Task<IReadOnlyList<InstalledProgram>> GetInstalledProgramsAsync(CancellationToken cancellationToken = default) =>
@@ -288,6 +362,15 @@ public sealed class Rc20PostUninstallTests : IDisposable
     {
         public int ScanCalls { get; private set; }
         public Func<PostUninstallTarget, PostUninstallReview> Analyze { get; init; } = target => new(target, []);
+        public Func<PostUninstallTarget, Action<ResidueScanProgress>?, CancellationToken, Task<PostUninstallReview>>? AnalyzeWithProgress { get; init; }
+
+        public Task<PostUninstallReview> ScanAsync(PostUninstallTarget target, IProgramInventoryService inventory,
+            Action<ResidueScanProgress>? onProgress, CancellationToken token)
+        {
+            if (AnalyzeWithProgress is null) return ScanAsync(target, inventory, token);
+            ScanCalls++;
+            return AnalyzeWithProgress(target, onProgress, token);
+        }
         public Task<IReadOnlyList<PostUninstallTarget>> CaptureAsync(IReadOnlyList<InstalledProgram> programs, CancellationToken token) =>
             Task.FromResult<IReadOnlyList<PostUninstallTarget>>(programs.Select(program => new PostUninstallTarget(program)).ToArray());
         public Task<PostUninstallReview> ScanAsync(PostUninstallTarget target, IProgramInventoryService inventory, CancellationToken token)
