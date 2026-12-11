@@ -1,0 +1,478 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text.Json;
+using WinCoreManager.Models;
+using WinCoreManager.Services.Uninstaller;
+using Xunit.Abstractions;
+
+namespace WinCoreManager.Tests;
+
+public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisposable
+{
+    private const string Key = "Uninstaller.Investigation.";
+    private readonly ResidueTestEnvironment _paths = new("rc27-files");
+
+    [Fact]
+    public async Task VMixLike_DisplaysUniqueChildrenAndMixedContentWithoutAuthorizingRemoval()
+    {
+        var install = Folder(_paths.ProgramFilesX86, "vMix");
+        var data = Folder(_paths.ProgramData, "vMix");
+        var executable = FileAt(install, "vMix64.exe");
+        var dll = FileAt(install, "vMixEngine.dll");
+        var driver = FileAt(Folder(install, "drivers"), "video.sys");
+        var configuration = FileAt(data, "settings.xml");
+        var license = FileAt(data, "license.dat");
+        var backup = FileAt(Folder(data, "settingbackups"), "settings.bak");
+        var log = FileAt(data, "session.log");
+        var unknown = FileAt(data, "unknown.bin");
+        var personal = FileAt(Folder(_paths.Rules.UserProfile, "Documents"), "family.pdf");
+
+        var scanner = Scanner();
+        var program = Program("vMix 28.0.0.42", install, icon: executable);
+        var snapshot = Assert.Single(await scanner.CaptureAsync([program], default));
+        var before = Stopwatch.StartNew();
+        var baseline = scanner.Scan(snapshot, [], default);
+        before.Stop();
+        var review = await scanner.ScanAsync(snapshot, new FakeProgramInventory(), default);
+        var result = Assert.IsType<ResidueFileInvestigation>(review.Investigation);
+        var map = result.Candidates.ToDictionary(item => item.Path);
+
+        Assert.Empty(review.Items);
+        Assert.Equal(2, baseline.NonEligibleItems.Count);
+        Assert.Equal(12, review.NonEligibleItems.Count);
+        Assert.Equal(12, map.Count);
+        Assert.Equal(executable, map[install].Children.Single(path => path == executable));
+        Assert.Equal(install, map[dll].Parent);
+        Assert.True(map[install].Flags.HasFlag(ResidueInspectionFlags.Mixed));
+        Assert.True(map[data].Flags.HasFlag(ResidueInspectionFlags.Mixed));
+        Assert.True(map[license].Flags.HasFlag(ResidueInspectionFlags.Sensitive));
+        Assert.Equal(ResidueContentKind.Driver, map[driver].Content);
+        Assert.Equal(ResidueContentKind.Configuration, map[configuration].Content);
+        Assert.Equal(ResidueContentKind.Backup, map[backup].Content);
+        Assert.Equal(ResidueContentKind.Log, map[log].Content);
+        Assert.Equal(ResidueContentKind.Unknown, map[unknown].Content);
+        Assert.Equal(8 * 9L, review.NonEligibleItems.Sum(item => item.SizeBytes));
+        Assert.DoesNotContain(personal, map.Keys);
+        Assert.True(File.Exists(personal));
+        Assert.All(review.NonEligibleItems, item => Assert.False(item.IsEligibleForCleanup));
+        Assert.Contains(map[install].Associations, evidence => evidence.Basis == ResidueDiscoveryBasis.HistoricalIdentity);
+        Metrics("vMix-fixture", before.Elapsed, baseline, result);
+    }
+
+    [Fact]
+    public async Task StreamlabsLike_CommandRecoversAliasAndElectronManifestFindsDataDirectories()
+    {
+        var install = Folder(_paths.Local, "Programs", "streamlabs-obs");
+        var uninstaller = FileAt(install, "Uninstall Streamlabs Desktop.exe");
+        var application = FileAt(install, "Streamlabs OBS.exe");
+        var manifest = FileAt(Folder(install, "resources", "app"), "package.json",
+            """{"name":"slobs-client","productName":"Streamlabs Desktop"}""");
+        var preferences = FileAt(Folder(_paths.Roaming, "slobs-client"), "preferences.json");
+        var localLow = FileAt(Folder(_paths.Rules.UserProfile, "AppData", "LocalLow", "streamlabs-obs"), "logs.txt");
+        var neighbor = FileAt(Folder(_paths.Roaming, "slobs-client-extra"), "unknown.txt");
+        var launcherCache = FileAt(Folder(_paths.Local, "Temp"), "setup.exe");
+        var program = Program("Streamlabs Desktop 1.22.6", command: Quote(uninstaller), quiet: Quote(launcherCache), kind: ProgramKind.Nsis);
+        var scanner = Scanner();
+        var snapshot = Assert.Single(await scanner.CaptureAsync([program], default));
+        Assert.Null(snapshot.Location);
+        var before = Stopwatch.StartNew();
+        var baseline = scanner.Scan(snapshot, [], default);
+        before.Stop();
+        var result = Assert.IsType<ResidueFileInvestigation>(
+            (await scanner.ScanAsync(snapshot, new FakeProgramInventory(), default)).Investigation);
+
+        Assert.Empty(baseline.NonEligibleItems);
+        var map = result.Candidates.ToDictionary(item => item.Path);
+        Assert.Equal(ResidueContentKind.Installer, map[uninstaller].Content);
+        Assert.Equal(ResidueContentKind.Executable, map[application].Content);
+        Assert.Contains(map[manifest].Associations, basis => basis.Basis == ResidueDiscoveryBasis.ElectronManifest);
+        Assert.Contains(preferences, map.Keys);
+        Assert.Contains(localLow, map.Keys);
+        Assert.DoesNotContain(neighbor, map.Keys);
+        Assert.DoesNotContain(launcherCache, map.Keys);
+        Assert.Contains(result.Coverage, source => source.State == ResidueSourceState.Unavailable);
+        Metrics("Streamlabs-fixture", before.Elapsed, baseline, result);
+    }
+
+    [Fact]
+    public void MsixAndWinGetUseDeclaredIdentifiersAndLeaveTheirNeighborsAlone()
+    {
+        const string family = "Studio.Mixer_123456789abcd";
+        const string winget = "Studio.Mixer";
+        var package = FileAt(Folder(_paths.Local, "Packages", family, "LocalState"), "settings.json");
+        var wrongFamily = FileAt(Folder(_paths.Local, "Packages", family + "z"), "settings.json");
+        var winGet = FileAt(Folder(_paths.Local, "Microsoft", "WinGet", "Packages",
+            winget + "_Microsoft.Winget.Source_8wekyb3d8bbwe"), "settings.json");
+        var wrongWinGet = FileAt(Folder(_paths.Local, "Microsoft", "WinGet", "Packages",
+            winget + "Extra_Microsoft.Winget.Source_8wekyb3d8bbwe"), "settings.json");
+        var program = new InstalledProgram { Name = "Mixer", OptionalPackageFamily = family, WinGetPackageIdentifier = winget };
+
+        var scan = Investigate(new(program));
+        Assert.Contains(scan.Candidates, item => item.Path == package);
+        Assert.Contains(scan.Candidates, item => item.Path == winGet);
+        Assert.DoesNotContain(scan.Candidates, item => item.Path == wrongFamily || item.Path == wrongWinGet);
+    }
+
+    [Fact]
+    public void RealVersionResourceProvidesAnInternalAliasWithTraceableOrigin()
+    {
+        var image = typeof(ResidueItem).Assembly.Location;
+        var metadata = FileVersionInfo.GetVersionInfo(image);
+        var name = Assert.IsType<string>(metadata.ProductName);
+        var internalName = Path.GetFileNameWithoutExtension(Assert.IsType<string>(metadata.InternalName));
+        var install = Folder(_paths.Local, "engine-app");
+        var executable = Path.Combine(install, "engine.exe");
+        File.Copy(image, executable);
+        var data = Folder(_paths.Roaming, internalName);
+        var settings = FileAt(data, "settings.json");
+        var program = new InstalledProgram { Name = name, Publisher = metadata.CompanyName ?? "", DisplayIconRegistration = executable };
+
+        var result = Investigate(new(program));
+        Assert.Equal(name, At(result, executable).Executable?.Product);
+        Assert.Contains(At(result, data).Associations, association => association.Basis == ResidueDiscoveryBasis.BinaryMetadata &&
+            association.Reference == executable);
+        Assert.Contains(result.Candidates, item => item.Path == settings);
+    }
+
+    [Fact]
+    public async Task MsiProductCodeRecoversCustomInstallOnAssociatedVolume()
+    {
+        var secondVolume = Environment.GetEnvironmentVariable("WINCORE_INVESTIGATION_SECOND_VOLUME");
+        if (secondVolume is not null)
+            Assert.NotEqual(Path.GetPathRoot(_paths.Root), Path.GetPathRoot(Path.GetFullPath(secondVolume)));
+        else
+            output.WriteLine("Single-volume run. Set WINCORE_INVESTIGATION_SECOND_VOLUME for the associated-volume probe.");
+        var sandbox = Folder(secondVolume ?? _paths.Root, "rc27-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var install = Folder(sandbox, "Custom Audio Kit");
+            var binary = FileAt(install, "core.dll");
+            var productCode = Guid.NewGuid();
+            var program = new InstalledProgram { Name = "Mixing Desk", Kind = ProgramKind.Msi, MsiProductCode = productCode, MsiContext = 4 };
+            var investigator = new ResidueFileInvestigator(_paths.Rules, [], readMsiLocation: (code, context) =>
+            {
+                Assert.Equal(productCode, code);
+                Assert.Equal(4u, context);
+                return install;
+            });
+            var result = await Task.Run(() => investigator.Scan(new(program), [], null, default));
+            Assert.Contains(result.Candidates, item => item.Path == binary && item.ProductCode == productCode);
+            Assert.Contains(At(result, install).Associations, evidence => evidence.OriginalSource == ResidueIdentitySource.WindowsInstaller);
+        }
+        finally { Directory.Delete(sandbox, recursive: true); }
+    }
+
+    [Theory]
+    [InlineData(ProgramKind.InnoSetup, "unins000.exe", "Vendor Custom", "resources")]
+    [InlineData(ProgramKind.Executable, "Update.exe", "MusicBox", "app-2.0.1")]
+    public void RecognizedInstallerLayoutsRemainDistinctFromProductBinaries(ProgramKind kind, string image, string directory, string subdirectory)
+    {
+        var location = Folder(_paths.Local, "Programs", directory);
+        var installer = FileAt(location, image);
+        var binary = FileAt(Folder(location, subdirectory), "MusicBox.exe");
+        var result = Investigate(new(Program("MusicBox", command: Quote(installer), kind: kind)));
+        Assert.Equal(ResidueContentKind.Installer, At(result, installer).Content);
+        Assert.Equal(ResidueContentKind.Executable, At(result, binary).Content);
+        Assert.Contains(At(result, location).Associations, basis => basis.Basis == ResidueDiscoveryBasis.ContainingDirectory);
+    }
+
+    [Fact]
+    public async Task FindsDirectBrokenShortcutInNestedStartMenuAndKeepsOtherProductOutsideTheResults()
+    {
+        var install = Folder(_paths.Local, "MusicBox");
+        var executable = FileAt(install, "MusicBox.exe");
+        var other = FileAt(Folder(_paths.Local, "MusicBox Studio"), "MusicBox Studio.exe");
+        var menu = Folder(_paths.Root, "Start Menu");
+        var deep = Folder(menu, "Publisher", "Multimedia", "tools");
+        var linked = Path.Combine(deep, "Mixer.lnk");
+        var neighbor = Path.Combine(deep, "Neighbor.lnk");
+        CreateShortcut(linked, executable);
+        CreateShortcut(neighbor, other);
+
+        var program = Program("MusicBox", install, icon: executable);
+        var scanner = Scanner(new PostUninstallShortcutRoot(menu, "Uninstaller.Residue.StartMenuSource"));
+        var captured = Assert.Single(await scanner.CaptureAsync([program], default));
+        File.Delete(executable);
+        var result = Assert.IsType<ResidueFileInvestigation>(
+            (await scanner.ScanAsync(captured, new FakeProgramInventory(), default)).Investigation);
+        Assert.Equal(executable, At(result, linked).ShortcutTarget, ignoreCase: true);
+        Assert.DoesNotContain(result.Candidates, item => item.Path == neighbor);
+    }
+
+    [Fact]
+    public void SharedParentKeepsItsOwnFilesAndTreatsOtherProductDescendantsIndividually()
+    {
+        var install = Folder(_paths.ProgramFiles, "Acme", "Audio Workshop");
+        var nextProduct = Folder(install, "Video Workshop");
+        var nextFile = FileAt(nextProduct, "Video.exe");
+        var library = FileAt(install, "audio.dll");
+        var similarlyNamed = FileAt(Folder(_paths.ProgramFiles, "Acme", "Audio Worksh0p"), "not-ours.exe");
+        var current = Program("Audio Workshop", install);
+        var other = Program("Video Workshop", nextProduct);
+        var result = Investigate(new(current), [other]);
+        Assert.True(At(result, install).Flags.HasFlag(ResidueInspectionFlags.Shared));
+        Assert.True(At(result, nextProduct).Flags.HasFlag(ResidueInspectionFlags.OtherProduct));
+        Assert.False(At(result, library).Flags.HasFlag(ResidueInspectionFlags.OtherProduct));
+        Assert.DoesNotContain(result.Candidates, item => item.Path == nextFile || item.Path == similarlyNamed);
+    }
+
+    [Fact]
+    public void JunctionAndSymlinkAreObservedWithoutVisitingTheirTargets()
+    {
+        var install = Folder(_paths.Local, "MusicBox");
+        var outside = Folder(_paths.Root, "Private");
+        var canary = FileAt(outside, "private.txt");
+        var junction = Path.Combine(install, "junction");
+        var symlink = Path.Combine(install, "symlink");
+        using (var cmd = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            $"/d /c mklink /J \"{junction}\" \"{outside}\"") { CreateNoWindow = true, UseShellExecute = false })!)
+        {
+            cmd.WaitForExit();
+            Assert.Equal(0, cmd.ExitCode);
+        }
+        try
+        {
+            var symlinkCreated = TryCreateSymlink(symlink, outside);
+            var scan = Investigate(new(Program("MusicBox", install)));
+            Assert.True(At(scan, junction).Flags.HasFlag(ResidueInspectionFlags.Indirect));
+            if (symlinkCreated)
+                Assert.True(At(scan, symlink).Flags.HasFlag(ResidueInspectionFlags.Indirect));
+            Assert.DoesNotContain(scan.Candidates, item => item.Path.EndsWith("private.txt", StringComparison.OrdinalIgnoreCase));
+            Assert.True(File.Exists(canary));
+        }
+        finally
+        {
+            if (Directory.Exists(symlink)) Directory.Delete(symlink);
+            else if (File.Exists(symlink)) File.Delete(symlink);
+            Directory.Delete(junction);
+        }
+    }
+
+    private bool TryCreateSymlink(string path, string target)
+    {
+        try { Directory.CreateSymbolicLink(path, target); return true; }
+        catch (IOException error) when ((error.HResult & 0xffff) == 1314)
+        {
+            var distro = Environment.GetEnvironmentVariable("WINCORE_INVESTIGATION_WSL");
+            if (distro is null)
+            {
+                output.WriteLine("Native Win32 symlink creation unavailable (Win32 1314). Junction probe executed.");
+                return false;
+            }
+            var command = new ProcessStartInfo("wsl.exe") { CreateNoWindow = true, UseShellExecute = false };
+            foreach (var argument in new[] { "--distribution", distro, "--exec", "ln", "-s", WslPath(target), WslPath(path) })
+                command.ArgumentList.Add(argument);
+            using var process = Process.Start(command)!;
+            Assert.True(process.WaitForExit(15000));
+            Assert.Equal(0, process.ExitCode);
+            output.WriteLine("Native Win32 creation denied (1314). Exercised a real DrvFs symbolic link on NTFS.");
+            return true;
+        }
+
+        static string WslPath(string windows) => $"/mnt/{char.ToLowerInvariant(windows[0])}{windows[2..].Replace('\\', '/')}";
+    }
+
+    [Fact]
+    public void AccessDeniedDoesNotHideOtherRoot()
+    {
+        var excluded = Folder(_paths.ProgramData, "MusicBox");
+        var visible = FileAt(Folder(_paths.Roaming, "MusicBox"), "config.json");
+        var directory = new DirectoryInfo(excluded);
+        using var current = WindowsIdentity.GetCurrent();
+        var original = directory.GetAccessControl();
+        var denied = directory.GetAccessControl();
+        denied.AddAccessRule(new FileSystemAccessRule(current.User!, FileSystemRights.ListDirectory, AccessControlType.Deny));
+        directory.SetAccessControl(denied);
+        try
+        {
+            var scan = Investigate(new(Program("MusicBox")));
+            Assert.Contains(scan.Coverage, entry => entry.Source == Key + "ProgramData" && entry.State == ResidueSourceState.AccessDenied);
+            Assert.Contains(scan.Candidates, item => item.Path == visible);
+        }
+        finally { directory.SetAccessControl(original); }
+    }
+
+    [Fact]
+    public void HardLinkAliasesAreProtectedAndDoNotInflateBytes()
+    {
+        var install = Folder(_paths.Local, "MusicBox");
+        var original = FileAt(install, "original.bin");
+        var alias = Path.Combine(install, "alias.bin");
+        Assert.True(CreateHardLink(alias, original, IntPtr.Zero));
+        var scan = Investigate(new(Program("MusicBox", install)));
+        foreach (var path in new[] { original, alias })
+        {
+            var item = At(scan, path);
+            Assert.True(item.Flags.HasFlag(ResidueInspectionFlags.Shared));
+            Assert.Null(item.Length);
+        }
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "CreateHardLinkW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateHardLink(string newPath, string existingPath, IntPtr securityAttributes);
+
+    [Fact]
+    public async Task CancelAfterFirstSourceKeepsFindingsAndDropsSelection()
+    {
+        var install = Folder(_paths.ProgramFilesX86, "MusicBox");
+        var binary = FileAt(install, "MusicBox.exe");
+        var scanner = Scanner();
+        var target = new PostUninstallTarget(Program("MusicBox", install));
+        using var cancellation = new CancellationTokenSource();
+        var review = await scanner.ScanAsync(target, new FakeProgramInventory(), progress =>
+        {
+            if (progress.Location == _paths.ProgramFilesX86 && progress.Phase == ResidueScanPhase.Files) cancellation.Cancel();
+        }, cancellation.Token);
+        Assert.Equal("Uninstaller.Residue.Canceled", review.Limitation);
+        Assert.Empty(review.Items);
+        Assert.Contains(review.NonEligibleItems, item => item.Location == binary);
+        Assert.Equal(ResidueInvestigationState.Canceled, review.Investigation!.State);
+    }
+
+    [Fact]
+    public void TimeoutIsIndependentAndPreservesEarlierAndLaterRoots()
+    {
+        var early = FileAt(Folder(_paths.ProgramFilesX86, "MusicBox"), "earlier.exe");
+        var later = FileAt(Folder(_paths.Roaming, "MusicBox"), "later.log");
+        var clock = new ManualClock();
+        var investigator = new ResidueFileInvestigator(_paths.Rules, [], TimeSpan.FromSeconds(1), clock: clock);
+        var result = investigator.Scan(new(Program("MusicBox")), [], progress =>
+        {
+            if (progress.Location == _paths.ProgramData) clock.Advance(TimeSpan.FromSeconds(2));
+        }, default);
+        Assert.Equal(ResidueInvestigationState.Partial, result.State);
+        Assert.Contains(result.Coverage, source => source.Scope == _paths.ProgramData && source.State == ResidueSourceState.Limited);
+        Assert.Contains(result.Candidates, item => item.Path == early);
+        Assert.Contains(result.Candidates, item => item.Path == later);
+    }
+
+    [Theory]
+    [InlineData("absent")]
+    [InlineData("expired")]
+    [InlineData("incomplete")]
+    public void SnapshotLimitationsDoNotStopLiveSources(string state)
+    {
+        var settings = FileAt(Folder(_paths.Roaming, "MusicBox"), "settings.json");
+        var historical = Folder(_paths.Root, "Historical", "MusicBox");
+        var snapshot = state == "absent" ? null : new ResidueIdentitySnapshot(ResidueIdentitySnapshot.CurrentVersion, Guid.NewGuid(),
+            DateTimeOffset.UtcNow.AddDays(state == "expired" ? -8 : 0), "fixture", "MusicBox", null, null, false, Guid.Empty, 0,
+            [new(ResidueIdentitySource.InstallLocation, ResidueIdentityKind.Directory, historical)],
+            [new(ResidueIdentitySource.ExecutableMetadata, ResidueIdentityIssue.Unavailable)]);
+        var result = Investigate(new(Program("MusicBox")) { IdentitySnapshot = snapshot });
+        Assert.Contains(result.Coverage, coverage => coverage.Source == Key + "Snapshot" && coverage.State == ResidueSourceState.Unavailable);
+        Assert.Contains(result.Candidates, item => item.Path == settings);
+        Assert.Equal(state == "incomplete", result.Candidates.Any(item => item.Path == historical));
+    }
+
+    [Fact]
+    public void ConcurrentReplacementIsReportedWithoutReplacingConfirmedSibling()
+    {
+        var install = Folder(_paths.ProgramFiles, "MusicBox");
+        var executable = FileAt(install, "MusicBox.exe");
+        var sibling = FileAt(install, "settings.json");
+        var result = Investigate(new(Program("MusicBox", install, icon: executable)), progress: progress =>
+        {
+            if (progress.Location != _paths.Roaming) return;
+            File.Delete(executable);
+            File.WriteAllText(executable, "replacement");
+        });
+        var observed = At(result, executable);
+        Assert.True(observed.Flags.HasFlag(ResidueInspectionFlags.Changed));
+        Assert.Null(observed.Length);
+        Assert.Contains(result.Candidates, item => item.Path == sibling && item.Length == 9);
+        Assert.Equal("replacement", File.ReadAllText(executable));
+    }
+
+    [Fact]
+    public async Task InventoryFailureDoesNotDiscardConfirmedFiles()
+    {
+        var data = FileAt(Folder(_paths.Roaming, "MusicBox"), "settings.json");
+        var review = await Scanner().ScanAsync(new(Program("MusicBox")), new BrokenInventory(), default);
+        Assert.Contains(review.NonEligibleItems, item => item.Location == data);
+        Assert.Empty(review.Items);
+        Assert.Contains(review.Investigation!.Coverage, entry => entry.Source == Key + "Inventory" && entry.State == ResidueSourceState.Unavailable);
+    }
+
+    private PostUninstallResidues Scanner(params PostUninstallShortcutRoot[] shortcutRoots) =>
+        new(_paths.Rules, new FakeResidueRegistryReader(), new FakeQuarantineService(), _ => false, shortcutRoots: shortcutRoots);
+
+    private ResidueFileInvestigation Investigate(PostUninstallTarget target, IReadOnlyList<InstalledProgram>? others = null,
+        Action<ResidueScanProgress>? progress = null) =>
+        new ResidueFileInvestigator(_paths.Rules, []).Scan(target, others ?? [], progress, default);
+
+    private void Metrics(string scenario, TimeSpan before, PostUninstallReview baseline, ResidueFileInvestigation result)
+    {
+        output.WriteLine(JsonSerializer.Serialize(new
+        {
+            scenario,
+            before = new { ms = before.TotalMilliseconds, candidates = baseline.Items.Count + baseline.NonEligibleItems.Count },
+            after = new { ms = result.Duration.TotalMilliseconds, candidates = result.Candidates.Count,
+                bytes = result.Candidates.Sum(item => item.Length ?? 0) },
+            coverage = result.Coverage.Select(source => new { source.Source, state = source.State.ToString(), source.Probes,
+                ms = source.Duration.TotalMilliseconds }),
+            findings = result.Candidates.Select(item => new { path = Path.GetRelativePath(_paths.Root, item.Path),
+                content = item.Content.ToString(), flags = item.Flags.ToString(), item.Length,
+                basis = item.Associations.Select(evidence => evidence.Basis.ToString()).Distinct() }),
+        }));
+    }
+
+    private static ResidueCandidateEvidence At(ResidueFileInvestigation result, string path) =>
+        Assert.Single(result.Candidates, item => item.Path == path);
+
+    private static InstalledProgram Program(string name, string location = "", string icon = "", string command = "",
+        string quiet = "", ProgramKind kind = ProgramKind.Executable) => new()
+        {
+            Name = name, Publisher = "StudioCoast", RegistryPath = @"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\" + name,
+            InstallLocation = location, DisplayIconRegistration = icon, UninstallString = command, QuietUninstallString = quiet, Kind = kind,
+        };
+
+    private static string Folder(string parent, params string[] segments) =>
+        Directory.CreateDirectory(Path.Combine([parent, ..segments])).FullName;
+
+    private static string FileAt(string directory, string name, string fixture = "synthetic")
+    {
+        var path = Path.Combine(directory, name);
+        File.WriteAllText(path, fixture);
+        return path;
+    }
+
+    private static string Quote(string path) => "\"" + path + "\"";
+
+    private static void CreateShortcut(string path, string target)
+    {
+        // A separate process owns the COM wrapper for these shortcuts, including during parallel test runs.
+        var command = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"))
+            { CreateNoWindow = true, UseShellExecute = false };
+        var script = "$ErrorActionPreference='Stop'\n" +
+            "$shell = New-Object -ComObject WScript.Shell\n" +
+            "$link = $shell.CreateShortcut($env:WINCORE_TEST_SHORTCUT)\n" +
+            "$link.TargetPath = $env:WINCORE_TEST_TARGET\n$link.Save()";
+        foreach (var argument in new[] { "-NoProfile", "-NonInteractive", "-EncodedCommand",
+            Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script)) })
+            command.ArgumentList.Add(argument);
+        command.Environment["WINCORE_TEST_SHORTCUT"] = path;
+        command.Environment["WINCORE_TEST_TARGET"] = target;
+        using var process = Process.Start(command)!;
+        Assert.True(process.WaitForExit(15000));
+        Assert.Equal(0, process.ExitCode);
+    }
+
+    private sealed class ManualClock : TimeProvider
+    {
+        private long _stamp;
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => _stamp;
+        internal void Advance(TimeSpan interval) => _stamp += interval.Ticks;
+    }
+
+    private sealed class BrokenInventory : IProgramInventoryService
+    {
+        public Task<IReadOnlyList<InstalledProgram>> GetInstalledProgramsAsync(CancellationToken cancellationToken = default) =>
+            throw new UnauthorizedAccessException();
+    }
+
+    public void Dispose() => _paths.Dispose();
+}

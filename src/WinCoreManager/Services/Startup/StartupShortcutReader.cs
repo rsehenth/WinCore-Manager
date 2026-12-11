@@ -31,7 +31,7 @@ internal sealed class WindowsStartupShortcutReader : IStartupShortcutReader
             };
     }
 
-    internal static RawShortcutMetadata TryReadRaw(string path)
+    internal static RawShortcutMetadata TryReadRaw(string path, bool checkTargetAvailability = true)
     {
         if (!StartupPaths.IsSafeFile(path))
             return new(StartupTarget.Unresolved(LocalizationService.Source("Message.TheShortcutIsUnavailableOrItsPathCould")), null, null, null);
@@ -57,7 +57,7 @@ internal sealed class WindowsStartupShortcutReader : IStartupShortcutReader
             link.GetArguments(arguments, arguments.Capacity);
             var rawTarget = target.ToString();
             var rawArgs = arguments.ToString();
-            var executable = StartupPaths.Executable(rawTarget, rawArgs, expand: true);
+            var executable = StartupPaths.Executable(rawTarget, rawArgs, expand: true, checkAvailability: checkTargetAvailability);
             var iconRegistration = ReadIconRegistration(link);
             var launcher = Uninstaller.ProgramIconSource.LauncherPath(rawTarget, expand: true);
             if (executable.Path is null || executable.Problem is not null)

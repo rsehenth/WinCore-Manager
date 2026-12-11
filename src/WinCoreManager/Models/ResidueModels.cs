@@ -42,6 +42,7 @@ public sealed class ResidueItem
     /// <summary>Identidade e conteúdo observados na detecção; a execução exige exatamente o mesmo valor.</summary>
     public string? Fingerprint { get; init; }
     internal long? ObservedRegistryWrite { get; init; }
+    internal Services.Uninstaller.ResidueCandidateEvidence? Investigation { get; init; }
     /// <summary>
     /// Verdadeiro quando o resíduo está em diretório da máquina (ProgramData/Program Files) e a
     /// remoção exige a quarentena protegida da máquina em uma sessão como administrador.

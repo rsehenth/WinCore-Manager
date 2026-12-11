@@ -24,6 +24,7 @@ internal sealed record PostUninstallRegistryEvidence(string Fingerprint, long? L
 
 internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnlyList<ResidueItem> Items, string? Limitation = null)
 {
+    internal ResidueFileInvestigation? Investigation { get; init; }
     /// <summary>Candidatos detectados nos locais verificados, mas protegidos ou não elegíveis (somente leitura).</summary>
     internal IReadOnlyList<ResidueItem> NonEligibleItems { get; init; } = [];
     internal int ProtectedCount => NonEligibleItems.Count(item => item.Confidence == ResidueConfidence.Protected);
@@ -37,6 +38,22 @@ internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnly
             var program = Target.Program.Name;
             if (Limitation == "Uninstaller.Residue.SavedIdentity")
                 return loc["Uninstaller.Residue.SavedIdentity"];
+            if (Investigation is { } investigation)
+            {
+                var state = Limitation == "Uninstaller.Residue.Canceled" ? ResidueInvestigationState.Canceled
+                    : Limitation is not null ? ResidueInvestigationState.Partial : investigation.State;
+                var summary = loc.Format($"Uninstaller.Investigation.Status.{state}", program);
+                var outcomes = Items.Count + NonEligibleItems.Count == 0
+                    ? loc["Uninstaller.Investigation.Empty"]
+                    : loc.Format("Uninstaller.Investigation.Items", Items.Count + NonEligibleItems.Count, Items.Count);
+                var details = investigation.Coverage.Where(source => source.State != ResidueSourceState.Completed &&
+                        source.State != ResidueSourceState.Canceled)
+                    .Select(source => loc.Format($"Uninstaller.Investigation.Source.{source.State}", loc[source.Source]))
+                    .Distinct();
+                if (Limitation is not (null or "Uninstaller.Residue.Metadata" or "Uninstaller.Investigation.Partial" or "Uninstaller.Residue.Canceled"))
+                    details = details.Append(loc[Limitation]);
+                return string.Join("\n", new[] { summary, outcomes }.Concat(details));
+            }
             if (Items.Count > 0)
                 return loc.Format("Uninstaller.Residue.Found", program, Items.Count) +
                     (Limitation is null ? "" : "\n" + loc[Limitation]);
@@ -239,32 +256,96 @@ internal sealed partial class PostUninstallResidues(
     public async Task<PostUninstallReview> ScanAsync(PostUninstallTarget target, IProgramInventoryService inventory,
         Action<ResidueScanProgress>? onProgress, CancellationToken token)
     {
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
-        budget.CancelAfter(ScanBudget);
-        var boundedToken = budget.Token;
+        token.ThrowIfCancellationRequested();
+        var installed = (IReadOnlyList<InstalledProgram>)Array.Empty<InstalledProgram>();
+        string? inventoryIssue = null;
+        using var inventoryBudget = CancellationTokenSource.CreateLinkedTokenSource(token);
+        inventoryBudget.CancelAfter(ScanBudget);
         try
         {
             onProgress?.Invoke(new ResidueScanProgress(target.Program.Name, ResidueScanPhase.Inventory));
-            var programs = await Task.Run(() => inventory is RegistryProgramScanner scanner
+            var boundedToken = inventoryBudget.Token;
+            installed = await Task.Run(() => inventory is RegistryProgramScanner scanner
                     ? scanner.ReadForResidueVerificationAsync(boundedToken)
                     : inventory.GetInstalledProgramsAsync(boundedToken), boundedToken)
-                .WaitAsync(boundedToken).ConfigureAwait(false);
-            return await StartupInventory.RunOnSta(() => Scan(target, programs, boundedToken, onProgress), boundedToken)
                 .WaitAsync(boundedToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
-            return new(target, [], Limit);
+            inventoryIssue = Limit;
         }
         catch (Exception ex) when (IsReadError(ex))
         {
             TraceFailure(ex);
-            return new(target, [], LimitationFor(ex));
+            inventoryIssue = LimitationFor(ex);
+        }
+
+        var competitors = target.InventoryBeforeUninstall
+            .Where(other => !ReferenceEquals(other, target.Program)).Concat(installed)
+            .Take(16385).ToArray();
+        // Discovery and the existing eligibility check are independent. Each lane owns its results.
+        var investigationTask = StartupInventory.RunOnSta(
+            () => new ResidueFileInvestigator(rules, shortcutRoots ?? []).Scan(target, competitors, onProgress, token,
+                inventoryAvailable: inventoryIssue is null), token);
+        var authorizationTask = VerifyExistingAsync();
+        await Task.WhenAll(investigationTask, authorizationTask).ConfigureAwait(false);
+        var investigation = await investigationTask.ConfigureAwait(false);
+        var legacy = await authorizationTask.ConfigureAwait(false);
+        if (inventoryIssue is not null)
+            investigation = investigation with
+            {
+                Coverage = [..investigation.Coverage, new("Uninstaller.Investigation.Inventory", null,
+                    inventoryIssue == Limit ? ResidueSourceState.Limited : ResidueSourceState.Unavailable, 0, TimeSpan.Zero)],
+            };
+        if (token.IsCancellationRequested && investigation.Candidates.Count == 0)
+            token.ThrowIfCancellationRequested();
+
+        var findings = investigation.Candidates.ToDictionary(candidate => candidate.Path, StringComparer.OrdinalIgnoreCase);
+        var authorized = token.IsCancellationRequested ? [] : legacy.Items.Where(item => item.IsRegistry ||
+            !findings.TryGetValue(item.Location, out var evidence) ||
+            (evidence.Flags & (ResidueInspectionFlags.OtherProduct | ResidueInspectionFlags.Shared |
+                ResidueInspectionFlags.Referenced | ResidueInspectionFlags.Changed)) == 0).ToArray();
+        var existingFiles = new HashSet<string>(authorized.Where(item => !item.IsRegistry).Select(item => item.Location),
+            StringComparer.OrdinalIgnoreCase);
+        var existingObservations = legacy.NonEligibleItems.Where(item => !item.IsRegistry)
+            .ToLookup(item => item.Location, StringComparer.OrdinalIgnoreCase);
+        var observations = legacy.NonEligibleItems.Where(item => item.IsRegistry || !findings.ContainsKey(item.Location))
+            .Concat(investigation.Candidates.Where(item => !existingFiles.Contains(item.Path))
+                .Select(item => item.ToReviewItem(existingObservations[item.Path].OrderByDescending(old => old.Confidence).FirstOrDefault()))).ToArray();
+        return legacy with
+        {
+            Items = authorized,
+            NonEligibleItems = observations,
+            Investigation = investigation,
+            Limitation = token.IsCancellationRequested ? "Uninstaller.Residue.Canceled" :
+                legacy.Limitation ?? (investigation.State == ResidueInvestigationState.Partial ? "Uninstaller.Investigation.Partial" : null),
+        };
+
+        async Task<PostUninstallReview> VerifyExistingAsync()
+        {
+            if (inventoryIssue is not null) return new(target, [], inventoryIssue);
+            if (target.Program.Kind == ProgramKind.StoreApp) return new(target, []);
+            using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
+            budget.CancelAfter(ScanBudget);
+            try
+            {
+                return await StartupInventory.RunOnSta(
+                    () => Scan(target, installed, budget.Token, onProgress, investigateFiles: false), budget.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return new(target, [], token.IsCancellationRequested ? "Uninstaller.Residue.Canceled" : Limit);
+            }
+            catch (Exception ex) when (IsReadError(ex))
+            {
+                TraceFailure(ex);
+                return new(target, [], LimitationFor(ex));
+            }
         }
     }
 
     internal PostUninstallReview Scan(PostUninstallTarget target, IReadOnlyList<InstalledProgram> installed,
-        CancellationToken token, Action<ResidueScanProgress>? onProgress = null)
+        CancellationToken token, Action<ResidueScanProgress>? onProgress = null, bool investigateFiles = true)
     {
         token.ThrowIfCancellationRequested();
         var program = target.Program;
@@ -287,7 +368,7 @@ internal sealed partial class PostUninstallResidues(
         var nonEligible = new List<ResidueItem>();
         var limitation = target.Limitation;
         Probe(() => ScanFiles(target, items, nonEligible, shared, onProgress, token));
-        foreach (var (path, source) in AdditionalDirectories(program))
+        foreach (var (path, source) in investigateFiles ? AdditionalDirectories(program) : [])
         {
             token.ThrowIfCancellationRequested();
             if (SamePath(target.Location, path)) continue;
@@ -317,6 +398,7 @@ internal sealed partial class PostUninstallResidues(
             }
             foreach (var root in shortcutRoots ?? [])
             {
+                if (!investigateFiles && !root.IsStartup) continue;
                 var complete = Probe(() => ScanShortcuts(program, reference, root, nonEligible, onProgress, token,
                     () => startupReference |= root.IsStartup));
                 if (root.IsStartup) startupVerified &= complete;

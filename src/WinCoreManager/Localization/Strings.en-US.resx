@@ -8033,4 +8033,61 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.Residue.SavedObservation" xml:space="preserve"><value>Observed before uninstall. Current presence and ownership still need verification.</value></data>
   <data name="History.ResidueSnapshot" xml:space="preserve"><value>Pre-uninstall identity</value></data>
   <data name="History.ResidueSnapshotUnavailable" xml:space="preserve"><value>The identity record expired or is unavailable to this account.</value></data>
+  <data name="Uninstaller.Investigation.Installation" xml:space="preserve"><value>Installation metadata</value></data>
+  <data name="Uninstaller.Investigation.Snapshot" xml:space="preserve"><value>Pre-uninstall snapshot</value></data>
+  <data name="Uninstaller.Investigation.Installer" xml:space="preserve"><value>Uninstall commands</value></data>
+  <data name="Uninstaller.Investigation.Packages" xml:space="preserve"><value>Packages and virtualization</value></data>
+  <data name="Uninstaller.Investigation.Inventory" xml:space="preserve"><value>Competing inventory</value></data>
+  <data name="Uninstaller.Investigation.ProgramFiles" xml:space="preserve"><value>Program Files</value></data>
+  <data name="Uninstaller.Investigation.ProgramFilesX86" xml:space="preserve"><value>Program Files (x86)</value></data>
+  <data name="Uninstaller.Investigation.LocalPrograms" xml:space="preserve"><value>Per-user programs</value></data>
+  <data name="Uninstaller.Investigation.ProgramData" xml:space="preserve"><value>ProgramData</value></data>
+  <data name="Uninstaller.Investigation.Local" xml:space="preserve"><value>AppData Local</value></data>
+  <data name="Uninstaller.Investigation.LocalLow" xml:space="preserve"><value>AppData LocalLow</value></data>
+  <data name="Uninstaller.Investigation.Roaming" xml:space="preserve"><value>AppData Roaming</value></data>
+  <data name="Uninstaller.Investigation.Validation" xml:space="preserve"><value>Identity verification</value></data>
+  <data name="Uninstaller.Investigation.Partial" xml:space="preserve"><value>Some file, folder, or shortcut sources could only be checked in part.</value></data>
+  <data name="Uninstaller.Investigation.Status.Completed" xml:space="preserve"><value>Investigation of {0} completed.</value></data>
+  <data name="Uninstaller.Investigation.Status.Partial" xml:space="preserve"><value>Investigation of {0} was partial.</value></data>
+  <data name="Uninstaller.Investigation.Status.Canceled" xml:space="preserve"><value>Investigation of {0} canceled.</value></data>
+  <data name="Uninstaller.Investigation.Empty" xml:space="preserve"><value>No leftovers were found in the sources examined.</value></data>
+  <data name="Uninstaller.Investigation.Items" xml:space="preserve"><value>{0} items found. {1} available for cleanup review.</value></data>
+  <data name="Uninstaller.Investigation.Source.Unavailable" xml:space="preserve"><value>{0} — source unavailable or outside the read scope.</value></data>
+  <data name="Uninstaller.Investigation.Source.AccessDenied" xml:space="preserve"><value>{0} — access denied.</value></data>
+  <data name="Uninstaller.Investigation.Source.Limited" xml:space="preserve"><value>{0} — investigation limit reached.</value></data>
+  <data name="Uninstaller.Investigation.Source.Changed" xml:space="preserve"><value>{0} — changed during investigation.</value></data>
+  <data name="Uninstaller.Investigation.Basis.RegisteredDirectory" xml:space="preserve"><value>Directory derived from the registered installation. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.RegisteredBinary" xml:space="preserve"><value>Executable referenced by the installation entry. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.Installer" xml:space="preserve"><value>Installer or uninstaller file. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.Package" xml:space="preserve"><value>Declared package identifier. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.ExactName" xml:space="preserve"><value>Exact name used in the search. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.HistoricalPath" xml:space="preserve"><value>Pre-uninstall path or reference. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.HistoricalIdentity" xml:space="preserve"><value>File or directory identity retained. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.BinaryMetadata" xml:space="preserve"><value>Executable metadata associated with the product. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.ElectronManifest" xml:space="preserve"><value>Electron manifest associated with the product. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.ShortcutTarget" xml:space="preserve"><value>Target recorded in the shortcut. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.ContainingDirectory" xml:space="preserve"><value>Directory indicated by the file path. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.Descendant" xml:space="preserve"><value>Found within the candidate folder. {0}</value></data>
+  <data name="Uninstaller.Investigation.Flag.RestrictedPath" xml:space="preserve"><value>Location or item protected from changes.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Indirect" xml:space="preserve"><value>Link, redirection, or indirect target.</value></data>
+  <data name="Uninstaller.Investigation.Flag.OtherProduct" xml:space="preserve"><value>Associated with another product in the inventory.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Shared" xml:space="preserve"><value>Possible sharing or multiple names for the same file.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Referenced" xml:space="preserve"><value>Executable referenced by a startup shortcut.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Sensitive" xml:space="preserve"><value>May contain data to preserve or driver components.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Changed" xml:space="preserve"><value>Object changed since the recorded observation.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Unreadable" xml:space="preserve"><value>Current identity or metadata unavailable.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Mixed" xml:space="preserve"><value>The folder contains items with differing evidence or protections.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Incomplete" xml:space="preserve"><value>Inspection incomplete.</value></data>
+  <data name="Uninstaller.Investigation.Parent" xml:space="preserve"><value>Parent candidate folder. {0}</value></data>
+  <data name="Uninstaller.Investigation.Content.Directory" xml:space="preserve"><value>Folder</value></data>
+  <data name="Uninstaller.Investigation.Content.Executable" xml:space="preserve"><value>Executable</value></data>
+  <data name="Uninstaller.Investigation.Content.Library" xml:space="preserve"><value>Library</value></data>
+  <data name="Uninstaller.Investigation.Content.Installer" xml:space="preserve"><value>Installer or uninstaller</value></data>
+  <data name="Uninstaller.Investigation.Content.Configuration" xml:space="preserve"><value>Configuration</value></data>
+  <data name="Uninstaller.Investigation.Content.Log" xml:space="preserve"><value>Log</value></data>
+  <data name="Uninstaller.Investigation.Content.Backup" xml:space="preserve"><value>Backup</value></data>
+  <data name="Uninstaller.Investigation.Content.License" xml:space="preserve"><value>License data</value></data>
+  <data name="Uninstaller.Investigation.Content.Driver" xml:space="preserve"><value>Possible driver component</value></data>
+  <data name="Uninstaller.Investigation.Content.Shortcut" xml:space="preserve"><value>Shortcut</value></data>
+  <data name="Uninstaller.Investigation.Content.Unknown" xml:space="preserve"><value>Unknown content type</value></data>
 </root>

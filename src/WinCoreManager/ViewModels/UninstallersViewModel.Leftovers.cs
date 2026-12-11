@@ -95,12 +95,6 @@ public partial class UninstallersViewModel
                 result.ExitCode is { } code && WingetExitCodes.RequiresReboot(code);
             if (isReboot) rebootRequired = true;
 
-            if (result.Program.Kind == ProgramKind.StoreApp)
-            {
-                if (result.Outcome != UninstallOutcome.Success) hasExcluded = true;
-                continue;
-            }
-
             var target = targets.FirstOrDefault(entry => ReferenceEquals(entry.Program, result.Program))
                 ?? new PostUninstallTarget(result.Program);
 
@@ -128,20 +122,11 @@ public partial class UninstallersViewModel
                 continue;
             }
 
-            // Never offer residue scanning if the entry is still listed in the refreshed inventory or lacks identity.
+            // A listed entry is handled as an unconfirmed removal.
             if (!ScanFailed && Rows.Any(row => SameInventoryEntry(row.Program, result.Program)))
             {
                 hasExcluded = true;
                 var review = new PostUninstallReview(target, [], "Uninstaller.Residue.InstallationUnverified");
-                PostUninstallResults.Add(new PostUninstallResultRow(review));
-                AppendLog(review.Status);
-                continue;
-            }
-
-            if (!PostUninstallResidues.HasSufficientIdentity(result.Program))
-            {
-                hasExcluded = true;
-                var review = new PostUninstallReview(target, [], "Uninstaller.Residue.Metadata");
                 PostUninstallResults.Add(new PostUninstallResultRow(review));
                 AppendLog(review.Status);
                 continue;

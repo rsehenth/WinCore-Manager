@@ -54,7 +54,7 @@ internal static class StartupPaths
         return Executable(path, command[(separator + 1)..].Trim(), expand);
     }
 
-    public static StartupTarget Executable(string path, string? arguments, bool expand)
+    public static StartupTarget Executable(string path, string? arguments, bool expand, bool checkAvailability = true)
     {
         path = path.Trim().Trim('"');
         if (expand) path = Environment.ExpandEnvironmentVariables(path);
@@ -64,7 +64,7 @@ internal static class StartupPaths
         if (Indirect.Contains(Path.GetFileName(fullPath)))
             return StartupTarget.Unresolved(LocalizationService.Source("Message.TheCommandLaunchesAnIntermediaryTheFinalApplication"), arguments);
         return new(fullPath, string.IsNullOrWhiteSpace(arguments) ? null : arguments,
-            IsSafeFile(fullPath) ? null : LocalizationService.Source("Message.TheFileIsUnavailableOrItsPathCould"));
+            !checkAvailability || IsSafeFile(fullPath) ? null : LocalizationService.Source("Message.TheFileIsUnavailableOrItsPathCould"));
     }
 
     public static bool TryLocalPath(string? path, out string fullPath)
