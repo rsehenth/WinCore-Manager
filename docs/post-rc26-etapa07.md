@@ -14,7 +14,13 @@ A rota de arquivos individuais e HKCU segue com token padrão. Um teste nativo i
 
 A complementação cobre chaves folha exclusivas de configuração sem KTM via renomeação sob o mesmo pai, com backup e possibilidade de recuperação. Valores avulsos exigem KTM. A nova investigação elevada pode reconstruir a prova a partir de um executável remanescente assinado e de uma referência de App Paths de máquina protegida. Continuam pendentes UAC, escrita em HKLM, Program Files, commit de HKLM e criação do armazenamento por token elevado em ambiente isolado. [Complementação 07B](post-rc26-etapa07b-complementacao.md)
 
-### 07C — Diretórios como unidade
+### 07C — Diretórios e operações entre volumes
+
+A seleção de uma árvore exclusiva usa a classificação de cada descendente da Etapa 05. O executor registra a árvore e os membros, transfere arquivos individualmente e pede ao NTFS a exclusão de cada diretório por handle somente quando estiver vazio. Um filho novo, bloqueado ou ocupado permanece no local. Pastas mistas preservam os itens protegidos e aceitam a seleção dos itens elegíveis. O recibo da árvore recupera os membros já retirados e preserva qualquer destino ocupado.
+
+Em outros volumes fixos NTFS, arquivos de máquina usam quarentena protegida no volume de origem quando a cadeia permitir. A rota alternativa usa o diário protegido central, copia e sincroniza cada stream, verifica SHA-256 e identidade e publica o checkpoint antes de remover a origem. A recuperação recompõe o descritor original sob um nome temporário verificado e publica sem substituição. A sessão elevada continua condicionada a SID, atestado e procedência. As pendências de UAC, HKLM, Program Files e Administrator Protection continuam abertas. [Entrega da 07C e protocolo consolidado](post-rc26-etapa07c.md)
+
+### Registro anterior da 07C — Diretórios vazios
 
 A continuação cobre **diretórios vazios elegíveis** em NTFS, no escopo não privilegiado. A revisão vincula a identidade do diretório e do pai aos metadados observados. O executor prepara uma cópia vazia verificada, no mesmo volume, com atributos suportados, timestamps de criação e última modificação, proprietário, grupo e DACL. A cópia é criada sob o pai original para reproduzir a herança e vai para a quarentena sob um nome derivado do recibo. Uma divergência em metadados ou um stream de diretório bloqueia a operação.
 
