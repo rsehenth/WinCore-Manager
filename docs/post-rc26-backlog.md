@@ -176,10 +176,11 @@ Definir gestão de capacidade e descarte explícito de backups de máquina com d
 ## 13C — Cobertura, exclusividade e demais correções
 
 - [x] E11-M02 e I05 para folhas exclusivas. Capturar e conferir dados nativos e escopo físico. Preservar a prova pós-rename da 13B e separar a autoridade de máquina das pistas de perfil.
-- [ ] Completar a cobertura obrigatória de E11-M02 para classes de protocolo exclusivas e para subárvores comprovadas. Avaliar poda depois de remoção avulsa com nova prova e consentimento. Manter proteção de compartilhadas, referências ativas e pais.
+- [x] E11-M02 na complementação. Proteger protocolos ativos ou compartilhados, exigir manifesto completo para subárvores e oferecer poda de uma chave esvaziada mediante nova prova e consentimento. Retomar protocolos e árvores com KTM disponível. Manter folhas elegíveis selecionáveis pela rota sem KTM.
 - [x] E11-M03, B03, B04, I02 e I04. Investigação focalizada com revalidação, foco e seleção acessíveis, proteção de dados pessoais e cobertura com motivos distintos.
+- [ ] E11-M02. Qualificar a detecção de SACL exclusivamente de auditoria. Estruturas com ACL de sistema detectável permanecem preservadas na rota transacionada.
 - [ ] Qualificar a ampliação do Registro em HKLM real e as rotas nativas restantes da matriz.
-- **Evidências e matriz.** [Entrega 13C](post-rc26-etapa13c-correcoes-pos-auditoria.md).
+- **Evidências e matriz.** [Entrega 13C](post-rc26-etapa13c-correcoes-pos-auditoria.md) · [Complementação 13C](post-rc26-etapa13c-complementacao.md).
 
 ## 14 — Revalidação técnica independente
 
