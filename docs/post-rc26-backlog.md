@@ -59,7 +59,7 @@ O [roadmap](post-rc26-roadmap.md) fixa o diagnóstico, a arquitetura proposta e 
 
 ## 06 — Interface Revisar resíduos e localização
 
-- **Estado parcial.** A revisão tem resumo de seleção, comando para desmarcar tudo e ações de copiar caminho e abrir arquivos ou pastas por navegação validada. A etapa ainda não atende todos os critérios abaixo; consulte [progresso e pendências](post-rc26-etapa06.md).
+- **Estado.** Implementação e verificações disponíveis para revisão técnica. A homologação manual permanece com o proprietário após a Etapa 07 e ao final do ciclo. A abertura direta de chave no editor do Registro e a verificação sob mudança real da escala DPI permanecem limitações documentadas. [Entrega e evidências](post-rc26-etapa06.md)
 - [ ] Evoluir a janela WPF atual com abas Arquivos e pastas e Registro, árvore onde pertinente, detalhes completos copiáveis, categoria, confiança, localização, tamanho, evidências, motivos e estado. Abertura segura de localização e chave, com indicação da visão. Detalhes de valores sensíveis ficam protegidos.
 - [ ] Disponibilizar seleção por item, selecionar alta confiança, desmarcar tudo, contagem e bytes selecionados, confirmação e concluir preservando. Representar elegível, confirmação requerida, dados do aplicativo, protegido, removido, preservado, falha e reinício efetivamente pendente. Preservar achados confirmados em análise parcial. Completar PT-BR/EN-US, foco e teclado.
 - **Modelo e complexidade.** GPT 6.1 Terra, High, para apresentação e verificação visual. Gemini Hydrogen 4, Medium, para cobertura mecânica das traduções. Média.
