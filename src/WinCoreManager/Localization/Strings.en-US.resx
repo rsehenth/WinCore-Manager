@@ -8025,12 +8025,13 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.Backup.VolumeUnavailableRow" xml:space="preserve"><value>{0}: volume unavailable · {1} across {2} item(s)</value></data>
   <data name="Uninstaller.Backup.MachineStoreUnavailable" xml:space="preserve"><value>The machine store is not accessible in this session; it requires the elevated instance.</value></data>
   <data name="Uninstaller.Backup.UserStoreUnavailable" xml:space="preserve"><value>The user store is not accessible in this session.</value></data>
-  <data name="Uninstaller.Backup.SomeReceiptsUnreadable" xml:space="preserve"><value>Some machine receipts could not be read; they were preserved.</value></data>
+  <data name="Uninstaller.Backup.SomeReceiptsUnreadable" xml:space="preserve"><value>Some receipts could not be read and were preserved.</value></data>
   <data name="Uninstaller.Backup.SelectDiscardable" xml:space="preserve"><value>Select discardable backups</value></data>
   <data name="Uninstaller.Backup.Discard" xml:space="preserve"><value>Discard selected</value></data>
   <data name="Uninstaller.Backup.DiscardConfirmTitle" xml:space="preserve"><value>Discard backups</value></data>
   <data name="Uninstaller.Backup.DiscardConfirmBody" xml:space="preserve"><value>The {0} selected backup(s) ({1}) will be permanently deleted. Backups of pending or inconclusive operations are not discardable and will remain available.</value></data>
   <data name="Uninstaller.Backup.DiscardResult" xml:space="preserve"><value>{0} discarded, {1} preserved, {2} failed.</value></data>
+  <data name="Uninstaller.Backup.DiscardIncomplete" xml:space="preserve"><value>Discard was interrupted. The receipt and remaining data were preserved.</value></data>
   <data name="Uninstaller.Backup.DiscardBlocked" xml:space="preserve"><value>The backup could not be discarded safely.</value></data>
   <data name="Uninstaller.Backup.Footer" xml:space="preserve"><value>Discarding is permanent. To recover an item, use the residue review or History before discarding the backup.</value></data>
   <data name="Uninstaller.Backup.UnknownProgram" xml:space="preserve"><value>Unknown app</value></data>

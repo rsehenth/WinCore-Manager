@@ -165,6 +165,113 @@ public sealed class Rc27Stage09BackupTests : IDisposable
         Assert.True(File.Exists(Path.Combine(journalRoot, $"{receipt.Id:N}.json")));
     }
 
+    [Fact]
+    public void LegacyDiscardPreservesPayloadAndOutsideFileWhenRegistryExportPointsOutside()
+    {
+        var legacyRoot = Directory.CreateDirectory(Path.Combine(_env.Root, "LegacyOutside")).FullName;
+        var outside = Path.Combine(_env.Root, "unrelated.reg");
+        var id = Guid.NewGuid();
+        var snapshot = Path.Combine(legacyRoot, $"{id:N}_snapshot.json");
+        File.WriteAllText(outside, "unrelated");
+        File.WriteAllText(snapshot, "{}");
+        File.WriteAllText(Path.Combine(legacyRoot, "manifest.json"), JsonSerializer.Serialize(new[] {
+            new QuarantineEntry
+            {
+                Id = id, State = QuarantineEntryState.Complete, OriginalPath = @"HKCU\Software\Fixture",
+                QuarantinedPath = snapshot, RegistryBackupFile = outside, Category = ResidueCategory.RegistryKey,
+            },
+        }));
+
+        Assert.Equal(1, CreateInventory(legacyRoot).Discard([$"legacy:{id:N}"]).Failed);
+        Assert.True(File.Exists(snapshot));
+        Assert.Equal("unrelated", File.ReadAllText(outside));
+    }
+
+    [Fact]
+    public async Task DiscardCommandRequiresConfirmationEvenWithoutWindowCallback()
+    {
+        var legacyRoot = Path.Combine(_env.Root, "LegacyConsent");
+        var original = Path.Combine(_env.Root, "consent.bin");
+        File.WriteAllText(original, "keep");
+        var quarantine = new ResidueQuarantineService(legacyRoot, _reader, _writer, _env.Rules);
+        var backup = quarantine.MoveToQuarantine(original, ResidueCategory.File, "Fixture", default);
+        var vm = new WinCoreManager.ViewModels.ResidueBackupViewModel(CreateInventory(legacyRoot));
+        await vm.LoadAsync();
+        vm.SelectAllDiscardable = true;
+        await vm.DiscardSelectedCommand.ExecuteAsync(null);
+        Assert.True(File.Exists(backup.QuarantinedPath));
+
+        vm.ConfirmDiscard = (_, _) => Task.FromResult(false);
+        await vm.DiscardSelectedCommand.ExecuteAsync(null);
+        Assert.True(File.Exists(backup.QuarantinedPath));
+
+        vm.ConfirmDiscard = (_, _) => Task.FromResult(true);
+        await vm.DiscardSelectedCommand.ExecuteAsync(null);
+        Assert.False(File.Exists(backup.QuarantinedPath));
+    }
+
+    [Theory]
+    [InlineData("other-operation")]
+    [InlineData("other-owner")]
+    [InlineData("corrupt-child")]
+    [InlineData("registry-parked")]
+    public void SelectiveDiscardPreservesGroupWithUnverifiedMembersOrParkedKey(string scenario)
+    {
+        var settings = new TestSettings(Path.Combine(_env.Root, "DataDiscardGuard"));
+        var journalRoot = Path.Combine(settings.DataDirectory, "Quarantine", "Selective");
+        CreateJournalRoot(journalRoot);
+        var journal = new SelectiveResidueJournal(journalRoot, null);
+        var original = Save(journal, SelectiveResidueState.Removed, "Parent", payload: true);
+        var parent = original with { Tree = scenario != "registry-parked", RegistryRenamed = scenario == "registry-parked" };
+        journal.Save(parent);
+        if (scenario != "registry-parked")
+        {
+            var member = Save(journal, SelectiveResidueState.Removed, "Child", payload: true) with
+            {
+                TreeId = parent.Id, Path = Path.Combine(parent.Path, "child.bin"),
+                OperationId = scenario == "other-operation" ? Guid.NewGuid() : parent.OperationId,
+                OwnerSid = scenario == "other-owner" ? "S-1-5-18" : parent.OwnerSid,
+            };
+            journal.Save(member);
+            if (scenario == "corrupt-child")
+                File.WriteAllText(Path.Combine(journalRoot, $"{member.Id:N}.json"), "{");
+        }
+
+        var inventory = CreateInventory(Path.Combine(_env.Root, "LegacyEmpty"), settings);
+        Assert.False(Assert.Single(inventory.Enumerate().Entries).CanDiscard);
+        Assert.Equal(0, inventory.Discard([$"selective:user:{parent.Id:N}"]).Discarded);
+        Assert.True(File.Exists(journal.Payload(parent.Id)));
+    }
+
+    [Fact]
+    public void DiscardWhileRecoveryOwnsTheJournalPreservesBackupsAndProcessesIndependentEntries()
+    {
+        var settings = new TestSettings(Path.Combine(_env.Root, "DataLease"));
+        var journalRoot = Path.Combine(settings.DataDirectory, "Quarantine", "Selective");
+        CreateJournalRoot(journalRoot);
+        var journal = new SelectiveResidueJournal(journalRoot, null);
+        var retained = Save(journal, SelectiveResidueState.Removed, "Recovering", payload: true);
+        var separate = Path.Combine(_env.Root, "independent.bin");
+        File.WriteAllText(separate, "independent");
+        var legacyRoot = Path.Combine(_env.Root, "LegacyIndependent");
+        var quarantine = new ResidueQuarantineService(legacyRoot, _reader, _writer, _env.Rules);
+        var independent = quarantine.MoveToQuarantine(separate, ResidueCategory.File, "Independent", default);
+        var inventory = CreateInventory(legacyRoot, settings);
+        var selected = $"selective:user:{retained.Id:N}";
+        using (journal.Acquire())
+        {
+            var partial = inventory.Discard([selected, $"legacy:{independent.Id:N}"]);
+            Assert.Equal(1, partial.Failed);
+            Assert.Equal(1, partial.Discarded);
+            Assert.Contains(retained.Id.ToString("N"), Assert.Single(partial.Messages));
+            Assert.True(File.Exists(journal.Payload(retained.Id)));
+            Assert.False(File.Exists(independent.QuarantinedPath));
+        }
+        journal.Save(retained with { State = SelectiveResidueState.Restoring });
+        Assert.Equal(0, inventory.Discard([selected]).Discarded);
+        Assert.True(File.Exists(journal.Payload(retained.Id)));
+    }
+
     public void Dispose() => _env.Dispose();
 
     private static void CreateJournalRoot(string path)

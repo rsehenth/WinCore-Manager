@@ -35,6 +35,7 @@ public sealed partial class ResidueBackupRow : ObservableObject
 internal partial class ResidueBackupViewModel : ViewModelBase
 {
     private readonly ResidueBackupInventory _inventory;
+    private bool _selectingAll;
 
     public ResidueBackupViewModel(ResidueBackupInventory inventory)
     {
@@ -80,8 +81,13 @@ internal partial class ResidueBackupViewModel : ViewModelBase
         get => Entries.Any(row => row.CanDiscard) && Entries.Where(row => row.CanDiscard).All(row => row.IsSelected);
         set
         {
-            foreach (var row in Entries)
-                row.IsSelected = value && row.CanDiscard;
+            _selectingAll = true;
+            try
+            {
+                foreach (var row in Entries)
+                    row.IsSelected = value && row.CanDiscard;
+            }
+            finally { _selectingAll = false; }
             Recount();
         }
     }
@@ -95,7 +101,7 @@ internal partial class ResidueBackupViewModel : ViewModelBase
         await ReloadAsync().ConfigureAwait(true);
     }
 
-    private async Task ReloadAsync()
+    private async Task ReloadAsync(ResidueBackupDiscardResult? discard = null)
     {
         IsBusy = true;
         try
@@ -107,7 +113,7 @@ internal partial class ResidueBackupViewModel : ViewModelBase
                 var row = new ResidueBackupRow(entry);
                 row.PropertyChanged += (_, args) =>
                 {
-                    if (args.PropertyName == nameof(ResidueBackupRow.IsSelected)) Recount();
+                    if (!_selectingAll && args.PropertyName == nameof(ResidueBackupRow.IsSelected)) Recount();
                 };
                 rows.Add(row);
             }
@@ -123,14 +129,21 @@ internal partial class ResidueBackupViewModel : ViewModelBase
                     StorageSize.Format(volume.FreeBytes, LocalizationService.Current.Culture),
                     StorageSize.Format(volume.TotalBytes, LocalizationService.Current.Culture))));
             var notices = new List<string>();
-            if (!report.UserStoreAccessible)
+            if (!report.UserStoreAccessible || report.UserStoreProblem is not null)
                 notices.Add(LocalizationService.Source(report.UserStoreProblem ?? "Uninstaller.Backup.UserStoreUnavailable"));
-            if (!report.MachineStoreAccessible)
+            if (!report.MachineStoreAccessible || report.MachineStoreProblem is not null)
                 notices.Add(LocalizationService.Source(report.MachineStoreProblem ?? "Uninstaller.Backup.MachineStoreUnavailable"));
             StoreNotice = string.Join(" ", notices);
             StatusText = report.TotalItems == 0
                 ? LocalizationService.Source("Uninstaller.Backup.Empty")
                 : LocalizationService.Source("Uninstaller.Backup.Loaded", report.TotalItems);
+            if (discard is not null)
+            {
+                StatusText = LocalizationService.Source("Uninstaller.Backup.DiscardResult",
+                    discard.Discarded, discard.Skipped, discard.Failed);
+                if (discard.Messages.Count > 0)
+                    StatusText += Environment.NewLine + string.Join(Environment.NewLine, discard.Messages);
+            }
             Recount();
             OnPropertyChanged(nameof(HasEntries));
             OnPropertyChanged(nameof(SelectAllDiscardable));
@@ -159,16 +172,15 @@ internal partial class ResidueBackupViewModel : ViewModelBase
         var selected = Entries.Where(row => row.IsSelected && row.CanDiscard).ToArray();
         if (selected.Length == 0) return;
         var bytes = selected.Sum(row => row.SizeBytes);
-        if (ConfirmDiscard is { } confirm && !await confirm(selected.Length, bytes).ConfigureAwait(true))
-            return;
-
+        if (IsBusy || ConfirmDiscard is not { } confirm) return;
         IsBusy = true;
+        DiscardSelectedCommand.NotifyCanExecuteChanged();
         try
         {
+            if (!await confirm(selected.Length, bytes).ConfigureAwait(true)) return;
             var result = await Task.Run(() => _inventory.Discard(selected.Select(row => row.Entry.Id).ToArray()))
                 .ConfigureAwait(true);
-            StatusText = LocalizationService.Source("Uninstaller.Backup.DiscardResult",
-                result.Discarded, result.Skipped, result.Failed);
+            await ReloadAsync(result).ConfigureAwait(true);
         }
         catch (Exception ex)
         {
@@ -177,9 +189,8 @@ internal partial class ResidueBackupViewModel : ViewModelBase
         finally
         {
             IsBusy = false;
+            DiscardSelectedCommand.NotifyCanExecuteChanged();
         }
-
-        await ReloadAsync().ConfigureAwait(true);
     }
 
     private void Recount()

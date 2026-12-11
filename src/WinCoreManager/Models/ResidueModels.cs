@@ -159,11 +159,13 @@ public enum QuarantineEntryState
     Complete = 0,
     Pending = 1,
     Restoring = 2,
+    Discarding = 3,
 }
 
 /// <summary>Registro persistido de um item movido para a quarentena (permite recuperação).</summary>
 public sealed class QuarantineEntry
 {
+    public string? OwnerSid { get; init; }
     public string? ContentSha256 { get; init; }
     public string? RecoveryFingerprint { get; init; }
     public Guid Id { get; set; }

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text.Json;
@@ -11,7 +12,7 @@ namespace WinCoreManager.Services.Uninstaller;
 
 internal enum SelectiveResidueState
 {
-    Selected, Checking, BackedUp, Removed, Blocked, Canceled, Failed, Restoring, Restored, Inconclusive,
+    Selected, Checking, BackedUp, Removed, Blocked, Canceled, Failed, Restoring, Restored, Inconclusive, Discarding,
 }
 
 internal sealed record SelectiveResidueReceipt(
@@ -198,40 +199,17 @@ internal sealed class SelectiveResidueJournal(string root, string? alternateRoot
         }
     }
 
-    internal bool TryDeletePayload(SelectiveResidueReceipt receipt, string payload)
+    internal static GuardedFile? OpenDiscardFile(string path)
     {
-        try
-        {
-            var rootPath = Path.GetFullPath(PayloadRoot(receipt));
-            var payloadPath = Path.GetFullPath(payload);
-            if (!string.Equals(Path.GetDirectoryName(payloadPath), rootPath, StringComparison.OrdinalIgnoreCase))
-                return false;
-            if (Directory.Exists(payloadPath)) return false;
-            if (File.Exists(payloadPath)) File.Delete(payloadPath);
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            return false;
-        }
+        try { _ = File.GetAttributes(path); }
+        catch (FileNotFoundException) { return null; }
+        return ResidueFileGuard.OpenForMove(path, ResidueCategory.File, denyWrites: true);
     }
 
-    internal bool TryDeleteReceipt(SelectiveResidueReceipt receipt)
+    internal void DeleteDiscardReceipt(SelectiveResidueReceipt receipt)
     {
-        try
-        {
-            var path = ReceiptPath(receipt.Id);
-            if (!File.Exists(path)) return true;
-            var normalized = Path.GetFullPath(path);
-            if (!string.Equals(Path.GetDirectoryName(normalized), Path.GetFullPath(root), StringComparison.OrdinalIgnoreCase))
-                return false;
-            File.Delete(normalized);
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
+        using var file = OpenDiscardFile(ReceiptPath(receipt.Id)) ?? throw new IOException();
+        if (!ResidueFileGuard.DeleteCleanupFile(file.Handle)) throw new Win32Exception(Marshal.GetLastPInvokeError());
     }
 
     internal static FileStream OpenPlain(string path)

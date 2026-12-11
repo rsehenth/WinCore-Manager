@@ -1,3 +1,7 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using WinCoreManager.Localization;
+using WinCoreManager.Services.Startup;
 using System.IO;
 using WinCoreManager.Models;
 
@@ -98,7 +102,7 @@ internal sealed class ResidueBackupInventory(
     internal ResidueBackupReport Enumerate()
     {
         var entries = new List<ResidueBackupEntry>();
-        AddLegacy(entries);
+        if (!Environment.IsPrivilegedProcess) AddLegacy(entries);
         var userAccessible = AddSelective(entries, machine: false, out var userProblem);
         var machineAccessible = AddSelective(entries, machine: true, out var machineProblem);
 
@@ -130,6 +134,11 @@ internal sealed class ResidueBackupInventory(
         {
             if (id.StartsWith("legacy:", StringComparison.Ordinal))
             {
+                if (Environment.IsPrivilegedProcess)
+                {
+                    skipped++;
+                    continue;
+                }
                 string? message = null;
                 if (!Guid.TryParse(id[7..], out var entryId) || !legacy.TryDiscard(entryId, out message))
                 {
@@ -189,6 +198,7 @@ internal sealed class ResidueBackupInventory(
             {
                 QuarantineEntryState.Complete => (ResidueBackupState.Available, true),
                 QuarantineEntryState.Restoring => (ResidueBackupState.Pending, false),
+                QuarantineEntryState.Discarding => (ResidueBackupState.Inconclusive, false),
                 _ => (ResidueBackupState.Pending, false),
             };
             var payloadPresent = File.Exists(entry.QuarantinedPath) || Directory.Exists(entry.QuarantinedPath) ||
@@ -213,16 +223,16 @@ internal sealed class ResidueBackupInventory(
                 entry.OriginalPath,
                 root,
                 canRecover && state == ResidueBackupState.Available,
-                CanDiscard: entry.State == QuarantineEntryState.Complete && state != ResidueBackupState.VolumeUnavailable));
+                CanDiscard: state == ResidueBackupState.Available));
         }
     }
 
     private bool AddSelective(List<ResidueBackupEntry> entries, bool machine, out string? problem)
     {
         problem = null;
-        if (machine && !Environment.IsPrivilegedProcess)
+        if (!CanAccessSelective(machine))
         {
-            problem = MachineStoreUnexpected;
+            problem = machine ? MachineStoreUnexpected : UserStoreUnexpected;
             return false;
         }
 
@@ -238,10 +248,11 @@ internal sealed class ResidueBackupInventory(
         }
 
         IReadOnlyList<SelectiveResidueReceipt> receipts;
+        int unreadable;
         try
         {
-            receipts = journal.TryGetReceipts(out var unreadable);
-            if (machine && unreadable > 0) problem = "Uninstaller.Backup.SomeReceiptsUnreadable";
+            receipts = journal.TryGetReceipts(out unreadable);
+            if (unreadable > 0) problem = "Uninstaller.Backup.SomeReceiptsUnreadable";
         }
         catch (Exception)
         {
@@ -251,12 +262,11 @@ internal sealed class ResidueBackupInventory(
 
         var sid = WindowsSessionCapabilities.CurrentUserSid();
         var topLevel = receipts.Where(receipt => receipt.TreeId is null).ToArray();
-        var members = receipts.Where(receipt => receipt.TreeId is not null).ToArray();
+        var members = receipts.ToLookup(receipt => receipt.TreeId);
         foreach (var receipt in topLevel)
         {
-            // O armazenamento de usuário pertence à conta atual; não expor recibos de outro perfil.
-            if (!machine && sid.Length > 0 && receipt.OwnerSid != sid) continue;
-            var related = members.Where(member => member.TreeId == receipt.Id).ToArray();
+            if (receipt.OwnerSid != sid) continue;
+            var related = members[receipt.Id].ToArray();
             var payloadPath = journal.TryPayload(receipt);
             var size = MeasureSelective(journal, receipt, related, payloadPath);
             var root = VolumeRootOf(payloadPath)
@@ -272,8 +282,7 @@ internal sealed class ResidueBackupInventory(
                     receipt.DirectoryMetadata is not null || receipt.Transfer is not null ||
                     receipt.RegistryRenamed || receipt.VolumeStore is not null);
             var canDiscard = state is ResidueBackupState.Available or ResidueBackupState.Completed or ResidueBackupState.Recovered &&
-                related.All(member => IsDiscardableState(member.State)) &&
-                (machine ? Environment.IsPrivilegedProcess : receipt.OwnerSid == sid);
+                CanDiscardGroup(receipt, related, sid, unreadable);
             entries.Add(new ResidueBackupEntry(
                 $"selective:{(machine ? "machine" : "user")}:{receipt.Id:N}",
                 receipt.OperationId.ToString("N"),
@@ -301,44 +310,78 @@ internal sealed class ResidueBackupInventory(
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "WinCoreManager", "Quarantine", "Selective"));
 
+    private static bool CanAccessSelective(bool machine) => machine
+        ? MachineResidueProcessTrust.IsAvailable()
+        : !Environment.IsPrivilegedProcess;
+
     private (bool Deleted, string? Error) DiscardSelective(bool machine, Guid id)
     {
-        if (machine && !Environment.IsPrivilegedProcess) return (false, MachineStoreUnexpected);
+        if (!CanAccessSelective(machine))
+            return (false, LocalizationService.Source(machine ? MachineStoreUnexpected : UserStoreUnexpected));
+
+        var discardStarted = false;
+        var files = new List<GuardedFile>();
+        using var pins = new WindowsStartupFileMove.DirectoryPins();
         try
         {
             var journal = CreateJournal(machine);
             using var lease = journal.Acquire(create: false);
-            var receipts = journal.TryReadReceipts(out _);
+            var receipts = journal.TryReadReceipts(out var unreadable);
             var receipt = receipts.SingleOrDefault(item => item.Id == id);
             if (receipt is null) return (false, null);
-            if (receipt.TreeId is not null) return (false, null);
-            var related = receipts.Where(item => item.TreeId == receipt.Id).ToArray();
-            if (!IsDiscardableState(receipt.State) || !related.All(item => IsDiscardableState(item.State)))
-                return (false, null);
-            if (!machine && receipt.OwnerSid != WindowsSessionCapabilities.CurrentUserSid())
+            var related = receipts.Where(item => item.TreeId == id).ToArray();
+            if (!CanDiscardGroup(receipt, related, WindowsSessionCapabilities.CurrentUserSid(), unreadable))
                 return (false, null);
 
-            // Revalidar cada caminho imediatamente antes de excluir; recusa mudanças de raiz ou volume ausente.
-            foreach (var item in related.Append(receipt))
+            var group = related.Append(receipt).ToArray();
+            foreach (var item in group)
             {
-                var payload = journal.TryPayload(item);
-                if (payload is null && item.VolumeStore is not null)
-                    return (false, "Uninstaller.Backup.DiscardBlocked");
-                if (payload is not null && !VolumeReady(VolumeRootOf(payload)))
-                    return (false, "Uninstaller.Backup.DiscardBlocked");
-                if (payload is not null && !journal.TryDeletePayload(item, payload))
-                    return (false, "Uninstaller.Backup.DiscardBlocked");
-                if (!journal.TryDeleteReceipt(item))
-                    return (false, "Uninstaller.Backup.DiscardBlocked");
+                var payload = journal.Payload(item);
+                if (!VolumeReady(VolumeRootOf(payload))) throw new IOException();
+                var root = journal.PayloadRoot(item);
+                if (!Directory.Exists(root) && item.AlternateVolume)
+                    throw new IOException();
+                journal.PinPayloadRoot(pins, item);
+                if (SelectiveResidueJournal.OpenDiscardFile(payload) is { } guarded)
+                    files.Add(guarded);
+                else if (item.State == SelectiveResidueState.Removed && !item.Tree && item.Category != ResidueCategory.Folder)
+                    throw new IOException();
             }
 
+            // Keep the group visible after an interrupted discard and bar any subsequent restore of a partial group.
+            journal.Save(receipt with { State = SelectiveResidueState.Discarding });
+            discardStarted = true;
+            foreach (var file in files)
+            {
+                if (!ResidueFileGuard.DeleteCleanupFile(file.Handle)) throw new Win32Exception(Marshal.GetLastPInvokeError());
+                file.Dispose();
+            }
+            foreach (var item in group) journal.DeleteDiscardReceipt(item);
             return (true, null);
         }
-        catch (Exception)
+        catch (Exception ex) when (StartupErrors.Expected(ex))
         {
-            return (false, "Uninstaller.Backup.DiscardBlocked");
+            var message = LocalizationService.Source(discardStarted
+                ? "Uninstaller.Backup.DiscardIncomplete" : "Uninstaller.Backup.DiscardBlocked");
+            return (false, $"{id:N} - {message}");
+        }
+        finally
+        {
+            foreach (var file in files) file.Dispose();
         }
     }
+
+    private static bool CanDiscardGroup(SelectiveResidueReceipt receipt, IReadOnlyList<SelectiveResidueReceipt> related,
+        string sid, int unreadable) =>
+        receipt.TreeId is null && receipt.OwnerSid == sid && CanDiscardItem(receipt) &&
+        (receipt.Tree ? unreadable == 0 && related.Count > 0 : related.Count == 0) &&
+        related.All(member => !member.Tree && member.OwnerSid == sid && member.OperationId == receipt.OperationId &&
+            member.SnapshotId == receipt.SnapshotId && member.Program == receipt.Program && member.Category is ResidueCategory.File or ResidueCategory.Folder &&
+            ResiduePathRules.TryNormalize(member.Path, out var path) && ResiduePathRules.TryNormalize(receipt.Path, out var parent) &&
+            ResiduePathRules.IsSameOrUnder(path, parent) && CanDiscardItem(member));
+
+    private static bool CanDiscardItem(SelectiveResidueReceipt receipt) =>
+        IsDiscardableState(receipt.State) && (!receipt.RegistryRenamed || receipt.State == SelectiveResidueState.Restored);
 
     private static bool IsDiscardableState(SelectiveResidueState state) => state is
         SelectiveResidueState.Removed or SelectiveResidueState.Restored or
@@ -346,7 +389,7 @@ internal sealed class ResidueBackupInventory(
 
     private static ResidueBackupState DescribeSelectiveState(SelectiveResidueReceipt receipt, IReadOnlyList<SelectiveResidueReceipt> related)
     {
-        if (related.Any(item => item.State is SelectiveResidueState.Inconclusive or SelectiveResidueState.Failed))
+        if (related.Any(item => item.State is SelectiveResidueState.Inconclusive or SelectiveResidueState.Failed or SelectiveResidueState.Discarding))
             return ResidueBackupState.Inconclusive;
         return receipt.State switch
         {
@@ -354,7 +397,7 @@ internal sealed class ResidueBackupInventory(
             SelectiveResidueState.Removed => ResidueBackupState.Available,
             SelectiveResidueState.Selected or SelectiveResidueState.Checking or SelectiveResidueState.BackedUp or
                 SelectiveResidueState.Restoring => ResidueBackupState.Pending,
-            SelectiveResidueState.Inconclusive or SelectiveResidueState.Failed => ResidueBackupState.Inconclusive,
+            SelectiveResidueState.Inconclusive or SelectiveResidueState.Failed or SelectiveResidueState.Discarding => ResidueBackupState.Inconclusive,
             SelectiveResidueState.Blocked or SelectiveResidueState.Canceled => ResidueBackupState.Completed,
             _ => ResidueBackupState.Pending,
         };
@@ -451,6 +494,7 @@ internal sealed class ResidueBackupInventory(
     {
         machine = value.StartsWith("machine:", StringComparison.Ordinal);
         var text = machine ? value[8..] : value.StartsWith("user:", StringComparison.Ordinal) ? value[5..] : value;
-        return Guid.TryParseExact(text, "N", out id);
+        id = default;
+        return (machine || value.StartsWith("user:", StringComparison.Ordinal)) && Guid.TryParseExact(text, "N", out id);
     }
 }

@@ -4,6 +4,7 @@ using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.Tests;
@@ -170,12 +171,32 @@ public sealed partial class Rc27SelectiveExecutionTests
                     // Same logical name in the 64-bit view: a distinct object that must stay untouched.
                 }
 
+                var ktm = ProbeKtm(hive, @"SOFTWARE\WOW6432Node\Fixture");
+                Assert.True(ktm is 0 or 6801, $"Unexpected KTM probe result {ktm}.");
                 var value = MachineRegistryChoice(root, @"Fixture", "Path");
                 var leafChoice = MachineRegistryChoice(root, @"Fixture\Leaf", null);
                 var registry = new ResidueRegistryMutation(_env.Rules, hive);
                 var executor = MachineExecutor(registry: registry);
                 Assert.Null(executor.UnsupportedReason(value.Item, _target));
                 var report = await Run(executor, [value, leafChoice], [value.Item, leafChoice.Item]);
+                if (ktm == 6801)
+                {
+                    Assert.Equal(1, report.FailureCount);
+                    Assert.Equal(1, report.SuccessCount);
+                    using var preserved = root.OpenSubKey(@"SOFTWARE\WOW6432Node\Fixture")!;
+                    Assert.Equal(RegistryValueKind.ExpandString, preserved.GetValueKind("Path"));
+                    Assert.Equal(17, preserved.GetValue("Canary"));
+                    Assert.Null(preserved.OpenSubKey("Leaf"));
+                    var uncommitted = Assert.Single(executor.GetReceipts(), r => r.Category == ResidueCategory.RegistryValue);
+                    Assert.Equal(SelectiveResidueState.Failed, uncommitted.State);
+                    Assert.False(File.Exists(MachineJournal.Payload(uncommitted.Id)));
+                    var parked = Assert.Single(executor.GetReceipts(), r => r.Category == ResidueCategory.RegistryKey);
+                    Assert.True(parked.RegistryRenamed);
+                    Assert.Equal(QuarantineRestoreStatus.Restored, executor.Restore(parked.Id, default).Status);
+                    using var recoveredWithoutKtm = root.OpenSubKey(@"SOFTWARE\WOW6432Node\Fixture\Leaf")!;
+                    Assert.Equal("fixture", recoveredWithoutKtm.GetValue("Mode"));
+                    return;
+                }
                 Assert.True(report.IsFullSuccess, string.Join(" | ", report.Results.Select(r => r.Message)));
                 using (var after = root.OpenSubKey(@"SOFTWARE\WOW6432Node\Fixture")!)
                 {
@@ -232,6 +253,20 @@ public sealed partial class Rc27SelectiveExecutionTests
                 var registry = new ResidueRegistryMutation(_env.Rules, hive);
                 var executor = MachineExecutor(registry: registry);
                 executor.AfterRegistryCommitForTest = () => throw new SimulatedInterruption();
+                var ktm = ProbeKtm(hive, @"SOFTWARE\WOW6432Node\Fixture");
+                Assert.True(ktm is 0 or 6801, $"Unexpected KTM probe result {ktm}.");
+                if (ktm == 6801)
+                {
+                    var result = await Run(executor, [choice], [choice.Item]);
+                    Assert.Equal(1, result.FailureCount);
+                    var blocked = Assert.Single(executor.GetReceipts());
+                    Assert.Equal(SelectiveResidueState.Failed, blocked.State);
+                    Assert.False(File.Exists(MachineJournal.Payload(blocked.Id)));
+                    Assert.False(executor.IsRecoverable(blocked));
+                    using var unchanged = root.OpenSubKey(@"SOFTWARE\WOW6432Node\Fixture")!;
+                    Assert.Equal("value", unchanged.GetValue("Path"));
+                    return;
+                }
                 await Assert.ThrowsAsync<SimulatedInterruption>(() => Run(executor, [choice], [choice.Item]));
                 var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
                 Assert.Equal(SelectiveResidueState.BackedUp, receipt.State);
@@ -241,6 +276,14 @@ public sealed partial class Rc27SelectiveExecutionTests
             }
         }
         finally { Directory.Delete(directory, recursive: true); }
+    }
+
+    internal static int ProbeKtm(SafeRegistryHandle root, string path)
+    {
+        using var transaction = WindowsStartupRunRegistry.Begin();
+        var error = WindowsStartupRunRegistry.RegOpenKeyTransactedW(root, path, 0, 0x20019, out var handle, transaction, 0);
+        handle.Dispose();
+        return error;
     }
 
     private ReviewedResidueSelection MachineRegistryChoice(RegistryKey root, string vendorPath, string? valueName)

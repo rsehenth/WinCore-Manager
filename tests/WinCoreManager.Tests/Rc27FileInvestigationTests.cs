@@ -486,7 +486,7 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
 
     private static string Quote(string path) => "\"" + path + "\"";
 
-    private static void CreateShortcut(string path, string target)
+    internal static void CreateShortcut(string path, string target)
     {
         // A separate process owns the COM wrapper for these shortcuts, including during parallel test runs.
         var command = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"))
