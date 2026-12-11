@@ -72,8 +72,8 @@ O [roadmap](post-rc26-roadmap.md) fixa o diagnóstico, a arquitetura proposta e 
 
 - **Estado.** Etapa aberta. A homologação manual do proprietário aguarda a conclusão integral.
 - **07A.** Execução e recuperação individual aceitas tecnicamente como base, com arquivos e HKCU. A injeção após o commit nativo do Registro confirmou que o diário preserva o backup inconclusivo.
-- **07B.** Implementada tecnicamente na instância elevada existente, sem auxiliar provisionado nem serviço. Itens de máquina exigem evidência gravada pela instância elevada em `%ProgramFiles%\WinCoreManager.MachineQuarantine`, acessível só a SYSTEM e Administradores, e usam diário de máquina na mesma raiz. A qualificação nativa de UAC, HKLM, Program Files e raiz protegida aguarda a VM isolada. Neste host, o KTM retornou 6801 e os testes transacionais de Registro falharam também no commit de partida. Pendências: avaliar uma rota de Registro com garantia equivalente quando o KTM estiver inativo e decidir a retenção dos backups de máquina. [Entrega da 07B](post-rc26-etapa07b.md)
-- **07C.** Diretórios vazios implementados e verificados. Diretórios não vazios como unidade, com proteção contra inclusão concorrente de filhos, permanecem pendentes. [Entrega e evidências](post-rc26-etapa07.md)
+- **07B.** Complementação implementada na instância elevada existente, com atestado protegido, verificação da origem do portátil, quarentena reversível de chaves folha de configuração quando KTM retorna 6801 e nova análise de aplicativos desinstalados com âncora atual verificável. Valores avulsos exigem KTM. Qualificação nativa de UAC, HKLM, Program Files e raiz protegida pendente. [Complementação 07B](post-rc26-etapa07b-complementacao.md)
+- **07C.** Diretórios vazios implementados e verificados. Diretórios não vazios como unidade, com proteção contra inclusão concorrente de filhos, permanecem pendentes. [Entrega e evidências](post-rc26-etapa07.md) Estratégia de posse e recuperação para outros volumes de máquina pendente.
 
 - [ ] Vincular plano confirmado a objeto, origem, versão e evidências. Revalidar a posse, atividade, estado do instalador, inventário, caminhos ancestrais e ID do recurso na entrada do mutador. Usar lock e handle quando aplicável. Elevação mínima, com escopo delimitado e validação independente. Respeitar token/usuário explícito e registrar recusa UAC.
 - [ ] Reusar guardas, backup, manifests e restauração. Estender quarentena segura por volume e diário recuperável com checkpoints. Cobrir chave, subchave e valor, preservar tipos, visões e irmãos. Verificar original ausente após ação, backup legível e recuperação sem sobrescrita silenciosa. Distinguir recurso que sumiu por terceiro de remoção concluída.
@@ -88,6 +88,8 @@ O [roadmap](post-rc26-roadmap.md) fixa o diagnóstico, a arquitetura proposta e 
 
 ## 08 — Fallbacks para instaladores e metadados incompletos
 
+As entradas órfãs de ARP de máquina ficam protegidas até haver prova independente de ausência por produto e visão.
+
 - [ ] Completar e testar enriquecedores progressivos por instalador. Combinar `DisplayIcon`, os dois comandos, PE, atalhos, candidato de Registro, identidades de pacote e nomes internos. Reconhecer Electron/NSIS, Squirrel, MSI, Inno e instaladores genéricos por conjunto de sinais. IDs e diretórios customizados são pistas independentes. Sem heurística exclusiva de Streamlabs.
 - [ ] Revisar todos os retornos antecipados e propagar limitações por fonte, alvo e etapa. Permitir coleta diagnóstica quando confirmação nativa falhar, preservando as restrições de mutação. Reanálise deve reter evidências sólidas e atualizar as descartadas.
 - **Modelo e complexidade.** GPT 6.2 Sol, High. Alta para precedência e limites dos sinais. Gemini Hydrogen 4, Medium, para montar fixtures realistas e saídas localizadas.
@@ -98,6 +100,8 @@ O [roadmap](post-rc26-roadmap.md) fixa o diagnóstico, a arquitetura proposta e 
 
 ## 09 — Desempenho, concorrência e observabilidade
 
+Definir gestão de capacidade e descarte explícito de backups de máquina com distinção entre recibos restaurados, pendentes e inconclusivos.
+
 - [ ] Capturar baseline reproduzível da RC.26 e comparar RC.27 com as mesmas fixtures, hardware e topologia. Medir captura, scanner por fase, atualização de UI, memória, CPU, I/O, handles, latência de cancelamento, saturação de fila e cobertura obtida.
 - [ ] Limitar concorrência por fonte, reutilizar cache por operação, indexar concorrentes e resultados e evitar repetir o inventário por linha. Usar modo padrão e aprofundado com orçamentos calibrados. Atualizar UI por lotes e indicar a fase atual. Conflitos com desinstalação, WinGet, limpeza ou restauração usam os gates existentes.
 - **Modelo e complexidade.** GPT 6.2 Sol, High, para limites e desenho de concorrência. DeepSeek 4.1 Flash, Medium, para coleta e consolidação mecânica. Alta.
@@ -107,6 +111,8 @@ O [roadmap](post-rc26-roadmap.md) fixa o diagnóstico, a arquitetura proposta e 
 - **Riscos e evidências.** Comparar cargas diferentes, confundir cancelamento visual com worker encerrado ou mascarar fontes com timeout. Anexar dados brutos redigidos, versão, volumes, método e relatório antes/depois.
 
 ## 10 — Matriz de integração automatizada
+
+Qualificar a sessão elevada com Administrator Protection, inclusive SID isolado, consentimento, recuperação e rejeição de material associado a outra conta.
 
 - [ ] Transformar as reproduções temporárias em testes permanentes de regressão. Usar diretórios descartáveis, fixtures do Registro e VMs para testes nativos. Exercitar inventário → captura → nativo simulado/controlado → investigação → revisão → limpeza → pós-verificação → recuperação → Histórico.
 - [ ] Cobrir positivos e canários negativos por fonte, tecnologia, privilégio e estado. Executar a suíte integral e auxiliares pertinentes. Preservar logs e evidência de skips com motivo e execução alternativa onde forem exigidos.

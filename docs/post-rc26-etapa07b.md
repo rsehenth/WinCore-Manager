@@ -2,6 +2,8 @@
 
 **Estado: implementada tecnicamente, sem qualificação nativa.** A instância elevada já existente do WinCore Manager executa e recupera resíduos de máquina selecionados em Program Files, Program Files (x86), ProgramData e HKLM. A mutação exige um registro de evidência gravado por uma instância elevada no momento da captura pré-desinstalação, em armazenamento acessível somente a SYSTEM e Administradores. Não há serviço residente, auxiliar provisionado, instalador, driver ou exigência de assinatura. A aprovação e a recusa do UAC, o HKLM real, a raiz protegida criada por token elevado e o commit transacional do Registro aguardam a VM isolada. Neste host, o KTM retornou 6801 em HKLM e HKCU, e os testes de Registro, inclusive os da 07A, falharam da mesma forma no commit de partida. A 07A permanece preservada e a 07C permanece parcial. [Etapa 07](post-rc26-etapa07.md)
 
+> Este é o registro da implementação inicial. A complementação implementou quarentena verificável de chaves folha sem KTM, análise elevada de aplicativos já desinstalados e verificação da origem do portátil. Veja os resultados atuais, os limites por classe de operação e o protocolo nativo. [Complementação 07B](post-rc26-etapa07b-complementacao.md)
+
 ## Revisão independente da decisão anterior
 
 | Bloqueio apresentado | Avaliação | Classificação |
