@@ -281,17 +281,22 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
         var visible = FileAt(Folder(_paths.Roaming, "MusicBox"), "config.json");
         var directory = new DirectoryInfo(excluded);
         using var current = WindowsIdentity.GetCurrent();
-        var original = directory.GetAccessControl();
-        var denied = directory.GetAccessControl();
-        denied.AddAccessRule(new FileSystemAccessRule(current.User!, FileSystemRights.ListDirectory, AccessControlType.Deny));
-        directory.SetAccessControl(denied);
+        var access = directory.GetAccessControl();
+        var denied = new FileSystemAccessRule(current.User!, FileSystemRights.ListDirectory, AccessControlType.Deny);
+        access.AddAccessRule(denied);
+        directory.SetAccessControl(access);
         try
         {
             var scan = Investigate(new(Program("MusicBox")));
             Assert.Contains(scan.Coverage, entry => entry.Source == Key + "ProgramData" && entry.State == ResidueSourceState.AccessDenied);
             Assert.Contains(scan.Candidates, item => item.Path == visible);
         }
-        finally { directory.SetAccessControl(original); }
+        finally
+        {
+            access.RemoveAccessRuleSpecific(denied);
+            directory.SetAccessControl(access);
+        }
+        Assert.Empty(directory.EnumerateFileSystemInfos());
     }
 
     [Fact]
