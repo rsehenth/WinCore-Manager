@@ -43,6 +43,7 @@ Condições equivalentes, 10 repetições por cenário, mesma máquina e fixture
 - Pequeno: **−9,5%** na mediana; médio: **−8,4%**. O cenário grande variou **+1,5%** na mediana, dentro da faixa observada entre execuções, com **+0,7% de sondas** e o mesmo número de candidatos. Não houve ganho obtido por redução de cobertura.
 - Interface, 20.000 linhas: mediana **0,758 ms → 0,417 ms** (−45%); p95 **7,142 ms → 0,809 ms** (−88,7%).
 - Alocação gerenciada na varredura grande final: ~359,9 MB por execução (soma das 10 repetições não é acumulada no relatório).
+- **Escopo da medição de parede:** o harness cobre o scanner de arquivos e a população da interface, que dominam o custo observado na abertura da revisão. Captura de identidade, investigação de Registro, remoção, quarentena, recuperação e análise histórica foram exercitadas pelos testes direcionados e pela regressão, sem uma medição de parede dedicada nesta etapa. Essas operações mantêm os orçamentos e as revalidações existentes.
 - Dados brutos: `baseline.json`, `after.json`, `stage09-benchmark.trx` em `D:\Testes\WinCoreManager-Evidence\post-rc26\09-desempenho-observabilidade`.
 
 ## 5. Concorrência
