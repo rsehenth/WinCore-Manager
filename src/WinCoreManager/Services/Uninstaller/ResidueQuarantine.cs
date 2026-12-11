@@ -33,6 +33,12 @@ public interface IResidueQuarantineService
 
     QuarantineRestoreResult Restore(Guid entryId, bool overwriteConfirmed, CancellationToken ct);
 
+    /// <summary>
+    /// Descarte explícito do backup. Somente entradas concluídas são aceitas; operações pendentes,
+    /// em restauração ou inconclusivas permanecem recuperáveis.
+    /// </summary>
+    bool TryDiscard(Guid entryId, out string message) { message = string.Empty; return false; }
+
     /// <summary>Problema atual do manifesto; enquanto houver, nenhuma operação altera a quarentena.</summary>
     string? ManifestProblem => null;
     bool CanRestoreRegistry => true;
@@ -332,6 +338,92 @@ public sealed class ResidueQuarantineService(
         }
 
         return entry;
+    }
+
+    public bool TryDiscard(Guid entryId, out string message)
+    {
+        message = string.Empty;
+        try
+        {
+            lock (ManifestLock)
+            {
+                using var gate = AcquireManifestGate();
+                var entries = ReadManifestLocked();
+                var entry = entries.FirstOrDefault(item => item.Id == entryId);
+                if (entry is null)
+                {
+                    if (_sourceVolume is not null)
+                        return _sourceVolume.TryDiscard(entryId, out message);
+                    message = LocalizationService.Source("Message.QuarantineEntryNotFound");
+                    return false;
+                }
+
+                if (entry.State != QuarantineEntryState.Complete)
+                {
+                    message = LocalizationService.Source("Message.BackupDiscardNotCompleted");
+                    return false;
+                }
+
+                if (!IsDirectChildOfQuarantine(entry.QuarantinedPath) || !VolumeReady(entry.QuarantinedPath) ||
+                    !TryDeletePayload(entry))
+                {
+                    message = LocalizationService.Source("Message.BackupDiscardBlocked");
+                    return false;
+                }
+
+                SaveManifestLocked(entries.Where(item => item.Id != entryId).ToList());
+                return true;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or JsonException)
+        {
+            message = ex.Message;
+            return false;
+        }
+    }
+
+    private static bool VolumeReady(string path)
+    {
+        try
+        {
+            return Path.GetPathRoot(Path.GetFullPath(path)) is { Length: > 0 } root && new DriveInfo(root).IsReady;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static bool TryDeletePayload(QuarantineEntry entry)
+    {
+        try
+        {
+            if (Directory.Exists(entry.QuarantinedPath))
+            {
+                if (!ResidueFileGuard.IsPlainDirectory(entry.QuarantinedPath)) return false;
+                Directory.Delete(entry.QuarantinedPath, recursive: true);
+            }
+            else if (File.Exists(entry.QuarantinedPath))
+            {
+                if (ResidueFileGuard.IsPlainDirectory(entry.QuarantinedPath)) return false;
+                File.Delete(entry.QuarantinedPath);
+            }
+
+            if (entry.RegistryBackupFile is { Length: > 0 } backup && File.Exists(backup))
+            {
+                if (!ResiduePathRules.TryNormalize(backup, out var normalized) ||
+                    Path.GetDirectoryName(normalized) is not { } parent ||
+                    !ResidueFileGuard.IsPlainDirectory(parent))
+                    return false;
+                File.Delete(normalized);
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     public IReadOnlyList<QuarantineEntry> GetEntries()

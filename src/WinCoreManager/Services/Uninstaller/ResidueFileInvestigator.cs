@@ -25,6 +25,8 @@ internal sealed partial class ResidueFileInvestigator(
         IReadOnlyList<InstalledProgram> competing, Action<ResidueScanProgress>? progress, CancellationToken token, bool inventoryAvailable)
     {
         private readonly Dictionary<string, Candidate> _candidates = new(Paths);
+        // Normalização é determinística dentro da sessão; reaproveitar evita GetFullPath repetido por fonte.
+        private readonly Dictionary<string, string?> _normalized = new(Paths);
         private readonly HashSet<string> _expanded = new(Paths);
         private readonly HashSet<string> _manifestChecked = new(Paths);
         private readonly List<ResidueSourceCoverage> _coverage = [];
@@ -65,27 +67,27 @@ internal sealed partial class ResidueFileInvestigator(
             AddAlias(Program.Name, new(Installation, ResidueDiscoveryBasis.ExactName, Program.Name));
             AddAlias(ResidueNameMatcher.TrimProductName(Program.Name), new(Installation, ResidueDiscoveryBasis.ExactName, Program.Name));
 
-            Run(Inventory, null, IndexCompetitors);
-            Run(Installation, target.Location, DiscoverRegistration);
-            Run(Snapshot, null, DiscoverSnapshot);
-            Run(Installer, null, DiscoverInstallers);
-            Run(Packages, null, DiscoverPackages);
-            ExamineDiscoveredRoots();
+            Run(duration, Inventory, null, IndexCompetitors);
+            Run(duration, Installation, target.Location, DiscoverRegistration);
+            Run(duration, Snapshot, null, DiscoverSnapshot);
+            Run(duration, Installer, null, DiscoverInstallers);
+            Run(duration, Packages, null, DiscoverPackages);
+            ExamineDiscoveredRoots(duration);
 
-            ScanKnownRoot(Key + "ProgramFiles", Rules.ProgramFiles);
-            ScanKnownRoot(Key + "ProgramFilesX86", Rules.ProgramFilesX86);
-            ScanKnownRoot(Key + "LocalPrograms", Normalize(Rules.AppDataLocal) is { } local ? Path.Combine(local, "Programs") : null);
+            ScanKnownRoot(duration, Key + "ProgramFiles", Rules.ProgramFiles);
+            ScanKnownRoot(duration, Key + "ProgramFilesX86", Rules.ProgramFilesX86);
+            ScanKnownRoot(duration, Key + "LocalPrograms", Normalize(Rules.AppDataLocal) is { } local ? Path.Combine(local, "Programs") : null);
 
             // A verified shortcut can introduce a product path after standard installation roots are known.
             foreach (var root in owner.ShortcutRoots)
-                Run(root.Source, root.Path, scan => DiscoverShortcuts(root, scan));
-            ExamineDiscoveredRoots();
+                Run(duration, root.Source, root.Path, scan => DiscoverShortcuts(root, scan));
+            ExamineDiscoveredRoots(duration);
 
-            ScanKnownRoot(Key + "ProgramData", Rules.ProgramData);
-            ScanKnownRoot(Key + "Local", Rules.AppDataLocal);
-            ScanKnownRoot(Key + "LocalLow", _localLow);
-            ScanKnownRoot(Key + "Roaming", Rules.AppDataRoaming);
-            Run(Key + "Validation", null, CheckDirectObservations);
+            ScanKnownRoot(duration, Key + "ProgramData", Rules.ProgramData);
+            ScanKnownRoot(duration, Key + "Local", Rules.AppDataLocal);
+            ScanKnownRoot(duration, Key + "LocalLow", _localLow);
+            ScanKnownRoot(duration, Key + "Roaming", Rules.AppDataRoaming);
+            Run(duration, Key + "Validation", null, CheckDirectObservations);
 
             // Data and shortcut references can add provenance to an already visited resource.
             foreach (var (path, associations) in _references)
@@ -111,13 +113,14 @@ internal sealed partial class ResidueFileInvestigator(
                 _coverage.ToArray(), duration.Elapsed);
         }
 
-        private void Run(string source, string? scope, Action<Budget> probe)
+        private void Run(Stopwatch elapsed, string source, string? scope, Action<Budget> probe)
         {
             var scan = new Budget(source, _clock, owner.TimePerSource, owner.ProbesPerSource, token);
             try
             {
                 scan.Check();
-                progress?.Invoke(new ResidueScanProgress(Program.Name, ResidueScanPhase.Files, scope ?? LocalizationService.Source(source)));
+                progress?.Invoke(new ResidueScanProgress(Program.Name, ResidueScanPhase.Files,
+                    scope ?? LocalizationService.Source(source), scan.Probes, _candidates.Count, elapsed.Elapsed));
                 scan.Check();
                 probe(scan);
                 scan.Check();
@@ -125,6 +128,8 @@ internal sealed partial class ResidueFileInvestigator(
             catch (StopSource) { scan.Note(ResidueSourceState.Limited); }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { scan.Note(ResidueSourceState.Canceled); }
             catch (Exception error) when (Expected(error)) { scan.Note(ErrorState(error)); }
+            progress?.Invoke(new ResidueScanProgress(Program.Name, ResidueScanPhase.Files,
+                scope ?? LocalizationService.Source(source), scan.Probes, _candidates.Count, elapsed.Elapsed));
             _coverage.Add(new(source, scope, scan.State, scan.Probes, scan.Elapsed));
         }
 
@@ -192,12 +197,12 @@ internal sealed partial class ResidueFileInvestigator(
             }
         }
 
-        private void ExamineDiscoveredRoots()
+        private void ExamineDiscoveredRoots(Stopwatch elapsed)
         {
             var roots = _roots.OrderBy(pair => pair.Key.Length).ToArray();
             _roots.Clear();
             foreach (var group in roots.GroupBy(pair => pair.Value[0].Source))
-                Run(group.Key, null, scan =>
+                Run(elapsed, group.Key, null, scan =>
                 {
                     foreach (var (path, associations) in group)
                         if (Visit(path, directoryExpected: true, associations, scan, TreeDepth, driverContext: false) is { } candidate)
@@ -224,9 +229,9 @@ internal sealed partial class ResidueFileInvestigator(
                 _aliases.TryAdd(name!, evidence);
         }
 
-        private void ScanKnownRoot(string source, string? value)
+        private void ScanKnownRoot(Stopwatch elapsed, string source, string? value)
         {
-            Run(source, value, scan =>
+            Run(elapsed, source, value, scan =>
             {
                 if (Normalize(value) is not { } root) { scan.Note(ResidueSourceState.Unavailable); return; }
                 var parents = new List<string> { root };
@@ -528,9 +533,16 @@ internal sealed partial class ResidueFileInvestigator(
             };
         }
 
-        private static string? Normalize(string? path) =>
-            path is { Length: > 0 and <= 1024 } && !path.Split('\\', '/').Any(part => part is "." or "..") &&
-            ResidueDetectionEngine.NormalizeProgramPath(path) is { } normalized ? normalized : null;
+        private string? Normalize(string? path)
+        {
+            if (path is not { Length: > 0 and <= 1024 }) return null;
+            if (_normalized.TryGetValue(path, out var cached)) return cached;
+            var normalized = !path.Split('\\', '/').Any(part => part is "." or "..") &&
+                ResidueDetectionEngine.NormalizeProgramPath(path) is { } value ? value : null;
+            // A sessão já é limitada por fonte; o teto evita crescer sem controle com dados hostis.
+            if (_normalized.Count < 8192) _normalized[path] = normalized;
+            return normalized;
+        }
 
         private static bool Expected(Exception error) => StartupErrors.Expected(error) || error is SecurityException;
         private static ResidueSourceState ErrorState(Exception error) =>

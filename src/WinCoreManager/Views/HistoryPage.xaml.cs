@@ -24,4 +24,10 @@ public partial class HistoryPage : UserControl
             await viewModel.TriggerRecoverResidues(owner);
         }
     }
+
+    private void OnOpenBackupsClick(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is { } owner)
+            ResidueBackupWindow.Show(owner);
+    }
 }

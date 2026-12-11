@@ -7945,6 +7945,7 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.Progress.AnalyzingTitle" xml:space="preserve"><value>Analisando possíveis resíduos</value></data>
   <data name="Uninstaller.Progress.AnalyzingPhaseInventory" xml:space="preserve"><value>Verificando inventário de aplicativos…</value></data>
   <data name="Uninstaller.Progress.AnalyzingPhaseFiles" xml:space="preserve"><value>Verificando arquivos e pastas…</value></data>
+  <data name="Uninstaller.Progress.AnalyzingDetail" xml:space="preserve"><value>{0} item(ns) processado(s) · {1} candidato(s) encontrado(s)</value></data>
   <data name="Uninstaller.Progress.AnalyzingPhaseRegistry" xml:space="preserve"><value>Verificando entradas do Registro…</value></data>
   <data name="Uninstaller.Progress.AnalyzingTargetCount" xml:space="preserve"><value>{0} de {1} aplicativo(s) analisado(s)</value></data>
   <data name="Uninstaller.Progress.CancelAnalysis" xml:space="preserve"><value>Cancelar análise</value></data>
@@ -8011,6 +8012,53 @@ Deseja acessar a página?</value></data>
   <data name="History.RecoverResidues" xml:space="preserve"><value>Buscar resíduos desta desinstalação…</value></data>
   <data name="History.RecoverResiduesTip" xml:space="preserve"><value>Abre a busca somente leitura de resíduos para um aplicativo já desinstalado registrado no Histórico.</value></data>
   <data name="History.RecordDetails" xml:space="preserve"><value>Detalhes do registro</value></data>
+  <data name="History.Backups" xml:space="preserve"><value>Backups e quarentena</value></data>
+  <data name="History.BackupsTip" xml:space="preserve"><value>Consulta o espaço ocupado e o estado real dos backups antes de descartar.</value></data>
+  <data name="Uninstaller.Backup.Title" xml:space="preserve"><value>Backups e quarentena</value></data>
+  <data name="Uninstaller.Backup.Subtitle" xml:space="preserve"><value>Consulta a capacidade, o aplicativo associado e o estado de recuperação. Nenhum backup necessário a operações pendentes ou inconclusivas pode ser descartado.</value></data>
+  <data name="Uninstaller.Backup.Loading" xml:space="preserve"><value>Consultando backups…</value></data>
+  <data name="Uninstaller.Backup.Loaded" xml:space="preserve"><value>{0} backup(s) consultado(s).</value></data>
+  <data name="Uninstaller.Backup.Empty" xml:space="preserve"><value>Nenhum backup armazenado.</value></data>
+  <data name="Uninstaller.Backup.LoadFailed" xml:space="preserve"><value>Não foi possível consultar os backups: {0}</value></data>
+  <data name="Uninstaller.Backup.Summary" xml:space="preserve"><value>{0} item(ns) · {1} no total · {2} disponível(is) para recuperação · {3} pendente(s) · {4} inconclusivo(s)</value></data>
+  <data name="Uninstaller.Backup.Volume" xml:space="preserve"><value>{0}: {1} em {2} item(ns) · {3} livre(s) de {4}</value></data>
+  <data name="Uninstaller.Backup.VolumeUnavailableRow" xml:space="preserve"><value>{0}: volume indisponível · {1} em {2} item(ns)</value></data>
+  <data name="Uninstaller.Backup.MachineStoreUnavailable" xml:space="preserve"><value>O armazenamento de máquina não está acessível nesta sessão; ele requer a instância elevada.</value></data>
+  <data name="Uninstaller.Backup.UserStoreUnavailable" xml:space="preserve"><value>O armazenamento de usuário não está acessível nesta sessão.</value></data>
+  <data name="Uninstaller.Backup.SomeReceiptsUnreadable" xml:space="preserve"><value>Alguns recibos de máquina não puderam ser lidos; eles foram preservados.</value></data>
+  <data name="Uninstaller.Backup.SelectDiscardable" xml:space="preserve"><value>Selecionar backups descartáveis</value></data>
+  <data name="Uninstaller.Backup.Discard" xml:space="preserve"><value>Descartar selecionados</value></data>
+  <data name="Uninstaller.Backup.DiscardConfirmTitle" xml:space="preserve"><value>Descartar backups</value></data>
+  <data name="Uninstaller.Backup.DiscardConfirmBody" xml:space="preserve"><value>Os {0} backup(s) selecionados ({1}) serão excluídos permanentemente. Backups de operações pendentes ou inconclusivas não são descartáveis e permanecerão disponíveis.</value></data>
+  <data name="Uninstaller.Backup.DiscardResult" xml:space="preserve"><value>{0} descartado(s), {1} preservado(s), {2} falha(s).</value></data>
+  <data name="Uninstaller.Backup.DiscardBlocked" xml:space="preserve"><value>O backup não pôde ser descartado com segurança.</value></data>
+  <data name="Uninstaller.Backup.Footer" xml:space="preserve"><value>O descarte é permanente. Para recuperar um item, use a revisão de resíduos ou o Histórico antes de descartar o backup.</value></data>
+  <data name="Uninstaller.Backup.UnknownProgram" xml:space="preserve"><value>Aplicativo desconhecido</value></data>
+  <data name="Uninstaller.Backup.Column.Program" xml:space="preserve"><value>Aplicativo</value></data>
+  <data name="Uninstaller.Backup.Column.Store" xml:space="preserve"><value>Armazenamento</value></data>
+  <data name="Uninstaller.Backup.Column.Kind" xml:space="preserve"><value>Tipo</value></data>
+  <data name="Uninstaller.Backup.Column.State" xml:space="preserve"><value>Estado</value></data>
+  <data name="Uninstaller.Backup.Column.Date" xml:space="preserve"><value>Data</value></data>
+  <data name="Uninstaller.Backup.Column.Size" xml:space="preserve"><value>Tamanho</value></data>
+  <data name="Uninstaller.Backup.Column.Location" xml:space="preserve"><value>Local original</value></data>
+  <data name="Uninstaller.Backup.Store.User" xml:space="preserve"><value>Usuário</value></data>
+  <data name="Uninstaller.Backup.Store.Machine" xml:space="preserve"><value>Máquina</value></data>
+  <data name="Uninstaller.Backup.Kind.LegacyQuarantine" xml:space="preserve"><value>Quarentena</value></data>
+  <data name="Uninstaller.Backup.Kind.Selective" xml:space="preserve"><value>Execução seletiva</value></data>
+  <data name="Uninstaller.Backup.State.Available" xml:space="preserve"><value>Disponível</value></data>
+  <data name="Uninstaller.Backup.State.Recovered" xml:space="preserve"><value>Recuperado</value></data>
+  <data name="Uninstaller.Backup.State.Completed" xml:space="preserve"><value>Concluído</value></data>
+  <data name="Uninstaller.Backup.State.Pending" xml:space="preserve"><value>Pendente</value></data>
+  <data name="Uninstaller.Backup.State.Inconclusive" xml:space="preserve"><value>Inconclusivo</value></data>
+  <data name="Uninstaller.Backup.State.Conflict" xml:space="preserve"><value>Conflito</value></data>
+  <data name="Uninstaller.Backup.State.VolumeUnavailable" xml:space="preserve"><value>Volume indisponível</value></data>
+  <data name="Uninstaller.Backup.State.AccessDenied" xml:space="preserve"><value>Acesso negado</value></data>
+  <data name="Uninstaller.Backup.Category.File" xml:space="preserve"><value>Arquivo</value></data>
+  <data name="Uninstaller.Backup.Category.Folder" xml:space="preserve"><value>Pasta</value></data>
+  <data name="Uninstaller.Backup.Category.RegistryKey" xml:space="preserve"><value>Chave do Registro</value></data>
+  <data name="Uninstaller.Backup.Category.RegistryValue" xml:space="preserve"><value>Valor do Registro</value></data>
+  <data name="Message.BackupDiscardNotCompleted" xml:space="preserve"><value>A operação ainda não foi concluída; o backup permanece recuperável.</value></data>
+  <data name="Message.BackupDiscardBlocked" xml:space="preserve"><value>O backup não pôde ser descartado com segurança.</value></data>
   <data name="Startup.Apply" xml:space="preserve"><value>Aplicar</value></data>
   <data name="Startup.Discard" xml:space="preserve"><value>Descartar pendentes</value></data>
   <data name="Startup.PendingCount" xml:space="preserve"><value>Alterações pendentes: {0}</value></data>

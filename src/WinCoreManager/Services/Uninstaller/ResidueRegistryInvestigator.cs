@@ -188,11 +188,12 @@ internal sealed partial class ResidueRegistryInvestigator(IRegistryInvestigation
             var duration = owner._sourceDuration ?? (source is RegistryInvestigationSource.Com or RegistryInvestigationSource.Classes or RegistryInvestigationSource.Associations or RegistryInvestigationSource.ShellExtensions
                 ? TimeSpan.FromSeconds(2.5) : TimeSpan.FromSeconds(1));
             var budget = new Budget(owner._reader, owner._clock, scope, source, duration, token);
+            var label = $"{scope.Hive} · " + LocalizationService.Current[$"Uninstaller.RegistryDiscovery.Source.{source}"];
             try
             {
                 budget.Check();
-                progress?.Invoke(new(target.Program.Name, ResidueScanPhase.Registry, $"{scope.Hive} · " +
-                    LocalizationService.Current[$"Uninstaller.RegistryDiscovery.Source.{source}"]));
+                progress?.Invoke(new(target.Program.Name, ResidueScanPhase.Registry, label,
+                    CoveredKeysAndValues(), _findings.Count, _watch.Elapsed));
                 scan(budget);
                 budget.Check();
             }
@@ -205,7 +206,12 @@ internal sealed partial class ResidueRegistryInvestigator(IRegistryInvestigation
                 budget.Issues.Add(stopped.Issue);
             }
             _coverage.Add(budget.Summary());
+            progress?.Invoke(new(target.Program.Name, ResidueScanPhase.Registry, label,
+                CoveredKeysAndValues(), _findings.Count, _watch.Elapsed));
         }
+
+        private int CoveredKeysAndValues() =>
+            _coverage.Sum(entry => entry.Keys + entry.Values);
 
         private bool Add(Budget budget, string path, RegistryInvestigationRead read, RegistryInvestigationValue? value,
             params RegistryAssociationBasis[] reasons)

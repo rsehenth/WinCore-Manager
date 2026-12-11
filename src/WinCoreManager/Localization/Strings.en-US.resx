@@ -7945,6 +7945,7 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.Progress.AnalyzingTitle" xml:space="preserve"><value>Scanning for possible leftovers</value></data>
   <data name="Uninstaller.Progress.AnalyzingPhaseInventory" xml:space="preserve"><value>Checking app inventory…</value></data>
   <data name="Uninstaller.Progress.AnalyzingPhaseFiles" xml:space="preserve"><value>Checking files and folders…</value></data>
+  <data name="Uninstaller.Progress.AnalyzingDetail" xml:space="preserve"><value>{0} item(s) processed · {1} candidate(s) found</value></data>
   <data name="Uninstaller.Progress.AnalyzingPhaseRegistry" xml:space="preserve"><value>Checking Registry entries…</value></data>
   <data name="Uninstaller.Progress.AnalyzingTargetCount" xml:space="preserve"><value>{0} of {1} app(s) scanned</value></data>
   <data name="Uninstaller.Progress.CancelAnalysis" xml:space="preserve"><value>Cancel scan</value></data>
@@ -8011,6 +8012,53 @@ Would you like to open the website?</value></data>
   <data name="History.RecoverResidues" xml:space="preserve"><value>Scan leftovers from this uninstall…</value></data>
   <data name="History.RecoverResiduesTip" xml:space="preserve"><value>Opens a read-only leftover scan for a previously uninstalled app recorded in History.</value></data>
   <data name="History.RecordDetails" xml:space="preserve"><value>Record details</value></data>
+  <data name="History.Backups" xml:space="preserve"><value>Backups and quarantine</value></data>
+  <data name="History.BackupsTip" xml:space="preserve"><value>Shows the occupied space and the real state of backups before discarding.</value></data>
+  <data name="Uninstaller.Backup.Title" xml:space="preserve"><value>Backups and quarantine</value></data>
+  <data name="Uninstaller.Backup.Subtitle" xml:space="preserve"><value>Shows capacity, the associated app and recovery state. Backups needed by pending or inconclusive operations cannot be discarded.</value></data>
+  <data name="Uninstaller.Backup.Loading" xml:space="preserve"><value>Reading backups…</value></data>
+  <data name="Uninstaller.Backup.Loaded" xml:space="preserve"><value>{0} backup(s) read.</value></data>
+  <data name="Uninstaller.Backup.Empty" xml:space="preserve"><value>No stored backups.</value></data>
+  <data name="Uninstaller.Backup.LoadFailed" xml:space="preserve"><value>Could not read backups: {0}</value></data>
+  <data name="Uninstaller.Backup.Summary" xml:space="preserve"><value>{0} item(s) · {1} in total · {2} available for recovery · {3} pending · {4} inconclusive</value></data>
+  <data name="Uninstaller.Backup.Volume" xml:space="preserve"><value>{0}: {1} across {2} item(s) · {3} free of {4}</value></data>
+  <data name="Uninstaller.Backup.VolumeUnavailableRow" xml:space="preserve"><value>{0}: volume unavailable · {1} across {2} item(s)</value></data>
+  <data name="Uninstaller.Backup.MachineStoreUnavailable" xml:space="preserve"><value>The machine store is not accessible in this session; it requires the elevated instance.</value></data>
+  <data name="Uninstaller.Backup.UserStoreUnavailable" xml:space="preserve"><value>The user store is not accessible in this session.</value></data>
+  <data name="Uninstaller.Backup.SomeReceiptsUnreadable" xml:space="preserve"><value>Some machine receipts could not be read; they were preserved.</value></data>
+  <data name="Uninstaller.Backup.SelectDiscardable" xml:space="preserve"><value>Select discardable backups</value></data>
+  <data name="Uninstaller.Backup.Discard" xml:space="preserve"><value>Discard selected</value></data>
+  <data name="Uninstaller.Backup.DiscardConfirmTitle" xml:space="preserve"><value>Discard backups</value></data>
+  <data name="Uninstaller.Backup.DiscardConfirmBody" xml:space="preserve"><value>The {0} selected backup(s) ({1}) will be permanently deleted. Backups of pending or inconclusive operations are not discardable and will remain available.</value></data>
+  <data name="Uninstaller.Backup.DiscardResult" xml:space="preserve"><value>{0} discarded, {1} preserved, {2} failed.</value></data>
+  <data name="Uninstaller.Backup.DiscardBlocked" xml:space="preserve"><value>The backup could not be discarded safely.</value></data>
+  <data name="Uninstaller.Backup.Footer" xml:space="preserve"><value>Discarding is permanent. To recover an item, use the residue review or History before discarding the backup.</value></data>
+  <data name="Uninstaller.Backup.UnknownProgram" xml:space="preserve"><value>Unknown app</value></data>
+  <data name="Uninstaller.Backup.Column.Program" xml:space="preserve"><value>App</value></data>
+  <data name="Uninstaller.Backup.Column.Store" xml:space="preserve"><value>Store</value></data>
+  <data name="Uninstaller.Backup.Column.Kind" xml:space="preserve"><value>Kind</value></data>
+  <data name="Uninstaller.Backup.Column.State" xml:space="preserve"><value>State</value></data>
+  <data name="Uninstaller.Backup.Column.Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Uninstaller.Backup.Column.Size" xml:space="preserve"><value>Size</value></data>
+  <data name="Uninstaller.Backup.Column.Location" xml:space="preserve"><value>Original location</value></data>
+  <data name="Uninstaller.Backup.Store.User" xml:space="preserve"><value>User</value></data>
+  <data name="Uninstaller.Backup.Store.Machine" xml:space="preserve"><value>Machine</value></data>
+  <data name="Uninstaller.Backup.Kind.LegacyQuarantine" xml:space="preserve"><value>Quarantine</value></data>
+  <data name="Uninstaller.Backup.Kind.Selective" xml:space="preserve"><value>Selective execution</value></data>
+  <data name="Uninstaller.Backup.State.Available" xml:space="preserve"><value>Available</value></data>
+  <data name="Uninstaller.Backup.State.Recovered" xml:space="preserve"><value>Recovered</value></data>
+  <data name="Uninstaller.Backup.State.Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Uninstaller.Backup.State.Pending" xml:space="preserve"><value>Pending</value></data>
+  <data name="Uninstaller.Backup.State.Inconclusive" xml:space="preserve"><value>Inconclusive</value></data>
+  <data name="Uninstaller.Backup.State.Conflict" xml:space="preserve"><value>Conflict</value></data>
+  <data name="Uninstaller.Backup.State.VolumeUnavailable" xml:space="preserve"><value>Volume unavailable</value></data>
+  <data name="Uninstaller.Backup.State.AccessDenied" xml:space="preserve"><value>Access denied</value></data>
+  <data name="Uninstaller.Backup.Category.File" xml:space="preserve"><value>File</value></data>
+  <data name="Uninstaller.Backup.Category.Folder" xml:space="preserve"><value>Folder</value></data>
+  <data name="Uninstaller.Backup.Category.RegistryKey" xml:space="preserve"><value>Registry key</value></data>
+  <data name="Uninstaller.Backup.Category.RegistryValue" xml:space="preserve"><value>Registry value</value></data>
+  <data name="Message.BackupDiscardNotCompleted" xml:space="preserve"><value>The operation is not complete yet; the backup remains recoverable.</value></data>
+  <data name="Message.BackupDiscardBlocked" xml:space="preserve"><value>The backup could not be discarded safely.</value></data>
   <data name="Startup.Apply" xml:space="preserve"><value>Apply</value></data>
   <data name="Startup.Discard" xml:space="preserve"><value>Discard pending</value></data>
   <data name="Startup.PendingCount" xml:space="preserve"><value>Pending changes: {0}</value></data>

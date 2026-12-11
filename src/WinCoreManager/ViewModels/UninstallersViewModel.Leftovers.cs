@@ -208,14 +208,20 @@ public partial class UninstallersViewModel
     private async Task<(IReadOnlyList<PostUninstallReview> Reviews, bool Canceled)> AnalyzeSelectedTargetsAsync(
         IReadOnlyList<PostUninstallTarget> targets)
     {
+        // Uma investigação anterior não pode continuar publicando sobre a nova sessão.
+        _residueScanCts?.Cancel();
         using var cancellation = new CancellationTokenSource();
         _residueScanCts = cancellation;
+        var version = ++_residueScanVersion;
         var token = cancellation.Token;
 
         IsAnalyzingPostUninstall = true;
         OperationPhaseTitle = LocalizationService.Source("Uninstaller.Progress.AnalyzingTitle");
         OperationItemText = targets.Count > 0 ? FormatBatchItem(1, targets.Count, targets[0].Program.Name) : string.Empty;
         OperationLocationText = string.Empty;
+        OperationDetailText = string.Empty;
+        _lastResiduePhase = null;
+        _lastResidueProgressAt = 0;
         OperationProgressValue = 0;
         IsOperationProgressIndeterminate = true;
         OperationProgressCountText = targets.Count > 1
@@ -241,6 +247,12 @@ public partial class UninstallersViewModel
                 CurrentOperation = LocalizationService.Source("Uninstaller.Residue.Analyzing", target.Program.Name);
 
                 var review = await InspectPostUninstallAsync(target, token).ConfigureAwait(true);
+                if (version != _residueScanVersion)
+                {
+                    canceled = true;
+                    break;
+                }
+
                 if (review.Limitation == "Uninstaller.Residue.Canceled")
                     canceled = true;
                 results.Add(review);
@@ -264,6 +276,7 @@ public partial class UninstallersViewModel
             OperationPhaseTitle = string.Empty;
             OperationItemText = string.Empty;
             OperationLocationText = string.Empty;
+            OperationDetailText = string.Empty;
             OperationProgressCountText = string.Empty;
             CurrentOperation = string.Empty;
         }
@@ -301,12 +314,19 @@ public partial class UninstallersViewModel
                 OperationPhaseTitle = string.Empty;
                 OperationItemText = string.Empty;
                 OperationLocationText = string.Empty;
+                OperationDetailText = string.Empty;
             }
         }
     }
 
     private void UpdateResidueProgress(ResidueScanProgress progress)
     {
+        // A troca de fase é imediata; contagens da mesma fase são limitadas a quatro atualizações por segundo.
+        var now = Environment.TickCount64;
+        var phaseChanged = _lastResiduePhase != progress.Phase;
+        if (!phaseChanged && now - _lastResidueProgressAt < 250) return;
+        _lastResiduePhase = progress.Phase;
+        _lastResidueProgressAt = now;
         OperationPhaseTitle = progress.Phase switch
         {
             ResidueScanPhase.Inventory => LocalizationService.Source("Uninstaller.Progress.AnalyzingPhaseInventory"),
@@ -314,18 +334,25 @@ public partial class UninstallersViewModel
             _ => LocalizationService.Source("Uninstaller.Progress.AnalyzingPhaseRegistry"),
         };
         OperationLocationText = progress.Location ?? string.Empty;
+        OperationDetailText = progress.Processed > 0 || progress.Found > 0
+            ? LocalizationService.Source("Uninstaller.Progress.AnalyzingDetail", progress.Processed, progress.Found)
+            : string.Empty;
     }
 
     private async Task RefreshPostUninstallRowsAfterReviewAsync()
     {
+        _residueScanCts?.Cancel();
         using var cancellation = new CancellationTokenSource();
         _residueScanCts = cancellation;
+        var version = ++_residueScanVersion;
+        _lastResiduePhase = null;
+        _lastResidueProgressAt = 0;
         try
         {
             foreach (var row in PostUninstallResults.Where(r => r.CanReview).ToArray())
             {
                 var remaining = await InspectPostUninstallAsync(row.Review.Target, cancellation.Token).ConfigureAwait(true);
-                if (cancellation.IsCancellationRequested) break;
+                if (cancellation.IsCancellationRequested || version != _residueScanVersion) break;
                 remaining = row.Review.Intersect(remaining);
                 if (remaining.Items.Count == 0 && remaining.NonEligibleItems.Count == 0)
                     remaining = remaining with { Limitation = remaining.Limitation ?? "Uninstaller.Residue.Changed" };

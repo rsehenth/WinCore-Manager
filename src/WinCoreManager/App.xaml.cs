@@ -225,6 +225,10 @@ public partial class App : Application
         services.AddSingleton<IResidueRecycleRemover, WindowsRecycleRemover>();
         services.AddSingleton<ResidueCleanupPlanner>();
         services.AddSingleton<ResidueCleanupExecutor>();
+        services.AddSingleton(sp => new ResidueBackupInventory(
+            sp.GetRequiredService<IResidueQuarantineService>(),
+            sp.GetRequiredService<ISettingsService>(),
+            sp.GetRequiredService<ResiduePathRules>()));
         services.AddSingleton(sp => SelectiveResidueExecution.ForEnvironment(
             sp.GetRequiredService<ISettingsService>(), sp.GetRequiredService<ResiduePathRules>(), sp.GetRequiredService<IHistoryService>()));
         services.AddSingleton<UninstallBatchRunner>();

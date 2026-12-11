@@ -430,12 +430,12 @@ internal sealed partial class ResidueFileInvestigator
             return false;
         }
 
-        private static string? ReadIcon(InstalledProgram program) =>
+        private string? ReadIcon(InstalledProgram program) =>
             program.DisplayIconRegistration.Length <= 4096 &&
             RegisteredProgramIcon.TryParse(program.DisplayIconRegistration, out var icon, out _) && Normalize(icon) is { } path &&
             IsExecutable(path) ? path : null;
 
-        private static string? ReadCommandPath(string command) => command.Length is > 0 and <= 4096 &&
+        private string? ReadCommandPath(string command) => command.Length is > 0 and <= 4096 &&
             UninstallCommandSplitter.TrySeparate(command, out var split) && Normalize(split.FileName) is { } path &&
             Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase) ? path : null;
 

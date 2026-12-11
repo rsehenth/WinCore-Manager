@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using WinCoreManager.Helpers;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Uninstaller;
@@ -226,6 +227,8 @@ public partial class ResidueScanViewModel : ViewModelBase
     internal TryReserveOperation? ReserveRecovery { get; set; }
     private readonly SynchronizationContext _ui;
     private CancellationTokenSource? _cts;
+    private int _scanVersion;
+    private bool _bulkSelecting;
     private ICollectionView? _filteredView;
     private bool? registryTab;
     private ResidueScanResult? _lastScan;
@@ -270,13 +273,15 @@ public partial class ResidueScanViewModel : ViewModelBase
         StatusText = review.Status;
         SetRegistryCoverage([review]);
         var hasMachineEvidence = SelectiveExecution?.HasMachineEvidence(review.Target);
+        var rows = new List<ResidueItemRow>(review.Items.Count + review.NonEligibleItems.Count);
         foreach (var item in review.Items)
-            Rows.Add(ReviewedRow(review.Target, item, hasMachineEvidence));
+            rows.Add(ReviewedRow(review.Target, item, hasMachineEvidence));
         foreach (var item in review.NonEligibleItems)
         {
             var reason = item.Policy is null ? item.Justifications.FirstOrDefault() ?? LocalizationService.Source("Uninstaller.Residue.ProtectedLocation") : null;
-            Rows.Add(new ResidueItemRow(item, unavailableReason: reason, programName: review.Target.Program.Name, postUninstall: true) { PostUninstallTarget = review.Target });
+            rows.Add(new ResidueItemRow(item, unavailableReason: reason, programName: review.Target.Program.Name, postUninstall: true) { PostUninstallTarget = review.Target });
         }
+        Rows.ReplaceAll(rows);
         _initialEligibleCount = review.Items.Count;
         _initialNonEligibleCount = review.NonEligibleItems.Count;
         ScanSucceeded = true;
@@ -318,17 +323,19 @@ public partial class ResidueScanViewModel : ViewModelBase
         var totalNonEligible = reviews.Sum(r => r.NonEligibleItems.Count);
         StatusText = string.Join("\n\n", reviews.Select(review => review.Status));
 
+        var rows = new List<ResidueItemRow>(totalEligible + totalNonEligible);
         foreach (var review in reviews)
         {
             var hasMachineEvidence = SelectiveExecution?.HasMachineEvidence(review.Target);
             foreach (var item in review.Items)
-                Rows.Add(ReviewedRow(review.Target, item, hasMachineEvidence));
+                rows.Add(ReviewedRow(review.Target, item, hasMachineEvidence));
             foreach (var item in review.NonEligibleItems)
             {
                 var reason = item.Policy is null ? item.Justifications.FirstOrDefault() ?? LocalizationService.Source("Uninstaller.Residue.ProtectedLocation") : null;
-                Rows.Add(new ResidueItemRow(item, unavailableReason: reason, programName: review.Target.Program.Name, postUninstall: true) { PostUninstallTarget = review.Target });
+                rows.Add(new ResidueItemRow(item, unavailableReason: reason, programName: review.Target.Program.Name, postUninstall: true) { PostUninstallTarget = review.Target });
             }
         }
+        Rows.ReplaceAll(rows);
         _initialEligibleCount = totalEligible;
         _initialNonEligibleCount = totalNonEligible;
         ScanSucceeded = true;
@@ -431,7 +438,7 @@ public partial class ResidueScanViewModel : ViewModelBase
             _program.InstallLocation,
         }.Where(part => part.Length > 0));
 
-    public ObservableCollection<ResidueItemRow> Rows { get; } = [];
+    public BulkObservableCollection<ResidueItemRow> Rows { get; } = [];
 
     public ObservableCollection<string> LogLines { get; } = [];
 
@@ -490,7 +497,13 @@ public partial class ResidueScanViewModel : ViewModelBase
     /// <summary>Somente itens elegíveis são marcados (nunca ambíguos, protegidos ou de baixa confiança).</summary>
     public bool SelectAllEligible
     {
-        get => VisibleBulkRows.Any() && VisibleBulkRows.All(row => row.IsSelected || HasSelectedOverlap(row));
+        get
+        {
+            var selected = Rows.Where(row => row.IsSelected).ToList();
+            if (selected.Count == 0) return false;
+            var visible = VisibleBulkRows.ToList();
+            return visible.Count > 0 && visible.All(row => row.IsSelected || HasSelectedOverlap(row, selected));
+        }
         set => SelectEligible(value);
     }
 
@@ -720,21 +733,40 @@ public partial class ResidueScanViewModel : ViewModelBase
     /// <summary>Somente itens elegíveis entram na seleção (nunca ambíguos/protegidos).</summary>
     public void SelectEligible(bool select)
     {
-        if (select)
+        // Em lote, a verificação de sobreposição considera apenas o conjunto já selecionado (O(n·k)),
+        // em vez de varrer todas as linhas para cada item (O(n²)).
+        _bulkSelecting = true;
+        try
         {
-            foreach (var row in VisibleBulkRows.OrderBy(row => row.Item.Location.Length))
-                if (!HasSelectedOverlap(row)) row.IsSelected = true;
+            if (select)
+            {
+                var selected = Rows.Where(row => row.IsSelected).ToList();
+                foreach (var row in VisibleBulkRows.OrderBy(row => row.Item.Location.Length))
+                {
+                    if (HasSelectedOverlap(row, selected)) continue;
+                    row.IsSelected = true;
+                    selected.Add(row);
+                }
+            }
+            else
+            {
+                foreach (var row in SelectedEligibleRows.ToArray()) row.IsSelected = false;
+            }
         }
-        else
+        finally
         {
-            foreach (var row in SelectedEligibleRows.ToArray()) row.IsSelected = false;
+            _bulkSelecting = false;
         }
 
         RecountSelected();
     }
 
-    private bool HasSelectedOverlap(ResidueItemRow row) => Rows.Any(other => other != row && other.IsSelected &&
-        (row.Item.Policy is not null || other.Item.Policy is not null) && ResidueOwnershipPolicy.Overlaps(row.Item, other.Item));
+    private bool HasSelectedOverlap(ResidueItemRow row) =>
+        HasSelectedOverlap(row, Rows.Where(other => other.IsSelected).ToArray());
+
+    private static bool HasSelectedOverlap(ResidueItemRow row, IReadOnlyList<ResidueItemRow> selected) =>
+        selected.Any(other => other != row &&
+            (row.Item.Policy is not null || other.Item.Policy is not null) && ResidueOwnershipPolicy.Overlaps(row.Item, other.Item));
 
     private void RecountSelected()
     {
@@ -759,7 +791,7 @@ public partial class ResidueScanViewModel : ViewModelBase
 
     private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(ResidueItemRow.IsSelected)) return;
+        if (e.PropertyName != nameof(ResidueItemRow.IsSelected) || _bulkSelecting) return;
         if (sender is ResidueItemRow { IsSelected: true } row)
             foreach (var other in Rows.Where(other => other != row && other.IsSelected &&
                 (row.Item.Policy is not null || other.Item.Policy is not null) && ResidueOwnershipPolicy.Overlaps(row.Item, other.Item)))
@@ -776,10 +808,11 @@ public partial class ResidueScanViewModel : ViewModelBase
             return;
         }
 
+        // A sessão anterior é cancelada, mas continua responsável por liberar o próprio token.
         _cts?.Cancel();
-        _cts?.Dispose();
         var cancellation = new CancellationTokenSource();
         _cts = cancellation;
+        var version = ++_scanVersion;
         var ct = cancellation.Token;
 
         IsScanning = true;
@@ -799,11 +832,8 @@ public partial class ResidueScanViewModel : ViewModelBase
         try
         {
             var result = await _analysis.DetectAsync(_program, _allPrograms, ct).ConfigureAwait(true);
-            if (ReferenceEquals(_cts, cancellation))
-            {
-                _cts = null;
-                cancellation.Dispose();
-            }
+            // Uma varredura mais recente já assumiu a janela; este resultado não pode sobrescrevê-la.
+            if (version != _scanVersion || !ReferenceEquals(_cts, cancellation)) return;
 
             if (result.ScanFailed)
             {
@@ -816,6 +846,7 @@ public partial class ResidueScanViewModel : ViewModelBase
             OnPropertyChanged(nameof(ProgramStillInstalled));
             OnPropertyChanged(nameof(FilesEmptyMessage));
             OnPropertyChanged(nameof(RegistryEmptyMessage));
+            var rows = new List<ResidueItemRow>(result.Items.Count);
             foreach (var item in result.Items)
             {
                 string? unsupported;
@@ -836,9 +867,10 @@ public partial class ResidueScanViewModel : ViewModelBase
                     unsupported = LocalizationService.Source("ResidueAdvanced.MachineReadOnly");
                 }
 
-                Rows.Add(new ResidueItemRow(item, unsupported, removable));
+                rows.Add(new ResidueItemRow(item, unsupported, removable));
             }
 
+            Rows.ReplaceAll(rows);
             HookRowEvents();
             RecountSelected();
             _protectedMachineCount = Rows.Count(row => !row.CanSelect && IsMachineScope(row.Item));
@@ -851,26 +883,27 @@ public partial class ResidueScanViewModel : ViewModelBase
                     ? LocalizationService.Source("Message.NoLikelyLeftoversWereFoundForThisApp")
                     : LocalizationService.Source("Message.PossibleLeftoversFound0ReviewTheClassificationBefore", result.Items.Count);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (version == _scanVersion)
         {
             StatusText = LocalizationService.Source("Message.ScanCanceled2");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (version == _scanVersion)
         {
             StatusText = LocalizationService.Source("Message.ScanFailed0", ex.Message);
         }
         finally
         {
             if (ReferenceEquals(_cts, cancellation))
-            {
                 _cts = null;
-                cancellation.Dispose();
-            }
+            cancellation.Dispose();
 
-            OnPropertyChanged(nameof(ProtectedMachineCount));
-            IsScanning = false;
-            IsBusy = false;
-            OnPropertyChanged(nameof(SummaryText));
+            if (version == _scanVersion)
+            {
+                OnPropertyChanged(nameof(ProtectedMachineCount));
+                IsScanning = false;
+                IsBusy = false;
+                OnPropertyChanged(nameof(SummaryText));
+            }
         }
     }
 

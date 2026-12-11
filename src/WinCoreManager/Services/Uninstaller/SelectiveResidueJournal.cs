@@ -152,6 +152,88 @@ internal sealed class SelectiveResidueJournal(string root, string? alternateRoot
             .Where(name => Guid.TryParseExact(name, "N", out _))
             .Select(name => Read(Guid.ParseExact(name!, "N"))).ToArray();
 
+    /// <summary>Leitura tolerante: um recibo corrompido não oculta os demais.</summary>
+    internal IReadOnlyList<SelectiveResidueReceipt> TryGetReceipts(out int unreadable)
+    {
+        if (!Directory.Exists(root))
+        {
+            unreadable = 0;
+            return [];
+        }
+
+        using var lease = Acquire(create: false);
+        return TryReadReceipts(out unreadable);
+    }
+
+    /// <summary>Leitura tolerante sem adquirir o lease; o chamador já o mantém.</summary>
+    internal IReadOnlyList<SelectiveResidueReceipt> TryReadReceipts(out int unreadable)
+    {
+        unreadable = 0;
+        var receipts = new List<SelectiveResidueReceipt>();
+        foreach (var file in Directory.EnumerateFiles(root, "*.json", SearchOption.TopDirectoryOnly))
+        {
+            if (!Guid.TryParseExact(Path.GetFileNameWithoutExtension(file), "N", out var id)) continue;
+            try
+            {
+                receipts.Add(Read(id));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
+            {
+                unreadable++;
+            }
+        }
+
+        return receipts;
+    }
+
+    internal string? TryPayload(SelectiveResidueReceipt receipt)
+    {
+        try
+        {
+            return Payload(receipt);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    internal bool TryDeletePayload(SelectiveResidueReceipt receipt, string payload)
+    {
+        try
+        {
+            var rootPath = Path.GetFullPath(PayloadRoot(receipt));
+            var payloadPath = Path.GetFullPath(payload);
+            if (!string.Equals(Path.GetDirectoryName(payloadPath), rootPath, StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (Directory.Exists(payloadPath)) return false;
+            if (File.Exists(payloadPath)) File.Delete(payloadPath);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    internal bool TryDeleteReceipt(SelectiveResidueReceipt receipt)
+    {
+        try
+        {
+            var path = ReceiptPath(receipt.Id);
+            if (!File.Exists(path)) return true;
+            var normalized = Path.GetFullPath(path);
+            if (!string.Equals(Path.GetDirectoryName(normalized), Path.GetFullPath(root), StringComparison.OrdinalIgnoreCase))
+                return false;
+            File.Delete(normalized);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     internal static FileStream OpenPlain(string path)
     {
         var stream = WindowsStartupFileMove.OpenVerifiedFileForRead(path);

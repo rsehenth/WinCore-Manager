@@ -274,6 +274,12 @@
                                        ToolTip="{Binding OperationLocationText}"
                                        Margin="0,2,0,0"
                                        Visibility="{Binding OperationLocationText, Converter={StaticResource NullToCollapsed}}" />
+                            <TextBlock x:Name="OperationDetailTextBlock"
+                                       Text="{loc:Localized OperationDetailText}"
+                                       Style="{StaticResource CaptionText}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,2,0,0"
+                                       Visibility="{Binding OperationDetailText, Converter={StaticResource NullToCollapsed}}" />
                         </StackPanel>
                         <Button x:Name="CancelOperationButton"
                                 Grid.Column="1"
