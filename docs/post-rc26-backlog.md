@@ -168,13 +168,14 @@ Definir gestão de capacidade e descarte explícito de backups de máquina com d
 
 ## 13B — Registro, KTM, estados, recibos e recuperação
 
-- [ ] E11-A02, B02 e I01. Provar a renomeação nas duas direções sem depender do nome do handle antigo. Persistir fases e validar bytes, tipos, visão, ACL, concorrência e retomada. Manter KTM para valores avulsos e ARP enquanto não houver alternativa segura.
-- [ ] E11-M01, B01 e B05. Unificar estados parciais, contagens, recibos, Histórico e Backups. Reconciliar registros antigos e distinguir descarte irreversível.
-- **Sessão e modelo.** Sessão de implementação separada, GPT 6.2 Sol Extra High. Complexidade alta. Revisão cruzada com Opus 5.5 Extra High.
+- [x] E11-A02, B02 e I01. Provar a renomeação nas duas direções sem depender do nome do handle antigo. Persistir fases e validar bytes, tipos, visão, ACL, concorrência e retomada. Manter KTM para valores avulsos e ARP enquanto não houver alternativa segura.
+- [x] E11-M01, B01 e B05. Unificar estados parciais, contagens, recibos, Histórico e Backups. Reconciliar registros antigos e distinguir descarte irreversível.
+- [ ] Qualificar nativamente a rota transacional com KTM ativo, o commit com resultado desconhecido e a perda de KTM entre remoção e recuperação em hive real. O KTM ficou em 6801 durante toda a sessão de implementação.
+- **Evidências e matriz.** [Entrega 13B](post-rc26-etapa13b-correcoes-pos-auditoria.md).
 
 ## 13C — Cobertura, exclusividade e demais correções
 
-- [ ] E11-M02 e I05 após o contrato da 13B. Permitir remoção e recuperação de chaves comprovadamente exclusivas, incluindo vazias e tipadas. Preservar compartilhadas, referências e componentes ativos.
+- [ ] E11-M02 e I05 sobre o contrato da 13B (projeção única de estados, fases `RegistryMove`, prova pós-rename). Permitir remoção e recuperação de chaves comprovadamente exclusivas, incluindo vazias e tipadas, hoje limitadas a REG_SZ/REG_EXPAND_SZ na rota sem KTM. Preservar compartilhadas, referências e componentes ativos.
 - [ ] E11-M03, B03, B04, I02 e I04. Aprofundamento progressivo com revalidação, foco e seleção acessíveis, proteção de backups pessoais e diferenciação das causas de recusa.
 - **Modelo.** GPT 6.2 Sol Extra High. Complexidade alta.
 

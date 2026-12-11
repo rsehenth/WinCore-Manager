@@ -15,6 +15,8 @@ Esta entrega prepara a decisão do proprietário. O produto continua em 1.0.0-rc
 
 **Etapas 12 e 13A.** O proprietário aprovou a revisão independente dos 17 achados. A primeira correção do candidato implementa a guarda de ProgramData para resíduos de máquina e estabiliza a fixture de acesso negado. O ciclo elevado em ProgramData permanece pendente de qualificação. A 13B trata Registro/KTM, recibos, estados e recuperação. A 13C trata o escopo restante e a Etapa 14 revalida o candidato completo. A versão declarada segue 1.0.0-rc.26. [Revisão aprovada](post-rc26-etapa12-revisao-independente.md) · [Entrega e matriz atualizada](post-rc26-etapa13a-correcoes-pos-auditoria.md)
 
+**Etapa 13B.** A rota do Registro sem KTM prova a remoção e a recuperação sem depender do nome do handle renomeado, persiste a fase confirmada pelo kernel e escolhe a rota por operação e por fase. Remoções transacionadas podem ser recuperadas depois que o KTM fica indisponível. Um avaliador único projeta o estado de cada recibo a partir do diário e da evidência atual para Histórico, Backups e recuperação. Árvores parciais aparecem como parciais e recuperáveis, recibos presos são reconciliados sem descarte automático e a confirmação de descarte conta as recuperações perdidas. Valores avulsos e ARP órfã seguem exigindo KTM, com o motivo exibido antes do consentimento. A qualificação nativa com KTM ativo ficou pendente porque o host retornou 6801 durante toda a sessão. [Entrega 13B e matriz](post-rc26-etapa13b-correcoes-pos-auditoria.md)
+
 ## Auditoria da RC.26
 
 | Área | Implementação e limite observado |
