@@ -210,8 +210,9 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
         var scanner = Scanner(new PostUninstallShortcutRoot(menu, "Uninstaller.Residue.StartMenuSource"));
         var captured = Assert.Single(await scanner.CaptureAsync([program], default));
         File.Delete(executable);
-        var result = Assert.IsType<ResidueFileInvestigation>(
-            (await scanner.ScanAsync(captured, new FakeProgramInventory(), default)).Investigation);
+        var review = await scanner.ScanAsync(captured, new FakeProgramInventory(), default);
+        var result = Assert.IsType<ResidueFileInvestigation>(review.Investigation);
+        Assert.Contains(review.Items, item => item.Location == linked && item.Policy?.Classification == ResiduePolicyClass.Review);
         Assert.Equal(executable, At(result, linked).ShortcutTarget, ignoreCase: true);
         Assert.DoesNotContain(result.Candidates, item => item.Path == neighbor);
     }

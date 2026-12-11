@@ -8182,4 +8182,5 @@ Select this item for this review?</value></data>
   <data name="Uninstaller.Investigation.Flag.ContainsOtherProduct" xml:space="preserve"><value>Directory contains a path associated with another product</value></data>
   <data name="Uninstaller.Ownership.Reason.DriverActive" xml:space="preserve"><value>The driver is running or changing state in Service Control Manager.</value></data>
   <data name="Uninstaller.Ownership.Reason.DriverDevice" xml:space="preserve"><value>The driver service has a registered device association.</value></data>
+  <data name="Uninstaller.Ownership.Reason.UnverifiedShortcut" xml:space="preserve"><value>Exclusive ownership of the shortcut target could not be verified.</value></data>
 </root>

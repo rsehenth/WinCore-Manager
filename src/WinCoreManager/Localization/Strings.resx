@@ -8182,4 +8182,5 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Uninstaller.Investigation.Flag.ContainsOtherProduct" xml:space="preserve"><value>A pasta contém um caminho associado a outro produto</value></data>
   <data name="Uninstaller.Ownership.Reason.DriverActive" xml:space="preserve"><value>O driver está ativo ou mudando de estado no Gerenciador de Controle de Serviços.</value></data>
   <data name="Uninstaller.Ownership.Reason.DriverDevice" xml:space="preserve"><value>O serviço do driver tem vínculo registrado com um dispositivo.</value></data>
+  <data name="Uninstaller.Ownership.Reason.UnverifiedShortcut" xml:space="preserve"><value>A propriedade exclusiva do destino do atalho não foi comprovada.</value></data>
 </root>

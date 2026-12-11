@@ -13,7 +13,7 @@ internal enum ResidueRemovalRisk { Routine, Integration, DataLoss, Blocked }
 internal enum ResiduePolicyReason
 {
     DirectOwnership, ExactReference, AppData, Installer, Shortcut, WholeDirectory, WholeKey,
-    Structural, Shared, OtherProduct, Installed, ActiveReference, DriverActive, DriverDevice, DriverRegistration, DriverUnknown,
+    Structural, Shared, OtherProduct, Installed, ActiveReference, UnverifiedShortcut, DriverActive, DriverDevice, DriverRegistration, DriverUnknown,
     Personal, Indirect, Changed, Incomplete, Mixed, SnapshotUnavailable, AbsenceUnverified, InsufficientEvidence,
 }
 
@@ -205,8 +205,9 @@ internal sealed class ResidueOwnershipPolicy
         if (item.Flags.HasFlag(ResidueInspectionFlags.Incomplete))
             return Block(ResiduePolicyReason.Incomplete, identity);
 
-        var shortcut = item.ShortcutTarget is { } destination && _binaries.TryGetValue(destination, out var binaryClaim)
-            ? binaryClaim : null;
+        var shortcut = item.ShortcutTarget is { } destination && !_activeImages.Contains(destination) ? RegistryTargetClaim(destination) : null;
+        if (item.Content == ResidueContentKind.Shortcut && shortcut is null)
+            return Block(ResiduePolicyReason.UnverifiedShortcut, identity);
         if (scope is null && shortcut is null) return Unknown(identity);
         var children = item.Children.Order(Paths).Select(path => _decisions.GetValueOrDefault(path)).ToArray();
         if (item.Flags.HasFlag(ResidueInspectionFlags.ContainsOtherProduct) || children.Any(child => child?.CanSelect != true))

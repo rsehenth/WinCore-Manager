@@ -48,7 +48,8 @@ internal sealed record ResidueCandidateEvidence(string Path, ResidueCategory Cat
         {
             Id = Guid.NewGuid(), Category = Category, Location = Path, SizeBytes = Length ?? 0,
             Confidence = policy is not null ? policy.Classification == ResiduePolicyClass.Protected
-                ? ResidueConfidence.Protected : policy.IdentityConfidence
+                ? ResidueConfidence.Protected : policy.Classification == ResiduePolicyClass.Inconclusive && existing?.Confidence == ResidueConfidence.Protected
+                    ? ResidueConfidence.Protected : policy.IdentityConfidence
                 : Flags == 0 && existing?.Confidence != ResidueConfidence.Protected ? ResidueConfidence.Low : ResidueConfidence.Protected,
             Justifications = reasons.Distinct().ToArray(),
             Investigation = this,
