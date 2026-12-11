@@ -45,7 +45,8 @@ internal sealed record ResidueIdentitySnapshot(int Version, Guid Id, DateTimeOff
 }
 
 // A saved snapshot describes pre-uninstall evidence. It never authorizes a removal.
-internal sealed class ResidueIdentitySnapshotStore(string directory, TimeProvider? clock = null, Func<string>? owner = null)
+internal sealed class ResidueIdentitySnapshotStore(string directory, TimeProvider? clock = null, Func<string>? owner = null,
+    MachineResidueEvidence? machineEvidence = null)
 {
     internal static readonly TimeSpan Retention = TimeSpan.FromDays(7);
     private const int MaxBytes = 512 * 1024;
@@ -81,6 +82,12 @@ internal sealed class ResidueIdentitySnapshotStore(string directory, TimeProvide
                 }
             }
             File.Move(temporary, PathFor(snapshot.Id));
+            try { machineEvidence?.Attest(snapshot, Now); }
+            catch (Exception ex) when (StartupErrors.Expected(ex))
+            {
+                // The profile copy stays usable for investigation; machine residues remain blocked without the record.
+                Debug.WriteLine($"Machine residue evidence not recorded: {ex.GetType().Name}");
+            }
             return true;
         }
         finally { CryptographicOperations.ZeroMemory(data); }

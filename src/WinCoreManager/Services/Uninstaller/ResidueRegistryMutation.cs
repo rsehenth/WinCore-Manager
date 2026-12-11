@@ -47,14 +47,16 @@ internal sealed partial class ResidueRegistryMutation(ResiduePathRules rules, Sa
 
     internal bool CanWrite(ResidueRegistryHive hive, string path)
     {
-        if (hive != ResidueRegistryHive.CurrentUser || path.Length > 255 ||
-            path.Split('\\').Any(part => part.Length == 0 || part.Any(ch => char.IsControl(ch) || ch is '[' or ']')))
+        if (hive != ResidueRegistryHive.CurrentUser || !ValidPath(path))
             return false;
         if (isolatedHive is null ? Environment.IsPrivilegedProcess : GetIsolatedHivePath() is null)
             return false;
         var fullPath = @"HKEY_CURRENT_USER\" + path;
         return rules.DescribeRegistryProtection(fullPath, ResiduePathRules.IsUninstallEntryPath(fullPath) ? [fullPath] : []) is null;
     }
+
+    private static bool ValidPath(string path) => path.Length <= 255 &&
+        !path.Split('\\').Any(part => part.Length == 0 || part.Any(ch => char.IsControl(ch) || ch is '[' or ']'));
 
     private string? GetIsolatedHivePath()
     {

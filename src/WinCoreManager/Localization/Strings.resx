@@ -8222,6 +8222,18 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Uninstaller.Selective.FileScope" xml:space="preserve">
     <value>A recuperação segura deste caminho exige um volume NTFS no escopo permitido.</value>
   </data>
+  <data name="Uninstaller.Selective.MachineElevation" xml:space="preserve">
+    <value>Resíduo de máquina. A remoção exige que o programa seja desinstalado com o WinCore Manager em execução como administrador, que registra a prova de propriedade em armazenamento protegido. A recuperação também é feita nessa instância.</value>
+  </data>
+  <data name="Uninstaller.Selective.MachineEvidence" xml:space="preserve">
+    <value>A prova de propriedade deste resíduo de máquina não foi registrada no armazenamento protegido. Para removê-lo, desinstale o programa com o WinCore Manager em execução como administrador.</value>
+  </data>
+  <data name="Uninstaller.Selective.ElevatedUserScope" xml:space="preserve">
+    <value>Com o WinCore Manager em execução como administrador, apenas resíduos de máquina são removidos. Itens do perfil do usuário são removidos e recuperados no WinCore Manager sem elevação.</value>
+  </data>
+  <data name="Uninstaller.Selective.MachineStore" xml:space="preserve">
+    <value>O armazenamento protegido da máquina está indisponível ou tem permissões que não garantem sua integridade. A operação foi bloqueada.</value>
+  </data>
   <data name="Uninstaller.Selective.Conflict" xml:space="preserve">
     <value>O destino está ocupado ou seu contexto mudou. A recuperação foi bloqueada.</value>
   </data>

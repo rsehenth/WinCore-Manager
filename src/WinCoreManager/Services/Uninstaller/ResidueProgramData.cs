@@ -875,7 +875,7 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
         }
     }
 
-    private static bool IsAdministratorControlledChain(string folder)
+    internal static bool IsAdministratorControlledChain(string folder)
     {
         const uint writeOrReplace = ChangeSecurityOrDelete | 0x156;
         for (var current = new DirectoryInfo(folder); current is not null; current = current.Parent)
@@ -919,7 +919,12 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
             new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
             FileSystemRights.FullControl, Inherit, PropagationFlags.None, AccessControlType.Allow));
 
-        if (!Environment.IsPrivilegedProcess)
+        if (Environment.IsPrivilegedProcess)
+        {
+            // An elevated token may default the owner to the user SID, whose standard token could rewrite the DACL.
+            security.SetOwner(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
+        }
+        else
         {
             using var identity = WindowsIdentity.GetCurrent();
             if (identity.User is { } userSid)

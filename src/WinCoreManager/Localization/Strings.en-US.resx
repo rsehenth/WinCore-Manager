@@ -8222,6 +8222,18 @@ Select this item for this review?</value></data>
   <data name="Uninstaller.Selective.FileScope" xml:space="preserve">
     <value>Safe recovery for this path requires an NTFS volume in the permitted scope.</value>
   </data>
+  <data name="Uninstaller.Selective.MachineElevation" xml:space="preserve">
+    <value>Machine leftover. Removal requires uninstalling the program with WinCore Manager running as an administrator, which records the ownership proof in protected storage. Recovery is also performed in that instance.</value>
+  </data>
+  <data name="Uninstaller.Selective.MachineEvidence" xml:space="preserve">
+    <value>The ownership proof for this machine leftover was not recorded in protected storage. To remove it, uninstall the program with WinCore Manager running as an administrator.</value>
+  </data>
+  <data name="Uninstaller.Selective.ElevatedUserScope" xml:space="preserve">
+    <value>While WinCore Manager runs as an administrator, only machine leftovers are removed. User profile items are removed and recovered in WinCore Manager without elevation.</value>
+  </data>
+  <data name="Uninstaller.Selective.MachineStore" xml:space="preserve">
+    <value>The protected machine storage is unavailable or has permissions that do not guarantee its integrity. The operation was blocked.</value>
+  </data>
   <data name="Uninstaller.Selective.Conflict" xml:space="preserve">
     <value>The destination is occupied or its context has changed. Recovery was blocked.</value>
   </data>

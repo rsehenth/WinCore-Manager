@@ -343,7 +343,7 @@ public partial class ResidueScanViewModel : ViewModelBase
 
     private ResidueItemRow ReviewedRow(PostUninstallTarget target, ResidueItem item)
     {
-        var runtimeReason = item.Policy is null ? null : SelectiveExecution?.UnsupportedReason(item);
+        var runtimeReason = item.Policy is null ? null : SelectiveExecution?.UnsupportedReason(item, target);
         return new ResidueItemRow(item, runtimeReason is null ? null : LocalizationService.Source(runtimeReason),
             programName: target.Program.Name, postUninstall: true)
         {

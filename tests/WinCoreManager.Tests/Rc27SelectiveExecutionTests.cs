@@ -9,7 +9,7 @@ using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.Tests;
 
-public sealed class Rc27SelectiveExecutionTests : IDisposable
+public sealed partial class Rc27SelectiveExecutionTests : IDisposable
 {
     private readonly ResidueTestEnvironment _env = new("rc27-selective");
     private readonly FakeHistoryService _history = new();

@@ -210,7 +210,8 @@ public partial class App : Application
         services.AddSingleton<IResidueAnalysisService>(sp => new ResidueAnalysisService(
             sp.GetRequiredService<IUninstallRegistryView>(), sp.GetRequiredService<IResidueRegistryReader>(),
             sp.GetRequiredService<ResiduePathRules>(), sp.GetRequiredService<IResidueQuarantineService>(),
-            new ResidueIdentitySnapshotStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "ResidueSnapshots")),
+            new ResidueIdentitySnapshotStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "ResidueSnapshots"),
+                machineEvidence: SelectiveResidueExecution.MachineEvidence(sp.GetRequiredService<ResiduePathRules>())),
             [sp.GetRequiredService<StartupTaskSource>()]));
         // Keep machine residues read-only until the privileged store and restore paths can be trusted.
         services.AddSingleton<IResidueQuarantineService>(sp => new ResidueQuarantineService(

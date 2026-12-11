@@ -22,11 +22,33 @@ internal sealed partial class ResidueRegistryMutation
     private const string RegistryConflict = "Uninstaller.Selective.Conflict";
 
     internal bool CanWriteSelective(RegistryInvestigationFinding finding) =>
-        !finding.Scope.Machine && finding.Scope.Sid is { } sid &&
         finding.NarrowReference && finding.ContentFingerprint is not null && finding.LastWrite > 0 &&
-        CanWrite(ResidueRegistryHive.CurrentUser, finding.Path) &&
-        PathsEqual(finding.PhysicalPath, $@"\REGISTRY\USER\{sid}\{finding.Path}") &&
-        finding.ValueName?.Any(char.IsControl) != true;
+        finding.ValueName?.Any(char.IsControl) != true &&
+        (finding.Scope.Machine
+            ? CanWriteMachine(finding.Path) && MachinePhysicalPath(finding.Path, finding.PhysicalPath) is not null
+            : finding.Scope.Sid is { } sid && CanWrite(ResidueRegistryHive.CurrentUser, finding.Path) &&
+              PathsEqual(finding.PhysicalPath, $@"\REGISTRY\USER\{sid}\{finding.Path}"));
+
+    // HKLM is written only by an elevated instance (or a loaded test hive), under the same protections as the review.
+    internal bool CanWriteMachine(string path) =>
+        ValidPath(path) && (isolatedHive is null ? Environment.IsPrivilegedProcess : GetIsolatedHivePath() is not null) &&
+        rules.DescribeRegistryProtection(@"HKEY_LOCAL_MACHINE\" + path, []) is null;
+
+    /// <summary>
+    /// Physical HKLM path, relative to \REGISTRY\MACHINE, that the reviewed logical path resolves to. Only the
+    /// identity mapping and the WOW64 SOFTWARE redirection are accepted; the mutation then opens the physical key in
+    /// the 64-bit view, so neither view can be redirected to another object between review and commit.
+    /// </summary>
+    internal static string? MachinePhysicalPath(string path, string? physical)
+    {
+        const string machine = @"\REGISTRY\MACHINE\";
+        const string software = @"SOFTWARE\";
+        if (physical is null || !physical.StartsWith(machine, StringComparison.OrdinalIgnoreCase)) return null;
+        var relative = physical[machine.Length..];
+        if (PathsEqual(relative, path)) return relative;
+        return path.StartsWith(software, StringComparison.OrdinalIgnoreCase) &&
+            PathsEqual(relative, software + @"WOW6432Node\" + path[software.Length..]) ? relative : null;
+    }
 
     internal long RemoveSelective(SelectiveResidueReceipt receipt, RegistryInvestigationFinding finding,
         Action<SelectiveRegistryBackup> saveBackup, CancellationToken token)
@@ -167,6 +189,17 @@ internal sealed partial class ResidueRegistryMutation
     {
         using var identity = WindowsIdentity.GetCurrent();
         var sid = identity.User?.Value;
+        if (sid is not null && sid == receipt.OwnerSid && ResiduePathRules.TryParseRegistryPath(receipt.Path, out var machineHive, out var logical) &&
+            machineHive == ResidueRegistryHive.LocalMachine)
+        {
+            if (!CanWriteMachine(logical) || MachinePhysicalPath(logical, receipt.PhysicalRegistryPath) is not { } physical ||
+                !ValidPath(physical) || receipt.Category is not (ResidueCategory.RegistryKey or ResidueCategory.RegistryValue))
+                throw new UnauthorizedAccessException();
+            path = physical;
+            rootPath = isolatedHive is null ? @"\REGISTRY\MACHINE" : GetIsolatedHivePath() ?? throw Changed();
+            view = isolatedHive is null && Environment.Is64BitOperatingSystem ? 0x0100 : 0;
+            return RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+        }
         if (sid is null || sid != receipt.OwnerSid || !ResiduePathRules.TryParseRegistryPath(receipt.Path, out var hive, out path) ||
             !CanWrite(hive, path) || rules.DescribeRegistryProtection(receipt.Path, []) is not null ||
             !PathsEqual(receipt.PhysicalRegistryPath, $@"\REGISTRY\USER\{sid}\{path}") ||

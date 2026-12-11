@@ -36,21 +36,31 @@ internal sealed record SelectiveProgramRegistration(string Path, string Name, bo
     };
 }
 
-internal sealed class SelectiveResidueJournal(string root, string? alternateRoot)
+/// <param name="machine">Machine store: only SYSTEM and Administrators may own or access the root, and every
+/// ancestor must be administrator-controlled. A standard token of the same user cannot alter receipts or payloads.</param>
+internal sealed class SelectiveResidueJournal(string root, string? alternateRoot, bool machine = false)
 {
     private const int MaxReceiptSize = 64 * 1024;
 
     internal bool HasAlternate => alternateRoot is not null;
+    internal bool Machine => machine;
+    // Test seam: a standard-token fixture cannot create an Administrators-owned chain.
+    internal bool TrustCurrentUserForTest { get; init; }
+    private bool AdminOnly => machine && !TrustCurrentUserForTest;
     internal string Root(bool alternate) => alternate ? alternateRoot ?? throw new IOException() : root;
 
-    internal IDisposable Acquire(bool create = true) => new JournalLease(root, create);
+    internal IDisposable Acquire(bool create = true) => new JournalLease(root, create, AdminOnly);
 
     internal void PinPayloadRoot(WindowsStartupFileMove.DirectoryPins pins, bool alternate, bool create = false) =>
-        PinPrivateDirectory(pins, Root(alternate), create);
+        PinPrivateDirectory(pins, Root(alternate), create, AdminOnly);
 
-    private static void PinPrivateDirectory(WindowsStartupFileMove.DirectoryPins pins, string directory, bool create)
+    internal static void PinPrivateDirectory(WindowsStartupFileMove.DirectoryPins pins, string directory, bool create,
+        bool adminOnly = false)
     {
-        pins.Pin(Path.GetDirectoryName(directory)!, create);
+        var parent = Path.GetDirectoryName(directory)!;
+        if (adminOnly && create && !Directory.Exists(parent))
+            WindowsRecycleRemover.CreateProtectedDirectory(parent);
+        pins.Pin(parent, create);
         if (create && !Directory.Exists(directory))
             WindowsRecycleRemover.CreateProtectedDirectory(directory);
         pins.Pin(directory);
@@ -58,13 +68,14 @@ internal sealed class SelectiveResidueJournal(string root, string? alternateRoot
         using var identity = WindowsIdentity.GetCurrent();
         var security = new DirectoryInfo(directory).GetAccessControl(AccessControlSections.Access | AccessControlSections.Owner);
         var owner = security.GetOwner(typeof(SecurityIdentifier));
-        bool Trusted(SecurityIdentifier sid) => identity.User is { } current && sid.Equals(current) ||
+        bool Trusted(SecurityIdentifier sid) => !adminOnly && identity.User is { } current && sid.Equals(current) ||
             sid.IsWellKnown(WellKnownSidType.LocalSystemSid) ||
             sid.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid);
         if (!security.AreAccessRulesProtected || owner is not SecurityIdentifier ownerSid || !Trusted(ownerSid) ||
             security.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>()
-                .Any(rule => rule.AccessControlType == AccessControlType.Allow && !Trusted((SecurityIdentifier)rule.IdentityReference)))
-            throw new UnauthorizedAccessException();
+                .Any(rule => rule.AccessControlType == AccessControlType.Allow && !Trusted((SecurityIdentifier)rule.IdentityReference)) ||
+            adminOnly && !WindowsRecycleRemover.IsAdministratorControlledChain(directory))
+            throw new UnauthorizedAccessException(Localization.LocalizationService.Source("Uninstaller.Selective.MachineStore"));
     }
 
     internal string Payload(Guid id, bool alternate = false) => Path.Combine(Root(alternate), $"{id:N}.backup");
@@ -104,7 +115,7 @@ internal sealed class SelectiveResidueJournal(string root, string? alternateRoot
 
     private string ReceiptPath(Guid id) => Path.Combine(root, $"{id:N}.json");
 
-    private static void Write(string destination, byte[] bytes, bool replace)
+    internal static void Write(string destination, byte[] bytes, bool replace)
     {
         var temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
         using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -121,11 +132,11 @@ internal sealed class SelectiveResidueJournal(string root, string? alternateRoot
         private readonly WindowsStartupFileMove.DirectoryPins _pins = new();
         private readonly SafeFileHandle _gate;
 
-        internal JournalLease(string directory, bool create)
+        internal JournalLease(string directory, bool create, bool adminOnly)
         {
             try
             {
-                PinPrivateDirectory(_pins, directory, create);
+                PinPrivateDirectory(_pins, directory, create, adminOnly);
                 try { _gate = WindowsStartupFileMove.OpenExclusiveLock(Path.Combine(directory, "operation.lock")); }
                 catch (Win32Exception ex) when (ex.NativeErrorCode is 32 or 33)
                 {

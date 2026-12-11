@@ -10,22 +10,35 @@ namespace WinCoreManager.Services.Uninstaller;
 
 internal sealed record ReviewedResidueSelection(PostUninstallTarget Target, ResidueItem Item, bool ConsentGranted);
 
+/// <summary>
+/// Selective execution and recovery. The standard instance handles profile items with the user journal. The elevated
+/// instance handles only machine items (Program Files, Program Files (x86), ProgramData and HKLM) with the
+/// administrator-only journal, and only when the reviewed snapshot carries the machine evidence record. Each mode
+/// rejects the other's items, so elevation never promotes a profile item and a standard token never mutates the machine.
+/// </summary>
 internal sealed partial class SelectiveResidueExecution(
     SelectiveResidueJournal journal, ResiduePathRules rules, ResidueRegistryMutation registry, IHistoryService history,
-    Func<PostUninstallTarget, string, bool> canMutate, bool elevated = false)
+    Func<PostUninstallTarget, string, bool> canMutate, bool elevated = false,
+    Func<ResidueIdentitySnapshot?, bool>? machineEvidence = null)
 {
     private const string Changed = "Message.TheItemSContentsOrIdentityChangedSince";
     private const string Conflict = "Uninstaller.Selective.Conflict";
     private const string Unverified = "Message.TheOperationFailedOrCouldNotBeVerified";
     private const string Canceled = "Message.SkippedBecauseTheUserCanceledTheRemainingOperations";
+    private const string MachineElevation = "Uninstaller.Selective.MachineElevation";
+    private const string MachineEvidenceMissing = "Uninstaller.Selective.MachineEvidence";
+    private const string ElevatedUserScope = "Uninstaller.Selective.ElevatedUserScope";
 
     internal Action? AfterFileMoveForTest { get; set; }
     internal Action? AfterBackupForTest { get; set; }
     internal Action? AfterRegistryCommitForTest { get; set; }
 
-    internal string? UnsupportedReason(ResidueItem item) => item.Category switch
+    internal string? UnsupportedReason(ResidueItem item, PostUninstallTarget target) =>
+        ModeReason(IsMachine(item)) ?? (IsMachine(item) && machineEvidence?.Invoke(target.IdentitySnapshot) != true
+            ? MachineEvidenceMissing : CategoryReason(item));
+
+    private string? CategoryReason(ResidueItem item) => item.Category switch
     {
-        _ when elevated => "Message.WinCoreManagerIsRunningAsAnAdministratorQuarantine",
         ResidueCategory.Folder => item.Investigation is
             { Children.Count: 0, DirectoryIdentity: not null, ParentIdentity: not null, EmptyDirectoryFingerprint: not null }
                 ? FileProtection(item.Location) : "Uninstaller.Selective.Folder",
@@ -70,12 +83,13 @@ internal sealed partial class SelectiveResidueExecution(
             try
             {
                 token.ThrowIfCancellationRequested();
-                if (elevated || !choice.ConsentGranted || selection.Where((_, index) => index != i)
+                if (!choice.ConsentGranted || selection.Where((_, index) => index != i)
                         .Any(other => ResidueOwnershipPolicy.Overlaps(other.Item, item)))
                 {
                     result = Result(item, ResidueCleanupItemOutcome.SkippedInvalid, Changed);
                 }
-                else if (item.Policy is not null && UnsupportedReason(item) is { } unsupported)
+                else if ((item.Policy is null ? elevated || journal.Machine ? ElevatedUserScope : null
+                             : UnsupportedReason(item, choice.Target)) is { } unsupported)
                 {
                     result = Result(item, ResidueCleanupItemOutcome.SkippedInvalid, unsupported);
                 }
@@ -180,21 +194,26 @@ internal sealed partial class SelectiveResidueExecution(
             report.Results.Count(result => result.Outcome == ResidueCleanupItemOutcome.SkippedInvalid),
             report.Results.Count(result => result.Outcome == ResidueCleanupItemOutcome.SkippedCancelled));
 
+    internal static MachineResidueEvidence MachineEvidence(ResiduePathRules rules) =>
+        new(Path.Combine(rules.MachineQuarantineDirectory, "Evidence"));
+
     internal static SelectiveResidueExecution ForEnvironment(ISettingsService settings, ResiduePathRules rules, IHistoryService history) =>
-        new(new SelectiveResidueJournal(Path.Combine(settings.DataDirectory, "Quarantine", "Selective"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Quarantine", "Selective")),
+        new(Environment.IsPrivilegedProcess
+                ? new SelectiveResidueJournal(Path.Combine(rules.MachineQuarantineDirectory, "Selective"), null, machine: true)
+                : new SelectiveResidueJournal(Path.Combine(settings.DataDirectory, "Quarantine", "Selective"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Quarantine", "Selective")),
             rules, new ResidueRegistryMutation(rules), history,
             (target, path) => MachineUninstallPolicy.EntryExists(target.Program) == false &&
                 !WinGetNative.WindowsInstallerBusy() &&
                 (target.Location is not { } scope || !PostUninstallResidues.HasPendingFileOperations(scope)) &&
                 (!ResiduePathRules.TryNormalize(path, out _) || !PostUninstallResidues.HasPendingFileOperations(path)),
-            elevated: Environment.IsPrivilegedProcess);
+            elevated: Environment.IsPrivilegedProcess, MachineEvidence(rules).IsAttested);
 
     internal IReadOnlyList<SelectiveResidueReceipt> GetReceipts() => journal.GetReceipts()
         .Where(receipt => receipt.OwnerSid == WindowsSessionCapabilities.CurrentUserSid()).ToArray();
 
     internal bool IsRecoverable(SelectiveResidueReceipt receipt) =>
-        !elevated && receipt.Integrity is not null &&
+        elevated == journal.Machine && receipt.Integrity is not null &&
         (receipt.Category == ResidueCategory.File
             ? receipt.State is SelectiveResidueState.Removed or SelectiveResidueState.BackedUp or SelectiveResidueState.Restoring or SelectiveResidueState.Failed
                 && receipt.ParentIdentity is not null && File.Exists(journal.Payload(receipt.Id, receipt.AlternateVolume))
@@ -324,19 +343,28 @@ internal sealed partial class SelectiveResidueExecution(
         const string unavailable = "Uninstaller.Selective.FileScope";
         try
         {
-            if (rules.IsMachineCleanupPath(path))
-                return "Message.Safety.PrivilegedResidueUnavailable";
+            var machine = rules.IsMachineCleanupPath(path);
+            if (ModeReason(machine) is { } mode)
+                return mode;
             return ResiduePathRules.TryNormalize(path, out var normalized) && PathsEqual(path, normalized) &&
                 ResidueRecoveryIntegrity.Supports(path) &&
                 !ResiduePathRules.IsSameOrUnder(path, journal.Root(false)) &&
                 (!journal.HasAlternate || !ResiduePathRules.IsSameOrUnder(path, journal.Root(true))) &&
-                rules.DescribeFileSystemProtection(path, false) is null ? null : unavailable;
+                rules.DescribeFileSystemProtection(path, false, allowMachineCleanup: machine) is null ? null : unavailable;
         }
         catch (Exception ex) when (Expected(ex))
         {
             return unavailable;
         }
     }
+
+    // Machine items need the elevated instance and its administrator-only journal; profile items need the opposite.
+    private string? ModeReason(bool machine) =>
+        machine == elevated && machine == journal.Machine ? null : machine ? MachineElevation : ElevatedUserScope;
+
+    private bool IsMachine(ResidueItem item) => item.IsRegistry
+        ? item.RegistryInvestigation?.Scope.Machine ?? item.Location.StartsWith("HKEY_LOCAL_MACHINE", StringComparison.OrdinalIgnoreCase)
+        : rules.IsMachineCleanupPath(item.Location);
 
     private FileStream ReadPayload(SelectiveResidueReceipt receipt, string digest, int maxLength)
     {
