@@ -152,9 +152,33 @@ Definir gestão de capacidade e descarte explícito de backups de máquina com d
 
 ## 12 — Revisão independente e entrega ao proprietário
 
-- [ ] GPT 6.2 Sol Extra High revisa os achados do Opus, diff final, testes, ameaças, evidências e critérios. Verificar que cada correção mantém o que o usuário precisa preservar. Se houver correção que altere o binário, retornar à qualificação do novo commit e revisar o delta.
-- [ ] Entregar ao proprietário o resultado, riscos residuais e roteiro de homologação, com versão ainda declarada RC.26. A validação manual em aplicações reais e a decisão pública pertencem ao proprietário.
+- [x] GPT 6.2 Sol Extra High revisa os achados do Opus, diff final, testes, ameaças, evidências e critérios. Verificar que cada correção mantém o que o usuário precisa preservar. Se houver correção que altere o binário, retornar à qualificação do novo commit e revisar o delta.
+- [x] Entregar ao proprietário o resultado, riscos residuais e roteiro de homologação, com versão ainda declarada RC.26. A validação manual em aplicações reais e a decisão pública pertencem ao proprietário.
 - **Modelo e complexidade.** GPT 6.2 Sol, Extra High, em sessão independente da auditoria. Muito alta.
 - **Dependências e arquivos.** 11 aprovada tecnicamente. Evidências da auditoria, logs de build, TRX, diff, docs e matriz de aceitação.
 - **Testes e aceite.** Escolher verificações direcionadas a partir dos achados independentes, confirmar vínculo dos quatro builds e da suíte com commit final e fechar achados que violem critérios obrigatórios. Proprietário recebe informação suficiente para homologar vMix e Streamlabs e validar remoção e recuperação.
 - **Riscos e evidências.** Revisor validar só o endereço dos achados ou usar resultados de commit anterior. Anexar decisão independente por achado e critérios pendentes de homologação do proprietário.
+
+## 13A — ProgramData e segurança administrativa
+
+- [x] E11-A01. Aplicar a guarda diferenciada de vínculo e objeto à execução seletiva de máquina em ProgramData. Preservar a autoridade de máquina (E11-I05), os demais consumidores da guarda e o armazenamento protegido.
+- [x] Corrigir BusyAndDenied com DELETE no arquivo e DELETE_CHILD no pai isolado da fixture.
+- [ ] Qualificar a execução e a recuperação sob ACL normal com token elevado real. Verificar vMix pelo roteiro do proprietário após os grupos seguintes.
+- **Evidências e matriz.** [Entrega 13A](post-rc26-etapa13a-correcoes-pos-auditoria.md).
+
+## 13B — Registro, KTM, estados, recibos e recuperação
+
+- [ ] E11-A02, B02 e I01. Provar a renomeação nas duas direções sem depender do nome do handle antigo. Persistir fases e validar bytes, tipos, visão, ACL, concorrência e retomada. Manter KTM para valores avulsos e ARP enquanto não houver alternativa segura.
+- [ ] E11-M01, B01 e B05. Unificar estados parciais, contagens, recibos, Histórico e Backups. Reconciliar registros antigos e distinguir descarte irreversível.
+- **Sessão e modelo.** Sessão de implementação separada, GPT 6.2 Sol Extra High. Complexidade alta. Revisão cruzada com Opus 5.5 Extra High.
+
+## 13C — Cobertura, exclusividade e demais correções
+
+- [ ] E11-M02 e I05 após o contrato da 13B. Permitir remoção e recuperação de chaves comprovadamente exclusivas, incluindo vazias e tipadas. Preservar compartilhadas, referências e componentes ativos.
+- [ ] E11-M03, B03, B04, I02 e I04. Aprofundamento progressivo com revalidação, foco e seleção acessíveis, proteção de backups pessoais e diferenciação das causas de recusa.
+- **Modelo.** GPT 6.2 Sol Extra High. Complexidade alta.
+
+## 14 — Revalidação técnica independente
+
+- [ ] Revalidar todos os achados bloqueadores no novo commit. Cobrir os cenários de vMix e Streamlabs e os controles de WinGet/WPF, concorrência, privilégios e layout (I03, I06 e I07). Repetir builds, suíte e procedência do portátil.
+- [ ] Encaminhar somente após o aceite técnico. A homologação manual e a decisão de publicação pertencem ao proprietário.

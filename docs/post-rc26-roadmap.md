@@ -13,6 +13,8 @@ Esta entrega prepara a decisão do proprietário. O produto continua em 1.0.0-rc
 **Etapa 11.** A auditoria técnica final foi concluída sobre `8a25bb4`, sem alterações de produção. Parecer: candidato ainda não apto à homologação definitiva. Os dois achados altos são de eficácia: E11-A01, remoção de máquina em ProgramData sempre recusada pela guarda de cadeia administrativa, e E11-A02, rota sem KTM que move a chave e reporta falha. Há três achados médios: árvore cancelada reportada como não executada, esqueletos de chaves no Registro e limites da investigação. A suíte integral teve 3.499/3.510 aprovados, com 9 reprovações atribuídas a E11-A02 com KTM inativo e 1 a uma fixture de causa determinada. A Etapa 12, revisão independente pelo GPT 6.2 Sol Extra High, decide os achados antes de qualquer correção. [Auditoria da Etapa 11](post-rc26-etapa11-auditoria.md)
 
 
+**Etapas 12 e 13A.** O proprietário aprovou a revisão independente dos 17 achados. A primeira correção do candidato implementa a guarda de ProgramData para resíduos de máquina e estabiliza a fixture de acesso negado. O ciclo elevado em ProgramData permanece pendente de qualificação. A 13B trata Registro/KTM, recibos, estados e recuperação. A 13C trata o escopo restante e a Etapa 14 revalida o candidato completo. A versão declarada segue 1.0.0-rc.26. [Revisão aprovada](post-rc26-etapa12-revisao-independente.md) · [Entrega e matriz atualizada](post-rc26-etapa13a-correcoes-pos-auditoria.md)
+
 ## Auditoria da RC.26
 
 | Área | Implementação e limite observado |
