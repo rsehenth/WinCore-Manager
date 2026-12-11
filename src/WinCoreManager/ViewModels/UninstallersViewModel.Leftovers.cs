@@ -73,6 +73,13 @@ public partial class UninstallersViewModel
         return targets.Select(target => target with { InventoryBeforeUninstall = inventory }).ToArray();
     }
 
+    private static IReadOnlyDictionary<InstalledProgram, Guid> SavedResidueSnapshots(IReadOnlyList<PostUninstallTarget> targets) =>
+        targets.Where(target => target.SavedSnapshotId.HasValue)
+            .ToDictionary(target => target.Program, target => target.SavedSnapshotId!.Value);
+
+    internal Task<ResidueIdentitySnapshot?> LoadResidueSnapshotAsync(Guid id) =>
+        _residues is IPostUninstallResidues scanner ? scanner.LoadSnapshotAsync(id) : Task.FromResult<ResidueIdentitySnapshot?>(null);
+
     private async Task HandlePostUninstallFlowAsync(
         UninstallBatchReport report,
         IReadOnlyList<PostUninstallTarget> targets,

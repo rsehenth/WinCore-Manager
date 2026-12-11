@@ -318,6 +318,7 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
         {
             Name = displayName ?? string.Empty,
             DisplayVersion = CleanupDisplayVersion(key.GetString(RegistryNameDisplayVersion)),
+            WinGetPackageIdentifier = key.GetString("WinGetPackageIdentifier"),
             DisplayIconRegistration = key.GetString("DisplayIcon") ?? string.Empty,
             Publisher = publisher,
             Origin = key.Origin,

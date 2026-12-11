@@ -57,6 +57,7 @@ public sealed class InstalledProgram
 {
     public required string Name { get; init; }
     public string DisplayVersion { get; init; } = string.Empty;
+    internal string? WinGetPackageIdentifier { get; init; }
     internal string DisplayIconRegistration { get; init; } = string.Empty;
     public string Publisher { get; init; } = string.Empty;
     /// <summary>Descrição da origem do registro (ex.: "Registro (64 bits)").</summary>

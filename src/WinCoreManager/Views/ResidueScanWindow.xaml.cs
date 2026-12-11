@@ -49,6 +49,38 @@ public partial class ResidueScanWindow : Window
         ShowModel(owner, CreateModel(program, allPrograms));
     }
 
+    internal static void ShowIdentitySnapshot(Window owner, ResidueIdentitySnapshot snapshot)
+    {
+        var program = new InstalledProgram { Name = snapshot.Name, DisplayVersion = snapshot.DisplayVersion ?? "",
+            Publisher = snapshot.Publisher ?? "" };
+        var target = new PostUninstallTarget(program) { IdentitySnapshot = snapshot };
+        var review = new PostUninstallReview(target, [], "Uninstaller.Residue.SavedIdentity")
+        {
+            NonEligibleItems = snapshot.Observations
+                .Where(item => item.IsDirectory.HasValue || item.Kind is ResidueIdentityKind.RegistryKey or ResidueIdentityKind.RegistryValue)
+                .DistinctBy(item => (item.Location.ToUpperInvariant(), item.Kind, item.Is64BitView, item.ValueName?.ToUpperInvariant()))
+                .Select(item => new ResidueItem
+                {
+                    Id = Guid.NewGuid(),
+                    Category = item.Kind switch
+                    {
+                        ResidueIdentityKind.Directory => ResidueCategory.Folder,
+                        ResidueIdentityKind.RegistryKey => ResidueCategory.RegistryKey,
+                        ResidueIdentityKind.RegistryValue => ResidueCategory.RegistryValue,
+                        _ => ResidueCategory.File,
+                    },
+                    Location = item.Location,
+                    Confidence = ResidueConfidence.Low,
+                    Is64BitView = item.Is64BitView,
+                    ValueName = item.ValueName,
+                    Justifications = [LocalizationService.Source("Uninstaller.Residue.SavedObservation")],
+                }).ToArray(),
+        };
+        var viewModel = CreateModel(program, []);
+        viewModel.InitializePostUninstallReview(review, _ => Task.FromResult(review), reserve: null);
+        ShowModel(owner, viewModel);
+    }
+
     internal static PostUninstallCleanupOutcome ShowPostUninstall(Window owner, PostUninstallReview review, UninstallersViewModel uninstaller)
     {
         if (review.Items.Count == 0 && review.NonEligibleItems.Count == 0)

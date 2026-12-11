@@ -6,6 +6,8 @@ A RC.26 é uma pré-release pública desde 11/12/2026 às 08:25 UTC. A tag anota
 
 Esta entrega prepara a decisão do proprietário. O produto continua em 1.0.0-rc.26 durante o desenvolvimento. A agenda de implementação começa após aprovação do diagnóstico e da arquitetura. Preparação pública, versionamento, tags, publicação e homologação manual ficam sob decisão do proprietário. O ciclo trata exclusivamente do Desinstalador Avançado. [Backlog sequencial](post-rc26-backlog.md)
 
+**Andamento.** Planejamento aprovado. A etapa 02 entregou a captura de identidade pr?-desinstala??o e sua consulta pelo Hist?rico. A pr?xima entrega amplia a investiga??o de arquivos, pastas e atalhos. [Etapa 02](post-rc26-etapa02.md)
+
 ## Auditoria da RC.26
 
 | Área | Implementação e limite observado |

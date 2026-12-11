@@ -582,7 +582,8 @@ public partial class UninstallersViewModel : ViewModelBase
                 cancellationToken: ct,
                 reviewConfirmed: selected.Count == 1, reservation: reservation, confirmedPlans: plans,
                 onTechnicalOutput: line => Post(() => AppendLog(line, isTechnical: true)),
-                onProgress: update => Post(() => UpdateUninstallStage(update))).ConfigureAwait(true);
+                onProgress: update => Post(() => UpdateUninstallStage(update)),
+                residueSnapshots: SavedResidueSnapshots(residueTargets)).ConfigureAwait(true);
 
             hasInterrupted = report.Results.Any(result => result.Outcome == UninstallOutcome.Interrupted);
             if (hasInterrupted)

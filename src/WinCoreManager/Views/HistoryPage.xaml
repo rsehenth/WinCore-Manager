@@ -262,14 +262,20 @@
                                Margin="0,4,0,0"
                                Visibility="{Binding SelectedRecord.Message, Converter={StaticResource NullToCollapsed}}" />
                 </StackPanel>
-                <Button x:Name="RecoverResiduesButton"
-                        Grid.Column="1"
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Button Content="{loc:Loc History.ResidueSnapshot}"
+                            Visibility="{Binding HasResidueSnapshot, Converter={StaticResource BoolToVis}}"
+                            IsEnabled="{Binding ResidueRecoveryAvailable}"
+                            Margin="0,0,0,6"
+                            Click="OnShowResidueSnapshotClick" />
+                    <Button x:Name="RecoverResiduesButton"
                         VerticalAlignment="Center"
                         Content="{loc:Loc History.RecoverResidues}"
                         ToolTip="{loc:Loc History.RecoverResiduesTip}"
                         Visibility="{Binding CanRecoverResidues, Converter={StaticResource BoolToVis}}"
                         IsEnabled="{Binding ResidueRecoveryAvailable}"
                         Click="OnRecoverResiduesClick" />
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>

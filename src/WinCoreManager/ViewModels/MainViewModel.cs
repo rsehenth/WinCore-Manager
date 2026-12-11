@@ -127,6 +127,16 @@ public partial class MainViewModel : ObservableObject
             if (e.PropertyName == nameof(UninstallersViewModel.CanOpenManualResidue))
                 History.ResidueRecoveryAvailable = Uninstallers.CanOpenManualResidue;
         };
+        History.ShowResidueSnapshotRequested = async (owner, record) =>
+        {
+            if (!Uninstallers.CanOpenManualResidue || record.ResidueSnapshotId is not { } id) return;
+            var snapshot = await Uninstallers.LoadResidueSnapshotAsync(id);
+            if (!Uninstallers.CanOpenManualResidue || !ReferenceEquals(record, History.SelectedRecord)) return;
+            if (snapshot is not null && string.Equals(record.Target.Trim(), snapshot.Name, StringComparison.Ordinal))
+                Views.ResidueScanWindow.ShowIdentitySnapshot(owner, snapshot);
+            else
+                History.StatusText = LocalizationService.Source("History.ResidueSnapshotUnavailable");
+        };
         History.RecoverResiduesRequested = async (owner, targetName) =>
         {
             if (!Uninstallers.CanOpenManualResidue) return;

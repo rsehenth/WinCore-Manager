@@ -16,6 +16,8 @@ internal sealed record PostUninstallTarget(InstalledProgram Program, string? Loc
     internal IReadOnlyDictionary<string, PostUninstallRegistryEvidence> RegistryBeforeUninstall { get; init; } =
         new Dictionary<string, PostUninstallRegistryEvidence>(StringComparer.OrdinalIgnoreCase);
     internal string? ReferenceExecutable { get; init; }
+    internal ResidueIdentitySnapshot? IdentitySnapshot { get; init; }
+    internal Guid? SavedSnapshotId { get; init; }
 }
 
 internal sealed record PostUninstallRegistryEvidence(string Fingerprint, long? LastWrite);
@@ -33,6 +35,8 @@ internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnly
         {
             var loc = LocalizationService.Current;
             var program = Target.Program.Name;
+            if (Limitation == "Uninstaller.Residue.SavedIdentity")
+                return loc["Uninstaller.Residue.SavedIdentity"];
             if (Items.Count > 0)
                 return loc.Format("Uninstaller.Residue.Found", program, Items.Count) +
                     (Limitation is null ? "" : "\n" + loc[Limitation]);
@@ -57,6 +61,7 @@ internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnly
 
 internal interface IPostUninstallResidues
 {
+    Task<ResidueIdentitySnapshot?> LoadSnapshotAsync(Guid id) => Task.FromResult<ResidueIdentitySnapshot?>(null);
     Task<IReadOnlyList<PostUninstallTarget>> CaptureAsync(IReadOnlyList<InstalledProgram> programs, CancellationToken token);
     Task<PostUninstallReview> ScanAsync(PostUninstallTarget target, IProgramInventoryService inventory, CancellationToken token);
     Task<PostUninstallReview> ScanAsync(PostUninstallTarget target, IProgramInventoryService inventory,
@@ -67,7 +72,8 @@ internal interface IPostUninstallResidues
 internal sealed partial class PostUninstallResidues(
     ResiduePathRules rules, IResidueRegistryReader registry, IResidueQuarantineService? quarantine,
     Func<InstalledProgram, bool?> entryExists, Func<string, bool>? pendingFileOperations = null,
-    IReadOnlyList<PostUninstallShortcutRoot>? shortcutRoots = null) : IPostUninstallResidues
+    IReadOnlyList<PostUninstallShortcutRoot>? shortcutRoots = null,
+    IReadOnlyList<IStartupSource>? startupSources = null, ResidueIdentitySnapshotStore? snapshotStore = null) : IPostUninstallResidues
 {
     private const string Limit = "Uninstaller.Residue.Limit";
     private const string ReadError = "Uninstaller.Residue.ReadError";
@@ -80,25 +86,77 @@ internal sealed partial class PostUninstallResidues(
     public async Task<IReadOnlyList<PostUninstallTarget>> CaptureAsync(
         IReadOnlyList<InstalledProgram> programs, CancellationToken token)
     {
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
-        budget.CancelAfter(ScanBudget);
-        var boundedToken = budget.Token;
+        var targets = new List<PostUninstallTarget>(programs.Count);
+        using (var budget = CancellationTokenSource.CreateLinkedTokenSource(token))
+        {
+            budget.CancelAfter(ScanBudget);
+            var boundedToken = budget.Token;
+            foreach (var program in programs)
+            {
+                try
+                {
+                    targets.Add(await Task.Run(() => Capture(program, boundedToken), boundedToken)
+                        .WaitAsync(boundedToken).ConfigureAwait(false));
+                }
+                catch (OperationCanceledException) when (!token.IsCancellationRequested)
+                {
+                    targets.AddRange(programs.Skip(targets.Count).Select(entry => new PostUninstallTarget(entry, Limitation: Limit)));
+                    break;
+                }
+            }
+        }
+
+        using var identityBudget = CancellationTokenSource.CreateLinkedTokenSource(token);
+        identityBudget.CancelAfter(ScanBudget);
+        var identityToken = identityBudget.Token;
+        for (var i = 0; i < targets.Count; i++)
+        {
+            var target = targets[i];
+            try
+            {
+                targets[i] = await StartupInventory.RunOnSta(() => CaptureWithIdentity(target, identityToken), identityToken)
+                    .WaitAsync(identityToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested)
+            {
+                return targets.Select((entry, index) => index < i ? entry : entry with { Limitation = entry.Limitation ?? Limit }).ToArray();
+            }
+        }
+        return targets;
+    }
+
+    public Task<ResidueIdentitySnapshot?> LoadSnapshotAsync(Guid id) =>
+        Task.Run(() => snapshotStore?.Load(id));
+
+    private PostUninstallTarget CaptureWithIdentity(PostUninstallTarget target, CancellationToken token)
+    {
         try
         {
-            return await Task.Run<IReadOnlyList<PostUninstallTarget>>(
-                () => programs.Select(program => Capture(program, boundedToken)).ToArray(), boundedToken)
-                .WaitAsync(boundedToken).ConfigureAwait(false);
+            var identity = CaptureIdentity(target, token);
+            target = target with { IdentitySnapshot = identity };
+            token.ThrowIfCancellationRequested();
+            if (snapshotStore is null || identity.Observations.Count == 0) return target;
+            if (snapshotStore.Save(identity)) return target with { SavedSnapshotId = identity.Id };
         }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        catch (Exception ex) when (IsReadError(ex) || StartupErrors.Expected(ex))
         {
-            return programs.Select(program => new PostUninstallTarget(program, Limitation: Limit)).ToArray();
+            TraceFailure(ex);
         }
+
+        return target with
+        {
+            IdentitySnapshot = target.IdentitySnapshot is { } snapshot
+                ? snapshot with { Limitations = [.. snapshot.Limitations, new(ResidueIdentitySource.Persistence, ResidueIdentityIssue.Unavailable)] }
+                : null,
+            Limitation = target.Limitation ?? ReadError,
+        };
     }
 
     private PostUninstallTarget Capture(InstalledProgram program, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (program.Kind == ProgramKind.StoreApp || !HasSufficientIdentity(program)) return new(program);
+        if (program.Kind == ProgramKind.StoreApp) return new(program);
+        if (!HasSufficientIdentity(program)) return new(program, Normalize(program.InstallLocation), Limitation: Metadata);
         var target = CaptureInstallation(program, token);
         var baseline = new Dictionary<string, PostUninstallRegistryEvidence>(StringComparer.OrdinalIgnoreCase);
         var limitation = target.Limitation;

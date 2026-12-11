@@ -207,7 +207,11 @@ public partial class App : Application
         services.AddSingleton<IUninstallPlanner, UninstallPlanner>();
         services.AddSingleton<IUninstallExecutor, ProcessUninstallExecutor>();
         services.AddSingleton<OptionalAppInventory>();
-        services.AddSingleton<IResidueAnalysisService, ResidueAnalysisService>();
+        services.AddSingleton<IResidueAnalysisService>(sp => new ResidueAnalysisService(
+            sp.GetRequiredService<IUninstallRegistryView>(), sp.GetRequiredService<IResidueRegistryReader>(),
+            sp.GetRequiredService<ResiduePathRules>(), sp.GetRequiredService<IResidueQuarantineService>(),
+            new ResidueIdentitySnapshotStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "ResidueSnapshots")),
+            [sp.GetRequiredService<StartupTaskSource>()]));
         // Keep machine residues read-only until the privileged store and restore paths can be trusted.
         services.AddSingleton<IResidueQuarantineService>(sp => new ResidueQuarantineService(
             Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "Quarantine"),

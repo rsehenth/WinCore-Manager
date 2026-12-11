@@ -473,7 +473,7 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
         Action<UninstallExecutionResult>? onItemCompleted, CancellationToken cancellationToken, bool reviewConfirmed,
         PackageChangeReservation? reservation, IReadOnlyList<UninstallPlan>? confirmedPlans = null,
         Action<InstalledProgram>? onItemStarted = null, Action<string>? onTechnicalOutput = null,
-        Action<UninstallProgressUpdate>? onProgress = null)
+        Action<UninstallProgressUpdate>? onProgress = null, IReadOnlyDictionary<InstalledProgram, Guid>? residueSnapshots = null)
     {
         var results = new List<UninstallExecutionResult>(programs.Count);
         var cancelledByUser = false;
@@ -556,7 +556,8 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
             var message = PresentationText.Translate(result.Message, loc.Culture);
             onLog?.Invoke($"'{program.Name}': {loc[result.OutcomeLabelKey]}. {message}".TrimEnd());
             onItemCompleted?.Invoke(result);
-            await RecordHistoryAsync(result).ConfigureAwait(true);
+            Guid? snapshotId = residueSnapshots?.TryGetValue(program, out var id) == true ? id : null;
+            await RecordHistoryAsync(result, snapshotId).ConfigureAwait(true);
 
             if (result.Outcome == UninstallOutcome.Interrupted) break;
             if (result.Outcome is UninstallOutcome.Cancelled)
@@ -595,7 +596,7 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
         };
     }
 
-    private async Task RecordHistoryAsync(UninstallExecutionResult result)
+    private async Task RecordHistoryAsync(UninstallExecutionResult result, Guid? snapshotId = null)
     {
         try
         {
@@ -603,6 +604,7 @@ public sealed class UninstallBatchRunner(IUninstallPlanner planner, IUninstallEx
             {
                 Timestamp = DateTimeOffset.Now,
                 Type = HistoryType.Uninstall,
+                ResidueSnapshotId = snapshotId,
                 Target = result.Program.Name,
                 Details = $"{result.Program.KindLabel} · {result.Program.Origin}" +
                     (result.TechnicalDetails is { Length: > 0 } details ? $" · {details}" : ""),

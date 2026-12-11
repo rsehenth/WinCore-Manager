@@ -11,6 +11,12 @@ public partial class HistoryPage : UserControl
         InitializeComponent();
     }
 
+    private async void OnShowResidueSnapshotClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is HistoryViewModel viewModel && Window.GetWindow(this) is { } owner)
+            await viewModel.TriggerShowResidueSnapshot(owner);
+    }
+
     private async void OnRecoverResiduesClick(object sender, RoutedEventArgs e)
     {
         if (DataContext is HistoryViewModel viewModel && Window.GetWindow(this) is { } owner)

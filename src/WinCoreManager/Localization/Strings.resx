@@ -8029,4 +8029,8 @@ Deseja acessar a página?</value></data>
   <data name="ProcessMonitor.Action.OpenLocationHint" xml:space="preserve"><value>Mostra o executável no Explorador quando o caminho está disponível.</value></data>
   <data name="ProcessMonitor.Action.LocationUnavailable" xml:space="preserve"><value>A pasta do executável está indisponível ou o acesso foi negado.</value></data>
   <data name="Startup.BatchResult" xml:space="preserve"><value>Alterações aplicadas: {0} de {1}.</value></data>
+  <data name="Uninstaller.Residue.SavedIdentity" xml:space="preserve"><value>Identidade registrada antes da desinstala??o. As observa??es hist?ricas s?o somente para consulta. Use a se??o de recupera??o para itens em quarentena.</value></data>
+  <data name="Uninstaller.Residue.SavedObservation" xml:space="preserve"><value>Observado antes da desinstala??o. A presen?a e a propriedade atuais ainda precisam ser verificadas.</value></data>
+  <data name="History.ResidueSnapshot" xml:space="preserve"><value>Identidade pr?-desinstala??o</value></data>
+  <data name="History.ResidueSnapshotUnavailable" xml:space="preserve"><value>O registro da identidade expirou ou est? indispon?vel para esta conta.</value></data>
 </root>

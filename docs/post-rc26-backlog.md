@@ -14,13 +14,14 @@ O [roadmap](post-rc26-roadmap.md) fixa o diagnóstico, a arquitetura proposta e 
 
 ## 02 — Identidade e snapshot pré-desinstalação
 
-- [ ] Evoluir `PostUninstallTarget` com snapshot versionado e um contrato de observações que identifica origem e objeto. Manter leitura dos dados existentes. Capturar antes do nativo e carregar em retomada com escopo de conta e retenção definidos.
-- [ ] Incorporar ARP bruto necessário, MSI ProductCode/contexto, WinGet e MSIX quando verificáveis, candidatos provenientes dos dois comandos e do ícone, metadados PE, aliases, caminhos, atalhos e referências de startup, Registro, classes, tarefas e serviços. Guardar identidade ou fingerprint proporcional. Ler as fontes independentes mesmo na ausência de metadados.
+- [x] Evoluir `PostUninstallTarget` com snapshot versionado e um contrato de observações que identifica origem e objeto. Manter leitura dos dados existentes. Capturar antes do nativo e carregar em retomada com escopo de conta e retenção definidos.
+- [x] Incorporar ARP bruto necessário, MSI ProductCode/contexto, WinGet e MSIX quando verificáveis, candidatos provenientes dos dois comandos e do ícone, metadados PE, aliases, caminhos, atalhos e referências de startup, Registro, classes, tarefas e serviços. Guardar identidade ou fingerprint proporcional. Ler as fontes independentes mesmo na ausência de metadados.
 - **Modelo e complexidade.** GPT 6.2 Sol, Extra High. Alta pelo contrato, escopo de conta e persistência.
 - **Dependências e arquivos.** 01 aprovada. `PostUninstallResidues.cs`, `PostUninstallResidueSources.cs`, `UninstallerModels.cs`, `RegistryProgramInventory.cs`, `WindowsMsiInventory.cs`, `OfficialAppx.cs`, serviços WinGet existentes, `RegisteredProgramIcon.cs`, `UninstallCommandSplitter.cs`, fontes de `Services/Startup` e `UninstallersViewModel.cs`.
 - **Testes.** Snapshot com ARP completo, parcial e removido depois do nativo. Comparar contexto MSI usuário/máquina e múltiplos usuários. Falha isolada de provedor, pacote genérico, metadado adulterado, hífen/nome curto, reinício e reabertura do snapshot.
 - **Aceite.** Reidentificação após remoção do ARP com trilha por fonte. Coleta segue com campos vazios e permanece limitada a informação necessária. Contrato anterior e executores nativos seguem compatíveis.
 - **Riscos e evidências.** Confundir instalador com aplicação, persistir argumento confidencial, incorporar referência não confiável e interpretar mesmo ProductCode em contextos diferentes. Anexar esquema, testes de round-trip e inventário redigido de campos persistidos.
+- **Estado.** Implementada e validada. Consulte a entrega, as evid?ncias e os limites de retomada. [Etapa 02](post-rc26-etapa02.md)
 
 ## 03 — Investigação de arquivos, pastas e atalhos
 
@@ -72,6 +73,7 @@ O [roadmap](post-rc26-roadmap.md) fixa o diagnóstico, a arquitetura proposta e 
 - **Testes.** Quarentena em outro volume com destino seguro no volume original, ACL/reparse/hard links, arquivo em uso e renomeado simultaneamente, UAC negado, reinstalação, cancelamento após primeiro item, falha entre checkpoints, restauração após reinício e colisão com instalação nova. Corrigir o arranjo do teste `PastaDescartavelCriadaPeloTesteVaiParaALixeira` para fixture/staging no mesmo volume e manter variante negativa entre volumes.
 - **Aceite.** Nenhum sucesso sem remoção verificada e backup recuperável. Cada resultado, inclusive falhas, deixa recibo e opção coerente no Histórico. O escopo de privilégio não se amplia por referência externa ou mudança concorrente. Dados pessoais de canários permanecem intactos.
 - **Riscos e evidências.** Troca de identidade entre verificação e ação, duplicidade de execução, perda de backup e restauração em destino errado. Anexar relatório de injeção de falhas e diário redigido por checkpoint.
+- **Diagn?stico da fixture de Lixeira.** Na RC.26, staging padr?o passou com TEMP no perfil em C: e falhou com TEMP em D: fora do perfil. Staging expl?cito junto da fixture em D: passou no controle. Ajustar o fixture para declarar a topologia e manter a negativa de ambiente. Os controles preservam a prote??o aplicada pelo c?digo de produ??o. [Evid?ncias da etapa 02](post-rc26-etapa02.md#falha-preexistente-da-lixeira)
 
 ## 08 — Fallbacks para instaladores e metadados incompletos
 

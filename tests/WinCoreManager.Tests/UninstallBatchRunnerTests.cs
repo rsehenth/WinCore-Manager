@@ -75,6 +75,22 @@ public class UninstallBatchRunnerTests : IDisposable
     private static UninstallBatchRunner CreateRunner(FakeUninstallExecutor executor, FakeHistoryService history)
         => new(new UninstallPlanner(), executor, history);
 
+    [Fact]
+    public async Task SnapshotIdLinksToTheExactBatchItemEvenWhenNamesMatch()
+    {
+        var first = CreateProgram("Orbital");
+        var second = CreateProgram("Orbital");
+        var firstId = Guid.NewGuid();
+        var secondId = Guid.NewGuid();
+        var history = new FakeHistoryService();
+        var runner = CreateRunner(new FakeUninstallExecutor(), history);
+
+        await runner.RunAsync([first, second], null, null, default, false, null,
+            residueSnapshots: new Dictionary<InstalledProgram, Guid> { [first] = firstId, [second] = secondId });
+
+        Assert.Equal(new Guid?[] { firstId, secondId }, history.Records.Select(record => record.ResidueSnapshotId));
+    }
+
     [Theory]
     [InlineData("pt-BR", "Falha")]
     [InlineData("en-US", "Failed")]

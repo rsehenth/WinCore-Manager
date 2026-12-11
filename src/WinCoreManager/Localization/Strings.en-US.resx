@@ -8029,4 +8029,8 @@ Would you like to open the website?</value></data>
   <data name="ProcessMonitor.Action.OpenLocationHint" xml:space="preserve"><value>Shows the executable in Explorer when its path is available.</value></data>
   <data name="ProcessMonitor.Action.LocationUnavailable" xml:space="preserve"><value>The executable folder is unavailable or access was denied.</value></data>
   <data name="Startup.BatchResult" xml:space="preserve"><value>Applied changes: {0} of {1}.</value></data>
+  <data name="Uninstaller.Residue.SavedIdentity" xml:space="preserve"><value>Identity recorded before uninstall. Historical observations are read-only. Use the recovery section for quarantined items.</value></data>
+  <data name="Uninstaller.Residue.SavedObservation" xml:space="preserve"><value>Observed before uninstall. Current presence and ownership still need verification.</value></data>
+  <data name="History.ResidueSnapshot" xml:space="preserve"><value>Pre-uninstall identity</value></data>
+  <data name="History.ResidueSnapshotUnavailable" xml:space="preserve"><value>The identity record expired or is unavailable to this account.</value></data>
 </root>
