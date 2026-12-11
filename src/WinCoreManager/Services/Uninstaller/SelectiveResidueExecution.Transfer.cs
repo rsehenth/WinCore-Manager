@@ -35,6 +35,8 @@ internal sealed partial class SelectiveResidueExecution
                 journal.PinPayloadRoot(pins, alternate: true, create: true);
                 return receipt with { AlternateVolume = true };
             }
+            if (!journal.Machine)
+                throw new IOException(LocalizationService.Source("Message.QuarantineCrossVolume"));
         }
         if (!ResidueRecoveryIntegrity.Supports(journal.Root(false)))
             throw new IOException(LocalizationService.Source("Uninstaller.Selective.VolumeUnsupported"));

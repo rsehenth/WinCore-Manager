@@ -28,7 +28,7 @@ internal sealed partial class SelectiveResidueExecution
 
         EnsureMachinePath(receipt, parent, path);
         if (!journal.Machine) receipt = PreparePayloadLocation(receipt, pins);
-        if (journal.Machine || !SameVolume(path, journal.PayloadRoot(receipt)))
+        if (journal.Machine)
         {
             var metadata = EmptyResidueDirectory.Capture(path);
             using var handle = ResidueFileGuard.OpenCleanupFile(path, deleting: false);
