@@ -82,10 +82,32 @@ public sealed class Rc27ResidueOwnershipTests(ITestOutputHelper output) : IDispo
         var executor = new SelectiveResidueExecution(journal, _paths.Rules, new ResidueRegistryMutation(_paths.Rules),
             new FakeHistoryService(), (_, _) => true);
 
+        PostUninstallReview? currentReview = null;
         var report = await executor.ExecuteAsync([new(target, selected, true)],
-            (candidate, token) => scanner.ScanAsync(candidate, emptyInventory, token),
+            async (candidate, token) => currentReview = await scanner.ScanAsync(candidate, emptyInventory, token),
             (_, _, _) => throw new InvalidOperationException(), _ => { }, default);
-        Assert.True(report.IsFullSuccess, Assert.Single(report.Results).Message);
+        var result = Assert.Single(report.Results);
+        if (!report.IsFullSuccess)
+        {
+            output.WriteLine(JsonSerializer.Serialize(new
+            {
+                result.Outcome, currentReview?.Limitation,
+                before = Candidates(scan), after = currentReview is null ? null : Candidates(currentReview),
+            }));
+        }
+        Assert.True(report.IsFullSuccess, $"{result.Outcome}: {result.Message}");
+
+        object Candidates(PostUninstallReview review) => new
+        {
+            sources = review.Investigation?.Coverage.Where(source => source.State != ResidueSourceState.Completed)
+                .Select(source => new { source.Source, source.State, source.Probes }),
+            items = review.Items.Concat(review.NonEligibleItems).Select(item => new
+            {
+                name = Path.GetFileName(item.Location), item.Policy?.Reason, item.Policy?.Revision,
+                item.Investigation?.FileIdentity, item.Investigation?.DirectoryIdentity,
+                item.Investigation?.Flags, item.Investigation?.EmptyDirectoryFingerprint,
+            }),
+        };
         Assert.False(File.Exists(library));
         Assert.Equal(mixed, Directory.Exists(install));
         if (mixed) Assert.Equal("keep", File.ReadAllText(canary));
