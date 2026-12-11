@@ -72,6 +72,8 @@ public partial class ResidueItemRow : ObservableObject
 
     public ResidueCategory Category => Item.Category;
 
+    public bool CanOpenFileLocation => !Item.IsRegistry;
+
     public string CategoryLabel => Item.CategoryLabel;
 
     public string Location => _postUninstall && Item.ValueName is { } valueName
@@ -502,7 +504,7 @@ public partial class ResidueScanViewModel : ViewModelBase
     public string FilesEmptyMessage => ProgramStillInstalled
         ? LocalizationService.Source("Message.AppStillInstalledNoResidues")
         : FileCount == 0
-        ? LocalizationService.Source("ResidueAdvanced.FilesEmpty")
+        ? LocalizationService.Source(_partialFileCoverage ? "Uninstaller.Review.FilesEmptyPartial" : "ResidueAdvanced.FilesEmpty")
         : LocalizationService.Source("ResidueAdvanced.FilesProtectedOnly0", FileCount);
 
     /// <summary>
@@ -512,9 +514,12 @@ public partial class ResidueScanViewModel : ViewModelBase
     public string RegistryCoverage { get; private set; } = string.Empty;
     public bool HasRegistryCoverage => RegistryCoverage.Length != 0;
     private bool _partialRegistryCoverage;
+    private bool _partialFileCoverage;
 
     private void SetRegistryCoverage(IReadOnlyList<PostUninstallReview> reviews)
     {
+        _partialFileCoverage = reviews.Any(review => review.Investigation is { State: not ResidueInvestigationState.Completed } ||
+            review.Limitation is not null);
         _partialRegistryCoverage = reviews.Any(review => review.RegistryInvestigation?.Partial == true);
         RegistryCoverage = string.Join("\n\n", reviews.Where(review => review.RegistryInvestigation is not null)
             .Select(review => $"{review.Target.Program.Name}\n" +
@@ -522,6 +527,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         OnPropertyChanged(nameof(RegistryCoverage));
         OnPropertyChanged(nameof(HasRegistryCoverage));
         OnPropertyChanged(nameof(RegistryEmptyMessage));
+        OnPropertyChanged(nameof(FilesEmptyMessage));
     }
 
     public string RegistryEmptyMessage => ProgramStillInstalled
@@ -664,6 +670,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         SelectedCount = SelectedEligibleRows.Count();
         OnPropertyChanged(nameof(SelectAllEligible));
         OnPropertyChanged(nameof(PolicySelectionText));
+        OnPropertyChanged(nameof(SelectionSummary));
         OnPropertyChanged(nameof(ExecutableSelectionCount));
         CleanupSelectedCommand.NotifyCanExecuteChanged();
     }
@@ -794,6 +801,33 @@ public partial class ResidueScanViewModel : ViewModelBase
             IsBusy = false;
             OnPropertyChanged(nameof(SummaryText));
         }
+    }
+
+    public string SelectionSummary
+    {
+        get
+        {
+            var selected = Rows.Where(row => row.IsSelected && row.CanSelect).ToArray();
+            var files = selected.Where(row => !row.Item.IsRegistry).ToArray();
+            var bytes = files.Sum(row => Math.Max(0, row.Item.SizeBytes));
+            var size = StorageSize.Format(bytes, LocalizationService.Current.Culture);
+            // SizeBytes == 0 is also the existing model's sentinel for an unknown size.
+            if (files.Any(row => row.Item.SizeBytes <= 0))
+                size = LocalizationService.Current.Format("Uninstaller.Review.SizePartial", size);
+            var protectedCount = Rows.Count(row => row.Item.Policy?.Classification == ResiduePolicyClass.Protected ||
+                row.Item.Policy is null && row.Item.Confidence == ResidueConfidence.Protected);
+            var inconclusive = Rows.Count(row => row.Item.Policy?.Classification == ResiduePolicyClass.Inconclusive ||
+                row.Item.Policy is null && !row.CanSelect && row.Item.Confidence != ResidueConfidence.Protected);
+            var consent = Rows.Count(row => row.Item.Policy?.RequiresAdditionalConsent == true);
+            return LocalizationService.Current.Format("Uninstaller.Review.SelectionSummary", files.Length,
+                selected.Count(row => row.Item.IsRegistry), size, protectedCount, inconclusive, consent);
+        }
+    }
+
+    [RelayCommand]
+    private void ClearSelection()
+    {
+        foreach (var row in Rows.Where(row => row.IsSelected).ToArray()) row.IsSelected = false;
     }
 
     public int ExecutableSelectionCount => SelectedEligibleRows.Count(row => row.CanExecuteCleanup);

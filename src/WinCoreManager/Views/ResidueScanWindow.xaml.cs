@@ -183,6 +183,29 @@ public partial class ResidueScanWindow : Window
         ResultDetails.Visibility = ResultDetails.IsExpanded ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void CopyResiduePath(object sender, RoutedEventArgs e)
+    {
+        if (ResultDetails.DataContext is not ResidueItemRow row) return;
+        try { Clipboard.SetText(row.Item.Location); }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            LocalizedDialog.Inform(this, LocalizationService.Source("Uninstaller.Review.CopyPath"),
+                LocalizationService.Source("Uninstaller.Review.CopyFailed"));
+        }
+    }
+
+    private void OpenResidueLocation(object sender, RoutedEventArgs e)
+    {
+        if (ResultDetails.DataContext is not ResidueItemRow row || row.Item.IsRegistry) return;
+        var navigation = App.Services.GetRequiredService<IExternalNavigation>();
+        var opened = row.Item.Category == ResidueCategory.Folder
+            ? navigation.OpenFolder(row.Item.Location)
+            : navigation.OpenFileLocation(row.Item.Location);
+        if (!opened)
+            LocalizedDialog.Inform(this, LocalizationService.Source("Uninstaller.Review.OpenLocation"),
+                LocalizationService.Source("Uninstaller.Review.OpenFailed"));
+    }
+
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         var showProgram = _viewModel.ShowProgramColumn ? Visibility.Visible : Visibility.Collapsed;

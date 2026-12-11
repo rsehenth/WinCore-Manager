@@ -6,6 +6,8 @@ A RC.26 é uma pré-release pública desde 11/12/2026 às 08:25 UTC. A tag anota
 
 Esta entrega prepara a decisão do proprietário. O produto continua em 1.0.0-rc.26 durante o desenvolvimento. A agenda de implementação começa após aprovação do diagnóstico e da arquitetura. Preparação pública, versionamento, tags, publicação e homologação manual ficam sob decisão do proprietário. O ciclo trata exclusivamente do Desinstalador Avançado. [Backlog sequencial](post-rc26-backlog.md)
 
+**Decisão do proprietário.** A Etapa 05 está tecnicamente aprovada. A ausência de homologação manual intermediária não impede o avanço de etapas tecnicamente aprovadas, salvo necessidade técnica concreta e justificada. A homologação manual pelo proprietário ocorrerá após a Etapa 07 e novamente ao final do ciclo RC.27; ainda não foi realizada.
+
 **Andamento.** A Etapa 05 classifica propriedade, proteção e consentimento por objeto a partir dos snapshots e das investigações de arquivos e Registro. A revisão permite selecionar os novos itens elegíveis e o executor legado os preserva. A Etapa 06 evolui a revisão e a localização. A Etapa 07 implementará revalidação de execução, quarentena e recuperação seletivas. [Etapa 02](post-rc26-etapa02.md) · [Etapa 03](post-rc26-etapa03.md) · [Etapa 04](post-rc26-etapa04.md) · [Etapa 05](post-rc26-etapa05.md)
 
 ## Auditoria da RC.26

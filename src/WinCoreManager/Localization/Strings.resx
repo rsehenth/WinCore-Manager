@@ -8184,4 +8184,12 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Uninstaller.Ownership.Reason.DriverDevice" xml:space="preserve"><value>O serviço do driver tem vínculo registrado com um dispositivo.</value></data>
   <data name="Uninstaller.Ownership.Reason.UnverifiedShortcut" xml:space="preserve"><value>A propriedade exclusiva do destino do atalho não foi comprovada.</value></data>
   <data name="Uninstaller.Ownership.Confidence" xml:space="preserve"><value>Confiança da identidade: {0}</value></data>
+  <data name="Uninstaller.Review.ClearSelection" xml:space="preserve"><value>Desmarcar todos</value></data>
+  <data name="Uninstaller.Review.SelectionSummary" xml:space="preserve"><value>Selecionados: {0} arquivos e pastas, {1} itens do Registro · Espaço estimado: {2} · Protegidos: {3} · Inconclusivos: {4} · Exigem confirmação: {5}</value></data>
+  <data name="Uninstaller.Review.SizePartial" xml:space="preserve"><value>{0} + tamanho desconhecido</value></data>
+  <data name="Uninstaller.Review.CopyPath" xml:space="preserve"><value>Copiar caminho</value></data>
+  <data name="Uninstaller.Review.CopyFailed" xml:space="preserve"><value>Não foi possível copiar o caminho.</value></data>
+  <data name="Uninstaller.Review.OpenLocation" xml:space="preserve"><value>Abrir localização</value></data>
+  <data name="Uninstaller.Review.OpenFailed" xml:space="preserve"><value>Não foi possível abrir a localização. O caminho pode não existir ou não estar acessível.</value></data>
+  <data name="Uninstaller.Review.FilesEmptyPartial" xml:space="preserve"><value>Nenhum arquivo ou pasta encontrado nas fontes examinadas. A investigação não cobriu todas as fontes.</value></data>
 </root>

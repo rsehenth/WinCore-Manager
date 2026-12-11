@@ -229,6 +229,14 @@ public sealed class Rc27ResidueOwnershipTests(ITestOutputHelper output) : IDispo
         Assert.False(directory.IsSelected);
         Assert.False(vm.CleanupSelectedCommand.CanExecute(null));
         Assert.Equal(0, vm.ExecutableSelectionCount);
+        vm.ShowRegistryTab(true);
+        Assert.True(file.IsSelected);
+        Assert.Equal(1, vm.SelectedCount);
+        Assert.Contains("1", vm.SelectionSummary);
+        vm.ClearSelectionCommand.Execute(null);
+        Assert.False(file.IsSelected);
+        Assert.False(file.Authorizes(file.Item));
+        Assert.Equal(0, vm.SelectedCount);
 
         var selected = new[] { file.Item, data.Item };
         var plan = await planner.BuildPlanAsync(target.Program, [], selected, default, _ => Task.FromResult(review));
@@ -247,6 +255,16 @@ public sealed class Rc27ResidueOwnershipTests(ITestOutputHelper output) : IDispo
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    [Fact]
+    public void MissingOrUnsafeLocationsAreNeverOpened()
+    {
+        var navigation = new WinCoreManager.Services.WindowsExternalNavigation();
+        var missing = Path.Combine(_paths.ProgramFilesX86, Guid.NewGuid().ToString("N"));
+        Assert.False(navigation.OpenFolder(missing));
+        Assert.False(navigation.OpenFileLocation(missing));
+        Assert.False(navigation.OpenFolder("cmd.exe /c start calc.exe"));
     }
 
     private async Task<(PostUninstallResidues Scanner, PostUninstallTarget Target)> Capture(InstalledProgram program,

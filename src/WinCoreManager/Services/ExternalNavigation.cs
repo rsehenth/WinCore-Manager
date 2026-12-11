@@ -10,6 +10,7 @@ public interface IExternalNavigation
 {
     bool OpenWeb(Uri uri);
     bool OpenFileLocation(string path);
+    bool OpenFolder(string path) => false;
     bool SelectExecutable(string path) => OpenFileLocation(path);
 }
 
@@ -46,6 +47,15 @@ internal sealed partial class WindowsExternalNavigation : IExternalNavigation
         var info = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
         { UseShellExecute = false };
         info.ArgumentList.Add(folder!);
+        return Start(info);
+    }
+
+    public bool OpenFolder(string path)
+    {
+        if (!StartupPaths.TryLocalPath(path, out var fullPath) || !StartupPaths.IsSafeDirectory(fullPath)) return false;
+        var info = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
+        { UseShellExecute = false };
+        info.ArgumentList.Add(fullPath);
         return Start(info);
     }
 
