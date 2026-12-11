@@ -83,17 +83,25 @@ internal sealed partial class ResidueRegistryInvestigator
                     identity.Name(ResidueNameMatcher.TrimProductName(ownerName)) is null;
                 if (ownerConflict) continue;
                 var found = ReadReferences(budget, path, read, shared: false, restricted: true);
+                var arpMatched = false;
                 if (identity.ProductIds.Contains(child) &&
                     (scope.Machine ? identity.MsiContext is 0 or WindowsMsiInventory.Machine : identity.MsiContext != WindowsMsiInventory.Machine))
-                    Add(budget, path, read, null, RegistryAssociationBasis.ProductCode, RegistryAssociationBasis.Restricted);
+                    arpMatched = Add(budget, path, read, null, RegistryAssociationBasis.ProductCode, RegistryAssociationBasis.Restricted);
                 else if (registered is not null && scope.Machine == identity.Machine &&
                     (Comparer.Equals(registered, logical) && !scope.Machine ||
                      Comparer.Equals(registered.Replace(@"\SOFTWARE\Wow6432Node\", @"\SOFTWARE\", StringComparison.OrdinalIgnoreCase), logical) &&
                      scope.View == (target.Program.Is64Bit && !registered.Contains(@"\Wow6432Node\", StringComparison.OrdinalIgnoreCase)
                          ? RegistryInvestigationView.Registry64 : RegistryInvestigationView.Registry32)))
-                    Add(budget, path, read, null, RegistryAssociationBasis.Registration, RegistryAssociationBasis.Restricted);
+                    arpMatched = Add(budget, path, read, null, RegistryAssociationBasis.Registration, RegistryAssociationBasis.Restricted);
                 else if (found && ownerName is not null && identity.Publishers.Contains(Field(read, "Publisher"), Comparer))
-                    Add(budget, path, read, null, RegistryAssociationBasis.PublisherProduct, RegistryAssociationBasis.Restricted);
+                    arpMatched = Add(budget, path, read, null, RegistryAssociationBasis.PublisherProduct, RegistryAssociationBasis.Restricted);
+
+                if (arpMatched && owner._orphanArpVerifier is not null)
+                {
+                    var fullRead = budget.Read(path, children: true, select: _ => true);
+                    if (fullRead.Issue is null && fullRead.PhysicalPath is not null)
+                        _arpCandidates.Add((scope, path, fullRead));
+                }
             }
         }
 

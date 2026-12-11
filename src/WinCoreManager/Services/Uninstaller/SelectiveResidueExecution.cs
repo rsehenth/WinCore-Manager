@@ -106,7 +106,9 @@ internal sealed partial class SelectiveResidueExecution(
                     var review = await revalidate(choice.Target, token).ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
                     var current = review.Items.SingleOrDefault(candidate => PostUninstallReview.SameCandidate(item, candidate));
-                    if (!ReferenceEquals(choice.Target, review.Target) || !review.AbsenceVerified ||
+                    var orphanArpExecution = current?.RegistryInvestigation is { Source: RegistryInvestigationSource.Arp, OrphanArpVerified: true } &&
+                        review.OrphanArpVerified;
+                    if (!ReferenceEquals(choice.Target, review.Target) || (!review.AbsenceVerified && !orphanArpExecution) ||
                         current is null || current.Policy is { } decision &&
                         (decision.ExpiresAt <= DateTimeOffset.UtcNow || decision.Ownership != ResidueOwnership.Exclusive))
                     {
@@ -444,7 +446,15 @@ internal sealed partial class SelectiveResidueExecution(
         token.ThrowIfCancellationRequested();
         if (IsMachine(item, choice.Target) && !HasMachineEvidence(choice.Target))
             throw new IOException(LocalizationService.Source(MachineEvidenceMissing));
-        if (item.Policy?.ExpiresAt <= DateTimeOffset.UtcNow || !canMutate(choice.Target, item.Location))
+        if (item.Policy?.ExpiresAt <= DateTimeOffset.UtcNow)
+            throw new IOException(LocalizationService.Source("Uninstaller.Residue.InstallationUnverified"));
+        if (item.RegistryInvestigation is { Source: RegistryInvestigationSource.Arp, OrphanArpVerified: true })
+        {
+            if (WinGetNative.WindowsInstallerBusy())
+                throw new IOException(LocalizationService.Source("Uninstaller.Residue.InstallationUnverified"));
+            return;
+        }
+        if (!canMutate(choice.Target, item.Location))
             throw new IOException(LocalizationService.Source("Uninstaller.Residue.InstallationUnverified"));
     }
 

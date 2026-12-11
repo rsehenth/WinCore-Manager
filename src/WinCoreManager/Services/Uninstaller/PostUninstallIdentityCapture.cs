@@ -30,24 +30,35 @@ internal sealed partial class PostUninstallResidues
             return Snapshot();
         }
 
-        var locationSource = Normalize(program.InstallLocation) is null ? ResidueIdentitySource.WindowsInstaller : ResidueIdentitySource.InstallLocation;
+        var locationSource = Normalize(program.InstallLocation) is null
+            ? (!string.IsNullOrWhiteSpace(program.InnoAppPath) ? ResidueIdentitySource.InstallLocation : ResidueIdentitySource.WindowsInstaller)
+            : ResidueIdentitySource.InstallLocation;
         if (target.Location is { } location) ObserveDirectory(locationSource, location);
+        else if (Normalize(program.InnoAppPath) is { } innoLocation && !InstallerMetadataEnricher.IsSharedBootstrapperCache(innoLocation))
+            ObserveDirectory(ResidueIdentitySource.InstallLocation, innoLocation);
         var productName = ResidueNameMatcher.TrimProductName(program.Name);
         var productNames = new[] { program.Name.Trim(), productName }.Where(SafeProductSegment)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        var knownRoots = new[] { rules.AppDataLocal, rules.AppDataRoaming, rules.ProgramData, rules.ProgramFiles, rules.ProgramFilesX86 };
+        var localPrograms = Normalize(rules.AppDataLocal) is { } localRoot ? Path.Combine(localRoot, "Programs") : string.Empty;
+        var localLow = Normalize(rules.UserProfile) is { } profileRoot ? Path.Combine(profileRoot, "AppData", "LocalLow") : string.Empty;
+        var knownRoots = new[] { rules.AppDataLocal, rules.AppDataRoaming, localPrograms, localLow, rules.ProgramData, rules.ProgramFiles, rules.ProgramFilesX86 };
+        var safePublisher = program.Publisher.Trim();
         foreach (var name in productNames)
         {
             foreach (var root in knownRoots)
                 if (Normalize(root) is { } knownRoot)
+                {
                     ObserveDirectory(ResidueIdentitySource.KnownDirectory, Path.Combine(knownRoot, name));
+                    if (SafeProductSegment(safePublisher) && !SamePath(safePublisher, name))
+                        ObserveDirectory(ResidueIdentitySource.KnownDirectory, Path.Combine(knownRoot, safePublisher, name));
+                }
         }
         if (program.DisplayIconRegistration.Length <= 4096 && RegisteredProgramIcon.TryParse(program.DisplayIconRegistration, out var icon, out _))
             ObserveExecutable(ResidueIdentitySource.DisplayIcon, icon, installer: false);
         ObserveCommand(ResidueIdentitySource.UninstallCommand, program.UninstallString);
         ObserveCommand(ResidueIdentitySource.QuietUninstallCommand, program.QuietUninstallString);
 
-        foreach (var directory in directories)
+        foreach (var directory in directories.ToArray())
         {
             Probe(ResidueIdentitySource.ExecutableMetadata, () =>
             {
@@ -65,16 +76,21 @@ internal sealed partial class PostUninstallResidues
                     if (++count > 24) { LimitSource(ResidueIdentitySource.ExecutableMetadata); break; }
                     ObserveExecutable(ResidueIdentitySource.ExecutableMetadata, path, installer: false, requireProduct: true);
                 }
+                foreach (var appDir in InstallerMetadataEnricher.EnumerateSquirrelAppDirectories(directory))
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (!ProbePath(appDir, reportUnsafe: true)) continue;
+                    foreach (var path in Directory.EnumerateFiles(appDir, "*.exe", SearchOption.TopDirectoryOnly))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (++count > 32) { LimitSource(ResidueIdentitySource.ExecutableMetadata); break; }
+                        ObserveExecutable(ResidueIdentitySource.ExecutableMetadata, path, installer: false, requireProduct: true);
+                    }
+                }
             });
         }
 
-        var distinctNames = applications.Select(Path.GetFileName).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Take(12).ToArray();
-        if (applications.Count > 12)
-        {
-            LimitSource(ResidueIdentitySource.AppPaths);
-            LimitSource(ResidueIdentitySource.Classes);
-        }
-        if (applications.Count > 8 && shortcutRoots is { Count: > 0 }) LimitSource(ResidueIdentitySource.Shortcuts);
+        // Progressive fallback: probe Configuration keys and App Paths even when DisplayIcon/InstallLocation were absent.
         foreach (var (hive, view) in IdentityViews())
         {
             var publisher = program.Publisher.Trim();
@@ -83,6 +99,36 @@ internal sealed partial class PostUninstallResidues
                 ObserveRegistry(ResidueIdentitySource.Configuration, hive, view, $@"SOFTWARE\{name}", null);
                 if (SafeProductSegment(publisher) && !SamePath(publisher, name))
                     ObserveRegistry(ResidueIdentitySource.Configuration, hive, view, $@"SOFTWARE\{publisher}\{name}", null);
+            }
+        }
+
+        var candidateImageNames = applications.Select(Path.GetFileName).OfType<string>()
+            .Concat(productNames.SelectMany(name => new[] { name + ".exe", name.Replace(" ", "") + ".exe" }))
+            .Where(name => name.Length is > 4 and <= 128 && !StartupPaths.Indirect.Contains(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(16).ToArray();
+        if (applications.Count > 12)
+        {
+            LimitSource(ResidueIdentitySource.AppPaths);
+            LimitSource(ResidueIdentitySource.Classes);
+        }
+        foreach (var (hive, view) in IdentityViews())
+        {
+            foreach (var name in candidateImageNames)
+                ObserveAppPathFallback(hive, view, $@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{name}");
+        }
+
+        if (applications.Count == 0 && shortcutRoots is { Count: > 0 })
+        {
+            foreach (var root in shortcutRoots.Where(r => !r.IsStartup))
+                Probe(ResidueIdentitySource.Shortcuts, () => ProbeShortcutsWithoutKnownExecutable(root));
+        }
+
+        var distinctNames = applications.Select(Path.GetFileName).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Take(12).ToArray();
+        if (applications.Count > 8 && shortcutRoots is { Count: > 0 }) LimitSource(ResidueIdentitySource.Shortcuts);
+        foreach (var (hive, view) in IdentityViews())
+        {
+            foreach (var name in productNames)
+            {
                 if (applications.Count > 0)
                     ObserveRegistry(ResidueIdentitySource.Classes, hive, view, $@"SOFTWARE\Classes\{name}\shell\open\command", "");
             }
@@ -221,9 +267,53 @@ internal sealed partial class PostUninstallResidues
                 { FileIdentity = observed.Identity, Executable = observed.Metadata });
             if (!installer && matchesProduct) applications.Add(normalized);
             if (!requireProduct && Path.GetDirectoryName(normalized) is { } parent &&
+                !InstallerMetadataEnricher.IsSharedBootstrapperCache(parent) &&
                 rules.DescribeFileSystemProtection(parent, false, allowMachineCleanup: true) is null)
                 ObserveDirectory(source, parent);
         });
+
+        void ObserveAppPathFallback(ResidueRegistryHive hive, bool view, string path) => Probe(ResidueIdentitySource.AppPaths, () =>
+        {
+            var contents = registry.ReadSmallLeaf(hive, path, view, maxValues: 16);
+            if (contents is null || contents.IsSymbolicLink) return;
+            foreach (var value in contents.Values)
+            {
+                if (value.Name.Length != 0 || ReadCommand(value) is not { } raw) continue;
+                var candidate = ResidueRegistryIdentity.CommandPath(raw, value.Kind == RegistryValueKind.ExpandString);
+                if (candidate is null || InstallerMetadataEnricher.IsSharedBootstrapperCache(candidate)) continue;
+                ObserveExecutable(ResidueIdentitySource.AppPaths, candidate, installer: false, requireProduct: true);
+            }
+        });
+
+        void ProbeShortcutsWithoutKnownExecutable(PostUninstallShortcutRoot root)
+        {
+            if (Normalize(root.Path) is not { } normalizedRoot) return;
+            var dirs = new List<string> { normalizedRoot };
+            foreach (var name in productNames)
+                if (Normalize(Path.Combine(normalizedRoot, name)) is { } sub) dirs.Add(sub);
+            if (SafeProductSegment(program.InnoIconGroup) && Normalize(Path.Combine(normalizedRoot, program.InnoIconGroup)) is { } innoSub)
+                dirs.Add(innoSub);
+            foreach (var directory in dirs.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                token.ThrowIfCancellationRequested();
+                if (!ProbePath(directory, reportUnsafe: true) || ReadAttributes(directory) is null) continue;
+                var inspected = 0;
+                foreach (var link in Directory.EnumerateFiles(directory, "*.lnk", SearchOption.TopDirectoryOnly))
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (++inspected > ShortcutLimit) { LimitSource(ResidueIdentitySource.Shortcuts); break; }
+                    if (!productNames.Any(name => ResidueNameMatcher.IsExactProductName(name, Path.GetFileNameWithoutExtension(link)))) continue;
+                    if (!UninstallPlanner.IsPlainLocalPath(link, directory: false) || !ResidueFileGuard.PathIsCanonical(link)) continue;
+                    if (new FileInfo(link).Length > 1024 * 1024) continue;
+                    var metadata = WindowsStartupShortcutReader.TryReadRaw(link, checkTargetAvailability: false);
+                    if (Normalize(metadata.Target.Path) is not { } targetExe ||
+                        InstallerMetadataEnricher.IsSharedBootstrapperCache(targetExe)) continue;
+                    ObserveExecutable(ResidueIdentitySource.Shortcuts, targetExe, installer: false, requireProduct: true);
+                    if (applications.Contains(targetExe))
+                        Add(new(ResidueIdentitySource.Shortcuts, ResidueIdentityKind.Shortcut, link) { Target = targetExe });
+                }
+            }
+        }
 
         void ObserveRegistry(ResidueIdentitySource source, ResidueRegistryHive hive, bool view, string path,
             string? valueName, bool requireCommand = false) => Probe(source, () =>
@@ -235,6 +325,21 @@ internal sealed partial class PostUninstallResidues
             if (source == ResidueIdentitySource.Configuration)
             {
                 Add(new(source, ResidueIdentityKind.RegistryKey, fullPath) { Is64BitView = view, RegistryLastWrite = contents.LastWrite });
+                foreach (var value in contents.Values)
+                {
+                    if (!InstallationValueNames.Contains(value.Name) &&
+                        !value.Name.Equals("Path", StringComparison.OrdinalIgnoreCase) &&
+                        !value.Name.Equals("Executable", StringComparison.OrdinalIgnoreCase) &&
+                        !value.Name.Equals("ExePath", StringComparison.OrdinalIgnoreCase) &&
+                        !value.Name.Equals("AppPath", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (ReadCommand(value) is not { } raw) continue;
+                    var candidate = ResidueRegistryIdentity.CommandPath(raw, value.Kind == RegistryValueKind.ExpandString);
+                    if (candidate is null || InstallerMetadataEnricher.IsSharedBootstrapperCache(candidate)) continue;
+                    if (Path.GetExtension(candidate).Equals(".exe", StringComparison.OrdinalIgnoreCase))
+                        ObserveExecutable(ResidueIdentitySource.Configuration, candidate, installer: false, requireProduct: true);
+                    else
+                        ObserveDirectory(ResidueIdentitySource.Configuration, candidate);
+                }
                 return;
             }
             foreach (var value in contents.Values)

@@ -7,7 +7,7 @@ namespace WinCoreManager.Services.Uninstaller;
 internal enum RegistryAssociationBasis
 {
     Executable, Library, Directory, Installer, ProductCode, Package, Registration, Name, Alias,
-    PublisherProduct, Historical, CrossReference, Shared, OtherProduct, Restricted,
+    PublisherProduct, Historical, CrossReference, Shared, OtherProduct, Restricted, OrphanArp,
 }
 
 internal sealed class ResidueRegistryIdentity
@@ -59,7 +59,7 @@ internal sealed class ResidueRegistryIdentity
                 Normalize(icon) is { } path) _otherPaths.Add(path);
         }
 
-        AddDirectory(target.Location ?? program.InstallLocation);
+        AddDirectory(target.Location ?? (program.InstallLocation.Length > 0 ? program.InstallLocation : program.InnoAppPath));
         AddBinary(target.Executable);
         AddBinary(target.ReferenceExecutable);
         // DisplayIcon alone can designate a launcher. Require a path within the attributed installation.
@@ -189,11 +189,16 @@ internal sealed class ResidueRegistryIdentity
     private void AddInstaller(string? value)
     {
         if (Normalize(value) is not { } path || StartupPaths.Indirect.Contains(Path.GetFileName(path)) ||
+            InstallerMetadataEnricher.IsSharedBootstrapperCache(path) ||
             Path.GetDirectoryName(path) is not { } directory) return;
         _paths.TryAdd(path, RegistryAssociationBasis.Installer);
         var image = Path.GetFileNameWithoutExtension(path);
         if (image.StartsWith("Uninstall ", StringComparison.OrdinalIgnoreCase) &&
-            Comparer.Equals(image[10..], Product) && Comparer.Equals(Path.GetFileName(directory), Product)) AddDirectory(directory);
+            Comparer.Equals(image[10..], Product) && Comparer.Equals(Path.GetFileName(directory), Product) ||
+            (InstallerMetadataEnricher.IsInnoUninstallerFileName(image) || Comparer.Equals(image, "uninstall") ||
+             Comparer.Equals(image, "uninst") || Comparer.Equals(image, "Update")) &&
+            Comparer.Equals(Path.GetFileName(directory), Product))
+            AddDirectory(directory);
     }
 
     private static bool Under(string path, string root) =>

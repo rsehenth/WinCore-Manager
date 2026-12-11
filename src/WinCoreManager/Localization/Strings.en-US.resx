@@ -8139,6 +8139,7 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.RegistryDiscovery.Basis.Shared" xml:space="preserve"><value>Shared container or registration</value></data>
   <data name="Uninstaller.RegistryDiscovery.Basis.OtherProduct" xml:space="preserve"><value>Also references another product</value></data>
   <data name="Uninstaller.RegistryDiscovery.Basis.Restricted" xml:space="preserve"><value>Protected registration for consultation</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.OrphanArp" xml:space="preserve"><value>Orphaned uninstall entry verified by independent evidence</value></data>
   <data name="Uninstaller.RegistryDiscovery.Source.Associations" xml:space="preserve"><value>File associations and extensions</value></data>
   <data name="Uninstaller.RegistryDiscovery.Source.ShellExtensions" xml:space="preserve"><value>Shell extensions and context menus</value></data>
   <data name="Uninstaller.RegistryDiscovery.Issue.NotApplicable" xml:space="preserve"><value>No applicable identity lead</value></data>
@@ -8155,6 +8156,7 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.Ownership.Reason.Shortcut" xml:space="preserve"><value>The shortcut's exclusive target was verified. Removal deletes the shortcut.</value></data>
   <data name="Uninstaller.Ownership.Reason.WholeDirectory" xml:space="preserve"><value>Inspection verified ownership and eligibility for the entire directory contents.</value></data>
   <data name="Uninstaller.Ownership.Reason.WholeKey" xml:space="preserve"><value>Inspection verified that every value in this leaf key belongs to the app. Removal may erase settings or disable an integration.</value></data>
+  <data name="Uninstaller.Ownership.Reason.OrphanArp" xml:space="preserve"><value>Independent evidence confirms the app files, uninstaller, and repair mechanisms for this entry are absent. Removal clears the item from Windows installed apps with a recoverable backup.</value></data>
   <data name="Uninstaller.Ownership.Reason.Structural" xml:space="preserve"><value>Structural, system or Windows-managed location.</value></data>
   <data name="Uninstaller.Ownership.Reason.Shared" xml:space="preserve"><value>Shared object or references to multiple components.</value></data>
   <data name="Uninstaller.Ownership.Reason.OtherProduct" xml:space="preserve"><value>Evidence links this object to another product or publisher.</value></data>

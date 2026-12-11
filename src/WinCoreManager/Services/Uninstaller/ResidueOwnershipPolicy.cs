@@ -12,7 +12,7 @@ internal enum ResidueOwnership { Exclusive, Shared, Other, Unknown }
 internal enum ResidueRemovalRisk { Routine, Integration, DataLoss, Blocked }
 internal enum ResiduePolicyReason
 {
-    DirectOwnership, ExactReference, AppData, Installer, Shortcut, WholeDirectory, WholeKey,
+    DirectOwnership, ExactReference, AppData, Installer, Shortcut, WholeDirectory, WholeKey, OrphanArp,
     Structural, Shared, OtherProduct, Installed, ActiveReference, UnverifiedShortcut, DriverActive, DriverDevice, DriverRegistration, DriverUnknown,
     Personal, Indirect, Changed, Incomplete, Mixed, SnapshotUnavailable, AbsenceUnverified, InsufficientEvidence,
 }
@@ -62,6 +62,7 @@ internal sealed class ResidueOwnershipPolicy
     private readonly PostUninstallTarget _target;
     private readonly ResiduePathRules _rules;
     private readonly ResiduePolicyReason? _reviewBlock;
+    private readonly bool _orphanArpAllowed;
     private readonly ResidueIdentitySnapshot? _snapshot;
     private readonly Dictionary<string, ResidueCandidateEvidence> _files;
     private readonly Dictionary<string, string> _scopes = new(Paths);
@@ -70,7 +71,8 @@ internal sealed class ResidueOwnershipPolicy
     private readonly Dictionary<string, ResiduePolicyDecision> _decisions = new(Paths);
 
     internal ResidueOwnershipPolicy(PostUninstallTarget target, ResiduePathRules rules, ResidueFileInvestigation files,
-        string? ownerSid, bool absenceVerified, bool installedOrOtherVersion, DateTimeOffset now)
+        string? ownerSid, bool absenceVerified, bool installedOrOtherVersion, DateTimeOffset now,
+        bool orphanArpAllowed = false)
     {
         _target = target;
         _rules = rules;
@@ -82,6 +84,7 @@ internal sealed class ResidueOwnershipPolicy
             snapshot.CapturedAt + ResidueIdentitySnapshotStore.Retention > now)
             _snapshot = snapshot;
 
+        _orphanArpAllowed = orphanArpAllowed && _snapshot is not null;
         _reviewBlock = installedOrOtherVersion ? ResiduePolicyReason.Installed
             : !absenceVerified ? ResiduePolicyReason.AbsenceUnverified
             : _snapshot is null ? ResiduePolicyReason.SnapshotUnavailable : null;
@@ -107,8 +110,12 @@ internal sealed class ResidueOwnershipPolicy
             var installer = root.Associations.FirstOrDefault(a => a.Basis == ResidueDiscoveryBasis.ContainingDirectory &&
                 a.OriginalSource is ResidueIdentitySource.UninstallCommand or ResidueIdentitySource.QuietUninstallCommand &&
                 _snapshot!.Observations.Any(o => o.Kind == ResidueIdentityKind.Installer && Paths.Equals(o.Location, a.Reference)) &&
-                IsProductUninstaller(a.Reference));
-            var images = filesByParent[root.Path].Where(file => file.Content == ResidueContentKind.Executable &&
+                InstallerMetadataEnricher.IsRecognizedProductUninstaller(_target.Program, a.Reference, root.Path));
+            var squirrelChildren = filesByParent[root.Path].Where(child => child.Category == ResidueCategory.Folder &&
+                Path.GetFileName(child.Path).StartsWith("app-", StringComparison.OrdinalIgnoreCase) &&
+                Path.GetFileName(child.Path).Length >= 5 && char.IsAsciiDigit(Path.GetFileName(child.Path)[4]) &&
+                HardProtection(child) is null).SelectMany(child => filesByParent[child.Path]);
+            var images = filesByParent[root.Path].Concat(squirrelChildren).Where(file => file.Content == ResidueContentKind.Executable &&
                 file.FileIdentity is not null && HardProtection(file) is null &&
                 (VerifiedMetadata(file) || registered && VerifiedIcon(file))).ToArray();
 
@@ -117,7 +124,8 @@ internal sealed class ResidueOwnershipPolicy
                 !(installer is not null && (manifest is not null || images.Length > 0)) &&
                 !(images.Length > 0 && root.Associations.Any(a => a.Basis == ResidueDiscoveryBasis.ContainingDirectory &&
                     images.Any(image => Paths.Equals(a.Reference, image.Path) &&
-                        a.OriginalSource is ResidueIdentitySource.DisplayIcon or ResidueIdentitySource.Shortcuts)))) continue;
+                        a.OriginalSource is ResidueIdentitySource.DisplayIcon or ResidueIdentitySource.Shortcuts or
+                            ResidueIdentitySource.AppPaths or ResidueIdentitySource.Configuration)))) continue;
 
             _scopes[root.Path] = Stamp(new
             {
@@ -157,14 +165,6 @@ internal sealed class ResidueOwnershipPolicy
         o.Kind == ResidueIdentityKind.Executable && o.Source == ResidueIdentitySource.DisplayIcon &&
         Paths.Equals(o.Location, item.Path) && o.FileIdentity is { } before && before == item.FileIdentity &&
         (string.IsNullOrWhiteSpace(item.Executable?.Product) || VerifiedMetadata(item)));
-
-    private bool IsProductUninstaller(string path)
-    {
-        const string prefix = "Uninstall ";
-        var name = Path.GetFileNameWithoutExtension(path);
-        return name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
-            ResidueNameMatcher.IsExactProductName(_target.Program.Name, name[prefix.Length..]);
-    }
 
     private bool IsAppDataRoot(string path) => Under(path, _rules.ProgramData) || Under(path, _rules.AppDataLocal) ||
         Under(path, _rules.AppDataRoaming) || Under(path, Path.Combine(_rules.UserProfile, "AppData", "LocalLow"));
@@ -219,7 +219,8 @@ internal sealed class ResidueOwnershipPolicy
         var direct = _binaries.ContainsKey(item.Path) ||
             item.Content == ResidueContentKind.Library && VerifiedMetadata(item);
         if (!data && !direct && item.Content != ResidueContentKind.Directory &&
-            !(item.Content == ResidueContentKind.Installer && IsProductUninstaller(item.Path) &&
+            !(item.Content == ResidueContentKind.Installer &&
+              InstallerMetadataEnricher.IsRecognizedProductUninstaller(_target.Program, item.Path, scope) &&
               _snapshot!.Observations.Any(o => o.Kind == ResidueIdentityKind.Installer && Paths.Equals(o.Location, item.Path)
                   && o.FileIdentity is { } before && before == item.FileIdentity)) && shortcut is null)
             return Unknown(identity);
@@ -250,16 +251,18 @@ internal sealed class ResidueOwnershipPolicy
         if (item.Content is ResidueContentKind.Log or ResidueContentKind.License) return true;
         var name = Path.GetFileNameWithoutExtension(item.Path);
         var appData = item.Path[scope.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries)
-            .Any(part => part.ToLowerInvariant() is "cache" or "caches" or "profiles" or "preferences" or
-                "settings" or "backup" or "backups" or "settingbackups");
-        var knownName = name.ToLowerInvariant() is "settings" or "config" or "preferences" or "profile" or "profiles" or
-            "manifest" or "package" || ResidueNameMatcher.IsExactProductName(_target.Program.Name, name);
+            .Any(part => part.ToLowerInvariant() is "cache" or "caches" or "gpucache" or "code cache" or "logs" or
+                "profiles" or "preferences" or "settings" or "backup" or "backups" or "settingbackups");
+        var knownName = name.ToLowerInvariant() is "settings" or "config" or "preferences" or "local state" or
+            "profile" or "profiles" or "manifest" or "package" || ResidueNameMatcher.IsExactProductName(_target.Program.Name, name);
         return item.Content switch
         {
             ResidueContentKind.Configuration or ResidueContentKind.Backup => knownName || appData,
             ResidueContentKind.Directory => appData,
-            ResidueContentKind.Unknown => appData && Path.GetExtension(item.Path).ToLowerInvariant() is
-                ".cache" or ".db" or ".sqlite" or ".sqlite3" or ".ldb" or ".prefs",
+            ResidueContentKind.Unknown => (appData && Path.GetExtension(item.Path).ToLowerInvariant() is
+                ".cache" or ".db" or ".sqlite" or ".sqlite3" or ".ldb" or ".prefs") ||
+                (IsAppDataRoot(scope) && Path.GetExtension(item.Path).Length == 0 &&
+                 name.ToLowerInvariant() is "preferences" or "local state"),
             _ => false,
         };
     }
@@ -299,10 +302,22 @@ internal sealed class ResidueOwnershipPolicy
         var claim = finding.ReferencePath is { } path ? RegistryTargetClaim(path) : null;
         var direct = claim is not null;
         var productCode = finding.ExactProductCode && _snapshot is { ProductCode: var code } && code != Guid.Empty;
-        var identity = direct || productCode ? ResidueConfidence.High : finding.Reasons.Any(r => r is
+        var orphanArp = finding.Source == RegistryInvestigationSource.Arp && finding.OrphanArpVerified &&
+            finding.NarrowReference && !finding.Reasons.Contains(RegistryAssociationBasis.Restricted);
+        var identity = direct || productCode || orphanArp ? ResidueConfidence.High : finding.Reasons.Any(r => r is
             RegistryAssociationBasis.Executable or RegistryAssociationBasis.Library or RegistryAssociationBasis.Directory or
             RegistryAssociationBasis.Historical) ? ResidueConfidence.Medium : ResidueConfidence.Low;
         if (finding.Reasons.Contains(RegistryAssociationBasis.OtherProduct)) return Block(ResiduePolicyReason.OtherProduct, identity);
+        if (orphanArp)
+        {
+            if (!_orphanArpAllowed) return Block(_reviewBlock ?? ResiduePolicyReason.SnapshotUnavailable, identity);
+            return Eligible(ResiduePolicyClass.Review, ResidueConfidence.High, ResiduePolicyReason.OrphanArp,
+                new
+                {
+                    finding.Scope, finding.PhysicalPath, finding.LastWrite, finding.ContentFingerprint,
+                    finding.Source, orphanArp = true, reasons = finding.Reasons.Order(),
+                });
+        }
         if (finding.Reasons.Contains(RegistryAssociationBasis.Restricted) || finding.Source is
             RegistryInvestigationSource.Arp or RegistryInvestigationSource.Services or RegistryInvestigationSource.Tasks or
             RegistryInvestigationSource.Msi or RegistryInvestigationSource.Msix)

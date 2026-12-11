@@ -234,6 +234,10 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
     private const string RegistryNameSystemComponent = "SystemComponent";
     private const string RegistryNameWindowsInstaller = "WindowsInstaller";
     private const string RegistryNameBundleProviderKey = "BundleProviderKey";
+    private const string RegistryNameBundleCachePath = "BundleCachePath";
+    private const string RegistryNameModifyPath = "ModifyPath";
+    private const string RegistryNameInnoAppPath = "Inno Setup: App Path";
+    private const string RegistryNameInnoIconGroup = "Inno Setup: Icon Group";
     private const string RegistryNameParentKeyName = "ParentKeyName";
 
     public Task<IReadOnlyList<InstalledProgram>> GetInstalledProgramsAsync(CancellationToken cancellationToken = default) =>
@@ -306,6 +310,10 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
         var publisher = key.GetString(RegistryNamePublisher) ?? string.Empty;
         var uninstallString = GetKeyFuzzy(key, RegistryNameUninstallString) ?? string.Empty;
         var quietUninstallString = GetKeyFuzzy(key, RegistryNameQuietUninstallString) ?? string.Empty;
+        var modifyPath = GetKeyFuzzy(key, RegistryNameModifyPath) ?? string.Empty;
+        var bundleCachePath = key.GetString(RegistryNameBundleCachePath) ?? string.Empty;
+        var innoAppPath = key.GetString(RegistryNameInnoAppPath) ?? string.Empty;
+        var innoIconGroup = key.GetString(RegistryNameInnoIconGroup) ?? string.Empty;
 
         // Chave sem nenhuma informação útil (ex.: chave órfã sem nome e sem desinstalador).
         if (displayName is null && publisher.Length == 0 && uninstallString.Length == 0 && quietUninstallString.Length == 0)
@@ -313,8 +321,8 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
             return null;
         }
 
-        var kind = GetUninstallerKind(key, uninstallString);
-        return new InstalledProgram
+        var kind = GetUninstallerKind(key, displayName ?? string.Empty, uninstallString, quietUninstallString);
+        var program = new InstalledProgram
         {
             Name = displayName ?? string.Empty,
             DisplayVersion = CleanupDisplayVersion(key.GetString(RegistryNameDisplayVersion)),
@@ -334,9 +342,46 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
             RegistryKeyName = key.KeyName,
             UninstallString = uninstallString,
             QuietUninstallString = quietUninstallString,
+            ModifyPath = modifyPath,
+            BundleCachePath = bundleCachePath,
+            InnoAppPath = innoAppPath,
+            InnoIconGroup = innoIconGroup,
+            HasNoRepair = key.GetInt("NoRepair") != 0,
+            HasNoModify = key.GetInt("NoModify") != 0,
             BundleProviderKey = Guid.TryParse(key.GetString(RegistryNameBundleProviderKey), out var bundleKey) ? bundleKey : Guid.Empty,
-            MsiProductCode = kind == ProgramKind.Msi ? GetMsiProductCode(key, uninstallString) : Guid.Empty,
+            MsiProductCode = kind == ProgramKind.Msi ? GetMsiProductCode(key, uninstallString, quietUninstallString, modifyPath) : Guid.Empty,
             Kind = kind,
+        };
+        return new InstalledProgram
+        {
+            Name = program.Name,
+            DisplayVersion = program.DisplayVersion,
+            WinGetPackageIdentifier = program.WinGetPackageIdentifier,
+            DisplayIconRegistration = program.DisplayIconRegistration,
+            Publisher = program.Publisher,
+            Origin = program.Origin,
+            InstallDate = program.InstallDate,
+            EstimatedSizeKb = program.EstimatedSizeKb,
+            InstallLocation = program.InstallLocation,
+            InstallSource = program.InstallSource,
+            Is64Bit = program.Is64Bit,
+            IsSystemComponent = program.IsSystemComponent,
+            IsProtected = program.IsProtected,
+            IsUpdate = program.IsUpdate,
+            RegistryPath = program.RegistryPath,
+            RegistryKeyName = program.RegistryKeyName,
+            UninstallString = program.UninstallString,
+            QuietUninstallString = program.QuietUninstallString,
+            ModifyPath = program.ModifyPath,
+            BundleCachePath = program.BundleCachePath,
+            InnoAppPath = program.InnoAppPath,
+            InnoIconGroup = program.InnoIconGroup,
+            HasNoRepair = program.HasNoRepair,
+            HasNoModify = program.HasNoModify,
+            BundleProviderKey = program.BundleProviderKey,
+            MsiProductCode = program.MsiProductCode,
+            Kind = program.Kind,
+            Technologies = InstallerMetadataEnricher.DetectTechnologies(program, key),
         };
     }
 
@@ -416,7 +461,7 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
             && char.IsNumber(defaultValue[2]) && char.IsNumber(defaultValue[^1]);
     }
 
-    private static ProgramKind GetUninstallerKind(IUninstallRegistryKey key, string uninstallString)
+    private static ProgramKind GetUninstallerKind(IUninstallRegistryKey key, string displayName, string uninstallString, string quietUninstallString)
     {
         // MSI pela flag oficial do Registro ("the proper way", como no BCU).
         if (key.GetInt(RegistryNameWindowsInstaller) != 0)
@@ -429,63 +474,90 @@ public sealed class RegistryProgramScanner(IUninstallRegistryView registryView) 
             return ProgramKind.Steam;
         }
 
-        if (key.GetValueNames().Any(name => name.Contains("Inno Setup:", StringComparison.OrdinalIgnoreCase)))
+        var valueNames = key.GetValueNames();
+        if (valueNames.Any(name => name.Contains("Inno Setup:", StringComparison.OrdinalIgnoreCase)) ||
+            key.KeyName.EndsWith("_is1", StringComparison.OrdinalIgnoreCase) &&
+            (InstallerMetadataEnricher.IsInnoCommand(uninstallString) || InstallerMetadataEnricher.IsInnoCommand(quietUninstallString)))
         {
             return ProgramKind.InnoSetup;
         }
 
-        if (uninstallString.Length == 0)
+        if (valueNames.Any(name => name.StartsWith("NSIS:", StringComparison.OrdinalIgnoreCase)))
+        {
+            return ProgramKind.Nsis;
+        }
+
+        if (uninstallString.Length == 0 && quietUninstallString.Length == 0)
         {
             return ProgramKind.Unknown;
         }
 
-        if (TryGetMsiArguments(uninstallString, out _))
+        if (TryGetMsiArguments(uninstallString, out _) || TryGetMsiArguments(quietUninstallString, out _))
         {
             return ProgramKind.Msi;
         }
 
-        if (uninstallString.Contains("sdbinst", StringComparison.OrdinalIgnoreCase)
-            && uninstallString.Contains(".sdb", StringComparison.OrdinalIgnoreCase))
+        var primary = uninstallString.Length > 0 ? uninstallString : quietUninstallString;
+        if (primary.Contains("sdbinst", StringComparison.OrdinalIgnoreCase)
+            && primary.Contains(".sdb", StringComparison.OrdinalIgnoreCase))
         {
             return ProgramKind.SdbInst;
         }
 
-        if (uninstallString.Contains(@"InstallShield Installation Information\{", StringComparison.OrdinalIgnoreCase))
+        if (uninstallString.Contains(@"InstallShield Installation Information\{", StringComparison.OrdinalIgnoreCase) ||
+            quietUninstallString.Contains(@"InstallShield Installation Information\{", StringComparison.OrdinalIgnoreCase))
         {
             return ProgramKind.InstallShield;
         }
 
-        if (uninstallString.Contains("powershell.exe", StringComparison.OrdinalIgnoreCase)
-            || uninstallString.Contains(".ps1", StringComparison.OrdinalIgnoreCase))
+        if (primary.Contains("powershell.exe", StringComparison.OrdinalIgnoreCase)
+            || primary.Contains(".ps1", StringComparison.OrdinalIgnoreCase))
         {
             return ProgramKind.PowerShell;
+        }
+
+        if (InstallerMetadataEnricher.IsNsisCommand(displayName, uninstallString, quietUninstallString))
+        {
+            return ProgramKind.Nsis;
         }
 
         return ProgramKind.Executable;
     }
 
-    private static Guid GetMsiProductCode(IUninstallRegistryKey key, string uninstallString)
+    private static Guid GetMsiProductCode(IUninstallRegistryKey key, string uninstallString, string quietUninstallString, string modifyPath)
     {
         var declared = key.GetInt(RegistryNameWindowsInstaller) != 0 &&
             Guid.TryParseExact(key.KeyName, "B", out var declaredCode) ? declaredCode : Guid.Empty;
-        if (!TryGetMsiArguments(uninstallString, out var arguments))
-            return NamesMsiExecutable(uninstallString) ? Guid.Empty : declared;
+        foreach (var candidate in new[] { uninstallString, quietUninstallString, modifyPath })
+        {
+            if (string.IsNullOrWhiteSpace(candidate)) continue;
+            if (!TryGetMsiArguments(candidate, out var arguments))
+            {
+                if (NamesMsiExecutable(candidate)) return Guid.Empty;
+                continue;
+            }
+            if (TryExtractMsiGuid(arguments, out var productCode))
+                return declared == Guid.Empty || declared == productCode ? productCode : Guid.Empty;
+        }
+        return declared;
+    }
 
-        if (arguments.Length < 2 || arguments[0] is not ('/' or '-')) return declared;
-
+    private static bool TryExtractMsiGuid(string arguments, out Guid productCode)
+    {
+        productCode = Guid.Empty;
+        if (arguments.Length < 2 || arguments[0] is not ('/' or '-')) return false;
         var option = arguments.AsSpan(1);
         var optionLength = option.StartsWith("uninstall", StringComparison.OrdinalIgnoreCase)
             && option.Length > 9 && char.IsWhiteSpace(option[9]) ? 9
             : option[0] is 'x' or 'X' or 'i' or 'I' ? 1 : 0;
-        if (optionLength == 0) return declared;
+        if (optionLength == 0) return false;
         var product = option[optionLength..].TrimStart();
         var quoted = !product.IsEmpty && product[0] == '"';
         if (quoted) product = product[1..];
         var end = quoted ? 39 : 38;
         return product.Length >= end && (!quoted || product[38] == '"') &&
             (product.Length == end || char.IsWhiteSpace(product[end])) &&
-            Guid.TryParseExact(product[..38], "B", out var productCode) &&
-            (declared == Guid.Empty || declared == productCode) ? productCode : Guid.Empty;
+            Guid.TryParseExact(product[..38], "B", out productCode);
     }
 
     private static bool TryGetMsiArguments(string command, out string arguments)

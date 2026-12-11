@@ -80,6 +80,13 @@ public sealed class InstalledProgram
     public string RegistryKeyName { get; init; } = string.Empty;
     public string UninstallString { get; init; } = string.Empty;
     public string QuietUninstallString { get; init; } = string.Empty;
+    internal string ModifyPath { get; init; } = string.Empty;
+    internal string BundleCachePath { get; init; } = string.Empty;
+    internal string InnoAppPath { get; init; } = string.Empty;
+    internal string InnoIconGroup { get; init; } = string.Empty;
+    internal bool HasNoRepair { get; init; }
+    internal bool HasNoModify { get; init; }
+    internal InstallerTechnology Technologies { get; init; }
     public Guid BundleProviderKey { get; init; }
     public Guid MsiProductCode { get; init; }
     internal uint MsiContext { get; set; }

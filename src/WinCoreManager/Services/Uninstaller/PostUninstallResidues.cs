@@ -26,6 +26,7 @@ internal sealed record PostUninstallRegistryEvidence(string Fingerprint, long? L
 internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnlyList<ResidueItem> Items, string? Limitation = null)
 {
     internal bool AbsenceVerified { get; init; }
+    internal bool OrphanArpVerified { get; init; }
     internal ResidueFileInvestigation? Investigation { get; init; }
     internal ResidueRegistryInvestigation? RegistryInvestigation { get; init; }
     /// <summary>Candidatos detectados nos locais verificados, mas protegidos ou não elegíveis (somente leitura).</summary>
@@ -85,7 +86,11 @@ internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnly
                 else if (candidate.RegistryInvestigation is { } key) preserved.Add(key.ToReviewItem(policy: changed));
             }
         }
-        return current with { Items = selectable, NonEligibleItems = preserved, Limitation = current.Limitation ?? Limitation };
+        var staleLimitation = current.Limitation is null &&
+            Limitation is "Uninstaller.Residue.Limit" or "Uninstaller.Residue.Metadata" or "Uninstaller.Investigation.Partial" or "Uninstaller.RegistryDiscovery.Partial"
+            && (current.Investigation?.State == ResidueInvestigationState.Completed)
+            && (current.RegistryInvestigation?.Partial != true);
+        return current with { Items = selectable, NonEligibleItems = preserved, Limitation = staleLimitation ? null : current.Limitation ?? Limitation };
     }
 
     internal static bool SameCandidate(ResidueItem previous, ResidueItem candidate) =>
@@ -106,6 +111,10 @@ internal interface IPostUninstallResidues
         CancellationToken token) => Task.FromResult<PostUninstallReview?>(null);
     Task<PostUninstallReview?> ReviewHistoricalMachineAsync(InstalledProgram clue, IProgramInventoryService inventory,
         CancellationToken token) => Task.FromResult<PostUninstallReview?>(null);
+    Task<PostUninstallReview?> ReviewHistoricalUserAsync(ResidueIdentitySnapshot hint, IProgramInventoryService inventory,
+        CancellationToken token) => Task.FromResult<PostUninstallReview?>(null);
+    Task<PostUninstallReview?> ReviewHistoricalUserAsync(InstalledProgram clue, IProgramInventoryService inventory,
+        CancellationToken token) => Task.FromResult<PostUninstallReview?>(null);
     Task<ResidueIdentitySnapshot?> LoadSnapshotAsync(Guid id) => Task.FromResult<ResidueIdentitySnapshot?>(null);
     Task<IReadOnlyList<PostUninstallTarget>> CaptureAsync(IReadOnlyList<InstalledProgram> programs, CancellationToken token);
     Task<PostUninstallReview> ScanAsync(PostUninstallTarget target, IProgramInventoryService inventory, CancellationToken token);
@@ -120,7 +129,8 @@ internal sealed partial class PostUninstallResidues(
     IReadOnlyList<PostUninstallShortcutRoot>? shortcutRoots = null,
     IReadOnlyList<IStartupSource>? startupSources = null, ResidueIdentitySnapshotStore? snapshotStore = null,
     IRegistryInvestigationReader? registryInvestigationReader = null,
-    Func<string, HistoricalMachineAnchor?>? historicalAnchorForTest = null) : IPostUninstallResidues
+    Func<string, HistoricalMachineAnchor?>? historicalAnchorForTest = null,
+    OrphanArpVerifier? orphanArpVerifier = null) : IPostUninstallResidues
 {
     private const string Limit = "Uninstaller.Residue.Limit";
     private const string ReadError = "Uninstaller.Residue.ReadError";
@@ -233,13 +243,15 @@ internal sealed partial class PostUninstallResidues(
 
     private PostUninstallTarget CaptureInstallation(InstalledProgram program, CancellationToken token)
     {
-        var location = Normalize(program.InstallLocation);
+        var location = Normalize(program.InstallLocation) ??
+            (InstallerMetadataEnricher.IsSharedBootstrapperCache(program.InnoAppPath) ? null : Normalize(program.InnoAppPath));
         try
         {
             if (location is null && program.IsMsi)
                 location = Normalize(WindowsMsiInventory.ReadInstallLocation(program.MsiProductCode, program.MsiContext));
             if (location is null) return new(program, Limitation: Metadata);
-            if (!IsDedicatedLocation(program, location) && !IsCustomMachineInstallLocation(program, location))
+            if (!IsDedicatedLocation(program, location) && !IsCustomMachineInstallLocation(program, location) &&
+                !IsCustomUserInstallLocation(program, location))
                 return new(program, location);
             if (!ProbePath(location)) return new(program, location);
             var attributes = ReadAttributes(location);
@@ -313,11 +325,14 @@ internal sealed partial class PostUninstallResidues(
 
         if (target.HistoricalAnchor is { } historical)
         {
-            if (inventoryIssue is not null || installed.Count > 8192 ||
-                installed.Any(other => ConflictsWith(target.Location, target.Program.Name, other)) ||
-                !IsHistoricalRegistrationAbsent(target.Program, entryExists))
+            var isOrphanArpAnchor = historical.Kind == HistoricalAnchorKind.OrphanMachineArp;
+            var otherConflicting = installed.Any(other =>
+                !(isOrphanArpAnchor && SameRegistration(target.Program, other)) &&
+                ConflictsWith(target.Location, target.Program.Name, other));
+            if (inventoryIssue is not null || installed.Count > 8192 || otherConflicting ||
+                (!isOrphanArpAnchor && !IsHistoricalRegistrationAbsent(target.Program, entryExists)))
                 return new(target, [], "Uninstaller.Residue.InstallationUnverified");
-            if ((historicalAnchorForTest ?? ReadHistoricalAnchor)(historical.Image) != historical)
+            if (!isOrphanArpAnchor && (historicalAnchorForTest ?? ReadHistoricalAnchor)(historical.Image) != historical)
                 return new(target, [], HistoricalEvidenceMissing);
         }
 
@@ -330,9 +345,12 @@ internal sealed partial class PostUninstallResidues(
                 inventoryAvailable: inventoryIssue is null), token);
         var authorizationTask = VerifyExistingAsync();
         var investigation = await investigationTask.ConfigureAwait(false);
+        var runningImages = RunningImages(investigation.Candidates);
         var advancedReader = registryInvestigationReader ?? (registry is WindowsResidueRegistry ? new WindowsRegistryInvestigationReader() : null);
+        var arpVerifier = orphanArpVerifier ?? new OrphanArpVerifier(rules);
         var registryDiscovery = advancedReader is null ? null : await Task.Run(() =>
-            new ResidueRegistryInvestigator(advancedReader).Scan(target, competitors, investigation, onProgress, token)).ConfigureAwait(false);
+            new ResidueRegistryInvestigator(advancedReader, orphanArpVerifier: arpVerifier)
+                .Scan(target, competitors, investigation, onProgress, token, installed, runningImages)).ConfigureAwait(false);
         var legacy = await authorizationTask.ConfigureAwait(false);
         if (inventoryIssue is not null)
             investigation = investigation with
@@ -346,10 +364,17 @@ internal sealed partial class PostUninstallResidues(
         var sameProductLive = installed.Any(other => SameRegistration(target.Program, other) ||
             string.Equals(ResidueNameMatcher.TrimProductName(target.Program.Name),
                 ResidueNameMatcher.TrimProductName(other.Name), StringComparison.OrdinalIgnoreCase));
+        var otherSameProductLive = installed.Any(other => !SameRegistration(target.Program, other) &&
+            string.Equals(ResidueNameMatcher.TrimProductName(target.Program.Name),
+                ResidueNameMatcher.TrimProductName(other.Name), StringComparison.OrdinalIgnoreCase));
+        var hasVerifiedOrphanArp = registryDiscovery?.Findings.Any(f => f.Source == RegistryInvestigationSource.Arp && f.OrphanArpVerified) == true;
+        var orphanArpAllowed = hasVerifiedOrphanArp && inventoryIssue is null && !token.IsCancellationRequested &&
+            !WinGetNative.WindowsInstallerBusy() && !otherSameProductLive;
         var policy = new ResidueOwnershipPolicy(target, rules, investigation, WindowsSessionCapabilities.CurrentUserSid(),
             legacy.AbsenceVerified && inventoryIssue is null && !token.IsCancellationRequested,
-            sameProductLive || legacy.Limitation == "Uninstaller.Residue.InstallationUnverified", DateTimeOffset.UtcNow);
-        var fileDecisions = policy.ClassifyFiles(registryDiscovery, RunningImages(investigation.Candidates));
+            sameProductLive || legacy.Limitation == "Uninstaller.Residue.InstallationUnverified", DateTimeOffset.UtcNow,
+            orphanArpAllowed: orphanArpAllowed);
+        var fileDecisions = policy.ClassifyFiles(registryDiscovery, runningImages);
         var findings = investigation.Candidates.ToDictionary(candidate => candidate.Path, StringComparer.OrdinalIgnoreCase);
         var registryCandidates = registryDiscovery?.Findings ?? [];
         var authorized = token.IsCancellationRequested || sameProductLive ? [] : legacy.Items.Where(item =>
@@ -383,14 +408,21 @@ internal sealed partial class PostUninstallResidues(
             }).ToArray();
             authorized = [];
         }
+        var selectableItems = authorized.Concat(observations.Where(item => item.Policy?.CanSelect == true)).ToArray();
+        var effectiveLegacyLimitation = legacy.Limitation == Metadata && selectableItems.Length > 0
+            ? null
+            : legacy.Limitation == "Uninstaller.Residue.InstallationUnverified" && orphanArpAllowed &&
+              selectableItems.Any(item => item.RegistryInvestigation?.OrphanArpVerified == true)
+                ? null : legacy.Limitation;
         return legacy with
         {
-            Items = authorized.Concat(observations.Where(item => item.Policy?.CanSelect == true)).ToArray(),
+            Items = selectableItems,
             NonEligibleItems = observations.Where(item => item.Policy?.CanSelect != true).ToArray(),
             Investigation = investigation,
             RegistryInvestigation = registryDiscovery,
+            OrphanArpVerified = orphanArpAllowed && selectableItems.Any(item => item.RegistryInvestigation?.OrphanArpVerified == true),
             Limitation = token.IsCancellationRequested ? "Uninstaller.Residue.Canceled" :
-                legacy.Limitation ?? (investigation.State == ResidueInvestigationState.Partial ? "Uninstaller.Investigation.Partial" :
+                effectiveLegacyLimitation ?? (investigation.State == ResidueInvestigationState.Partial ? "Uninstaller.Investigation.Partial" :
                     registryDiscovery?.Partial == true ? "Uninstaller.RegistryDiscovery.Partial" : null),
         };
 
@@ -403,7 +435,14 @@ internal sealed partial class PostUninstallResidues(
         async Task<PostUninstallReview> VerifyExistingAsync()
         {
             if (inventoryIssue is not null) return new(target, [], inventoryIssue);
-            if (target.Program.Kind == ProgramKind.StoreApp) return new(target, []);
+            if (target.Program.Kind == ProgramKind.StoreApp)
+            {
+                var absent = entryExists(target.Program) == false &&
+                    !installed.Any(other => SameRegistration(target.Program, other) ||
+                        !string.IsNullOrWhiteSpace(target.Program.OptionalPackageFamily) &&
+                        string.Equals(target.Program.OptionalPackageFamily, other.OptionalPackageFamily, StringComparison.OrdinalIgnoreCase));
+                return new(target, [], absent ? null : "Uninstaller.Residue.InstallationUnverified") { AbsenceVerified = absent };
+            }
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
             budget.CancelAfter(ScanBudget);
             try
@@ -695,6 +734,13 @@ internal sealed partial class PostUninstallResidues(
     private bool IsCustomMachineInstallLocation(InstalledProgram program, string location) =>
         MachineUninstallPolicy.IsMachine(program) && ResiduePathRules.IsUninstallEntryPath(program.RegistryPath) &&
         !rules.IsInsideApprovedScope(location, installLocation: null) &&
+        rules.DescribeFileSystemProtection(location, isReparsePoint: false) is null &&
+        ResidueNameMatcher.IsExactProductName(program.Name, Path.GetFileName(location));
+
+    private bool IsCustomUserInstallLocation(InstalledProgram program, string location) =>
+        !MachineUninstallPolicy.IsMachine(program) && ResiduePathRules.IsUninstallEntryPath(program.RegistryPath) &&
+        !rules.IsInsideApprovedScope(location, installLocation: null) &&
+        !rules.IsMachineCleanupPath(location) &&
         rules.DescribeFileSystemProtection(location, isReparsePoint: false) is null &&
         ResidueNameMatcher.IsExactProductName(program.Name, Path.GetFileName(location));
 

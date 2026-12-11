@@ -31,7 +31,8 @@ internal sealed record RegistryInvestigationFinding(RegistryInvestigationScope S
     string Path, string PhysicalPath, long LastWrite, string? ValueName, string? ValueType, string? Parent,
     IReadOnlyList<RegistryAssociationBasis> Reasons, Guid? SnapshotId, bool NarrowReference = false,
     string? ReferencePath = null, string? ContentFingerprint = null, bool ExactProductCode = false,
-    ServiceRunState ServiceState = ServiceRunState.Unavailable, bool DeviceAssociation = false)
+    ServiceRunState ServiceState = ServiceRunState.Unavailable, bool DeviceAssociation = false,
+    bool OrphanArpVerified = false)
 {
     internal string Location => $@"{Scope.Hive}\{Path}";
     internal bool IsProtected => Reasons.Any(reason => reason is RegistryAssociationBasis.Shared or
@@ -73,7 +74,7 @@ internal sealed record ResidueRegistryInvestigation(IReadOnlyList<RegistryInvest
 }
 
 internal sealed partial class ResidueRegistryInvestigator(IRegistryInvestigationReader reader, TimeProvider? clock = null,
-    TimeSpan? sourceDuration = null)
+    TimeSpan? sourceDuration = null, OrphanArpVerifier? orphanArpVerifier = null)
 {
     private const string Software = "SOFTWARE";
     private const string Classes = @"SOFTWARE\Classes";
@@ -82,20 +83,24 @@ internal sealed partial class ResidueRegistryInvestigator(IRegistryInvestigation
     private readonly IRegistryInvestigationReader _reader = reader;
     private readonly TimeSpan? _sourceDuration = sourceDuration;
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    private readonly OrphanArpVerifier? _orphanArpVerifier = orphanArpVerifier;
 
     internal ResidueRegistryInvestigation Scan(PostUninstallTarget target, IReadOnlyList<InstalledProgram> competitors,
-        ResidueFileInvestigation? files, Action<ResidueScanProgress>? progress, CancellationToken token)
+        ResidueFileInvestigation? files, Action<ResidueScanProgress>? progress, CancellationToken token,
+        IReadOnlyList<InstalledProgram>? liveInventory = null, IReadOnlySet<string>? runningImages = null)
     {
         var sid = _reader.CurrentSid;
         var identity = new ResidueRegistryIdentity(target, competitors, files, sid, _clock.GetUtcNow());
-        return new Session(this, identity, target, sid, progress, token).Run();
+        return new Session(this, identity, target, sid, progress, token, liveInventory, runningImages).Run();
     }
 
     private sealed partial class Session(ResidueRegistryInvestigator owner, ResidueRegistryIdentity identity,
-        PostUninstallTarget target, string? sid, Action<ResidueScanProgress>? progress, CancellationToken token)
+        PostUninstallTarget target, string? sid, Action<ResidueScanProgress>? progress, CancellationToken token,
+        IReadOnlyList<InstalledProgram>? liveInventory, IReadOnlySet<string>? runningImages)
     {
         private readonly Dictionary<(string Path, string? Value), RegistryInvestigationFinding> _findings = new(new FindingComparer());
         private readonly HashSet<(string Path, string? Value)> _changed = new(new FindingComparer());
+        private readonly List<(RegistryInvestigationScope Scope, string Path, RegistryInvestigationRead FullRead)> _arpCandidates = [];
         private readonly List<RegistryInvestigationCoverage> _coverage = [];
         private readonly List<(RegistryInvestigationScope Scope, string Name)> _startup = [];
         private readonly List<(RegistryInvestigationScope Scope, string Kind, string Id)> _comLinks = [];
@@ -144,8 +149,35 @@ internal sealed partial class ResidueRegistryInvestigator(IRegistryInvestigation
             RunSource(RegistryInvestigationSource.Msix, user, ScanMsix);
             RunSource(RegistryInvestigationSource.Services, machineShared, ScanServices);
             RunSource(RegistryInvestigationSource.Tasks, machine, ScanTasks);
+            VerifyOrphanArpCandidates();
             return new(_findings.Values.OrderBy(item => item.Location, Comparer).ThenBy(item => item.ValueName, Comparer).ToArray(),
                 _coverage.ToArray(), _watch.Elapsed);
+        }
+
+        private void VerifyOrphanArpCandidates()
+        {
+            if (owner._orphanArpVerifier is null || _arpCandidates.Count == 0 || token.IsCancellationRequested) return;
+            var allFindings = _findings.Values.ToArray();
+            var live = liveInventory ?? [];
+            var running = runningImages ?? new HashSet<string>(Comparer);
+            foreach (var (scope, path, fullRead) in _arpCandidates)
+            {
+                if (fullRead.PhysicalPath is not { } physical) continue;
+                var key = (physical, (string?)null);
+                if (!_findings.TryGetValue(key, out var existing) || existing.Source != RegistryInvestigationSource.Arp) continue;
+                if (!owner._orphanArpVerifier.Verify(scope, path, fullRead, target, live, running, allFindings)) continue;
+
+                var fingerprint = ResidueOwnershipPolicy.Stamp(fullRead.Values!.OrderBy(v => v.Name, Comparer));
+                var updatedReasons = existing.Reasons.Where(r => r != RegistryAssociationBasis.Restricted)
+                    .Append(RegistryAssociationBasis.OrphanArp).Distinct().ToArray();
+                _findings[key] = existing with
+                {
+                    Reasons = updatedReasons,
+                    NarrowReference = true,
+                    ContentFingerprint = fingerprint,
+                    OrphanArpVerified = true,
+                };
+            }
         }
 
         private void Record(RegistryInvestigationSource source, RegistryInvestigationScope scope, RegistryInvestigationIssue issue) =>

@@ -72,15 +72,17 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
             var visited = 0;
             if (readValue is not null && valueCount is > 0 and <= 4096)
             {
+                var readAllNative = ResiduePathRules.IsUninstallEntryPath($@"{scope.Hive}\{path}");
                 foreach (var name in key.GetValueNames())
                 {
                     checkpoint();
                     if (!readValue(name)) continue;
                     visited++;
-                    var readNumber = path.Equals(@"SYSTEM\Select", StringComparison.OrdinalIgnoreCase) ||
+                    var readNumber = readAllNative ||
+                        path.Equals(@"SYSTEM\Select", StringComparison.OrdinalIgnoreCase) ||
                         path.StartsWith(@"SYSTEM\ControlSet", StringComparison.OrdinalIgnoreCase) &&
                         path.EndsWith(@"\Enum", StringComparison.OrdinalIgnoreCase) && name.Equals("Count", StringComparison.OrdinalIgnoreCase);
-                    if (ReadValue(key.Handle, name, readNumber, ref limited) is { } value) values.Add(value);
+                    if (ReadValue(key.Handle, name, readNumber, ref limited, readAllNative) is { } value) values.Add(value);
                 }
             }
 
@@ -128,27 +130,36 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
         return IsPath(relative);
     }
 
-    internal static RegistryInvestigationValue? ReadValue(SafeRegistryHandle key, string name, bool readNumber, ref bool limited)
+    internal static RegistryInvestigationValue? ReadValue(SafeRegistryHandle key, string name, bool readNumber,
+        ref bool limited, bool readAllNative = false)
     {
         var size = 0;
         var error = RegQueryValueExW(key, name, 0, out var type, null, ref size);
         if (error == 2) return null;
         if (error != 0) throw new Win32Exception(error);
-        if (type is not (1 or 2 or 7) && !(readNumber && type == 4 && size == 4)) return new(name, type, []);
-        if (size < 0 || size > 8192 || size % 2 != 0)
+        var supportedNative = readAllNative && type is 0 or 1 or 2 or 3 or 4 or 7 or 11;
+        if (!supportedNative && type is not (1 or 2 or 7) && !(readNumber && type == 4 && size == 4))
+            return new(name, type, []);
+        var isText = type is 1 or 2 or 7;
+        if (size < 0 || size > 8192 || isText && size % 2 != 0 || type == 4 && size != 4 || type == 11 && size != 8)
         {
             limited = true;
             return null;
         }
         var bytes = new byte[size];
-        error = RegQueryValueExW(key, name, 0, out var readType, bytes, ref size);
-        if (error is 2 or 234 || (error == 0 && (readType != type || size != bytes.Length)))
+        if (size > 0)
         {
-            limited = true;
-            return null;
+            error = RegQueryValueExW(key, name, 0, out var readType, bytes, ref size);
+            if (error is 2 or 234 || (error == 0 && (readType != type || size != bytes.Length)))
+            {
+                limited = true;
+                return null;
+            }
+            if (error != 0) throw new Win32Exception(error);
         }
-        if (error != 0) throw new Win32Exception(error);
-        if (type == 4) return new(name, type, [], BitConverter.ToInt32(bytes));
+        var digest = Convert.ToHexString(SHA256.HashData(bytes));
+        if (type == 4) return new(name, type, [], BitConverter.ToInt32(bytes), readAllNative ? digest : null);
+        if (!isText) return new(name, type, [], Fingerprint: digest);
         var raw = Encoding.Unicode.GetString(bytes).TrimEnd('\0');
         if (type != 7 && raw.Contains('\0'))
         {
@@ -156,7 +167,7 @@ internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigatio
             return null;
         }
         return new(name, type, type == 7 ? raw.Split('\0', StringSplitOptions.RemoveEmptyEntries) : [raw],
-            Fingerprint: Convert.ToHexString(SHA256.HashData(bytes)));
+            Fingerprint: digest);
     }
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

@@ -25,14 +25,20 @@ internal sealed partial class ResidueRegistryMutation
         finding.NarrowReference && finding.ContentFingerprint is not null && finding.LastWrite > 0 &&
         finding.ValueName?.Any(char.IsControl) != true &&
         (finding.Scope.Machine
-            ? CanWriteMachine(finding.Path) && MachinePhysicalPath(finding.Path, finding.PhysicalPath) is not null
+            ? CanWriteMachine(finding.Path, allowUninstallEntry: finding.Source == RegistryInvestigationSource.Arp && finding.OrphanArpVerified) &&
+              MachinePhysicalPath(finding.Path, finding.PhysicalPath) is not null
             : finding.Scope.Sid is { } sid && CanWrite(ResidueRegistryHive.CurrentUser, finding.Path) &&
               PathsEqual(finding.PhysicalPath, $@"\REGISTRY\USER\{sid}\{finding.Path}"));
 
     // HKLM is written only by an elevated instance (or a loaded test hive), under the same protections as the review.
-    internal bool CanWriteMachine(string path) =>
-        ValidPath(path) && (isolatedHive is null ? Environment.IsPrivilegedProcess : GetIsolatedHivePath() is not null) &&
-        rules.DescribeRegistryProtection(@"HKEY_LOCAL_MACHINE\" + path, []) is null;
+    internal bool CanWriteMachine(string path, bool allowUninstallEntry = false)
+    {
+        if (!ValidPath(path) || (isolatedHive is null ? !Environment.IsPrivilegedProcess : GetIsolatedHivePath() is null))
+            return false;
+        var full = @"HKEY_LOCAL_MACHINE\" + path;
+        return rules.DescribeRegistryProtection(full,
+            allowUninstallEntry && ResiduePathRules.IsUninstallEntryPath(full) ? [full] : []) is null;
+    }
 
     /// <summary>
     /// Physical HKLM path, relative to \REGISTRY\MACHINE, that the reviewed logical path resolves to. Only the
@@ -107,8 +113,9 @@ internal sealed partial class ResidueRegistryMutation
             RegistryInvestigationValue ReadObservation(string value)
             {
                 var limited = false;
-                return WindowsRegistryInvestigationReader.ReadValue(key, value, false, ref limited) is
-                    { Fingerprint: not null } observation && !limited ? observation : throw Changed();
+                return WindowsRegistryInvestigationReader.ReadValue(key, value, finding.OrphanArpVerified, ref limited,
+                    readAllNative: finding.OrphanArpVerified) is { Fingerprint: not null } observation && !limited
+                    ? observation : throw Changed();
             }
         }
 
@@ -144,9 +151,11 @@ internal sealed partial class ResidueRegistryMutation
         if (!leaf && (name is null || backup.Security is not null || backup.Values is not [var single] || single.Name != name))
             throw Changed();
 
+        var isUninstallLeaf = leaf && ResiduePathRules.IsUninstallEntryPath(receipt.Path);
         using (var guard = session.Open(leaf ? parentPath : path, KeyRead | (leaf ? KeyCreateSubKey : KeySetValue)))
         {
-            if (WindowsResidueRegistry.QueryLeafInfo(guard, out _, out _) != receipt.RegistryGuardStamp)
+            if (receipt.RegistryGuardStamp is null ||
+                (!isUninstallLeaf && WindowsResidueRegistry.QueryLeafInfo(guard, out _, out _) != receipt.RegistryGuardStamp))
                 throw Conflict();
             EnsureInstallerIdle();
             if (leaf)
@@ -184,7 +193,11 @@ internal sealed partial class ResidueRegistryMutation
         {
             foreach (var value in backup.Values)
             {
-                if (value.Name.Any(char.IsControl) || value.Type is not (1 or 2) || value.Bytes.Length > 8192)
+                if (value.Name.Any(char.IsControl) || value.Type is not (0 or 1 or 2 or 3 or 4 or 7 or 11) ||
+                    value.Bytes.Length > 8192 ||
+                    value.Type is 1 or 2 or 7 && value.Bytes.Length % 2 != 0 ||
+                    value.Type == 4 && value.Bytes.Length != 4 ||
+                    value.Type == 11 && value.Bytes.Length != 8)
                     throw Changed();
                 Check(RegSetValueExW(key, value.Name, 0, value.Type, value.Bytes, value.Bytes.Length));
                 Verify(key, value);
@@ -205,7 +218,8 @@ internal sealed partial class ResidueRegistryMutation
         if (sid is not null && sid == receipt.OwnerSid && ResiduePathRules.TryParseRegistryPath(receipt.Path, out var machineHive, out var logical) &&
             machineHive == ResidueRegistryHive.LocalMachine)
         {
-            if (!CanWriteMachine(logical) || MachinePhysicalPath(logical, receipt.PhysicalRegistryPath) is not { } physical ||
+            if (!CanWriteMachine(logical, allowUninstallEntry: ResiduePathRules.IsUninstallEntryPath(receipt.Path)) ||
+                MachinePhysicalPath(logical, receipt.PhysicalRegistryPath) is not { } physical ||
                 !ValidPath(physical) || receipt.Category is not (ResidueCategory.RegistryKey or ResidueCategory.RegistryValue))
                 throw new UnauthorizedAccessException();
             path = physical;
@@ -214,7 +228,8 @@ internal sealed partial class ResidueRegistryMutation
             return RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
         }
         if (sid is null || sid != receipt.OwnerSid || !ResiduePathRules.TryParseRegistryPath(receipt.Path, out var hive, out path) ||
-            !CanWrite(hive, path) || rules.DescribeRegistryProtection(receipt.Path, []) is not null ||
+            !CanWrite(hive, path) || rules.DescribeRegistryProtection(receipt.Path,
+                ResiduePathRules.IsUninstallEntryPath(receipt.Path) ? [receipt.Path] : []) is not null ||
             !PathsEqual(receipt.PhysicalRegistryPath, $@"\REGISTRY\USER\{sid}\{path}") ||
             receipt.Category is not (ResidueCategory.RegistryKey or ResidueCategory.RegistryValue))
             throw new UnauthorizedAccessException();

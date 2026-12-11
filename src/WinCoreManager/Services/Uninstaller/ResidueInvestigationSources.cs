@@ -12,12 +12,14 @@ internal sealed partial class ResidueFileInvestigator
         private void DiscoverRegistration(Budget scan)
         {
             var registered = Normalize(Program.InstallLocation);
-            if ((Target.Location ?? registered) is { } location)
+            var innoLocation = registered is null ? Normalize(Program.InnoAppPath) : null;
+            if ((Target.Location ?? registered ?? innoLocation) is { } location &&
+                !InstallerMetadataEnricher.IsSharedBootstrapperCache(location))
                 AddRoot(location, new(Installation, ResidueDiscoveryBasis.RegisteredDirectory, location,
-                    registered is null ? ResidueIdentitySource.WindowsInstaller : ResidueIdentitySource.InstallLocation));
+                    registered is null && innoLocation is null ? ResidueIdentitySource.WindowsInstaller : ResidueIdentitySource.InstallLocation));
             else if (Program.MsiProductCode != Guid.Empty && Owner.ReadMsiLocation(Program.MsiProductCode, Program.MsiContext) is { } msi)
                 AddRoot(msi, new(Installation, ResidueDiscoveryBasis.RegisteredDirectory, msi, ResidueIdentitySource.WindowsInstaller));
-            else
+            else if (!(Program.Kind == ProgramKind.StoreApp && SafePackageFamily(Program.OptionalPackageFamily)))
                 scan.Note(ResidueSourceState.Unavailable);
 
             if (ReadIcon(Program) is { } icon)
@@ -49,7 +51,9 @@ internal sealed partial class ResidueFileInvestigator
                     case ResidueIdentityKind.Directory when path is not null:
                         if (observation.DirectoryIdentity is { } directory) _historicalDirectories.TryAdd(path, directory);
                         // An icon or an installer located in a shared folder does not identify its parent.
-                        if (observation.Source is ResidueIdentitySource.InstallLocation or ResidueIdentitySource.WindowsInstaller or ResidueIdentitySource.KnownDirectory)
+                        if (observation.Source is ResidueIdentitySource.InstallLocation or ResidueIdentitySource.WindowsInstaller or
+                            ResidueIdentitySource.KnownDirectory or ResidueIdentitySource.Configuration &&
+                            !InstallerMetadataEnricher.IsSharedBootstrapperCache(path))
                             AddRoot(path, evidence);
                         break;
                     case ResidueIdentityKind.Installer when path is not null:
@@ -104,25 +108,33 @@ internal sealed partial class ResidueFileInvestigator
 
         private void ProbeInstaller(string image, ResidueAssociation evidence, Budget scan)
         {
-            if (Path.GetDirectoryName(image) is not { } parent || Protection(parent)) return;
+            if (Path.GetDirectoryName(image) is not { } parent || Protection(parent) ||
+                InstallerMetadataEnricher.IsSharedBootstrapperCache(parent)) return;
             var leaf = Path.GetFileNameWithoutExtension(image);
-            var inno = leaf.Length == 8 && leaf.StartsWith("unins", StringComparison.OrdinalIgnoreCase) &&
-                leaf[5..].All(char.IsAsciiDigit);
+            var inno = InstallerMetadataEnricher.IsInnoUninstallerFileName(leaf);
             var squirrel = Paths.Equals(leaf, "Update") && StrictlyUnder(parent, Rules.AppDataLocal);
             var nsisName = leaf.StartsWith("uninstall ", StringComparison.OrdinalIgnoreCase) ? leaf[10..] : null;
             var dedicated = ProductMatches(Path.GetFileName(parent));
-            var nsis = ProductMatches(nsisName) || dedicated &&
-                (Program.Kind == ProgramKind.Nsis || Paths.Equals(leaf, "uninstall") || Paths.Equals(leaf, "uninst"));
+            var tech = Program.Technologies != InstallerTechnology.None ? Program.Technologies : InstallerMetadataEnricher.DetectTechnologies(Program);
+            var nsis = ProductMatches(nsisName) || (dedicated || tech.HasFlag(InstallerTechnology.Nsis)) &&
+                (Program.Kind == ProgramKind.Nsis || tech.HasFlag(InstallerTechnology.Nsis) ||
+                 Paths.Equals(leaf, "uninstall") || Paths.Equals(leaf, "uninst"));
             var userPrograms = Normalize(Path.Combine(Rules.AppDataLocal, "Programs"));
+            var grandparent = Path.GetDirectoryName(parent);
+            var vendorNested = grandparent is not null && SafeSegment(Program.Publisher) &&
+                Paths.Equals(Path.GetFileName(grandparent), Program.Publisher) &&
+                Path.GetDirectoryName(grandparent) is { } greatGrand &&
+                Rules.StandardRoots.Any(root => Paths.Equals(root, greatGrand));
             var dedicatedScope = Rules.IsInsideApprovedScope(parent, null) &&
-                (Path.GetDirectoryName(parent) is { } grandparent && Rules.StandardRoots.Any(root => Paths.Equals(root, grandparent)) ||
-                 userPrograms is not null && Paths.Equals(Path.GetDirectoryName(parent), userPrograms));
+                (grandparent is not null && Rules.StandardRoots.Any(root => Paths.Equals(root, grandparent)) ||
+                 userPrograms is not null && Paths.Equals(grandparent, userPrograms) ||
+                 vendorNested);
             if (!dedicated && !(dedicatedScope && (inno || squirrel || nsis))) return;
 
             Visit(image, false, [evidence], scan, depth: -1, driverContext: false);
             // Squirrel/Inno/NSIS give a location lead. The installer itself cannot validate a product binary.
             AddRoot(parent, evidence with { Basis = ResidueDiscoveryBasis.ContainingDirectory });
-            if (nsis && SafeSegment(Path.GetFileName(parent)))
+            if ((nsis || inno || squirrel) && SafeSegment(Path.GetFileName(parent)))
                 AddAlias(Path.GetFileName(parent), evidence); // The same command remains the origin of this alias.
         }
 
@@ -225,42 +237,98 @@ internal sealed partial class ResidueFileInvestigator
         {
             if (root.Flags.HasFlag(ResidueInspectionFlags.OtherProduct) || !_expanded.Contains(root.Path) ||
                 !_manifestChecked.Add(root.Path)) return;
-            var manifest = Path.Combine(root.Path, "resources", "app", "package.json");
-            if (Protection(manifest)) return;
+            var bases = new List<string> { root.Path };
+            bases.AddRange(InstallerMetadataEnricher.EnumerateSquirrelAppDirectories(root.Path));
+            foreach (var appBase in bases)
+            {
+                if (TryReadUnpackedElectronManifest(root, Path.Combine(appBase, "resources", "app", "package.json"), scan))
+                    return;
+                if (TryReadPackedElectronManifest(root, Path.Combine(appBase, "resources", "app.asar"), scan))
+                    return;
+            }
+        }
+
+        private bool TryReadUnpackedElectronManifest(Candidate root, string manifest, Budget scan)
+        {
+            if (Protection(manifest)) return false;
             scan.Step();
             try
             {
                 using var pins = new WindowsStartupFileMove.DirectoryPins();
                 var parent = Path.GetDirectoryName(manifest)!;
                 pins.Pin(parent, forCleanup: true);
-                if (!ResidueFileGuard.PathIsCanonical(parent)) return;
+                if (!ResidueFileGuard.PathIsCanonical(parent)) return false;
                 using var input = WindowsStartupFileMove.OpenVerifiedFileForRead(manifest);
                 if (!_candidates.TryGetValue(manifest, out var file) || file.FileIdentity is not { } stamp ||
                     !ResidueFileGuard.IsPlainReadFile(input.SafeFileHandle, manifest) ||
                     ResidueFileGuard.ReadUninstallIdentity(input.SafeFileHandle, manifest) != stamp)
-                    return;
-                if (input.Length > 65536) { scan.Note(ResidueSourceState.Limited); return; }
+                    return false;
+                if (input.Length > 65536) { scan.Note(ResidueSourceState.Limited); return false; }
                 using var json = JsonDocument.Parse(input, new JsonDocumentOptions { MaxDepth = 16 });
                 if (json.RootElement.ValueKind != JsonValueKind.Object ||
                     !json.RootElement.TryGetProperty("productName", out var product) || product.ValueKind != JsonValueKind.String ||
                     !ProductMatches(product.GetString()) ||
-                    !json.RootElement.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String) return;
+                    !json.RootElement.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String) return false;
                 if (ResidueFileGuard.ReadUninstallIdentity(input.SafeFileHandle, manifest) != stamp)
                 {
                     file.Flags |= ResidueInspectionFlags.Changed;
                     scan.Note(ResidueSourceState.Changed);
-                    return;
+                    return false;
                 }
                 var evidence = new ResidueAssociation(scan.Source, ResidueDiscoveryBasis.ElectronManifest, manifest);
                 root.Associations.Add(evidence);
                 file.Associations.Add(evidence);
                 AddAlias(name.GetString(), evidence);
+                return true;
             }
             catch (Exception error) when (Expected(error))
             {
                 if (error is FileNotFoundException or DirectoryNotFoundException ||
-                    error is System.ComponentModel.Win32Exception { NativeErrorCode: 2 or 3 }) return;
+                    error is System.ComponentModel.Win32Exception { NativeErrorCode: 2 or 3 }) return false;
                 scan.Note(ErrorState(error));
+                return false;
+            }
+        }
+
+        private bool TryReadPackedElectronManifest(Candidate root, string asarPath, Budget scan)
+        {
+            if (Protection(asarPath)) return false;
+            scan.Step();
+            try
+            {
+                using var pins = new WindowsStartupFileMove.DirectoryPins();
+                var parent = Path.GetDirectoryName(asarPath)!;
+                pins.Pin(parent, forCleanup: true);
+                if (!ResidueFileGuard.PathIsCanonical(parent)) return false;
+                using var input = WindowsStartupFileMove.OpenVerifiedFileForRead(asarPath);
+                if (!_candidates.TryGetValue(asarPath, out var file) || file.FileIdentity is not { } stamp ||
+                    !ResidueFileGuard.IsPlainReadFile(input.SafeFileHandle, asarPath) ||
+                    ResidueFileGuard.ReadUninstallIdentity(input.SafeFileHandle, asarPath) != stamp)
+                    return false;
+                if (!InstallerMetadataEnricher.TryReadElectronAsarManifest(input, out var productName, out var packageName, out var limited))
+                {
+                    if (limited) scan.Note(ResidueSourceState.Limited);
+                    return false;
+                }
+                if (!ProductMatches(productName)) return false;
+                if (ResidueFileGuard.ReadUninstallIdentity(input.SafeFileHandle, asarPath) != stamp)
+                {
+                    file.Flags |= ResidueInspectionFlags.Changed;
+                    scan.Note(ResidueSourceState.Changed);
+                    return false;
+                }
+                var evidence = new ResidueAssociation(scan.Source, ResidueDiscoveryBasis.ElectronManifest, asarPath);
+                root.Associations.Add(evidence);
+                file.Associations.Add(evidence);
+                AddAlias(packageName, evidence);
+                return true;
+            }
+            catch (Exception error) when (Expected(error))
+            {
+                if (error is FileNotFoundException or DirectoryNotFoundException ||
+                    error is System.ComponentModel.Win32Exception { NativeErrorCode: 2 or 3 }) return false;
+                scan.Note(ErrorState(error));
+                return false;
             }
         }
 

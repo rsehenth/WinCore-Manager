@@ -8139,6 +8139,7 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.RegistryDiscovery.Basis.Shared" xml:space="preserve"><value>Chave ou registro compartilhado</value></data>
   <data name="Uninstaller.RegistryDiscovery.Basis.OtherProduct" xml:space="preserve"><value>Também referencia outro produto</value></data>
   <data name="Uninstaller.RegistryDiscovery.Basis.Restricted" xml:space="preserve"><value>Registro protegido para consulta</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.OrphanArp" xml:space="preserve"><value>Entrada de desinstalação órfã verificada por evidências independentes</value></data>
   <data name="Uninstaller.RegistryDiscovery.Source.Associations" xml:space="preserve"><value>Associações e extensões de arquivo</value></data>
   <data name="Uninstaller.RegistryDiscovery.Source.ShellExtensions" xml:space="preserve"><value>Extensões de shell e menus de contexto</value></data>
   <data name="Uninstaller.RegistryDiscovery.Issue.NotApplicable" xml:space="preserve"><value>Sem pista aplicável</value></data>
@@ -8155,6 +8156,7 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.Ownership.Reason.Shortcut" xml:space="preserve"><value>O destino exclusivo do atalho foi verificado. A remoção apaga o atalho.</value></data>
   <data name="Uninstaller.Ownership.Reason.WholeDirectory" xml:space="preserve"><value>A inspeção confirmou a propriedade e a elegibilidade de todo o conteúdo da pasta.</value></data>
   <data name="Uninstaller.Ownership.Reason.WholeKey" xml:space="preserve"><value>A inspeção confirmou que todos os valores da chave folha pertencem ao aplicativo. A remoção pode apagar configurações ou desativar uma integração.</value></data>
+  <data name="Uninstaller.Ownership.Reason.OrphanArp" xml:space="preserve"><value>Evidências independentes confirmam que os arquivos, o desinstalador e os mecanismos de reparo desta entrada estão ausentes. A remoção retira o item da lista de aplicativos instalados do Windows, com backup para recuperação.</value></data>
   <data name="Uninstaller.Ownership.Reason.Structural" xml:space="preserve"><value>Local estrutural, de sistema ou mantido por um gerenciador do Windows.</value></data>
   <data name="Uninstaller.Ownership.Reason.Shared" xml:space="preserve"><value>Objeto compartilhado ou com vínculos a mais de um componente.</value></data>
   <data name="Uninstaller.Ownership.Reason.OtherProduct" xml:space="preserve"><value>Há vínculo com outro produto ou fabricante.</value></data>
