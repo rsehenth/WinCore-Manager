@@ -212,7 +212,7 @@ internal static class MachineUninstallPolicy
         bool registry = false, bool allowLegacyTerminalAce = false, bool inheritedOnly = false) =>
         MachineUninstallAcl.IsAdministratorControlled(descriptor, writeMask, registry, allowLegacyTerminalAce, inheritedOnly);
 
-    private static bool IsLocalWindowsClient()
+    internal static bool IsLocalWindowsClient()
     {
         using var identity = WindowsIdentity.GetCurrent();
         if (identity.Groups is not { } groups || groups.Any(sid => sid.Value is "S-1-5-13" or "S-1-5-14"))

@@ -8226,7 +8226,7 @@ Deseja selecionar este item nesta revisão?</value></data>
     <value>Resíduo de máquina. A remoção exige que o programa seja desinstalado com o WinCore Manager em execução como administrador, que registra a prova de propriedade em armazenamento protegido. A recuperação também é feita nessa instância.</value>
   </data>
   <data name="Uninstaller.Selective.MachineEvidence" xml:space="preserve">
-    <value>A prova de propriedade deste resíduo de máquina não foi registrada no armazenamento protegido. Para removê-lo, desinstale o programa com o WinCore Manager em execução como administrador.</value>
+    <value>Este resíduo não tem evidência de máquina válida. Em uma cópia protegida do WinCore, investigue o aplicativo novamente no Histórico ou capture a evidência em uma desinstalação elevada.</value>
   </data>
   <data name="Uninstaller.Selective.ElevatedUserScope" xml:space="preserve">
     <value>Com o WinCore Manager em execução como administrador, apenas resíduos de máquina são removidos. Itens do perfil do usuário são removidos e recuperados no WinCore Manager sem elevação.</value>
@@ -8275,5 +8275,32 @@ Deseja selecionar este item nesta revisão?</value></data>
   </data>
   <data name="Uninstaller.Selective.FolderChanged" xml:space="preserve">
     <value>A pasta mudou, contém dados ou seus metadados não puderam ser preservados.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryValueNeedsKtm" xml:space="preserve">
+    <value>O KTM está indisponível (6801). Este valor só pode ser removido com uma transação do Registro.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryLeafNeedsKtm" xml:space="preserve">
+    <value>O KTM está indisponível (6801). A quarentena local atende somente chaves folha de configuração de software.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryQuarantined" xml:space="preserve">
+    <value>Chave retirada do caminho original e preservada em quarentena no Registro.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryInconclusive" xml:space="preserve">
+    <value>O Registro mudou e o resultado não pôde ser comprovado. As cópias foram preservadas para revisão.</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Inconclusive" xml:space="preserve">
+    <value>Inconclusivo</value>
+  </data>
+  <data name="Uninstaller.Residue.HistoricalReviewTitle" xml:space="preserve">
+    <value>Nova análise de resíduos de máquina</value>
+  </data>
+  <data name="Uninstaller.Residue.HistoricalReviewBody" xml:space="preserve">
+    <value>Investigar novamente este aplicativo desinstalado? O histórico indica onde procurar. Qualquer remoção exige provas atuais e uma confirmação separada.</value>
+  </data>
+  <data name="Uninstaller.Residue.HistoricalEvidenceMissing" xml:space="preserve">
+    <value>A nova análise exige um executável remanescente assinado, com produto, versão e editor compatíveis, e uma referência correspondente protegida em App Paths (HKLM).</value>
+  </data>
+  <data name="Uninstaller.Selective.MachineSource" xml:space="preserve">
+    <value>A limpeza de máquina exige uma sessão com a mesma conta e um portátil em pasta cujo código e dependências sejam protegidos contra gravação por contas comuns.</value>
   </data>
 </root>

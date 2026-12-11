@@ -18,6 +18,7 @@ internal sealed record PostUninstallTarget(InstalledProgram Program, string? Loc
     internal string? ReferenceExecutable { get; init; }
     internal ResidueIdentitySnapshot? IdentitySnapshot { get; init; }
     internal Guid? SavedSnapshotId { get; init; }
+    internal HistoricalMachineAnchor? HistoricalAnchor { get; init; }
 }
 
 internal sealed record PostUninstallRegistryEvidence(string Fingerprint, long? LastWrite);
@@ -101,6 +102,10 @@ internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnly
 
 internal interface IPostUninstallResidues
 {
+    Task<PostUninstallReview?> ReviewHistoricalMachineAsync(ResidueIdentitySnapshot hint, IProgramInventoryService inventory,
+        CancellationToken token) => Task.FromResult<PostUninstallReview?>(null);
+    Task<PostUninstallReview?> ReviewHistoricalMachineAsync(InstalledProgram clue, IProgramInventoryService inventory,
+        CancellationToken token) => Task.FromResult<PostUninstallReview?>(null);
     Task<ResidueIdentitySnapshot?> LoadSnapshotAsync(Guid id) => Task.FromResult<ResidueIdentitySnapshot?>(null);
     Task<IReadOnlyList<PostUninstallTarget>> CaptureAsync(IReadOnlyList<InstalledProgram> programs, CancellationToken token);
     Task<PostUninstallReview> ScanAsync(PostUninstallTarget target, IProgramInventoryService inventory, CancellationToken token);
@@ -113,7 +118,9 @@ internal sealed partial class PostUninstallResidues(
     ResiduePathRules rules, IResidueRegistryReader registry, IResidueQuarantineService? quarantine,
     Func<InstalledProgram, bool?> entryExists, Func<string, bool>? pendingFileOperations = null,
     IReadOnlyList<PostUninstallShortcutRoot>? shortcutRoots = null,
-    IReadOnlyList<IStartupSource>? startupSources = null, ResidueIdentitySnapshotStore? snapshotStore = null, IRegistryInvestigationReader? registryInvestigationReader = null) : IPostUninstallResidues
+    IReadOnlyList<IStartupSource>? startupSources = null, ResidueIdentitySnapshotStore? snapshotStore = null,
+    IRegistryInvestigationReader? registryInvestigationReader = null,
+    Func<string, HistoricalMachineAnchor?>? historicalAnchorForTest = null) : IPostUninstallResidues
 {
     private const string Limit = "Uninstaller.Residue.Limit";
     private const string ReadError = "Uninstaller.Residue.ReadError";
@@ -303,6 +310,16 @@ internal sealed partial class PostUninstallResidues(
             inventoryIssue = LimitationFor(ex);
         }
 
+        if (target.HistoricalAnchor is { } historical)
+        {
+            if (inventoryIssue is not null || installed.Count > 8192 ||
+                installed.Any(other => ConflictsWith(target.Location, target.Program.Name, other)) ||
+                !IsHistoricalRegistrationAbsent(target.Program, entryExists))
+                return new(target, [], "Uninstaller.Residue.InstallationUnverified");
+            if ((historicalAnchorForTest ?? ReadHistoricalAnchor)(historical.Image) != historical)
+                return new(target, [], HistoricalEvidenceMissing);
+        }
+
         var competitors = target.InventoryBeforeUninstall
             .Where(other => !ReferenceEquals(other, target.Program)).Concat(installed)
             .Take(16385).ToArray();
@@ -353,6 +370,18 @@ internal sealed partial class PostUninstallResidues(
             .Concat(registryCandidates.Where(candidate => !authorized.Any(old => SameRegistry(candidate, old)))
                 .Select(candidate => candidate.ToReviewItem(oldRegistry.FirstOrDefault(old => SameRegistry(candidate, old)),
                     policy.ClassifyRegistry(candidate)))).ToArray();
+        if (target.HistoricalAnchor is not null)
+        {
+            observations = observations.Select(item =>
+            {
+                if (item.Policy is not { CanSelect: true } policyDecision || HistoricalCandidate(target, item)) return item;
+                var blocked = policyDecision with { Classification = ResiduePolicyClass.Inconclusive,
+                    Reason = ResiduePolicyReason.InsufficientEvidence, Risk = ResidueRemovalRisk.Blocked, Revision = null };
+                return item.Investigation is { } file ? file.ToReviewItem(item, blocked)
+                    : item.RegistryInvestigation!.ToReviewItem(item, blocked);
+            }).ToArray();
+            authorized = [];
+        }
         return legacy with
         {
             Items = authorized.Concat(observations.Where(item => item.Policy?.CanSelect == true)).ToArray(),

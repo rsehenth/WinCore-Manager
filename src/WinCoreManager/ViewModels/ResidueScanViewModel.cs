@@ -269,8 +269,9 @@ public partial class ResidueScanViewModel : ViewModelBase
         Title = LocalizationService.Source("Uninstaller.Residue.Review");
         StatusText = review.Status;
         SetRegistryCoverage([review]);
+        var hasMachineEvidence = SelectiveExecution?.HasMachineEvidence(review.Target);
         foreach (var item in review.Items)
-            Rows.Add(ReviewedRow(review.Target, item));
+            Rows.Add(ReviewedRow(review.Target, item, hasMachineEvidence));
         foreach (var item in review.NonEligibleItems)
         {
             var reason = item.Policy is null ? item.Justifications.FirstOrDefault() ?? LocalizationService.Source("Uninstaller.Residue.ProtectedLocation") : null;
@@ -319,8 +320,9 @@ public partial class ResidueScanViewModel : ViewModelBase
 
         foreach (var review in reviews)
         {
+            var hasMachineEvidence = SelectiveExecution?.HasMachineEvidence(review.Target);
             foreach (var item in review.Items)
-                Rows.Add(ReviewedRow(review.Target, item));
+                Rows.Add(ReviewedRow(review.Target, item, hasMachineEvidence));
             foreach (var item in review.NonEligibleItems)
             {
                 var reason = item.Policy is null ? item.Justifications.FirstOrDefault() ?? LocalizationService.Source("Uninstaller.Residue.ProtectedLocation") : null;
@@ -341,9 +343,9 @@ public partial class ResidueScanViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowRegistryEmpty));
     }
 
-    private ResidueItemRow ReviewedRow(PostUninstallTarget target, ResidueItem item)
+    private ResidueItemRow ReviewedRow(PostUninstallTarget target, ResidueItem item, bool? hasMachineEvidence)
     {
-        var runtimeReason = item.Policy is null ? null : SelectiveExecution?.UnsupportedReason(item, target);
+        var runtimeReason = item.Policy is null ? null : SelectiveExecution?.UnsupportedReason(item, target, hasMachineEvidence);
         return new ResidueItemRow(item, runtimeReason is null ? null : LocalizationService.Source(runtimeReason),
             programName: target.Program.Name, postUninstall: true)
         {

@@ -56,7 +56,8 @@ internal sealed partial class ResidueRegistryMutation(ResiduePathRules rules, Sa
     }
 
     private static bool ValidPath(string path) => path.Length <= 255 &&
-        !path.Split('\\').Any(part => part.Length == 0 || part.Any(ch => char.IsControl(ch) || ch is '[' or ']'));
+        !path.Split('\\').Any(part => part.Length == 0 || part.StartsWith(QuarantineKeyPrefix, StringComparison.OrdinalIgnoreCase) ||
+            part.Any(ch => char.IsControl(ch) || ch is '[' or ']'));
 
     private string? GetIsolatedHivePath()
     {

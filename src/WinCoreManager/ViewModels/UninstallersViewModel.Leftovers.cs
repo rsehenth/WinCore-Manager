@@ -675,6 +675,16 @@ public partial class UninstallersViewModel
         }
     }
 
+    internal async Task<PostUninstallReview?> ReviewHistoricalMachineAsync(ResidueIdentitySnapshot hint) =>
+        _residues is IPostUninstallResidues scanner
+            ? await scanner.ReviewHistoricalMachineAsync(hint, _inventory, CancellationToken.None)
+            : null;
+
+    internal async Task<PostUninstallReview?> ReviewHistoricalMachineAsync(InstalledProgram clue) =>
+        _residues is IPostUninstallResidues scanner
+            ? await scanner.ReviewHistoricalMachineAsync(clue, _inventory, CancellationToken.None)
+            : null;
+
     internal async Task<PostUninstallReview> RevalidatePostUninstallAsync(PostUninstallTarget target, CancellationToken token) =>
         _residues is IPostUninstallResidues scanner
             ? await scanner.ScanAsync(target, _inventory, token)

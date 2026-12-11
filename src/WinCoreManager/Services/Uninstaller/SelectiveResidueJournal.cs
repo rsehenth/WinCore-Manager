@@ -11,7 +11,7 @@ namespace WinCoreManager.Services.Uninstaller;
 
 internal enum SelectiveResidueState
 {
-    Selected, Checking, BackedUp, Removed, Blocked, Canceled, Failed, Restoring, Restored,
+    Selected, Checking, BackedUp, Removed, Blocked, Canceled, Failed, Restoring, Restored, Inconclusive,
 }
 
 internal sealed record SelectiveResidueReceipt(
@@ -21,7 +21,7 @@ internal sealed record SelectiveResidueReceipt(
     SelectiveResidueState State = SelectiveResidueState.Selected, string? Message = null,
     string? Integrity = null, string? ParentIdentity = null, bool AlternateVolume = false,
     long? RegistryGuardStamp = null, bool AdditionalConsent = false, Guid? LegacyBackupId = null,
-    SelectiveProgramRegistration? Registration = null)
+    SelectiveProgramRegistration? Registration = null, bool RegistryRenamed = false)
 {
     internal string ReviewedPath => ValueName is null ? Path : $"{Path} · " + (ValueName.Length == 0
         ? Localization.LocalizationService.Current["Uninstaller.RegistryDiscovery.DefaultValue"] : ValueName);

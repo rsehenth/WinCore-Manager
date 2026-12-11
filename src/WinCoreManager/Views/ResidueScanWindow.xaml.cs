@@ -58,12 +58,12 @@ public partial class ResidueScanWindow : Window
         ShowModel(owner, CreateModel(program, allPrograms));
     }
 
-    internal static void ShowIdentitySnapshot(Window owner, ResidueIdentitySnapshot snapshot)
+    internal static void ShowIdentitySnapshot(Window owner, ResidueIdentitySnapshot snapshot, string? limitation = null)
     {
         var program = new InstalledProgram { Name = snapshot.Name, DisplayVersion = snapshot.DisplayVersion ?? "",
             Publisher = snapshot.Publisher ?? "" };
         var target = new PostUninstallTarget(program) { IdentitySnapshot = snapshot };
-        var review = new PostUninstallReview(target, [], "Uninstaller.Residue.SavedIdentity")
+        var review = new PostUninstallReview(target, [], limitation ?? "Uninstaller.Residue.SavedIdentity")
         {
             NonEligibleItems = snapshot.Observations
                 .Where(item => item.IsDirectory.HasValue || item.Kind is ResidueIdentityKind.RegistryKey or ResidueIdentityKind.RegistryValue)

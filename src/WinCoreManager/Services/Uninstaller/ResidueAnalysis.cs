@@ -83,6 +83,12 @@ public sealed class ResidueAnalysisService : IResidueAnalysisService, IPostUnins
             startupSources, snapshotStore);
     }
 
+    Task<PostUninstallReview?> IPostUninstallResidues.ReviewHistoricalMachineAsync(ResidueIdentitySnapshot hint,
+        IProgramInventoryService inventory, CancellationToken token) => _postUninstall.ReviewHistoricalMachineAsync(hint, inventory, token);
+
+    Task<PostUninstallReview?> IPostUninstallResidues.ReviewHistoricalMachineAsync(InstalledProgram clue,
+        IProgramInventoryService inventory, CancellationToken token) => _postUninstall.ReviewHistoricalMachineAsync(clue, inventory, token);
+
     Task<ResidueIdentitySnapshot?> IPostUninstallResidues.LoadSnapshotAsync(Guid id) => _postUninstall.LoadSnapshotAsync(id);
 
     Task<IReadOnlyList<PostUninstallTarget>> IPostUninstallResidues.CaptureAsync(

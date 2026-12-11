@@ -11,17 +11,22 @@ namespace WinCoreManager.Services.Uninstaller;
 /// registration still existed. The profile copy of the snapshot is writable by the user's standard token; this
 /// record is not. Machine residues are executed only when the reviewed snapshot matches a record made here.
 /// </summary>
-internal sealed class MachineResidueEvidence(string directory)
+internal sealed class MachineResidueEvidence(string directory, Func<bool>? trustedProcess = null)
 {
     private const int MaxRetained = 256;
 
     // Test seam: a standard-token fixture cannot create an Administrators-owned chain.
     internal bool TrustCurrentUserForTest { get; init; }
-    private bool Available => Environment.IsPrivilegedProcess || TrustCurrentUserForTest;
+    private bool Available => TrustCurrentUserForTest || Environment.IsPrivilegedProcess && (trustedProcess?.Invoke() ?? true);
+
+    private static bool Valid(ResidueIdentitySnapshot? snapshot, DateTimeOffset now) =>
+        snapshot is { Machine: true, Version: ResidueIdentitySnapshot.CurrentVersion } &&
+        snapshot.Id != Guid.Empty && snapshot.OwnerSid == WindowsSessionCapabilities.CurrentUserSid() &&
+        snapshot.CapturedAt <= now && snapshot.CapturedAt >= now - ResidueIdentitySnapshotStore.Retention;
 
     internal bool Attest(ResidueIdentitySnapshot snapshot, DateTimeOffset now)
     {
-        if (!Available) return false;
+        if (!Valid(snapshot, now) || !Available) return false;
         using var pins = new WindowsStartupFileMove.DirectoryPins();
         SelectiveResidueJournal.PinPrivateDirectory(pins, directory, create: true, adminOnly: !TrustCurrentUserForTest);
         var retained = 0;
@@ -41,7 +46,7 @@ internal sealed class MachineResidueEvidence(string directory)
 
     internal bool IsAttested(ResidueIdentitySnapshot? snapshot)
     {
-        if (snapshot is null || !Available) return false;
+        if (snapshot is null || !Valid(snapshot, DateTimeOffset.UtcNow) || !Available) return false;
         try
         {
             using var pins = new WindowsStartupFileMove.DirectoryPins();

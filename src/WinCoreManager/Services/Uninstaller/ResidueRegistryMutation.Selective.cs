@@ -50,8 +50,8 @@ internal sealed partial class ResidueRegistryMutation
             PathsEqual(relative, software + @"WOW6432Node\" + path[software.Length..]) ? relative : null;
     }
 
-    internal long RemoveSelective(SelectiveResidueReceipt receipt, RegistryInvestigationFinding finding,
-        Action<SelectiveRegistryBackup> saveBackup, CancellationToken token)
+    internal long? RemoveSelective(SelectiveResidueReceipt receipt, RegistryInvestigationFinding finding,
+        Action<SelectiveRegistryBackup, bool> saveBackup, CancellationToken token)
     {
         if (!CanWriteSelective(finding))
             throw new UnauthorizedAccessException();
@@ -59,11 +59,18 @@ internal sealed partial class ResidueRegistryMutation
         using var root = OpenSelectiveRoot(receipt, out var path, out var rootPath, out var view);
         using var transaction = WindowsStartupRunRegistry.Begin();
         var session = new TransactedSession(isolatedHive ?? root.Handle, rootPath, transaction, view);
-        var parentPath = OpenSelectiveAncestors(session, path);
+        var direct = new DirectSession(session.Root, rootPath, view);
+        string parentPath;
+        try { parentPath = OpenSelectiveAncestors(session.Open, path); }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == ResourceManagerNotActive)
+        {
+            QuarantineRegistryLeaf(direct, path, receipt, finding, saveBackup, token);
+            return null;
+        }
         var leaf = receipt.Category == ResidueCategory.RegistryKey;
         var name = receipt.ValueName;
         var guardPath = leaf ? parentPath : path;
-        var direct = new DirectSession(session.Root, rootPath, view);
+        RequireMachineRegistryChain(direct, path, finding.Scope.Machine);
         // A retained handle cannot resolve to a replacement key after the transaction commits.
         using var guard = direct.Open(guardPath, KeyRead);
         var guardBefore = WindowsResidueRegistry.QueryLeafInfo(guard, out _, out _);
@@ -87,9 +94,10 @@ internal sealed partial class ResidueRegistryMutation
             if (backup.Values.Zip(observations).Any(pair =>
                 pair.Second.Fingerprint != Convert.ToHexString(SHA256.HashData(pair.First.Bytes))))
                 throw Changed();
-            saveBackup(backup);
+            saveBackup(backup, false);
             token.ThrowIfCancellationRequested();
             EnsureInstallerIdle();
+            RequireMachineRegistryChain(direct, path, finding.Scope.Machine);
             if (WindowsResidueRegistry.QueryLeafInfo(key, out children, out _) != stamp || leaf && children != 0 ||
                 leaf && !ReadSecurity(key).SequenceEqual(backup.Security!))
                 throw Changed();
@@ -123,9 +131,14 @@ internal sealed partial class ResidueRegistryMutation
     internal void RestoreSelective(SelectiveResidueReceipt receipt, SelectiveRegistryBackup backup, Action beforeCommit)
     {
         using var root = OpenSelectiveRoot(receipt, out var path, out var rootPath, out var view);
+        if (receipt.RegistryRenamed)
+        {
+            RestoreRegistryLeaf(new DirectSession(isolatedHive ?? root.Handle, rootPath, view), path, receipt, backup, beforeCommit);
+            return;
+        }
         using var transaction = WindowsStartupRunRegistry.Begin();
         var session = new TransactedSession(isolatedHive ?? root.Handle, rootPath, transaction, view);
-        var parentPath = OpenSelectiveAncestors(session, path);
+        var parentPath = OpenSelectiveAncestors(session.Open, path);
         var leaf = receipt.Category == ResidueCategory.RegistryKey;
         var name = receipt.ValueName;
         if (!leaf && (name is null || backup.Security is not null || backup.Values is not [var single] || single.Name != name))
@@ -210,13 +223,13 @@ internal sealed partial class ResidueRegistryMutation
         return RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Default);
     }
 
-    private static string OpenSelectiveAncestors(TransactedSession session, string path)
+    private static string OpenSelectiveAncestors(Func<string, int, SafeRegistryHandle> open, string path)
     {
         var segments = path.Split('\\');
         var current = segments[0];
         foreach (var segment in segments[1..])
         {
-            using var key = session.Open(current, KeyRead);
+            using var key = open(current, KeyRead);
             if (!ValueAbsent(key, "SymbolicLinkValue")) throw Changed();
             if (current.Length + segment.Length + 1 == path.Length) return current;
             current += "\\" + segment;

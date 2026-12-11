@@ -133,7 +133,25 @@ public partial class MainViewModel : ObservableObject
             var snapshot = await Uninstallers.LoadResidueSnapshotAsync(id);
             if (!Uninstallers.CanOpenManualResidue || !ReferenceEquals(record, History.SelectedRecord)) return;
             if (snapshot is not null && string.Equals(record.Target.Trim(), snapshot.Name, StringComparison.Ordinal))
-                Views.ResidueScanWindow.ShowIdentitySnapshot(owner, snapshot);
+            {
+                string? limitation = null;
+                if (Environment.IsPrivilegedProcess && snapshot.Machine &&
+                    Views.LocalizedDialog.Confirm(owner, LocalizationService.Source("Uninstaller.Residue.HistoricalReviewTitle"),
+                        LocalizationService.Source("Uninstaller.Residue.HistoricalReviewBody")))
+                {
+                    var historical = await Uninstallers.ReviewHistoricalMachineAsync(snapshot);
+                    if (!Uninstallers.CanOpenManualResidue || !ReferenceEquals(record, History.SelectedRecord)) return;
+                    if (historical is not null && (historical.Items.Count + historical.NonEligibleItems.Count > 0 ||
+                        historical.Investigation is not null))
+                    {
+                        Views.ResidueScanWindow.ShowPostUninstall(owner, historical, Uninstallers);
+                        return;
+                    }
+                    limitation = historical?.Limitation ?? Services.Uninstaller.PostUninstallResidues.HistoricalEvidenceMissing;
+                }
+                if (Uninstallers.CanOpenManualResidue && ReferenceEquals(record, History.SelectedRecord))
+                    Views.ResidueScanWindow.ShowIdentitySnapshot(owner, snapshot, limitation);
+            }
             else
                 History.StatusText = LocalizationService.Source("History.ResidueSnapshotUnavailable");
         };
@@ -146,8 +164,23 @@ public partial class MainViewModel : ObservableObject
         {
             if (!Uninstallers.CanOpenManualResidue) return;
             var program = Views.ManualResidueDialog.Show(owner, targetName);
-            if (program is not null)
-                Views.ResidueScanWindow.Show(owner, program, await Uninstallers.ProgramsForResidueAnalysisAsync());
+            if (program is null) return;
+            if (Environment.IsPrivilegedProcess && program.InstallLocation.Length > 0 &&
+                Views.LocalizedDialog.Confirm(owner, LocalizationService.Source("Uninstaller.Residue.HistoricalReviewTitle"),
+                    LocalizationService.Source("Uninstaller.Residue.HistoricalReviewBody")))
+            {
+                var historical = await Uninstallers.ReviewHistoricalMachineAsync(program);
+                if (!Uninstallers.CanOpenManualResidue) return;
+                if (historical is not null && (historical.Items.Count + historical.NonEligibleItems.Count > 0 ||
+                    historical.Investigation is not null))
+                {
+                    Views.ResidueScanWindow.ShowPostUninstall(owner, historical, Uninstallers);
+                    return;
+                }
+                History.StatusText = LocalizationService.Source(historical?.Limitation ??
+                    Services.Uninstaller.PostUninstallResidues.HistoricalEvidenceMissing);
+            }
+            Views.ResidueScanWindow.Show(owner, program, await Uninstallers.ProgramsForResidueAnalysisAsync());
         };
         if (windowsApps is not null)
             windowsApps.OpenHistory = () =>

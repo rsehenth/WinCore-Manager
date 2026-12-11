@@ -8226,7 +8226,7 @@ Select this item for this review?</value></data>
     <value>Machine leftover. Removal requires uninstalling the program with WinCore Manager running as an administrator, which records the ownership proof in protected storage. Recovery is also performed in that instance.</value>
   </data>
   <data name="Uninstaller.Selective.MachineEvidence" xml:space="preserve">
-    <value>The ownership proof for this machine leftover was not recorded in protected storage. To remove it, uninstall the program with WinCore Manager running as an administrator.</value>
+    <value>This leftover has no valid machine evidence. In a protected copy of WinCore, investigate the app again from History or capture evidence during an elevated uninstall.</value>
   </data>
   <data name="Uninstaller.Selective.ElevatedUserScope" xml:space="preserve">
     <value>While WinCore Manager runs as an administrator, only machine leftovers are removed. User profile items are removed and recovered in WinCore Manager without elevation.</value>
@@ -8275,5 +8275,32 @@ Select this item for this review?</value></data>
   </data>
   <data name="Uninstaller.Selective.FolderChanged" xml:space="preserve">
     <value>The folder changed, contains data, or its metadata could not be preserved.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryValueNeedsKtm" xml:space="preserve">
+    <value>KTM is unavailable (6801). This value requires a registry transaction for removal.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryLeafNeedsKtm" xml:space="preserve">
+    <value>KTM is unavailable (6801). In-place quarantine supports only software settings leaf keys.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryQuarantined" xml:space="preserve">
+    <value>Key removed from its original path and preserved in registry quarantine.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryInconclusive" xml:space="preserve">
+    <value>The registry changed and the outcome could not be verified. Copies were preserved for review.</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Inconclusive" xml:space="preserve">
+    <value>Inconclusive</value>
+  </data>
+  <data name="Uninstaller.Residue.HistoricalReviewTitle" xml:space="preserve">
+    <value>Investigate machine residues again</value>
+  </data>
+  <data name="Uninstaller.Residue.HistoricalReviewBody" xml:space="preserve">
+    <value>Investigate this uninstalled app again? History suggests where to look. Removal requires current evidence and separate confirmation.</value>
+  </data>
+  <data name="Uninstaller.Residue.HistoricalEvidenceMissing" xml:space="preserve">
+    <value>This review requires a remaining signed executable with matching product, version, and publisher and a corresponding protected App Paths reference in HKLM.</value>
+  </data>
+  <data name="Uninstaller.Selective.MachineSource" xml:space="preserve">
+    <value>Machine cleanup requires a same-account session and a portable package whose code and dependencies are protected from writes by standard accounts.</value>
   </data>
 </root>
