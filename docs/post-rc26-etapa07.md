@@ -1,6 +1,57 @@
 # RC.27 — 07 — Execução e recuperação seletivas
 
-## Estado
+## Continuação da Etapa 07
+
+A Etapa 07 permanece **aberta** na worktree `post-rc26`, branch `feature/post-rc26-improvements`. O proprietário aceitou tecnicamente a 07A como base e reservou a homologação manual para a conclusão integral da etapa. O candidato desta continuação é **1.0.0-rc.26** e fica disponível como evidência técnica local.
+
+### 07A — Execução e recuperação individual
+
+A rota de arquivos individuais e HKCU segue com token padrão. Um teste nativo interrompeu o fluxo após a confirmação da mutação do Registro e antes de gravar o carimbo do contexto no diário. O valor ficou ausente, o irmão permaneceu intacto, o backup persistiu e o recibo ficou em `BackedUp` sem `RegistryGuardStamp`. Reabrir o diário preservou o estado inconclusivo e a recuperação automática foi recusada. Esse intervalo continua incapaz de distinguir com segurança uma interrupção após o commit de outras alterações concorrentes apenas pelo estado do destino. [Teste](../tests/WinCoreManager.Tests/Rc27SelectiveExecutionTests.cs)
+
+### 07B — Execução e recuperação privilegiadas de máquina
+
+A rota privilegiada continua pendente. Os guardas atuais mantêm Program Files, Program Files (x86), ProgramData e HKLM fora do executor seletivo. O teste novo verifica que a confirmação explícita no fluxo padrão preserva uma fixture de arquivo em Program Files e rejeita um achado sintético de HKLM. O ambiente tinha token padrão. Aprovação e recusa de UAC, mutação de HKLM e armazenamento privilegiado continuam sem qualificação nativa.
+
+O snapshot pré-desinstalação usa DPAPI no contexto do usuário. Esse contrato preserva o contexto do perfil e serve à investigação. Um worker elevado ainda precisa de uma origem independente para comprovar a propriedade anterior, incluindo quando o cadastro ARP foi removido. Identidade de pipe e PID autenticam o transporte, mas não tornam as provas enviadas pela interface autoritativas. O pacote portátil usa apphost, DLL e runtime lado a lado, sem uma implantação protegida para um worker de resíduos. O reaproveitamento direto da elevação de inicialização ou da rota da Lixeira não estabelece essa cadeia de confiança. [Snapshot](../src/WinCoreManager/Services/Uninstaller/ResidueIdentitySnapshot.cs) · [Worker de inicialização](../src/WinCoreManager/Services/Startup/ElevatedStartupRunner.cs) · [Contrato de ACL de imagens](../src/WinCoreManager/Services/Uninstaller/MachineUninstallPolicy.cs)
+
+O aceite pendente exige uma origem protegida para o código do worker e as provas prévias, confirmação vinculada ao item que o worker validar, escrita e recuperação de máquina por ID com mídia e recibos protegidos e testes em Windows isolado com UAC. A rota de recuperação do perfil da 07A continua independente.
+
+### 07C — Diretórios como unidade
+
+A continuação cobre **diretórios vazios elegíveis** em NTFS, no escopo não privilegiado. A revisão vincula a identidade do diretório e do pai aos metadados observados. O executor prepara uma cópia vazia verificada, no mesmo volume, com atributos suportados, timestamps de criação e última modificação, proprietário, grupo e DACL. A cópia é criada sob o pai original para reproduzir a herança e vai para a quarentena sob um nome derivado do recibo. Uma divergência em metadados ou um stream de diretório bloqueia a operação.
+
+Após o checkpoint e a revalidação, o Windows marca exclusivamente o diretório vazio para exclusão pelo handle. A fixture adicionou um arquivo depois da última checagem e o kernel recusou a exclusão com Win32 145, preservando o arquivo. A recuperação exige o mesmo pai, destino ausente e backup íntegro. O destino recebe a pasta por renomeação sem substituição. A cópia restaurada tem uma nova identidade NTFS. Uma interrupção anterior à publicação do recibo final deixa o backup registrado como inconclusivo. Uma interrupção durante a preparação da cópia pode deixar o diretório temporário identificável pelo ID do recibo. [Execução](../src/WinCoreManager/Services/Uninstaller/SelectiveResidueExecution.EmptyDirectory.cs) · [Metadados](../src/WinCoreManager/Services/Uninstaller/EmptyResidueDirectory.cs)
+
+A remoção de diretórios **não vazios** como unidade ainda está pendente. Uma renomeação englobaria qualquer filho criado depois da inspeção. O oplock de diretório sinaliza a alteração da enumeração, e a operação externa pode prosseguir sem confirmação do observador. O TxF também permite que alterações externas de diretório apareçam durante a enumeração. Pastas mistas continuam navegáveis, com seleção individual dos filhos elegíveis. [Oplocks no Windows](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_request_oplock) · [Enumeração e TxF](https://learn.microsoft.com/en-us/windows/win32/fileio/programming-considerations-for-transacted-fileio-)
+
+### Procedência do apphost
+
+O script publicou um diretório autocontido `win-x64` com o runtime 10.0.15 e DLL gerenciada separada. Os dois EXEs anteriores contêm o nome `WinCoreManager.dll` e têm o mesmo SHA-256. A configuração do runtime também é idêntica. As duas DLLs têm SHA-256 distintos e cada par EXE e DLL corresponde ao manifesto do próprio pacote. O verificador do repositório aprovou os ZIPs para os commits `5f99769a17523c4f0375d24252f291688b42823b` e `b4a8db90beda5d0b8e9f3011dbb0375e8fb2d259`. O EXE compartilhado é o apphost nativo que inicia a DLL do seu diretório. Evidência `apphost-provenance.log`. [Publicação .NET](https://learn.microsoft.com/en-us/dotnet/core/deploying/) · [Empacotamento](../tools/New-PortableRelease.ps1) · [Verificador](../tools/Test-ReleaseChecksums.ps1)
+
+### Artefato e verificações desta continuação
+
+- Commit dos binários `f798f5ccf758880885ef347fed6b5cde4c083757`.
+- Candidato local [WinCoreManager.exe](<D:/Testes/WinCoreManager-Evidence/post-rc26/07-continuacao/portable-win-x64-final/WinCoreManager.exe>).
+- SHA-256 EXE `52E51BF53A32ED38ECB8BCD9E651101DB6A249BDE4224DEF1AA46BB657204A7E`.
+- SHA-256 DLL `502C717FC1DC38D77BFF48375F12B3E6B2BD59CB99C48D7D55A2A179FBC89D8A`.
+- SHA-256 ZIP `1F7BE34ABD751D952BA2D93C670A25C13C3CA8E1A24B8EAE9B2C65A7BB9ACE5A`.
+- As quatro builds Release independentes usaram SDK 10.0.404 e `-c Release -warnaserror --no-incremental`. Zero avisos e erros. Nebula passou 54/54. Os testes direcionados passaram 55/55, incluindo localização e 22 cenários de execução seletiva. A regressão passou 654/654, em 639 casos da matriz principal e 15 da classe WPF, sem falhas ou ignorados. Logs `qualified-final.trx` e `qualified-wpf-final.trx`.
+- A primeira rodada focada identificou diferenças de herança na cópia inicial da DACL. O controle isolou a divergência na segurança. O controle com cópia sob o pai original passou sem relaxar a comparação do descritor. Logs `directory-initial.log`, `directory-diagnosis.log`, `directory-control.trx` e `directed-final.trx`.
+- Smoke PT-BR e EN-US com 311 entradas de manifesto validadas, fechamento limpo, `SQLite quick_check = ok` e zero processos residuais. Logs `package.log`, `layout-qualified.log`, `smoke-qualified.log` e `sha256-qualified.txt`.
+- Graphify atualizado com 20.010 nós, 64.078 arestas e 545 comunidades. O extrator registrou a limitação preexistente em `MemoryBenchmark.cs`. Logs `graphify.log` e `graphify-query.log`.
+- Evidências em `D:\Testes\WinCoreManager-Evidence\post-rc26\07-continuacao`. Os diretórios temporários já preservados na 07A permanecem intactos. A política automática também rejeitou a limpeza recursiva dos dois novos diretórios de teste identificados em `cleanup-check.log`. A origem do Registro permanece consultável e copiável. A abertura direta da chave e a homologação sob mudança real de DPI continuam pendentes.
+- Sessão `01a26517-de51-7fd0-a70c-48ecdd34b845`. Codex baseado em GPT-6, complexidade 10/10. A variante do modelo e o nível de raciocínio efetivo não foram expostos. Sem subagentes.
+
+### Arquivos modificados na continuação
+
+- Investigação e política de arquivos em `ResidueFileInvestigator.cs`, `ResidueInvestigationEvidence.cs` e `ResidueOwnershipPolicy.cs`.
+- Mutação e recuperação em `EmptyResidueDirectory.cs`, `ResidueFileGuard.cs`, `ResidueRecoveryIntegrity.cs`, `SelectiveResidueExecution.cs` e `SelectiveResidueExecution.EmptyDirectory.cs`.
+- Recursos em `Strings.resx` e `Strings.en-US.resx`. Fixtures em `Rc27SelectiveExecutionTests.cs`.
+- Documentação em `post-rc26-etapa07.md`, `post-rc26-roadmap.md` e `post-rc26-backlog.md`.
+
+## Registro da entrega original da 07A
+
+## Estado da entrega original
 
 Entrega técnica parcial em `feature/post-rc26-improvements`. O executável permanece em **1.0.0-rc.26**. A implementação cobre arquivos individuais em escopo permitido e itens transacionáveis do HKCU. A Etapa 07 continua aberta para a rota privilegiada de máquina e a recuperação de diretórios selecionados como unidade. A homologação manual cabe ao proprietário. A versão permanece local.
 

@@ -70,7 +70,10 @@ O [roadmap](post-rc26-roadmap.md) fixa o diagnóstico, a arquitetura proposta e 
 
 ## 07 — Execução, privilégio, quarentena e recuperação
 
-- **Estado.** Entrega parcial para homologação do escopo implementado. Arquivos individuais e objetos elegíveis do HKCU têm execução, recibos persistentes e recuperação seletivas. A rota privilegiada e a recuperação de diretórios selecionados como unidade permanecem abertas. [Entrega e evidências](post-rc26-etapa07.md)
+- **Estado.** Etapa aberta. A homologação manual do proprietário aguarda a conclusão integral.
+- **07A.** Execução e recuperação individual aceitas tecnicamente como base, com arquivos e HKCU. A injeção após o commit nativo do Registro confirmou que o diário preserva o backup inconclusivo.
+- **07B.** Execução e recuperação privilegiadas de máquina pendentes. Exige prova de propriedade de origem confiável para o worker elevado e validação nativa de UAC, HKLM e armazenamento protegido.
+- **07C.** Diretórios vazios implementados e verificados. Diretórios não vazios como unidade, com proteção contra inclusão concorrente de filhos, permanecem pendentes. [Entrega e evidências](post-rc26-etapa07.md)
 
 - [ ] Vincular plano confirmado a objeto, origem, versão e evidências. Revalidar a posse, atividade, estado do instalador, inventário, caminhos ancestrais e ID do recurso na entrada do mutador. Usar lock e handle quando aplicável. Elevação mínima, com escopo delimitado e validação independente. Respeitar token/usuário explícito e registrar recusa UAC.
 - [ ] Reusar guardas, backup, manifests e restauração. Estender quarentena segura por volume e diário recuperável com checkpoints. Cobrir chave, subchave e valor, preservar tipos, visões e irmãos. Verificar original ausente após ação, backup legível e recuperação sem sobrescrita silenciosa. Distinguir recurso que sumiu por terceiro de remoção concluída.
