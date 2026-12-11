@@ -72,10 +72,13 @@ public partial class ResidueItemRow : ObservableObject
     public string CategoryLabel => Item.CategoryLabel;
 
     public string Location => _postUninstall && Item.ValueName is { } valueName
-        ? $"{Item.ReviewedLocation} · {valueName}" : Item.ReviewedLocation;
+        ? $"{Item.ReviewedLocation} · {ValueDisplayName(valueName)}" : Item.ReviewedLocation;
 
     public string ConfidenceLabel => LocalizationService.Source($"ResidueAdvanced.Confidence.{Item.Confidence}");
-    public string? DetailedValue => Item.ValueName is null ? null : $"{Item.ValueName} · {Item.ValueType ?? "—"}";
+    private static string ValueDisplayName(string name) => name.Length == 0
+        ? LocalizationService.Current["Uninstaller.RegistryDiscovery.DefaultValue"] : name;
+
+    public string? DetailedValue => Item.ValueName is null ? null : $"{ValueDisplayName(Item.ValueName)} · {Item.ValueType ?? "—"}";
     public string ValueDetails => DetailedValue ?? "—";
 
     public Brush ConfidenceBrush => Item.Confidence switch
@@ -201,6 +204,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         Rows.Clear();
         Title = LocalizationService.Source("Uninstaller.Residue.Review");
         StatusText = review.Status;
+        SetRegistryCoverage([review]);
         foreach (var item in review.Items)
             Rows.Add(new ResidueItemRow(item, programName: review.Target.Program.Name, postUninstall: true) { PostUninstallTarget = review.Target });
         foreach (var item in review.NonEligibleItems)
@@ -244,6 +248,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         _removalAttempted = false;
         Rows.Clear();
         Title = LocalizationService.Source("Uninstaller.Residue.BatchTitle", reviews.Count);
+        SetRegistryCoverage(reviews);
         var totalEligible = reviews.Sum(r => r.Items.Count);
         var totalNonEligible = reviews.Sum(r => r.NonEligibleItems.Count);
         StatusText = totalEligible > 0
@@ -466,10 +471,27 @@ public partial class ResidueScanViewModel : ViewModelBase
     /// Estado vazio da aba de Registro, distinguindo: nenhum resíduo encontrado; chaves
     /// encontradas, mas compartilhadas ou protegidas; elegíveis aparecem nas linhas.
     /// </summary>
+    public string RegistryCoverage { get; private set; } = string.Empty;
+    public bool HasRegistryCoverage => RegistryCoverage.Length != 0;
+    private bool _partialRegistryCoverage;
+
+    private void SetRegistryCoverage(IReadOnlyList<PostUninstallReview> reviews)
+    {
+        _partialRegistryCoverage = reviews.Any(review => review.RegistryInvestigation?.Partial == true);
+        RegistryCoverage = string.Join("\n\n", reviews.Where(review => review.RegistryInvestigation is not null)
+            .Select(review => $"{review.Target.Program.Name}\n" +
+                string.Join("\n", review.RegistryInvestigation!.Coverage.Select(source => source.Describe()))));
+        OnPropertyChanged(nameof(RegistryCoverage));
+        OnPropertyChanged(nameof(HasRegistryCoverage));
+        OnPropertyChanged(nameof(RegistryEmptyMessage));
+    }
+
     public string RegistryEmptyMessage => ProgramStillInstalled
         ? LocalizationService.Source("Message.AppStillInstalledNoResidues")
         : RegistryCount == 0
-        ? LocalizationService.Source("ResidueAdvanced.RegistryEmpty")
+        ? HasRegistryCoverage
+            ? LocalizationService.Source(_partialRegistryCoverage ? "Uninstaller.RegistryDiscovery.EmptyPartial" : "Uninstaller.RegistryDiscovery.Empty")
+            : LocalizationService.Source("ResidueAdvanced.RegistryEmpty")
         : LocalizationService.Source("ResidueAdvanced.RegistryProtectedOnly0", RegistryCount);
 
     public int ProtectedMachineCount => _protectedMachineCount;

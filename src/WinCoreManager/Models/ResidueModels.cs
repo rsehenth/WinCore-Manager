@@ -41,6 +41,7 @@ public sealed class ResidueItem
     public long SizeBytes { get; init; }
     /// <summary>Identidade e conteúdo observados na detecção; a execução exige exatamente o mesmo valor.</summary>
     public string? Fingerprint { get; init; }
+    internal Services.Uninstaller.RegistryInvestigationFinding? RegistryInvestigation { get; init; }
     internal long? ObservedRegistryWrite { get; init; }
     internal Services.Uninstaller.ResidueCandidateEvidence? Investigation { get; init; }
     /// <summary>
@@ -53,10 +54,12 @@ public sealed class ResidueItem
     public string? ValueType { get; init; }
 
     public bool IsRegistry => Category is ResidueCategory.RegistryKey or ResidueCategory.RegistryValue;
-    public string ReviewedLocation => IsRegistry
+    public string ReviewedLocation => RegistryInvestigation is { } finding
+        ? $"{Location} [{LocalizationService.Current[$"Uninstaller.RegistryDiscovery.View.{finding.Scope.View}"]}]"
+        : IsRegistry
         ? $"{Location} [{(Is64BitView && !Location.Contains(@"\Wow6432Node\", StringComparison.OrdinalIgnoreCase) ? 64 : 32)}-bit]"
         : Location;
-    public bool IsEligibleForCleanup => Confidence == ResidueConfidence.High && Category != ResidueCategory.RegistryValue;
+    public bool IsEligibleForCleanup => RegistryInvestigation is null && Confidence == ResidueConfidence.High && Category != ResidueCategory.RegistryValue;
 
     public string CategoryLabel => Category switch
     {

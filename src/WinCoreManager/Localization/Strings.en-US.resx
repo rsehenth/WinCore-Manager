@@ -8090,4 +8090,56 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.Investigation.Content.Driver" xml:space="preserve"><value>Possible driver component</value></data>
   <data name="Uninstaller.Investigation.Content.Shortcut" xml:space="preserve"><value>Shortcut</value></data>
   <data name="Uninstaller.Investigation.Content.Unknown" xml:space="preserve"><value>Unknown content type</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Coverage" xml:space="preserve"><value>Registry coverage</value></data>
+  <data name="Uninstaller.RegistryDiscovery.CoverageRow" xml:space="preserve"><value>{0} · {1} · {2} · {3} · {4} keys, {5} values, {6} candidates · {7:N0} ms</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Complete" xml:space="preserve"><value>Completed within scope</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Empty" xml:space="preserve"><value>No candidates in the Registry sources checked.</value></data>
+  <data name="Uninstaller.RegistryDiscovery.EmptyPartial" xml:space="preserve"><value>No candidates in the Registry sources checked. Coverage was partial.</value></data>
+  <data name="Uninstaller.RegistryDiscovery.DefaultValue" xml:space="preserve"><value>(Default)</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Physical" xml:space="preserve"><value>Physical location: {0}</value></data>
+  <data name="Uninstaller.RegistryDiscovery.View.Shared" xml:space="preserve"><value>Shared view</value></data>
+  <data name="Uninstaller.RegistryDiscovery.View.Registry32" xml:space="preserve"><value>32-bit</value></data>
+  <data name="Uninstaller.RegistryDiscovery.View.Registry64" xml:space="preserve"><value>64-bit</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.Missing" xml:space="preserve"><value>Absent</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.AccessDenied" xml:space="preserve"><value>Access denied</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.Limited" xml:space="preserve"><value>Partial (scope or size limit)</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.Timeout" xml:space="preserve"><value>Timed out</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.Canceled" xml:space="preserve"><value>Canceled</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.Changed" xml:space="preserve"><value>Changed during inspection</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.Redirected" xml:space="preserve"><value>Physical path could not be verified</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Software" xml:space="preserve"><value>Product and publisher configuration</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.VirtualStore" xml:space="preserve"><value>Registry VirtualStore</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Arp" xml:space="preserve"><value>Uninstall entries (ARP)</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.AppPaths" xml:space="preserve"><value>App Paths</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Startup" xml:space="preserve"><value>Run and RunOnce</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.StartupApproved" xml:space="preserve"><value>StartupApproved</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Com" xml:space="preserve"><value>COM servers (CLSID)</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Classes" xml:space="preserve"><value>Classes, associations, protocols and shell</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.ClassLinks" xml:space="preserve"><value>Linked ProgID, AppID and TypeLib</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.RegisteredApplications" xml:space="preserve"><value>Registered applications and capabilities</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Msi" xml:space="preserve"><value>Windows Installer product references</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Msix" xml:space="preserve"><value>AppModel package references</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Services" xml:space="preserve"><value>Service registry references</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Tasks" xml:space="preserve"><value>Task Scheduler registry references</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.UserScope" xml:space="preserve"><value>Current user hive</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Snapshot" xml:space="preserve"><value>Pre-uninstall identity</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Executable" xml:space="preserve"><value>Exact application executable</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Library" xml:space="preserve"><value>Exact identified application library</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Directory" xml:space="preserve"><value>Reference to an identified application directory</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Installer" xml:space="preserve"><value>Exact installer or uninstaller path</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.ProductCode" xml:space="preserve"><value>Exact MSI ProductCode</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Package" xml:space="preserve"><value>Exact package identifier</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Registration" xml:space="preserve"><value>Matches the recorded uninstall registration</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Name" xml:space="preserve"><value>Exact product name. Ownership is inconclusive.</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Alias" xml:space="preserve"><value>Corroborated alias. Ownership is inconclusive.</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.PublisherProduct" xml:space="preserve"><value>Publisher and product identity</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Historical" xml:space="preserve"><value>Corroborated by pre-uninstall identity</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.CrossReference" xml:space="preserve"><value>Linked registration verified at scan time</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Shared" xml:space="preserve"><value>Shared container or registration</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.OtherProduct" xml:space="preserve"><value>Also references another product</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Restricted" xml:space="preserve"><value>Protected registration for consultation</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Associations" xml:space="preserve"><value>File associations and extensions</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.ShellExtensions" xml:space="preserve"><value>Shell extensions and context menus</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.NotApplicable" xml:space="preserve"><value>No applicable identity lead</value></data>
 </root>

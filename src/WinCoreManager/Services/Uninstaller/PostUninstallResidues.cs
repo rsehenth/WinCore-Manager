@@ -25,6 +25,7 @@ internal sealed record PostUninstallRegistryEvidence(string Fingerprint, long? L
 internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnlyList<ResidueItem> Items, string? Limitation = null)
 {
     internal ResidueFileInvestigation? Investigation { get; init; }
+    internal ResidueRegistryInvestigation? RegistryInvestigation { get; init; }
     /// <summary>Candidatos detectados nos locais verificados, mas protegidos ou não elegíveis (somente leitura).</summary>
     internal IReadOnlyList<ResidueItem> NonEligibleItems { get; init; } = [];
     internal int ProtectedCount => NonEligibleItems.Count(item => item.Confidence == ResidueConfidence.Protected);
@@ -41,7 +42,7 @@ internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnly
             if (Investigation is { } investigation)
             {
                 var state = Limitation == "Uninstaller.Residue.Canceled" ? ResidueInvestigationState.Canceled
-                    : Limitation is not null ? ResidueInvestigationState.Partial : investigation.State;
+                    : Limitation is not null || RegistryInvestigation?.Partial == true ? ResidueInvestigationState.Partial : investigation.State;
                 var summary = loc.Format($"Uninstaller.Investigation.Status.{state}", program);
                 var outcomes = Items.Count + NonEligibleItems.Count == 0
                     ? loc["Uninstaller.Investigation.Empty"]
@@ -90,7 +91,7 @@ internal sealed partial class PostUninstallResidues(
     ResiduePathRules rules, IResidueRegistryReader registry, IResidueQuarantineService? quarantine,
     Func<InstalledProgram, bool?> entryExists, Func<string, bool>? pendingFileOperations = null,
     IReadOnlyList<PostUninstallShortcutRoot>? shortcutRoots = null,
-    IReadOnlyList<IStartupSource>? startupSources = null, ResidueIdentitySnapshotStore? snapshotStore = null) : IPostUninstallResidues
+    IReadOnlyList<IStartupSource>? startupSources = null, ResidueIdentitySnapshotStore? snapshotStore = null, IRegistryInvestigationReader? registryInvestigationReader = null) : IPostUninstallResidues
 {
     private const string Limit = "Uninstaller.Residue.Limit";
     private const string ReadError = "Uninstaller.Residue.ReadError";
@@ -288,8 +289,10 @@ internal sealed partial class PostUninstallResidues(
             () => new ResidueFileInvestigator(rules, shortcutRoots ?? []).Scan(target, competitors, onProgress, token,
                 inventoryAvailable: inventoryIssue is null), token);
         var authorizationTask = VerifyExistingAsync();
-        await Task.WhenAll(investigationTask, authorizationTask).ConfigureAwait(false);
         var investigation = await investigationTask.ConfigureAwait(false);
+        var advancedReader = registryInvestigationReader ?? (registry is WindowsResidueRegistry ? new WindowsRegistryInvestigationReader() : null);
+        var registryDiscovery = advancedReader is null ? null : await Task.Run(() =>
+            new ResidueRegistryInvestigator(advancedReader).Scan(target, competitors, investigation, onProgress, token)).ConfigureAwait(false);
         var legacy = await authorizationTask.ConfigureAwait(false);
         if (inventoryIssue is not null)
             investigation = investigation with
@@ -297,7 +300,7 @@ internal sealed partial class PostUninstallResidues(
                 Coverage = [..investigation.Coverage, new("Uninstaller.Investigation.Inventory", null,
                     inventoryIssue == Limit ? ResidueSourceState.Limited : ResidueSourceState.Unavailable, 0, TimeSpan.Zero)],
             };
-        if (token.IsCancellationRequested && investigation.Candidates.Count == 0)
+        if (token.IsCancellationRequested && investigation.Candidates.Count == 0 && registryDiscovery is null)
             token.ThrowIfCancellationRequested();
 
         var findings = investigation.Candidates.ToDictionary(candidate => candidate.Path, StringComparer.OrdinalIgnoreCase);
@@ -309,17 +312,29 @@ internal sealed partial class PostUninstallResidues(
             StringComparer.OrdinalIgnoreCase);
         var existingObservations = legacy.NonEligibleItems.Where(item => !item.IsRegistry)
             .ToLookup(item => item.Location, StringComparer.OrdinalIgnoreCase);
-        var observations = legacy.NonEligibleItems.Where(item => item.IsRegistry || !findings.ContainsKey(item.Location))
+        var registryCandidates = registryDiscovery?.Findings ?? [];
+        var oldRegistry = legacy.NonEligibleItems.Where(item => item.IsRegistry).ToArray();
+        var observations = legacy.NonEligibleItems.Where(item => item.IsRegistry
+                ? !registryCandidates.Any(candidate => SameRegistry(candidate, item)) : !findings.ContainsKey(item.Location))
             .Concat(investigation.Candidates.Where(item => !existingFiles.Contains(item.Path))
-                .Select(item => item.ToReviewItem(existingObservations[item.Path].OrderByDescending(old => old.Confidence).FirstOrDefault()))).ToArray();
+                .Select(item => item.ToReviewItem(existingObservations[item.Path].OrderByDescending(old => old.Confidence).FirstOrDefault())))
+            .Concat(registryCandidates.Where(candidate => !authorized.Any(old => SameRegistry(candidate, old)))
+                .Select(candidate => candidate.ToReviewItem(oldRegistry.FirstOrDefault(old => SameRegistry(candidate, old))))).ToArray();
         return legacy with
         {
             Items = authorized,
             NonEligibleItems = observations,
             Investigation = investigation,
+            RegistryInvestigation = registryDiscovery,
             Limitation = token.IsCancellationRequested ? "Uninstaller.Residue.Canceled" :
                 legacy.Limitation ?? (investigation.State == ResidueInvestigationState.Partial ? "Uninstaller.Investigation.Partial" : null),
         };
+
+        static bool SameRegistry(RegistryInvestigationFinding candidate, ResidueItem item) =>
+            item.IsRegistry && string.Equals(candidate.Location, item.Location, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(candidate.ValueName, item.ValueName, StringComparison.OrdinalIgnoreCase) &&
+            (candidate.Scope.View == RegistryInvestigationView.Shared ||
+                item.Is64BitView == (candidate.Scope.View == RegistryInvestigationView.Registry64));
 
         async Task<PostUninstallReview> VerifyExistingAsync()
         {

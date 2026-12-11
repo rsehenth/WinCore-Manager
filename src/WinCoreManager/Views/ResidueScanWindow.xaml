@@ -313,7 +313,8 @@
                                                 Width="120" IsReadOnly="True" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock Grid.Row="1" Text="{loc:Localized RegistryEmptyMessage}"
+                    <StackPanel Grid.Row="1">
+                    <TextBlock Text="{loc:Localized RegistryEmptyMessage}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
                                Margin="12,8"
@@ -322,6 +323,12 @@
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                TextWrapping="Wrap"
                                Visibility="{Binding ShowRegistryEmpty, Converter={StaticResource BoolToVis}}" />
+                    <Expander Header="{loc:Loc Uninstaller.RegistryDiscovery.Coverage}" Margin="12,4"
+                              Visibility="{Binding HasRegistryCoverage, Converter={StaticResource BoolToVis}}">
+                        <TextBox Text="{Binding RegistryCoverage, Mode=OneWay}" IsReadOnly="True"
+                                 TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MaxHeight="168" />
+                    </Expander>
+                    </StackPanel>
                     </Grid>
                 </TabItem>
             </TabControl>

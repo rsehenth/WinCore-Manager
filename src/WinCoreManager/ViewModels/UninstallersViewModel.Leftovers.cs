@@ -22,7 +22,7 @@ public sealed class PostUninstallResultRow : ObservableObject
     internal PostUninstallReview Review => _review;
     public string Status => _review.Status;
     public bool CanReview => _review.Items.Count > 0;
-    public bool HasNonEligible => _review.NonEligibleItems.Count > 0;
+    public bool HasNonEligible => _review.NonEligibleItems.Count > 0 || _review.RegistryInvestigation is not null;
 
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e) => OnPropertyChanged(nameof(Status));
 
@@ -174,7 +174,7 @@ public partial class UninstallersViewModel
         var withEligible = reviews.Where(r => r.Items.Count > 0).ToArray();
         if (!analysisCanceled && withEligible.Length > 0 && ShowPostUninstallBatchReview is { } showBatch)
         {
-            cleanupOutcome = showBatch(reviews.Where(r => r.Items.Count > 0 || r.NonEligibleItems.Count > 0).ToArray());
+            cleanupOutcome = showBatch(reviews.Where(r => r.Items.Count > 0 || r.NonEligibleItems.Count > 0 || r.RegistryInvestigation is not null).ToArray());
             if (cleanupOutcome is { RemovalAttempted: true })
             {
                 await RefreshPostUninstallRowsAfterReviewAsync().ConfigureAwait(true);

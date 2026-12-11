@@ -1,0 +1,157 @@
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
+using WinCoreManager.Services.Startup;
+
+namespace WinCoreManager.Services.Uninstaller;
+
+internal enum RegistryInvestigationView { Shared, Registry32, Registry64 }
+internal enum RegistryInvestigationIssue { Missing, NotApplicable, AccessDenied, Unavailable, Limited, Timeout, Canceled, Changed, Redirected }
+
+internal readonly record struct RegistryInvestigationScope(bool Machine, string? Sid, RegistryInvestigationView View)
+{
+    internal string Hive => Machine ? "HKEY_LOCAL_MACHINE" : "HKEY_CURRENT_USER";
+    internal string PhysicalRoot => Machine ? "HKEY_LOCAL_MACHINE" : $@"HKEY_USERS\{Sid}";
+}
+
+internal sealed record RegistryInvestigationValue(string Name, int Type, string[] Text, int? Number = null)
+{
+    internal string TypeName => Type switch
+    {
+        0 => "REG_NONE", 1 => "REG_SZ", 2 => "REG_EXPAND_SZ", 3 => "REG_BINARY", 4 => "REG_DWORD",
+        7 => "REG_MULTI_SZ", 11 => "REG_QWORD", _ => $"REG_{Type}",
+    };
+}
+
+internal sealed record RegistryInvestigationRead(string? PhysicalPath = null, long Stamp = 0,
+    IReadOnlyList<string>? Children = null, IReadOnlyList<RegistryInvestigationValue>? Values = null,
+    RegistryInvestigationIssue? Issue = null, int ValuesExamined = 0);
+
+internal interface IRegistryInvestigationReader
+{
+    bool HasAlternateView { get; }
+    string? CurrentSid { get; }
+    RegistryInvestigationRead Read(RegistryInvestigationScope scope, string path, bool children,
+        Func<string, bool>? readValue, Action checkpoint);
+}
+
+internal sealed class WindowsRegistryInvestigationReader : IRegistryInvestigationReader
+{
+    private const string Classes = @"Software\Classes";
+    public bool HasAlternateView => Environment.Is64BitOperatingSystem;
+    public string? CurrentSid => WindowsSessionCapabilities.CurrentUserSid() is { Length: > 0 } sid ? sid : null;
+
+    public RegistryInvestigationRead Read(RegistryInvestigationScope scope, string path, bool children,
+        Func<string, bool>? readValue, Action checkpoint)
+    {
+        if (!scope.Machine && scope.Sid is null) return new(Issue: RegistryInvestigationIssue.Unavailable);
+        var view = scope.View == RegistryInvestigationView.Registry32 ? RegistryView.Registry32 :
+            HasAlternateView ? RegistryView.Registry64 : RegistryView.Default;
+        try
+        {
+            using var root = RegistryKey.OpenBaseKey(scope.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser, view);
+            using var key = root.OpenSubKey(path, writable: false);
+            if (key is null) return new(Issue: RegistryInvestigationIssue.Missing);
+
+            var physical = WindowsStartupRunRegistry.KeyPath(key.Handle);
+            if (physical is null || !ExpectedPhysical(scope, path, physical))
+                return new(Issue: RegistryInvestigationIssue.Redirected);
+
+            var stamp = WindowsResidueRegistry.QueryLeafInfo(key.Handle, out var childCount, out var valueCount);
+            var limited = (children && childCount > 24_000) || readValue is not null && valueCount > 4096;
+            var names = children && childCount <= 24_000 ? key.GetSubKeyNames() : [];
+            var values = new List<RegistryInvestigationValue>();
+            var visited = 0;
+            if (readValue is not null && valueCount is > 0 and <= 4096)
+            {
+                foreach (var name in key.GetValueNames())
+                {
+                    checkpoint();
+                    if (!readValue(name)) continue;
+                    visited++;
+                    if (ReadValue(key.Handle, name, path.Equals(@"SYSTEM\Select", StringComparison.OrdinalIgnoreCase), ref limited) is { } value) values.Add(value);
+                }
+            }
+
+            if (WindowsResidueRegistry.QueryLeafInfo(key.Handle, out var currentChildren, out var currentValues) != stamp ||
+                currentChildren != childCount || currentValues != valueCount)
+                return new(Issue: RegistryInvestigationIssue.Changed, ValuesExamined: visited);
+            return new(physical, stamp, names, values, limited ? RegistryInvestigationIssue.Limited : null, visited);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or Win32Exception)
+        {
+            return new(Issue: ex switch
+            {
+                UnauthorizedAccessException or System.Security.SecurityException or Win32Exception { NativeErrorCode: 5 }
+                    => RegistryInvestigationIssue.AccessDenied,
+                Win32Exception { NativeErrorCode: 1018 } => RegistryInvestigationIssue.Changed,
+                _ => RegistryInvestigationIssue.Unavailable,
+            });
+        }
+    }
+
+    private static bool ExpectedPhysical(RegistryInvestigationScope scope, string path, string physical)
+    {
+        var classes = path.Equals(Classes, StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith(Classes + "\\", StringComparison.OrdinalIgnoreCase);
+        var userClasses = !scope.Machine && classes;
+        var root = scope.Machine ? @"\REGISTRY\MACHINE" :
+            $@"\REGISTRY\USER\{scope.Sid}{(userClasses ? "_Classes" : "")}";
+        var relative = !userClasses ? path : path.Length == Classes.Length ? "" : path[(Classes.Length + 1)..];
+
+        bool IsPath(string suffix) => physical.Equals(suffix.Length == 0 ? root : $@"{root}\{suffix}",
+            StringComparison.OrdinalIgnoreCase);
+
+        if (scope.View != RegistryInvestigationView.Registry32 || !Environment.Is64BitOperatingSystem)
+            return IsPath(relative);
+
+        // Windows maps x86 and ARM32 to different nodes. Accept the supported mappings only.
+        foreach (var redirect in new[] { "Wow6432Node", "WowAA32Node" })
+        {
+            if (scope.Machine && classes && relative.Length > Classes.Length &&
+                IsPath($@"{Classes}\{redirect}\{relative[(Classes.Length + 1)..]}")) return true;
+            if (userClasses && IsPath($@"{redirect}\{relative}")) return true;
+            if (scope.Machine && !classes && relative.StartsWith(@"Software\", StringComparison.OrdinalIgnoreCase) &&
+                IsPath($@"Software\{redirect}\{relative[9..]}")) return true;
+        }
+        return IsPath(relative);
+    }
+
+    private static RegistryInvestigationValue? ReadValue(SafeRegistryHandle key, string name, bool readNumber, ref bool limited)
+    {
+        var size = 0;
+        var error = RegQueryValueExW(key, name, 0, out var type, null, ref size);
+        if (error == 2) return null;
+        if (error != 0) throw new Win32Exception(error);
+        if (type is not (1 or 2 or 7) && !(readNumber && type == 4 && size == 4)) return new(name, type, []);
+        if (size < 0 || size > 8192 || size % 2 != 0)
+        {
+            limited = true;
+            return null;
+        }
+        var bytes = new byte[size];
+        error = RegQueryValueExW(key, name, 0, out var readType, bytes, ref size);
+        if (error is 2 or 234 || (error == 0 && (readType != type || size != bytes.Length)))
+        {
+            limited = true;
+            return null;
+        }
+        if (error != 0) throw new Win32Exception(error);
+        if (type == 4) return new(name, type, [], BitConverter.ToInt32(bytes));
+        var raw = Encoding.Unicode.GetString(bytes).TrimEnd('\0');
+        if (type != 7 && raw.Contains('\0'))
+        {
+            limited = true;
+            return null;
+        }
+        return new(name, type, type == 7 ? raw.Split('\0', StringSplitOptions.RemoveEmptyEntries) : [raw]);
+    }
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int RegQueryValueExW(SafeRegistryHandle key, string valueName, nint reserved,
+        out int type, [Out] byte[]? data, ref int size);
+}
