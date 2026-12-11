@@ -1160,7 +1160,7 @@ public partial class ResidueScanViewModel : ViewModelBase
 
             // A autorização vale para uma única execução: nova limpeza exige nova seleção.
             SelectAllEligible = false;
-            if (IsPostUninstallReview) ClearSelection();
+            if (IsPostUninstallReview && SelectiveExecution is not null) ClearSelection();
             await RefreshQuarantineAsync().ConfigureAwait(true);
             OnPropertyChanged(nameof(SummaryText));
         }
@@ -1171,13 +1171,24 @@ public partial class ResidueScanViewModel : ViewModelBase
         var selected = rows.Select(row => new ReviewedResidueSelection(
             row.PostUninstallTarget ?? throw new InvalidOperationException(), row.Item,
             row.Item.Policy is null || row.Authorizes(row.Item))).ToArray();
-        var completed = 0;
-        var report = await Task.Run(() => selective.ExecuteAsync(selected,
-            (target, ct) => _postUninstallBatchValidation is { } validateBatch ? validateBatch(target, ct) : _postUninstallValidation!(ct),
-            ExecuteLegacyReviewedItemAsync,
-            result => Post(() =>
+        var completed = new List<ResidueCleanupItemResult>();
+        ResidueCleanupReport report;
+        try
+        {
+            report = await Task.Run(() => selective.ExecuteAsync(selected,
+                (target, ct) => _postUninstallBatchValidation is { } validateBatch ? validateBatch(target, ct) : _postUninstallValidation!(ct),
+                ExecuteLegacyReviewedItemAsync,
+                result =>
+                {
+                    completed.Add(result);
+                    var progress = completed.Count * 100.0 / selected.Length;
+                    Post(() => Progress = progress);
+                }, token), CancellationToken.None).ConfigureAwait(true);
+        }
+        finally
+        {
+            foreach (var result in completed)
             {
-                Progress = ++completed * 100.0 / selected.Length;
                 var row = rows.First(r => ReferenceEquals(r.Item, result.Item));
                 AppendLog($"{row.Location} · {result.Message}");
                 if (result.Outcome == ResidueCleanupItemOutcome.Success)
@@ -1188,8 +1199,9 @@ public partial class ResidueScanViewModel : ViewModelBase
                 else if (result.Outcome == ResidueCleanupItemOutcome.SkippedInvalid) ++_sessionBlockedCount;
                 else if (result.Outcome == ResidueCleanupItemOutcome.SkippedCancelled) _sessionCanceled = true;
                 else ++_sessionFailedCount;
-                RecountSelected();
-            }), token), CancellationToken.None).ConfigureAwait(true);
+            }
+            RecountSelected();
+        }
         StatusText = SelectiveResidueExecution.Summary(report);
         AppendLog(StatusText);
     }
