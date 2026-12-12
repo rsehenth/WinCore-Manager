@@ -1,4 +1,4 @@
-﻿# Backlog do WinCore Manager 1.0.0 Stable
+# Backlog do WinCore Manager 1.0.0 Stable
 
 O desenvolvimento segue em ordem na worktree isolada. Cada etapa tem evidências e commits locais próprios. A primeira entrega cobre a preparação e a Etapa 01.
 
@@ -13,6 +13,8 @@ O desenvolvimento segue em ordem na worktree isolada. Cada etapa tem evidências
 9. **Stable.** Após autorização explícita, atualizar versão, documentação, READMEs e notas bilíngues, descrições, atualizador e automação. Verificar a migração RC.27 para Stable. Comunicar desenvolvimento ativo, validação externa e em outras máquinas, ECDSA P-256 e ausência de Authenticode. Preservar identidade e screenshots. O proprietário assina e publica a release regular.
 
 ## Etapa 01
+
+A implementação, a comparação com a RC.27 e os resultados do laboratório estão no [relatório da Etapa 01](stable-1.0.0-etapa01-desinstalador.md). O avanço para a Etapa 02 aguarda autorização.
 
 - **Hipótese A.** O escopo de dados fica sem prova de propriedade quando o diretório da instalação desaparece. Uma pasta de dados com identidade física preservada deve continuar visível como associação inconclusiva, com seleção voluntária.
 - **Hipótese B.** A classificação, a revisão em tela e o executor podem aplicar critérios diferentes. O mesmo alvo reobservado deve exigir o consentimento específico e usar a rota existente de quarentena e recuperação.

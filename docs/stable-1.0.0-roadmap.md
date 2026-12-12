@@ -1,4 +1,4 @@
-﻿# WinCore Manager 1.0.0 Stable
+# WinCore Manager 1.0.0 Stable
 
 A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em uma GitHub Release regular. O ciclo de RCs terminou na RC.27. A versão declarada durante o desenvolvimento permanece `1.0.0-rc.27`.
 
@@ -13,7 +13,7 @@ A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em u
 
 | Etapa | Entrega | Modelo recomendado | Estado |
 | --- | --- | --- | --- |
-| 01 | Seleção voluntária de resíduos inconclusivos elegíveis e comprovação do fluxo de ponta a ponta | GPT 6.2 Sol · Extra High | Autorizada |
+| 01 | [Seleção voluntária de resíduos inconclusivos elegíveis](stable-1.0.0-etapa01-desinstalador.md) | GPT 6.2 Sol · Extra High | Implementada e validada em laboratório. Ciclo real do AudioRouter pendente. |
 | 02 | Aviso localizado ao lado de Corrigir Explorer | DeepSeek 4.1 Flash | Aguarda autorização |
 | 03 | Modal de Saúde dos Discos em Sensores | Sonnet 5.5 · High | Planejada |
 | 04 | Menu lateral recolhível em todos os módulos | Sonnet 5.5 · High | Planejada |
