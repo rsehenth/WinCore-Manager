@@ -44,6 +44,9 @@ public interface IResidueRegistryReader : IDisposable
 
     RegistryKeyContents? ReadSmallLeaf(ResidueRegistryHive hive, string subKeyPath, bool is64BitView, int maxValues) =>
         ReadSmallLeaf(hive, subKeyPath, is64BitView);
+
+    RegistryKeyContents? ReadSmallConfiguration(ResidueRegistryHive hive, string subKeyPath, bool is64BitView, int maxValues) =>
+        ReadSmallLeaf(hive, subKeyPath, is64BitView, maxValues);
 }
 
 public sealed record RegistryRawValue(string Name, RegistryValueKind Kind, object Data);
@@ -201,7 +204,14 @@ public sealed class WindowsResidueRegistry : IResidueRegistryReader, IResidueReg
     public RegistryKeyContents? ReadSmallLeaf(ResidueRegistryHive hive, string subKeyPath, bool is64BitView) =>
         ReadSmallLeaf(hive, subKeyPath, is64BitView, 16);
 
-    public RegistryKeyContents? ReadSmallLeaf(ResidueRegistryHive hive, string subKeyPath, bool is64BitView, int maxValues)
+    public RegistryKeyContents? ReadSmallLeaf(ResidueRegistryHive hive, string subKeyPath, bool is64BitView, int maxValues) =>
+        ReadSmallKey(hive, subKeyPath, is64BitView, maxValues, configuration: false);
+
+    public RegistryKeyContents? ReadSmallConfiguration(ResidueRegistryHive hive, string subKeyPath, bool is64BitView, int maxValues) =>
+        ReadSmallKey(hive, subKeyPath, is64BitView, maxValues, configuration: true);
+
+    private RegistryKeyContents? ReadSmallKey(ResidueRegistryHive hive, string subKeyPath, bool is64BitView, int maxValues,
+        bool configuration)
     {
         // Verify each ancestor without following a registry link. An absent key is different from access denied.
         var prefix = "";
@@ -226,14 +236,17 @@ public sealed class WindowsResidueRegistry : IResidueRegistryReader, IResidueReg
             (redirectedPath is null || !WindowsStartupRunRegistry.MatchesPath(key.Handle, rootPath, redirectedPath)))
             throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Identity"));
         var write = QueryLeafInfo(key.Handle, out var subKeys, out var valueCount);
-        if (subKeys > 0) return new RegistryKeyContents([], ["*"], false);
+        if (subKeys > 0 && !configuration) return new RegistryKeyContents([], ["*"], false);
+        if (subKeys > RegistryResidueTree.MaxChildren)
+            throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
+        var children = subKeys == 0 ? [] : key.GetSubKeyNames();
         if (valueCount > maxValues) throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
         var names = key.GetValueNames();
         if (names.Length > maxValues) throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Limit"));
         var values = names.Select(name => ReadNativeValue(key.Handle, name, 4096)).ToArray();
-        if (QueryLeafInfo(key.Handle, out subKeys, out valueCount) != write || subKeys != 0 || valueCount != values.Length)
+        if (QueryLeafInfo(key.Handle, out subKeys, out valueCount) != write || subKeys != children.Length || valueCount != values.Length)
             throw new InvalidOperationException(LocalizationService.Source("Uninstaller.Residue.Identity"));
-        return new RegistryKeyContents(values, [], false) { LastWrite = write };
+        return new RegistryKeyContents(values, children, false) { LastWrite = write };
     }
 
     internal static long QueryLeafInfo(SafeRegistryHandle key, out uint subKeys, out uint values)

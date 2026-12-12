@@ -67,9 +67,16 @@ internal static class ResidueFileGuard
         ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta",
     };
 
-    public static GuardedFile OpenForMove(string normalizedPath, ResidueCategory category)
+    private const uint ReadControl = 0x20000;
+
+    internal static SafeFileHandle OpenForSecurity(string normalizedPath, bool pin = false) =>
+        Open(normalizedPath, ReadControl | FileReadAttributes | (pin ? 0x20u : 0), // FILE_TRAVERSE for relative operations.
+            pin ? ShareRead | ShareWrite : ShareRead | ShareWrite | ShareDelete);
+
+    public static GuardedFile OpenForMove(string normalizedPath, ResidueCategory category, bool denyWrites = false, bool readSecurity = false)
     {
-        var handle = Open(normalizedPath, Delete | FileReadAttributes | Synchronize, ShareRead | ShareWrite);
+        var access = Delete | FileReadAttributes | Synchronize | (readSecurity ? ReadControl : 0);
+        var handle = Open(normalizedPath, access, denyWrites ? ShareRead : ShareRead | ShareWrite);
         if (handle.IsInvalid)
         {
             var error = Marshal.GetLastPInvokeError();
@@ -160,6 +167,28 @@ internal static class ResidueFileGuard
     // FILE_DISPOSITION_INFO receives one BOOLEAN. The exclusive handle commits the deletion on close.
     internal static bool DeleteCleanupFile(SafeFileHandle handle) =>
         SetFileInformationByHandle(handle, 4, [1], 1);
+
+    internal static void RestoreDirectoryLastWrite(string path, string identity, long lastWrite)
+    {
+        const uint writeAttributes = 0x100;
+        using var directory = Open(path, writeAttributes | FileReadAttributes, ShareRead);
+        if (directory.IsInvalid || ReadCleanupDirectoryIdentity(directory, path) is null ||
+            ReadRecoveryIdentity(path, directory: true) != identity)
+            throw new IOException(LocalizationService.Source("Uninstaller.Selective.FolderChanged"));
+        // FILE_BASIC_INFO. Zero leaves the other times and attributes unchanged.
+        var basic = new byte[Marshal.SizeOf<CleanupBasicInfo>()];
+        BitConverter.TryWriteBytes(basic.AsSpan(16), new DateTime(lastWrite, DateTimeKind.Utc).ToFileTimeUtc());
+        if (!SetFileInformationByHandle(directory, 0, basic, (uint)basic.Length))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+    }
+
+    internal static void DeleteEmptyDirectory(GuardedFile directory)
+    {
+        if (!directory.IsDirectory) throw new ArgumentException(nameof(directory));
+        // NTFS checks emptiness while setting delete-pending on this specific directory.
+        if (!SetFileInformationByHandle(directory.Handle, 4, [1], 1))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+    }
 
     internal static CleanupDirectoryIdentity? ReadCleanupDirectoryIdentity(SafeFileHandle handle, string path)
     {
@@ -266,13 +295,33 @@ internal static class ResidueFileGuard
         return ReadInfo(handle).VolumeSerialNumber;
     }
 
+    internal static void VerifyCanRestoreFileIn(string directory, bool restoreDirectory = false)
+    {
+        const uint fileAddFile = 0x2;
+        const uint fileAddSubdirectory = 0x4;
+        var add = restoreDirectory ? fileAddSubdirectory : fileAddFile;
+        using var handle = Open(directory, add | FileReadAttributes, ShareRead | ShareWrite | ShareDelete);
+        if (handle.IsInvalid)
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        var attributes = (FileAttributes)ReadInfo(handle).FileAttributes;
+        if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory ||
+            !string.Equals(GetFinalPath(handle), directory, StringComparison.OrdinalIgnoreCase))
+            throw new IOException(LocalizationService.Source("Message.TheDestinationCrossesALinkJunctionOrMount"));
+    }
+
     internal static string ReadRecoveryIdentity(string path, bool directory)
     {
         using var handle = Open(path, FileReadAttributes, ShareRead | ShareWrite | ShareDelete);
+        return ReadRecoveryIdentity(handle, path, directory);
+    }
+
+    internal static string ReadRecoveryIdentity(SafeFileHandle handle, string path, bool? directory)
+    {
         var info = ReadInfo(handle);
         var attributes = (FileAttributes)info.FileAttributes;
-        if (attributes.HasFlag(FileAttributes.ReparsePoint) || attributes.HasFlag(FileAttributes.Directory) != directory ||
-            (!directory && info.NumberOfLinks != 1) ||
+        var isDirectory = attributes.HasFlag(FileAttributes.Directory);
+        if (attributes.HasFlag(FileAttributes.ReparsePoint) || directory is { } expected && isDirectory != expected ||
+            (!isDirectory && info.NumberOfLinks != 1) ||
             !string.Equals(GetFinalPath(handle), path, StringComparison.OrdinalIgnoreCase))
         {
             throw new IOException();

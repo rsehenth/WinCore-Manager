@@ -88,7 +88,8 @@ public partial class UninstallersViewModel
             IsUninstalling = true;
             targets = await CaptureResidueTargetsAsync(programs, cancellation.Token);
             batchStarted = true;
-            report = await _batch.RunAsync(programs, null, progress, cancellation.Token, programs.Length == 1, lease, plans, onItemStarted);
+            report = await _batch.RunAsync(programs, null, progress, cancellation.Token, programs.Length == 1, lease, plans,
+                onItemStarted, residueSnapshots: SavedResidueSnapshots(targets));
             hasInterrupted = report.Results.Any(result => result.Outcome == UninstallOutcome.Interrupted);
             if (!hasInterrupted)
             {

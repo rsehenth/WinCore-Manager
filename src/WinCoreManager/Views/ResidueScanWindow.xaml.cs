@@ -12,6 +12,7 @@ namespace WinCoreManager.Views;
 public partial class ResidueScanWindow : Window
 {
     private readonly ResidueScanViewModel _viewModel;
+    private bool _recoveryOnly;
 
     internal ResidueScanWindow(ResidueScanViewModel viewModel)
     {
@@ -24,6 +25,14 @@ public partial class ResidueScanWindow : Window
         ResultDetails.DataContext = null;
         Loaded += OnLoaded;
         Closing += OnClosing;
+        _viewModel.ConfirmAdditionalConsent = row => LocalizedDialog.Confirm(this,
+            LocalizationService.Current["Uninstaller.Ownership.ConfirmTitle"],
+            LocalizationService.Current.Format("Uninstaller.Ownership.ConfirmBody", row.Location, row.ConsentExplanation));
+        Closed += (_, _) =>
+        {
+            _viewModel.ConfirmAdditionalConsent = null;
+            foreach (var row in _viewModel.Rows) row.IsSelected = false;
+        };
     }
 
     // Fechar durante a limpeza apenas solicita o cancelamento; o item em andamento termina e é registrado.
@@ -49,28 +58,67 @@ public partial class ResidueScanWindow : Window
         ShowModel(owner, CreateModel(program, allPrograms));
     }
 
+    internal static void ShowIdentitySnapshot(Window owner, ResidueIdentitySnapshot snapshot, string? limitation = null)
+    {
+        var program = new InstalledProgram { Name = snapshot.Name, DisplayVersion = snapshot.DisplayVersion ?? "",
+            Publisher = snapshot.Publisher ?? "" };
+        var target = new PostUninstallTarget(program) { IdentitySnapshot = snapshot };
+        var review = new PostUninstallReview(target, [], limitation ?? "Uninstaller.Residue.SavedIdentity")
+        {
+            NonEligibleItems = snapshot.Observations
+                .Where(item => item.IsDirectory.HasValue || item.Kind is ResidueIdentityKind.RegistryKey or ResidueIdentityKind.RegistryValue)
+                .DistinctBy(item => (item.Location.ToUpperInvariant(), item.Kind, item.Is64BitView, item.ValueName?.ToUpperInvariant()))
+                .Select(item => new ResidueItem
+                {
+                    Id = Guid.NewGuid(),
+                    Category = item.Kind switch
+                    {
+                        ResidueIdentityKind.Directory => ResidueCategory.Folder,
+                        ResidueIdentityKind.RegistryKey => ResidueCategory.RegistryKey,
+                        ResidueIdentityKind.RegistryValue => ResidueCategory.RegistryValue,
+                        _ => ResidueCategory.File,
+                    },
+                    Location = item.Location,
+                    Confidence = ResidueConfidence.Low,
+                    Is64BitView = item.Is64BitView,
+                    ValueName = item.ValueName,
+                    Justifications = [LocalizationService.Source("Uninstaller.Residue.SavedObservation")],
+                }).ToArray(),
+        };
+        var viewModel = CreateModel(program, []);
+        viewModel.InitializePostUninstallReview(review, _ => Task.FromResult(review), reserve: null);
+        ShowModel(owner, viewModel);
+    }
+
     internal static PostUninstallCleanupOutcome ShowPostUninstall(Window owner, PostUninstallReview review, UninstallersViewModel uninstaller)
     {
-        if (review.Items.Count == 0 && review.NonEligibleItems.Count == 0)
+        if (review.Items.Count == 0 && review.NonEligibleItems.Count == 0 && review.Investigation is null && review.RegistryInvestigation is null)
             return new PostUninstallCleanupOutcome();
         var viewModel = CreateModel(review.Target.Program, []);
         viewModel.InitializePostUninstallReview(review,
             token => uninstaller.RevalidatePostUninstallAsync(review.Target, token), uninstaller.TryReservePackageChange);
-        ShowModel(owner, viewModel);
+        viewModel.RescanInvestigation = uninstaller.RescanPostUninstallAsync;
+        try { ShowModel(owner, viewModel); }
+        finally { review.Target.RegistryPruning.Clear(); }
         return viewModel.GetSessionOutcome();
     }
 
     internal static PostUninstallCleanupOutcome ShowPostUninstallBatch(Window owner,
         IReadOnlyList<PostUninstallReview> reviews, UninstallersViewModel uninstaller)
     {
-        if (reviews.Count == 0 || reviews.All(r => r.Items.Count == 0 && r.NonEligibleItems.Count == 0))
+        if (reviews.Count == 0 || reviews.All(r => r.Items.Count == 0 && r.NonEligibleItems.Count == 0 && r.Investigation is null && r.RegistryInvestigation is null))
             return new PostUninstallCleanupOutcome();
         if (reviews.Count == 1)
             return ShowPostUninstall(owner, reviews[0], uninstaller);
         var viewModel = CreateModel(reviews[0].Target.Program, []);
         viewModel.InitializePostUninstallBatchReview(reviews,
             (target, token) => uninstaller.RevalidatePostUninstallAsync(target, token), uninstaller.TryReservePackageChange);
-        ShowModel(owner, viewModel);
+        viewModel.RescanInvestigation = uninstaller.RescanPostUninstallAsync;
+        try { ShowModel(owner, viewModel); }
+        finally
+        {
+            foreach (var review in reviews) review.Target.RegistryPruning.Clear();
+        }
         return viewModel.GetSessionOutcome();
     }
 
@@ -83,7 +131,21 @@ public partial class ResidueScanWindow : Window
             App.Services.GetRequiredService<ResidueCleanupExecutor>(),
             App.Services.GetRequiredService<IResidueQuarantineService>(),
             pathRules: App.Services.GetRequiredService<ResiduePathRules>(),
-            recycleRemover: App.Services.GetRequiredService<IResidueRecycleRemover>());
+            recycleRemover: App.Services.GetRequiredService<IResidueRecycleRemover>())
+        {
+            SelectiveExecution = App.Services.GetRequiredService<SelectiveResidueExecution>(),
+        };
+
+    internal static void ShowSelectiveRecovery(Window owner, string name, TryReserveOperation? reserve)
+    {
+        var model = CreateModel(new InstalledProgram { Name = name }, []);
+        model.ReserveRecovery = reserve;
+        var window = new ResidueScanWindow(model) { Owner = owner, _recoveryOnly = true };
+        window.ResultTabs.Visibility = Visibility.Collapsed;
+        window.QuarantinePanel.IsExpanded = true;
+        window.Title = LocalizationService.Source("History.RecoverResidues");
+        window.ShowDialog();
+    }
 
     private static void ShowModel(Window owner, ResidueScanViewModel viewModel)
     {
@@ -143,6 +205,40 @@ public partial class ResidueScanWindow : Window
         ResultDetails.Visibility = ResultDetails.IsExpanded ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void CopyResiduePath(object sender, RoutedEventArgs e)
+    {
+        if (ResultDetails.DataContext is not ResidueItemRow row) return;
+        CopyPath(row.Item.Location);
+    }
+
+    private void CopyPhysicalRegistryPath(object sender, RoutedEventArgs e)
+    {
+        if (ResultDetails.DataContext is ResidueItemRow { Item.RegistryInvestigation: { } finding })
+            CopyPath(finding.DisplayPhysical());
+    }
+
+    private void CopyPath(string path)
+    {
+        try { Clipboard.SetText(path); }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            LocalizedDialog.Inform(this, LocalizationService.Source("Uninstaller.Review.CopyPath"),
+                LocalizationService.Source("Uninstaller.Review.CopyFailed"));
+        }
+    }
+
+    private void OpenResidueLocation(object sender, RoutedEventArgs e)
+    {
+        if (ResultDetails.DataContext is not ResidueItemRow row || row.Item.IsRegistry) return;
+        var navigation = App.Services.GetRequiredService<IExternalNavigation>();
+        var opened = row.Item.Category == ResidueCategory.Folder
+            ? navigation.OpenFolder(row.Item.Location)
+            : navigation.OpenFileLocation(row.Item.Location);
+        if (!opened)
+            LocalizedDialog.Inform(this, LocalizationService.Source("Uninstaller.Review.OpenLocation"),
+                LocalizationService.Source("Uninstaller.Review.OpenFailed"));
+    }
+
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         var showProgram = _viewModel.ShowProgramColumn ? Visibility.Visible : Visibility.Collapsed;
@@ -153,7 +249,7 @@ public partial class ResidueScanWindow : Window
         _viewModel.ShowRegistryTab(ResultTabs.SelectedIndex == 1);
         _viewModel.AttachFilter(System.Windows.Data.CollectionViewSource.GetDefaultView(_viewModel.Rows));
         await _viewModel.LoadRecoveryAsync();
-        if (IsLoaded && !_viewModel.IsPostUninstallReview)
+        if (IsLoaded && !_viewModel.IsPostUninstallReview && !_recoveryOnly)
             _viewModel.ScanCommand.Execute(null);
     }
 }

@@ -12,6 +12,8 @@ using System.Security;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 
+using WinCoreManager.Services.Startup;
+
 namespace WinCoreManager.Services.Uninstaller;
 
 /// <summary>Constatação de resíduo (apenas diagnóstico — nunca implica exclusão).</summary>
@@ -58,18 +60,36 @@ public interface IResidueAnalysisService
     Task<ResidueScanResult> DetectAsync(InstalledProgram program, IReadOnlyList<InstalledProgram> allPrograms, CancellationToken cancellationToken = default);
 }
 
-public sealed class ResidueAnalysisService(
-    IUninstallRegistryView registryView,
-    IResidueRegistryReader? registryReader = null,
-    ResiduePathRules? pathRules = null,
-    IResidueQuarantineService? quarantine = null) : IResidueAnalysisService, IPostUninstallResidues
+public sealed class ResidueAnalysisService : IResidueAnalysisService, IPostUninstallResidues
 {
-    private readonly ResidueDetectionEngine _detectionEngine =
-        new(registryView, registryReader ?? new EmptyResidueRegistryReader(), pathRules ?? ResiduePathRules.ForEnvironment());
-    private readonly PostUninstallResidues _postUninstall =
-        new(pathRules ?? ResiduePathRules.ForEnvironment(), registryReader ?? new EmptyResidueRegistryReader(), quarantine,
-            MachineUninstallPolicy.EntryExists, PostUninstallResidues.HasPendingFileOperations,
-            PostUninstallShortcutRoot.ForEnvironment());
+    private readonly IUninstallRegistryView registryView;
+    private readonly ResidueDetectionEngine _detectionEngine;
+    private readonly PostUninstallResidues _postUninstall;
+
+    public ResidueAnalysisService(IUninstallRegistryView registryView, IResidueRegistryReader? registryReader = null,
+        ResiduePathRules? pathRules = null, IResidueQuarantineService? quarantine = null)
+        : this(registryView, registryReader, pathRules, quarantine, null, null) { }
+
+    internal ResidueAnalysisService(IUninstallRegistryView registryView, IResidueRegistryReader? registryReader,
+        ResiduePathRules? pathRules, IResidueQuarantineService? quarantine,
+        ResidueIdentitySnapshotStore? snapshotStore, IReadOnlyList<IStartupSource>? startupSources)
+    {
+        this.registryView = registryView;
+        registryReader ??= new EmptyResidueRegistryReader();
+        pathRules ??= ResiduePathRules.ForEnvironment();
+        _detectionEngine = new(registryView, registryReader, pathRules);
+        _postUninstall = new(pathRules, registryReader, quarantine, MachineUninstallPolicy.EntryExists,
+            PostUninstallResidues.HasPendingFileOperations, PostUninstallShortcutRoot.ForEnvironment(),
+            startupSources, snapshotStore);
+    }
+
+    Task<PostUninstallReview?> IPostUninstallResidues.ReviewHistoricalMachineAsync(ResidueIdentitySnapshot hint,
+        IProgramInventoryService inventory, CancellationToken token) => _postUninstall.ReviewHistoricalMachineAsync(hint, inventory, token);
+
+    Task<PostUninstallReview?> IPostUninstallResidues.ReviewHistoricalMachineAsync(InstalledProgram clue,
+        IProgramInventoryService inventory, CancellationToken token) => _postUninstall.ReviewHistoricalMachineAsync(clue, inventory, token);
+
+    Task<ResidueIdentitySnapshot?> IPostUninstallResidues.LoadSnapshotAsync(Guid id) => _postUninstall.LoadSnapshotAsync(id);
 
     Task<IReadOnlyList<PostUninstallTarget>> IPostUninstallResidues.CaptureAsync(
         IReadOnlyList<InstalledProgram> programs, CancellationToken token) => _postUninstall.CaptureAsync(programs, token);

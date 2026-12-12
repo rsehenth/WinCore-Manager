@@ -21,6 +21,10 @@
     <ProjectReference Include="..\..\tools\WinGetFixture\WinGetFixture.csproj" ReferenceOutputAssembly="false" OutputItemType="WinGetFixtureAssembly" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <Target Name="CopyWinGetFixture" AfterTargets="Build">
     <PropertyGroup>
       <WinGetFixtureDirectory>@(WinGetFixtureAssembly->'%(RootDir)%(Directory)')</WinGetFixtureDirectory>

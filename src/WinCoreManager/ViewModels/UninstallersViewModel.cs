@@ -26,6 +26,9 @@ public partial class UninstallersViewModel : ViewModelBase
     private CancellationTokenSource? _scanCts;
     private CancellationTokenSource? _uninstallCts;
     private CancellationTokenSource? _residueScanCts;
+    private int _residueScanVersion;
+    private ResidueScanPhase? _lastResiduePhase;
+    private long _lastResidueProgressAt;
     private readonly Stopwatch _operationStopwatch = new();
     private DispatcherTimer? _operationTimer;
     private bool _initialized;
@@ -143,6 +146,10 @@ public partial class UninstallersViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _operationLocationText = string.Empty;
+
+    /// <summary>Contadores da fonte atual (processados/encontrados) sem estimativas fictícias.</summary>
+    [ObservableProperty]
+    private string _operationDetailText = string.Empty;
 
     [ObservableProperty]
     private string _operationElapsedText = string.Empty;
@@ -582,7 +589,8 @@ public partial class UninstallersViewModel : ViewModelBase
                 cancellationToken: ct,
                 reviewConfirmed: selected.Count == 1, reservation: reservation, confirmedPlans: plans,
                 onTechnicalOutput: line => Post(() => AppendLog(line, isTechnical: true)),
-                onProgress: update => Post(() => UpdateUninstallStage(update))).ConfigureAwait(true);
+                onProgress: update => Post(() => UpdateUninstallStage(update)),
+                residueSnapshots: SavedResidueSnapshots(residueTargets)).ConfigureAwait(true);
 
             hasInterrupted = report.Results.Any(result => result.Outcome == UninstallOutcome.Interrupted);
             if (hasInterrupted)

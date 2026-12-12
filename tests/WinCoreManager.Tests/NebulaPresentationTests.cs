@@ -54,7 +54,8 @@ public class NebulaPresentationTests
             var icons = new ResourceDictionary
             { Source = new Uri("pack://application:,,,/WinCoreManager;component/Themes/Icons.xaml") };
             var art = icons.Keys.OfType<string>().Where(key => key.StartsWith("Art.", StringComparison.Ordinal)).ToList();
-            Assert.Equal(53 + AppCenterLocalLogoAssetsTests.LocalLogoIds.Length + 1, art.Count);
+            // 53 base icons + notifications_settings (Etapa 14).
+            Assert.Equal(54 + AppCenterLocalLogoAssetsTests.LocalLogoIds.Length + 1, art.Count);
             // Dois logos fornecidos têm formato retangular e preservam a proporção na decodificação.
             Assert.All(art, key =>
             {

@@ -76,10 +76,10 @@
                                     <TextBlock FontFamily="{StaticResource FontMono}"
                                                FontSize="11.5"
                                                TextTrimming="CharacterEllipsis"
-                                               ToolTip="{Binding ReviewedLocation}"
+                                               ToolTip="{Binding ConfirmationLocation}"
                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                Margin="0,2,0,2">
-                                        <Run Text="{loc:Localized CategoryLabel}" Foreground="{DynamicResource AccentTextBrush}" /><Run Text="  " /><Run Text="{Binding ReviewedLocation, Mode=OneWay}" />
+                                        <Run Text="{loc:Localized CategoryLabel}" Foreground="{DynamicResource AccentTextBrush}" /><Run Text="  " /><Run Text="{Binding ConfirmationLocation, Mode=OneWay}" />
                                     </TextBlock>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

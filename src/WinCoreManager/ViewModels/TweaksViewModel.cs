@@ -237,6 +237,13 @@ public partial class TweaksViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanOpenProtection))]
     private Task OpenProtectionAsync() => OpenToolAsync(WindowsTool.SystemProtection);
 
+    [RelayCommand]
+    private async Task OpenNotificationsAsync()
+    {
+        var result = await Task.Run(() => _service.OpenTool(WindowsTool.Notifications));
+        if (!_stopped) Message = result.Message;
+    }
+
     private async Task OpenToolAsync(WindowsTool tool)
     {
         var result = await Task.Run(() => _service.OpenTool(tool));

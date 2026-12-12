@@ -31,14 +31,16 @@ internal static class WindowsSessionCapabilities
         if (currentIdentity.User is not { } currentSid || shellIdentity.User is not { } shellSid)
             throw new Win32Exception(5);
         if (!currentSid.Equals(shellSid)) throw new DesktopUserMismatchException();
-        if (new WindowsPrincipal(shellIdentity).IsInRole(WindowsBuiltInRole.Administrator) ||
-            !GetTokenInformation(token, 20, out var elevation, sizeof(int), out _) || elevation != 0)
-            throw new Win32Exception(5);
+        if (!IsStandardToken(token, shellIdentity)) throw new Win32Exception(5);
         // CreateProcessWithTokenW requires these rights on the new primary token.
         const uint createProcessWithTokenAccess = 0x0001 | 0x0002 | 0x0008 | 0x0080 | 0x0100;
         if (!DuplicateTokenEx(token, createProcessWithTokenAccess, 0, 2, 1, out var primary)) throw new Win32Exception();
         return primary;
     }
+
+    internal static bool IsStandardToken(SafeAccessTokenHandle token, WindowsIdentity identity) =>
+        !new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator) &&
+        GetTokenInformation(token, 20, out var elevation, sizeof(int), out _) && elevation == 0;
 
     internal static SafeAccessTokenHandle OpenDesktopToken(uint access)
     {

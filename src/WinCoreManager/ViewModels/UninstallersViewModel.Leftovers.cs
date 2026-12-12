@@ -22,7 +22,7 @@ public sealed class PostUninstallResultRow : ObservableObject
     internal PostUninstallReview Review => _review;
     public string Status => _review.Status;
     public bool CanReview => _review.Items.Count > 0;
-    public bool HasNonEligible => _review.NonEligibleItems.Count > 0;
+    public bool HasNonEligible => _review.NonEligibleItems.Count > 0 || _review.Investigation is not null || _review.RegistryInvestigation is not null;
 
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e) => OnPropertyChanged(nameof(Status));
 
@@ -73,6 +73,13 @@ public partial class UninstallersViewModel
         return targets.Select(target => target with { InventoryBeforeUninstall = inventory }).ToArray();
     }
 
+    private static IReadOnlyDictionary<InstalledProgram, Guid> SavedResidueSnapshots(IReadOnlyList<PostUninstallTarget> targets) =>
+        targets.Where(target => target.SavedSnapshotId.HasValue)
+            .ToDictionary(target => target.Program, target => target.SavedSnapshotId!.Value);
+
+    internal Task<ResidueIdentitySnapshot?> LoadResidueSnapshotAsync(Guid id) =>
+        _residues is IPostUninstallResidues scanner ? scanner.LoadSnapshotAsync(id) : Task.FromResult<ResidueIdentitySnapshot?>(null);
+
     private async Task HandlePostUninstallFlowAsync(
         UninstallBatchReport report,
         IReadOnlyList<PostUninstallTarget> targets,
@@ -87,12 +94,6 @@ public partial class UninstallersViewModel
             var isReboot = result.Outcome == UninstallOutcome.SuccessRebootRequired ||
                 result.ExitCode is { } code && WingetExitCodes.RequiresReboot(code);
             if (isReboot) rebootRequired = true;
-
-            if (result.Program.Kind == ProgramKind.StoreApp)
-            {
-                if (result.Outcome != UninstallOutcome.Success) hasExcluded = true;
-                continue;
-            }
 
             var target = targets.FirstOrDefault(entry => ReferenceEquals(entry.Program, result.Program))
                 ?? new PostUninstallTarget(result.Program);
@@ -121,20 +122,11 @@ public partial class UninstallersViewModel
                 continue;
             }
 
-            // Never offer residue scanning if the entry is still listed in the refreshed inventory or lacks identity.
+            // A listed entry is handled as an unconfirmed removal.
             if (!ScanFailed && Rows.Any(row => SameInventoryEntry(row.Program, result.Program)))
             {
                 hasExcluded = true;
                 var review = new PostUninstallReview(target, [], "Uninstaller.Residue.InstallationUnverified");
-                PostUninstallResults.Add(new PostUninstallResultRow(review));
-                AppendLog(review.Status);
-                continue;
-            }
-
-            if (!PostUninstallResidues.HasSufficientIdentity(result.Program))
-            {
-                hasExcluded = true;
-                var review = new PostUninstallReview(target, [], "Uninstaller.Residue.Metadata");
                 PostUninstallResults.Add(new PostUninstallResultRow(review));
                 AppendLog(review.Status);
                 continue;
@@ -182,7 +174,7 @@ public partial class UninstallersViewModel
         var withEligible = reviews.Where(r => r.Items.Count > 0).ToArray();
         if (!analysisCanceled && withEligible.Length > 0 && ShowPostUninstallBatchReview is { } showBatch)
         {
-            cleanupOutcome = showBatch(reviews.Where(r => r.Items.Count > 0 || r.NonEligibleItems.Count > 0).ToArray());
+            cleanupOutcome = showBatch(reviews.Where(r => r.Items.Count > 0 || r.NonEligibleItems.Count > 0 || r.RegistryInvestigation is not null).ToArray());
             if (cleanupOutcome is { RemovalAttempted: true })
             {
                 await RefreshPostUninstallRowsAfterReviewAsync().ConfigureAwait(true);
@@ -216,14 +208,20 @@ public partial class UninstallersViewModel
     private async Task<(IReadOnlyList<PostUninstallReview> Reviews, bool Canceled)> AnalyzeSelectedTargetsAsync(
         IReadOnlyList<PostUninstallTarget> targets)
     {
+        // Uma investigação anterior não pode continuar publicando sobre a nova sessão.
+        _residueScanCts?.Cancel();
         using var cancellation = new CancellationTokenSource();
         _residueScanCts = cancellation;
+        var version = ++_residueScanVersion;
         var token = cancellation.Token;
 
         IsAnalyzingPostUninstall = true;
         OperationPhaseTitle = LocalizationService.Source("Uninstaller.Progress.AnalyzingTitle");
         OperationItemText = targets.Count > 0 ? FormatBatchItem(1, targets.Count, targets[0].Program.Name) : string.Empty;
         OperationLocationText = string.Empty;
+        OperationDetailText = string.Empty;
+        _lastResiduePhase = null;
+        _lastResidueProgressAt = 0;
         OperationProgressValue = 0;
         IsOperationProgressIndeterminate = true;
         OperationProgressCountText = targets.Count > 1
@@ -249,6 +247,12 @@ public partial class UninstallersViewModel
                 CurrentOperation = LocalizationService.Source("Uninstaller.Residue.Analyzing", target.Program.Name);
 
                 var review = await InspectPostUninstallAsync(target, token).ConfigureAwait(true);
+                if (version != _residueScanVersion)
+                {
+                    canceled = true;
+                    break;
+                }
+
                 if (review.Limitation == "Uninstaller.Residue.Canceled")
                     canceled = true;
                 results.Add(review);
@@ -263,17 +267,20 @@ public partial class UninstallersViewModel
         }
         finally
         {
-            StopOperationTimer();
             if (ReferenceEquals(_residueScanCts, cancellation))
+            {
+                StopOperationTimer();
                 _residueScanCts = null;
-            IsAnalyzingPostUninstall = false;
-            IsOperationProgressIndeterminate = true;
-            OperationProgressValue = 0;
-            OperationPhaseTitle = string.Empty;
-            OperationItemText = string.Empty;
-            OperationLocationText = string.Empty;
-            OperationProgressCountText = string.Empty;
-            CurrentOperation = string.Empty;
+                IsAnalyzingPostUninstall = false;
+                IsOperationProgressIndeterminate = true;
+                OperationProgressValue = 0;
+                OperationPhaseTitle = string.Empty;
+                OperationItemText = string.Empty;
+                OperationLocationText = string.Empty;
+                OperationDetailText = string.Empty;
+                OperationProgressCountText = string.Empty;
+                CurrentOperation = string.Empty;
+            }
         }
 
         return (results, canceled);
@@ -282,6 +289,8 @@ public partial class UninstallersViewModel
     private async Task<PostUninstallReview> InspectPostUninstallAsync(PostUninstallTarget target, CancellationToken token)
     {
         var alreadyAnalyzing = IsAnalyzingPostUninstall;
+        var session = _residueScanCts;
+        var acceptingProgress = true;
         if (!alreadyAnalyzing)
         {
             IsAnalyzingPostUninstall = true;
@@ -293,7 +302,11 @@ public partial class UninstallersViewModel
         try
         {
             return _residues is IPostUninstallResidues scanner
-                ? await scanner.ScanAsync(target, _inventory, progress => Post(() => UpdateResidueProgress(progress)), token)
+                ? await scanner.ScanAsync(target, _inventory, progress => Post(() =>
+                {
+                    if (acceptingProgress && ReferenceEquals(session, _residueScanCts) && !token.IsCancellationRequested)
+                        UpdateResidueProgress(progress);
+                }), token)
                 : new(target, [], "Uninstaller.Residue.Metadata");
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -302,19 +315,27 @@ public partial class UninstallersViewModel
         }
         finally
         {
-            if (!alreadyAnalyzing)
+            acceptingProgress = false;
+            if (!alreadyAnalyzing && ReferenceEquals(session, _residueScanCts))
             {
                 StopOperationTimer();
                 IsAnalyzingPostUninstall = false;
                 OperationPhaseTitle = string.Empty;
                 OperationItemText = string.Empty;
                 OperationLocationText = string.Empty;
+                OperationDetailText = string.Empty;
             }
         }
     }
 
     private void UpdateResidueProgress(ResidueScanProgress progress)
     {
+        // A troca de fase é imediata; contagens da mesma fase são limitadas a quatro atualizações por segundo.
+        var now = Environment.TickCount64;
+        var phaseChanged = _lastResiduePhase != progress.Phase;
+        if (!phaseChanged && now - _lastResidueProgressAt < 250) return;
+        _lastResiduePhase = progress.Phase;
+        _lastResidueProgressAt = now;
         OperationPhaseTitle = progress.Phase switch
         {
             ResidueScanPhase.Inventory => LocalizationService.Source("Uninstaller.Progress.AnalyzingPhaseInventory"),
@@ -322,18 +343,25 @@ public partial class UninstallersViewModel
             _ => LocalizationService.Source("Uninstaller.Progress.AnalyzingPhaseRegistry"),
         };
         OperationLocationText = progress.Location ?? string.Empty;
+        OperationDetailText = progress.Processed > 0 || progress.Found > 0
+            ? LocalizationService.Source("Uninstaller.Progress.AnalyzingDetail", progress.Processed, progress.Found)
+            : string.Empty;
     }
 
     private async Task RefreshPostUninstallRowsAfterReviewAsync()
     {
+        _residueScanCts?.Cancel();
         using var cancellation = new CancellationTokenSource();
         _residueScanCts = cancellation;
+        var version = ++_residueScanVersion;
+        _lastResiduePhase = null;
+        _lastResidueProgressAt = 0;
         try
         {
             foreach (var row in PostUninstallResults.Where(r => r.CanReview).ToArray())
             {
                 var remaining = await InspectPostUninstallAsync(row.Review.Target, cancellation.Token).ConfigureAwait(true);
-                if (cancellation.IsCancellationRequested) break;
+                if (cancellation.IsCancellationRequested || version != _residueScanVersion) break;
                 remaining = row.Review.Intersect(remaining);
                 if (remaining.Items.Count == 0 && remaining.NonEligibleItems.Count == 0)
                     remaining = remaining with { Limitation = remaining.Limitation ?? "Uninstaller.Residue.Changed" };
@@ -343,8 +371,10 @@ public partial class UninstallersViewModel
         finally
         {
             if (ReferenceEquals(_residueScanCts, cancellation))
+            {
                 _residueScanCts = null;
-            CurrentOperation = string.Empty;
+                CurrentOperation = string.Empty;
+            }
         }
     }
 
@@ -538,6 +568,7 @@ public partial class UninstallersViewModel
     [RelayCommand(CanExecute = nameof(CanReviewAllPostUninstallResidues))]
     private async Task ReviewAllPostUninstallResiduesAsync()
     {
+        if (IsBusy) return;
         var reviewable = PostUninstallResults.Where(r => r.CanReview).ToArray();
         if (reviewable.Length == 0) return;
 
@@ -569,8 +600,11 @@ public partial class UninstallersViewModel
         }
         finally
         {
-            if (ReferenceEquals(_residueScanCts, cancellation)) _residueScanCts = null;
-            CurrentOperation = string.Empty;
+            if (ReferenceEquals(_residueScanCts, cancellation))
+            {
+                _residueScanCts = null;
+                CurrentOperation = string.Empty;
+            }
         }
 
         if (refreshed.Count == 0)
@@ -645,8 +679,11 @@ public partial class UninstallersViewModel
         try { current = row.Review.Intersect(await InspectPostUninstallAsync(row.Review.Target, cancellation.Token)); }
         finally
         {
-            if (ReferenceEquals(_residueScanCts, cancellation)) _residueScanCts = null;
-            CurrentOperation = string.Empty;
+            if (ReferenceEquals(_residueScanCts, cancellation))
+            {
+                _residueScanCts = null;
+                CurrentOperation = string.Empty;
+            }
         }
 
         if (cancellation.IsCancellationRequested)
@@ -678,13 +715,40 @@ public partial class UninstallersViewModel
         }
         finally
         {
-            if (ReferenceEquals(_residueScanCts, afterCancellation)) _residueScanCts = null;
-            CurrentOperation = string.Empty;
+            if (ReferenceEquals(_residueScanCts, afterCancellation))
+            {
+                _residueScanCts = null;
+                CurrentOperation = string.Empty;
+            }
         }
     }
 
-    internal async Task<PostUninstallReview> RevalidatePostUninstallAsync(PostUninstallTarget target, CancellationToken token) =>
+    internal async Task<PostUninstallReview?> ReviewHistoricalMachineAsync(ResidueIdentitySnapshot hint) =>
         _residues is IPostUninstallResidues scanner
-            ? await scanner.ScanAsync(target, _inventory, token)
+            ? await scanner.ReviewHistoricalMachineAsync(hint, _inventory, CancellationToken.None)
+            : null;
+
+    internal async Task<PostUninstallReview?> ReviewHistoricalMachineAsync(InstalledProgram clue) =>
+        _residues is IPostUninstallResidues scanner
+            ? await scanner.ReviewHistoricalMachineAsync(clue, _inventory, CancellationToken.None)
+            : null;
+
+    internal async Task<PostUninstallReview?> ReviewHistoricalUserAsync(ResidueIdentitySnapshot hint) =>
+        _residues is IPostUninstallResidues scanner
+            ? await scanner.ReviewHistoricalUserAsync(hint, _inventory, CancellationToken.None)
+            : null;
+
+    internal async Task<PostUninstallReview?> ReviewHistoricalUserAsync(InstalledProgram clue) =>
+        _residues is IPostUninstallResidues scanner
+            ? await scanner.ReviewHistoricalUserAsync(clue, _inventory, CancellationToken.None)
+            : null;
+
+    internal Task<PostUninstallReview> RevalidatePostUninstallAsync(PostUninstallTarget target, CancellationToken token) =>
+        RescanPostUninstallAsync(target, null, token);
+
+    internal async Task<PostUninstallReview> RescanPostUninstallAsync(PostUninstallTarget target,
+        Action<ResidueScanProgress>? progress, CancellationToken token) =>
+        _residues is IPostUninstallResidues scanner
+            ? await scanner.ScanAsync(target, _inventory, progress, token)
             : new(target, [], "Uninstaller.Residue.Metadata");
 }

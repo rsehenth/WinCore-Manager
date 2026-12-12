@@ -35,11 +35,15 @@
 
         <!-- Filtros -->
         <DockPanel Grid.Row="1" Margin="0,0,0,12">
-            <Button DockPanel.Dock="Right"
-                    Content="{loc:Loc UI.ClearHistory}"
-                    Style="{StaticResource DangerOutlineButton}"
-                    Command="{Binding ClearHistoryCommand}"
-                    VerticalAlignment="Top" Margin="8,0,0,4" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="8,0,0,4">
+                <Button Content="{loc:Loc History.Backups}"
+                        ToolTip="{loc:Loc History.BackupsTip}"
+                        Click="OnOpenBackupsClick"
+                        Margin="0,0,8,0" />
+                <Button Content="{loc:Loc UI.ClearHistory}"
+                        Style="{StaticResource DangerOutlineButton}"
+                        Command="{Binding ClearHistoryCommand}" />
+            </StackPanel>
 
             <WrapPanel>
                 <ComboBox
@@ -262,14 +266,20 @@
                                Margin="0,4,0,0"
                                Visibility="{Binding SelectedRecord.Message, Converter={StaticResource NullToCollapsed}}" />
                 </StackPanel>
-                <Button x:Name="RecoverResiduesButton"
-                        Grid.Column="1"
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Button Content="{loc:Loc History.ResidueSnapshot}"
+                            Visibility="{Binding HasResidueSnapshot, Converter={StaticResource BoolToVis}}"
+                            IsEnabled="{Binding ResidueRecoveryAvailable}"
+                            Margin="0,0,0,6"
+                            Click="OnShowResidueSnapshotClick" />
+                    <Button x:Name="RecoverResiduesButton"
                         VerticalAlignment="Center"
                         Content="{loc:Loc History.RecoverResidues}"
                         ToolTip="{loc:Loc History.RecoverResiduesTip}"
                         Visibility="{Binding CanRecoverResidues, Converter={StaticResource BoolToVis}}"
                         IsEnabled="{Binding ResidueRecoveryAvailable}"
                         Click="OnRecoverResiduesClick" />
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>

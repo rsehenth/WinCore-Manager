@@ -30,6 +30,7 @@ public sealed class HistoryRecord
         .Convert(this, typeof(string), null!, Localization.LocalizationService.Current.Culture);
 
     public long Id { get; set; }
+    internal Guid? ResidueSnapshotId { get; init; }
     public DateTimeOffset Timestamp { get; set; } = DateTimeOffset.Now;
     public HistoryType Type { get; set; }
     public string Target { get; set; } = string.Empty;

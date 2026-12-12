@@ -61,6 +61,16 @@ public sealed class MaintenanceService
             Message = message,
         });
 
+    internal Task RecordShellActionAsync(string name, string executable, HistoryStatus status, string message) =>
+        _history.AddAsync(new HistoryRecord
+        {
+            Type = HistoryType.Maintenance,
+            Target = name,
+            Details = executable,
+            Status = status,
+            Message = message,
+        });
+
     public event Action<MaintenanceStatus, string>? StatusChanged;
 
     public bool IsBusy { get; private set; }

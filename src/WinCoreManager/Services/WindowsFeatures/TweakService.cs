@@ -149,7 +149,7 @@ public sealed class TweakService(ITweakPlatform platform, ITweakJournal journal,
     public Task<WindowsActionResult> UndoAsync(TweakChange change, bool confirmed) => ChangeAsync(change, confirmed, undo: true);
 
     public WindowsActionResult OpenTool(WindowsTool tool) =>
-        tool is WindowsTool.Performance or WindowsTool.SystemProtection ? tools.Open(tool)
+        tool is WindowsTool.Performance or WindowsTool.SystemProtection or WindowsTool.Notifications ? tools.Open(tool)
             : new(false, LocalizationService.Source("Message.TheToolIsUnavailableOnThisPage"));
 
     private async Task<WindowsActionResult> ChangeAsync(TweakChange change, bool confirmed, bool undo)

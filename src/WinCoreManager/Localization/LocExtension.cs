@@ -264,6 +264,7 @@ internal static partial class PresentationText
                 !key.StartsWith("SettingsPage.", StringComparison.Ordinal) &&
                 !key.StartsWith("Optional.", StringComparison.Ordinal) &&
                 !key.StartsWith("Hardware.Chipset", StringComparison.Ordinal) &&
+                !key.StartsWith("Hardware.Overview.", StringComparison.Ordinal) &&
                 key is not ("Hardware.Motherboard" or "Hardware.Firmware" or "Hardware.ReportSaved" or
                     "Hardware.ReportAccessDenied" or "Hardware.ReportWriteFailed") &&
                 !key.StartsWith("Uninstaller.", StringComparison.Ordinal) &&

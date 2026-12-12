@@ -7945,6 +7945,7 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.Progress.AnalyzingTitle" xml:space="preserve"><value>Analisando possíveis resíduos</value></data>
   <data name="Uninstaller.Progress.AnalyzingPhaseInventory" xml:space="preserve"><value>Verificando inventário de aplicativos…</value></data>
   <data name="Uninstaller.Progress.AnalyzingPhaseFiles" xml:space="preserve"><value>Verificando arquivos e pastas…</value></data>
+  <data name="Uninstaller.Progress.AnalyzingDetail" xml:space="preserve"><value>{0} item(ns) processado(s) · {1} candidato(s) encontrado(s)</value></data>
   <data name="Uninstaller.Progress.AnalyzingPhaseRegistry" xml:space="preserve"><value>Verificando entradas do Registro…</value></data>
   <data name="Uninstaller.Progress.AnalyzingTargetCount" xml:space="preserve"><value>{0} de {1} aplicativo(s) analisado(s)</value></data>
   <data name="Uninstaller.Progress.CancelAnalysis" xml:space="preserve"><value>Cancelar análise</value></data>
@@ -8011,6 +8012,54 @@ Deseja acessar a página?</value></data>
   <data name="History.RecoverResidues" xml:space="preserve"><value>Buscar resíduos desta desinstalação…</value></data>
   <data name="History.RecoverResiduesTip" xml:space="preserve"><value>Abre a busca somente leitura de resíduos para um aplicativo já desinstalado registrado no Histórico.</value></data>
   <data name="History.RecordDetails" xml:space="preserve"><value>Detalhes do registro</value></data>
+  <data name="History.Backups" xml:space="preserve"><value>Backups e quarentena</value></data>
+  <data name="History.BackupsTip" xml:space="preserve"><value>Consulta o espaço ocupado e o estado real dos backups antes de descartar.</value></data>
+  <data name="Uninstaller.Backup.Title" xml:space="preserve"><value>Backups e quarentena</value></data>
+  <data name="Uninstaller.Backup.Subtitle" xml:space="preserve"><value>Consulta a capacidade, o aplicativo associado e o estado de recuperação. Nenhum backup necessário a operações pendentes ou inconclusivas pode ser descartado.</value></data>
+  <data name="Uninstaller.Backup.Loading" xml:space="preserve"><value>Consultando backups…</value></data>
+  <data name="Uninstaller.Backup.Loaded" xml:space="preserve"><value>{0} backup(s) consultado(s).</value></data>
+  <data name="Uninstaller.Backup.Empty" xml:space="preserve"><value>Nenhum backup armazenado.</value></data>
+  <data name="Uninstaller.Backup.LoadFailed" xml:space="preserve"><value>Não foi possível consultar os backups: {0}</value></data>
+  <data name="Uninstaller.Backup.Summary" xml:space="preserve"><value>{0} item(ns) · {1} no total · {2} disponível(is) para recuperação · {3} parcial(is) · {4} pendente(s) · {5} inconclusivo(s) · {6} em conflito</value></data>
+  <data name="Uninstaller.Backup.Volume" xml:space="preserve"><value>{0}: {1} em {2} item(ns) · {3} livre(s) de {4}</value></data>
+  <data name="Uninstaller.Backup.VolumeUnavailableRow" xml:space="preserve"><value>{0}: volume indisponível · {1} em {2} item(ns)</value></data>
+  <data name="Uninstaller.Backup.MachineStoreUnavailable" xml:space="preserve"><value>O armazenamento de máquina não está acessível nesta sessão; ele requer a instância elevada.</value></data>
+  <data name="Uninstaller.Backup.UserStoreUnavailable" xml:space="preserve"><value>O armazenamento de usuário não está acessível nesta sessão.</value></data>
+  <data name="Uninstaller.Backup.SomeReceiptsUnreadable" xml:space="preserve"><value>Alguns recibos não puderam ser lidos e foram preservados.</value></data>
+  <data name="Uninstaller.Backup.SelectDiscardable" xml:space="preserve"><value>Selecionar backups descartáveis</value></data>
+  <data name="Uninstaller.Backup.Discard" xml:space="preserve"><value>Descartar selecionados</value></data>
+  <data name="Uninstaller.Backup.DiscardConfirmTitle" xml:space="preserve"><value>Descartar backups</value></data>
+  <data name="Uninstaller.Backup.DiscardConfirmBody" xml:space="preserve"><value>Os {0} backup(s) selecionados ({1}) serão excluídos permanentemente. {2} deles ainda permitem recuperar itens removidos e perderão essa recuperação. Backups de operações pendentes, parciais sem confirmação, em conflito ou inconclusivas não são descartáveis e permanecerão disponíveis.</value></data>
+  <data name="Uninstaller.Backup.DiscardResult" xml:space="preserve"><value>{0} descartado(s), {1} preservado(s), {2} falha(s).</value></data>
+  <data name="Uninstaller.Backup.DiscardIncomplete" xml:space="preserve"><value>O descarte foi interrompido. O recibo e os dados restantes foram preservados.</value></data>
+  <data name="Uninstaller.Backup.DiscardBlocked" xml:space="preserve"><value>O backup não pôde ser descartado com segurança.</value></data>
+  <data name="Uninstaller.Backup.Footer" xml:space="preserve"><value>O descarte é permanente. Para recuperar um item, use a revisão de resíduos ou o Histórico antes de descartar o backup.</value></data>
+  <data name="Uninstaller.Backup.UnknownProgram" xml:space="preserve"><value>Aplicativo desconhecido</value></data>
+  <data name="Uninstaller.Backup.Column.Program" xml:space="preserve"><value>Aplicativo</value></data>
+  <data name="Uninstaller.Backup.Column.Store" xml:space="preserve"><value>Armazenamento</value></data>
+  <data name="Uninstaller.Backup.Column.Kind" xml:space="preserve"><value>Tipo</value></data>
+  <data name="Uninstaller.Backup.Column.State" xml:space="preserve"><value>Estado</value></data>
+  <data name="Uninstaller.Backup.Column.Date" xml:space="preserve"><value>Data</value></data>
+  <data name="Uninstaller.Backup.Column.Size" xml:space="preserve"><value>Tamanho</value></data>
+  <data name="Uninstaller.Backup.Column.Location" xml:space="preserve"><value>Local original</value></data>
+  <data name="Uninstaller.Backup.Store.User" xml:space="preserve"><value>Usuário</value></data>
+  <data name="Uninstaller.Backup.Store.Machine" xml:space="preserve"><value>Máquina</value></data>
+  <data name="Uninstaller.Backup.Kind.LegacyQuarantine" xml:space="preserve"><value>Quarentena</value></data>
+  <data name="Uninstaller.Backup.Kind.Selective" xml:space="preserve"><value>Execução seletiva</value></data>
+  <data name="Uninstaller.Backup.State.Available" xml:space="preserve"><value>Disponível</value></data>
+  <data name="Uninstaller.Backup.State.Recovered" xml:space="preserve"><value>Recuperado</value></data>
+  <data name="Uninstaller.Backup.State.Completed" xml:space="preserve"><value>Concluído</value></data>
+  <data name="Uninstaller.Backup.State.Pending" xml:space="preserve"><value>Pendente</value></data>
+  <data name="Uninstaller.Backup.State.Inconclusive" xml:space="preserve"><value>Inconclusivo</value></data>
+  <data name="Uninstaller.Backup.State.Conflict" xml:space="preserve"><value>Conflito</value></data>
+  <data name="Uninstaller.Backup.State.VolumeUnavailable" xml:space="preserve"><value>Volume indisponível</value></data>
+  <data name="Uninstaller.Backup.State.AccessDenied" xml:space="preserve"><value>Acesso negado</value></data>
+  <data name="Uninstaller.Backup.Category.File" xml:space="preserve"><value>Arquivo</value></data>
+  <data name="Uninstaller.Backup.Category.Folder" xml:space="preserve"><value>Pasta</value></data>
+  <data name="Uninstaller.Backup.Category.RegistryKey" xml:space="preserve"><value>Chave do Registro</value></data>
+  <data name="Uninstaller.Backup.Category.RegistryValue" xml:space="preserve"><value>Valor do Registro</value></data>
+  <data name="Message.BackupDiscardNotCompleted" xml:space="preserve"><value>A operação ainda não foi concluída; o backup permanece recuperável.</value></data>
+  <data name="Message.BackupDiscardBlocked" xml:space="preserve"><value>O backup não pôde ser descartado com segurança.</value></data>
   <data name="Startup.Apply" xml:space="preserve"><value>Aplicar</value></data>
   <data name="Startup.Discard" xml:space="preserve"><value>Descartar pendentes</value></data>
   <data name="Startup.PendingCount" xml:space="preserve"><value>Alterações pendentes: {0}</value></data>
@@ -8029,4 +8078,402 @@ Deseja acessar a página?</value></data>
   <data name="ProcessMonitor.Action.OpenLocationHint" xml:space="preserve"><value>Mostra o executável no Explorador quando o caminho está disponível.</value></data>
   <data name="ProcessMonitor.Action.LocationUnavailable" xml:space="preserve"><value>A pasta do executável está indisponível ou o acesso foi negado.</value></data>
   <data name="Startup.BatchResult" xml:space="preserve"><value>Alterações aplicadas: {0} de {1}.</value></data>
+  <data name="Uninstaller.Residue.SavedIdentity" xml:space="preserve"><value>Identidade registrada antes da desinstala??o. As observa??es hist?ricas s?o somente para consulta. Use a se??o de recupera??o para itens em quarentena.</value></data>
+  <data name="Uninstaller.Residue.SavedObservation" xml:space="preserve"><value>Observado antes da desinstala??o. A presen?a e a propriedade atuais ainda precisam ser verificadas.</value></data>
+  <data name="History.ResidueSnapshot" xml:space="preserve"><value>Identidade pr?-desinstala??o</value></data>
+  <data name="History.ResidueSnapshotUnavailable" xml:space="preserve"><value>O registro da identidade expirou ou est? indispon?vel para esta conta.</value></data>
+  <data name="Uninstaller.Investigation.Installation" xml:space="preserve"><value>Metadados de instalação</value></data>
+  <data name="Uninstaller.Investigation.Snapshot" xml:space="preserve"><value>Snapshot pré-desinstalação</value></data>
+  <data name="Uninstaller.Investigation.Installer" xml:space="preserve"><value>Comandos de desinstalação</value></data>
+  <data name="Uninstaller.Investigation.Packages" xml:space="preserve"><value>Pacotes e virtualização</value></data>
+  <data name="Uninstaller.Investigation.Inventory" xml:space="preserve"><value>Inventário concorrente</value></data>
+  <data name="Uninstaller.Investigation.ProgramFiles" xml:space="preserve"><value>Program Files</value></data>
+  <data name="Uninstaller.Investigation.ProgramFilesX86" xml:space="preserve"><value>Program Files (x86)</value></data>
+  <data name="Uninstaller.Investigation.LocalPrograms" xml:space="preserve"><value>Aplicativos do usuário</value></data>
+  <data name="Uninstaller.Investigation.ProgramData" xml:space="preserve"><value>ProgramData</value></data>
+  <data name="Uninstaller.Investigation.Local" xml:space="preserve"><value>AppData Local</value></data>
+  <data name="Uninstaller.Investigation.LocalLow" xml:space="preserve"><value>AppData LocalLow</value></data>
+  <data name="Uninstaller.Investigation.Roaming" xml:space="preserve"><value>AppData Roaming</value></data>
+  <data name="Uninstaller.Investigation.Validation" xml:space="preserve"><value>Conferência de identidade</value></data>
+  <data name="Uninstaller.Investigation.Partial" xml:space="preserve"><value>Parte das fontes de arquivos, pastas ou atalhos ficou sem verificação completa.</value></data>
+  <data name="Uninstaller.Investigation.Status.Completed" xml:space="preserve"><value>Investigação de {0} concluída.</value></data>
+  <data name="Uninstaller.Investigation.Status.Partial" xml:space="preserve"><value>Investigação de {0} parcial.</value></data>
+  <data name="Uninstaller.Investigation.Status.Canceled" xml:space="preserve"><value>Investigação de {0} cancelada.</value></data>
+  <data name="Uninstaller.Investigation.Empty" xml:space="preserve"><value>Nenhum resíduo encontrado nas fontes examinadas.</value></data>
+  <data name="Uninstaller.Investigation.Items" xml:space="preserve"><value>{0} itens encontrados. {1} disponíveis para revisão de limpeza.</value></data>
+  <data name="Uninstaller.Investigation.Source.Unavailable" xml:space="preserve"><value>{0} — fonte indisponível ou fora do escopo de leitura.</value></data>
+  <data name="Uninstaller.Investigation.Source.AccessDenied" xml:space="preserve"><value>{0} — acesso negado.</value></data>
+  <data name="Uninstaller.Investigation.Source.Limited" xml:space="preserve"><value>{0} — limite de investigação atingido.</value></data>
+  <data name="Uninstaller.Investigation.Source.Changed" xml:space="preserve"><value>{0} — alteração durante a investigação.</value></data>
+  <data name="Uninstaller.Investigation.Basis.RegisteredDirectory" xml:space="preserve"><value>Diretório derivado da instalação registrada. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.RegisteredBinary" xml:space="preserve"><value>Executável indicado pelo registro de instalação. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.Installer" xml:space="preserve"><value>Arquivo do instalador ou desinstalador. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.Package" xml:space="preserve"><value>Identificador declarado do pacote. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.ExactName" xml:space="preserve"><value>Nome exato pesquisado. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.HistoricalPath" xml:space="preserve"><value>Caminho ou referência pré-desinstalação. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.HistoricalIdentity" xml:space="preserve"><value>Identidade de arquivo ou diretório preservada. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.BinaryMetadata" xml:space="preserve"><value>Metadados do executável relacionados ao produto. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.ElectronManifest" xml:space="preserve"><value>Manifesto Electron relacionado ao produto. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.ShortcutTarget" xml:space="preserve"><value>Alvo indicado pelo atalho. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.ContainingDirectory" xml:space="preserve"><value>Diretório indicado pelo caminho do arquivo. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.Descendant" xml:space="preserve"><value>Encontrado dentro da pasta candidata. {0}</value></data>
+  <data name="Uninstaller.Investigation.Flag.RestrictedPath" xml:space="preserve"><value>Local ou item com proteção de alteração.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Indirect" xml:space="preserve"><value>Link, redirecionamento ou alvo indireto.</value></data>
+  <data name="Uninstaller.Investigation.Flag.OtherProduct" xml:space="preserve"><value>Há vínculo com outro produto no inventário.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Shared" xml:space="preserve"><value>Possível compartilhamento ou múltiplos nomes para o mesmo arquivo.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Referenced" xml:space="preserve"><value>Executável referenciado por atalho de inicialização.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Sensitive" xml:space="preserve"><value>Pode conter dados a preservar ou componentes de driver.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Changed" xml:space="preserve"><value>Objeto alterado em relação à evidência observada.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Unreadable" xml:space="preserve"><value>Identidade ou metadados atuais indisponíveis.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Mixed" xml:space="preserve"><value>A pasta contém itens com evidências ou proteções distintas.</value></data>
+  <data name="Uninstaller.Investigation.Flag.Incomplete" xml:space="preserve"><value>Inspeção incompleta.</value></data>
+  <data name="Uninstaller.Investigation.Parent" xml:space="preserve"><value>Pasta candidata pai. {0}</value></data>
+  <data name="Uninstaller.Investigation.Content.Directory" xml:space="preserve"><value>Pasta</value></data>
+  <data name="Uninstaller.Investigation.Content.Executable" xml:space="preserve"><value>Executável</value></data>
+  <data name="Uninstaller.Investigation.Content.Library" xml:space="preserve"><value>Biblioteca</value></data>
+  <data name="Uninstaller.Investigation.Content.Installer" xml:space="preserve"><value>Instalador ou desinstalador</value></data>
+  <data name="Uninstaller.Investigation.Content.Configuration" xml:space="preserve"><value>Configuração</value></data>
+  <data name="Uninstaller.Investigation.Content.Log" xml:space="preserve"><value>Log</value></data>
+  <data name="Uninstaller.Investigation.Content.Backup" xml:space="preserve"><value>Backup</value></data>
+  <data name="Uninstaller.Investigation.Content.License" xml:space="preserve"><value>Dados de licença</value></data>
+  <data name="Uninstaller.Investigation.Content.Driver" xml:space="preserve"><value>Possível componente de driver</value></data>
+  <data name="Uninstaller.Investigation.Content.Shortcut" xml:space="preserve"><value>Atalho</value></data>
+  <data name="Uninstaller.Investigation.Content.Unknown" xml:space="preserve"><value>Tipo de conteúdo desconhecido</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Coverage" xml:space="preserve"><value>Cobertura do Registro</value></data>
+  <data name="Uninstaller.RegistryDiscovery.CoverageRow" xml:space="preserve"><value>{0} · {1} · {2} · {3} · {4} chaves, {5} valores, {6} candidatos · {7:N0} ms</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Complete" xml:space="preserve"><value>Concluída dentro do escopo</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Empty" xml:space="preserve"><value>Nenhum candidato nas fontes de Registro consultadas.</value></data>
+  <data name="Uninstaller.RegistryDiscovery.EmptyPartial" xml:space="preserve"><value>Nenhum candidato nas fontes de Registro consultadas. A cobertura foi parcial.</value></data>
+  <data name="Uninstaller.RegistryDiscovery.DefaultValue" xml:space="preserve"><value>(Padrão)</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Physical" xml:space="preserve"><value>Localização física: {0}</value></data>
+  <data name="Uninstaller.RegistryDiscovery.View.Shared" xml:space="preserve"><value>Visão compartilhada</value></data>
+  <data name="Uninstaller.RegistryDiscovery.View.Registry32" xml:space="preserve"><value>32 bits</value></data>
+  <data name="Uninstaller.RegistryDiscovery.View.Registry64" xml:space="preserve"><value>64 bits</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.Missing" xml:space="preserve"><value>Ausente</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.AccessDenied" xml:space="preserve"><value>Acesso negado</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.Unavailable" xml:space="preserve"><value>Indisponível</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.Limited" xml:space="preserve"><value>Parcial (limite de escopo ou tamanho)</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.Timeout" xml:space="preserve"><value>Tempo esgotado</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.Canceled" xml:space="preserve"><value>Cancelada</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.Changed" xml:space="preserve"><value>Alterada durante a investigação</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.Redirected" xml:space="preserve"><value>Localização física não confirmada</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Software" xml:space="preserve"><value>Configuração do produto e do fabricante</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.VirtualStore" xml:space="preserve"><value>VirtualStore do Registro</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Arp" xml:space="preserve"><value>Entradas de desinstalação (ARP)</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.AppPaths" xml:space="preserve"><value>App Paths</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Startup" xml:space="preserve"><value>Run e RunOnce</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.StartupApproved" xml:space="preserve"><value>StartupApproved</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Com" xml:space="preserve"><value>Servidores COM (CLSID)</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Classes" xml:space="preserve"><value>Classes, associações, protocolos e shell</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.ClassLinks" xml:space="preserve"><value>ProgID, AppID e TypeLib vinculados</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.RegisteredApplications" xml:space="preserve"><value>Aplicativos registrados e capacidades</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Msi" xml:space="preserve"><value>Referências de produto do Windows Installer</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Msix" xml:space="preserve"><value>Referências de pacote no AppModel</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Services" xml:space="preserve"><value>Referências de serviços no Registro</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Tasks" xml:space="preserve"><value>Referências do Agendador de Tarefas no Registro</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.UserScope" xml:space="preserve"><value>Colmeia do usuário atual</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Snapshot" xml:space="preserve"><value>Identidade pré-desinstalação</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Executable" xml:space="preserve"><value>Executável exato do aplicativo</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Library" xml:space="preserve"><value>Biblioteca identificada do aplicativo</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Directory" xml:space="preserve"><value>Referência a diretório identificado do aplicativo</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Installer" xml:space="preserve"><value>Caminho exato do instalador ou desinstalador</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.ProductCode" xml:space="preserve"><value>ProductCode MSI exato</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Package" xml:space="preserve"><value>Identificador exato de pacote</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Registration" xml:space="preserve"><value>Corresponde à entrada de desinstalação registrada</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Name" xml:space="preserve"><value>Nome exato do produto. Propriedade inconclusiva.</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Alias" xml:space="preserve"><value>Alias corroborado. Propriedade inconclusiva.</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.PublisherProduct" xml:space="preserve"><value>Identidade do fabricante e do produto</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Historical" xml:space="preserve"><value>Corroborado pela identidade pré-desinstalação</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.CrossReference" xml:space="preserve"><value>Registro vinculado e verificado durante a consulta</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Shared" xml:space="preserve"><value>Chave ou registro compartilhado</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.OtherProduct" xml:space="preserve"><value>Também referencia outro produto</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.Restricted" xml:space="preserve"><value>Registro protegido para consulta</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Basis.OrphanArp" xml:space="preserve"><value>Entrada de desinstalação órfã verificada por evidências independentes</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.Associations" xml:space="preserve"><value>Associações e extensões de arquivo</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Source.ShellExtensions" xml:space="preserve"><value>Extensões de shell e menus de contexto</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Issue.NotApplicable" xml:space="preserve"><value>Sem pista aplicável</value></data>
+  <data name="Uninstaller.RegistryDiscovery.Partial" xml:space="preserve"><value>A investigação de algumas fontes do Registro foi parcial. Consulte a cobertura na aba Registro.</value></data>
+  <data name="Uninstaller.Ownership.Class.Exclusive" xml:space="preserve"><value>Exclusivo · alta confiança</value></data>
+  <data name="Uninstaller.Ownership.Class.Review" xml:space="preserve"><value>Confirmação adicional</value></data>
+  <data name="Uninstaller.Ownership.Class.AppData" xml:space="preserve"><value>Dados do aplicativo</value></data>
+  <data name="Uninstaller.Ownership.Class.Protected" xml:space="preserve"><value>Protegido</value></data>
+  <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve"><value>Associação inconclusiva</value></data>
+  <data name="Uninstaller.Ownership.Reason.DirectOwnership" xml:space="preserve"><value>Identidade do arquivo e vínculo exclusivo com a instalação foram confirmados.</value></data>
+  <data name="Uninstaller.Ownership.Reason.ExactReference" xml:space="preserve"><value>O valor aponta exclusivamente para o aplicativo. Removê-lo pode desativar essa integração. A chave e os valores irmãos são preservados.</value></data>
+  <data name="Uninstaller.Ownership.Reason.AppData" xml:space="preserve"><value>A remoção pode apagar configurações, perfis, caches, logs ou backups e exigir nova ativação da licença.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Installer" xml:space="preserve"><value>O instalador foi vinculado ao aplicativo. A remoção pode impedir o uso da cópia local do instalador.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Shortcut" xml:space="preserve"><value>O destino exclusivo do atalho foi verificado. A remoção apaga o atalho.</value></data>
+  <data name="Uninstaller.Ownership.Reason.WholeDirectory" xml:space="preserve"><value>A inspeção confirmou a propriedade e a elegibilidade de todo o conteúdo da pasta.</value></data>
+  <data name="Uninstaller.Ownership.Reason.WholeKey" xml:space="preserve"><value>A inspeção confirmou que todos os valores da chave folha pertencem ao aplicativo. A remoção pode apagar configurações ou desativar uma integração.</value></data>
+  <data name="Uninstaller.Ownership.Reason.OrphanArp" xml:space="preserve"><value>Evidências independentes confirmam que os arquivos, o desinstalador e os mecanismos de reparo desta entrada estão ausentes. A remoção retira o item da lista de aplicativos instalados do Windows, com backup para recuperação.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Structural" xml:space="preserve"><value>Local estrutural, de sistema ou mantido por um gerenciador do Windows.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Shared" xml:space="preserve"><value>Objeto compartilhado ou com vínculos a mais de um componente.</value></data>
+  <data name="Uninstaller.Ownership.Reason.OtherProduct" xml:space="preserve"><value>Há vínculo com outro produto ou fabricante.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Installed" xml:space="preserve"><value>A ausência da instalação ou de outra versão do produto não foi confirmada.</value></data>
+  <data name="Uninstaller.Ownership.Reason.ActiveReference" xml:space="preserve"><value>Há um processo em execução ou uma referência de inicialização ou de serviço para este objeto.</value></data>
+  <data name="Uninstaller.Ownership.Reason.DriverRegistration" xml:space="preserve"><value>Existe uma referência de driver registrada. A limpeza de arquivos preserva o componente.</value></data>
+  <data name="Uninstaller.Ownership.Reason.DriverUnknown" xml:space="preserve"><value>Possível driver. A atividade e o vínculo com o dispositivo e o pacote não foram confirmados.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Personal" xml:space="preserve"><value>Possível arquivo pessoal. O conteúdo é preservado.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Indirect" xml:space="preserve"><value>Junction, link, ponto de nova análise ou redirecionamento detectado.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Changed" xml:space="preserve"><value>A identidade observada mudou durante ou após a investigação.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Incomplete" xml:space="preserve"><value>A inspeção ficou incompleta ou não confirmou a identidade do objeto.</value></data>
+  <data name="Uninstaller.Ownership.Reason.Mixed" xml:space="preserve"><value>Nem todos os descendentes são elegíveis. Revise individualmente os itens da pasta.</value></data>
+  <data name="Uninstaller.Ownership.Reason.SnapshotUnavailable" xml:space="preserve"><value>A captura anterior está ausente, expirada ou vinculada a outra identidade.</value></data>
+  <data name="Uninstaller.Ownership.Reason.AbsenceUnverified" xml:space="preserve"><value>A ausência do aplicativo não pôde ser verificada no inventário atual.</value></data>
+  <data name="Uninstaller.Ownership.Reason.InsufficientEvidence" xml:space="preserve"><value>As evidências disponíveis não demonstram propriedade exclusiva.</value></data>
+  <data name="Uninstaller.Ownership.PendingExecutor" xml:space="preserve"><value>A seleção registra a decisão nesta revisão. A remoção deste item aguarda o executor seguro.</value></data>
+  <data name="Uninstaller.Ownership.ConfirmTitle" xml:space="preserve"><value>Confirmar seleção individual</value></data>
+  <data name="Uninstaller.Ownership.ConfirmBody" xml:space="preserve"><value>{0}
+
+{1}
+
+Deseja selecionar este item nesta revisão?</value></data>
+  <data name="Uninstaller.Ownership.Selected" xml:space="preserve"><value>{0} item(ns) selecionado(s) para revisão. A remoção desses itens aguarda o executor seguro.</value></data>
+  <data name="Uninstaller.Ownership.SelectHigh" xml:space="preserve"><value>Selecionar alta confiança</value></data>
+  <data name="Uninstaller.Investigation.Flag.ContainsOtherProduct" xml:space="preserve"><value>A pasta contém um caminho associado a outro produto</value></data>
+  <data name="Uninstaller.Ownership.Reason.DriverActive" xml:space="preserve"><value>O driver está ativo ou mudando de estado no Gerenciador de Controle de Serviços.</value></data>
+  <data name="Uninstaller.Ownership.Reason.DriverDevice" xml:space="preserve"><value>O serviço do driver tem vínculo registrado com um dispositivo.</value></data>
+  <data name="Uninstaller.Ownership.Reason.UnverifiedShortcut" xml:space="preserve"><value>A propriedade exclusiva do destino do atalho não foi comprovada.</value></data>
+  <data name="Uninstaller.Ownership.Confidence" xml:space="preserve"><value>Confiança da identidade: {0}</value></data>
+  <data name="Uninstaller.Review.ClearSelection" xml:space="preserve"><value>Desmarcar todos</value></data>
+  <data name="Uninstaller.Review.SelectionSummary" xml:space="preserve"><value>Selecionados: {0} arquivos, {1} pastas, {2} itens do Registro · Espaço estimado: {3} · Protegidos: {4} · Inconclusivos: {5} · Exigem confirmação: {6}</value></data>
+  <data name="Uninstaller.Review.SizePartial" xml:space="preserve"><value>{0} + tamanho desconhecido</value></data>
+  <data name="Uninstaller.Review.CopyPath" xml:space="preserve"><value>Copiar caminho</value></data>
+  <data name="Uninstaller.Review.CopyFailed" xml:space="preserve"><value>Não foi possível copiar o caminho.</value></data>
+  <data name="Uninstaller.Review.OpenLocation" xml:space="preserve"><value>Abrir localização</value></data>
+  <data name="Uninstaller.Review.OpenFailed" xml:space="preserve"><value>Não foi possível abrir a localização. O caminho pode não existir ou não estar acessível.</value></data>
+  <data name="Uninstaller.Review.FilesEmptyPartial" xml:space="preserve"><value>Nenhum arquivo ou pasta encontrado nas fontes examinadas. A investigação não cobriu todas as fontes.</value></data>
+  <data name="Uninstaller.Review.ShowFolderContents" xml:space="preserve"><value>Ver conteúdo investigado</value></data>
+  <data name="Uninstaller.Review.ShowAllFolders" xml:space="preserve"><value>Mostrar todos</value></data>
+  <data name="Uninstaller.Review.FilteredFolder" xml:space="preserve"><value>Pasta: {0}</value></data>
+  <data name="Uninstaller.Review.PhysicalRegistry" xml:space="preserve"><value>Origem física: {0}</value></data>
+  <data name="Uninstaller.Review.CoverageRow" xml:space="preserve"><value>{0} · {1} · {2} · verificações: {3}</value></data>
+  <data name="Uninstaller.Review.SourceState.Completed" xml:space="preserve"><value>Concluída</value></data>
+  <data name="Uninstaller.Review.SourceState.Unavailable" xml:space="preserve"><value>Indisponível</value></data>
+  <data name="Uninstaller.Review.SourceState.AccessDenied" xml:space="preserve"><value>Acesso negado</value></data>
+  <data name="Uninstaller.Review.SourceState.Limited" xml:space="preserve"><value>Limite atingido</value></data>
+  <data name="Uninstaller.Review.SourceState.Changed" xml:space="preserve"><value>Alterada durante a investigação</value></data>
+  <data name="Uninstaller.Review.SourceState.Canceled" xml:space="preserve"><value>Cancelada</value></data>
+  <data name="Uninstaller.Review.Consequence.Configuration" xml:space="preserve"><value>Este item foi identificado como configuração. Preferências ou perfis armazenados nele podem ser perdidos.</value></data>
+  <data name="Uninstaller.Review.Consequence.Backup" xml:space="preserve"><value>Este item foi identificado como backup. Sua remoção pode impedir a recuperação dos dados guardados nele.</value></data>
+  <data name="Uninstaller.Review.Consequence.License" xml:space="preserve"><value>Este item foi identificado como licença. Sua remoção pode exigir uma nova ativação.</value></data>
+  <data name="Uninstaller.Review.Consequence.Log" xml:space="preserve"><value>Este item foi identificado como registro de atividade. Seu histórico local pode ser perdido.</value></data>
+  <data name="Uninstaller.Review.Name" xml:space="preserve"><value>Nome</value></data>
+  <data name="Uninstaller.Review.FileCoverage" xml:space="preserve"><value>Cobertura de arquivos e pastas</value></data>
+  <data name="Uninstaller.Review.CopyPhysical" xml:space="preserve"><value>Copiar origem física</value></data>
+  <data name="Uninstaller.Selective.History" xml:space="preserve">
+    <value>Operação seletiva {0}. Consulte os recibos individuais em Recuperar resíduos.</value>
+  </data>
+  <data name="Uninstaller.Selective.Summary" xml:space="preserve">
+    <value>{0} removidos · {1} parciais · {2} inconclusivos · {3} falhas · {4} bloqueados · {5} não executados por cancelamento. Consulte a quarentena para verificar a recuperação.</value>
+  </data>
+  <data name="Uninstaller.Selective.Folder" xml:space="preserve">
+    <value>A pasta e todos os descendentes precisam de comprovação completa para a remoção integral.</value>
+  </data>
+  <data name="Uninstaller.Selective.FileScope" xml:space="preserve">
+    <value>A recuperação segura deste caminho exige um volume NTFS no escopo permitido.</value>
+  </data>
+  <data name="Uninstaller.Selective.MachineElevation" xml:space="preserve">
+    <value>Resíduo de máquina. A remoção exige que o programa seja desinstalado com o WinCore Manager em execução como administrador, que registra a prova de propriedade em armazenamento protegido. A recuperação também é feita nessa instância.</value>
+  </data>
+  <data name="Uninstaller.Selective.MachineEvidence" xml:space="preserve">
+    <value>Este resíduo não tem evidência de máquina válida. Em uma cópia protegida do WinCore, investigue o aplicativo novamente no Histórico ou capture a evidência em uma desinstalação elevada.</value>
+  </data>
+  <data name="Uninstaller.Selective.ElevatedUserScope" xml:space="preserve">
+    <value>Com o WinCore Manager em execução como administrador, apenas resíduos de máquina são removidos. Itens do perfil do usuário são removidos e recuperados no WinCore Manager sem elevação.</value>
+  </data>
+  <data name="Uninstaller.Selective.MachineStore" xml:space="preserve">
+    <value>O armazenamento protegido da máquina está indisponível ou tem permissões que não garantem sua integridade. A operação foi bloqueada.</value>
+  </data>
+  <data name="Uninstaller.Selective.Conflict" xml:space="preserve">
+    <value>O destino está ocupado ou seu contexto mudou. A recuperação foi bloqueada.</value>
+  </data>
+  <data name="Uninstaller.Selective.ValidateAndRestore" xml:space="preserve">
+    <value>Verificar e recuperar</value>
+  </data>
+  <data name="Uninstaller.Selective.JournalUnavailable" xml:space="preserve">
+    <value>Recibos de remoção indisponíveis. {0}</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Selected" xml:space="preserve">
+    <value>Selecionado. Execução sem confirmação</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Checking" xml:space="preserve">
+    <value>Execução interrompida durante a revalidação</value>
+  </data>
+  <data name="Uninstaller.Selective.State.BackedUp" xml:space="preserve">
+    <value>Execução interrompida após registrar a intenção. Remoção sem confirmação</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Removed" xml:space="preserve">
+    <value>Remoção verificada</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Blocked" xml:space="preserve">
+    <value>Bloqueado</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Canceled" xml:space="preserve">
+    <value>Não executado; nada foi alterado</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Failed" xml:space="preserve">
+    <value>Falha</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Restoring" xml:space="preserve">
+    <value>Recuperação interrompida ou sem confirmação</value>
+  </data>
+  <data name="Uninstaller.Selective.State.Restored" xml:space="preserve">
+    <value>Recuperação verificada</value>
+  </data>
+  <data name="Uninstaller.Selective.Confirmation" xml:space="preserve">
+    <value>Somente os itens listados serão revalidados. Arquivos elegíveis irão para a quarentena no mesmo volume. Pastas vazias e itens do Registro exigem um backup verificado antes da remoção.</value>
+  </data>
+  <data name="Uninstaller.Selective.FolderChanged" xml:space="preserve">
+    <value>A pasta mudou, contém dados ou seus metadados não puderam ser preservados.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryValueNeedsKtm" xml:space="preserve">
+    <value>O KTM está indisponível (6801). Este valor só é removido ou recuperado com uma transação do Registro, porque a chave é compartilhada com outros valores. Nada foi alterado; tente novamente quando o KTM estiver disponível.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryLeafNeedsKtm" xml:space="preserve">
+    <value>O KTM está indisponível (6801). Sem transação, apenas chaves folha de configuração de software são preservadas em quarentena no próprio Registro. Nada foi alterado; tente novamente quando o KTM estiver disponível.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryQuarantined" xml:space="preserve">
+    <value>Chave retirada do caminho original e preservada em quarentena no Registro.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryInconclusive" xml:space="preserve">
+    <value>O Registro mudou e o resultado não pôde ser comprovado. As cópias foram preservadas para revisão.</value>
+  </data>
+  <data name="Uninstaller.Selective.State.PartiallyRemoved" xml:space="preserve"><value>Remoção parcial: parte dos itens saiu com backup verificado</value></data>
+  <data name="Uninstaller.Selective.TreePartial" xml:space="preserve"><value>Remoção parcial da pasta: {0} item(ns) removido(s) com backup, {1} preservado(s) e {2} sem confirmação. Os itens removidos podem ser recuperados. Causa: {3}</value></data>
+  <data name="Uninstaller.Selective.TreeStopped" xml:space="preserve"><value>Preservado: a remoção da pasta parou antes deste item.</value></data>
+  <data name="Uninstaller.Selective.RegistryUninstallNeedsKtm" xml:space="preserve"><value>O KTM está indisponível (6801). Entradas de desinstalação só são removidas ou recuperadas com uma transação do Registro, para não criar uma entrada provisória na lista de programas. Nada foi alterado; tente novamente quando o KTM estiver disponível.</value></data>
+  <data name="Uninstaller.Backup.State.Partial" xml:space="preserve"><value>Parcial</value></data>
+  <data name="Uninstaller.Backup.State.NotChanged" xml:space="preserve"><value>Sem alteração</value></data>
+  <data name="Uninstaller.Backup.Detail.Partial" xml:space="preserve"><value>{0} removido(s) · {1} preservado(s) · {2} sem confirmação · {3} recuperado(s)</value></data>
+  <data name="Uninstaller.Backup.Detail.Interrupted" xml:space="preserve"><value>A operação foi interrompida depois de retirar o item. A recuperação verifica o backup antes de devolvê-lo.</value></data>
+  <data name="Uninstaller.Backup.Detail.Reconciled" xml:space="preserve"><value>Resultado confirmado pela verificação atual do item e do backup.</value></data>
+  <data name="Uninstaller.Backup.Detail.OriginalPreserved" xml:space="preserve"><value>O item original continua no local, sem alteração. Nenhuma remoção ocorreu.</value></data>
+  <data name="Uninstaller.Backup.Detail.OriginalPresentUnproven" xml:space="preserve"><value>O item original existe novamente com o mesmo conteúdo, mas não há prova de que a recuperação o devolveu. O backup foi preservado.</value></data>
+  <data name="Uninstaller.Backup.Detail.Conflict" xml:space="preserve"><value>O local original está ocupado e a cópia preservada está íntegra. Ambas foram mantidas.</value></data>
+  <data name="Uninstaller.Backup.Detail.ParkedChanged" xml:space="preserve"><value>A cópia preservada foi alterada após a remoção. Nada será recuperado ou descartado automaticamente.</value></data>
+  <data name="Uninstaller.Backup.Detail.OriginalChanged" xml:space="preserve"><value>O local original contém outro conteúdo e não há cópia preservada correspondente. O backup foi preservado.</value></data>
+  <data name="Uninstaller.Backup.Detail.Missing" xml:space="preserve"><value>Nem a cópia preservada nem o original foram encontrados. O backup foi preservado.</value></data>
+  <data name="Uninstaller.Backup.Detail.Unverifiable" xml:space="preserve"><value>Não foi possível verificar o estado atual. Nada foi alterado.</value></data>
+  <data name="Uninstaller.Backup.Detail.BackupInvalid" xml:space="preserve"><value>O backup não confere com o recibo. Nada será recuperado ou descartado automaticamente.</value></data>
+  <data name="Uninstaller.Backup.Detail.RemovedUnconfirmed" xml:space="preserve"><value>O item saiu do local original, mas a operação não registrou a confirmação necessária para recuperá-lo. O backup foi preservado.</value></data>
+  <data name="Uninstaller.Selective.State.Inconclusive" xml:space="preserve">
+    <value>Inconclusivo</value>
+  </data>
+  <data name="Uninstaller.Residue.HistoricalReviewTitle" xml:space="preserve">
+    <value>Nova análise de resíduos de máquina</value>
+  </data>
+  <data name="Uninstaller.Residue.HistoricalReviewBody" xml:space="preserve">
+    <value>Investigar novamente este aplicativo desinstalado? O histórico indica onde procurar. Qualquer remoção exige provas atuais e uma confirmação separada.</value>
+  </data>
+  <data name="Uninstaller.Residue.HistoricalEvidenceMissing" xml:space="preserve">
+    <value>A nova análise exige um executável remanescente assinado, com produto, versão e editor compatíveis, e uma referência correspondente protegida em App Paths (HKLM).</value>
+  </data>
+  <data name="Uninstaller.Selective.MachineSource" xml:space="preserve">
+    <value>A limpeza de máquina exige uma sessão com a mesma conta e um portátil em pasta cujo código e dependências sejam protegidos contra gravação por contas comuns.</value>
+  </data>
+  <data name="Uninstaller.Selective.VolumeUnsupported" xml:space="preserve">
+    <value>A operação exige um volume local fixo com NTFS.</value>
+  </data>
+  <data name="Uninstaller.Selective.VolumeUnavailable" xml:space="preserve">
+    <value>A unidade de origem está indisponível. Reconecte o mesmo volume para continuar.</value>
+  </data>
+  <data name="Uninstaller.Selective.VolumeTrust" xml:space="preserve">
+    <value>A cadeia de pastas ou o objeto permite alterações por contas comuns. A operação de máquina foi bloqueada.</value>
+  </data>
+  <data name="Uninstaller.Selective.TransferAttributes" xml:space="preserve">
+    <value>O volume ou a operação não permite preservar os atributos e as permissões deste objeto com segurança.</value>
+  </data>
+  <data name="Uninstaller.Selective.TreeRestorePending" xml:space="preserve">
+    <value>A recuperação ainda tem {0} item(ns) pendente(s). {1}</value>
+  </data>
+  <data name="Uninstaller.Selective.RestoreHistory" xml:space="preserve">
+    <value>Recuperação de resíduo · recibo {0}</value>
+  </data>
+  <data name="Uninstaller.Review.SelectRow" xml:space="preserve"><value>Selecionar resíduo para limpeza: {0}</value></data>
+  <data name="Uninstaller.Backup.SelectRow" xml:space="preserve"><value>Selecionar backup para descarte: {0}</value></data>
+  <data name="Uninstaller.Investigation.DeepScan" xml:space="preserve"><value>Aprofundar investigação</value></data>
+  <data name="Uninstaller.Investigation.DeepValidation" xml:space="preserve"><value>Revalidação da pasta investigada</value></data>
+  <data name="Uninstaller.Investigation.DeepProgress" xml:space="preserve"><value>{0} · {1} sondagens · {2} candidatos</value></data>
+  <data name="Uninstaller.Investigation.Limit.Probes" xml:space="preserve"><value>limite de sondagens</value></data>
+  <data name="Uninstaller.Investigation.Limit.Time" xml:space="preserve"><value>limite de tempo</value></data>
+  <data name="Uninstaller.Investigation.Limit.Depth" xml:space="preserve"><value>limite de profundidade</value></data>
+  <data name="Uninstaller.Investigation.Limit.Candidates" xml:space="preserve"><value>limite de candidatos</value></data>
+  <data name="Uninstaller.Review.SourceState.Busy" xml:space="preserve"><value>em uso</value></data>
+  <data name="Uninstaller.Investigation.Source.Busy" xml:space="preserve"><value>{0} — item em uso durante a inspeção.</value></data>
+  <data name="Uninstaller.Selective.RevalidationCoverage" xml:space="preserve"><value>A revalidação atingiu um limite de cobertura. O item foi preservado.</value></data>
+  <data name="Uninstaller.Investigation.SnapshotWindow" xml:space="preserve"><value>Identidade capturada em {0:g}, válida até {1:g}. O histórico de identidade armazena até {2} capturas de {3} KiB cada. Os backups de recuperação têm controles próprios.</value></data>
+  <data name="Uninstaller.Investigation.SnapshotExpired" xml:space="preserve"><value>A prova de identidade expirou.</value></data>
+  <data name="Uninstaller.Investigation.SnapshotNotStored" xml:space="preserve"><value>A captura tem evidência apenas nesta sessão.</value></data>
+  <data name="Uninstaller.Selective.RegistryTreeNeedsKtm" xml:space="preserve"><value>A remoção ou recuperação desta estrutura do Registro exige KTM disponível.</value></data>
+  <data name="Uninstaller.Ownership.Reason.RegistryTree" xml:space="preserve"><value>A inspeção confirmou a estrutura completa do Registro. A remoção inclui as subchaves e os valores apresentados.</value></data>
+  <data name="Uninstaller.Ownership.Reason.PruneEmptyKey" xml:space="preserve"><value>Depois da remoção do último valor, a chave original está vazia. Esta seleção autoriza a remoção apenas da chave indicada.</value></data>
+  <data name="Uninstaller.RegistryDiscovery.TreeMembers" xml:space="preserve"><value>Estrutura revisada com {0} chaves, incluindo a raiz.</value></data>
+  <data name="Maintenance.Native.Open" xml:space="preserve"><value>Abrir</value></data>
+  <data name="Maintenance.Native.Devices.Title" xml:space="preserve"><value>Gerenciador de Dispositivos</value></data>
+  <data name="Maintenance.Native.Devices.Description" xml:space="preserve"><value>Gerencie os dispositivos de hardware e drivers instalados no Windows.</value></data>
+  <data name="Maintenance.Native.Disks.Title" xml:space="preserve"><value>Gerenciamento de Disco</value></data>
+  <data name="Maintenance.Native.Disks.Description" xml:space="preserve"><value>Gerencie discos, partições e volumes utilizando a ferramenta nativa do Windows.</value></data>
+  <data name="Maintenance.Native.Explorer.Title" xml:space="preserve"><value>Problemas com a barra de tarefas?</value></data>
+  <data name="Maintenance.Native.Explorer.Description" xml:space="preserve"><value>Reinicie o Explorer do Windows para tentar restaurar a barra de tarefas e a área de trabalho.</value></data>
+  <data name="Maintenance.Native.Explorer.Action" xml:space="preserve"><value>Corrigir</value></data>
+  <data name="Maintenance.Explorer.ConfirmTitle" xml:space="preserve"><value>Reiniciar o Explorer do Windows</value></data>
+  <data name="Maintenance.Explorer.ConfirmMessage" xml:space="preserve"><value>O Explorer do Windows será reiniciado. A barra de tarefas e a área de trabalho poderão desaparecer temporariamente, e janelas ou operações do Explorador de Arquivos poderão ser interrompidas. Deseja continuar?</value></data>
+  <data name="Maintenance.Explorer.Status.Restarting" xml:space="preserve"><value>Reiniciando o Explorer do Windows...</value></data>
+  <data name="Maintenance.Explorer.Status.Restored" xml:space="preserve"><value>O Explorer foi reiniciado e a barra de tarefas foi detectada.</value></data>
+  <data name="Maintenance.Explorer.Status.Unverified" xml:space="preserve"><value>O Explorer foi iniciado, mas não foi possível confirmar a barra de tarefas. Se ela não aparecer, pressione Ctrl+Shift+Esc, escolha Executar nova tarefa e digite explorer.exe.</value></data>
+  <data name="Maintenance.Explorer.Status.NotAvailable" xml:space="preserve"><value>Não foi possível identificar com segurança o Explorer da sua sessão (conta ou sessão divergente, ou acesso ao desktop padrão indisponível). Nada foi encerrado. Abra o WinCore sem privilégios de administrador e tente novamente.</value></data>
+  <data name="Maintenance.Explorer.Status.TerminateFailed" xml:space="preserve"><value>Não foi possível encerrar o Explorer no tempo esperado. Tente novamente.</value></data>
+  <data name="Maintenance.Explorer.Status.StartFailed" xml:space="preserve"><value>O Explorer foi encerrado, mas não foi possível iniciá-lo novamente. Pressione Ctrl+Shift+Esc, escolha Executar nova tarefa e digite explorer.exe.</value></data>
+  <data name="Maintenance.Explorer.Status.Busy" xml:space="preserve"><value>O Explorer já está sendo reiniciado.</value></data>
+  <data name="Maintenance.Explorer.Status.Cancelled" xml:space="preserve"><value>A reinicialização do Explorer foi cancelada.</value></data>
+  <data name="Tweaks.Notifications.Title" xml:space="preserve"><value>Notificações do Windows</value></data>
+  <data name="Tweaks.Notifications.Description" xml:space="preserve"><value>Personalize as notificações de aplicativos e do sistema.</value></data>
+  <data name="Tweaks.Notifications.Action" xml:space="preserve"><value>Abrir</value></data>
+  <data name="Startup.ReadingProgress" xml:space="preserve"><value>Lendo entradas de inicialização do Windows... {0}%</value></data>
+  <data name="Startup.ReadingProgressIndeterminate" xml:space="preserve"><value>Lendo entradas de inicialização do Windows...</value></data>
+  <data name="Hardware.Overview.Tab" xml:space="preserve"><value>Resumo do Meu Computador</value></data>
+  <data name="Hardware.Overview.Unavailable" xml:space="preserve"><value>Informação indisponível</value></data>
+  <data name="Hardware.Overview.Version" xml:space="preserve"><value>Versão {0}</value></data>
+  <data name="Hardware.Overview.Build" xml:space="preserve"><value>Build {0}</value></data>
+  <data name="Hardware.Overview.Chipset" xml:space="preserve"><value>Chipset: {0}</value></data>
+  <data name="Hardware.Overview.CoresThreads" xml:space="preserve"><value>Núcleos: {0} · Threads: {1}</value></data>
+  <data name="Hardware.Overview.Modules" xml:space="preserve"><value>Módulos: {0}</value></data>
+  <data name="Hardware.Overview.VideoMemory" xml:space="preserve"><value>Memória de vídeo: {0}</value></data>
+  <data name="Uninstaller.Selective.RegistryConcurrentWrite" xml:space="preserve">
+    <value>Outro programa alterou a chave no instante da remoção. O backup contém o conteúdo verificado antes dessa alteração, que não pôde ser preservada.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryQuarantinedSaclNotRead" xml:space="preserve">
+    <value>Chave retirada do caminho original e preservada em quarentena no Registro. A SACL de auditoria não foi lida, porque exige o privilégio de auditoria do Windows.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryRemovedSaclNotRead" xml:space="preserve">
+    <value>removido com backup. A SACL de auditoria da chave não foi lida, porque exige o privilégio de auditoria do Windows.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.InterruptedCopy" xml:space="preserve">
+    <value>A remoção foi interrompida antes de apagar a chave original, que continua no lugar. Descartar remove a cópia incompleta deixada pelo WinCore.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.InterruptedRestore" xml:space="preserve">
+    <value>A recuperação foi interrompida. Recuperar novamente remove a cópia incompleta do WinCore e conclui a operação.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.SaclNotRead" xml:space="preserve">
+    <value>O backup guarda valores, tipos, dono, grupo, DACL, classe e volatilidade da chave. A SACL de auditoria não foi lida, porque exige o privilégio de auditoria do Windows.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.KeyMetadataLegacy" xml:space="preserve">
+    <value>Backup feito por uma versão anterior: guarda valores, tipos, dono, grupo e DACL, sem classe, volatilidade nem SACL da chave.</value>
+  </data>
+  <data name="Message.WindowsToolNeedsStandardDesktop" xml:space="preserve">
+    <value>Não foi possível abrir esta página do Windows no contexto normal da sua conta. Abra o WinCore sem privilégios de administrador e tente novamente.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryBackupOnly" xml:space="preserve">
+    <value>Backup verificado em Backups. A chave permanece no lugar. Tente remover quando as transações do Registro (KTM) estiverem disponíveis.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryRecoveryNeedsKtm" xml:space="preserve">
+    <value>A recuperação requer transações do Registro (KTM). O backup foi preservado.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.LegacyCopyRetained" xml:space="preserve">
+    <value>Cópia antiga preservada. A origem da cópia não pode ser comprovada para descarte automático.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.RegistryRecoveryNeedsKtm" xml:space="preserve">
+    <value>Recuperação pendente. A cópia foi preservada e a recuperação requer transações do Registro (KTM).</value>
+  </data>
 </root>

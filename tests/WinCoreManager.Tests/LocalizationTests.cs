@@ -110,15 +110,19 @@ public class LocalizationTests
             await release.Task;
             Assert.Equal(LocalizationService.English, LocalizationService.Current.CultureName);
         });
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        var second = WpfTestThread.Run(() =>
+        try
         {
-            Assert.Equal(LocalizationService.Portuguese, LocalizationService.Current.CultureName);
-            Assert.Equal(LocalizationService.Portuguese, CultureInfo.CurrentUICulture.Name);
-            return Task.CompletedTask;
-        });
-        release.SetResult();
-        await Task.WhenAll(first, second);
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var second = WpfTestThread.Run(() =>
+            {
+                Assert.Equal(LocalizationService.Portuguese, LocalizationService.Current.CultureName);
+                Assert.Equal(LocalizationService.Portuguese, CultureInfo.CurrentUICulture.Name);
+                return Task.CompletedTask;
+            });
+            release.SetResult();
+            await Task.WhenAll(first, second);
+        }
+        finally { release.TrySetResult(); }
     }
 
     [Theory]

@@ -51,8 +51,8 @@ public sealed class HistoryService : IHistoryService
         command.Transaction = transaction;
         command.CommandText =
             """
-            INSERT INTO history (timestamp, type, target, details, status, exit_code, message, duration_ms, version_from, version_to)
-            VALUES (@timestamp, @type, @target, @details, @status, @exit_code, @message, @duration_ms, @version_from, @version_to);
+            INSERT INTO history (timestamp, type, target, details, status, exit_code, message, duration_ms, version_from, version_to, residue_snapshot_id)
+            VALUES (@timestamp, @type, @target, @details, @status, @exit_code, @message, @duration_ms, @version_from, @version_to, @residue_snapshot_id);
             """;
         var count = 0;
         foreach (var record in records)
@@ -68,10 +68,23 @@ public sealed class HistoryService : IHistoryService
             command.Parameters.AddWithValue("@duration_ms", record.DurationMs ?? (object)DBNull.Value);
             command.Parameters.AddWithValue("@version_from", record.VersionFrom);
             command.Parameters.AddWithValue("@version_to", record.VersionTo);
+            command.Parameters.AddWithValue("@residue_snapshot_id", (object?)record.ResidueSnapshotId?.ToString("N") ?? DBNull.Value);
             count += command.ExecuteNonQuery();
         }
         transaction.Commit();
         return count;
+    });
+
+    internal Task<int> UpdateResidueOperationAsync(string details, HistoryStatus status, string message) => WriteAsync(() =>
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE history SET status = @status, message = @message WHERE type = @type AND details = @details";
+        command.Parameters.AddWithValue("@status", (int)status);
+        command.Parameters.AddWithValue("@message", message);
+        command.Parameters.AddWithValue("@type", (int)HistoryType.ResidueCleanup);
+        command.Parameters.AddWithValue("@details", details);
+        return command.ExecuteNonQuery();
     });
 
     public Task<IReadOnlyList<HistoryRecord>> QueryAsync(HistoryFilter filter) => Task.Run<IReadOnlyList<HistoryRecord>>(() =>
@@ -101,7 +114,7 @@ public sealed class HistoryService : IHistoryService
         parameters["@limit"] = Math.Clamp(filter.Limit, 1, 5000);
 
         var where = conditions.Count > 0 ? " WHERE " + string.Join(" AND ", conditions) : string.Empty;
-        var sql = "SELECT id, timestamp, type, target, details, status, exit_code, message, duration_ms, version_from, version_to FROM history"
+        var sql = "SELECT id, timestamp, type, target, details, status, exit_code, message, duration_ms, version_from, version_to, residue_snapshot_id FROM history"
                   + where + $" ORDER BY {UtcTimestamp} DESC, id DESC LIMIT @limit;";
 
         using var connection = OpenConnection();
@@ -268,7 +281,8 @@ public sealed class HistoryService : IHistoryService
                 message TEXT NOT NULL DEFAULT '',
                 duration_ms INTEGER,
                 version_from TEXT NOT NULL DEFAULT '',
-                version_to TEXT NOT NULL DEFAULT ''
+                version_to TEXT NOT NULL DEFAULT '',
+                residue_snapshot_id TEXT
             );
             CREATE INDEX IF NOT EXISTS {UtcIndex} ON history ({UtcTimestamp} DESC, id DESC);
             PRAGMA user_version = {SchemaVersion};
@@ -302,10 +316,11 @@ public sealed class HistoryService : IHistoryService
             ("duration_ms", "INTEGER"),
             ("version_from", "TEXT NOT NULL DEFAULT ''"),
             ("version_to", "TEXT NOT NULL DEFAULT ''"),
+            ("residue_snapshot_id", "TEXT"),
         ];
         foreach (var (name, definition) in additions.Where(column => !columns.Contains(column.Name)))
         {
-            if (version != 0)
+            if (version != 0 && name != "residue_snapshot_id")
             {
                 throw Unavailable("Message.HistoryDatabaseUnsupported");
             }
@@ -345,6 +360,8 @@ public sealed class HistoryService : IHistoryService
             DurationMs = reader.IsDBNull(8) ? null : reader.GetInt64(8),
             VersionFrom = reader.IsDBNull(9) ? string.Empty : reader.GetString(9),
             VersionTo = reader.IsDBNull(10) ? string.Empty : reader.GetString(10),
+            ResidueSnapshotId = !reader.IsDBNull(11) && Guid.TryParseExact(reader.GetString(11), "N", out var snapshotId)
+                ? snapshotId : null,
         };
     }
 }

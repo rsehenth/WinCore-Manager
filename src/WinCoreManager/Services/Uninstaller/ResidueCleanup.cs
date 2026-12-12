@@ -40,6 +40,9 @@ public sealed class ResidueCleanupPlanner(IResidueAnalysisService analysisServic
         var approved = new List<ResidueItem>();
         var blocked = new List<ResidueCleanupItemResult>();
 
+        foreach (var item in selectedItems.Where(item => item.Policy is not null))
+            blocked.Add(PolicyBlocked(item));
+        selectedItems = selectedItems.Where(item => item.Policy is null).ToArray();
         if (selectedItems.Count == 0)
         {
             return new ResidueCleanupPlan
@@ -75,16 +78,16 @@ public sealed class ResidueCleanupPlanner(IResidueAnalysisService analysisServic
             {
                 OperationId = operationId,
                 Program = program,
-                Blocked = selectedItems.Select(item => new ResidueCleanupItemResult
+                Blocked = blocked.Concat(selectedItems.Select(item => new ResidueCleanupItemResult
                 {
                     Item = item,
                     Outcome = ResidueCleanupItemOutcome.SkippedInvalid,
                     Message = LocalizationService.Source("Message.CouldNotValidateTheItemsAgain0", ex.Message),
-                }).ToList(),
+                })).ToList(),
             };
         }
 
-        var current = revalidatedItems
+        var current = revalidatedItems.Where(item => item.Policy is null)
             .ToDictionary(i => $"{i.Category}|{i.Location}|{i.Is64BitView}|{i.ValueName}", i => i, StringComparer.OrdinalIgnoreCase);
 
         foreach (var item in selectedItems)
@@ -133,6 +136,13 @@ public sealed class ResidueCleanupPlanner(IResidueAnalysisService analysisServic
             Blocked = blocked,
         };
     }
+
+    internal static ResidueCleanupItemResult PolicyBlocked(ResidueItem item) => new()
+    {
+        Item = item,
+        Outcome = ResidueCleanupItemOutcome.SkippedInvalid,
+        Message = LocalizationService.Source(ResiduePolicyDecision.PendingExecutor),
+    };
 }
 
 /// <summary>
@@ -177,6 +187,7 @@ public sealed class ResidueCleanupExecutor(
             {
                 result = item.Category switch
                 {
+                    _ when item.Policy is not null => ResidueCleanupPlanner.PolicyBlocked(item),
                     ResidueCategory.RegistryKey when registryWriter is IAtomicResidueRegistryWriter && !plan.RegistryConsentGranted =>
                         Blocked(item, LocalizationService.Source("Message.ReviewRequired")),
                     ResidueCategory.RegistryKey => CleanRegistryKey(item, plan.Program.Name, cancellationToken),

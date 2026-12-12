@@ -432,6 +432,22 @@ internal sealed class WindowsServiceInventory : IServiceInventoryPlatform
         return false;
     }
 
+    internal static ServiceRunState ReadRunState(string name)
+    {
+        using var manager = OpenSCManager(null, null, 1);
+        if (manager.IsInvalid) return ServiceRunState.Unavailable;
+        using var service = OpenService(manager, name, QueryStatus);
+        return service.IsInvalid ? ServiceRunState.Unavailable : ReadStatus(service);
+    }
+
+    private static ServiceRunState ReadStatus(ServiceHandle service)
+    {
+        var status = new ServiceStatusProcess();
+        return QueryServiceStatusEx(service, 0, ref status, Marshal.SizeOf<ServiceStatusProcess>(), out _)
+            ? status.CurrentState switch { 1 => ServiceRunState.Stopped, 4 => ServiceRunState.Running, >= 2 and <= 7 => ServiceRunState.Pending, _ => ServiceRunState.Unavailable }
+            : ServiceRunState.Unavailable;
+    }
+
     public ServiceReading Read(string name)
     {
         if (!PrivacyServiceInventory.Catalog.Contains(name, StringComparer.Ordinal)) throw new ArgumentException("Unknown service", nameof(name));
@@ -439,10 +455,7 @@ internal sealed class WindowsServiceInventory : IServiceInventoryPlatform
         if (manager.IsInvalid) return Unavailable(name);
         using var service = OpenService(manager, name, QueryConfig | QueryStatus);
         if (service.IsInvalid) return Unavailable(name);
-        var status = new ServiceStatusProcess();
-        var state = QueryServiceStatusEx(service, 0, ref status, Marshal.SizeOf<ServiceStatusProcess>(), out _)
-            ? status.CurrentState switch { 1 => ServiceRunState.Stopped, 4 => ServiceRunState.Running, >= 2 and <= 7 => ServiceRunState.Pending, _ => ServiceRunState.Unavailable }
-            : ServiceRunState.Unavailable;
+        var state = ReadStatus(service);
         var config = Config(service);
         if (config is null) return new(name, state, ServiceStartMode.Unknown);
         var mode = config.StartType switch { 2 => ServiceStartMode.Automatic, 3 => ServiceStartMode.Manual, 4 => ServiceStartMode.Disabled, _ => ServiceStartMode.Unknown };

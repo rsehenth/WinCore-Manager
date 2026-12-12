@@ -167,12 +167,13 @@ public class ResidueSupervisedRemovalTests : IDisposable
     public void PastaDescartavelCriadaPeloTesteVaiParaALixeira()
     {
         var directory = CreateFixture();
-        Assert.True(_remover.IsRecycleBinAvailable(directory));
-        Assert.True(_remover.CanDeleteInCurrentSession(directory));
-        var approved = _remover.CaptureIdentity(directory);
+        var remover = new WindowsRecycleRemover(shell: null, stagingRoot: CreateStagingRoot());
+        Assert.True(remover.IsRecycleBinAvailable(directory));
+        Assert.True(remover.CanDeleteInCurrentSession(directory));
+        var approved = remover.CaptureIdentity(directory);
         Assert.NotNull(approved);
 
-        var result = _remover.RemoveToRecycleBin(directory, approved!);
+        var result = remover.RemoveToRecycleBin(directory, approved!);
 
         Assert.True(result.Outcome == ProgramDataRemovalOutcome.SentToRecycleBin, result.Detail);
         Assert.False(Directory.Exists(directory));

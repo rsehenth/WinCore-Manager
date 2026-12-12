@@ -1,5 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Automation.Peers;
+using System.Windows.Input;
+using Xunit.Abstractions;
 using System.Windows.Media;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
@@ -12,6 +15,7 @@ namespace WinCoreManager.Tests;
 
 public sealed class ResidueProtectedPanelTests : IDisposable
 {
+    private readonly ITestOutputHelper _output;
     private readonly ResidueTestEnvironment _env = new("protected-panel");
     private readonly FakeResidueRegistryReader _reader = new();
     private readonly FakeResidueRegistryWriter _writer = new();
@@ -20,8 +24,9 @@ public sealed class ResidueProtectedPanelTests : IDisposable
     private readonly ResidueQuarantineService _quarantine;
     private readonly ResiduePathRules _rules;
 
-    public ResidueProtectedPanelTests()
+    public ResidueProtectedPanelTests(ITestOutputHelper output)
     {
+        _output = output;
         // As regras do aplicativo bloqueiam a limpeza de máquina; o teste reproduz essa configuração.
         _rules = new ResiduePathRules
         {
@@ -75,6 +80,66 @@ public sealed class ResidueProtectedPanelTests : IDisposable
             new ImmediateSynchronizationContext(),
             pathRules: _rules);
     }
+
+    [Fact]
+    public Task Stage13C_ReviewUsesRowAutomationNamesAndVirtualizesGroupedResults() => WpfTestThread.Run(async () =>
+    {
+        var before = await Measure(groupVirtualization: false, count: 1000);
+        var after = await Measure(groupVirtualization: true, count: 4500);
+        _output.WriteLine($"Grouped Review realized {before}/1000 rows without grouping virtualization, {after}/4500 with it.");
+        Assert.True(before > after);
+        Assert.InRange(after, 1, 100);
+
+        async Task<int> Measure(bool groupVirtualization, int count)
+        {
+            var items = Enumerable.Range(0, count).Select(index =>
+                Item(index % 2 == 0 ? ResidueCategory.File : ResidueCategory.Folder,
+                    Path.Combine(_env.Local, $"fixture-{index:D4}"), ResidueConfidence.High)).ToArray();
+            var model = CreateViewModel(items);
+            var target = new PostUninstallTarget(Program());
+            var review = new PostUninstallReview(target, items);
+            model.InitializePostUninstallReview(review, _ => Task.FromResult(review), null);
+            var window = new ResidueScanWindow(model) { Width = 850, Height = 650, ShowInTaskbar = false };
+            var grid = Assert.IsType<DataGrid>(window.FindName("FileResults"));
+            if (!groupVirtualization) VirtualizingPanel.SetIsVirtualizingWhenGrouping(grid, false);
+            try
+            {
+                window.Show();
+                await window.Dispatcher.InvokeAsync(() => window.UpdateLayout(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                var rows = Descendants<DataGridRow>(grid).ToArray();
+                Assert.NotEmpty(rows);
+                if (groupVirtualization)
+                {
+                    var first = rows.First();
+                    var item = Assert.IsType<ResidueItemRow>(first.DataContext);
+                    var check = Descendants<CheckBox>(first).First();
+                    var peer = new CheckBoxAutomationPeer(check);
+                    Assert.Contains(item.ProgramName, peer.GetName());
+                    Assert.Contains(item.Location, peer.GetName());
+                    LocalizationService.Current.Apply("en-US");
+                    Assert.StartsWith("Select leftover for cleanup", peer.GetName());
+                    grid.SelectedItem = item;
+                    check.Focus();
+                    item.IsSelected = true;
+                    Assert.Same(item, grid.SelectedItem);
+                    Assert.True(check.IsChecked);
+                    Assert.Same(check, FocusManager.GetFocusedElement(FocusManager.GetFocusScope(check)));
+                }
+                return rows.Length;
+            }
+            finally { window.Close(); }
+        }
+
+        static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+        {
+            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+            {
+                var child = VisualTreeHelper.GetChild(root, index);
+                if (child is T selected) yield return selected;
+                foreach (var nested in Descendants<T>(child)) yield return nested;
+            }
+        }
+    });
 
     [Fact]
     public async Task ResiduoDeMaquinaProtegidoAlimentaPainelENaoESelecionavel()

@@ -138,6 +138,9 @@ public sealed class PostRc22Etapa6bTests
 
             var indeterminateBar = Assert.IsType<ProgressBar>(page.FindName("UpdateIndeterminateProgress"));
             var downloadBar = Assert.IsType<ProgressBar>(page.FindName("UpdateDownloadProgress"));
+            // A collapsed progress bar can defer template realization until its first layout pass.
+            indeterminateBar.ApplyTemplate();
+            downloadBar.ApplyTemplate();
             Assert.IsType<WinCoreMarquee>(indeterminateBar.Template.FindName("marquee", indeterminateBar));
             Assert.Null(indeterminateBar.Template.FindName("loader", indeterminateBar));
             Assert.IsType<WinCoreMarquee>(downloadBar.Template.FindName("marquee", downloadBar));

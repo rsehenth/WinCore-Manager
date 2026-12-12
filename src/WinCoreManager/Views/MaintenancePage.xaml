@@ -411,6 +411,43 @@
                         </StackPanel>
                     </Grid>
                 </Border>
+                <Border x:Name="DeviceManagerCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Image Source="/WinCoreManager;component/Assets/Icons/device_manager.png" Width="36" Height="36" Stretch="Uniform" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Devices.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.BuiltIn}" Style="{StaticResource CaptionText}" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Devices.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
+                            <Button Content="{loc:Loc Maintenance.Native.Open}" AutomationProperties.Name="{loc:Loc Maintenance.Native.Devices.Title}" HorizontalAlignment="Left" Command="{Binding OpenShellToolCommand}" CommandParameter="devices" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border x:Name="DiskManagementCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Image Source="/WinCoreManager;component/Assets/Icons/disk_management.png" Width="36" Height="36" Stretch="Uniform" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Disks.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.BuiltIn}" Style="{StaticResource CaptionText}" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Disks.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
+                            <Button Content="{loc:Loc Maintenance.Native.Open}" AutomationProperties.Name="{loc:Loc Maintenance.Native.Disks.Title}" HorizontalAlignment="Left" Command="{Binding OpenShellToolCommand}" CommandParameter="disks" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border x:Name="ExplorerRestartCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Image Source="/WinCoreManager;component/Assets/Icons/explorer_restart.png" Width="36" Height="36" Stretch="Uniform" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Explorer.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Explorer.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
+                            <Button x:Name="RestartExplorerButton" Content="{loc:Loc Maintenance.Native.Explorer.Action}" AutomationProperties.Name="{loc:Loc Maintenance.Native.Explorer.Title}" HorizontalAlignment="Left" Command="{Binding RestartExplorerCommand}" />
+                            <TextBlock Text="{Binding ExplorerResultText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Visibility="{Binding ExplorerResultText, Converter={StaticResource NullToCollapsed}}" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
             </ItemsControl>
             <Border x:Name="AdvancedRecoveryCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,0,12">
                 <StackPanel>

@@ -10,7 +10,11 @@
 
 using WinCoreManager.Localization;
 
+using System.ComponentModel;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -32,6 +36,12 @@ public interface IResidueQuarantineService
     IReadOnlyList<QuarantineEntry> GetEntries();
 
     QuarantineRestoreResult Restore(Guid entryId, bool overwriteConfirmed, CancellationToken ct);
+
+    /// <summary>
+    /// Descarte explícito do backup. Somente entradas concluídas são aceitas; operações pendentes,
+    /// em restauração ou inconclusivas permanecem recuperáveis.
+    /// </summary>
+    bool TryDiscard(Guid entryId, out string message) { message = string.Empty; return false; }
 
     /// <summary>Problema atual do manifesto; enquanto houver, nenhuma operação altera a quarentena.</summary>
     string? ManifestProblem => null;
@@ -188,6 +198,7 @@ public sealed class ResidueQuarantineService(
         var entry = new QuarantineEntry
         {
             Id = id,
+            OwnerSid = WindowsSessionCapabilities.CurrentUserSid(),
             State = QuarantineEntryState.Pending,
             Fingerprint = inspection.Fingerprint,
             ContentSha256 = contentHash,
@@ -297,6 +308,7 @@ public sealed class ResidueQuarantineService(
         var entry = new QuarantineEntry
         {
             Id = id,
+            OwnerSid = WindowsSessionCapabilities.CurrentUserSid(),
             Fingerprint = hash,
             OriginalPath = fullKeyPath,
             QuarantinedPath = snapshotPath,
@@ -332,6 +344,119 @@ public sealed class ResidueQuarantineService(
         }
 
         return entry;
+    }
+
+    public bool TryDiscard(Guid entryId, out string message)
+    {
+        if (isElevatedProcess)
+        {
+            message = ElevatedMessage;
+            return false;
+        }
+
+        message = string.Empty;
+        var discardStarted = false;
+        var files = new List<GuardedFile>();
+        try
+        {
+            lock (ManifestLock)
+            {
+                using var pins = new WindowsStartupFileMove.DirectoryPins();
+                if (Directory.Exists(quarantineRoot)) pins.Pin(quarantineRoot);
+                using var gate = AcquireManifestGate();
+                var entries = ReadManifestLocked();
+                var entry = entries.SingleOrDefault(item => item.Id == entryId);
+                if (entry is null)
+                {
+                    if (_sourceVolume is not null)
+                        return _sourceVolume.TryDiscard(entryId, out message);
+                    message = LocalizationService.Source("Message.QuarantineEntryNotFound");
+                    return false;
+                }
+
+                if (entry.State != QuarantineEntryState.Complete)
+                {
+                    message = LocalizationService.Source("Message.BackupDiscardNotCompleted");
+                    return false;
+                }
+
+                if (!CanDiscardPaths(entry) || !VolumeReady(entry.QuarantinedPath))
+                    throw new IOException();
+
+                OpenPayload(entry.QuarantinedPath, entry.Category == ResidueCategory.Folder);
+                if (entry.RegistryBackupFile is { } export) OpenPayload(export, directory: false);
+
+                entry.State = QuarantineEntryState.Discarding;
+                SaveManifestLocked(entries);
+                discardStarted = true;
+                for (var i = files.Count - 1; i >= 0; --i)
+                {
+                    if (!ResidueFileGuard.DeleteCleanupFile(files[i].Handle))
+                        throw new Win32Exception(Marshal.GetLastPInvokeError());
+                    files[i].Dispose();
+                }
+
+                SaveManifestLocked(entries.Where(item => item.Id != entryId).ToList());
+                return true;
+            }
+        }
+        catch (Exception ex) when (StartupErrors.Expected(ex) || ex is JsonException)
+        {
+            message = LocalizationService.Source(discardStarted
+                ? "Uninstaller.Backup.DiscardIncomplete" : "Uninstaller.Backup.DiscardBlocked");
+            return false;
+        }
+        finally
+        {
+            foreach (var file in files) file.Dispose();
+        }
+
+        void OpenPayload(string path, bool directory)
+        {
+            var pending = new Stack<(string Path, bool Directory)>();
+            pending.Push((path, directory));
+            while (pending.TryPop(out var item))
+            {
+                if (files.Count >= MaxTreeEntries) throw new IOException();
+                files.Add(ResidueFileGuard.OpenForMove(item.Path,
+                    item.Directory ? ResidueCategory.Folder : ResidueCategory.File, denyWrites: true));
+                if (!item.Directory) continue;
+                foreach (var child in Directory.EnumerateFileSystemEntries(item.Path))
+                {
+                    if (pending.Count + files.Count >= MaxTreeEntries) throw new IOException();
+                    pending.Push((child, (File.GetAttributes(child) & FileAttributes.Directory) != 0));
+                }
+            }
+        }
+    }
+
+    private bool CanDiscardPaths(QuarantineEntry entry)
+    {
+        var sid = WindowsSessionCapabilities.CurrentUserSid();
+        if (entry.OwnerSid is { } owner ? owner != sid :
+            new DirectoryInfo(quarantineRoot).GetAccessControl(AccessControlSections.Owner)
+                .GetOwner(typeof(SecurityIdentifier))?.Value != sid)
+            return false;
+
+        bool Matches(string path, string name) => IsDirectChildOfQuarantine(path) &&
+            string.Equals(Path.GetFileName(path), $"{entry.Id:N}_{name}", StringComparison.OrdinalIgnoreCase);
+        if (entry.Category == ResidueCategory.RegistryKey)
+            return entry.RegistryBackupFile is { } export && Matches(entry.QuarantinedPath, "snapshot.json") &&
+                Matches(export, SanitizeName(entry.OriginalPath.Split('\\').Last()) + ".reg");
+
+        return entry.RegistryBackupFile is null && Matches(entry.QuarantinedPath, SanitizeName(Path.GetFileName(entry.OriginalPath)));
+    }
+
+    private static bool VolumeReady(string path)
+    {
+        try
+        {
+            return Path.GetPathRoot(Path.GetFullPath(path)) is { Length: > 0 } root && new DriveInfo(root).IsReady;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return false;
+        }
     }
 
     public IReadOnlyList<QuarantineEntry> GetEntries()
@@ -532,7 +657,8 @@ public sealed class ResidueQuarantineService(
             var recorded = entries.SingleOrDefault(item => item.Id == entry.Id && item.RecoveryFingerprint == entry.RecoveryFingerprint &&
                 item.Fingerprint == entry.Fingerprint &&
                 item.OriginalPath == entry.OriginalPath && item.QuarantinedPath == entry.QuarantinedPath);
-            if (recorded is null) throw new IOException();
+            if (recorded is null || recorded.State != entry.State || recorded.State == QuarantineEntryState.Discarding)
+                throw new IOException();
             recorded.State = QuarantineEntryState.Restoring;
             SaveManifestLocked(entries);
         }
@@ -603,11 +729,11 @@ public sealed class ResidueQuarantineService(
 
         if (!CanRestoreRegistryEntry(entry))
             return Failed(entry, LocalizationService.Source("ResidueAdvanced.RegistryReadOnly"));
-        if (entry.Fingerprint is not null) MarkRestoring(entry);
+        if (entry.Fingerprint is null && registryWriter is IAtomicResidueRegistryWriter)
+            return Failed(entry, LocalizationService.Source("ResidueAdvanced.TransactionUnavailable"));
+        MarkRestoring(entry);
         if (registryWriter is IAtomicResidueRegistryWriter atomic)
         {
-            if (entry.Fingerprint is null)
-                return Failed(entry, LocalizationService.Source("ResidueAdvanced.TransactionUnavailable"));
             var outcome = atomic.RestoreVerifiedOutcome(hive, subKeyPath, entry.Is64BitView, snapshot);
             if (!outcome.Succeeded)
             {

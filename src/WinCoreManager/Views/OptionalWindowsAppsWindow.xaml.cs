@@ -163,7 +163,7 @@ public partial class OptionalWindowsAppsWindow : Window
     private void OnStoreLink(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: OptionalAppRow row } || row.App.Definition.StorePage is not { } page) return;
-        try { Process.Start(new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true })?.Dispose(); }
+        try { if (!Services.WindowsExternalNavigation.Start(new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true })) throw new Win32Exception(); }
         catch (Win32Exception) { Status.Text = Loc["Optional.LinkError"]; }
     }
 

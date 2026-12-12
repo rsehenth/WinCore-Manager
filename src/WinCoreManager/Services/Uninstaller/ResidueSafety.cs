@@ -57,8 +57,8 @@ public sealed class ResiduePathRules
 
     public static ResiduePathRules ForEnvironment(string? dataDirectory = null)
     {
-        var machineQuarantine = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData) is
-            { Length: > 0 } commonData ? Path.Combine(commonData, "WinCoreManager", "MachineQuarantine") : string.Empty;
+        var machineQuarantine = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) is
+            { Length: > 0 } programFiles ? Path.Combine(programFiles, MachineQuarantineName) : string.Empty;
         return new ResiduePathRules
         {
             BlockMachineCleanup = true,
@@ -76,13 +76,19 @@ public sealed class ResiduePathRules
         };
     }
 
+    internal static string? VolumeQuarantineDirectory(string path) =>
+        Path.GetPathRoot(path) is { Length: 3 } root ? Path.Combine(root, MachineQuarantineName) : null;
+
+    private const string MachineQuarantineName = "WinCoreManager.MachineQuarantine";
+
     /// <summary>
     /// Loja de quarentena protegida da máquina: criada com DACL restrito a SYSTEM/Administradores,
     /// usada somente por sessões elevadas para resíduos de máquina de propriedade exclusiva.
+    /// Fica sob Program Files porque ProgramData permite que usuários criem a pasta antes da sessão elevada.
     /// </summary>
-    public string MachineQuarantineDirectory => ProgramData.Length == 0
+    public string MachineQuarantineDirectory => ProgramFiles.Length == 0
         ? string.Empty
-        : Path.Combine(ProgramData, "WinCoreManager", "MachineQuarantine");
+        : Path.Combine(ProgramFiles, MachineQuarantineName);
 
     /// <summary>Cópia das regras sem o bloqueio global de limpeza da máquina; usada apenas pela loja privilegiada.</summary>
     internal ResiduePathRules WithMachineCleanupAllowed() => new()
@@ -314,6 +320,11 @@ public sealed class ResiduePathRules
             {
                 return LocalizationService.Source("Message.OutsideTheApprovedScopeUserProfile");
             }
+        }
+
+        if (VolumeQuarantineDirectory(normalized) is { } volumeStore && IsSameOrUnder(normalized, volumeStore))
+        {
+            return LocalizationService.Source("Message.AResourceUsedByWinCoreManager");
         }
 
         if ((AppBaseDirectory.Length > 0 && IsSameOrUnder(normalized, AppBaseDirectory))

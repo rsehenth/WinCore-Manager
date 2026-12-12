@@ -28,10 +28,16 @@ public enum ResidueScanPhase
 }
 
 /// <summary>Structured progress update emitted during post-uninstall leftover analysis.</summary>
+/// <param name="Processed">Itens ou chaves já processados pela fonte atual, quando mensurável.</param>
+/// <param name="Found">Candidatos encontrados até o momento.</param>
+/// <param name="Elapsed">Tempo decorrido da investigação até o evento.</param>
 public sealed record ResidueScanProgress(
     string ProgramName,
     ResidueScanPhase Phase,
-    string? Location = null);
+    string? Location = null,
+    int Processed = 0,
+    int Found = 0,
+    TimeSpan? Elapsed = null);
 
 /// <summary>Request presented to the user after confirmed uninstall(s) before starting any leftover scan.</summary>
 public sealed class PostUninstallOfferRequest

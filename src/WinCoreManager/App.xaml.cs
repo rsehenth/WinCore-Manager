@@ -207,7 +207,12 @@ public partial class App : Application
         services.AddSingleton<IUninstallPlanner, UninstallPlanner>();
         services.AddSingleton<IUninstallExecutor, ProcessUninstallExecutor>();
         services.AddSingleton<OptionalAppInventory>();
-        services.AddSingleton<IResidueAnalysisService, ResidueAnalysisService>();
+        services.AddSingleton<IResidueAnalysisService>(sp => new ResidueAnalysisService(
+            sp.GetRequiredService<IUninstallRegistryView>(), sp.GetRequiredService<IResidueRegistryReader>(),
+            sp.GetRequiredService<ResiduePathRules>(), sp.GetRequiredService<IResidueQuarantineService>(),
+            new ResidueIdentitySnapshotStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "ResidueSnapshots"),
+                machineEvidence: SelectiveResidueExecution.MachineEvidence(sp.GetRequiredService<ResiduePathRules>())),
+            [sp.GetRequiredService<StartupTaskSource>()]));
         // Keep machine residues read-only until the privileged store and restore paths can be trusted.
         services.AddSingleton<IResidueQuarantineService>(sp => new ResidueQuarantineService(
             Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "Quarantine"),
@@ -220,6 +225,12 @@ public partial class App : Application
         services.AddSingleton<IResidueRecycleRemover, WindowsRecycleRemover>();
         services.AddSingleton<ResidueCleanupPlanner>();
         services.AddSingleton<ResidueCleanupExecutor>();
+        services.AddSingleton(sp => new ResidueBackupInventory(
+            sp.GetRequiredService<IResidueQuarantineService>(),
+            sp.GetRequiredService<ISettingsService>(),
+            sp.GetRequiredService<ResiduePathRules>()));
+        services.AddSingleton(sp => SelectiveResidueExecution.ForEnvironment(
+            sp.GetRequiredService<ISettingsService>(), sp.GetRequiredService<ResiduePathRules>(), sp.GetRequiredService<IHistoryService>()));
         services.AddSingleton<UninstallBatchRunner>();
         services.AddSingleton<UninstallersViewModel>();
 

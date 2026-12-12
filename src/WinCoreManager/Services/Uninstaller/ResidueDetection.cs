@@ -175,7 +175,7 @@ public sealed class ResidueDetectionEngine(
                || UninstallPlanner.ResolveExecutable(split.FileName, installLocation ?? string.Empty) is not null;
     }
 
-    private static string? NormalizeProgramPath(string path)
+    internal static string? NormalizeProgramPath(string path)
     {
         var trimmed = path.Trim().Trim('"');
         return ResiduePathRules.TryNormalize(trimmed, out var normalized) ? normalized : null;

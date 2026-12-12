@@ -41,7 +41,10 @@ public sealed class ResidueItem
     public long SizeBytes { get; init; }
     /// <summary>Identidade e conteúdo observados na detecção; a execução exige exatamente o mesmo valor.</summary>
     public string? Fingerprint { get; init; }
+    internal Services.Uninstaller.RegistryInvestigationFinding? RegistryInvestigation { get; init; }
+    internal Services.Uninstaller.ResiduePolicyDecision? Policy { get; init; }
     internal long? ObservedRegistryWrite { get; init; }
+    internal Services.Uninstaller.ResidueCandidateEvidence? Investigation { get; init; }
     /// <summary>
     /// Verdadeiro quando o resíduo está em diretório da máquina (ProgramData/Program Files) e a
     /// remoção exige a quarentena protegida da máquina em uma sessão como administrador.
@@ -52,10 +55,16 @@ public sealed class ResidueItem
     public string? ValueType { get; init; }
 
     public bool IsRegistry => Category is ResidueCategory.RegistryKey or ResidueCategory.RegistryValue;
-    public string ReviewedLocation => IsRegistry
+    public string ConfirmationLocation => ValueName is null ? ReviewedLocation :
+        $"{ReviewedLocation} · " + (ValueName.Length == 0 ? LocalizationService.Current["Uninstaller.RegistryDiscovery.DefaultValue"] : ValueName);
+    public string ReviewedLocation => RegistryInvestigation is { } finding
+        ? $"{Location} [{LocalizationService.Current[$"Uninstaller.RegistryDiscovery.View.{finding.Scope.View}"]}]"
+        : IsRegistry
         ? $"{Location} [{(Is64BitView && !Location.Contains(@"\Wow6432Node\", StringComparison.OrdinalIgnoreCase) ? 64 : 32)}-bit]"
         : Location;
-    public bool IsEligibleForCleanup => Confidence == ResidueConfidence.High && Category != ResidueCategory.RegistryValue;
+    public bool IsEligibleForCleanup => Policy is null && RegistryInvestigation is null && Confidence == ResidueConfidence.High && Category != ResidueCategory.RegistryValue;
+
+    public bool IsSelectable => Policy?.CanSelect ?? IsEligibleForCleanup;
 
     public string CategoryLabel => Category switch
     {
@@ -102,6 +111,10 @@ public enum ResidueCleanupItemOutcome
     SkippedInvalid = 4,
     /// <summary>Não executado porque o usuário cancelou antes.</summary>
     SkippedCancelled = 5,
+    /// <summary>Parte da árvore saiu com backup verificado; o restante foi preservado ou ficou pendente.</summary>
+    PartiallyRemoved = 6,
+    /// <summary>Houve mutação cujo resultado não pôde ser comprovado; as cópias foram preservadas.</summary>
+    Inconclusive = 7,
 }
 
 public sealed class ResidueCleanupItemResult
@@ -126,6 +139,8 @@ public sealed class ResidueCleanupReport
     public int SuccessCount => Results.Count(r => r.Outcome == ResidueCleanupItemOutcome.Success);
     public int FailureCount => Results.Count(r => r.Outcome is ResidueCleanupItemOutcome.BackupFailed or ResidueCleanupItemOutcome.Failed);
     public int SkippedCount => Results.Count(r => r.Outcome is ResidueCleanupItemOutcome.SkippedInvalid or ResidueCleanupItemOutcome.SkippedCancelled);
+    public int PartialCount => Results.Count(r => r.Outcome == ResidueCleanupItemOutcome.PartiallyRemoved);
+    public int InconclusiveCount => Results.Count(r => r.Outcome == ResidueCleanupItemOutcome.Inconclusive);
     /// <summary>Verdadeiro somente quando TODOS os itens foram concluídos.</summary>
     public bool IsFullSuccess => Results.Count > 0 && !WasCancelledByUser && SuccessCount == Results.Count;
 }
@@ -150,11 +165,13 @@ public enum QuarantineEntryState
     Complete = 0,
     Pending = 1,
     Restoring = 2,
+    Discarding = 3,
 }
 
 /// <summary>Registro persistido de um item movido para a quarentena (permite recuperação).</summary>
 public sealed class QuarantineEntry
 {
+    public string? OwnerSid { get; init; }
     public string? ContentSha256 { get; init; }
     public string? RecoveryFingerprint { get; init; }
     public Guid Id { get; set; }

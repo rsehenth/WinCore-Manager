@@ -357,6 +357,25 @@
                 </StackPanel>
             </Border>
 
+            <!-- Notificações do Windows: atalho nativo não destrutivo, disponível em qualquer modo. -->
+            <Border x:Name="NotificationsCard" Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Image Source="{StaticResource Art.notifications_settings}" Style="{StaticResource ArtIcon}" Width="40" Height="40" />
+                    <StackPanel Grid.Column="1" Margin="14,0,14,0" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:Loc Tweaks.Notifications.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                        <TextBlock Text="{loc:Loc Tweaks.Notifications.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Button Grid.Column="2" x:Name="OpenNotificationsButton" Content="{loc:Loc Tweaks.Notifications.Action}"
+                            AutomationProperties.Name="{loc:Loc Tweaks.Notifications.Title}" VerticalAlignment="Center"
+                            Command="{Binding OpenNotificationsCommand}" />
+                </Grid>
+            </Border>
+
             <!-- Ajustes do Windows: um cartão por ajuste, sem categorias, contadores ou expansores. -->
             <TextBlock Text="{loc:Loc Tweaks.WindowsSettings}" Style="{StaticResource SectionText}" TextWrapping="Wrap"
                        Margin="0,0,0,2" Visibility="{Binding ShowOptimization, Converter={StaticResource Show}}" />

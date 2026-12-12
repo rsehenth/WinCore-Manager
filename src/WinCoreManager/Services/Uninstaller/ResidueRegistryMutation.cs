@@ -32,7 +32,7 @@ internal interface IAtomicResidueRegistryWriter
     RegistryRestoreOutcome RestoreVerifiedOutcome(ResidueRegistryHive hive, string path, bool is64Bit, RegistryKeyData snapshot);
 }
 
-internal sealed class ResidueRegistryMutation(ResiduePathRules rules, SafeRegistryHandle? isolatedHive = null)
+internal sealed partial class ResidueRegistryMutation(ResiduePathRules rules, SafeRegistryHandle? isolatedHive = null)
 {
     private const int KeyRead = 0x20019;
     private const int KeyCreateSubKey = 0x0004;
@@ -40,21 +40,21 @@ internal sealed class ResidueRegistryMutation(ResiduePathRules rules, SafeRegist
     private const int DeleteAccess = 0x10000;
     private const int NotFound = 2;
     private const int ResourceManagerNotActive = 6801;
-    private const int MaxNonTransactionalNodes = 64;
     private const uint OpenLink = 8;
-
-    internal Action<string, int>? BeforeNodeDeleteForTest { get; set; }
 
     internal bool CanWrite(ResidueRegistryHive hive, string path)
     {
-        if (hive != ResidueRegistryHive.CurrentUser || path.Length > 255 ||
-            path.Split('\\').Any(part => part.Length == 0 || part.Any(ch => char.IsControl(ch) || ch is '[' or ']')))
+        if (hive != ResidueRegistryHive.CurrentUser || !ValidPath(path))
             return false;
         if (isolatedHive is null ? Environment.IsPrivilegedProcess : GetIsolatedHivePath() is null)
             return false;
         var fullPath = @"HKEY_CURRENT_USER\" + path;
         return rules.DescribeRegistryProtection(fullPath, ResiduePathRules.IsUninstallEntryPath(fullPath) ? [fullPath] : []) is null;
     }
+
+    private static bool ValidPath(string path) => path.Length <= 255 &&
+        !path.Split('\\').Any(part => part.Length == 0 || part.StartsWith(QuarantineKeyPrefix, StringComparison.OrdinalIgnoreCase) ||
+            part.Any(ch => char.IsControl(ch) || ch is '[' or ']'));
 
     private string? GetIsolatedHivePath()
     {
@@ -109,6 +109,7 @@ internal sealed class ResidueRegistryMutation(ResiduePathRules rules, SafeRegist
                 var session = new TransactedSession(rootHandle, rootPath, tx, view);
                 VerifyTree(session, path, snapshot, token);
                 DeleteTree(session, path, snapshot, token);
+                VerifyTreeDirect(new DirectSession(rootHandle, rootPath, view), path, snapshot, KeyRead, token);
                 if (!WindowsStartupRunRegistry.CommitTransaction(tx))
                     throw new Win32Exception(Marshal.GetLastWin32Error());
                 TryFlushParent(rootHandle, path, view);
@@ -117,35 +118,8 @@ internal sealed class ResidueRegistryMutation(ResiduePathRules rules, SafeRegist
                     : new(false, RegistryMutationMode.Transactional, 0, total, LocalizationService.Source("Message.TheOperationFailedOrCouldNotBeVerified"));
             }
 
-            // Supervised HKCU non-transactional fallback strictly for 6801 (inactive KTM resource manager).
-            if (total > MaxNonTransactionalNodes)
-                return new(false, RegistryMutationMode.None, 0, total, LocalizationService.Source("ResidueAdvanced.TransactionUnavailable"));
-
-            var direct = new DirectSession(rootHandle, rootPath, view);
-            VerifyTreeDirect(direct, path, snapshot, KeyRead | DeleteAccess, token);
-            var removed = 0;
-            try
-            {
-                DeleteTreeDirect(direct, path, snapshot, ref removed, BeforeNodeDeleteForTest, token);
-            }
-            catch (OperationCanceledException) when (removed == 0)
-            {
-                throw;
-            }
-            catch (Exception ex) when (IsExpected(ex) || ex is OperationCanceledException)
-            {
-                TryFlushParent(rootHandle, path, view);
-                var reason = ex is OperationCanceledException
-                    ? LocalizationService.Source("Message.TheUserCanceledBeforeCompletion")
-                    : LocalizationService.Source("Message.TheRegistryKeyChangedAfterBackup");
-                return new(false, RegistryMutationMode.SupervisedNonTransactional, removed, total, reason);
-            }
-
-            TryFlushParent(rootHandle, path, view);
-            return IsKeyAbsent(rootHandle, path, view)
-                ? new(true, RegistryMutationMode.SupervisedNonTransactional, removed, total, "")
-                : new(false, RegistryMutationMode.SupervisedNonTransactional, removed, total,
-                    LocalizationService.Source("Message.TheOperationFailedOrCouldNotBeVerified"));
+            return new(false, RegistryMutationMode.None, 0, total,
+                LocalizationService.Source("Uninstaller.Selective.RegistryBackupOnly"));
         }
         catch (OperationCanceledException)
         {
@@ -194,25 +168,8 @@ internal sealed class ResidueRegistryMutation(ResiduePathRules rules, SafeRegist
                 return new(true, RegistryMutationMode.Transactional, false, "");
             }
 
-            if (CountNodes(snapshot) > MaxNonTransactionalNodes)
-                return new(false, RegistryMutationMode.None, false, LocalizationService.Source("ResidueAdvanced.TransactionUnavailable"));
-
-            var direct = new DirectSession(rootHandle, rootPath, view);
-            var anyWritten = false;
-            try
-            {
-                EnsureAncestorsDirect(direct, path);
-                RestoreTreeDirect(direct, path, snapshot, ref anyWritten);
-                TryFlushKey(rootHandle, path, view);
-                VerifyTreeDirect(direct, path, snapshot, KeyRead, CancellationToken.None);
-                return new(true, RegistryMutationMode.SupervisedNonTransactional, false, "");
-            }
-            catch (Exception ex) when (IsExpected(ex))
-            {
-                TryFlushParent(rootHandle, path, view);
-                return new(false, RegistryMutationMode.SupervisedNonTransactional, anyWritten,
-                    LocalizationService.Source("Message.TheOperationFailedOrCouldNotBeVerified"));
-            }
+            return new(false, RegistryMutationMode.None, false,
+                LocalizationService.Source("Uninstaller.Selective.RegistryRecoveryNeedsKtm"));
         }
         catch (Exception ex) when (IsExpected(ex))
         {
@@ -304,66 +261,6 @@ internal sealed class ResidueRegistryMutation(ResiduePathRules rules, SafeRegist
             throw new InvalidOperationException();
         foreach (var child in expected.SubKeys)
             VerifyTreeDirect(session, $@"{relative}\{child.SubKeyPath}", child, access, token);
-    }
-
-    private static void DeleteTreeDirect(DirectSession session, string relative, RegistryKeyData expected,
-        ref int removed, Action<string, int>? beforeDelete, CancellationToken token)
-    {
-        foreach (var child in expected.SubKeys)
-            DeleteTreeDirect(session, $@"{relative}\{child.SubKeyPath}", child, ref removed, beforeDelete, token);
-
-        token.ThrowIfCancellationRequested();
-        beforeDelete?.Invoke(relative, removed);
-        using (var handle = session.Open(relative, KeyRead | DeleteAccess))
-        using (var key = RegistryKey.FromHandle(handle))
-        {
-            VerifyValues(key, expected);
-            if (key.SubKeyCount != 0) throw new InvalidOperationException();
-        }
-        var separator = relative.LastIndexOf('\\');
-        using var parent = session.Open(relative[..separator], KeyRead);
-        var leaf = relative[(separator + 1)..];
-        Check(session.View == 0 ? RegDeleteKeyW(parent, leaf) : RegDeleteKeyExW(parent, leaf, session.View, 0));
-        removed++;
-    }
-
-    private static void EnsureAncestorsDirect(DirectSession session, string targetPath)
-    {
-        var segments = targetPath.Split('\\');
-        var current = segments[0];
-        for (var i = 1; i < segments.Length - 1; i++)
-        {
-            var next = $@"{current}\{segments[i]}";
-            using var parent = session.Open(current, KeyCreateSubKey);
-            var rc = RegCreateKeyExW(parent, segments[i], 0, null, 0, KeyRead | KeyCreateSubKey | session.View,
-                0, out var child, out _);
-            using (child)
-            {
-                Check(rc);
-                if (!WindowsStartupRunRegistry.MatchesPath(child, session.RootPath, next))
-                    throw new InvalidOperationException();
-            }
-            current = next;
-        }
-    }
-
-    private static void RestoreTreeDirect(DirectSession session, string relative, RegistryKeyData snapshot, ref bool anyWritten)
-    {
-        ValidateLeafName(relative, snapshot);
-        var separator = relative.LastIndexOf('\\');
-        using var parent = session.Open(relative[..separator], KeyCreateSubKey);
-        var result = RegCreateKeyExW(parent, relative[(separator + 1)..], 0, null, 0, KeyRead | KeySetValue | session.View,
-            0, out var key, out var disposition);
-        using (key)
-        {
-            Check(result);
-            if (disposition != 1 || !WindowsStartupRunRegistry.MatchesPath(key, session.RootPath, relative))
-                throw new InvalidOperationException();
-            anyWritten = true;
-            WriteSnapshotValues(key, snapshot);
-        }
-        foreach (var child in snapshot.SubKeys)
-            RestoreTreeDirect(session, $@"{relative}\{child.SubKeyPath}", child, ref anyWritten);
     }
 
     private static void WriteSnapshotValues(SafeRegistryHandle key, RegistryKeyData snapshot)
@@ -460,21 +357,8 @@ internal sealed class ResidueRegistryMutation(ResiduePathRules rules, SafeRegist
 
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int RegDeleteKeyW(SafeRegistryHandle parent, string name);
-
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int RegDeleteKeyExW(SafeRegistryHandle parent, string name, int view, int reserved);
-
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern int RegDeleteKeyTransactedW(SafeRegistryHandle parent, string name, int view, int reserved,
         SafeFileHandle transaction, nint extended);
-
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int RegCreateKeyExW(SafeRegistryHandle parent, string name, int reserved, string? keyClass,
-        int options, int access, nint security, out SafeRegistryHandle key, out int disposition);
 
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

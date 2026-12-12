@@ -94,7 +94,14 @@
             </WrapPanel>
             <TextBlock Text="{loc:Localized CountText}" Style="{StaticResource CaptionText}" />
             <ProgressBar c:WinCoreLoader.Variant="Large" IsIndeterminate="True" Margin="0,4,0,0" AutomationProperties.Name="{loc:Loc Startup.Reading}"
-                         Visibility="{Binding IsBusy, Converter={StaticResource Show}}" />
+                         Visibility="{Binding ShowBusyLoader, Converter={StaticResource Show}}" />
+            <StackPanel x:Name="ReadingProgressPanel" Margin="0,6,0,0" Visibility="{Binding IsReading, Converter={StaticResource Show}}">
+                <TextBlock x:Name="ReadingProgressText" Text="{loc:Localized ReadProgressText}" Style="{StaticResource CaptionText}"
+                           TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                <ProgressBar x:Name="ReadingProgressBar" Margin="0,6,0,0" Style="{StaticResource MarqueeProgressBar}" Maximum="100"
+                             Value="{Binding ReadProgressValue, Mode=OneWay}" IsIndeterminate="{Binding ReadProgressIndeterminate}"
+                             AutomationProperties.Name="{loc:Loc Startup.Reading}" />
+            </StackPanel>
             <TextBlock Text="{loc:Localized Message}" Style="{StaticResource OptionalCaptionText}" AutomationProperties.LiveSetting="Polite" />
             <TextBlock Text="{loc:Localized BatchDetails}" Style="{StaticResource OptionalCaptionText}" MaxHeight="56"
                        TextTrimming="CharacterEllipsis" ToolTip="{loc:Localized BatchDetails}" />

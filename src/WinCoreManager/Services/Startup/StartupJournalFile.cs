@@ -19,16 +19,21 @@ internal static class StartupJournalFile
                 JsonSerializer.Serialize(stream, value);
                 stream.Flush(flushToDisk: true);
             }
-            const uint writeThrough = 8;
-            const uint replaceExisting = 1;
-            if (!MoveFileExW(temporary, file, writeThrough | (replace ? replaceExisting : 0)))
-                throw new Win32Exception(Marshal.GetLastWin32Error());
+            Publish(temporary, file, replace);
         }
         finally
         {
             try { File.Delete(temporary); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
+    }
+
+    internal static void Publish(string temporary, string destination, bool replace)
+    {
+        const uint writeThrough = 8;
+        const uint replaceExisting = 1;
+        if (!MoveFileExW(temporary, destination, writeThrough | (replace ? replaceExisting : 0)))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]

@@ -59,6 +59,25 @@ public class HistoryServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SnapshotIdMigratesVersionOneAndRoundTripsAlongsideLegacyRows()
+    {
+        await _history.AddAsync(new HistoryRecord { Target = "legacy" });
+        using (var seed = OpenFixture())
+        {
+            using var command = seed.CreateCommand();
+            command.CommandText = "ALTER TABLE history DROP COLUMN residue_snapshot_id;";
+            command.ExecuteNonQuery();
+        }
+
+        var id = Guid.NewGuid();
+        var reopened = new HistoryService(_settings);
+        await reopened.AddAsync(new HistoryRecord { Type = HistoryType.Uninstall, Target = "with snapshot", ResidueSnapshotId = id });
+        var rows = await new HistoryService(_settings).RecentAsync(5);
+        Assert.Null(rows.Single(row => row.Target == "legacy").ResidueSnapshotId);
+        Assert.Equal(id, rows.Single(row => row.Target == "with snapshot").ResidueSnapshotId);
+    }
+
+    [Fact]
     public async Task SchemaFuturoFicaIntactoSemReinicializacao()
     {
         using (var seed = OpenFixture())

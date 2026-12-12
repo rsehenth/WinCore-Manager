@@ -211,6 +211,21 @@ public sealed class BenchmarkMemoryTests
     }
 }
 
+/// <summary>
+/// Real unbuffered, write-through I/O at queue depth 32 on the local drive, so they run only on demand:
+/// set WINCORE_REAL_DISK_IO=1, preferably in the homologation VM. The 2026-12-11 bugchecks (0x3B) were not caused by
+/// these tests: they recurred with them skipped and came from NtRenameKey (see ResidueRegistryMutation.MoveRegistryLeaf).
+/// </summary>
+[AttributeUsage(AttributeTargets.Method)]
+internal sealed class RealDiskIoFactAttribute : FactAttribute
+{
+    public RealDiskIoFactAttribute()
+    {
+        if (Environment.GetEnvironmentVariable("WINCORE_REAL_DISK_IO") != "1")
+            Skip = "Real disk benchmark I/O is opt-in (set WINCORE_REAL_DISK_IO=1): it stresses the real drive.";
+    }
+}
+
 public sealed class BenchmarkDiskTests : IDisposable
 {
     private readonly string _base = Path.Combine(Path.GetTempPath(), "wincore-bench-tests", Guid.NewGuid().ToString("N"));
@@ -226,7 +241,7 @@ public sealed class BenchmarkDiskTests : IDisposable
         Directory.Delete(_base, recursive: true);
     }
 
-    [Fact]
+    [RealDiskIoFact]
     public void Tiny_run_measures_all_four_tests_and_leaves_nothing_behind()
     {
         var result = DiskBenchmark.RunIn(Root, Folder, 1 << 20, null, CancellationToken.None, scale: 0.02);
@@ -239,7 +254,7 @@ public sealed class BenchmarkDiskTests : IDisposable
         Assert.False(Directory.Exists(Folder)); // a pasta criada pelo teste foi removida
     }
 
-    [Fact]
+    [RealDiskIoFact]
     public void Cancellation_removes_the_temporary_file_and_folder()
     {
         using var cancel = new CancellationTokenSource();
@@ -248,7 +263,7 @@ public sealed class BenchmarkDiskTests : IDisposable
         Assert.False(Directory.Exists(Folder));
     }
 
-    [Fact]
+    [RealDiskIoFact]
     public void Existing_user_files_in_the_folder_are_never_touched()
     {
         Directory.CreateDirectory(Folder);
