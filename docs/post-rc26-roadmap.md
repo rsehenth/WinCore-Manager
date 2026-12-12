@@ -23,6 +23,10 @@ Esta entrega prepara a decisão do proprietário. O produto continua em 1.0.0-rc
 
 **Etapa 14.** Seis refinamentos em um único ciclo, sem tocar o Desinstalador Avançado. Manutenção ganha atalhos nativos para o Gerenciador de Dispositivos e o Gerenciamento de Disco e a reinicialização segura do Explorer. Tweaks ganha o atalho para as notificações do Windows. A seção Inicializar troca os três pontos por uma barra de 0% a 100% baseada em fases realmente concluídas. Meu Computador ganha, como primeira aba, o Resumo do Meu Computador, projetado a partir do inventário já lido. As revalidações técnicas passam a ser as Etapas 15A e 15B. [Entrega e roteiro de homologação](post-rc26-etapa14-refinamentos-finais.md)
 
+**Etapa 15A.** Revalidação independente do candidato completo. Nenhum achado alto. A troca de `RegRenameKey` por cópia, verificação e exclusão eliminou a chamada que derrubou o Windows, mas deixou sete achados: recibos presos após interrupção entre cópia e exclusão (médio), escrita concorrente na janela final, metadados da chave, ordem da validação física, alcance do teste preventivo, atalhos elevados por associação e ambiente do Explorer relançado. [Revalidação](post-rc26-etapa15a-revalidacao-independente.md)
+
+**Complementação 15A.** Os sete achados foram corrigidos. A reconciliação usa o diário e a evidência das duas chaves para concluir, recuperar ou descartar operações interrompidas, sem apagar dados de terceiros. A exclusão sem KTM é observada por notificação de chave, e uma escrita na janela final deixa de ser silenciosa. Classe e volatilidade acompanham a chave, e a SACL não lida passa a ser declarada. Os atalhos elevados deixam de usar associações. O Explorer relançado recebe o ambiente do perfil. A auditoria técnica final fica com o GPT 6.2 Sol. [Complementação](post-rc26-etapa15a-complementacao.md)
+
 ## Auditoria da RC.26
 
 | Área | Implementação e limite observado |

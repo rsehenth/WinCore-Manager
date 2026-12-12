@@ -194,8 +194,18 @@ Definir gestão de capacidade e descarte explícito de backups de máquina com d
 
 ## 15A — Revalidação técnica independente
 
-- [ ] Revalidar todos os achados bloqueadores no novo commit. Cobrir os cenários de vMix e Streamlabs e os controles de WinGet/WPF, concorrência, privilégios e layout (I03, I06 e I07). Repetir builds, suíte e procedência do portátil.
+- [x] Revalidação do candidato completo: suíte integral, dirigidos, builds, portátil, procedência e smoke. Sete achados, nenhum alto. [Relatório](post-rc26-etapa15a-revalidacao-independente.md)
+- [x] E15A-M01. Reconciliação dos estados deixados por interrupção entre cópia e exclusão, nas duas direções e na recuperação sem KTM.
+- [x] E15A-B01. Exclusão observada por notificação de chave: escrita vista antes preserva a origem; escrita na janela final é relatada.
+- [x] E15A-B02. Classe e volatilidade preservadas e verificadas; SACL capturada quando legível, recusada quando conhecida e não gravável, declarada quando não lida.
+- [x] E15A-B03. Identidade física da cópia antes de qualquer gravação.
+- [x] E15A-B04. Guarda preventivo em fontes, scripts, metadados, binários de teste e pacote portátil.
+- [x] E15A-B05. Atalhos elevados sem associações de arquivo ou protocolo; páginas e endereços no contexto padrão do usuário.
+- [x] E15A-B06. Explorer relançado com o ambiente do perfil, sem herdar handles, e sem segundo shell quando o Windows já o está iniciando.
+- [ ] E11-M02 continua parcial. A SACL de auditoria só é preservada quando o processo já tem o privilégio de auditoria habilitado; a qualificação nativa fica para a VM.
+- **Evidências.** [Complementação](post-rc26-etapa15a-complementacao.md).
 
-## 15B — Encaminhamento ao proprietário
+## 15B — Auditoria técnica final e encaminhamento ao proprietário
 
+- [ ] Auditoria técnica final independente do candidato RC.27 pelo GPT 6.2 Sol.
 - [ ] Encaminhar somente após o aceite técnico. A homologação manual e a decisão de publicação pertencem ao proprietário.
