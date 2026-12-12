@@ -15,14 +15,15 @@ A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em u
 | --- | --- | --- | --- |
 | 01 | [Seleção voluntária de resíduos inconclusivos elegíveis](stable-1.0.0-etapa01-desinstalador.md) | GPT 6.2 Sol · Extra High | Implementada e validada em laboratório. Ciclo real do AudioRouter pendente. |
 | 02 | [Aviso localizado ao lado de Corrigir Explorer e MarkText na Central de Apps](stable-1.0.0-etapa02-aviso-explorer-marktext.md) | DeepSeek 4.1 Flash | Implementada; validação de laboratório registrada. |
-| 03 | Modal de Saúde dos Discos em Sensores | Sonnet 5.5 · High | Planejada |
+| 03 | [Modal de Saúde dos Discos em Sensores](stable-1.0.0-etapa03-modal-saude-discos.md) | Sonnet 5.5 · High | Implementada; validação de laboratório registrada. |
 | 04 | Menu lateral recolhível em todos os módulos | Sonnet 5.5 · High | Planejada |
 | 05 | Preferência por usuário para solicitar elevação em aberturas manuais | GPT 6.1 Terra · High | Planejada |
-| 06 | Integração e validação consolidada | GPT 6.1 Terra · High | Depois das etapas 01 a 05 |
-| 07 | Uma revisão técnica independente das alterações e reteste dos achados concretos | Opus 5.5 · High | Depois da integração |
-| 08 | Candidato portátil e roteiro para homologação manual pelo proprietário | Proprietário | Depois da revisão |
-| 09 | Preparação definitiva para a primeira publicação Stable | GPT 6.2 Sol · High | Exige autorização explícita |
+| 06 | Instalador próprio EXE e distribuição portátil ZIP, incluindo adaptação do atualizador e da automação de release | A definir | Autorizada pelo proprietário para implementação futura; não iniciada |
+| 07 | Integração e validação consolidada | GPT 6.1 Terra · High | Depois das etapas 01 a 06 |
+| 08 | Revisão técnica direcionada das alterações e reteste dos achados concretos | Opus 5.5 · High | Depois da integração |
+| 09 | Homologação manual pelo proprietário | Proprietário | Depois da revisão |
+| 10 | Preparação e publicação Stable | GPT 6.2 Sol · High | Exige autorização explícita |
 
-A distribuição portátil ZIP é obrigatória. Instalador EXE, site oficial, divulgação e candidatura ao SignPath Foundation ficam fora do escopo. A chave privada, a assinatura e a publicação ficam sob responsabilidade do proprietário. Push, PR, merge e tag dependem de autorização.
+A distribuição portátil ZIP é obrigatória. O proprietário autorizou depois a inclusão de um instalador próprio EXE na versão 1.0.0 Stable, registrado como Etapa 06 e ainda não iniciado. Site oficial, divulgação e candidatura ao SignPath Foundation continuam fora do escopo. A chave privada, a assinatura e a publicação ficam sob responsabilidade do proprietário. Push, PR, merge e tag dependem de autorização.
 
 [Backlog e critérios de aceite](stable-1.0.0-backlog.md)

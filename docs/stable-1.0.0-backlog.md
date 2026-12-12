@@ -7,10 +7,11 @@ O desenvolvimento segue em ordem na worktree isolada. Cada etapa tem evidências
 3. **Sensores.** Abrir Saúde dos Discos em modal próprio, reutilizando o conteúdo e as consultas. Validar rolagem, fechamento, estado da página, acesso pela Manutenção, idiomas, temas, DPI e acessibilidade.
 4. **Menu lateral.** Adicionar alternância global no rodapé do menu. Preservar aparência expandida, ícones, indicação da página, operações em andamento e foco. Disponibilizar tooltips no modo recolhido, ampliar a área útil e persistir a preferência se a configuração existente permitir. Validar Central de Apps, Desinstalador Avançado, Sensores, Monitor de Processos, Benchmark e Meu Computador.
 5. **Modo administrador.** Adicionar opção explícita à confirmação de reinício elevado e às Configurações. Preferência por usuário, desativada por padrão. Usar o UAC existente na abertura manual e continuar em modo padrão se recusado. Preservar instância única, bandeja, operações, conta, Administrator Protection e independência do logon.
-6. **Integração.** Executar regressões direcionadas, suíte integral segura, NebulaFeaturesHarness.Tests, quatro builds Release independentes com `-warnaserror --no-incremental`, validação do ZIP portátil, procedência, manifesto, smoke PT-BR e EN-US, SQLite, encerramento e processos residuais. Atualizar Graphify e revalidar a eficácia prática do desinstalador.
-7. **Revisão.** Uma revisão independente das alterações deste ciclo, cobrindo remoção e recuperação, consentimento, elevação, inicialização, instância única e regressões visuais. Corrigir e retestar achados concretos.
-8. **Homologação.** Preparar o candidato portátil e um roteiro objetivo. O proprietário executa os testes manuais e decide se aprova.
-9. **Stable.** Após autorização explícita, atualizar versão, documentação, READMEs e notas bilíngues, descrições, atualizador e automação. Verificar a migração RC.27 para Stable. Comunicar desenvolvimento ativo, validação externa e em outras máquinas, ECDSA P-256 e ausência de Authenticode. Preservar identidade e screenshots. O proprietário assina e publica a release regular.
+6. **Instalador próprio EXE e distribuição portátil ZIP.** Autorizado pelo proprietário depois do planejamento inicial. Entregar o instalador EXE próprio junto da distribuição portátil ZIP, adaptando o atualizador e a automação de release para os dois formatos. O detalhamento técnico e os critérios de aceite serão definidos ao iniciar a etapa. Não iniciada.
+7. **Integração.** Executar regressões direcionadas, suíte integral segura, NebulaFeaturesHarness.Tests, quatro builds Release independentes com `-warnaserror --no-incremental`, validação do ZIP portátil, procedência, manifesto, smoke PT-BR e EN-US, SQLite, encerramento e processos residuais. Atualizar Graphify e revalidar a eficácia prática do desinstalador. Incluir o instalador e a adaptação do atualizador da Etapa 06.
+8. **Revisão técnica direcionada.** Uma revisão independente das alterações deste ciclo, cobrindo remoção e recuperação, consentimento, elevação, inicialização, instância única e regressões visuais. Corrigir e retestar achados concretos.
+9. **Homologação manual pelo proprietário.** Preparar o candidato portátil e um roteiro objetivo. O proprietário executa os testes manuais e decide se aprova.
+10. **Preparação e publicação Stable.** Após autorização explícita, atualizar versão, documentação, READMEs e notas bilíngues, descrições, atualizador e automação. Verificar a migração RC.27 para Stable. Comunicar desenvolvimento ativo, validação externa e em outras máquinas, ECDSA P-256 e ausência de Authenticode. Preservar identidade e screenshots. O proprietário assina e publica a release regular.
 
 ## Etapa 01
 
@@ -23,10 +24,20 @@ A implementação, a comparação com a RC.27 e os resultados do laboratório es
 
 ## Etapa 02
 
-A implementação, os metadados confirmados, os testes e a validação do portátil estão no [relatório da Etapa 02](stable-1.0.0-etapa02-aviso-explorer-marktext.md). A Etapa 03 aguarda autorização.
+A implementação, os metadados confirmados, os testes e a validação do portátil estão no [relatório da Etapa 02](stable-1.0.0-etapa02-aviso-explorer-marktext.md). Esta etapa foi concluída; a Etapa 03 foi autorizada depois.
 
 - **Aviso do cartão Corrigir.** As frases PT-BR e EN-US ficam imediatamente à direita do botão, com a geometria de advertência no tom âmbar do tema. O botão, a confirmação e a reinicialização do Explorer não mudam; o cartão continua com um único botão e a altura cresce no máximo o equivalente a duas linhas de legenda.
 - **Categorias e contadores.** A Central de Apps passa a contar 75 aplicativos recomendados, com o MarkText em Produtividade; contadores de categoria, subtítulo e About derivam do catálogo, sem números fixos em código.
 - **MarkText.** `MarkText.MarkText` na fonte `winget`, origem GitHub, licença MIT, sem versão fixa e sem identidade curada. Instalação, fila, kits, histórico, detecção, progresso, cancelamento e falhas usam o pipeline existente.
 - **Logo.** Arte fornecida pelo proprietário, reduzida a PNG RGBA 256×256 com transparência preservada e incorporada por `Themes/Icons.xaml` e pelo glob `Assets/AppLogos/*.png`.
 - **Testes.** Casos direcionados em `StableEtapa02Tests` cobrem aviso, localização, temas, quebra de texto, cadastro, identidade WinGet, logo, pesquisa, contadores e detecção, sem instalar o MarkText e sem reiniciar o Explorer.
+
+## Etapa 03
+
+A implementação, os testes e a validação do portátil estão no [relatório da Etapa 03](stable-1.0.0-etapa03-modal-saude-discos.md). A Etapa 04 aguarda autorização.
+
+- **Hipótese A.** O fluxo de Sensores só precisa de uma janela própria: o cartão detalhado, o modelo compartilhado e o serviço com cache de Manutenção já têm os dados, os estados de carregamento, erro e indisponibilidade e a janela de detalhes SMART. Nenhum leitor novo.
+- **Hipótese B.** Um modal sobre a janela principal preserva a seção, a página e a telemetria porque não navega nem recria a página. O foco volta ao botão que o abriu.
+- **Hipótese C.** A leitura iniciada pelo modal pertence ao cartão que ele hospeda; ao fechar, só essa espera é cancelada, a leitura compartilhada do serviço segue para os demais consumidores.
+- **Critério de parada.** Provar abertura sem navegação, modelo e serviço únicos, múltiplos discos, dados ausentes sem aparência de saúde, fechamento por Fechar, X e Esc, ausência de janelas duplicadas, retorno do foco, idiomas, temas, DPI e rolagem, mais as regressões de Sensores, Saúde dos Discos e Manutenção.
+- **Etapas seguintes.** A Etapa 06 (instalador EXE próprio) está autorizada, mas não foi iniciada.
