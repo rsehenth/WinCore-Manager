@@ -43,9 +43,6 @@ internal sealed partial class ResidueRegistryMutation
     internal Action? AfterRegistryRenameForTest { get; set; }
     // Fault injection (E11-B02): reports KTM unavailable (6801) at a named phase, independently of the host.
     internal Func<string, bool>? KtmUnavailableForTest { get; set; }
-    // Fault injection (E11-A02): the retained handle keeps reporting its pre-rename name, as observed natively.
-    internal bool StaleRenamedHandleNameForTest { get; set; }
-    private (SafeRegistryHandle Key, string Path)? staleName;
 
     private void FaultKtm(string phase)
     {
@@ -153,27 +150,61 @@ internal sealed partial class ResidueRegistryMutation
         Check(RegSetKeySecurity(key, information, security));
     }
 
+    /// <summary>
+    /// Moves a verified leaf to a sibling name without RegRenameKey: on Windows build 26300, NtRenameKey bugchecked the
+    /// machine (0x3B in nt!CmpKeySecurityIncrementReferenceCount, three times on 2026-12-11). The leaf is rebuilt
+    /// under the destination name, both names are verified, and only then the source is deleted through the verified
+    /// handle. Until that delete nothing moved: a failure drops the copy and leaves the source as it was.
+    /// </summary>
     private void MoveRegistryLeaf(DirectSession session, SafeRegistryHandle key, string source, string destination,
         SelectiveRegistryBackup backup, SelectiveRegistryMove direction, Action<SelectiveRegistryMove>? moved)
     {
         if (!IsKeyAbsent(session.Root, destination, session.View)) throw Conflict();
-        // Bind the rename to the open key. The destination must not exist, including if a writer creates it here.
-        Check(RegRenameKey(key, null, destination[(destination.LastIndexOf('\\') + 1)..]));
-        if (StaleRenamedHandleNameForTest) staleName = (key, source);
-        try
+        var separator = destination.LastIndexOf('\\');
+        using var parent = session.Open(destination[..separator], KeyRead | KeyCreateSubKey);
+        Check(RegCreateKeyExW(parent, destination[(separator + 1)..], 0, null, 0,
+            KeyRead | KeySetValue | WriteSecurity | DeleteAccess | session.View, 0, out var copy, out var disposition));
+        using (copy)
         {
-            // The kernel moved the verified handle. Persist that before any later check can fail.
-            moved?.Invoke(direction);
-            AfterRegistryRenameForTest?.Invoke();
-            Check(RegFlushKey(key));
-            VerifyMoved(session, key, source, destination, backup);
+            try
+            {
+                // Never write into a key this call did not create.
+                if (disposition != 1) throw Conflict();
+                WriteBackupValues(copy, backup);
+                // A sibling usually inherits the same descriptor; application hives refuse RegSetKeySecurity anyway.
+                if (!ReadSecurity(copy).SequenceEqual(backup.Security!)) ApplySecurity(copy, backup.Security!);
+                // Only owner, group and DACL are written: a key whose visible system ACL differs is preserved instead.
+                const int labelSecurityInformation = 0x10;
+                if (!ReadSecurity(copy, labelSecurityInformation).SequenceEqual(ReadSecurity(key, labelSecurityInformation)))
+                    throw new UnauthorizedAccessException();
+                VerifyLeaf(session, copy, destination, backup);
+                VerifyLeaf(session, key, source, backup);
+                CheckStatus(NtDeleteKey(key));
+            }
+            catch (Exception ex) when (IsExpected(ex))
+            {
+                if (disposition == 1) _ = NtDeleteKey(copy);
+                throw;
+            }
+            try
+            {
+                // The source is gone and the verified copy holds the key. Persist that before any later check can fail.
+                moved?.Invoke(direction);
+                AfterRegistryRenameForTest?.Invoke();
+                Check(RegFlushKey(copy));
+                VerifyMoved(session, copy, source, destination, backup);
+            }
+            catch (Exception ex) when (IsExpected(ex))
+            {
+                // A writer may still hold a handle. Keep the name and all bytes instead of attempting a rollback.
+                throw new SelectiveRegistryInconclusiveException(ex);
+            }
         }
-        catch (Exception ex) when (IsExpected(ex))
-        {
-            // A writer may still hold a handle. Keep both names and all bytes instead of attempting a rollback.
-            throw new SelectiveRegistryInconclusiveException(ex);
-        }
-        finally { staleName = null; }
+    }
+
+    private static void CheckStatus(int status)
+    {
+        if (status != 0) throw new Win32Exception(RtlNtStatusToDosError(status));
     }
 
     /// <summary>
@@ -265,10 +296,7 @@ internal sealed partial class ResidueRegistryMutation
     private void VerifyLeaf(DirectSession session, SafeRegistryHandle key, string path, SelectiveRegistryBackup backup,
         long? stamp = null)
     {
-        var at = staleName is { } stale && ReferenceEquals(stale.Key, key)
-            ? PathsEqual(stale.Path, path)
-            : WindowsStartupRunRegistry.MatchesPath(key, session.RootPath, path);
-        if (!at) throw Changed();
+        if (!WindowsStartupRunRegistry.MatchesPath(key, session.RootPath, path)) throw Changed();
         var current = CaptureLeaf(key, out var observedStamp);
         if (stamp is not null && observedStamp != stamp || !SameLeaf(current, backup))
             throw Changed();
@@ -322,7 +350,12 @@ internal sealed partial class ResidueRegistryMutation
 
     private static string QuarantinePath(string parent, Guid id) => parent + "\\" + QuarantineKeyPrefix + id.ToString("N");
 
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    // Deletes the key behind the verified handle, never whatever currently holds its name.
+    [DllImport("ntdll.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int RegRenameKey(SafeRegistryHandle key, string? subKeyName, string newKeyName);
+    private static extern int NtDeleteKey(SafeRegistryHandle key);
+
+    [DllImport("ntdll.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int RtlNtStatusToDosError(int status);
 }

@@ -41,7 +41,13 @@ public sealed partial class Rc27SelectiveExecutionTests
                 if (scenario == "edit-before-rename")
                     executor.AfterBackupForTest = () => leaf.SetValue("Expanded", "concurrent");
                 if (scenario == "edit-after-rename")
-                    registry.AfterRegistryRenameForTest = () => leaf.SetValue("Expanded", "concurrent");
+                    // The source is already deleted; a writer can only still reach the parked copy.
+                    registry.AfterRegistryRenameForTest = () =>
+                    {
+                        using var siblings = root.OpenSubKey(parentPath, writable: true)!;
+                        using var parkedCopy = siblings.OpenSubKey(Assert.Single(siblings.GetSubKeyNames()), writable: true)!;
+                        parkedCopy.SetValue("Expanded", "concurrent");
+                    };
                 if (scenario == "interruption")
                 {
                     executor.AfterRegistryCommitForTest = () => throw new SimulatedInterruption();

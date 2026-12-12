@@ -8,6 +8,8 @@ namespace WinCoreManager.Tests;
 
 public sealed partial class Rc27SelectiveExecutionTests
 {
+    // Real-HKCU control of the move route. With RegRenameKey it bugchecked build 26300 three times on 2026-12-11
+    // (NtRenameKey > CmRenameKey > CmpKeySecurityIncrementReferenceCount); the route now copies and deletes instead.
     [Fact]
     public Task Stage13C_DedicatedConfigurationRoundTripsEmptyAndNativeLeavesWithoutKtm() =>
         CheckDedicatedConfiguration(availableKtm: false);
@@ -37,7 +39,7 @@ public sealed partial class Rc27SelectiveExecutionTests
         };
         var registry = new ResidueRegistryMutation(_env.Rules)
         {
-            KtmUnavailableForTest = _ => !availableKtm, StaleRenamedHandleNameForTest = !availableKtm,
+            KtmUnavailableForTest = _ => !availableKtm,
         };
         var reader = new WindowsResidueRegistry();
         var scanner = new PostUninstallResidues(_env.Rules, reader, null, _ => false,

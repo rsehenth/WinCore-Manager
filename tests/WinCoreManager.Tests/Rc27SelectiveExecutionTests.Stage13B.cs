@@ -1,4 +1,5 @@
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using Microsoft.Win32;
@@ -34,20 +35,15 @@ public sealed partial class Rc27SelectiveExecutionTests
     private const string FixtureParent = @"SOFTWARE\WOW6432Node\Fixture";
     private const string FixtureLeaf = FixtureParent + @"\Leaf";
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Stage13B_A02_RenameRouteProvesRemovalAndRecoveryEvenWithStaleHandleName(bool staleName)
+    [Fact]
+    public async Task Stage13B_A02_MoveRouteProvesRemovalAndRecoveryWithoutRegRenameKey()
     {
         await WithMachineHive(async (hive, root) =>
         {
             var security = SeedLeaf(root);
             var choice = MachineRegistryChoice(root, @"Fixture\Leaf", null);
-            // Forced 6801 keeps the branch deterministic; the stale name reproduces the native E11-A02 condition.
-            var registry = new ResidueRegistryMutation(_env.Rules, hive)
-            {
-                KtmUnavailableForTest = _ => true, StaleRenamedHandleNameForTest = staleName,
-            };
+            // Forced 6801 keeps the branch deterministic. The application hive keeps the test off the real HKCU.
+            var registry = new ResidueRegistryMutation(_env.Rules, hive) { KtmUnavailableForTest = _ => true };
             var report = await Run(MachineExecutor(registry: registry), [choice], [choice.Item]);
             Assert.True(report.IsFullSuccess, string.Join(" | ", report.Results.Select(r => r.Message)));
 
@@ -192,8 +188,13 @@ public sealed partial class Rc27SelectiveExecutionTests
                     receipt = Persist(receipt with { State = SelectiveResidueState.Inconclusive, RegistryMove = SelectiveRegistryMove.None });
                     break;
                 case "legacy-inconclusive-original-present" or "restoring-original-present":
-                    using (var key = root.OpenSubKey(parked, writable: true)!)
-                        Assert.Equal(0, Stage13BRegRenameKey(key.Handle, null, "Leaf"));
+                    // Move the parked copy back without RegRenameKey (it bugchecked build 26300).
+                    using (var from = root.OpenSubKey(parked)!)
+                    using (var to = root.CreateSubKey(FixtureLeaf))
+                        foreach (var name in from.GetValueNames())
+                            to.SetValue(name, from.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames)!,
+                                from.GetValueKind(name));
+                    root.DeleteSubKey(parked);
                     receipt = Persist(receipt with
                     {
                         State = scenario == "restoring-original-present" ? SelectiveResidueState.Restoring : SelectiveResidueState.Inconclusive,
@@ -268,8 +269,14 @@ public sealed partial class Rc27SelectiveExecutionTests
             SeedLeaf(root);
             var choice = MachineRegistryChoice(root, @"Fixture\Leaf", null);
             var registry = new ResidueRegistryMutation(_env.Rules, hive) { KtmUnavailableForTest = _ => true };
-            using var retained = root.OpenSubKey(FixtureLeaf, writable: true)!;
-            registry.AfterRegistryRenameForTest = () => retained.SetValue("Mode", "concurrent");
+            // The source is already deleted; a writer can only still reach the parked copy.
+            registry.AfterRegistryRenameForTest = () =>
+            {
+                using var siblings = root.OpenSubKey(FixtureParent, writable: true)!;
+                using var parkedCopy = siblings.OpenSubKey(
+                    Assert.Single(siblings.GetSubKeyNames(), name => name.StartsWith("WinCoreQuarantine-", StringComparison.Ordinal)), writable: true)!;
+                parkedCopy.SetValue("Mode", "concurrent");
+            };
             var report = await Run(MachineExecutor(registry: registry), [choice], [choice.Item]);
             Assert.Equal(1, report.InconclusiveCount);
             var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
@@ -450,6 +457,17 @@ public sealed partial class Rc27SelectiveExecutionTests
         Assert.Equal(new[] { "Leaf" }, parent.GetSubKeyNames());
     }
 
-    [DllImport("advapi32.dll", EntryPoint = "RegRenameKey", CharSet = CharSet.Unicode)]
-    private static extern int Stage13BRegRenameKey(SafeRegistryHandle key, string? subKey, string newName);
+    // NtRenameKey bugchecked Windows build 26300 (0x3B in nt!CmpKeySecurityIncrementReferenceCount, 2026-12-11).
+    // Neither the app nor the tests may import a key rename again.
+    [Fact]
+    public void Stage13B_NoAssemblyImportsRegistryKeyRename()
+    {
+        var imports = new[] { typeof(ResidueRegistryMutation).Assembly, typeof(Rc27SelectiveExecutionTests).Assembly }
+            .SelectMany(assembly => assembly.GetTypes())
+            .SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            .Select(method => method.GetCustomAttribute<DllImportAttribute>() is { } import ? import.EntryPoint ?? method.Name : null)
+            .ToArray();
+        Assert.Contains("NtDeleteKey", imports);
+        Assert.DoesNotContain(imports, name => name is "RegRenameKey" or "NtRenameKey" or "ZwRenameKey");
+    }
 }
