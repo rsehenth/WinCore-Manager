@@ -205,6 +205,9 @@ public sealed class SettingsService : ISettingsService
             if (root.TryGetProperty(nameof(AppSettings.HardwareFullList), out var fullList) &&
                 fullList.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 loaded.HardwareFullList = fullList.GetBoolean();
+            if (root.TryGetProperty(nameof(AppSettings.SidebarCollapsed), out var sidebarCollapsed) &&
+                sidebarCollapsed.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                loaded.SidebarCollapsed = sidebarCollapsed.GetBoolean();
             if (ReadInt(root, nameof(AppSettings.WidgetOpacity)) is >= AppSettings.MinimumWidgetOpacity and <= 100 and var opacity)
                 loaded.WidgetOpacity = opacity;
             if (root.TryGetProperty(nameof(AppSettings.WidgetAlwaysOnTop), out var topmost) &&

@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -44,6 +45,20 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _suppressSave;
 
     public SelfUpdateViewModel SelfUpdate { get; }
+
+    internal bool SidebarCollapsed => _settings.Settings.SidebarCollapsed;
+
+    /// <summary>Grava a preferência do menu lateral sem nota na tela: uma falha de disco não pode desfazer o gesto do usuário.</summary>
+    internal void SaveSidebarCollapsed(bool value)
+    {
+        if (_settings.Settings.SidebarCollapsed == value) return;
+        _settings.Settings.SidebarCollapsed = value;
+        try { _settings.Save(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            DiagnosticTrace.Operation("sidebar.save", ex, "sidebar preference was not saved");
+        }
+    }
 
     public bool AskBeforeClosing
     {

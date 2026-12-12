@@ -8486,4 +8486,10 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Uninstaller.Backup.Detail.RegistryRecoveryNeedsKtm" xml:space="preserve">
     <value>Recuperação pendente. A cópia foi preservada e a recuperação requer transações do Registro (KTM).</value>
   </data>
+  <data name="Sidebar.Collapse" xml:space="preserve">
+    <value>Recolher menu.</value>
+  </data>
+  <data name="Sidebar.Expand" xml:space="preserve">
+    <value>Expandir menu.</value>
+  </data>
 </root>

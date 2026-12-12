@@ -31,6 +31,8 @@ public sealed class AppSettings
     public List<HiddenUpdate> HiddenUpdates { get; set; } = [];
     public double? UpdatesListRatio { get; set; }
     public bool HardwareFullList { get; set; }
+    /// <summary>Menu lateral recolhido. Ausente em configurações antigas: expandido, o padrão.</summary>
+    public bool SidebarCollapsed { get; set; }
     public string? TweaksMode { get; set; }
     public int WidgetOpacity { get; set; } = DefaultWidgetOpacity;
     public bool WidgetAlwaysOnTop { get; set; }

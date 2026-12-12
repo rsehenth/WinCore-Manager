@@ -32,6 +32,7 @@
     <Geometry x:Key="Icon.Sun">M16 12 A4 4 0 1 1 8 12 A4 4 0 1 1 16 12 M12 2 V4 M12 20 V22 M2 12 H4 M20 12 H22 M4.9 4.9 L6.3 6.3 M17.7 17.7 L19.1 19.1 M4.9 19.1 L6.3 17.7 M17.7 6.3 L19.1 4.9</Geometry>
     <Geometry x:Key="Icon.Moon">M21 12.8 A9 9 0 1 1 11.2 3 A7 7 0 0 0 21 12.8 Z</Geometry>
     <Geometry x:Key="Icon.Chart">M5 21 V13 M12 21 V3 M19 21 V9</Geometry>
+    <Geometry x:Key="Icon.Menu">M4 6 H20 M4 12 H20 M4 18 H20</Geometry>
     <Geometry x:Key="Icon.Warning">M12 3 L22 21 H2 Z M12 9 V15 M12 18 V18.2</Geometry>
 
     <!-- Ícones ilustrados oficiais (PNG transparente, Assets/Icons). -->

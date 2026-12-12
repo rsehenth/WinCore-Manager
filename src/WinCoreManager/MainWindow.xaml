@@ -98,13 +98,24 @@
         </Grid.ColumnDefinitions>
 
         <!-- Sidebar -->
-        <Border Grid.Column="0"
+        <Border x:Name="SidebarPanel" Grid.Column="0" ClipToBounds="True"
                 Background="{DynamicResource SidebarGradientBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,0,1,0">
             <DockPanel>
                 <!-- Marca -->
-                <Grid DockPanel.Dock="Top" Margin="18,14,14,12">
+                <Grid DockPanel.Dock="Top">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Margin" Value="18,14,14,12" />
+                            <Style.Triggers>
+                                <!-- Recolhido: logo centralizado na faixa de 72 px. -->
+                                <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
+                                    <Setter Property="Margin" Value="14,14,14,12" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -114,7 +125,16 @@
                         <Image Source="pack://application:,,,/WinCoreManager;component/Assets/logo.png"
                                RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="WinCore Manager" />
                     </Border>
-                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <StackPanel x:Name="BrandText" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
                         <TextBlock Text="WinCore Manager" FontFamily="{StaticResource FontDisplay}" FontSize="16" FontWeight="Bold"
                                    TextWrapping="Wrap" />
                         <TextBlock x:Name="BrandTagline" Text="{loc:Loc Shell.Tagline}" Style="{StaticResource CaptionText}" FontSize="11" TextWrapping="Wrap" />
@@ -125,7 +145,18 @@
                 <Grid DockPanel.Dock="Bottom">
                     <Image x:Name="SidebarArt" Source="pack://application:,,,/WinCoreManager;component/Assets/Nebula/montanhas-painel.png"
                            Stretch="Uniform" VerticalAlignment="Top" Opacity="{DynamicResource SidebarArtOpacity}" IsHitTestVisible="False" />
-                    <StackPanel x:Name="FooterNav" VerticalAlignment="Bottom" Margin="0,0,0,10">
+                    <StackPanel x:Name="FooterNav" VerticalAlignment="Bottom">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Margin" Value="0,0,0,10" />
+                                <Style.Triggers>
+                                    <!-- Recolhido: sobra espaço embaixo para o selo de modo e o botão de expandir. -->
+                                    <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
+                                        <Setter Property="Margin" Value="0,0,0,86" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
                         <TextBlock Text="{loc:Localized About.LinkMessage}" TextWrapping="Wrap" Margin="20,0"
                                    AutomationProperties.LiveSetting="Polite">
                             <TextBlock.Style>
@@ -134,14 +165,26 @@
                                         <Trigger Property="Text" Value="">
                                             <Setter Property="Visibility" Value="Collapsed" />
                                         </Trigger>
+                                        <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </Trigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <RadioButton x:Name="AboutNav" Content="{loc:Localized AboutNavItem.Title}" Tag="{StaticResource Art.about}"
+                        <RadioButton x:Name="AboutNav" Content="{loc:Localized AboutNavItem.Title}" AutomationProperties.Name="{loc:Localized AboutNavItem.Title}" Tag="{StaticResource Art.about}"
                                      GroupName="nav" IsChecked="{Binding AboutNavItem.IsSelected, Mode=TwoWay}"
                                      Style="{StaticResource NavRadioButton}" />
-                        <TextBlock x:Name="VersionLabel" Style="{StaticResource CaptionText}" Margin="28,2,12,0">
+                        <TextBlock x:Name="VersionLabel" Margin="28,2,12,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                                    <Style.Triggers>
+                                        <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
                             <Run Text="{loc:Loc UI.Version}" /><Run Text="{Binding AppVersion, Mode=OneWay}" />
                         </TextBlock>
                         <TextBlock x:Name="AdministratorModeLabel" Margin="28,2,12,0">
@@ -153,11 +196,60 @@
                                             <Setter Property="Text" Value="{loc:Loc Administrator.AdminMode}" />
                                             <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
                                         </DataTrigger>
+                                        <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </Trigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
                     </StackPanel>
+                    <!-- Recolhido: o modo de execução vira um selo com dica; o texto volta no menu expandido. -->
+                    <Border x:Name="ModeBadge" Margin="23,0,0,50" Padding="4" VerticalAlignment="Bottom" HorizontalAlignment="Left" Background="Transparent">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Setter Property="TextElement.Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                <Setter Property="ToolTip" Value="{loc:Loc Administrator.StandardMode}" />
+                                <Setter Property="AutomationProperties.Name" Value="{loc:Loc Administrator.StandardMode}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsAdministrator}" Value="True">
+                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                        <Setter Property="ToolTip" Value="{loc:Loc Administrator.AdminMode}" />
+                                        <Setter Property="AutomationProperties.Name" Value="{loc:Loc Administrator.AdminMode}" />
+                                    </DataTrigger>
+                                    <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Path Data="{StaticResource Icon.Shield}" Width="18" Height="18" Style="{StaticResource LineIcon}" />
+                    </Border>
+                    <!-- Canto inferior direito, junto de versão e modo; o mesmo botão nos dois estados preserva foco e posição. -->
+                    <Button x:Name="SidebarToggle" Margin="0,0,0,10" VerticalAlignment="Bottom" Command="{Binding ToggleSidebarCommand}"
+                            Tag="{StaticResource Icon.Menu}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource NavLinkButton}">
+                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="AutomationProperties.Name" Value="{loc:Loc Sidebar.Collapse}" />
+                                <Style.Triggers>
+                                    <!-- Gatilhos (não Setters): precisam vencer o gatilho de dica herdado do item de navegação. -->
+                                    <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="False">
+                                        <Setter Property="ToolTip" Value="{loc:Loc Sidebar.Collapse}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="True">
+                                        <Setter Property="ToolTip" Value="{loc:Loc Sidebar.Expand}" />
+                                        <Setter Property="AutomationProperties.Name" Value="{loc:Loc Sidebar.Expand}" />
+                                    </DataTrigger>
+                                    <!-- À esquerda, com a geometria dos itens: o ícone fica no mesmo eixo dos demais. -->
+                                    <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
+                                        <Setter Property="HorizontalAlignment" Value="Left" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                 </Grid>
 
                 <!-- Navegação -->

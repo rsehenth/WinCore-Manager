@@ -8486,4 +8486,10 @@ Select this item for this review?</value></data>
   <data name="Uninstaller.Backup.Detail.RegistryRecoveryNeedsKtm" xml:space="preserve">
     <value>Recovery is pending. The copy was preserved and recovery requires Registry transactions (KTM).</value>
   </data>
+  <data name="Sidebar.Collapse" xml:space="preserve">
+    <value>Collapse sidebar.</value>
+  </data>
+  <data name="Sidebar.Expand" xml:space="preserve">
+    <value>Expand sidebar.</value>
+  </data>
 </root>

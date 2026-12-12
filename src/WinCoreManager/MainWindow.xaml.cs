@@ -59,6 +59,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = viewModel;
+        ApplySidebarPreference(animate: false);
         viewModel.ProcessMonitor.OperationsIdle = () => OperationsIdle && !ShutdownPending && !_askingAboutClose &&
             !UpdateSessionPending && !viewModel.Settings.SelfUpdate.IsApplying && !viewModel.Updates.PackageChangesBlockedNow &&
             IsVisible && WindowState != WindowState.Minimized && viewModel.CurrentViewModel == viewModel.ProcessMonitor;
@@ -160,6 +161,7 @@ public partial class MainWindow : Window
         }
         void OnNavigationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == nameof(MainViewModel.IsSidebarCollapsed)) ApplySidebarPreference(animate: true);
             if (e.PropertyName == nameof(MainViewModel.CurrentViewModel))
             {
                 UpdateSensors();
@@ -200,9 +202,8 @@ public partial class MainWindow : Window
         // Sidebar acompanha a largura; a arte só aparece quando sobra altura para a navegação inteira.
         SizeChanged += (_, e) =>
         {
-            SidebarColumn.Width = new GridLength(e.NewSize.Width < 1000 ? 212 : e.NewSize.Width < 1440 ? 248 : 280);
+            OnWindowSizeChangedForSidebar(e.NewSize);
             SetValue(IsUpdateBannerCompactPropertyKey, e.NewSize.Width < 1080);
-            SidebarArt.Visibility = e.NewSize.Height < 940 ? Visibility.Collapsed : Visibility.Visible;
             BrandTagline.Visibility = e.NewSize.Height < 640 ? Visibility.Collapsed : Visibility.Visible;
         };
 
