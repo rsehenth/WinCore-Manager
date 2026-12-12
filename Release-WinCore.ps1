@@ -417,7 +417,7 @@ function Invoke-ReleaseMenu {
         Write-Host ''
         Write-Host 'WinCore Manager | Release oficial'
         Write-Host '1 - Preparar release'
-        $canPublish = $null -ne $release -and $release.Hashes.Count -eq 4
+        $canPublish = $null -ne $release -and $release.Hashes.Count -eq $release.Assets.Count
         if ($canPublish) { Write-Host '2 - Publicar release' }
         else { Write-Host '2 - Publicar release (requer validação)' }
         Write-Host '3 - Sair'

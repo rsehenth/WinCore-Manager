@@ -415,7 +415,7 @@ return $fixtureSha
     }
     $fixtureSha = $validNotesSha
     $afterNotesChecks = @(Get-ChildItem -LiteralPath $fresh -File | Get-FileHash | Select-Object -ExpandProperty Hash)
-    Assert-Condition (($state.Uploads.Count -eq 0) -and $beforeNotesChecks.Count -eq 4 -and
+    Assert-Condition (($state.Uploads.Count -eq 0) -and $beforeNotesChecks.Count -eq 8 -and
         (($beforeNotesChecks -join ',') -ceq ($afterNotesChecks -join ','))) 'Invalid notes triggered an upload or changed the assets.'
     Assert-Condition ($state.PrivatePrompts -eq $privatePromptsAfterBuild) 'Checking notes asked for custody.'
     Write-Host 'PASS missing, mismatched and empty notes block only publication and preserve assets'
