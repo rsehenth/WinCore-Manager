@@ -8464,4 +8464,16 @@ Select this item for this review?</value></data>
   <data name="Message.WindowsToolNeedsStandardDesktop" xml:space="preserve">
     <value>This Windows page could not be opened in your account's normal context. Open WinCore without administrator privileges and try again.</value>
   </data>
+  <data name="Uninstaller.Selective.RegistryBackupOnly" xml:space="preserve">
+    <value>The verified backup is in Backups. The key remains in place. Retry removal when Registry transactions (KTM) are available.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryRecoveryNeedsKtm" xml:space="preserve">
+    <value>Recovery requires Registry transactions (KTM). The backup was preserved.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.LegacyCopyRetained" xml:space="preserve">
+    <value>A legacy copy was kept. Automatic discard requires proof of the copy’s origin.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.RegistryRecoveryNeedsKtm" xml:space="preserve">
+    <value>Recovery is pending. The copy was preserved and recovery requires Registry transactions (KTM).</value>
+  </data>
 </root>

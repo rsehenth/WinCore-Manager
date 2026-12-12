@@ -54,69 +54,49 @@ internal sealed partial class SelectiveResidueExecution
     private static SelectiveAssessment AssessRenamed(SelectiveResidueJournal journal, ResidueRegistryMutation registry,
         SelectiveResidueReceipt receipt)
     {
-        if (receipt.State == SelectiveResidueState.Restored) return new(ResidueBackupState.Recovered, false, true);
-        if (receipt.State is SelectiveResidueState.Blocked or SelectiveResidueState.Canceled)
-            return new(ResidueBackupState.NotChanged, false, true);
         if (ReadRegistryBackup(journal, receipt) is not { } backup)
             return new(ResidueBackupState.Inconclusive, false, false, "Uninstaller.Backup.Detail.BackupInvalid");
-        var restoring = receipt.State == SelectiveResidueState.Restoring || receipt.RegistryMove == SelectiveRegistryMove.Original;
-        if (InterruptedCopy(receipt, backup, registry, restoring) is { } interrupted) return interrupted;
-        return registry.Observe(receipt, backup) switch
-        {
-            SelectiveRegistryObservation.Parked => new(ResidueBackupState.Available, true, false,
-                receipt.State == SelectiveResidueState.Removed ? null : "Uninstaller.Backup.Detail.Reconciled"),
-            SelectiveRegistryObservation.Conflict => new(ResidueBackupState.Conflict, false, false, "Uninstaller.Backup.Detail.Conflict"),
-            // The journal records the restore and the original holds exactly the backup: the recovery completed.
-            SelectiveRegistryObservation.OriginalPresent when restoring =>
-                new(ResidueBackupState.Recovered, true, true, "Uninstaller.Backup.Detail.Reconciled"),
-            // No rename was confirmed: the operation stopped before moving the key, which is still in place.
-            SelectiveRegistryObservation.OriginalPresent when receipt.RegistryMove == SelectiveRegistryMove.None &&
-                receipt.State is SelectiveResidueState.Failed or SelectiveResidueState.BackedUp or
-                    SelectiveResidueState.Checking or SelectiveResidueState.Selected =>
-                new(ResidueBackupState.NotChanged, false, true, "Uninstaller.Backup.Detail.OriginalPreserved"),
-            // A confirmed or unrecorded move followed by an identical original cannot be told apart from a recreation.
-            SelectiveRegistryObservation.OriginalPresent => new(ResidueBackupState.Inconclusive, false, false,
-                "Uninstaller.Backup.Detail.OriginalPresentUnproven"),
-            // Recovery of a transacted removal stopped before the key was rebuilt under its quarantine name.
-            SelectiveRegistryObservation.Missing when restoring && receipt.RegistryGuardStamp is not null &&
-                receipt.RegistryMove == SelectiveRegistryMove.None => new(ResidueBackupState.Pending, true, false),
-            SelectiveRegistryObservation.ParkedChanged => new(ResidueBackupState.Inconclusive, false, false,
-                "Uninstaller.Backup.Detail.ParkedChanged"),
-            SelectiveRegistryObservation.OriginalChanged => new(ResidueBackupState.Inconclusive, false, false,
-                "Uninstaller.Backup.Detail.OriginalChanged"),
-            SelectiveRegistryObservation.Missing => new(ResidueBackupState.Inconclusive, false, false,
-                "Uninstaller.Backup.Detail.Missing"),
-            _ => SelectiveAssessment.Unresolved,
-        };
-    }
-
-    /// <summary>
-    /// States a no-KTM move leaves when interrupted between creating the copy and deleting the source (E15A-M01).
-    /// The quarantine name is reserved for this receipt, the journal says which direction was running, and a copy
-    /// that holds nothing beyond the backup can be removed without losing data. Anything else stays as observed.
-    /// </summary>
-    internal static SelectiveAssessment? InterruptedCopy(SelectiveResidueReceipt receipt, SelectiveRegistryBackup backup,
-        ResidueRegistryMutation registry, bool restoring)
-    {
         if (receipt.Category != Models.ResidueCategory.RegistryKey || registry.ObserveLeaves(receipt, backup) is not { } leaves)
-            return null;
+            return SelectiveAssessment.Unresolved;
+
         var (parked, original) = leaves;
-        var copy = parked is SelectiveLeafEvidence.Same or SelectiveLeafEvidence.Contained;
-        // Removal stopped before deleting the original: nothing was removed; discarding drops the incomplete copy.
-        if (!restoring && receipt.RegistryMove == SelectiveRegistryMove.None && copy && original != SelectiveLeafEvidence.Absent &&
-            receipt.State is SelectiveResidueState.Selected or SelectiveResidueState.Checking or
-                SelectiveResidueState.BackedUp or SelectiveResidueState.Failed)
-            return new(ResidueBackupState.NotChanged, false, true, "Uninstaller.Backup.Detail.InterruptedCopy");
-        // Recovery stopped before deleting the parked key: recovering again replaces the incomplete copy at the original name.
-        if (restoring && parked == SelectiveLeafEvidence.Same &&
-            original is SelectiveLeafEvidence.Same or SelectiveLeafEvidence.Contained)
-            return new(ResidueBackupState.Available, true, false, "Uninstaller.Backup.Detail.InterruptedRestore");
-        // No-KTM recovery of a transacted removal stopped while rebuilding the key under its quarantine name: recovering
-        // again finishes that key, which keeps the parent's guard stamp, and moves it.
-        if (restoring && receipt is { RegistryMove: SelectiveRegistryMove.None, RegistryGuardStamp: not null } &&
-            parked == SelectiveLeafEvidence.Contained && original == SelectiveLeafEvidence.Absent)
-            return new(ResidueBackupState.Pending, true, false, "Uninstaller.Backup.Detail.InterruptedRestore");
-        return null;
+        const string retained = "Uninstaller.Backup.Detail.LegacyCopyRetained";
+        if (receipt.State == SelectiveResidueState.Restored)
+            return new(ResidueBackupState.Recovered, false, parked == SelectiveLeafEvidence.Absent,
+                parked == SelectiveLeafEvidence.Absent ? null : retained);
+
+        var restoring = receipt.State == SelectiveResidueState.Restoring || receipt.RegistryMove == SelectiveRegistryMove.Original;
+        var removalUnconfirmed = receipt.RegistryMove == SelectiveRegistryMove.None &&
+            receipt.State is SelectiveResidueState.Selected or SelectiveResidueState.Checking or SelectiveResidueState.BackedUp or
+                SelectiveResidueState.Failed or SelectiveResidueState.Blocked or SelectiveResidueState.Canceled;
+        var hasStagedRecovery = restoring && receipt is { RegistryMove: SelectiveRegistryMove.None, RegistryGuardStamp: not null };
+
+        // Legacy names and byte equality cannot establish the identity of a key across interruptions. The
+        // inventory may discard the file backup only in states with no parked key. It never deletes a key.
+        return (parked, original) switch
+        {
+            (SelectiveLeafEvidence.Same or SelectiveLeafEvidence.Contained, not SelectiveLeafEvidence.Absent)
+                when removalUnconfirmed && !restoring => new(ResidueBackupState.NotChanged, false, false, retained),
+            (SelectiveLeafEvidence.Same, SelectiveLeafEvidence.Same) when restoring =>
+                new(ResidueBackupState.Recovered, true, false, retained),
+            (SelectiveLeafEvidence.Same, not SelectiveLeafEvidence.Absent) =>
+                new(ResidueBackupState.Conflict, false, false, "Uninstaller.Backup.Detail.Conflict"),
+            (SelectiveLeafEvidence.Same, SelectiveLeafEvidence.Absent) => new(ResidueBackupState.Available, true, false,
+                receipt.State == SelectiveResidueState.Removed ? null : "Uninstaller.Backup.Detail.Reconciled"),
+            (SelectiveLeafEvidence.Absent or SelectiveLeafEvidence.Contained, SelectiveLeafEvidence.Absent) when hasStagedRecovery =>
+                new(ResidueBackupState.Pending, true, false, "Uninstaller.Backup.Detail.RegistryRecoveryNeedsKtm"),
+            (not SelectiveLeafEvidence.Absent, _) =>
+                new(ResidueBackupState.Inconclusive, false, false, "Uninstaller.Backup.Detail.ParkedChanged"),
+            (SelectiveLeafEvidence.Absent, SelectiveLeafEvidence.Same) when restoring =>
+                new(ResidueBackupState.Recovered, true, true, "Uninstaller.Backup.Detail.Reconciled"),
+            (SelectiveLeafEvidence.Absent, SelectiveLeafEvidence.Same) when removalUnconfirmed =>
+                new(ResidueBackupState.NotChanged, false, true, "Uninstaller.Backup.Detail.OriginalPreserved"),
+            (SelectiveLeafEvidence.Absent, SelectiveLeafEvidence.Same) =>
+                new(ResidueBackupState.Inconclusive, false, false, "Uninstaller.Backup.Detail.OriginalPresentUnproven"),
+            (SelectiveLeafEvidence.Absent, SelectiveLeafEvidence.Absent) =>
+                new(ResidueBackupState.Inconclusive, false, false, "Uninstaller.Backup.Detail.Missing"),
+            _ => new(ResidueBackupState.Inconclusive, false, false, "Uninstaller.Backup.Detail.OriginalChanged"),
+        };
     }
 
     private static SelectiveAssessment AssessTransacted(SelectiveResidueJournal journal, ResidueRegistryMutation registry,

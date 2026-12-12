@@ -36,7 +36,7 @@ public sealed partial class Rc27SelectiveExecutionTests
     private const string FixtureLeaf = FixtureParent + @"\Leaf";
 
     [Fact]
-    public async Task Stage13B_A02_MoveRouteProvesRemovalAndRecoveryWithoutRegRenameKey()
+    public async Task Stage13B_A02_VerifiedBackupWithoutKtmKeepsTheLeafInPlace()
     {
         await WithMachineHive(async (hive, root) =>
         {
@@ -45,20 +45,16 @@ public sealed partial class Rc27SelectiveExecutionTests
             // Forced 6801 keeps the branch deterministic. The application hive keeps the test off the real HKCU.
             var registry = new ResidueRegistryMutation(_env.Rules, hive) { KtmUnavailableForTest = _ => true };
             var report = await Run(MachineExecutor(registry: registry), [choice], [choice.Item]);
-            Assert.True(report.IsFullSuccess, string.Join(" | ", report.Results.Select(r => r.Message)));
-
-            var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
-            Assert.Equal((SelectiveResidueState.Removed, true, SelectiveRegistryMove.Parked),
+            Assert.Equal(1, report.SkippedCount);
+            var executor = MachineExecutor(registry: registry);
+            var receipt = Assert.Single(executor.GetReceipts());
+            Assert.Equal((SelectiveResidueState.Blocked, false, SelectiveRegistryMove.None),
                 (receipt.State, receipt.RegistryRenamed, receipt.RegistryMove));
-            Assert.Null(root.OpenSubKey(FixtureLeaf));
             using (var parent = root.OpenSubKey(FixtureParent)!)
-                Assert.Equal("WinCoreQuarantine-" + receipt.Id.ToString("N"), Assert.Single(parent.GetSubKeyNames()));
-            Assert.Equal(ResidueBackupState.Available, MachineExecutor(registry: registry).Assess(receipt).State);
-
-            var restored = MachineExecutor(registry: registry).Restore(receipt.Id, default);
-            Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
-            var final = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
-            Assert.Equal((SelectiveResidueState.Restored, SelectiveRegistryMove.Original), (final.State, final.RegistryMove));
+                Assert.Equal("Leaf", Assert.Single(parent.GetSubKeyNames()));
+            Assert.Equal(ResidueBackupState.NotChanged, executor.Assess(receipt).State);
+            Assert.NotNull(SelectiveResidueExecution.ReadRegistryBackup(MachineJournal, receipt));
+            Assert.Equal(QuarantineRestoreStatus.Failed, executor.Restore(receipt.Id, default).Status);
             AssertLeafRestored(root, security);
         });
     }
@@ -81,9 +77,9 @@ public sealed partial class Rc27SelectiveExecutionTests
             Assert.Equal("Uninstaller.Selective.RegistryValueNeedsKtm", executor.UnsupportedReason(value.Item, _target));
             Assert.Null(executor.UnsupportedReason(leaf.Item, _target));
 
-            // The value is refused without blocking the independent leaf.
+            // The value is refused while the independent leaf still gets a backup.
             var report = await Run(executor, [value, leaf], [value.Item, leaf.Item]);
-            Assert.Equal((1, 1, 0), (report.SuccessCount, report.SkippedCount, report.FailureCount));
+            Assert.Equal((0, 2, 0), (report.SuccessCount, report.SkippedCount, report.FailureCount));
             using (var preserved = root.OpenSubKey(FixtureParent)!)
             {
                 Assert.Equal(RegistryValueKind.ExpandString, preserved.GetValueKind("Path"));
@@ -95,60 +91,39 @@ public sealed partial class Rc27SelectiveExecutionTests
         });
     }
 
-    // Rebuilding under the quarantine name writes the key's security, which an application hive refuses by design
-    // (all its keys share one descriptor), so this control uses a disposable per-user key.
     [Theory]
-    [InlineData("free")]
-    [InlineData("recreated")]
-    [InlineData("interrupted-after-final-rename")]
-    public async Task Stage13B_A02_TransactedRemovalRecoversWhenKtmBecomesUnavailable(string scenario)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Stage13B_A02_TransactedRemovalRetainsItsBackupWhenKtmBecomesUnavailable(bool recreated)
     {
         var parentPath = @"Software\WinCoreSelectiveFixture-" + Guid.NewGuid().ToString("N");
         var leafPath = parentPath + @"\Leaf";
         try
         {
-            var security = SeedLeaf(Registry.CurrentUser, leafPath);
+            SeedLeaf(Registry.CurrentUser, leafPath);
             var choice = RegistryChoice(leafPath, null);
             var registry = new ResidueRegistryMutation(_env.Rules) { KtmUnavailableForTest = _ => true };
-            SelectiveResidueExecution Create() => new(Journal, _env.Rules, registry, _history, (_, _) => true);
-            Assert.True((await Run(Create(), [choice], [choice.Item])).IsFullSuccess);
-            // Rebuild the receipt a committed transaction leaves (no quarantine key, parent stamp recorded), as if
-            // KTM had been available for the removal and became unavailable before the recovery.
-            var removed = Assert.Single(Create().GetReceipts());
+            var executor = new SelectiveResidueExecution(Journal, _env.Rules, registry, _history, (_, _) => true);
+            Assert.Equal(1, (await Run(executor, [choice], [choice.Item])).SkippedCount);
+
+            // Represent a prior committed removal using only the disposable fixture.
+            var receipt = Assert.Single(executor.GetReceipts());
+            Registry.CurrentUser.DeleteSubKey(leafPath);
             long stamp;
-            using (var parent = Registry.CurrentUser.OpenSubKey(parentPath, writable: true)!)
-            {
-                parent.DeleteSubKey("WinCoreQuarantine-" + removed.Id.ToString("N"));
+            using (var parent = Registry.CurrentUser.OpenSubKey(parentPath)!)
                 stamp = WindowsResidueRegistry.QueryLeafInfo(parent.Handle, out _, out _);
-            }
-            Journal.Save(removed with { RegistryRenamed = false, RegistryMove = SelectiveRegistryMove.None, RegistryGuardStamp = stamp });
+            Journal.Save(receipt with { State = SelectiveResidueState.Removed, RegistryGuardStamp = stamp });
 
-            if (scenario == "recreated")
+            if (recreated)
             {
-                using (var reinstall = Registry.CurrentUser.CreateSubKey(leafPath)) reinstall.SetValue("Mode", "reinstalled");
-                Assert.Equal(QuarantineRestoreStatus.ConflictDestinationExists, Create().Restore(removed.Id, default).Status);
-                using var untouched = Registry.CurrentUser.OpenSubKey(leafPath)!;
-                Assert.Equal(new[] { "Mode" }, untouched.GetValueNames());
-                Assert.Equal("reinstalled", untouched.GetValue("Mode"));
-                using var parent = Registry.CurrentUser.OpenSubKey(parentPath)!;
-                Assert.Equal(new[] { "Leaf" }, parent.GetSubKeyNames());
-                return;
+                using var replacement = Registry.CurrentUser.CreateSubKey(leafPath);
+                replacement.SetValue("Mode", "reinstalled");
             }
-            if (scenario == "interrupted-after-final-rename")
-            {
-                registry.AfterRegistryRenameForTest = () => throw new SimulatedInterruption();
-                Assert.Throws<SimulatedInterruption>(() => Create().Restore(removed.Id, default));
-                registry.AfterRegistryRenameForTest = null;
-                var interrupted = Assert.Single(Create().GetReceipts());
-                Assert.Equal((SelectiveResidueState.Restoring, SelectiveRegistryMove.Original), (interrupted.State, interrupted.RegistryMove));
-                Assert.Equal(ResidueBackupState.Recovered, Create().Assess(interrupted).State);
-            }
-
-            var restored = Create().Restore(removed.Id, default);
-            Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
-            var final = Assert.Single(Create().GetReceipts());
-            Assert.Equal((SelectiveResidueState.Restored, true), (final.State, final.RegistryRenamed));
-            AssertLeafRestored(Registry.CurrentUser, security, leafPath);
+            Assert.Equal(QuarantineRestoreStatus.Failed, executor.Restore(receipt.Id, default).Status);
+            Assert.Equal(SelectiveResidueState.Removed, Assert.Single(executor.GetReceipts()).State);
+            Assert.NotNull(SelectiveResidueExecution.ReadRegistryBackup(Journal, receipt));
+            using var current = Registry.CurrentUser.OpenSubKey(leafPath);
+            Assert.Equal(recreated ? "reinstalled" : null, current?.GetValue("Mode"));
         }
         finally { Registry.CurrentUser.DeleteSubKeyTree(parentPath, throwOnMissingSubKey: false); }
     }
@@ -169,18 +144,21 @@ public sealed partial class Rc27SelectiveExecutionTests
             var security = SeedLeaf(root);
             var choice = MachineRegistryChoice(root, @"Fixture\Leaf", null);
             var registry = new ResidueRegistryMutation(_env.Rules, hive) { KtmUnavailableForTest = _ => true };
-            var executor = MachineExecutor(registry: registry);
+            SelectiveResidueReceipt receipt;
             if (scenario == "interrupted-before-rename")
+            {
+                var executor = MachineExecutor(registry: registry);
                 executor.AfterBackupForTest = () => throw new SimulatedInterruption();
-            if (scenario == "interrupted-after-rename")
-                registry.AfterRegistryRenameForTest = () => throw new SimulatedInterruption();
-            if (scenario.StartsWith("interrupted", StringComparison.Ordinal))
                 await Assert.ThrowsAsync<SimulatedInterruption>(() => Run(executor, [choice], [choice.Item]));
+                receipt = MarkLegacy(MachineJournal, Assert.Single(executor.GetReceipts()));
+            }
             else
-                Assert.True((await Run(executor, [choice], [choice.Item])).IsFullSuccess);
-            registry.AfterRegistryRenameForTest = null;
+            {
+                receipt = await SeedLegacyParked(root, choice, registry);
+                if (scenario == "interrupted-after-rename")
+                    receipt = Persist(receipt with { State = SelectiveResidueState.BackedUp });
+            }
 
-            var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
             var parked = $@"{FixtureParent}\WinCoreQuarantine-{receipt.Id:N}";
             switch (scenario)
             {
@@ -232,10 +210,16 @@ public sealed partial class Rc27SelectiveExecutionTests
             var result = reader.Restore(receipt.Id, default);
             switch (scenario)
             {
-                case "legacy-inconclusive-parked" or "interrupted-after-rename" or "restoring-original-present":
+                case "restoring-original-present":
                     Assert.True(result.Status == QuarantineRestoreStatus.Restored, result.Message);
                     Assert.Equal(SelectiveResidueState.Restored, Assert.Single(reader.GetReceipts()).State);
                     AssertLeafRestored(root, security);
+                    break;
+                case "legacy-inconclusive-parked" or "interrupted-after-rename":
+                    Assert.Equal(QuarantineRestoreStatus.Failed, result.Status);
+                    Assert.Equal(Localization.LocalizationService.Source("Uninstaller.Selective.RegistryRecoveryNeedsKtm"), result.Message);
+                    Assert.Null(root.OpenSubKey(FixtureLeaf));
+                    using (var copy = root.OpenSubKey(parked)!) Assert.Equal("fixture", copy.GetValue("Mode"));
                     break;
                 case "recreated-original":
                     Assert.Equal(QuarantineRestoreStatus.ConflictDestinationExists, result.Status);
@@ -269,22 +253,14 @@ public sealed partial class Rc27SelectiveExecutionTests
             SeedLeaf(root);
             var choice = MachineRegistryChoice(root, @"Fixture\Leaf", null);
             var registry = new ResidueRegistryMutation(_env.Rules, hive) { KtmUnavailableForTest = _ => true };
-            // The source is already deleted; a writer can only still reach the parked copy.
-            registry.AfterRegistryRenameForTest = () =>
-            {
-                using var siblings = root.OpenSubKey(FixtureParent, writable: true)!;
-                using var parkedCopy = siblings.OpenSubKey(
-                    Assert.Single(siblings.GetSubKeyNames(), name => name.StartsWith("WinCoreQuarantine-", StringComparison.Ordinal)), writable: true)!;
-                parkedCopy.SetValue("Mode", "concurrent");
-            };
-            var report = await Run(MachineExecutor(registry: registry), [choice], [choice.Item]);
-            Assert.Equal(1, report.InconclusiveCount);
-            var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
-            Assert.Equal((SelectiveResidueState.Inconclusive, SelectiveRegistryMove.Parked), (receipt.State, receipt.RegistryMove));
-            // The diagnostic names the cause: content changed after the rename, not an unreadable key.
-            Assert.Contains(Localization.LocalizationService.Source("Message.TheItemSContentsOrIdentityChangedSince"), receipt.Message);
-            Assert.Equal(ResidueBackupState.Inconclusive, MachineExecutor(registry: registry).Assess(receipt).State);
-            using var copy = root.OpenSubKey($@"{FixtureParent}\WinCoreQuarantine-{receipt.Id:N}")!;
+            var receipt = await SeedLegacyParked(root, choice, registry);
+            using (var edited = root.OpenSubKey(Parked(receipt.Id), writable: true)!)
+                edited.SetValue("Mode", "concurrent");
+            var reader = MachineExecutor(registry: registry);
+            Assert.Equal(ResidueBackupState.Inconclusive, reader.Assess(receipt).State);
+            Assert.False(reader.Assess(receipt).CanDiscard);
+            Assert.Equal(QuarantineRestoreStatus.Failed, reader.Restore(receipt.Id, default).Status);
+            using var copy = root.OpenSubKey(Parked(receipt.Id))!;
             Assert.Equal("concurrent", copy.GetValue("Mode"));
         });
     }
@@ -397,18 +373,18 @@ public sealed partial class Rc27SelectiveExecutionTests
             Assert.True(report.IsFullSuccess, string.Join(" | ", report.Results.Select(r => r.Message)));
             Assert.All(executor.GetReceipts(), r => Assert.False(r.RegistryRenamed));
 
-            // KTM becomes unavailable before recovery: the key is rebuilt under its quarantine name and moved back;
-            // the value keeps its transaction requirement and stays recoverable later.
             registry.KtmUnavailableForTest = _ => true;
             var leafReceipt = Assert.Single(executor.GetReceipts(), r => r.Category == ResidueCategory.RegistryKey);
+            Assert.Equal(QuarantineRestoreStatus.Failed, executor.Restore(leafReceipt.Id, default).Status);
+            Assert.Null(Registry.CurrentUser.OpenSubKey(leafPath));
+            var valueReceipt = Assert.Single(executor.GetReceipts(), r => r.Category == ResidueCategory.RegistryValue);
+            Assert.Equal(QuarantineRestoreStatus.Failed, executor.Restore(valueReceipt.Id, default).Status);
+            Assert.All(executor.GetReceipts(), r => Assert.Equal(SelectiveResidueState.Removed, r.State));
+            registry.KtmUnavailableForTest = null;
             var restored = executor.Restore(leafReceipt.Id, default);
             Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
             using (var recovered = Registry.CurrentUser.OpenSubKey(leafPath)!)
                 Assert.Equal("fixture", recovered.GetValue("Mode"));
-            var valueReceipt = Assert.Single(executor.GetReceipts(), r => r.Category == ResidueCategory.RegistryValue);
-            Assert.Equal(QuarantineRestoreStatus.Failed, executor.Restore(valueReceipt.Id, default).Status);
-            Assert.Equal(SelectiveResidueState.Removed, Assert.Single(executor.GetReceipts(), r => r.Id == valueReceipt.Id).State);
-            registry.KtmUnavailableForTest = null;
             var value2 = executor.Restore(valueReceipt.Id, default);
             Assert.True(value2.Status == QuarantineRestoreStatus.Restored, value2.Message);
             using var valueOwner = Registry.CurrentUser.OpenSubKey(valuePath)!;
@@ -445,7 +421,7 @@ public sealed partial class Rc27SelectiveExecutionTests
             .GetSecurityDescriptorBinaryForm();
     }
 
-    private static void AssertLeafRestored(RegistryKey root, byte[] security, string leafPath = FixtureLeaf)
+    private static void AssertLeafRestored(RegistryKey root, byte[] security, string leafPath = FixtureLeaf, string? retained = null)
     {
         using var leaf = root.OpenSubKey(leafPath)!;
         Assert.Equal("fixture", leaf.GetValue("Mode"));
@@ -454,7 +430,8 @@ public sealed partial class Rc27SelectiveExecutionTests
         Assert.Equal(security, leaf.GetAccessControl(AccessControlSections.Access | AccessControlSections.Owner |
             AccessControlSections.Group).GetSecurityDescriptorBinaryForm());
         using var parent = root.OpenSubKey(leafPath[..leafPath.LastIndexOf('\\')])!;
-        Assert.Equal(new[] { "Leaf" }, parent.GetSubKeyNames());
+        Assert.Equal(retained is null ? ["Leaf"] : new[] { "Leaf", retained }.Order(StringComparer.Ordinal),
+            parent.GetSubKeyNames().Order(StringComparer.Ordinal));
     }
 
     // NtRenameKey bugchecked Windows build 26300 (0x3B in nt!CmpKeySecurityIncrementReferenceCount, 2026-12-11).

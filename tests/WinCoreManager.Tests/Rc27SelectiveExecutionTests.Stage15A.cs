@@ -10,9 +10,6 @@ using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.Tests;
 
-// RC.27 Etapa 15A complementar: the no-KTM move route after the RegRenameKey removal. Application hives only, except the
-// planted-link control (B03), which needs the real HKCU because application hives refuse to follow registry links.
-// No test reproduces a bugcheck and none calls a key rename.
 public sealed partial class Rc27SelectiveExecutionTests
 {
     private static string Parked(Guid id) => $@"{FixtureParent}\WinCoreQuarantine-{id:N}";
@@ -21,7 +18,7 @@ public sealed partial class Rc27SelectiveExecutionTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Stage15A_M01_InterruptedRemovalCopyIsDiscardableAndTheOriginalStays(bool full)
+    public async Task Stage15A_M01_InterruptedRemovalCopyAndOriginalArePreserved(bool full)
     {
         await WithMachineHive(async (hive, root) =>
         {
@@ -31,28 +28,23 @@ public sealed partial class Rc27SelectiveExecutionTests
             var executor = MachineExecutor(registry: registry);
             executor.AfterBackupForTest = () => throw new SimulatedInterruption();
             await Assert.ThrowsAsync<SimulatedInterruption>(() => Run(executor, [choice], [choice.Item]));
-            var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
+            var receipt = MarkLegacy(MachineJournal, Assert.Single(MachineExecutor(registry: registry).GetReceipts()));
             CopyValues(root, FixtureLeaf, Parked(receipt.Id), full);
 
             var reader = MachineExecutor(registry: registry);
-            Assert.Equal(new SelectiveAssessment(ResidueBackupState.NotChanged, false, true, "Uninstaller.Backup.Detail.InterruptedCopy"),
+            Assert.Equal(new SelectiveAssessment(ResidueBackupState.NotChanged, false, false, "Uninstaller.Backup.Detail.LegacyCopyRetained"),
                 reader.Assess(receipt));
             Assert.False(reader.IsRecoverable(receipt));
 
-            // What a consented discard does first: drop the copy, which holds nothing beyond the backup.
-            var backup = SelectiveResidueExecution.ReadRegistryBackup(MachineJournal, receipt)!;
-            registry.RemoveInterruptedCopy(receipt, backup, parkedSide: true, evidence => evidence != SelectiveLeafEvidence.Absent);
-            Assert.Null(root.OpenSubKey(Parked(receipt.Id)));
-            AssertLeafRestored(root, security);
-            Assert.Equal(new SelectiveAssessment(ResidueBackupState.NotChanged, false, true, "Uninstaller.Backup.Detail.OriginalPreserved"),
-                MachineExecutor(registry: registry).Assess(receipt));
+            using var parked = root.OpenSubKey(Parked(receipt.Id));
+            Assert.NotNull(parked);
+            Assert.True(File.Exists(MachineJournal.Payload(receipt.Id)));
+            AssertLeafRestored(root, security, retained: Parked(receipt.Id).Split('\\')[^1]);
         });
     }
 
-    // E15A-M01 + B02 through the Backups surface: the stuck receipt becomes a discardable entry that says what the
-    // backup lacks, and the discard removes WinCore's incomplete copy while the original key stays.
     [Fact]
-    public async Task Stage15A_M01_BackupsDiscardResolvesTheInterruptedRemoval()
+    public async Task Stage15A_M01_BackupsRefusesToDiscardAnUnprovenCopy()
     {
         var parentPath = @"Software\WinCoreSelectiveFixture-" + Guid.NewGuid().ToString("N");
         var leafPath = parentPath + @"\Leaf";
@@ -68,21 +60,22 @@ public sealed partial class Rc27SelectiveExecutionTests
             };
             var choice = RegistryChoice(leafPath, null);
             await Assert.ThrowsAsync<SimulatedInterruption>(() => Run(executor, [choice], [choice.Item]));
-            var receipt = Assert.Single(new SelectiveResidueExecution(journal, _env.Rules, registry, _history, (_, _) => true).GetReceipts());
+            var receipt = MarkLegacy(journal, Assert.Single(executor.GetReceipts()));
             var copy = $@"{parentPath}\WinCoreQuarantine-{receipt.Id:N}";
             CopyValues(Registry.CurrentUser, leafPath, copy, full: false);
 
             var inventory = new ResidueBackupInventory(new ResidueQuarantineService(Path.Combine(_env.Root, "Stage15ALegacy"),
                 new FakeResidueRegistryReader(), new FakeResidueRegistryWriter(), _env.Rules), new FixtureSettings(data), _env.Rules);
             var entry = Assert.Single(inventory.Enumerate().Entries);
-            Assert.Equal((ResidueBackupState.NotChanged, false, true), (entry.State, entry.CanRecover, entry.CanDiscard));
-            Assert.Contains(LocalizationService.Source("Uninstaller.Backup.Detail.InterruptedCopy"), entry.Detail);
+            Assert.Equal((ResidueBackupState.NotChanged, false, false), (entry.State, entry.CanRecover, entry.CanDiscard));
+            Assert.Contains(LocalizationService.Source("Uninstaller.Backup.Detail.LegacyCopyRetained"), entry.Detail);
             Assert.Contains(LocalizationService.Source("Uninstaller.Backup.Detail.SaclNotRead"), entry.Detail);
 
-            Assert.Equal(1, inventory.Discard([entry.Id]).Discarded);
-            Assert.Null(Registry.CurrentUser.OpenSubKey(copy));
-            Assert.Empty(inventory.Enumerate().Entries);
-            AssertLeafRestored(Registry.CurrentUser, security, leafPath);
+            Assert.Equal(0, inventory.Discard([entry.Id]).Discarded);
+            using var retained = Registry.CurrentUser.OpenSubKey(copy);
+            Assert.NotNull(retained);
+            Assert.Single(inventory.Enumerate().Entries);
+            AssertLeafRestored(Registry.CurrentUser, security, leafPath, copy.Split('\\')[^1]);
         }
         finally { Registry.CurrentUser.DeleteSubKeyTree(parentPath, throwOnMissingSubKey: false); }
     }
@@ -99,16 +92,13 @@ public sealed partial class Rc27SelectiveExecutionTests
             var executor = MachineExecutor(registry: registry);
             executor.AfterBackupForTest = () => throw new SimulatedInterruption();
             await Assert.ThrowsAsync<SimulatedInterruption>(() => Run(executor, [choice], [choice.Item]));
-            var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
+            var receipt = MarkLegacy(MachineJournal, Assert.Single(MachineExecutor(registry: registry).GetReceipts()));
             CopyValues(root, FixtureLeaf, Parked(receipt.Id), full: true);
             using (var copy = root.OpenSubKey(Parked(receipt.Id), writable: true)!) copy.SetValue("Foreign", "third-party");
 
             var assessment = MachineExecutor(registry: registry).Assess(receipt);
-            Assert.NotEqual("Uninstaller.Backup.Detail.InterruptedCopy", assessment.Detail);
+            Assert.Equal("Uninstaller.Backup.Detail.ParkedChanged", assessment.Detail);
             Assert.False(assessment.CanDiscard);
-            var backup = SelectiveResidueExecution.ReadRegistryBackup(MachineJournal, receipt)!;
-            Assert.ThrowsAny<IOException>(() => registry.RemoveInterruptedCopy(receipt, backup, parkedSide: true,
-                evidence => evidence != SelectiveLeafEvidence.Absent));
             using var kept = root.OpenSubKey(Parked(receipt.Id))!;
             Assert.Equal("third-party", kept.GetValue("Foreign"));
         });
@@ -118,26 +108,32 @@ public sealed partial class Rc27SelectiveExecutionTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Stage15A_M01_InterruptedRecoveryCompletesWhenRecoveredAgain(bool full)
+    public async Task Stage15A_M01_InterruptedRecoveryReconcilesCompleteCopyAndPreservesPartialCopy(bool full)
     {
         await WithMachineHive(async (hive, root) =>
         {
             var security = SeedLeaf(root);
             var choice = MachineRegistryChoice(root, @"Fixture\Leaf", null);
             var registry = new ResidueRegistryMutation(_env.Rules, hive) { KtmUnavailableForTest = _ => true };
-            Assert.True((await Run(MachineExecutor(registry: registry), [choice], [choice.Item])).IsFullSuccess);
-            var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts()) with { State = SelectiveResidueState.Restoring };
+            var receipt = (await SeedLegacyParked(root, choice, registry)) with { State = SelectiveResidueState.Restoring };
             MachineJournal.Save(receipt);
             CopyValues(root, Parked(receipt.Id), FixtureLeaf, full);
 
             var reader = MachineExecutor(registry: registry);
-            Assert.Equal(new SelectiveAssessment(ResidueBackupState.Available, true, false, "Uninstaller.Backup.Detail.InterruptedRestore"),
-                reader.Assess(receipt));
+            Assert.Equal(full ? ResidueBackupState.Recovered : ResidueBackupState.Conflict, reader.Assess(receipt).State);
+            Assert.False(reader.Assess(receipt).CanDiscard);
             var result = reader.Restore(receipt.Id, default);
-            Assert.True(result.Status == QuarantineRestoreStatus.Restored, result.Message);
-            Assert.Equal(SelectiveResidueState.Restored, Assert.Single(reader.GetReceipts()).State);
-            Assert.Null(root.OpenSubKey(Parked(receipt.Id)));
-            AssertLeafRestored(root, security);
+            Assert.Equal(full ? QuarantineRestoreStatus.Restored : QuarantineRestoreStatus.ConflictDestinationExists, result.Status);
+            Assert.Equal(full ? SelectiveResidueState.Restored : SelectiveResidueState.Restoring, Assert.Single(reader.GetReceipts()).State);
+            using var retained = root.OpenSubKey(Parked(receipt.Id));
+            Assert.NotNull(retained);
+            if (full)
+                AssertLeafRestored(root, security, retained: Parked(receipt.Id).Split('\\')[^1]);
+            else
+            {
+                using var partial = root.OpenSubKey(FixtureLeaf)!;
+                Assert.Single(partial.GetValueNames());
+            }
         });
     }
 
@@ -150,8 +146,7 @@ public sealed partial class Rc27SelectiveExecutionTests
             SeedLeaf(root);
             var choice = MachineRegistryChoice(root, @"Fixture\Leaf", null);
             var registry = new ResidueRegistryMutation(_env.Rules, hive) { KtmUnavailableForTest = _ => true };
-            Assert.True((await Run(MachineExecutor(registry: registry), [choice], [choice.Item])).IsFullSuccess);
-            var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts()) with { State = SelectiveResidueState.Restoring };
+            var receipt = (await SeedLegacyParked(root, choice, registry)) with { State = SelectiveResidueState.Restoring };
             MachineJournal.Save(receipt);
             using (var reinstall = root.CreateSubKey(FixtureLeaf)) reinstall.SetValue("Mode", "reinstalled");
 
@@ -167,15 +162,14 @@ public sealed partial class Rc27SelectiveExecutionTests
 
     // E15A-M01: no-KTM recovery of a transacted removal interrupted while rebuilding the key under its quarantine name.
     [Fact]
-    public async Task Stage15A_M01_InterruptedRebuildUnderQuarantineNameIsFinishedAndRecovered()
+    public async Task Stage15A_M01_InterruptedRebuildUnderQuarantineNameWaitsForKtm()
     {
         await WithMachineHive(async (hive, root) =>
         {
-            var security = SeedLeaf(root);
+            SeedLeaf(root);
             var choice = MachineRegistryChoice(root, @"Fixture\Leaf", null);
             var registry = new ResidueRegistryMutation(_env.Rules, hive) { KtmUnavailableForTest = _ => true };
-            Assert.True((await Run(MachineExecutor(registry: registry), [choice], [choice.Item])).IsFullSuccess);
-            var removed = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
+            var removed = await SeedLegacyParked(root, choice, registry);
             // The receipt a committed transacted removal leaves, then a no-KTM recovery that stopped mid-rebuild:
             // the key under the quarantine name holds only the first backed-up value.
             using (var parked = root.OpenSubKey(Parked(removed.Id), writable: true)!) parked.DeleteValue("Mode");
@@ -189,92 +183,121 @@ public sealed partial class Rc27SelectiveExecutionTests
             MachineJournal.Save(receipt);
 
             var reader = MachineExecutor(registry: registry);
-            Assert.Equal(new SelectiveAssessment(ResidueBackupState.Pending, true, false, "Uninstaller.Backup.Detail.InterruptedRestore"),
+            Assert.Equal(new SelectiveAssessment(ResidueBackupState.Pending, true, false, "Uninstaller.Backup.Detail.RegistryRecoveryNeedsKtm"),
                 reader.Assess(receipt));
             var result = reader.Restore(receipt.Id, default);
-            Assert.True(result.Status == QuarantineRestoreStatus.Restored, result.Message);
-            Assert.Null(root.OpenSubKey(Parked(receipt.Id)));
-            AssertLeafRestored(root, security);
-        });
-    }
-
-    // E15A-B01: a write after the last verification and before the final check keeps the source; nothing moves.
-    [Fact]
-    public async Task Stage15A_B01_WriteSeenBeforeTheDeleteKeepsTheSourceWithIt()
-    {
-        await WithMachineHive(async (hive, root) =>
-        {
-            SeedLeaf(root);
-            var choice = MachineRegistryChoice(root, @"Fixture\Leaf", null);
-            var registry = new ResidueRegistryMutation(_env.Rules, hive) { KtmUnavailableForTest = _ => true };
-            registry.RegistryPhaseForTest = (phase, path) =>
-            {
-                if (phase != "verified" || path?.EndsWith(@"\Fixture\Leaf", StringComparison.OrdinalIgnoreCase) != true) return;
-                using var writer = root.OpenSubKey(FixtureLeaf, writable: true)!;
-                writer.SetValue("Late", "written while the copy was verified");
-            };
-            var report = await Run(MachineExecutor(registry: registry), [choice], [choice.Item]);
-            Assert.False(report.IsFullSuccess);
-            using var source = root.OpenSubKey(FixtureLeaf)!;
-            Assert.Equal("written while the copy was verified", source.GetValue("Late"));
-            Assert.Equal("fixture", source.GetValue("Mode"));
-            var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
-            Assert.Null(root.OpenSubKey(Parked(receipt.Id)));
-        });
-    }
-
-    // E15A-B01: a write that lands between the final check and the delete is reported, never silent.
-    [Fact]
-    public async Task Stage15A_B01_WriteRacingTheDeleteIsReportedAndTheVerifiedBackupStaysRecoverable()
-    {
-        await WithMachineHive(async (hive, root) =>
-        {
-            var security = SeedLeaf(root);
-            var choice = MachineRegistryChoice(root, @"Fixture\Leaf", null);
-            var registry = new ResidueRegistryMutation(_env.Rules, hive) { KtmUnavailableForTest = _ => true };
-            registry.RegistryPhaseForTest = (phase, path) =>
-            {
-                if (phase != "checked" || path?.EndsWith(@"\Fixture\Leaf", StringComparison.OrdinalIgnoreCase) != true) return;
-                using var writer = root.OpenSubKey(FixtureLeaf, writable: true)!;
-                writer.SetValue("Late", "lost with the source");
-            };
-            var report = await Run(MachineExecutor(registry: registry), [choice], [choice.Item]);
-            Assert.False(report.IsFullSuccess);
-            registry.RegistryPhaseForTest = null;
-            var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
-            Assert.Equal((SelectiveResidueState.Inconclusive, SelectiveRegistryMove.Parked), (receipt.State, receipt.RegistryMove));
-            Assert.Contains(LocalizationService.Source("Uninstaller.Selective.RegistryConcurrentWrite"), receipt.Message);
+            Assert.Equal(QuarantineRestoreStatus.Failed, result.Status);
+            Assert.Equal(LocalizationService.Source("Uninstaller.Selective.RegistryRecoveryNeedsKtm"), result.Message);
             Assert.Null(root.OpenSubKey(FixtureLeaf));
-
-            var reader = MachineExecutor(registry: registry);
-            Assert.True(reader.Assess(receipt).CanRecover);
-            var restored = reader.Restore(receipt.Id, default);
-            Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
-            AssertLeafRestored(root, security);
+            using var pending = root.OpenSubKey(Parked(receipt.Id))!;
+            Assert.Null(pending.GetValue("Mode"));
         });
     }
 
-    // E15A-B01: a writer holding a handle to the source is told by Windows that the key is gone.
     [Fact]
-    public async Task Stage15A_B01_WriterHoldingTheSourceHandleGetsAnErrorAfterTheMove()
+    public async Task Stage15B_B01_BackupOnlyPreservesWritesThroughAHandleOpenedBeforeTheOperation()
     {
         await WithMachineHive(async (hive, root) =>
         {
             SeedLeaf(root);
             var choice = MachineRegistryChoice(root, @"Fixture\Leaf", null);
             var registry = new ResidueRegistryMutation(_env.Rules, hive) { KtmUnavailableForTest = _ => true };
+            var executor = MachineExecutor(registry: registry);
             using var writer = root.OpenSubKey(FixtureLeaf, writable: true)!;
-            Assert.True((await Run(MachineExecutor(registry: registry), [choice], [choice.Item])).IsFullSuccess);
-            Assert.ThrowsAny<IOException>(() => writer.SetValue("Late", "after the move"));
-            var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
-            using var parked = root.OpenSubKey(Parked(receipt.Id))!;
-            Assert.Null(parked.GetValue("Late"));
+            executor.AfterBackupForTest = () => writer.SetValue("Mode", "after backup");
+            var report = await Run(executor, [choice], [choice.Item]);
+
+            Assert.Equal(1, report.SkippedCount);
+            Assert.Equal(LocalizationService.Source("Uninstaller.Selective.RegistryBackupOnly"), Assert.Single(report.Results).Message);
+            var receipt = Assert.Single(executor.GetReceipts());
+            Assert.Equal((SelectiveResidueState.Blocked, false, SelectiveRegistryMove.None),
+                (receipt.State, receipt.RegistryRenamed, receipt.RegistryMove));
+            var backup = Assert.IsType<SelectiveRegistryBackup>(SelectiveResidueExecution.ReadRegistryBackup(MachineJournal, receipt));
+            Assert.DoesNotContain(backup.Values, value => value.Name == "Later");
+            Assert.Null(root.OpenSubKey(Parked(receipt.Id)));
+            Assert.Equal("after backup", writer.GetValue("Mode"));
+            writer.SetValue("Later", "handle still usable");
+            using var source = root.OpenSubKey(FixtureLeaf)!;
+            Assert.Equal("handle still usable", source.GetValue("Later"));
         });
     }
 
-    // E15A-B02: class and volatility travel with the key; the backup says its audit SACL was not read.
+    [HkcuKtmFact]
+    public async Task Stage15B_B01_KtmLossAfterStagingKeepsSourceAndTheSingleVerifiedBackup()
+    {
+        var parent = @"Software\WinCoreSelectiveFixture-" + Guid.NewGuid().ToString("N");
+        var path = parent + @"\Leaf";
+        try
+        {
+            var security = SeedLeaf(Registry.CurrentUser, path);
+            var choice = RegistryChoice(path, null);
+            var checkedBackup = false;
+            var registry = new ResidueRegistryMutation(_env.Rules)
+            {
+                KtmUnavailableForTest = phase =>
+                {
+                    if (phase != "commit") return false;
+                    var receipt = Assert.Single(Journal.ReadReceipts());
+                    Assert.Throws<IOException>(() => File.Delete(Journal.Payload(receipt.Id)));
+                    checkedBackup = true;
+                    return true;
+                },
+            };
+            var executor = new SelectiveResidueExecution(Journal, _env.Rules, registry, _history, (_, _) => true);
+            var report = await Run(executor, [choice], [choice.Item]);
+            Assert.True(checkedBackup);
+            Assert.Equal(1, report.SkippedCount);
+            var blocked = Assert.Single(executor.GetReceipts());
+            Assert.Equal(SelectiveResidueState.Blocked, blocked.State);
+            Assert.NotNull(SelectiveResidueExecution.ReadRegistryBackup(Journal, blocked));
+            AssertLeafRestored(Registry.CurrentUser, security, path);
+        }
+        finally { Registry.CurrentUser.DeleteSubKeyTree(parent, throwOnMissingSubKey: false); }
+    }
+
+    [HkcuKtmFact]
+    public async Task Stage15B_B01_TransactionalRemovalPreservesWritesBeforeStagingAndBeforeCommit()
+    {
+        var parent = @"Software\WinCoreSelectiveFixture-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            foreach (var phaseToWrite in new[] { "mutate", "commit" })
+            {
+                var path = parent + "\\" + phaseToWrite;
+                SeedLeaf(Registry.CurrentUser, path);
+                var choice = RegistryChoice(path, null);
+                using var writer = Registry.CurrentUser.OpenSubKey(path, writable: true)!;
+                var wrote = false;
+                var attempted = false;
+                var registry = new ResidueRegistryMutation(_env.Rules)
+                {
+                    KtmUnavailableForTest = phase =>
+                    {
+                        if (phase != phaseToWrite) return false;
+                        attempted = true;
+                        try { writer.SetValue("Mode", "concurrent"); wrote = true; }
+                        catch (IOException) { } // TxR may refuse a conflicting ordinary write.
+                        return false;
+                    },
+                };
+                var executor = new SelectiveResidueExecution(Journal, _env.Rules, registry, _history, (_, _) => true);
+                var report = await Run(executor, [choice], [choice.Item]);
+                Assert.True(attempted);
+                if (wrote)
+                {
+                    Assert.False(report.IsFullSuccess);
+                    using var source = Registry.CurrentUser.OpenSubKey(path)!;
+                    Assert.Equal("concurrent", source.GetValue("Mode"));
+                }
+                else
+                    Assert.True(report.IsFullSuccess, Assert.Single(report.Results).Message);
+            }
+        }
+        finally { Registry.CurrentUser.DeleteSubKeyTree(parent, throwOnMissingSubKey: false); }
+    }
+
     [Fact]
-    public async Task Stage15A_B02_ClassAndVolatilitySurviveParkingAndRecovery()
+    public async Task Stage15A_B02_BackupOnlyPreservesClassVolatilityAndSecurity()
     {
         await WithMachineHive(async (hive, root) =>
         {
@@ -289,21 +312,17 @@ public sealed partial class Rc27SelectiveExecutionTests
             var choice = MachineRegistryChoice(root, @"Fixture\Leaf", null);
             var registry = new ResidueRegistryMutation(_env.Rules, hive) { KtmUnavailableForTest = _ => true };
             var report = await Run(MachineExecutor(registry: registry), [choice], [choice.Item]);
-            Assert.True(report.IsFullSuccess, string.Join(" | ", report.Results.Select(r => r.Message)));
-            Assert.Equal(LocalizationService.Source("Uninstaller.Selective.RegistryQuarantinedSaclNotRead"), Assert.Single(report.Results).Message);
+            Assert.Equal(1, report.SkippedCount);
             var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
             var backup = SelectiveResidueExecution.ReadRegistryBackup(MachineJournal, receipt)!;
             Assert.Equal(new SelectiveRegistryKeyMetadata("WinCoreFixtureClass", true, SelectiveRegistrySacl.NotReadable),
                 backup.Key! with { SystemAcl = null });
             Assert.False(backup.Key!.Complete);
-            using (var parked = root.OpenSubKey(Parked(receipt.Id))!)
-                Assert.Equal(("WinCoreFixtureClass", true), Shape(parked));
-
-            var restored = MachineExecutor(registry: registry).Restore(receipt.Id, default);
-            Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
+            Assert.Null(root.OpenSubKey(Parked(receipt.Id)));
             AssertLeafRestored(root, security);
             using var original = root.OpenSubKey(FixtureLeaf)!;
             Assert.Equal(("WinCoreFixtureClass", true), Shape(original));
+            Assert.Equal(ResidueRegistryMutation.ReadSecurity(original.Handle), backup.Security);
         });
 
         static (string? Class, bool Volatile) Shape(RegistryKey key)
@@ -311,6 +330,39 @@ public sealed partial class Rc27SelectiveExecutionTests
             var metadata = ResidueRegistryMutation.CaptureKeyMetadata(key.Handle);
             return (metadata.Class, metadata.Volatile);
         }
+    }
+
+    [HkcuKtmFact]
+    public async Task Stage15B_B02_TransactionalRecoveryPreservesClassAndBothVolatilityModes()
+    {
+        var parentPath = @"Software\WinCoreSelectiveFixture-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            using var parent = Registry.CurrentUser.CreateSubKey(parentPath);
+            foreach (var option in new[] { 0, 1 })
+            {
+                Assert.Equal(0, Stage15ACreateKey(parent.Handle, "Leaf", 0, "WinCoreFixtureClass", option, 0xF003F, 0,
+                    out var nativeKey, out _));
+                nativeKey.Dispose();
+                var leafPath = parentPath + @"\Leaf";
+                var security = SeedLeaf(Registry.CurrentUser, leafPath);
+                var choice = RegistryChoice(leafPath, null);
+                var executor = new SelectiveResidueExecution(Journal, _env.Rules, new ResidueRegistryMutation(_env.Rules), _history, (_, _) => true);
+                var result = await Run(executor, [choice], [choice.Item]);
+                Assert.True(result.IsFullSuccess, Assert.Single(result.Results).Message);
+                var receipt = Assert.Single(executor.GetReceipts(), receipt => receipt.State == SelectiveResidueState.Removed);
+                var restored = executor.Restore(receipt.Id, default);
+                Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
+                using (var recovered = Registry.CurrentUser.OpenSubKey(leafPath)!)
+                {
+                    var metadata = ResidueRegistryMutation.CaptureKeyMetadata(recovered.Handle);
+                    Assert.Equal(("WinCoreFixtureClass", option == 1), (metadata.Class, metadata.Volatile));
+                }
+                AssertLeafRestored(Registry.CurrentUser, security, leafPath);
+                Registry.CurrentUser.DeleteSubKey(leafPath);
+            }
+        }
+        finally { Registry.CurrentUser.DeleteSubKeyTree(parentPath, throwOnMissingSubKey: false); }
     }
 
     // E15A-B02, negative: a backup that holds a system ACL this context cannot write is refused, not restored without it.
@@ -322,8 +374,7 @@ public sealed partial class Rc27SelectiveExecutionTests
             SeedLeaf(root);
             var choice = MachineRegistryChoice(root, @"Fixture\Leaf", null);
             var registry = new ResidueRegistryMutation(_env.Rules, hive) { KtmUnavailableForTest = _ => true };
-            Assert.True((await Run(MachineExecutor(registry: registry), [choice], [choice.Item])).IsFullSuccess);
-            var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
+            var receipt = await SeedLegacyParked(root, choice, registry);
             var backup = SelectiveResidueExecution.ReadRegistryBackup(MachineJournal, receipt)!;
             // An audit SACL read by a context that held SeSecurityPrivilege: S:(AU;SA;KA;;;WD).
             var sacl = new System.Security.AccessControl.RawSecurityDescriptor("S:(AU;SA;KA;;;WD)");
@@ -342,51 +393,61 @@ public sealed partial class Rc27SelectiveExecutionTests
         });
     }
 
-    // E15A-B03: a link planted on the destination name sends the creation elsewhere; nothing is written there.
     [Fact]
-    public async Task Stage15A_B03_LinkPlantedOnTheDestinationReceivesNoDataAndIsRefused()
+    public async Task Stage15A_B03_RedirectedSourceIsRefusedWithoutWritingToLinkTarget()
     {
         var parentPath = @"Software\WinCoreSelectiveFixture-" + Guid.NewGuid().ToString("N");
         var leafPath = parentPath + @"\Leaf";
-        string? planted = null;
+        var targetPath = parentPath + @"\Elsewhere";
+        var planted = false;
         try
         {
-            var security = SeedLeaf(Registry.CurrentUser, leafPath);
+            SeedLeaf(Registry.CurrentUser, leafPath);
             var choice = RegistryChoice(leafPath, null);
-            var registry = new ResidueRegistryMutation(_env.Rules) { KtmUnavailableForTest = _ => true };
-            int? valuesWhenRemoved = null;
-            registry.RegistryPhaseForTest = (phase, path) =>
+            Registry.CurrentUser.DeleteSubKey(leafPath);
+            SeedLeaf(Registry.CurrentUser, targetPath);
+            using (var parent = Registry.CurrentUser.OpenSubKey(parentPath)!)
             {
-                if (phase == "destination-free" && path is not null)
-                {
-                    planted = path;
-                    using var target = Registry.CurrentUser.OpenSubKey(parentPath)!;
-                    PlantLink(target.Handle, path[(path.LastIndexOf('\\') + 1)..], WindowsStartupRunRegistryPath(target) + @"\Elsewhere");
-                }
-                if (phase == "verified" && path?.EndsWith(@"\Elsewhere", StringComparison.OrdinalIgnoreCase) == true)
-                {
-                    using var redirected = Registry.CurrentUser.OpenSubKey(parentPath + @"\Elsewhere")!;
-                    valuesWhenRemoved = redirected.ValueCount;
-                }
-            };
-            var report = await Run(new SelectiveResidueExecution(Journal, _env.Rules, registry, _history, (_, _) => true),
-                [choice], [choice.Item]);
-            Assert.NotNull(planted);
-            DeleteLink(parentPath + "\\" + planted![(planted.LastIndexOf('\\') + 1)..]);
-            planted = null;
+                var resolved = WinCoreManager.Services.Startup.WindowsStartupRunRegistry.KeyPath(parent.Handle);
+                PlantLink(parent.Handle, "Leaf", resolved + @"\Elsewhere");
+                planted = true;
+            }
+            var registry = new ResidueRegistryMutation(_env.Rules) { KtmUnavailableForTest = _ => true };
+            var executor = new SelectiveResidueExecution(Journal, _env.Rules, registry, _history, (_, _) => true);
+            var report = await Run(executor, [choice], [choice.Item]);
             Assert.False(report.IsFullSuccess);
-            Assert.Equal(0, valuesWhenRemoved);
-            Assert.Null(Registry.CurrentUser.OpenSubKey(parentPath + @"\Elsewhere"));
-            AssertLeafRestored(Registry.CurrentUser, security, leafPath);
+            Assert.Null(Assert.Single(executor.GetReceipts()).Integrity);
+            using var target = Registry.CurrentUser.OpenSubKey(targetPath)!;
+            Assert.Equal("fixture", target.GetValue("Mode"));
+            Assert.Equal(2, target.ValueCount);
         }
         finally
         {
-            if (planted is not null) DeleteLink(parentPath + "\\" + planted[(planted.LastIndexOf('\\') + 1)..]);
+            if (planted) DeleteLink(leafPath);
             Registry.CurrentUser.DeleteSubKeyTree(parentPath, throwOnMissingSubKey: false);
         }
+    }
 
-        static string WindowsStartupRunRegistryPath(RegistryKey key) =>
-            WinCoreManager.Services.Startup.WindowsStartupRunRegistry.KeyPath(key.Handle) ?? throw new IOException();
+    private static SelectiveResidueReceipt MarkLegacy(SelectiveResidueJournal journal, SelectiveResidueReceipt receipt)
+    {
+        receipt = receipt with { RegistryRenamed = true };
+        journal.Save(receipt);
+        return receipt;
+    }
+
+    private async Task<SelectiveResidueReceipt> SeedLegacyParked(RegistryKey root, ReviewedResidueSelection choice,
+        ResidueRegistryMutation registry)
+    {
+        var executor = MachineExecutor(registry: registry);
+        Assert.Equal(1, (await Run(executor, [choice], [choice.Item])).SkippedCount);
+        var receipt = Assert.Single(executor.GetReceipts()) with
+        {
+            State = SelectiveResidueState.Removed, RegistryRenamed = true, RegistryMove = SelectiveRegistryMove.Parked,
+        };
+        MachineJournal.Save(receipt);
+        CopyValues(root, FixtureLeaf, Parked(receipt.Id), full: true);
+        root.DeleteSubKey(FixtureLeaf);
+        return receipt;
     }
 
     private static void CopyValues(RegistryKey root, string from, string to, bool full)

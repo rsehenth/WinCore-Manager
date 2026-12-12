@@ -351,15 +351,6 @@ internal sealed class ResidueBackupInventory(
                 return (false, null);
             var assessment = SelectiveResidueExecution.Assess(journal, registry, receipt, related);
             if (!assessment.CanDiscard) return (false, null);
-            if (assessment.Detail == "Uninstaller.Backup.Detail.InterruptedCopy")
-            {
-                // E15A-M01: the removal stopped before deleting the original, which is still in place. Drop the
-                // incomplete WinCore copy before the backup, so a failure here leaves the receipt and the copy as they were.
-                var backup = SelectiveResidueExecution.ReadRegistryBackup(journal, receipt) ?? throw new IOException();
-                registry.RemoveInterruptedCopy(receipt, backup, parkedSide: true,
-                    evidence => evidence != SelectiveLeafEvidence.Absent);
-            }
-
             var group = related.Append(receipt).ToArray();
             foreach (var item in group)
             {

@@ -10,13 +10,12 @@ namespace WinCoreManager.Tests;
 public sealed partial class Rc27SelectiveExecutionTests
 {
     [Theory]
-    [InlineData("restore")]
+    [InlineData("backup-only")]
     [InlineData("interruption")]
-    [InlineData("edit-before-rename")]
-    [InlineData("edit-after-rename")]
+    [InlineData("edit-after-backup")]
     [InlineData("child")]
     [InlineData("single-value")]
-    public async Task InactiveKtmQuarantinesOnlyTheVerifiedLeafAndPreservesConcurrentData(string scenario)
+    public async Task InactiveKtmOnlyBacksUpEligibleLeavesAndPreservesConcurrentData(string scenario)
     {
         var directory = Directory.CreateTempSubdirectory("wincore-07b-quarantine-");
         const string parentPath = @"SOFTWARE\WOW6432Node\Fixture";
@@ -38,70 +37,33 @@ public sealed partial class Rc27SelectiveExecutionTests
                 var choice = MachineRegistryChoice(root, @"Fixture\Leaf", scenario == "single-value" ? "Expanded" : null);
                 var registry = new ResidueRegistryMutation(_env.Rules, hive);
                 var executor = MachineExecutor(registry: registry);
-                if (scenario == "edit-before-rename")
+                if (scenario == "edit-after-backup")
                     executor.AfterBackupForTest = () => leaf.SetValue("Expanded", "concurrent");
-                if (scenario == "edit-after-rename")
-                    // The source is already deleted; a writer can only still reach the parked copy.
-                    registry.AfterRegistryRenameForTest = () =>
-                    {
-                        using var siblings = root.OpenSubKey(parentPath, writable: true)!;
-                        using var parkedCopy = siblings.OpenSubKey(Assert.Single(siblings.GetSubKeyNames()), writable: true)!;
-                        parkedCopy.SetValue("Expanded", "concurrent");
-                    };
                 if (scenario == "interruption")
                 {
-                    executor.AfterRegistryCommitForTest = () => throw new SimulatedInterruption();
+                    executor.AfterBackupForTest = () => throw new SimulatedInterruption();
                     await Assert.ThrowsAsync<SimulatedInterruption>(() => Run(executor, [choice], [choice.Item]));
                 }
                 else
                 {
                     var result = await Run(executor, [choice], [choice.Item]);
-                    Assert.Equal(scenario == "restore", result.IsFullSuccess);
+                    Assert.False(result.IsFullSuccess);
                 }
 
                 using var preservedView = root.OpenSubKey(@"SOFTWARE\Fixture\Leaf")!;
                 Assert.Equal("64-bit", preservedView.GetValue("Canary"));
-                var reopened = MachineExecutor(registry: registry);
-                var receipt = Assert.Single(reopened.GetReceipts());
-                if (scenario is "single-value" or "child" or "edit-before-rename")
+                using var parent = root.OpenSubKey(parentPath)!;
+                Assert.Equal("Leaf", Assert.Single(parent.GetSubKeyNames()));
+                Assert.Equal(scenario == "edit-after-backup" ? "concurrent" : @"%ProgramFiles%\Fixture",
+                    leaf.GetValue("Expanded", null, RegistryValueOptions.DoNotExpandEnvironmentNames));
+                if (scenario is "backup-only" or "interruption" or "edit-after-backup")
                 {
-                    using var untouched = root.OpenSubKey(originalPath)!;
-                    Assert.Equal(scenario == "edit-before-rename" ? "concurrent" : @"%ProgramFiles%\Fixture",
-                        untouched.GetValue("Expanded", null, RegistryValueOptions.DoNotExpandEnvironmentNames));
-                    // A value has no route without KTM: refused before any mutation (E11-A02).
-                    Assert.Equal(scenario == "single-value" ? SelectiveResidueState.Blocked : SelectiveResidueState.Failed, receipt.State);
-                    return;
+                    var receipt = Assert.Single(MachineExecutor(registry: registry).GetReceipts());
+                    Assert.False(receipt.RegistryRenamed);
+                    Assert.NotNull(SelectiveResidueExecution.ReadRegistryBackup(MachineJournal, receipt));
+                    Assert.Equal(scenario == "interruption" ? SelectiveResidueState.BackedUp : SelectiveResidueState.Blocked,
+                        receipt.State);
                 }
-
-                Assert.True(receipt.RegistryRenamed);
-                Assert.True(File.Exists(MachineJournal.Payload(receipt.Id)));
-                Assert.Null(root.OpenSubKey(originalPath));
-                using var parent = root.OpenSubKey(parentPath, writable: true)!;
-                var parked = Assert.Single(parent.GetSubKeyNames());
-                if (scenario == "edit-after-rename")
-                {
-                    Assert.Equal(SelectiveResidueState.Inconclusive, receipt.State);
-                    Assert.Equal(QuarantineRestoreStatus.Failed, reopened.Restore(receipt.Id, default).Status);
-                    using var modified = parent.OpenSubKey(parked)!;
-                    Assert.Equal("concurrent", modified.GetValue("Expanded"));
-                    return;
-                }
-
-                Assert.Equal(scenario == "interruption" ? SelectiveResidueState.BackedUp : SelectiveResidueState.Removed, receipt.State);
-                Assert.True(reopened.IsRecoverable(receipt));
-                using (var newInstall = root.CreateSubKey(originalPath))
-                    newInstall.SetValue("Expanded", "new install");
-                Assert.Equal(QuarantineRestoreStatus.ConflictDestinationExists, reopened.Restore(receipt.Id, default).Status);
-                using (var newInstall = root.OpenSubKey(originalPath)!)
-                    Assert.Equal("new install", newInstall.GetValue("Expanded"));
-                root.DeleteSubKey(originalPath);
-                var restored = reopened.Restore(receipt.Id, default);
-                Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
-                Assert.Null(parent.OpenSubKey(parked));
-                using var recovered = root.OpenSubKey(originalPath)!;
-                Assert.Equal("default", recovered.GetValue(""));
-                Assert.Equal(RegistryValueKind.ExpandString, recovered.GetValueKind("Expanded"));
-                Assert.Equal(@"%ProgramFiles%\Fixture", recovered.GetValue("Expanded", null, RegistryValueOptions.DoNotExpandEnvironmentNames));
             }
         }
         finally { directory.Delete(recursive: true); }

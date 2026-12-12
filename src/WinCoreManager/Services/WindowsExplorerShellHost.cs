@@ -146,23 +146,35 @@ internal sealed class WindowsExplorerShellHost : IExplorerShellHost
     {
         using var current = Process.GetCurrentProcess();
         using var self = WindowsIdentity.GetCurrent();
-        foreach (var process in Process.GetProcessesByName("explorer"))
+        return AnyShellStarting(Process.GetProcessesByName("explorer"), Matches);
+
+        bool Matches(Process process)
         {
-            using (process)
+            try
             {
-                try
-                {
-                    if (process.SessionId != current.SessionId || process.StartTime.Ticks < sinceTicks ||
-                        !string.Equals(process.MainModule?.FileName, ExplorerPath, StringComparison.OrdinalIgnoreCase) ||
-                        !OpenProcessToken(process.SafeHandle, 0x0008, out var token)) continue;
-                    using (token)
-                    using (var identity = new WindowsIdentity(token.DangerousGetHandle()))
-                        if (identity.User is { } user && self.User is { } me && user.Equals(me)) return true;
-                }
-                catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception or UnauthorizedAccessException) { }
+                if (process.SessionId != current.SessionId || process.StartTime.Ticks < sinceTicks ||
+                    !string.Equals(process.MainModule?.FileName, ExplorerPath, StringComparison.OrdinalIgnoreCase) ||
+                    !OpenProcessToken(process.SafeHandle, 0x0008, out var token)) return false;
+                using (token)
+                using (var identity = new WindowsIdentity(token.DangerousGetHandle()))
+                    return identity.User is { } user && self.User is { } me && user.Equals(me) &&
+                        WindowsSessionCapabilities.IsStandardToken(token, identity);
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception or UnauthorizedAccessException)
+            {
+                return false;
             }
         }
-        return false;
+    }
+
+    internal static bool AnyShellStarting(Process[] candidates, Func<Process, bool> matches)
+    {
+        try { return candidates.Any(matches); }
+        finally
+        {
+            foreach (var candidate in candidates)
+                candidate.Dispose();
+        }
     }
 
     [DllImport("user32.dll", ExactSpelling = true)]

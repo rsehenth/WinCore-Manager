@@ -8464,4 +8464,16 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Message.WindowsToolNeedsStandardDesktop" xml:space="preserve">
     <value>Não foi possível abrir esta página do Windows no contexto normal da sua conta. Abra o WinCore sem privilégios de administrador e tente novamente.</value>
   </data>
+  <data name="Uninstaller.Selective.RegistryBackupOnly" xml:space="preserve">
+    <value>Backup verificado em Backups. A chave permanece no lugar. Tente remover quando as transações do Registro (KTM) estiverem disponíveis.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryRecoveryNeedsKtm" xml:space="preserve">
+    <value>A recuperação requer transações do Registro (KTM). O backup foi preservado.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.LegacyCopyRetained" xml:space="preserve">
+    <value>Cópia antiga preservada. A origem da cópia não pode ser comprovada para descarte automático.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.RegistryRecoveryNeedsKtm" xml:space="preserve">
+    <value>Recuperação pendente. A cópia foi preservada e a recuperação requer transações do Registro (KTM).</value>
+  </data>
 </root>

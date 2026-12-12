@@ -34,7 +34,7 @@ public sealed class Rc3CarbonAuditTests
     }
 
     [Fact]
-    public async Task Hkcu_fallback_removes_and_restores_verified_tree_when_ktm_returns_6801_and_reports_non_atomic_mode()
+    public async Task Hkcu_legacy_cleanup_preserves_tree_and_exports_backup_when_ktm_returns_6801()
     {
         using var environment = new ResidueTestEnvironment("rc3-carbon-6801");
         var hiveFile = Path.Combine(Path.GetTempPath(), $"wincore-carbon-{Guid.NewGuid():N}.hive");
@@ -93,31 +93,21 @@ public sealed class Rc3CarbonAuditTests
 
                 var report = await executor.ExecuteAsync(plan);
                 var single = Assert.Single(report.Results);
-                Assert.Equal(ResidueCleanupItemOutcome.Success, single.Outcome);
-                Assert.Contains("sem transação", single.Message, StringComparison.OrdinalIgnoreCase);
-                Assert.Null(root.OpenSubKey(parentPath));
+                Assert.Equal(ResidueCleanupItemOutcome.Failed, single.Outcome);
+                Assert.Contains(LocalizationService.Source("Uninstaller.Selective.RegistryBackupOnly"), single.Message);
                 Assert.True(File.Exists(single.RegistryBackupFile));
+                using (var preserved = root.OpenSubKey(childPath)!)
+                    Assert.Equal(125, preserved.GetValue("Zoom"));
 
-                // Destination conflict during supervised restore keeps existing data intact.
-                using (var conflicting = root.CreateSubKey(parentPath))
-                    conflicting.SetValue("Live", "KeepMe", RegistryValueKind.String);
                 var conflict = quarantine.Restore(single.QuarantineEntryId!.Value, overwriteConfirmed: true, CancellationToken.None);
                 Assert.Equal(QuarantineRestoreStatus.ConflictDestinationExists, conflict.Status);
-                using (var checkConflict = root.OpenSubKey(parentPath))
-                    Assert.Equal("KeepMe", checkConflict!.GetValue("Live"));
                 root.DeleteSubKeyTree(@"SOFTWARE\Contoso");
 
-                // Supervised restore under 6801 recreates missing ancestor + full tree byte-for-byte.
+                // Model a prior removal. Recovery also needs KTM and keeps the only backup.
                 var restored = quarantine.Restore(single.QuarantineEntryId.Value, overwriteConfirmed: false, CancellationToken.None);
-                Assert.Equal(QuarantineRestoreStatus.Restored, restored.Status);
-                Assert.Contains("sem transação", restored.Message, StringComparison.OrdinalIgnoreCase);
-                using var restoredParent = root.OpenSubKey(parentPath);
-                using var restoredChild = root.OpenSubKey(childPath);
-                Assert.NotNull(restoredParent);
-                Assert.NotNull(restoredChild);
-                Assert.Equal(rawBinary, Assert.IsType<byte[]>(restoredParent!.GetValue("State")));
-                Assert.Equal(125, restoredChild!.GetValue("Zoom"));
-                Assert.Empty(quarantine.GetEntries());
+                Assert.Equal(QuarantineRestoreStatus.Failed, restored.Status);
+                Assert.Null(root.OpenSubKey(parentPath));
+                Assert.Single(quarantine.GetEntries());
             }
         }
         finally
@@ -128,7 +118,7 @@ public sealed class Rc3CarbonAuditTests
     }
 
     [Fact]
-    public async Task Partial_non_transactional_removal_halts_on_concurrent_change_and_records_partial_history_with_backup()
+    public async Task Hkcu_legacy_cleanup_preserves_both_nodes_and_an_already_open_writer()
     {
         using var environment = new ResidueTestEnvironment("rc3-carbon-partial");
         var hiveFile = Path.Combine(Path.GetTempPath(), $"wincore-carbon-partial-{Guid.NewGuid():N}.hive");
@@ -146,14 +136,7 @@ public sealed class Rc3CarbonAuditTests
                     child.SetValue("Temp", 1, RegistryValueKind.DWord);
 
                 using var hiveAdapter = new IsolatedHiveRegistry(handle, environment.Rules);
-                hiveAdapter.Mutation.BeforeNodeDeleteForTest = (relative, removed) =>
-                {
-                    if (removed == 1 && relative.Equals(parentPath, StringComparison.OrdinalIgnoreCase))
-                    {
-                        using var concurrent = root.OpenSubKey(parentPath, writable: true)!;
-                        concurrent.SetValue("ConcurrentWrite", "DoNotDelete", RegistryValueKind.String);
-                    }
-                };
+                using var writer = root.OpenSubKey(parentPath, writable: true)!;
 
                 var quarantineRoot = Path.Combine(environment.Root, "quarantine");
                 var quarantine = new ResidueQuarantineService(quarantineRoot, hiveAdapter, hiveAdapter, environment.Rules);
@@ -181,14 +164,12 @@ public sealed class Rc3CarbonAuditTests
                 var report = await executor.ExecuteAsync(plan);
                 var single = Assert.Single(report.Results);
                 Assert.Equal(ResidueCleanupItemOutcome.Failed, single.Outcome);
-                Assert.Contains("REMOÇÃO PARCIAL: 1 de 2", single.Message);
+                Assert.Contains(LocalizationService.Source("Uninstaller.Selective.RegistryBackupOnly"), single.Message);
                 Assert.True(File.Exists(single.RegistryBackupFile));
-                Assert.Null(root.OpenSubKey(childPath));
-                using (var survivingParent = root.OpenSubKey(parentPath))
-                {
-                    Assert.NotNull(survivingParent);
-                    Assert.Equal("DoNotDelete", survivingParent!.GetValue("ConcurrentWrite"));
-                }
+                using (var child = root.OpenSubKey(childPath)!) Assert.Equal(1, child.GetValue("Temp"));
+                writer.SetValue("ConcurrentWrite", "DoNotDelete", RegistryValueKind.String);
+                using (var survivingParent = root.OpenSubKey(parentPath)!)
+                    Assert.Equal("DoNotDelete", survivingParent.GetValue("ConcurrentWrite"));
                 var historyRecord = Assert.Single(history.Records);
                 Assert.Equal(HistoryStatus.Failure, historyRecord.Status);
                 Assert.Single(quarantine.GetEntries());

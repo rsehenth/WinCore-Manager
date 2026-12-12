@@ -18,6 +18,31 @@ public sealed class PostRc26Etapa14ExplorerTests
     internal static ExplorerRestartService Service(ScriptedShell host) => new(host, Fast, _ => Task.CompletedTask);
 
     [Fact]
+    public void Detecting_a_starting_shell_disposes_all_process_candidates()
+    {
+        var first = new TrackedProcess();
+        var unvisited = new TrackedProcess();
+        Assert.True(WindowsExplorerShellHost.AnyShellStarting([first, unvisited], candidate =>
+        {
+            Assert.Same(first, candidate);
+            return true;
+        }));
+        Assert.True(first.WasDisposed);
+        Assert.True(unvisited.WasDisposed);
+    }
+
+    private sealed class TrackedProcess : System.Diagnostics.Process
+    {
+        internal bool WasDisposed { get; private set; }
+
+        protected override void Dispose(bool disposing)
+        {
+            WasDisposed |= disposing;
+            base.Dispose(disposing);
+        }
+    }
+
+    [Fact]
     public async Task Windows_restarting_the_shell_by_itself_is_reported_without_a_second_launch()
     {
         var host = new ScriptedShell();

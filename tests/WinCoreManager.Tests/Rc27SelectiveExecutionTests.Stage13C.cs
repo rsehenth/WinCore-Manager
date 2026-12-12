@@ -8,10 +8,8 @@ namespace WinCoreManager.Tests;
 
 public sealed partial class Rc27SelectiveExecutionTests
 {
-    // Real-HKCU control of the move route. With RegRenameKey it bugchecked build 26300 three times on 2026-12-11
-    // (NtRenameKey > CmRenameKey > CmpKeySecurityIncrementReferenceCount); the route now copies and deletes instead.
     [Fact]
-    public Task Stage13C_DedicatedConfigurationRoundTripsEmptyAndNativeLeavesWithoutKtm() =>
+    public Task Stage13C_DedicatedConfigurationBacksUpEmptyAndNativeLeavesWithoutKtm() =>
         CheckDedicatedConfiguration(availableKtm: false);
 
     [HkcuKtmFact]
@@ -94,10 +92,22 @@ public sealed partial class Rc27SelectiveExecutionTests
             {
                 var choice = new ReviewedResidueSelection(target, item, true);
                 var result = await Executor().ExecuteAsync([choice], Revalidate, NoLegacy, _ => { }, default);
+                var path = item.RegistryInvestigation!.Path;
+                if (!availableKtm)
+                {
+                    Assert.Equal(1, result.SkippedCount);
+                    var receiptId = Assert.IsType<Guid>(Assert.Single(result.Results).QuarantineEntryId);
+                    var blocked = Assert.Single(Executor().GetReceipts(), receipt => receipt.Id == receiptId);
+                    Assert.Equal(SelectiveResidueState.Blocked, blocked.State);
+                    var backup = Assert.IsType<SelectiveRegistryBackup>(SelectiveResidueExecution.ReadRegistryBackup(Journal, blocked));
+                    using var key = Registry.CurrentUser.OpenSubKey(path)!;
+                    Assert.Equal(key.GetValueNames().Order(), backup.Values.Select(value => value.Name).Order());
+                    continue;
+                }
                 Assert.True(result.IsFullSuccess, string.Join(" | ", result.Results.Select(item => item.Message)));
-                Assert.Null(Registry.CurrentUser.OpenSubKey(item.RegistryInvestigation!.Path));
+                Assert.Null(Registry.CurrentUser.OpenSubKey(path));
                 var receipt = Assert.Single(Executor().GetReceipts(), receipt => receipt.State == SelectiveResidueState.Removed);
-                Assert.Equal(!availableKtm, receipt.RegistryRenamed);
+                Assert.False(receipt.RegistryRenamed);
                 var restored = Executor().Restore(receipt.Id, default);
                 Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
             }

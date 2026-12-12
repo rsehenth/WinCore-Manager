@@ -141,10 +141,11 @@ internal sealed class SelectiveResidueJournal(string root, string? alternateRoot
     {
         var bytes = JsonSerializer.SerializeToUtf8Bytes(receipt);
         if (bytes.Length > MaxReceiptSize) throw new IOException();
-        Write(ReceiptPath(receipt.Id), bytes, replace: !first);
+        Write(ReceiptPath(receipt.Id), bytes, replace: !first,
+            durable: receipt.Category is ResidueCategory.RegistryKey or ResidueCategory.RegistryValue);
     }
 
-    internal void SavePayload(Guid id, byte[] bytes) => Write(Payload(id), bytes, replace: false);
+    internal void SavePayload(Guid id, byte[] bytes) => Write(Payload(id), bytes, replace: false, durable: true);
 
     internal SelectiveResidueReceipt Read(Guid id)
     {
@@ -238,7 +239,7 @@ internal sealed class SelectiveResidueJournal(string root, string? alternateRoot
 
     private string ReceiptPath(Guid id) => Path.Combine(root, $"{id:N}.json");
 
-    internal static void Write(string destination, byte[] bytes, bool replace)
+    internal static void Write(string destination, byte[] bytes, bool replace, bool durable = false)
     {
         var temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
         using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -247,7 +248,10 @@ internal sealed class SelectiveResidueJournal(string root, string? alternateRoot
             stream.Flush(flushToDisk: true);
         }
         // Publish only a complete checkpoint. An interrupted temporary file has no authority.
-        File.Move(temporary, destination, overwrite: replace);
+        if (durable)
+            StartupJournalFile.Publish(temporary, destination, replace);
+        else
+            File.Move(temporary, destination, overwrite: replace);
     }
 
     private sealed class JournalLease : IDisposable

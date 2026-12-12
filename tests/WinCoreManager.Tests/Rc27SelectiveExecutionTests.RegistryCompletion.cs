@@ -162,12 +162,14 @@ public sealed partial class Rc27SelectiveExecutionTests
             Assert.Equal("Uninstaller.Selective.RegistryTreeNeedsKtm", executor.UnsupportedReason(whole, target));
             var branch = productKey + @"\Deep\A\B\C\D\Empty";
             var leaf = Assert.Single(review.Items, item => item.RegistryInvestigation?.Path == branch);
-            Assert.True((await Execute(executor, scanner, new(target, leaf, true))).IsFullSuccess);
-            Assert.Null(Registry.CurrentUser.OpenSubKey(branch));
+            Assert.Equal(1, (await Execute(executor, scanner, new(target, leaf, true))).SkippedCount);
+            using var intact = Registry.CurrentUser.OpenSubKey(branch);
+            Assert.NotNull(intact);
             Assert.Equal(31, ReadValue(productKey, "Number"));
             var receipt = Assert.Single(executor.GetReceipts());
-            Assert.True(receipt.RegistryRenamed);
-            Assert.Equal(QuarantineRestoreStatus.Restored, executor.Restore(receipt.Id, default).Status);
+            Assert.Equal((SelectiveResidueState.Blocked, false), (receipt.State, receipt.RegistryRenamed));
+            Assert.NotNull(receipt.Integrity);
+            Assert.Equal(QuarantineRestoreStatus.Failed, executor.Restore(receipt.Id, default).Status);
         });
     }
 
@@ -205,7 +207,8 @@ public sealed partial class Rc27SelectiveExecutionTests
             Assert.True((await Execute(executor, scanner, new(target, whole, true))).IsFullSuccess);
             Assert.Null(Registry.CurrentUser.OpenSubKey(path));
             var receipt = Assert.Single(executor.GetReceipts());
-            Assert.Equal(QuarantineRestoreStatus.Restored, executor.Restore(receipt.Id, default).Status);
+            var restored = executor.Restore(receipt.Id, default);
+            Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
             Assert.Equal(install, ReadValue(path, "InstallPath"));
         }, single: true);
     }

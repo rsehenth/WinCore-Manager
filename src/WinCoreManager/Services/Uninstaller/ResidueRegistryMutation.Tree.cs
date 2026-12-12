@@ -15,13 +15,13 @@ internal sealed partial class ResidueRegistryMutation
 
     private void StageRegistryTreeRemoval(TransactedSession session, DirectSession direct, string path,
         RegistryResidueTreeMember[] reviewed, RegistryInvestigationFinding finding,
-        Action<SelectiveRegistryBackup, bool> saveBackup, CancellationToken token)
+        Action<SelectiveRegistryBackup> saveBackup, CancellationToken token)
     {
-        var (backup, members) = ReadNativeTree(session.Open, path, token);
+        var (backup, members) = ReadNativeTree(direct.Open, path, token);
         if (reviewed.Length < 2 || !members.SequenceEqual(reviewed) ||
             finding.ContentFingerprint != ResidueOwnershipPolicy.Stamp(reviewed)) throw Changed();
         CheckMachineTree();
-        saveBackup(backup, false);
+        saveBackup(backup);
 
         token.ThrowIfCancellationRequested();
         EnsureInstallerIdle();
@@ -39,6 +39,10 @@ internal sealed partial class ResidueRegistryMutation
             DeleteTransactedKey(session, RegistryResidueTree.Address(path, member.RelativePath));
             AfterRegistryTreeNodeForTest?.Invoke();
         }
+        // The ordinary view still exposes the committed tree. Revalidate after every affected key has
+        // a staged deletion, so writes before staging cannot escape the comparisons.
+        var committed = ReadNativeTree(direct.Open, path, token);
+        if (!committed.Members.SequenceEqual(reviewed) || !SameTree(committed.Backup, backup)) throw Changed();
         token.ThrowIfCancellationRequested();
 
         void CheckMachineTree()
@@ -124,11 +128,9 @@ internal sealed partial class ResidueRegistryMutation
         {
             var address = RegistryResidueTree.Address(path, node.RelativePath);
             using var parent = session.Open(RegistryResidueTree.Owner(address), KeyRead | KeyCreateSubKey);
-            // A known system ACL needs a plain key object; the transacted route refuses it rather than dropping it.
-            if (node.Key?.Sacl == SelectiveRegistrySacl.Captured) throw new UnauthorizedAccessException();
             var created = new SelectiveRegistryBackup(node.Values, node.Security, Key: node.Key);
             Check(RegCreateKeyTransactedW(parent, RegistryResidueTree.Name(address), 0, CreationClass(created),
-                CreationOptions(created), KeyRead | KeySetValue | KeyCreateSubKey | WriteSecurity | session.View, 0,
+                CreationOptions(created), KeyRead | KeySetValue | KeyCreateSubKey | WriteSecurity | SystemAclAccess(node.Key) | session.View, 0,
                 out var key, out var disposition, session.Transaction, 0));
             using (key)
             {
@@ -138,11 +140,12 @@ internal sealed partial class ResidueRegistryMutation
                 // Apply the parent descriptor before creating descendants so Windows derives their inherited entries.
                 ApplySecurity(key, node.Security);
                 if (!ReadReconstructibleSecurity(key).SequenceEqual(node.Security)) throw Changed();
-                VerifyKeyMetadata(key, node.Key);
+                ApplySystemAcl(key, node.Key);
+                VerifyKeyMetadata(key, node.Key, stagedCreation: true);
             }
         }
 
-        if (!SameTree(ReadNativeTree(session.Open, path, CancellationToken.None).Backup, backup)) throw Changed();
+        if (!SameTree(ReadNativeTree(session.Open, path, CancellationToken.None).Backup, backup, stagedCreation: true)) throw Changed();
     }
 
     private static (SelectiveRegistryBackup Backup, RegistryResidueTreeMember[] Members) ReadNativeTree(
@@ -185,16 +188,19 @@ internal sealed partial class ResidueRegistryMutation
         }
     }
 
-    private static bool SameTree(SelectiveRegistryBackup observed, SelectiveRegistryBackup expected) =>
+    private static bool SameTree(SelectiveRegistryBackup observed, SelectiveRegistryBackup expected, bool stagedCreation = false) =>
         expected.Branches is { } branches && observed.Branches is { } current && SameLeaf(observed, expected) &&
-        SameKeyShape(observed.Key, expected.Key) &&
+        SameKeyShape(observed.Key, expected.Key, stagedCreation) &&
         current.Length == branches.Length && current.Zip(branches).All(pair =>
             RegistryResidueTree.Names.Equals(pair.First.RelativePath, pair.Second.RelativePath) &&
             SameLeaf(new(pair.First.Values, pair.First.Security), new(pair.Second.Values, pair.Second.Security)) &&
-            SameKeyShape(pair.First.Key, pair.Second.Key));
+            SameKeyShape(pair.First.Key, pair.Second.Key, stagedCreation));
 
     // Backups written before E15A-B02 carry no metadata; their keys were created without class and as non-volatile.
-    private static bool SameKeyShape(SelectiveRegistryKeyMetadata? observed, SelectiveRegistryKeyMetadata? expected) =>
+    private static bool SameKeyShape(SelectiveRegistryKeyMetadata? observed, SelectiveRegistryKeyMetadata? expected, bool stagedCreation) =>
         expected is null || observed is not null &&
-        string.Equals(observed.Class, expected.Class, StringComparison.Ordinal) && observed.Volatile == expected.Volatile;
+        string.Equals(observed.Class, expected.Class, StringComparison.Ordinal) &&
+        (stagedCreation || observed.Volatile == expected.Volatile &&
+            (expected.Sacl != SelectiveRegistrySacl.Captured || observed.SystemAcl is not null &&
+                observed.SystemAcl.AsSpan().SequenceEqual(expected.SystemAcl)));
 }
