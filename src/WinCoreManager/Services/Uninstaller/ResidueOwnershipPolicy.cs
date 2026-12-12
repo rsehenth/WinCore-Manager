@@ -7,7 +7,7 @@ using WinCoreManager.Services.Functional;
 
 namespace WinCoreManager.Services.Uninstaller;
 
-internal enum ResiduePolicyClass { Exclusive, Review, AppData, Protected, Inconclusive }
+internal enum ResiduePolicyClass { Exclusive, Review, AppData, Protected, Inconclusive, Unavailable }
 internal enum ResidueOwnership { Exclusive, Shared, Other, Unknown }
 internal enum ResidueRemovalRisk { Routine, Integration, DataLoss, Blocked }
 internal enum ResiduePolicyReason
@@ -15,6 +15,7 @@ internal enum ResiduePolicyReason
     DirectOwnership, ExactReference, AppData, Installer, Shortcut, WholeDirectory, WholeKey, RegistryTree, PruneEmptyKey, OrphanArp,
     Structural, Shared, OtherProduct, Installed, ActiveReference, UnverifiedShortcut, DriverActive, DriverDevice, DriverRegistration, DriverUnknown,
     Personal, Indirect, Changed, Incomplete, Mixed, SnapshotUnavailable, AbsenceUnverified, InsufficientEvidence,
+    PlausibleAppData, PlausibleRegistry,
 }
 
 internal sealed record ResiduePolicyDecision(ResiduePolicyClass Classification, ResidueConfidence IdentityConfidence,
@@ -23,7 +24,10 @@ internal sealed record ResiduePolicyDecision(ResiduePolicyClass Classification, 
 {
     internal const string PendingExecutor = "Uninstaller.Ownership.PendingExecutor";
     internal bool CanSelect => Revision is not null &&
-        Classification is ResiduePolicyClass.Exclusive or ResiduePolicyClass.Review or ResiduePolicyClass.AppData;
+        (Ownership == ResidueOwnership.Exclusive &&
+            Classification is ResiduePolicyClass.Exclusive or ResiduePolicyClass.Review or ResiduePolicyClass.AppData ||
+         Ownership == ResidueOwnership.Unknown && Classification == ResiduePolicyClass.Inconclusive &&
+            Reason is ResiduePolicyReason.PlausibleAppData or ResiduePolicyReason.PlausibleRegistry);
     internal bool CanSelectInBulk => CanSelect && Classification == ResiduePolicyClass.Exclusive;
     internal bool RequiresAdditionalConsent => CanSelect && !CanSelectInBulk;
     internal string Label => LocalizationService.Source($"Uninstaller.Ownership.Class.{Classification}");
@@ -66,6 +70,7 @@ internal sealed class ResidueOwnershipPolicy
     private readonly ResidueIdentitySnapshot? _snapshot;
     private readonly Dictionary<string, ResidueCandidateEvidence> _files;
     private readonly Dictionary<string, string> _scopes = new(Paths);
+    private readonly Dictionary<string, string> _plausibleDataScopes = new(Paths);
     private readonly Dictionary<string, string> _binaries = new(Paths);
     private IReadOnlySet<string> _activeImages = new HashSet<string>(Paths);
     private readonly Dictionary<string, ResiduePolicyDecision> _decisions = new(Paths);
@@ -137,17 +142,21 @@ internal sealed class ResidueOwnershipPolicy
         }
 
         var installationClaims = _scopes.Values.Order(StringComparer.Ordinal).ToArray();
-        if (installationClaims.Length == 0) return;
         foreach (var root in roots.Where(root => IsAppDataRoot(root.Path)))
         {
-            var historical = _snapshot!.Observations.Any(o => o.Kind == ResidueIdentityKind.Directory &&
+            var historical = _snapshot!.Observations.FirstOrDefault(o => o.Kind == ResidueIdentityKind.Directory &&
                 o.Source == ResidueIdentitySource.KnownDirectory && Paths.Equals(o.Location, root.Path) &&
                 o.DirectoryIdentity is { } before && before.SameDirectory(root.DirectoryIdentity!.Value));
             var alias = root.Associations.FirstOrDefault(a => a.Basis == ResidueDiscoveryBasis.ElectronManifest &&
                 _files.TryGetValue(a.Reference, out var manifest) && manifest.FileIdentity is not null &&
                 _scopes.Keys.Any(scope => Under(manifest.Path, scope)));
-            if (historical || alias is not null)
+            if (installationClaims.Length > 0 && (historical is not null || alias is not null))
                 _scopes.TryAdd(root.Path, Stamp(new { root.Path, root.DirectoryIdentity, installationClaims, alias }));
+
+            // Keep the association when the native uninstaller removes the installation binaries.
+            // A name match without a captured directory identity cannot authorize this route.
+            if (historical is not null)
+                _plausibleDataScopes.TryAdd(root.Path, Stamp(new { root.Path, historical.DirectoryIdentity }));
         }
     }
 
@@ -210,25 +219,36 @@ internal sealed class ResidueOwnershipPolicy
         var shortcut = item.ShortcutTarget is { } destination && !_activeImages.Contains(destination) ? RegistryTargetClaim(destination) : null;
         if (item.Content == ResidueContentKind.Shortcut && shortcut is null)
             return Block(ResiduePolicyReason.UnverifiedShortcut, identity);
-        if (scope is null && shortcut is null) return Unknown(identity);
         var children = item.Children.Order(Paths).Select(path => _decisions.GetValueOrDefault(path)).ToArray();
-        if (item.Flags.HasFlag(ResidueInspectionFlags.ContainsOtherProduct) || children.Any(child => child?.CanSelect != true))
+        if (item.Flags.HasFlag(ResidueInspectionFlags.ContainsOtherProduct) ||
+            children.Any(child => child?.Classification == ResiduePolicyClass.Protected))
             return Block(ResiduePolicyReason.Mixed, identity);
+        if (children.Any(child => child is null || child.Classification == ResiduePolicyClass.Unavailable))
+            return Block(ResiduePolicyReason.Incomplete, identity);
+        if (children.Any(child => child?.CanSelect != true))
+            return scope is null ? Unknown(identity) : Block(ResiduePolicyReason.Mixed, identity);
 
         var data = IsAppDataContent(item, scope) || children.Any(child => child!.Classification == ResiduePolicyClass.AppData);
         var review = item.Content is ResidueContentKind.Installer or ResidueContentKind.Shortcut ||
             children.Any(child => child!.Classification == ResiduePolicyClass.Review);
         var direct = _binaries.ContainsKey(item.Path) ||
             item.Content == ResidueContentKind.Library && VerifiedMetadata(item);
-        if (!data && !direct && item.Content != ResidueContentKind.Directory &&
-            !(item.Content == ResidueContentKind.Installer &&
-              InstallerMetadataEnricher.IsRecognizedProductUninstaller(_target.Program, item.Path, scope) &&
-              _snapshot!.Observations.Any(o => o.Kind == ResidueIdentityKind.Installer && Paths.Equals(o.Location, item.Path)
-                  && o.FileIdentity is { } before && before == item.FileIdentity)) && shortcut is null)
-            return Unknown(identity);
+        var knownInstaller = scope is not null && item.Content == ResidueContentKind.Installer &&
+            InstallerMetadataEnricher.IsRecognizedProductUninstaller(_target.Program, item.Path, scope) &&
+            _snapshot!.Observations.Any(o => o.Kind == ResidueIdentityKind.Installer && Paths.Equals(o.Location, item.Path) &&
+                o.FileIdentity is { } before && before == item.FileIdentity);
+        var knownContent = data || direct || knownInstaller || item.Content == ResidueContentKind.Directory;
+        var uncertain = shortcut is null && (scope is null || !knownContent) ||
+            children.Any(child => child!.Classification == ResiduePolicyClass.Inconclusive);
+        var plausibleScope = uncertain ? FindPlausibleDataScope(item, scope) : null;
+        if (uncertain && plausibleScope is null)
+            return scope is not null && item.Category == ResidueCategory.Folder
+                ? Block(ResiduePolicyReason.Mixed, identity) : Unknown(identity);
 
-        var classification = data ? ResiduePolicyClass.AppData : review ? ResiduePolicyClass.Review : ResiduePolicyClass.Exclusive;
-        var reason = data ? ResiduePolicyReason.AppData : item.Content switch
+        var classification = uncertain ? ResiduePolicyClass.Inconclusive :
+            data ? ResiduePolicyClass.AppData : review ? ResiduePolicyClass.Review : ResiduePolicyClass.Exclusive;
+        var reason = uncertain ? ResiduePolicyReason.PlausibleAppData :
+            data ? ResiduePolicyReason.AppData : item.Content switch
         {
             ResidueContentKind.Directory => ResiduePolicyReason.WholeDirectory,
             ResidueContentKind.Installer => ResiduePolicyReason.Installer,
@@ -239,12 +259,22 @@ internal sealed class ResidueOwnershipPolicy
             reason, new
             {
                 item.Path, item.FileIdentity, item.DirectoryIdentity, item.ParentIdentity, item.Content, item.Executable, item.Flags,
-                item.ShortcutTarget, scope = scope is null ? null : _scopes[scope], shortcut,
+                item.ShortcutTarget, scope = scope is null ? null : _scopes[scope], plausibleScope, shortcut,
                 evidence = item.Associations.OrderBy(a => a.Basis).ThenBy(a => a.Source, StringComparer.Ordinal)
                     .ThenBy(a => a.Reference, Paths).ThenBy(a => a.OriginalSource),
                 children = children.Select(child => child!.Revision),
                 item.EmptyDirectoryFingerprint,
             });
+    }
+
+    private string? FindPlausibleDataScope(ResidueCandidateEvidence item, string? exclusiveScope)
+    {
+        if (item.Content is not (ResidueContentKind.Directory or ResidueContentKind.Configuration or
+            ResidueContentKind.Log or ResidueContentKind.Unknown)) return null;
+        if (exclusiveScope is not null && IsAppDataRoot(exclusiveScope)) return _scopes[exclusiveScope];
+        for (var path = item.Path; path is not null; path = Path.GetDirectoryName(path))
+            if (_plausibleDataScopes.TryGetValue(path, out var proof)) return proof;
+        return null;
     }
 
     private bool IsAppDataContent(ResidueCandidateEvidence item, string? scope)
@@ -384,8 +414,16 @@ internal sealed class ResidueOwnershipPolicy
         if (finding.Reasons.Contains(RegistryAssociationBasis.Shared) &&
             (finding.DedicatedConfiguration || !finding.NarrowReference))
             return Block(ResiduePolicyReason.Shared, identity);
-        if (!(direct || productCode) || !finding.NarrowReference) return Unknown(identity);
-        return Eligible(ResiduePolicyClass.Review, identity,
+        if (!finding.NarrowReference) return Unknown(identity);
+        var uncertain = !(direct || productCode);
+        if (uncertain && (finding.IsProtected || finding.Scope.Machine || finding.DedicatedConfiguration ||
+            finding.ExclusiveProtocol || finding.TreeProof is not null || finding.PruneAfterValue is not null ||
+            finding.SnapshotId != _snapshot!.Id || !Paths.Equals(finding.Scope.Sid, _snapshot.OwnerSid) ||
+            finding.ContentFingerprint is null ||
+            finding.LastWrite <= 0 || finding.ReferencePath is null))
+            return Unknown(identity);
+        return Eligible(uncertain ? ResiduePolicyClass.Inconclusive : ResiduePolicyClass.Review, identity,
+            uncertain ? ResiduePolicyReason.PlausibleRegistry :
             finding.TreeProof is not null ? ResiduePolicyReason.RegistryTree :
                 finding.PruneAfterValue is not null ? ResiduePolicyReason.PruneEmptyKey :
                 finding.ValueName is null ? ResiduePolicyReason.WholeKey : ResiduePolicyReason.ExactReference,
@@ -442,13 +480,14 @@ internal sealed class ResidueOwnershipPolicy
     {
         var risk = classification switch
         {
-            ResiduePolicyClass.AppData => ResidueRemovalRisk.DataLoss,
+            ResiduePolicyClass.AppData or ResiduePolicyClass.Inconclusive => ResidueRemovalRisk.DataLoss,
             ResiduePolicyClass.Review => ResidueRemovalRisk.Integration,
             _ => ResidueRemovalRisk.Routine,
         };
-        return new(classification, identity, ResidueOwnership.Exclusive, risk, reason, Stamp(new
+        var ownership = classification == ResiduePolicyClass.Inconclusive ? ResidueOwnership.Unknown : ResidueOwnership.Exclusive;
+        return new(classification, identity, ownership, risk, reason, Stamp(new
         {
-            PolicyVersion = 1, _snapshot!.Id, _snapshot.OwnerSid, _snapshot.CapturedAt, _target.Program.Name,
+            PolicyVersion = 2, _snapshot!.Id, _snapshot.OwnerSid, _snapshot.CapturedAt, _target.Program.Name,
             classification, identity, risk, reason, proof,
         }), _snapshot.CapturedAt + ResidueIdentitySnapshotStore.Retention);
     }
@@ -458,7 +497,9 @@ internal sealed class ResidueOwnershipPolicy
             ResiduePolicyReason.InsufficientEvidence, null, default);
 
     private static ResiduePolicyDecision Block(ResiduePolicyReason reason, ResidueConfidence identity) =>
-        new(ResiduePolicyClass.Protected, identity, reason switch
+        new(reason is ResiduePolicyReason.Incomplete or ResiduePolicyReason.Changed or
+                ResiduePolicyReason.SnapshotUnavailable or ResiduePolicyReason.AbsenceUnverified
+            ? ResiduePolicyClass.Unavailable : ResiduePolicyClass.Protected, identity, reason switch
         {
             ResiduePolicyReason.Shared => ResidueOwnership.Shared,
             ResiduePolicyReason.OtherProduct => ResidueOwnership.Other,

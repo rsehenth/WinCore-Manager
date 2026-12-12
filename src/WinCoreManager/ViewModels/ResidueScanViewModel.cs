@@ -68,7 +68,10 @@ public partial class ResidueItemRow : ObservableObject
             : LocalizationService.Source("Uninstaller.Residue.StateNotEligible");
 
     public string ProtectionStateLabel => Item.Policy is { } decision
-        ? decision.Label : _postUninstall && Item.Confidence != ResidueConfidence.Protected
+        ? decision.CanSelect && UnavailableReason is not null
+            ? LocalizationService.Source("Uninstaller.Ownership.Class.Unavailable")
+            : decision.Label
+        : _postUninstall && Item.Confidence != ResidueConfidence.Protected
         ? $"{SelectionStateLabel}\n{Item.ConfidenceLabel}" : SelectionStateLabel;
 
     /// <summary>
@@ -434,7 +437,8 @@ public partial class ResidueScanViewModel : ViewModelBase
 
     private ResidueItemRow ReviewedRow(PostUninstallTarget target, ResidueItem item, bool? hasMachineEvidence)
     {
-        var runtimeReason = item.Policy is null ? null : SelectiveExecution?.UnsupportedReason(item, target, hasMachineEvidence);
+        var runtimeReason = item.Policy is { CanSelect: true }
+            ? SelectiveExecution?.UnsupportedReason(item, target, hasMachineEvidence) : null;
         return new ResidueItemRow(item, runtimeReason is null ? null : LocalizationService.Source(runtimeReason),
             programName: target.Program.Name, postUninstall: true)
         {
@@ -1059,10 +1063,15 @@ public partial class ResidueScanViewModel : ViewModelBase
         }
 
         // Resumo completo antes de qualquer exclusão + confirmação explícita.
+        var description = DescribeQuarantineDestination(selected);
+        if (selected.Any(item => item.IsRegistry && item.Policy is not null))
+            description += "\n\n" + LocalizationService.Current["Uninstaller.Selective.RegistryKtmNotice"];
+        if (selected.Any(item => item.Policy?.Classification == ResiduePolicyClass.Inconclusive))
+            description = LocalizationService.Current["Uninstaller.Ownership.InconclusiveWarning"] + "\n\n" + description;
         var request = new ResidueCleanupConfirmationRequest
         {
             Title = LocalizationService.Source("Message.CleanUp0LeftoverItemsFrom1", selected.Count, ProgramDisplayName),
-            Description = DescribeQuarantineDestination(selected),
+            Description = description,
             Items = selected,
             BlockedReasons = [],
             TotalBytes = selected.Sum(i => i.SizeBytes),

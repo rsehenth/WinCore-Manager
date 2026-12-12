@@ -619,7 +619,7 @@ internal sealed partial class ResidueFileInvestigator(
                 ".exe" => ResidueContentKind.Executable,
                 ".dll" or ".ocx" => ResidueContentKind.Library,
                 ".msi" or ".msp" or ".nupkg" => ResidueContentKind.Installer,
-                ".log" or ".etl" => ResidueContentKind.Log,
+                ".log" or ".etl" or ".jsonl" => ResidueContentKind.Log,
                 ".lnk" => ResidueContentKind.Shortcut,
                 ".ini" or ".json" or ".xml" or ".config" or ".yaml" or ".yml" or ".toml" => ResidueContentKind.Configuration,
                 _ => ResidueContentKind.Unknown,

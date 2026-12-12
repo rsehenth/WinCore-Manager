@@ -8198,6 +8198,11 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.Ownership.Class.AppData" xml:space="preserve"><value>Dados do aplicativo</value></data>
   <data name="Uninstaller.Ownership.Class.Protected" xml:space="preserve"><value>Protegido</value></data>
   <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve"><value>Associação inconclusiva</value></data>
+  <data name="Uninstaller.Ownership.Class.Unavailable" xml:space="preserve"><value>Operação indisponível</value></data>
+  <data name="Uninstaller.Selective.RegistryKtmNotice" xml:space="preserve"><value>As alterações no Registro exigem uma transação segura do Windows (KTM). Se o KTM estiver indisponível, as chaves de Software elegíveis podem receber um backup verificado e permanecem no Registro.</value></data>
+  <data name="Uninstaller.Ownership.InconclusiveWarning" xml:space="preserve"><value>Alguns itens selecionados possuem associação inconclusiva com o aplicativo desinstalado. Revise cuidadosamente os arquivos, pastas e itens do Registro antes de continuar.</value></data>
+  <data name="Uninstaller.Ownership.Reason.PlausibleAppData" xml:space="preserve"><value>A pasta de dados já existia antes da desinstalação e seu nome ou localização relaciona o item ao aplicativo. A propriedade exclusiva permanece incerta. A remoção pode afetar preferências, registros de atividade ou outros dados.</value></data>
+  <data name="Uninstaller.Ownership.Reason.PlausibleRegistry" xml:space="preserve"><value>A entrada contém uma referência específica a um caminho do aplicativo. A propriedade exclusiva permanece incerta. A remoção pode afetar uma integração usada por outro aplicativo.</value></data>
   <data name="Uninstaller.Ownership.Reason.DirectOwnership" xml:space="preserve"><value>Identidade do arquivo e vínculo exclusivo com a instalação foram confirmados.</value></data>
   <data name="Uninstaller.Ownership.Reason.ExactReference" xml:space="preserve"><value>O valor aponta exclusivamente para o aplicativo. Removê-lo pode desativar essa integração. A chave e os valores irmãos são preservados.</value></data>
   <data name="Uninstaller.Ownership.Reason.AppData" xml:space="preserve"><value>A remoção pode apagar configurações, perfis, caches, logs ou backups e exigir nova ativação da licença.</value></data>
