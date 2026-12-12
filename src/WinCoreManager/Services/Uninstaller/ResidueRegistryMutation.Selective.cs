@@ -13,10 +13,11 @@ using WinCoreManager.Services.Startup;
 namespace WinCoreManager.Services.Uninstaller;
 
 internal sealed record SelectiveRegistryValue(string Name, int Type, byte[] Bytes);
-internal sealed record SelectiveRegistryBranch(string RelativePath, SelectiveRegistryValue[] Values, byte[] Security);
+internal sealed record SelectiveRegistryBranch(string RelativePath, SelectiveRegistryValue[] Values, byte[] Security,
+    SelectiveRegistryKeyMetadata? Key = null);
 
 internal sealed record SelectiveRegistryBackup(SelectiveRegistryValue[] Values, byte[]? Security,
-    SelectiveRegistryBranch[]? Branches = null);
+    SelectiveRegistryBranch[]? Branches = null, SelectiveRegistryKeyMetadata? Key = null);
 internal sealed class SelectiveRegistryConflictException(string message) : IOException(message);
 
 internal sealed partial class ResidueRegistryMutation
@@ -171,8 +172,15 @@ internal sealed partial class ResidueRegistryMutation
             throw Changed();
 
         var checkSystemAcl = leaf && (finding.DedicatedConfiguration || finding.PruneAfterValue is not null);
+        SelectiveRegistryKeyMetadata? metadata = null;
+        if (leaf)
+        {
+            // Read outside the transaction: the relative open of the system ACL needs a plain key object.
+            using var plain = direct.Open(path, KeyRead);
+            metadata = CaptureKeyMetadata(plain);
+        }
         var backup = new SelectiveRegistryBackup(names.Select(value => ReadSelectiveValue(key, value)).ToArray(),
-            leaf ? ReadLeafSecurity(key) : null);
+            leaf ? ReadLeafSecurity(key) : null, Key: metadata);
         if (backup.Values.Zip(observations).Any(pair =>
             pair.Second.Type != pair.First.Type ||
             pair.Second.Fingerprint != Convert.ToHexString(SHA256.HashData(pair.First.Bytes))))
@@ -291,8 +299,10 @@ internal sealed partial class ResidueRegistryMutation
                 {
                     if (backup.Branches is not null) throw Changed();
                     ValidateBackup(backup, leaf: true);
-                    Check(RegCreateKeyTransactedW(guard, path[(parentPath.Length + 1)..], 0, null, 0,
-                        KeyRead | KeySetValue | WriteSecurity | view, 0, out var key, out var disposition, transaction, 0));
+                    // A known system ACL needs a plain key object; the transacted route refuses it rather than dropping it.
+                    if (backup.Key?.Sacl == SelectiveRegistrySacl.Captured) throw new UnauthorizedAccessException();
+                    Check(RegCreateKeyTransactedW(guard, path[(parentPath.Length + 1)..], 0, CreationClass(backup),
+                        CreationOptions(backup), KeyRead | KeySetValue | WriteSecurity | view, 0, out var key, out var disposition, transaction, 0));
                     using (key)
                     {
                         if (disposition != 1 || !WindowsStartupRunRegistry.MatchesPath(key, rootPath, path))
@@ -302,6 +312,7 @@ internal sealed partial class ResidueRegistryMutation
                         var security = receipt.PrunedFromValue is null ? ReadSecurity(key) : ReadReconstructibleSecurity(key);
                         if (!security.SequenceEqual(backup.Security!))
                             throw Changed();
+                        VerifyKeyMetadata(key, backup.Key);
                     }
                 }
                 else

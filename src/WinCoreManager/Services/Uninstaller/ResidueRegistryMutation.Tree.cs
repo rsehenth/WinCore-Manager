@@ -105,7 +105,7 @@ internal sealed partial class ResidueRegistryMutation
         var parentPath = RegistryResidueTree.Owner(path);
         RequireMachineRegistryChain(direct, parentPath, IsMachineReceipt(receipt));
 
-        var nodes = new[] { new SelectiveRegistryBranch("", backup.Values, backup.Security) }.Concat(branches).ToArray();
+        var nodes = new[] { new SelectiveRegistryBranch("", backup.Values, backup.Security, backup.Key) }.Concat(branches).ToArray();
         var allowed = new HashSet<string>(RegistryResidueTree.Names);
         var bytes = 0;
         foreach (var node in nodes)
@@ -124,9 +124,12 @@ internal sealed partial class ResidueRegistryMutation
         {
             var address = RegistryResidueTree.Address(path, node.RelativePath);
             using var parent = session.Open(RegistryResidueTree.Owner(address), KeyRead | KeyCreateSubKey);
-            Check(RegCreateKeyTransactedW(parent, RegistryResidueTree.Name(address), 0, null, 0,
-                KeyRead | KeySetValue | KeyCreateSubKey | WriteSecurity | session.View, 0, out var key, out var disposition,
-                session.Transaction, 0));
+            // A known system ACL needs a plain key object; the transacted route refuses it rather than dropping it.
+            if (node.Key?.Sacl == SelectiveRegistrySacl.Captured) throw new UnauthorizedAccessException();
+            var created = new SelectiveRegistryBackup(node.Values, node.Security, Key: node.Key);
+            Check(RegCreateKeyTransactedW(parent, RegistryResidueTree.Name(address), 0, CreationClass(created),
+                CreationOptions(created), KeyRead | KeySetValue | KeyCreateSubKey | WriteSecurity | session.View, 0,
+                out var key, out var disposition, session.Transaction, 0));
             using (key)
             {
                 if (disposition != 1 || !WindowsStartupRunRegistry.MatchesPath(key, session.RootPath, address))
@@ -135,6 +138,7 @@ internal sealed partial class ResidueRegistryMutation
                 // Apply the parent descriptor before creating descendants so Windows derives their inherited entries.
                 ApplySecurity(key, node.Security);
                 if (!ReadReconstructibleSecurity(key).SequenceEqual(node.Security)) throw Changed();
+                VerifyKeyMetadata(key, node.Key);
             }
         }
 
@@ -148,7 +152,7 @@ internal sealed partial class ResidueRegistryMutation
         var members = new List<RegistryResidueTreeMember>();
         var bytes = 0;
         Read("", 0);
-        return (new(branches[0].Values, branches[0].Security, branches.Skip(1).ToArray()), members.ToArray());
+        return (new(branches[0].Values, branches[0].Security, branches.Skip(1).ToArray(), branches[0].Key), members.ToArray());
 
         void Read(string relative, int depth)
         {
@@ -172,7 +176,7 @@ internal sealed partial class ResidueRegistryMutation
 
             members.Add(new(relative, stamp, LeafFingerprint(new(values, security), dedicatedConfiguration: true),
                 Convert.ToHexString(SHA256.HashData(security))));
-            branches.Add(new(relative, values, security));
+            branches.Add(new(relative, values, security, CaptureKeyMetadata(handle)));
             foreach (var child in children.Order(RegistryResidueTree.Names))
                 Read(relative.Length == 0 ? child : relative + "\\" + child, depth + 1);
             if (WindowsResidueRegistry.QueryLeafInfo(handle, out childCount, out valueCount) != stamp ||
@@ -183,7 +187,14 @@ internal sealed partial class ResidueRegistryMutation
 
     private static bool SameTree(SelectiveRegistryBackup observed, SelectiveRegistryBackup expected) =>
         expected.Branches is { } branches && observed.Branches is { } current && SameLeaf(observed, expected) &&
+        SameKeyShape(observed.Key, expected.Key) &&
         current.Length == branches.Length && current.Zip(branches).All(pair =>
             RegistryResidueTree.Names.Equals(pair.First.RelativePath, pair.Second.RelativePath) &&
-            SameLeaf(new(pair.First.Values, pair.First.Security), new(pair.Second.Values, pair.Second.Security)));
+            SameLeaf(new(pair.First.Values, pair.First.Security), new(pair.Second.Values, pair.Second.Security)) &&
+            SameKeyShape(pair.First.Key, pair.Second.Key));
+
+    // Backups written before E15A-B02 carry no metadata; their keys were created without class and as non-volatile.
+    private static bool SameKeyShape(SelectiveRegistryKeyMetadata? observed, SelectiveRegistryKeyMetadata? expected) =>
+        expected is null || observed is not null &&
+        string.Equals(observed.Class, expected.Class, StringComparison.Ordinal) && observed.Volatile == expected.Volatile;
 }

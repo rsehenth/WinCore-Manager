@@ -90,6 +90,8 @@ internal sealed partial class SelectiveResidueExecution(
             var result = default(ResidueCleanupItemResult);
             string? technical = null;
             var inconclusive = false;
+            // E15A-B02: a key backup without its system ACL is never reported as whole.
+            var partialKeyMetadata = false;
             using var emptyProof = new EmptyKeyHandle();
             try
             {
@@ -134,6 +136,7 @@ internal sealed partial class SelectiveResidueExecution(
                     {
                         var stamp = registry.RemoveSelective(receipt, current.RegistryInvestigation ?? throw new IOException(), (backup, renamed) =>
                         {
+                            partialKeyMetadata = backup.Key is { Complete: false };
                             var bytes = JsonSerializer.SerializeToUtf8Bytes(backup);
                             journal.SavePayload(receipt.Id, bytes);
                             using var readBack = ReadPayload(receipt, Digest(bytes), maxLength: 2 * 1024 * 1024);
@@ -160,7 +163,8 @@ internal sealed partial class SelectiveResidueExecution(
                         MoveFile(choice, current, receipt, Checkpoint, token);
                     }
                     result ??= Result(item, ResidueCleanupItemOutcome.Success, receipt.RegistryRenamed
-                        ? "Uninstaller.Selective.RegistryQuarantined" : "Message.RemovedAfterBackup", receipt.Id);
+                        ? partialKeyMetadata ? "Uninstaller.Selective.RegistryQuarantinedSaclNotRead" : "Uninstaller.Selective.RegistryQuarantined"
+                        : partialKeyMetadata ? "Uninstaller.Selective.RegistryRemovedSaclNotRead" : "Message.RemovedAfterBackup", receipt.Id);
                 }
             }
             catch (SelectiveTreePartialException ex)
@@ -347,7 +351,20 @@ internal sealed partial class SelectiveResidueExecution(
 
             using var content = ReadPayload(receipt, receipt.Integrity!, maxLength: 2 * 1024 * 1024);
             var backup = JsonSerializer.Deserialize<SelectiveRegistryBackup>(content) ?? throw new IOException();
-            switch (Assess(receipt))
+            var assessment = Assess(receipt);
+            if (assessment.Detail == "Uninstaller.Backup.Detail.InterruptedRestore")
+            {
+                // E15A-M01: an interrupted no-KTM recovery left a WinCore copy that holds nothing beyond the backup. The
+                // key being rebuilt under the quarantine name is finished; a copy at the original name is removed through
+                // its handle. Then the recovery runs as usual.
+                EnsureRecoveryContext(receipt, token);
+                if (assessment.State == ResidueBackupState.Pending)
+                    registry.CompleteInterruptedCopy(receipt, backup);
+                else
+                    registry.RemoveInterruptedCopy(receipt, backup, parkedSide: false, evidence => evidence == SelectiveLeafEvidence.Same);
+                assessment = Assess(receipt);
+            }
+            switch (assessment)
             {
                 // Reconciliation: the journal records the restore and the Registry holds exactly the backup. Complete
                 // the receipt without repeating any mutation.

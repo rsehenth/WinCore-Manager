@@ -8440,4 +8440,28 @@ Select this item for this review?</value></data>
   <data name="Hardware.Overview.CoresThreads" xml:space="preserve"><value>Cores: {0} · Threads: {1}</value></data>
   <data name="Hardware.Overview.Modules" xml:space="preserve"><value>Modules: {0}</value></data>
   <data name="Hardware.Overview.VideoMemory" xml:space="preserve"><value>Video memory: {0}</value></data>
+  <data name="Uninstaller.Selective.RegistryConcurrentWrite" xml:space="preserve">
+    <value>Another program changed the key at the moment it was removed. The backup holds the content verified before that change, which could not be preserved.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryQuarantinedSaclNotRead" xml:space="preserve">
+    <value>Key removed from its original path and preserved in registry quarantine. Its audit SACL was not read because that requires the Windows auditing privilege.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryRemovedSaclNotRead" xml:space="preserve">
+    <value>removed after backup. The key's audit SACL was not read because that requires the Windows auditing privilege.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.InterruptedCopy" xml:space="preserve">
+    <value>The removal stopped before deleting the original key, which is still in place. Discarding removes the incomplete copy WinCore left.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.InterruptedRestore" xml:space="preserve">
+    <value>The recovery stopped before finishing. Recovering again removes the incomplete WinCore copy and completes the operation.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.SaclNotRead" xml:space="preserve">
+    <value>The backup holds the key's values, types, owner, group, DACL, class and volatility. Its audit SACL was not read because that requires the Windows auditing privilege.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.KeyMetadataLegacy" xml:space="preserve">
+    <value>Backup made by an earlier version: it holds values, types, owner, group and DACL, without the key's class, volatility or SACL.</value>
+  </data>
+  <data name="Message.WindowsToolNeedsStandardDesktop" xml:space="preserve">
+    <value>This Windows page could not be opened in your account's normal context. Open WinCore without administrator privileges and try again.</value>
+  </data>
 </root>

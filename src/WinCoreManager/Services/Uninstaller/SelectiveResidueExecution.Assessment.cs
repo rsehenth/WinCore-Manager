@@ -60,6 +60,7 @@ internal sealed partial class SelectiveResidueExecution
         if (ReadRegistryBackup(journal, receipt) is not { } backup)
             return new(ResidueBackupState.Inconclusive, false, false, "Uninstaller.Backup.Detail.BackupInvalid");
         var restoring = receipt.State == SelectiveResidueState.Restoring || receipt.RegistryMove == SelectiveRegistryMove.Original;
+        if (InterruptedCopy(receipt, backup, registry, restoring) is { } interrupted) return interrupted;
         return registry.Observe(receipt, backup) switch
         {
             SelectiveRegistryObservation.Parked => new(ResidueBackupState.Available, true, false,
@@ -87,6 +88,35 @@ internal sealed partial class SelectiveResidueExecution
                 "Uninstaller.Backup.Detail.Missing"),
             _ => SelectiveAssessment.Unresolved,
         };
+    }
+
+    /// <summary>
+    /// States a no-KTM move leaves when interrupted between creating the copy and deleting the source (E15A-M01).
+    /// The quarantine name is reserved for this receipt, the journal says which direction was running, and a copy
+    /// that holds nothing beyond the backup can be removed without losing data. Anything else stays as observed.
+    /// </summary>
+    internal static SelectiveAssessment? InterruptedCopy(SelectiveResidueReceipt receipt, SelectiveRegistryBackup backup,
+        ResidueRegistryMutation registry, bool restoring)
+    {
+        if (receipt.Category != Models.ResidueCategory.RegistryKey || registry.ObserveLeaves(receipt, backup) is not { } leaves)
+            return null;
+        var (parked, original) = leaves;
+        var copy = parked is SelectiveLeafEvidence.Same or SelectiveLeafEvidence.Contained;
+        // Removal stopped before deleting the original: nothing was removed; discarding drops the incomplete copy.
+        if (!restoring && receipt.RegistryMove == SelectiveRegistryMove.None && copy && original != SelectiveLeafEvidence.Absent &&
+            receipt.State is SelectiveResidueState.Selected or SelectiveResidueState.Checking or
+                SelectiveResidueState.BackedUp or SelectiveResidueState.Failed)
+            return new(ResidueBackupState.NotChanged, false, true, "Uninstaller.Backup.Detail.InterruptedCopy");
+        // Recovery stopped before deleting the parked key: recovering again replaces the incomplete copy at the original name.
+        if (restoring && parked == SelectiveLeafEvidence.Same &&
+            original is SelectiveLeafEvidence.Same or SelectiveLeafEvidence.Contained)
+            return new(ResidueBackupState.Available, true, false, "Uninstaller.Backup.Detail.InterruptedRestore");
+        // No-KTM recovery of a transacted removal stopped while rebuilding the key under its quarantine name: recovering
+        // again finishes that key, which keeps the parent's guard stamp, and moves it.
+        if (restoring && receipt is { RegistryMove: SelectiveRegistryMove.None, RegistryGuardStamp: not null } &&
+            parked == SelectiveLeafEvidence.Contained && original == SelectiveLeafEvidence.Absent)
+            return new(ResidueBackupState.Pending, true, false, "Uninstaller.Backup.Detail.InterruptedRestore");
+        return null;
     }
 
     private static SelectiveAssessment AssessTransacted(SelectiveResidueJournal journal, ResidueRegistryMutation registry,

@@ -468,6 +468,6 @@ public sealed partial class Rc27SelectiveExecutionTests
             .Select(method => method.GetCustomAttribute<DllImportAttribute>() is { } import ? import.EntryPoint ?? method.Name : null)
             .ToArray();
         Assert.Contains("NtDeleteKey", imports);
-        Assert.DoesNotContain(imports, name => name is "RegRenameKey" or "NtRenameKey" or "ZwRenameKey");
+        Assert.DoesNotContain(imports, name => RegistryRenameGuardTests.Forbidden.Contains(name));
     }
 }

@@ -15,6 +15,6 @@
 ## Chamadas que derrubam o Windows
 
 - Nunca use `RegRenameKey`, `NtRenameKey` ou `ZwRenameKey`, no produto ou em testes. No Windows 11 build 26300 o `NtRenameKey` causou três telas azuis (0x3B em `nt!CmpKeySecurityIncrementReferenceCount`, 2026-12-11). Para mover uma chave, recrie, verifique e apague pelo handle verificado, como em `ResidueRegistryMutation.MoveRegistryLeaf`.
-- O teste `Stage13B_NoAssemblyImportsRegistryKeyRename` aplica a regra sem chamar o kernel. Não o remova nem o enfraqueça.
+- Os testes `Stage13B_NoAssemblyImportsRegistryKeyRename` e `RegistryRenameGuardTests` aplicam a regra sem chamar o kernel: fontes e scripts de `src`, `tests` e `tools` (comentários ignorados), importações e cadeias dos assemblies e os binários da saída de testes. `tools/Test-ReleaseChecksums.ps1` varre os binários do pacote portátil. Não os remova nem os enfraqueça.
 - Não crie testes que reproduzam uma queda do sistema. Identifique o defeito lendo o código e o dump. Um teste só pode exercitar a rota corrigida.
 - Cargas de E/S real de disco ficam atrás de `WINCORE_REAL_DISK_IO=1` (`[RealDiskIoFact]`). Rode a suíte inteira pelo script com log à prova de queda em `D:\Testes\WinCoreManager-TestRuns\Run-VerifiedTests.ps1`.

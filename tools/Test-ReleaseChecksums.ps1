@@ -126,6 +126,25 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "Signed portable release verification failed. $($verifierResult -join ' ')" }
         } finally { Pop-Location }
     }
+    # E15A-B04: NtRenameKey bugchecked Windows build 26300; no shipped binary may name a registry key rename.
+    $latin1 = [Text.Encoding]::GetEncoding(28591)
+    $forbiddenNames = foreach ($prefix in 'Reg', 'Nt', 'Zw') { $prefix + 'Rename' + 'Key' }
+    $needles = foreach ($name in $forbiddenNames) { $name; $latin1.GetString([Text.Encoding]::Unicode.GetBytes($name)) }
+    $binaryZip = [IO.Compression.ZipArchive]::new($locks[$portableName], [IO.Compression.ZipArchiveMode]::Read, $true)
+    try {
+        $scanned = 0
+        foreach ($entry in @($binaryZip.Entries | Where-Object { $_.Name -match '\.(dll|exe|sys)$' })) {
+            $buffer = [IO.MemoryStream]::new()
+            $entryStream = $entry.Open()
+            try { $entryStream.CopyTo($buffer) } finally { $entryStream.Dispose() }
+            $text = $latin1.GetString($buffer.ToArray())
+            foreach ($needle in $needles) {
+                if ($text.IndexOf($needle, [StringComparison]::Ordinal) -ge 0) { throw "Forbidden registry key rename named in $($entry.FullName)." }
+            }
+            $scanned++
+        }
+        Write-Host "No registry key rename named in $scanned portable binaries."
+    } finally { $binaryZip.Dispose() }
     Write-Host "Verified $Mode artifacts for $Version, source $commit."
     Write-Output $commit
 }

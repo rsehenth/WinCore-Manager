@@ -8440,4 +8440,28 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Hardware.Overview.CoresThreads" xml:space="preserve"><value>Núcleos: {0} · Threads: {1}</value></data>
   <data name="Hardware.Overview.Modules" xml:space="preserve"><value>Módulos: {0}</value></data>
   <data name="Hardware.Overview.VideoMemory" xml:space="preserve"><value>Memória de vídeo: {0}</value></data>
+  <data name="Uninstaller.Selective.RegistryConcurrentWrite" xml:space="preserve">
+    <value>Outro programa alterou a chave no instante da remoção. O backup contém o conteúdo verificado antes dessa alteração, que não pôde ser preservada.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryQuarantinedSaclNotRead" xml:space="preserve">
+    <value>Chave retirada do caminho original e preservada em quarentena no Registro. A SACL de auditoria não foi lida, porque exige o privilégio de auditoria do Windows.</value>
+  </data>
+  <data name="Uninstaller.Selective.RegistryRemovedSaclNotRead" xml:space="preserve">
+    <value>removido com backup. A SACL de auditoria da chave não foi lida, porque exige o privilégio de auditoria do Windows.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.InterruptedCopy" xml:space="preserve">
+    <value>A remoção foi interrompida antes de apagar a chave original, que continua no lugar. Descartar remove a cópia incompleta deixada pelo WinCore.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.InterruptedRestore" xml:space="preserve">
+    <value>A recuperação foi interrompida. Recuperar novamente remove a cópia incompleta do WinCore e conclui a operação.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.SaclNotRead" xml:space="preserve">
+    <value>O backup guarda valores, tipos, dono, grupo, DACL, classe e volatilidade da chave. A SACL de auditoria não foi lida, porque exige o privilégio de auditoria do Windows.</value>
+  </data>
+  <data name="Uninstaller.Backup.Detail.KeyMetadataLegacy" xml:space="preserve">
+    <value>Backup feito por uma versão anterior: guarda valores, tipos, dono, grupo e DACL, sem classe, volatilidade nem SACL da chave.</value>
+  </data>
+  <data name="Message.WindowsToolNeedsStandardDesktop" xml:space="preserve">
+    <value>Não foi possível abrir esta página do Windows no contexto normal da sua conta. Abra o WinCore sem privilégios de administrador e tente novamente.</value>
+  </data>
 </root>

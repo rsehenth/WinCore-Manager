@@ -62,7 +62,7 @@ internal sealed partial class ResidueRegistryMutation
         var parked = QuarantinePath(parent, receipt.Id);
         if (!IsKeyAbsent(session.Root, parked, session.View)) throw Conflict();
         using var key = session.Open(path, KeyRead | KeyCreateSubKey | KeySetValue | DeleteAccess);
-        var backup = CaptureLeaf(key, out var stamp);
+        var backup = CaptureLeaf(key, out var stamp) with { Key = CaptureKeyMetadata(key) };
         RequireMachineRegistryChain(session, path, finding.Scope.Machine);
         if (stamp != finding.LastWrite || finding.ContentFingerprint != LeafFingerprint(backup, finding.DedicatedConfiguration))
             throw Changed();
@@ -119,7 +119,7 @@ internal sealed partial class ResidueRegistryMutation
         beforeMutation();
         EnsureInstallerIdle();
         moved?.Invoke(SelectiveRegistryMove.None);
-        Check(RegCreateKeyExW(guard, stagingName, 0, null, 0,
+        Check(RegCreateKeyExW(guard, stagingName, 0, CreationClass(backup), CreationOptions(backup),
             KeyRead | KeySetValue | KeyCreateSubKey | WriteSecurity | DeleteAccess | session.View, 0, out var key, out var disposition));
         using (key)
         {
@@ -127,14 +127,20 @@ internal sealed partial class ResidueRegistryMutation
             if (disposition != 1) throw Conflict();
             try
             {
+                // Identity before content (E15A-B03).
+                if (!WindowsStartupRunRegistry.MatchesPath(key, session.RootPath, staging)) throw Changed();
                 WriteBackupValues(key, backup);
                 ApplySecurity(key, backup.Security!);
+                ApplySystemAcl(key, backup.Key);
                 VerifyLeaf(session, key, staging, backup);
+                VerifyKeyMetadata(key, backup.Key);
             }
             catch (Exception ex) when (IsExpected(ex))
             {
-                // Nothing reached the original name: drop the partial copy so the receipt stays retryable.
-                _ = RegDeleteKeyExW(guard, stagingName, session.View, 0);
+                // Nothing reached the original name: drop the partial copy, through its handle and only while it holds
+                // nothing beyond the backup, so the receipt stays retryable.
+                try { RemoveOwnCopy(key, backup); }
+                catch (Exception cleanup) when (IsExpected(cleanup)) { throw new SelectiveRegistryInconclusiveException(ex); }
                 throw;
             }
             MoveRegistryLeaf(session, key, staging, path, backup, SelectiveRegistryMove.Original, moved);
@@ -153,37 +159,49 @@ internal sealed partial class ResidueRegistryMutation
     /// <summary>
     /// Moves a verified leaf to a sibling name without RegRenameKey: on Windows build 26300, NtRenameKey bugchecked the
     /// machine (0x3B in nt!CmpKeySecurityIncrementReferenceCount, three times on 2026-12-11). The leaf is rebuilt
-    /// under the destination name, both names are verified, and only then the source is deleted through the verified
-    /// handle. Until that delete nothing moved: a failure drops the copy and leaves the source as it was.
+    /// under the destination name with the backup's class, volatility and known system ACL, both names are verified,
+    /// and only then the source is deleted through the verified, watched handle (E15A-B01). Until that delete nothing
+    /// moved: a failure drops the copy, if it holds nothing beyond the backup, and leaves the source as it was. An
+    /// interruption before the delete leaves both names, which the receipt reconciliation resolves (E15A-M01).
     /// </summary>
     private void MoveRegistryLeaf(DirectSession session, SafeRegistryHandle key, string source, string destination,
         SelectiveRegistryBackup backup, SelectiveRegistryMove direction, Action<SelectiveRegistryMove>? moved)
     {
         if (!IsKeyAbsent(session.Root, destination, session.View)) throw Conflict();
+        RegistryPhaseForTest?.Invoke("destination-free", destination);
         var separator = destination.LastIndexOf('\\');
         using var parent = session.Open(destination[..separator], KeyRead | KeyCreateSubKey);
-        Check(RegCreateKeyExW(parent, destination[(separator + 1)..], 0, null, 0,
+        Check(RegCreateKeyExW(parent, destination[(separator + 1)..], 0, CreationClass(backup), CreationOptions(backup),
             KeyRead | KeySetValue | WriteSecurity | DeleteAccess | session.View, 0, out var copy, out var disposition));
         using (copy)
         {
+            // Never write into a key this call did not create.
+            if (disposition != 1) throw Conflict();
+            bool raced;
             try
             {
-                // Never write into a key this call did not create.
-                if (disposition != 1) throw Conflict();
+                // Identity before content (E15A-B03): a link planted on the name sends the creation elsewhere.
+                if (!WindowsStartupRunRegistry.MatchesPath(copy, session.RootPath, destination)) throw Changed();
                 WriteBackupValues(copy, backup);
                 // A sibling usually inherits the same descriptor; application hives refuse RegSetKeySecurity anyway.
                 if (!ReadSecurity(copy).SequenceEqual(backup.Security!)) ApplySecurity(copy, backup.Security!);
-                // Only owner, group and DACL are written: a key whose visible system ACL differs is preserved instead.
+                ApplySystemAcl(copy, backup.Key);
+                // A key whose integrity label differs from the copy's is preserved instead of moved.
                 const int labelSecurityInformation = 0x10;
                 if (!ReadSecurity(copy, labelSecurityInformation).SequenceEqual(ReadSecurity(key, labelSecurityInformation)))
                     throw new UnauthorizedAccessException();
                 VerifyLeaf(session, copy, destination, backup);
-                VerifyLeaf(session, key, source, backup);
-                CheckStatus(NtDeleteKey(key));
+                VerifyKeyMetadata(copy, backup.Key);
+                raced = DeleteWatched(key, () => VerifyLeaf(session, key, source, backup));
             }
-            catch (Exception ex) when (IsExpected(ex))
+            catch (Exception ex) when (IsExpected(ex) && ex is not SelectiveRegistryInconclusiveException)
             {
-                if (disposition == 1) _ = NtDeleteKey(copy);
+                try { RemoveOwnCopy(copy, backup); }
+                catch (Exception cleanup) when (IsExpected(cleanup))
+                {
+                    // The copy holds data the backup lacks or could not be removed: keep both names for review.
+                    throw new SelectiveRegistryInconclusiveException(ex);
+                }
                 throw;
             }
             try
@@ -193,6 +211,8 @@ internal sealed partial class ResidueRegistryMutation
                 AfterRegistryRenameForTest?.Invoke();
                 Check(RegFlushKey(copy));
                 VerifyMoved(session, copy, source, destination, backup);
+                // Not silent: the receipt keeps the backup and says that a late write could not be preserved.
+                if (raced) throw new IOException(LocalizationService.Source("Uninstaller.Selective.RegistryConcurrentWrite"));
             }
             catch (Exception ex) when (IsExpected(ex))
             {
@@ -232,8 +252,8 @@ internal sealed partial class ResidueRegistryMutation
             using var root = OpenSelectiveRoot(receipt, out var path, out var rootPath, out var view);
             var session = new DirectSession(isolatedHive ?? root.Handle, rootPath, view);
             var parent = OpenSelectiveAncestors(session.Open, path);
-            var parked = Inspect(session, QuarantinePath(parent, receipt.Id), backup);
-            var original = Inspect(session, path, backup);
+            var parked = AsSame(InspectLeaf(session, QuarantinePath(parent, receipt.Id), backup));
+            var original = AsSame(InspectLeaf(session, path, backup));
             return (parked, original) switch
             {
                 (null, null) => SelectiveRegistryObservation.Missing,
@@ -258,7 +278,7 @@ internal sealed partial class ResidueRegistryMutation
         if (receipt.RegistryStructure != RegistryResidueStructure.Leaf)
             return IsKeyAbsent(session.Root, path, session.View) ? null :
                 SameTree(ReadNativeTree(session.Open, path, CancellationToken.None).Backup, backup);
-        if (receipt.Category == ResidueCategory.RegistryKey) return Inspect(session, path, backup);
+        if (receipt.Category == ResidueCategory.RegistryKey) return AsSame(InspectLeaf(session, path, backup));
         if (backup.Values is not [var expected] || IsKeyAbsent(session.Root, path, session.View)) return null;
         using var key = session.Open(path, KeyRead);
         if (ValueAbsent(key, expected.Name)) return null;
@@ -267,13 +287,8 @@ internal sealed partial class ResidueRegistryMutation
     }
 
     // null: absent; true: identical to the backup; false: present with other content or shape.
-    private static bool? Inspect(DirectSession session, string path, SelectiveRegistryBackup backup)
-    {
-        if (IsKeyAbsent(session.Root, path, session.View)) return null;
-        using var key = session.Open(path, KeyRead);
-        try { return SameLeaf(CaptureLeaf(key, out _), backup); }
-        catch (IOException) { return false; }
-    }
+    private static bool? AsSame(SelectiveLeafEvidence evidence) =>
+        evidence == SelectiveLeafEvidence.Absent ? null : evidence == SelectiveLeafEvidence.Same;
 
     private static bool IsMachineReceipt(SelectiveResidueReceipt receipt) =>
         receipt.Path.StartsWith(@"HKEY_LOCAL_MACHINE\", StringComparison.OrdinalIgnoreCase);

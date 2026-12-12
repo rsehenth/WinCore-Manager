@@ -287,7 +287,8 @@ internal sealed class ResidueBackupInventory(
             var state = VolumeReady(root) ? assessment.State : ResidueBackupState.VolumeUnavailable;
             var canRecover = state == assessment.State && assessment.CanRecover;
             var canDiscard = state == assessment.State && assessment.CanDiscard && CanDiscardGroup(receipt, related, sid, unreadable);
-            var detail = string.Join(" · ", new[] { assessment.DetailText, receipt.Message }.Where(text => !string.IsNullOrEmpty(text)));
+            var detail = string.Join(" · ", new[] { assessment.DetailText, KeyMetadataNote(journal, receipt), receipt.Message }
+                .Where(text => !string.IsNullOrEmpty(text)));
             entries.Add(new ResidueBackupEntry(
                 $"selective:{(machine ? "machine" : "user")}:{receipt.Id:N}",
                 receipt.OperationId.ToString("N"),
@@ -315,6 +316,16 @@ internal sealed class ResidueBackupInventory(
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "WinCoreManager", "Quarantine", "Selective"));
 
+    // E15A-B02: say what a key backup does not hold, instead of presenting it as whole.
+    private static string? KeyMetadataNote(SelectiveResidueJournal journal, SelectiveResidueReceipt receipt)
+    {
+        if (receipt.Category != ResidueCategory.RegistryKey || receipt.State == SelectiveResidueState.Restored ||
+            SelectiveResidueExecution.ReadRegistryBackup(journal, receipt) is not { } backup)
+            return null;
+        return backup.Key is null ? LocalizationService.Source("Uninstaller.Backup.Detail.KeyMetadataLegacy")
+            : backup.Key.Complete ? null : LocalizationService.Source("Uninstaller.Backup.Detail.SaclNotRead");
+    }
+
     private static bool CanAccessSelective(bool machine) => machine
         ? MachineResidueProcessTrust.IsAvailable()
         : !Environment.IsPrivilegedProcess;
@@ -336,9 +347,18 @@ internal sealed class ResidueBackupInventory(
             if (receipt is null) return (false, null);
             var related = receipts.Where(item => item.TreeId == id).ToArray();
             // Revalidated under the lease that also serializes recovery, from current evidence.
-            if (!CanDiscardGroup(receipt, related, WindowsSessionCapabilities.CurrentUserSid(), unreadable) ||
-                !SelectiveResidueExecution.Assess(journal, registry, receipt, related).CanDiscard)
+            if (!CanDiscardGroup(receipt, related, WindowsSessionCapabilities.CurrentUserSid(), unreadable))
                 return (false, null);
+            var assessment = SelectiveResidueExecution.Assess(journal, registry, receipt, related);
+            if (!assessment.CanDiscard) return (false, null);
+            if (assessment.Detail == "Uninstaller.Backup.Detail.InterruptedCopy")
+            {
+                // E15A-M01: the removal stopped before deleting the original, which is still in place. Drop the
+                // incomplete WinCore copy before the backup, so a failure here leaves the receipt and the copy as they were.
+                var backup = SelectiveResidueExecution.ReadRegistryBackup(journal, receipt) ?? throw new IOException();
+                registry.RemoveInterruptedCopy(receipt, backup, parkedSide: true,
+                    evidence => evidence != SelectiveLeafEvidence.Absent);
+            }
 
             var group = related.Append(receipt).ToArray();
             foreach (var item in group)
