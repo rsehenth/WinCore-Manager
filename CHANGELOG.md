@@ -1,6 +1,16 @@
 # Changelog
 
-## 1.0.0-rc.26 - Unreleased (pre-release)
+## 1.0.0-rc.27 - Release candidate (pre-release)
+
+- Expanded Advanced Uninstaller investigation and selective cleanup with pre-uninstall metadata, data protection, quarantine, verifiable backups, history and guarded recovery.
+- Registry keys stay in place when KTM is unavailable. Eligible keys can still be backed up and verified.
+- Improved responsiveness during investigation and review of large result lists.
+- Added Device Manager and Disk Management shortcuts and a confirmed Explorer restart in Maintenance.
+- Added startup investigation progress, a Windows Notifications shortcut in Tweaks and a new My Computer summary tab.
+
+See the [bilingual release notes](docs/releases/v1.0.0-rc.27.md) for details and limitations.
+
+## 1.0.0-rc.26 - Pre-release
 
 - Improved eligible startup controls, measured startup impact and recovery of startup changes.
 - Refreshed App Center inventory and improved identification and partial-result handling.

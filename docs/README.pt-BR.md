@@ -14,9 +14,9 @@
 
 O WinCore Manager reúne em uma só janela atualizações de aplicativos e drivers, reparo do sistema, desinstalação, inicialização, limpeza, configurações do Windows, informações de hardware, monitoramento de processos e benchmarks. Ele primeiro lê, mostra o que encontrou e pergunta antes de mudar o sistema. As mudanças que faz por conta própria são atualizar a si mesmo, o que você pode [desativar](#atualização-do-wincore-manager), e manter o App Installer do WinGet atualizado na inicialização, no máximo uma vez por dia. É escrito em C# com WPF sobre o .NET 10.
 
-**Situação: versão candidata (pré-lançamento).** Esta página descreve a **1.0.0-rc.26**. Até sua publicação, o download mais recente é a [1.0.0-rc.25](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.25). Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
+**Versão candidata 1.0.0-rc.27 (pré-lançamento).** Consulte os [downloads oficiais](https://github.com/rsehenth/WinCore-Manager/releases) para verificar a disponibilidade. A versão publicada anterior é a [1.0.0-rc.26](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.26). Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
 
-**Conteúdo:** [Objetivos](#objetivos), [Novidades](#novidades-da-100-rc26), [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Requisitos](#requisitos-de-sistema-e-compatibilidade), [Download](#download-e-uso-portátil), [Atualização](#atualização-do-wincore-manager), [Segurança e privacidade](#segurança-e-privacidade), [Limitações](#limitações-conhecidas), [Tecnologias](#tecnologias), [Compilação](#compilação-a-partir-do-código-fonte), [Links](#links-oficiais), [Licença](#licença)
+**Conteúdo:** [Objetivos](#objetivos), [Novidades](#novidades-da-100-rc27), [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Requisitos](#requisitos-de-sistema-e-compatibilidade), [Download](#download-e-uso-portátil), [Atualização](#atualização-do-wincore-manager), [Segurança e privacidade](#segurança-e-privacidade), [Limitações](#limitações-conhecidas), [Tecnologias](#tecnologias), [Compilação](#compilação-a-partir-do-código-fonte), [Links](#links-oficiais), [Licença](#licença)
 
 ## Objetivos
 
@@ -27,14 +27,18 @@ O WinCore Manager reúne em uma só janela atualizações de aplicativos e drive
 
 O WinCore Manager não é um antivírus e não substitui o Microsoft Defender nem outras ferramentas de segurança.
 
-## Novidades da 1.0.0-rc.26
+O WinCore Manager está em desenvolvimento ativo, com trabalho e melhorias realizados diariamente. O mantenedor se dedica à segurança, à estabilidade, ao desempenho e à experiência do usuário, além de proteger os dados, melhorar a arquitetura e a qualidade do código, prevenir regressões e aprimorar os recursos existentes. As publicações são precedidas por testes automatizados, análises de regressão, auditorias técnicas independentes, revisões de código e validações manuais.
 
-- **Inicializar:** controle aprimorado de entradas elegíveis e impacto real baseado em medições disponíveis do Windows.
-- **Central de Apps:** inventário atualizado do Registro, MSIX e WinGet, com identificação aprimorada e tratamento de resultados parciais.
-- **Monitor de Processos:** cabeçalho mais compacto.
-- **Confiabilidade:** melhorias em backups, reversão e supervisão de processos WinGet.
+Mais de 10 usuários externos já testaram o WinCore Manager. O mantenedor também testou o aplicativo em outros três computadores, incluindo um notebook de hardware mais antigo. Os resultados foram satisfatórios nos cenários avaliados. Esses testes ocorreram ao longo do desenvolvimento do projeto, com cobertura que varia conforme a versão, o hardware e a configuração do Windows.
 
-Veja as [notas da versão](releases/v1.0.0-rc.26.md) e o [changelog](../CHANGELOG.md) para detalhes e limitações.
+## Novidades da 1.0.0-rc.27
+
+- **Desinstalador Avançado:** identificação aprimorada de resíduos, limpeza seletiva, backups verificáveis, quarentena, recuperação e histórico de operações.
+- **Manutenção:** atalhos para o Gerenciador de Dispositivos e o Gerenciamento de Disco e reinicialização do Explorer do Windows mediante confirmação.
+- **Inicializar e Tweaks:** progresso baseado nas etapas concluídas da investigação de inicialização e atalho para as Notificações do Windows.
+- **Meu Computador:** a nova aba Resumo do Meu Computador reúne informações de hardware e do Windows.
+
+Veja as [notas da versão](releases/v1.0.0-rc.27.md) e o [changelog](../CHANGELOG.md) para detalhes e limitações.
 
 ## Capturas de tela
 
@@ -175,7 +179,7 @@ Medidores ao vivo de CPU, memória, GPU e disco do sistema, edição e ativaçã
 - SFC VerifyOnly e Scannow, DISM CheckHealth, ScanHealth e RestoreHealth, CHKDSK `/scan` e limpeza do cache de DNS, cada um após confirmação e com privilégios de administrador. O **Reparo Completo** executa o DISM RestoreHealth e depois o SFC Scannow.
 - O estado e a barra de progresso aparecem imediatamente. SFC e DISM informam progresso real por ConPTY, os percentuais e o progresso do CHKDSK são interpretados a partir da saída das ferramentas, e o Reparo Completo mostra progresso por etapas. O registro é atualizado de maneira tempestiva e operações sensíveis permanecem supervisionadas.
 - O cancelamento é informado na hora. Uma etapa que não pode ser interrompida com segurança termina, e nenhuma outra começa. SFC e DISM são protegidos contra encerramento involuntário, e o cancelamento autorizado é preservado.
-- Abre a Ferramenta de Remoção de Software Mal-Intencionado e o Diagnóstico de Memória do Windows.
+- Abre a Ferramenta de Remoção de Software Mal-Intencionado, o Diagnóstico de Memória do Windows, o Gerenciador de Dispositivos e o Gerenciamento de Disco. A reinicialização do Explorer do Windows afeta a sessão atual e exige confirmação.
 
 **Saúde dos discos.** Condição, temperatura, vida útil restante, desgaste, horas ligado e setores realocados ou pendentes, quando o disco e o Windows os informam. Somente leitura; nenhum teste destrutivo.
 
@@ -188,12 +192,17 @@ A página se chama **Desinstalador Avançado**; o menu lateral mantém o nome cu
 - Lista os programas instalados, com os componentes técnicos separados, e executa os desinstaladores deles um de cada vez.
 - Usa primeiro os ícones originais disponíveis localmente, incluindo recursos MSI sem extensão, pacotes AppX/MSIX, ícones de atalhos e recursos do Shell. A associação de identidade foi melhorada, o cache é limitado e as consultas duplicadas são deduplicadas.
 - Confere o contexto do Registro e do Windows Installer. Entradas que não passam nas verificações continuam bloqueadas.
-- Procura resíduos. Arquivos elegíveis vão para quarentena, chaves de Registro elegíveis recebem backup antes, e pastas elegíveis do ProgramData podem ir para a Lixeira uma a uma.
+- Coleta os metadados disponíveis do programa antes da desinstalação. A investigação opcional usa essas evidências para identificar arquivos, pastas e entradas do Registro relacionados. Listas extensas são carregadas em lotes para manter a revisão responsiva.
+- Permite revisar o resultado e selecionar individualmente os itens elegíveis antes de confirmar a limpeza. Dados pessoais, dados compartilhados e itens com evidência insuficiente são protegidos. Operações administrativas exigem as permissões apropriadas e revalidam os alvos antes de alterá-los.
+- Move arquivos e pastas elegíveis para quarentena e verifica os backups antes de remover entradas elegíveis do Registro. O Histórico e a tela Backups mostram os resultados e permitem recuperar itens quando possível, inclusive após interrupções. A recuperação protege dados existentes contra sobrescrita. A opção supervisionada de envio à Lixeira mantém a limitação descrita abaixo.
+- Quando o Gerenciador de Transações do Kernel do Windows (KTM) está indisponível, o WinCore preserva as chaves do Registro e cria backups verificáveis das chaves elegíveis. A detecção e a limpeza dependem das evidências e permissões disponíveis.
 - Tem uma visão separada para remover aplicativos opcionais do Windows elegíveis.
 
 ### Inicializar
 
 Entradas Run do Registro, atalhos da pasta Inicializar, tarefas agendadas e tarefas de inicialização de apps da Store. Entradas elegíveis podem ser desativadas e reativadas; as demais são somente leitura ou abrem no Windows. Entradas de todos os usuários exigem administrador. Os ícones originais locais são resolvidos a partir do destino da entrada, do atalho e dos recursos do Shell disponíveis, com cache limitado e consultas deduplicadas.
+
+Durante a investigação, uma barra de progresso indica quais etapas já terminaram.
 
 ### Limpeza
 
@@ -203,7 +212,7 @@ A **Análise Avançada de Espaço** examina um disco ou pasta, mapeia e classifi
 
 ### Tweaks
 
-Uma página, com cada ajuste em um cartão individual: plano de energia, tempos de tela e suspensão, opções do Explorador de Arquivos, informações da Restauração do Sistema, opções de desempenho do Windows, captura de jogos em segundo plano, indexação da pesquisa, Widgets, execução em segundo plano e inicialização otimizada do Edge, Otimização de Entrega, sugestões, sincronização, aparência e hibernação, com o estado atual quando ele pode ser lido. A maioria abre a tela correspondente do Windows ou do Edge; a hibernação pode ser alterada e restaurada pelo WinCore. Aplicar, desfazer e o histórico continuam como antes. A escolha Básico/Avançado e a seção Aplicativos em segundo plano deixaram de fazer parte da página.
+Uma página, com cada ajuste em um cartão individual: plano de energia, tempos de tela e suspensão, opções do Explorador de Arquivos, Notificações do Windows, informações da Restauração do Sistema, opções de desempenho do Windows, captura de jogos em segundo plano, indexação da pesquisa, Widgets, execução em segundo plano e inicialização otimizada do Edge, Otimização de Entrega, sugestões, sincronização, aparência e hibernação, com o estado atual quando ele pode ser lido. A maioria abre a tela correspondente do Windows ou do Edge; a hibernação pode ser alterada e restaurada pelo WinCore. Aplicar, desfazer e o histórico continuam como antes. A escolha Básico/Avançado e a seção Aplicativos em segundo plano deixaram de fazer parte da página.
 
 ### Privacidade e Segurança
 
@@ -214,7 +223,7 @@ Uma página, com cada ajuste em um cartão individual: plano de energia, tempos 
 
 ### Meu Computador e Sensores
 
-- **Meu Computador:** inventário de Windows, processador, vídeo, memória, armazenamento, placa-mãe, firmware, rede e monitores, por categoria ou em lista completa, com exportação para TXT.
+- **Meu Computador:** inventário de Windows, processador, vídeo, memória, armazenamento, placa-mãe, firmware, rede e monitores, por categoria ou em lista completa, com exportação para TXT. A primeira aba, **Resumo do Meu Computador**, reúne informações do Windows e do hardware com base no inventário.
 - **Sensores:** uso e frequência do processador, memória, temperatura e saúde dos discos e, na NVIDIA, temperatura, frequências, potência, memória de vídeo e ventoinhas quando o driver informa. A temperatura da CPU em processadores Intel compatíveis exige o WinCore como administrador e o driver [PawnIO](https://pawnio.eu/) 2.2 ou posterior já instalado. Leituras ausentes aparecem como indisponíveis. A página mantém os cartões de resumo e o atalho Saúde dos Discos; a seção recolhível de diagnóstico avançado foi removida, e as fontes dos sensores e a proteção térmica não mudaram.
 
 ### Monitor de Processos
@@ -347,7 +356,7 @@ Relate vulnerabilidades conforme a [política de segurança](../SECURITY.md) (em
 - Não há monitoramento de rede por processo, nem teste de estresse de memória ou de disco.
 - Os valores de GPU por processo dependem dos contadores de desempenho do Windows e podem ficar indisponíveis.
 - A temperatura da CPU exige as condições de [Meu Computador e Sensores](#meu-computador-e-sensores). Temperaturas da placa-mãe não são exibidas.
-- A validação se apoia em testes automatizados e nas verificações do proprietário em hardware real. Instalação de drivers, reparos, desinstalações, mudanças de inicialização, políticas e serviços não foram homologados em uma variedade de computadores. Mantenha um backup ou ponto de restauração.
+- A validação abrange cenários específicos. Instalação de drivers, reparos, desinstalações, mudanças de inicialização, políticas e serviços podem se comportar de maneira diferente conforme o hardware e a configuração do Windows. Mantenha um backup ou ponto de restauração.
 - A compatibilidade com a versão mínima do WinGet (1.12.470) foi conferida no código-fonte, não pela execução dessa versão.
 - Pastas de resíduos vão para a Lixeira a partir de uma pasta protegida de preparação; o **Restaurar** do Explorador as devolve para lá, não para o local original.
 - O ponto de restauração de drivers depende de o Windows aceitar o pedido.
@@ -399,7 +408,7 @@ A publicação assinada passa pelo `tools/Assert-ReleaseGate.ps1` e pelas verifi
 | `distribution/Licencas/` | Textos de licença e avisos de terceiros, incluídos no ZIP portátil |
 | `docs/` | Este README, notas de versão, licenciamento, notas de design e capturas |
 
-Contribuições e relatos de erros são bem-vindos: veja o [guia de contribuição](../CONTRIBUTING.md) e remova dados pessoais de logs e capturas antes de anexá-los.
+Sugestões, relatos de problemas e contribuições da comunidade são bem-vindos: veja o [guia de contribuição](../CONTRIBUTING.md) e remova dados pessoais de logs e capturas antes de anexá-los.
 
 ## Links oficiais
 

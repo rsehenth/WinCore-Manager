@@ -4,7 +4,7 @@
 
 A RC.26 é uma pré-release pública desde 11/12/2026 às 08:25 UTC. A tag anotada `v1.0.0-rc.26` resolve para `f3f692d89d6aaae8b6ccb7db1ee8de22d169dbbd`, o mesmo commit de `refs/heads/main` no servidor. O `main` local estava em outro commit. O worktree `D:\Testes\Worktrees\WinCoreManager\post-rc26` foi criado no commit publicado, na branch `feature/post-rc26-improvements`. [Release oficial](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.26) · [Baseline](https://github.com/rsehenth/WinCore-Manager/commit/f3f692d89d6aaae8b6ccb7db1ee8de22d169dbbd) · [Versão declarada](../Directory.Build.props#L4)
 
-Esta entrega prepara a decisão do proprietário. O produto continua em 1.0.0-rc.26 durante o desenvolvimento. A agenda de implementação começa após aprovação do diagnóstico e da arquitetura. Preparação pública, versionamento, tags, publicação e homologação manual ficam sob decisão do proprietário. O ciclo trata exclusivamente do Desinstalador Avançado. [Backlog sequencial](post-rc26-backlog.md)
+O ciclo aprimorou o Desinstalador Avançado e reuniu os refinamentos da Etapa 14. A versão declarada permaneceu em 1.0.0-rc.26 durante o desenvolvimento. Com a homologação aprovada, a Etapa 17 declara 1.0.0-rc.27 como pré-lançamento e prepara a publicação. A assinatura e a publicação pública ficam com o proprietário. [Backlog sequencial](post-rc26-backlog.md)
 
 **Decisão do proprietário.** A Etapa 09 está tecnicamente aprovada. A Etapa 10 foi autorizada integralmente. A homologação manual consolidada será realizada exclusivamente pelo proprietário ao final do desenvolvimento.
 
@@ -28,6 +28,8 @@ Esta entrega prepara a decisão do proprietário. O produto continua em 1.0.0-rc
 **Complementação 15A.** A reconciliação passou a considerar o diário e as duas chaves. A exclusão sem KTM passou a relatar a escrita na última janela, que ainda podia se perder. A complementação também capturou classe e volatilidade, declarou SACL não lida, restringiu associações em contexto elevado e ajustou o ambiente do Explorer. [Complementação](post-rc26-etapa15a-complementacao.md)
 
 **Etapa 15B.** A remoção de Registro agora exige KTM. Folhas de Software elegíveis recebem backup verificado com a origem intacta quando o KTM está indisponível. A recuperação de Registro preserva os recibos e as cópias legadas até haver condições seguras. A 15B verificou os sete achados, reforçou a durabilidade do backup e corrigiu a verificação de volatilidade transacional e a liberação dos objetos de processo do Explorer. A Etapa 16 fica com o proprietário e incorpora as pendências nativas do relatório. [Verificação dirigida e roteiro](post-rc26-etapa15b-verificacao-final.md)
+
+**Etapas 16 e 17.** O proprietário aprovou a homologação manual consolidada e autorizou a preparação definitiva da RC.27. Os cenários nativos que carecem de evidência individual continuam identificados na matriz técnica. A preparação engloba documentação bilíngue, validação do candidato, integração e tag oficial. A publicação aguarda a assinatura e a execução do menu pelo proprietário. [Relatório da Etapa 17](post-rc26-etapa17-preparacao-publicacao.md)
 
 ## Auditoria da RC.26
 

@@ -215,6 +215,11 @@ Definir gestão de capacidade e descarte explícito de backups de máquina com d
 
 ## 16 — Homologação do proprietário
 
-- [ ] Homologar o portátil nos dois idiomas e percorrer o roteiro da Etapa 15B.
-- [ ] Qualificar KTM indisponível no ambiente nativo, KTM nas operações de máquina, SACL com auditoria, HKLM, ProgramData, Administrator Protection, Explorer, atalhos, volumes, links, armazenamento, âncoras e descarte administrativo.
-- [ ] Registrar o aceite e a decisão do proprietário sobre publicação.
+- [x] Registrar o aceite do proprietário na homologação manual e a autorização para preparar a publicação como pré-lançamento.
+- [ ] Registrar evidência individual para os cenários específicos de qualificação nativa ainda abertos na matriz da Etapa 15B.
+
+## 17 — Preparação da publicação
+
+- [x] Declarar 1.0.0-rc.27 e atualizar READMEs, changelog e notas bilíngues preservando as imagens existentes.
+- Validar os controles automatizados e a procedência, integrar em main e associar a tag oficial ao commit validado. A execução consta no [relatório da Etapa 17](post-rc26-etapa17-preparacao-publicacao.md).
+- [ ] Preparar e assinar os artefatos oficiais e publicar a pre-release pelo menu. Responsável: proprietário.

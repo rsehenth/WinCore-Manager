@@ -14,9 +14,9 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 
 WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings, hardware information, process monitoring and benchmarks into one window. It reads first, shows what it found and asks before it changes your system. The changes it makes on its own are updating itself, which you can [turn off](#updating-wincore-manager), and keeping the WinGet App Installer current at startup, at most once a day. It is written in C# with WPF on .NET 10.
 
-**Status: release candidate (pre-release).** This page describes **1.0.0-rc.26**. Until it is published, the latest download is [1.0.0-rc.25](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.25). Read [Known limitations](#known-limitations) before use.
+**Release candidate 1.0.0-rc.27 (pre-release).** Check [official downloads](https://github.com/rsehenth/WinCore-Manager/releases) for availability. The previous published version is [1.0.0-rc.26](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.26). Read [Known limitations](#known-limitations) before use.
 
-**Contents:** [Goals](#goals), [What is new](#what-is-new-in-100-rc26), [Screenshots](#screenshots), [Features](#features), [Requirements](#system-requirements-and-compatibility), [Download](#download-and-portable-use), [Updates](#updating-wincore-manager), [Security and privacy](#security-and-privacy), [Limitations](#known-limitations), [Technology](#technology), [Build](#build-from-source), [Links](#official-links), [License](#license)
+**Contents:** [Goals](#goals), [What is new](#what-is-new-in-100-rc27), [Screenshots](#screenshots), [Features](#features), [Requirements](#system-requirements-and-compatibility), [Download](#download-and-portable-use), [Updates](#updating-wincore-manager), [Security and privacy](#security-and-privacy), [Limitations](#known-limitations), [Technology](#technology), [Build](#build-from-source), [Links](#official-links), [License](#license)
 
 ## Goals
 
@@ -27,14 +27,18 @@ WinCore Manager brings application and driver updates, system repair, uninstalli
 
 WinCore Manager is not an antivirus and does not replace Microsoft Defender or other security tools.
 
-## What is new in 1.0.0-rc.26
+WinCore Manager is actively developed, with work and improvements taking place daily. The maintainer focuses on security, stability, performance and user experience, along with protecting user data, improving the architecture and code quality, preventing regressions and refining existing features. Releases follow automated tests, regression checks, independent technical audits, code reviews and manual validation.
 
-- **Startup:** improved control of eligible entries and real impact based on available Windows measurements.
-- **App Center:** refreshed Registry, MSIX and WinGet inventory, with improved identification and partial-result handling.
-- **Process Monitor:** a more compact header.
-- **Reliability:** improved backups, rollback and WinGet process supervision.
+More than 10 external users have tested WinCore Manager. The maintainer also tested it on three additional computers, including an older laptop. The results were satisfactory in the scenarios evaluated. This testing spans the project’s development, and coverage varies by version, hardware and Windows configuration.
 
-See the [release notes](docs/releases/v1.0.0-rc.26.md) and [changelog](CHANGELOG.md) for details and limitations.
+## What is new in 1.0.0-rc.27
+
+- **Advanced Uninstaller:** improved leftover identification, selective cleanup, verifiable backups, quarantine, recovery and operation history.
+- **Maintenance:** shortcuts to Device Manager and Disk Management and a confirmed restart of Windows Explorer.
+- **Startup and Tweaks:** progress based on completed stages of startup investigation and a shortcut to Windows Notifications.
+- **My Computer:** the new My Computer Overview tab brings hardware and Windows information together.
+
+See the [release notes](docs/releases/v1.0.0-rc.27.md) and [changelog](CHANGELOG.md) for details and limitations.
 
 ## Screenshots
 
@@ -175,7 +179,7 @@ Live gauges for CPU, memory, GPU and system drive, Windows edition and activatio
 - SFC VerifyOnly and Scannow, DISM CheckHealth, ScanHealth and RestoreHealth, CHKDSK `/scan` and DNS cache flush, each after confirmation and with administrator rights. **Full Repair** runs DISM RestoreHealth and then SFC Scannow.
 - The state and progress bar appear immediately. SFC and DISM report real progress through ConPTY, percentages and CHKDSK progress are interpreted from the tool output, and Full Repair shows progress by stage. The log is updated promptly and sensitive operations stay supervised.
 - Cancellation is reported at once. A step that cannot be interrupted safely finishes, and no further step starts. SFC and DISM are protected from involuntary termination, and an authorized cancellation is preserved.
-- Opens the Windows Malicious Software Removal Tool and Windows Memory Diagnostic.
+- Opens the Windows Malicious Software Removal Tool, Windows Memory Diagnostic, Device Manager and Disk Management. Restarting Windows Explorer affects the current session and requires confirmation.
 
 **Drive health.** Condition, temperature, remaining life, wear, power-on hours and reallocated or pending sectors, where the drive and Windows expose them. Reading only; no destructive test.
 
@@ -188,12 +192,17 @@ The page is titled **Advanced Uninstaller**; the sidebar keeps the short name.
 - Lists installed programs, with technical components apart, and runs their own uninstallers one at a time.
 - Uses original icons already available locally first, including MSI resources without an extension, AppX/MSIX packages, shortcut icons and Shell resources. Identity association is improved, the cache is bounded and duplicate queries are deduplicated.
 - Checks the Registry and Windows Installer context. Entries that fail the checks stay blocked.
-- Offers an optional search for leftovers after uninstall. With authorization, findings are reviewed and selected before explicit removal confirmation. Eligible files go to quarantine, eligible Registry keys are backed up first, and eligible ProgramData folders can go to the Recycle Bin one at a time. Detection is not exhaustive.
+- Captures available program metadata before uninstalling. An optional investigation uses that evidence to identify related files, folders and Registry entries. Large result lists are loaded in batches to keep the review responsive.
+- Lets you review findings and select eligible items individually before confirming cleanup. Personal or shared data and items with insufficient evidence are protected. Administrative operations require the appropriate permissions and recheck targets before changing them.
+- Moves eligible files and folders to quarantine and verifies backups before removing eligible Registry entries. The operation history and Backups view show outcomes and support recovery where available, including after interruptions. Recovery protects existing data from being overwritten. The separate supervised Recycle Bin option retains the limitation described below.
+- When Windows Kernel Transaction Manager (KTM) is unavailable, WinCore leaves Registry keys in place and creates verifiable backups for eligible keys. Leftover detection and cleanup depend on the evidence and permissions available.
 - Has a separate view to remove eligible optional Windows apps.
 
 ### Startup
 
 Registry Run entries, Startup folder shortcuts, scheduled tasks and Store app startup tasks. Eligible entries can be turned off and on again; others are read only or open in Windows. Changes can be staged and applied or discarded together; eligible operations request elevation when necessary. Entries for all users need administrator rights. Original local icons are resolved from the entry target, shortcut and available Shell resources, with bounded cache and deduplicated queries.
+
+During investigation, a progress bar reflects which stages have finished.
 
 ### Cleanup
 
@@ -203,7 +212,7 @@ Measures temporary files and caches by category, shows a preview and removes onl
 
 ### Tweaks
 
-One page, with each adjustment in its own card: power plan, display and sleep timeouts, File Explorer options, System Restore information, Windows performance options, game background capture, search indexing, Widgets, Edge background and startup boost, Delivery Optimization, suggestions, sync, appearance and hibernation, with the current state where it can be read. Most open the matching Windows or Edge settings page; hibernation can be changed and restored from WinCore. Apply, undo and history work as before. The Basic/Advanced choice and the Background apps section are no longer part of the page.
+One page, with each adjustment in its own card: power plan, display and sleep timeouts, File Explorer options, Windows Notifications, System Restore information, Windows performance options, game background capture, search indexing, Widgets, Edge background and startup boost, Delivery Optimization, suggestions, sync, appearance and hibernation, with the current state where it can be read. Most open the matching Windows or Edge settings page; hibernation can be changed and restored from WinCore. Apply, undo and history work as before. The Basic/Advanced choice and the Background apps section are no longer part of the page.
 
 ### Privacy & Security
 
@@ -214,7 +223,7 @@ One page, with each adjustment in its own card: power plan, display and sleep ti
 
 ### My Computer and Sensors
 
-- **My Computer:** inventory of Windows, processor, graphics, memory, storage, motherboard, firmware, network and displays, by category or as a full list, with export to TXT.
+- **My Computer:** inventory of Windows, processor, graphics, memory, storage, motherboard, firmware, network and displays, by category or as a full list, with export to TXT. The first tab, **My Computer Overview**, summarizes Windows and hardware from the inventory.
 - **Sensors:** processor use and clock, memory, drive temperatures and health, and NVIDIA temperature, clocks, power, video memory and fans where the driver reports them. CPU temperature on supported Intel processors needs WinCore running as administrator and the [PawnIO](https://pawnio.eu/) 2.2 or later driver already installed. Missing readings are shown as unavailable. The page keeps the summary cards and the Drive Health shortcut; the collapsible advanced diagnostics section was removed, and the sensor sources and thermal protection are unchanged.
 
 ### Process Monitor
@@ -347,7 +356,7 @@ Report vulnerabilities as described in the [security policy](SECURITY.md).
 - No per-process network monitoring, and no memory or disk stress test.
 - Per-process GPU figures depend on Windows performance counters and can be unavailable.
 - CPU temperature needs the conditions in [My Computer and Sensors](#my-computer-and-sensors). Motherboard temperatures are not shown.
-- Validation relies on automated tests and the owner's checks on real hardware. Driver installation, repairs, uninstalls, startup, policy and service changes have not been signed off across a range of machines. Keep a backup or restore point.
+- Validation covers specific scenarios. Driver installation, repairs, uninstalls, startup, policy and service changes can behave differently depending on the hardware and Windows configuration. Keep a backup or restore point.
 - Compatibility with the minimum WinGet version (1.12.470) was checked in source code, not by running that version.
 - Leftover folders go to the Recycle Bin from a protected staging folder, so Explorer's **Restore** returns them there, not to their original location.
 - A driver restore point depends on Windows accepting the request.
@@ -399,7 +408,7 @@ Signed publication is subject to `tools/Assert-ReleaseGate.ps1` and the release 
 | `distribution/Licencas/` | Third-party license and notice texts, bundled in the portable ZIP |
 | `docs/` | Portuguese README, release notes, licensing and design notes, screenshots |
 
-Contributions and bug reports are welcome: see the [contribution guide](CONTRIBUTING.md), and remove personal data from logs and screenshots before attaching them.
+Suggestions, bug reports and community contributions are welcome: see the [contribution guide](CONTRIBUTING.md), and remove personal data from logs and screenshots before attaching them.
 
 ## Official links
 
