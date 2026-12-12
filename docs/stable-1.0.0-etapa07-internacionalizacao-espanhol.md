@@ -26,15 +26,15 @@
 | Verificação | Resultado | Evidência |
 |---|---|---|
 | Paridade, valores vazios e placeholders PT/EN/ES | 5.190/5.190 | `localization-final.trx` |
-| Testes direcionados de localização, idioma, navegação, catálogo, manutenção e WinGet | **427/427** | `stage07-targeted.trx` |
+| Testes direcionados de localização, idioma, navegação, catálogo, manutenção e WinGet | **429/429** | `final-targeted.trx`, `localization-es-final.trx` |
 | Navegação e catálogo nos três idiomas | **7/7** | `navigation-es-2.trx` |
 | Smoke de idioma (`pt-BR → en-US → es-ES → pt-BR`) | **3/3** | `smoke-languages.trx` |
 | NebulaFeaturesHarness.Tests | **54/54** | `nebula-etapa07.trx` |
 | Regressão do assistente de recuperação | **13/13 PASS** | `recovery-etapa07.log` |
-| Quatro builds Release (`--no-incremental -warnaserror`) | **4/4, 0 erros, 0 avisos** | `build-*.log`, `build-exits.txt` |
+| Quatro builds Release (`--no-incremental -warnaserror`) | **4/4, 0 erros, 0 avisos** | `final-build-*.log`, `final-build-exits.txt` |
 | Smoke do pacote portátil nos três idiomas | **3/3** | `smoke-etapa07.log` |
 
-O smoke do pacote abriu o aplicativo em cada idioma, navegou até Configurações e Histórico, trocou o idioma pela interface, confirmou a persistência em `settings.json`, encerrou com código 0, não deixou processos residuais e verificou `PRAGMA integrity_check = ok` com `user_version = 1` no SQLite.
+O smoke do pacote abriu o aplicativo em cada idioma, navegou até Configurações e Histórico, trocou o idioma pela interface, confirmou a persistência em `settings.json`, encerrou com código 0, não deixou processos residuais e verificou `PRAGMA integrity_check = ok` com `user_version = 1` no SQLite. A formatação regional espanhola (data, temperatura e tamanho) e a tradução de mensagens dinâmicas também são verificadas pelos testes de localização.
 
 ## Candidatos de laboratório
 

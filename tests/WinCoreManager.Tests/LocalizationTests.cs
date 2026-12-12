@@ -246,9 +246,18 @@ public class LocalizationTests
         }
     }
 
+    [Fact]
+    public void Presentation_text_translates_dynamic_messages_to_spanish()
+    {
+        var spanish = CultureInfo.GetCultureInfo("es-ES");
+        Assert.Equal("Idioma cambiado.", PresentationText.Translate(LocalizationService.Source("Message.LanguageApplied"), spanish));
+        Assert.Equal("Configuración", LocalizationService.Resources.GetString("Message.Settings", spanish));
+    }
+
     [Theory]
     [InlineData("pt-BR", "23/11/2026", "31,5 °C")]
     [InlineData("en-US", "11/23/2026", "31.5 °C")]
+    [InlineData("es-ES", "23/11/2026", "31,5 °C")]
     public void Typed_dates_and_measurements_use_the_display_culture(string language, string date, string temperature)
     {
         var culture = CultureInfo.GetCultureInfo(language);
