@@ -1,5 +1,7 @@
 # RC.27 — Etapa 17 — Preparação da publicação
 
+**Estado em 12/12/2026.** A validação local passou. A integração está bloqueada pelas falhas do CI oficial no Windows. O PR permanece aberto e a tag oficial está pendente.
+
 ## Decisão e escopo
 
 O proprietário aprovou a homologação manual da Etapa 16 e autorizou a preparação de `1.0.0-rc.27` como pré-lançamento. A assinatura ECDSA P-256 e a publicação da GitHub Release pertencem ao proprietário.
@@ -23,6 +25,7 @@ Os logs da Etapa 17 ficam em `D:\Testes\WinCoreManager-Evidence\post-rc26\17-pre
 | Controle | Resultado local |
 | --- | --- |
 | Builds Release | Solução, VisualHarness, PortableReleaseVerifier e NebulaFeaturesHarness.Tests com `-warnaserror --no-incremental`, em saídas independentes. Zero avisos e erros. |
+| Suíte protegida | 3.647 aprovados, 9 ignorados, zero falhas. Sessão padrão, com E/S de disco real desabilitada. |
 | Nebula e guardas do Registro | Nebula 54/54. Guardas do Registro 15/15 no snapshot com as fontes. O verificador também inspecionou 273 binários do pacote. |
 | Pacote e procedência | Portátil e ZIP de fontes verificados em modo UnsignedCandidate, com versão, commit, SHA-256 e manifesto de 311 entradas. |
 | Smoke PT-BR e EN-US | Navegação localizada, SQLite inicializado antes do fechamento, `integrity_check=ok` e saída 0, com zero processos residuais nos dois idiomas. |
@@ -31,11 +34,17 @@ Os logs da Etapa 17 ficam em `D:\Testes\WinCoreManager-Evidence\post-rc26\17-pre
 
 A primeira sonda de smoke leu o SQLite durante sua inicialização. Houve um journal de rollback em EN-US, recuperável em cópia de laboratório. O reteste nos dois idiomas aguardou a inicialização sem abrir a base e conferiu a integridade após o encerramento. Os logs preservam as tentativas. Os pacotes locais de verificação pertencem ao canal Candidate.
 
-O [PR da branch](https://github.com/rsehenth/WinCore-Manager/pulls?q=is%3Apr+head%3Afeature%2Fpost-rc26-improvements) e as execuções de CI da branch, do PR e de `main` registram a integração. A [tag oficial v1.0.0-rc.27](https://github.com/rsehenth/WinCore-Manager/tree/v1.0.0-rc.27) identifica o commit definitivo validado em `main`. A árvore do PR, a árvore integrada, a tag anotada local e a referência remota precisam corresponder. A assinatura e a publicação da distribuição são verificadas no menu pelo proprietário.
+## Bloqueio no CI oficial
+
+- [PR #30](https://github.com/rsehenth/WinCore-Manager/pull/30) aberto para `main`. A branch remota aponta para `b10ef260a51eb82a61cef5df4ab0cc3d0bac0dbd`. A árvore de integração de teste do PR é idêntica à da branch, `8d771363daccee09e3f86d244ff41ec3b90dcf61`.
+- [CI da branch](https://github.com/rsehenth/WinCore-Manager/actions/runs/48982489720) e [CI do PR](https://github.com/rsehenth/WinCore-Manager/actions/runs/48982491728) aprovaram builds, empacotamento, verificação do candidato e fixtures da automação. Ambas as suítes terminaram com 57 falhas, 3.572 aprovados e 27 ignorados.
+- O runner oficial registrou `IsPrivilegedProcess=True`. As falhas incluem fixtures que esperam a operação padrão em HKCU, inventário de backups de usuário, a chamada de ferramenta nativa em contexto padrão e verificações de ACL sem token padrão acessível. O CI deve ser requalificado com as permissões esperadas pela suíte e as garantias de cobertura preservadas. A aprovação local em sessão padrão permanece registrada.
+- `main` permanece em `f3f692d89d6aaae8b6ccb7db1ee8de22d169dbbd`, da RC.26. A integração e o CI de `main` para a RC.27 estão pendentes. A tag `v1.0.0-rc.27` está ausente local e remotamente. A GitHub Release da RC.27 está ausente.
+- O checkout dedicado da automação permanece limpo na RC.26. O preflight público confirmou que a versão RC.27 é elegível como pré-lançamento e que a estação dispõe do SDK, do runtime e das ferramentas C++ necessárias. O checkout oficial só pode preparar a distribuição após a integração, o CI de `main` e a tag.
 
 ## Preparação, assinatura e publicação pelo proprietário
 
-Abra em uma sessão padrão do Windows, sem elevação:
+Use estas instruções após a resolução do bloqueio, com o commit definitivo de `main` e a tag oficial validados. Abra o menu em uma sessão padrão do Windows, sem elevação:
 
 ```powershell
 & 'D:\Testes\Projects\WinCore-Manager-release-automation\Release-WinCore.cmd'
@@ -45,6 +54,6 @@ Abra em uma sessão padrão do Windows, sem elevação:
 2. Confira a versão `1.0.0-rc.27`, a tag `v1.0.0-rc.27` e o commit validado. Use a pasta nova `D:\Testes\Projects\WinCore-Manager-release-automation\artifacts\release-1.0.0-rc.27`, que é o padrão do menu.
 3. Informe o caminho absoluto do SPKI público aprovado, o SHA-256 confirmado no registro de custódia e o caminho absoluto do assinador P-256 provisionado. Quando solicitado, informe o caminho da chave PKCS#8 criptografada, fora do checkout e do staging. Digite a frase secreta diretamente no assinador.
 4. Confira a verificação do portátil, do ZIP de fontes, da assinatura destacada e do `SHA256SUMS.txt`. O menu verifica também a assinatura do manifesto, a recuperação e o smoke. Para retomar a validação de um conjunto completo, use a opção 1, informe a mesma pasta e digite `VALIDAR`.
-5. Use **2 — Publicar release** após conferir os quatro artefatos e os respectivos hashes. O publicador pede a tag e o SHA completos. O sufixo `-rc.27` mantém a publicação como pre-release. O menu cria e verifica um rascunho antes da publicação.
+5. Use **2 — Publicar release** após conferir os quatro artefatos e os respectivos hashes. No campo de confirmação do publicador, informe `v1.0.0-rc.27 <SHA completo validado da main>`, na mesma linha. O sufixo `-rc.27` mantém a publicação como pre-release. O menu cria e verifica um rascunho antes da publicação.
 
-O [procedimento da automação oficial](RELEASE-MENU.md) contém os detalhes dos parâmetros e da retomada. A RC.27 aguarda a preparação dos artefatos assinados e a publicação pelo proprietário.
+O [procedimento da automação oficial](RELEASE-MENU.md) contém os detalhes dos parâmetros e da retomada. A preparação oficial dos artefatos, a assinatura e a publicação aguardam a liberação do CI e da tag.
