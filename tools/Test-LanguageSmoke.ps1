@@ -131,7 +131,7 @@ foreach ($language in @('pt-BR', 'en-US', 'es-ES')) {
         Assert-Clean "$language closed"
     }
     finally {
-        if (!$process.HasExited) { $process.Kill($true) }
+        if (!$process.HasExited) { $process.Kill() }
         $process.Dispose()
     }
 }

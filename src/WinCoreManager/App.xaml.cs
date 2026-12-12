@@ -1034,7 +1034,7 @@ public partial class App : Application
             var culture = System.Globalization.CultureInfo.GetCultureInfo(LocalizationService.English);
             if (LocalizationService.Resources.GetResourceSet(culture, true, false) is null ||
                 LocalizationService.Resources.GetResourceSet(
-                    System.Globalization.CultureInfo.GetCultureInfo(LocalizationService.Spanish), true, false) is null)
+                    System.Globalization.CultureInfo.GetCultureInfo("es"), true, false) is null)
             {
                 ShutdownApplication(2);
                 return;
