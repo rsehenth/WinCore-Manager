@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $PortableFolder,
     [Parameter(Mandatory)] [string] $Evidence,
