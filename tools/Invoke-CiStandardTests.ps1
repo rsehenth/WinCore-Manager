@@ -39,15 +39,26 @@ if ($PSCmdlet.ParameterSetName -eq 'Standard') {
     $env:WINCORE_REAL_DISK_IO = '0'
     $env:WINCORE_STAGE13A_ELEVATED_FIXTURES = '0'
     Write-Host "Standard test account $($identity.Name); SID=$ExpectedSid; administrator=$isAdministrator; profile=$profilePath; HKCU loaded."
-    $results = Join-Path $env:TEMP 'WinCoreCiResults'
+    # The runner account restored NuGet packages in its own profile. Launch the built suite with VSTest
+    # so the alternate account does not depend on the runner's MSBuild restore paths.
+    $assembly = Join-Path $repo 'tests\WinCoreManager.Tests\bin\Release\net10.0-windows\WinCoreManager.Tests.dll'
+    if (!(Test-Path -LiteralPath $assembly -PathType Leaf)) { throw 'The built Release test assembly is missing.' }
+    $results = Join-Path $env:TEMP ('WinCoreCiResults-' + [guid]::NewGuid().ToString('N'))
+    $report = Join-Path $results 'standard.trx'
     $ErrorActionPreference = 'Continue'
-    & $Dotnet test (Join-Path $repo 'WinCoreManager.sln') -c Release --no-build --no-restore --results-directory $results --logger 'trx;LogFileName=standard.trx' -- xUnit.ParallelizeTestCollections=false
+    & $Dotnet test $assembly --results-directory $results --logger 'trx;LogFileName=standard.trx' -- xUnit.ParallelizeTestCollections=false
     $result = $LASTEXITCODE
-    if (Test-Path -LiteralPath (Join-Path $results 'standard.trx')) {
-        Select-String -LiteralPath (Join-Path $results 'standard.trx') -Pattern 'HKCU SOFTWARE read-only KTM=' |
-            ForEach-Object { $_.Line.Trim() }
+    $ErrorActionPreference = 'Stop'
+    if ($result -ne 0) { exit $result }
+    if (!(Test-Path -LiteralPath $report -PathType Leaf)) { throw 'The standard suite produced no TRX report.' }
+    [xml] $testRun = Get-Content -LiteralPath $report -Raw
+    $counts = $testRun.TestRun.ResultSummary.Counters
+    if ([int]$counts.executed -lt 1 -or [int]$counts.passed -lt 1 -or [int]$counts.failed -ne 0) {
+        throw 'The standard suite produced no successful test execution.'
     }
-    exit $result
+    Write-Host "Standard suite total=$($counts.total); passed=$($counts.passed); failed=$($counts.failed); skipped=$($counts.notExecuted)."
+    Select-String -LiteralPath $report -Pattern 'HKCU SOFTWARE read-only KTM=' | ForEach-Object { $_.Line.Trim() }
+    exit 0
 }
 
 # This account is provisioned only on disposable GitHub-hosted runners.
