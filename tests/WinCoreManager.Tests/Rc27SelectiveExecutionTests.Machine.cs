@@ -182,21 +182,27 @@ public sealed partial class Rc27SelectiveExecutionTests
                 var report = await Run(executor, [value, leafChoice], [value.Item, leafChoice.Item]);
                 if (ktm == 6801)
                 {
-                    Assert.Equal(0, report.FailureCount);
-                    Assert.Equal(1, report.SkippedCount);
-                    Assert.Equal(1, report.SuccessCount);
+                    Assert.Equal((0, 2, 0), (report.SuccessCount, report.SkippedCount, report.FailureCount));
                     using var preserved = root.OpenSubKey(@"SOFTWARE\WOW6432Node\Fixture")!;
                     Assert.Equal(RegistryValueKind.ExpandString, preserved.GetValueKind("Path"));
                     Assert.Equal(17, preserved.GetValue("Canary"));
-                    Assert.Null(preserved.OpenSubKey("Leaf"));
+                    using var original = preserved.OpenSubKey("Leaf")!;
+                    Assert.Equal("fixture", original.GetValue("Mode"));
+                    using var otherView = root.OpenSubKey(@"SOFTWARE\Fixture")!;
+                    Assert.Empty(otherView.GetSubKeyNames());
+                    Assert.Empty(otherView.GetValueNames());
+
                     var uncommitted = Assert.Single(executor.GetReceipts(), r => r.Category == ResidueCategory.RegistryValue);
                     Assert.Equal(SelectiveResidueState.Blocked, uncommitted.State);
                     Assert.False(File.Exists(MachineJournal.Payload(uncommitted.Id)));
-                    var parked = Assert.Single(executor.GetReceipts(), r => r.Category == ResidueCategory.RegistryKey);
-                    Assert.True(parked.RegistryRenamed);
-                    Assert.Equal(QuarantineRestoreStatus.Restored, executor.Restore(parked.Id, default).Status);
-                    using var recoveredWithoutKtm = root.OpenSubKey(@"SOFTWARE\WOW6432Node\Fixture\Leaf")!;
-                    Assert.Equal("fixture", recoveredWithoutKtm.GetValue("Mode"));
+                    var backedUp = Assert.Single(executor.GetReceipts(), r => r.Category == ResidueCategory.RegistryKey);
+                    Assert.Equal((SelectiveResidueState.Blocked, false), (backedUp.State, backedUp.RegistryRenamed));
+                    Assert.Equal(@"\REGISTRY\MACHINE\SOFTWARE\WOW6432Node\Fixture\Leaf", backedUp.PhysicalRegistryPath);
+                    var payload = Assert.IsType<SelectiveRegistryBackup>(SelectiveResidueExecution.ReadRegistryBackup(MachineJournal, backedUp));
+                    var mode = Assert.Single(payload.Values);
+                    Assert.Equal(("Mode", 1), (mode.Name, mode.Type));
+                    Assert.Equal(ResidueRegistryMutation.ReadSecurity(original.Handle), payload.Security);
+                    Assert.Equal(QuarantineRestoreStatus.Failed, executor.Restore(backedUp.Id, default).Status);
                     return;
                 }
                 Assert.True(report.IsFullSuccess, string.Join(" | ", report.Results.Select(r => r.Message)));
