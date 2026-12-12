@@ -44,10 +44,17 @@ A implementação, os testes e a validação do portátil estão no [relatório 
 
 ## Etapa 04
 
-A implementação, os testes e a validação do portátil estão no [relatório da Etapa 04](stable-1.0.0-etapa04-menu-lateral-recolhivel.md). A Etapa 05 aguarda autorização.
+A implementação, os testes e a validação do portátil estão no [relatório da Etapa 04](stable-1.0.0-etapa04-menu-lateral-recolhivel.md). O smoke complementar de saída, SQLite, instância única, bandeja e geometria está no [relatório da Etapa 05](stable-1.0.0-etapa05-preferencia-administrador.md).
 
 - **Hipótese A.** Recolher é só layout: uma coluna animada e uma propriedade anexada herdada bastam, sem recriar páginas nem ViewModels.
 - **Hipótese B.** A preferência cabe no `settings.json` existente como booleano opcional; arquivos antigos e valores inválidos caem em expandido.
 - **Hipótese C.** A faixa recolhida precisa caber os ícones inteiros mesmo com a navegação rolando; por isso a barra de rolagem fica oculta nesse estado.
 - **Critério de parada.** Provar alternância sem recriar a página, navegação recolhida, persistência e compatibilidade, dicas localizadas, temas, idiomas, alternâncias consecutivas, redimensionamento, ícones sem corte e portátil de laboratório.
-- **Fora do escopo.** Preferência de modo administrador (Etapa 05) e instalador próprio (Etapa 06).
+## Etapa 05
+
+A preferência de modo administrador foi implementada e validada em laboratório. O [relatório da Etapa 05](stable-1.0.0-etapa05-preferencia-administrador.md) registra o código, os cenários, a procedência do ZIP e os limites.
+
+- **Consentimento.** A confirmação oferece elevação pontual e uma opção inicialmente desmarcada para salvar a escolha. Configurações permite ativar e desativar em PT-BR e EN-US.
+- **Escopo.** O mesmo SID governa a preferência e a transferência automática. O logon continua independente. Aberturas duplicadas restauram a instância existente, inclusive da bandeja.
+- **Verificação.** Foram validados o relançamento e suas recusas com fixtures, 688 casos de regressão direcionada, os quatro builds Release, o portátil e o smoke complementar da Etapa 04.
+- **Próxima etapa.** O início da Etapa 06 aguarda autorização do proprietário.

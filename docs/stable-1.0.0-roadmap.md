@@ -16,8 +16,8 @@ A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em u
 | 01 | [Seleção voluntária de resíduos inconclusivos elegíveis](stable-1.0.0-etapa01-desinstalador.md) | GPT 6.2 Sol · Extra High | Implementada e validada em laboratório. Ciclo real do AudioRouter pendente. |
 | 02 | [Aviso localizado ao lado de Corrigir Explorer e MarkText na Central de Apps](stable-1.0.0-etapa02-aviso-explorer-marktext.md) | DeepSeek 4.1 Flash | Implementada; validação de laboratório registrada. |
 | 03 | [Modal de Saúde dos Discos em Sensores](stable-1.0.0-etapa03-modal-saude-discos.md) | Sonnet 5.5 · High | Implementada; validação de laboratório registrada. |
-| 04 | [Menu lateral recolhível em todos os módulos](stable-1.0.0-etapa04-menu-lateral-recolhivel.md) | Sonnet 5.5 · High | Implementada; validação de laboratório registrada. |
-| 05 | Preferência por usuário para solicitar elevação em aberturas manuais | GPT 6.1 Terra · High | Planejada |
+| 04 | [Menu lateral recolhível em todos os módulos](stable-1.0.0-etapa04-menu-lateral-recolhivel.md) | Sonnet 5.5 · High | Implementada. O smoke complementar foi concluído na Etapa 05. |
+| 05 | [Preferência por usuário para solicitar elevação em aberturas manuais](stable-1.0.0-etapa05-preferencia-administrador.md) | GPT 6.2 Sol · High | Implementada e validada em laboratório. |
 | 06 | Instalador próprio EXE e distribuição portátil ZIP, incluindo adaptação do atualizador e da automação de release | A definir | Autorizada pelo proprietário para implementação futura; não iniciada |
 | 07 | Integração e validação consolidada | GPT 6.1 Terra · High | Depois das etapas 01 a 06 |
 | 08 | Revisão técnica direcionada das alterações e reteste dos achados concretos | Opus 5.5 · High | Depois da integração |
