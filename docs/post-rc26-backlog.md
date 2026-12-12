@@ -222,5 +222,5 @@ Definir gestão de capacidade e descarte explícito de backups de máquina com d
 
 - [x] Declarar 1.0.0-rc.27 e atualizar READMEs, changelog e notas bilíngues preservando as imagens existentes.
 - [x] Validar localmente os builds, os testes, o empacotamento e a procedência do candidato em sessão padrão.
-- [ ] Requalificar o CI oficial após as falhas em runner elevado. Integrar em `main`, aguardar o CI do commit integrado e associar a tag oficial somente após a aprovação. [Relatório da Etapa 17](post-rc26-etapa17-preparacao-publicacao.md).
+- [ ] Acompanhar a requalificação do CI oficial após ajustar o contexto das fixtures. Integrar em `main` e associar a tag após o CI do commit integrado. O PR e a tag registram o resultado. [Relatório da Etapa 17](post-rc26-etapa17-preparacao-publicacao.md).
 - [ ] Preparar e assinar os artefatos oficiais e publicar a pre-release pelo menu. Responsável: proprietário.

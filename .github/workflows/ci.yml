@@ -29,7 +29,11 @@ jobs:
       - name: Build and verify the unsigned portable candidate
         shell: powershell
         run: ./tools/New-PortableRelease.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'wincore-portable-candidate')
-      - name: Report Windows runner privilege
-        run: Write-Host "Windows runner IsPrivilegedProcess=$([Environment]::IsPrivilegedProcess)"
-      # Cross-volume tests skip themselves; nothing is installed or maintained on the runner.
-      - run: dotnet test WinCoreManager.sln -c Release --no-build -- xUnit.ParallelizeTestCollections=false
+      - name: Verify elevated launch and registry safeguards
+        run: >-
+          dotnet test WinCoreManager.sln -c Release --no-build --no-restore
+          --filter 'FullyQualifiedName~NativeMaintenanceTests|FullyQualifiedName~PostRc26Etapa14Tests|FullyQualifiedName~PostRc26Etapa14ExplorerTests|FullyQualifiedName~RegistryRenameGuardTests|FullyQualifiedName~Stage13B_NoAssemblyImportsRegistryKeyRename|FullyQualifiedName~KtmProbeReportsNativeProfileAndMachineHiveSeparately'
+          --logger 'console;verbosity=detailed' -- xUnit.ParallelizeTestCollections=false
+      - name: Run the full suite as a Windows standard user
+        shell: powershell
+        run: ./tools/Invoke-CiStandardTests.ps1

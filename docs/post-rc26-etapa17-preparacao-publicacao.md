@@ -1,6 +1,6 @@
 # RC.27 — Etapa 17 — Preparação da publicação
 
-**Estado em 12/12/2026.** A validação local passou. A integração está bloqueada pelas falhas do CI oficial no Windows. O PR permanece aberto e a tag oficial está pendente.
+**Estado da distribuição.** RC.27 é um pré-lançamento. O [PR #30](https://github.com/rsehenth/WinCore-Manager/pull/30) registra a integração e os controles oficiais. A assinatura e a publicação pertencem ao proprietário.
 
 ## Decisão e escopo
 
@@ -34,17 +34,27 @@ Os logs da Etapa 17 ficam em `D:\Testes\WinCoreManager-Evidence\post-rc26\17-pre
 
 A primeira sonda de smoke leu o SQLite durante sua inicialização. Houve um journal de rollback em EN-US, recuperável em cópia de laboratório. O reteste nos dois idiomas aguardou a inicialização sem abrir a base e conferiu a integridade após o encerramento. Os logs preservam as tentativas. Os pacotes locais de verificação pertencem ao canal Candidate.
 
-## Bloqueio no CI oficial
+## Causa das falhas iniciais e correção do CI
 
-- [PR #30](https://github.com/rsehenth/WinCore-Manager/pull/30) aberto para `main`. A branch remota aponta para `b10ef260a51eb82a61cef5df4ab0cc3d0bac0dbd`. A árvore de integração de teste do PR é idêntica à da branch, `8d771363daccee09e3f86d244ff41ec3b90dcf61`.
-- [CI da branch](https://github.com/rsehenth/WinCore-Manager/actions/runs/48982489720) e [CI do PR](https://github.com/rsehenth/WinCore-Manager/actions/runs/48982491728) aprovaram builds, empacotamento, verificação do candidato e fixtures da automação. Ambas as suítes terminaram com 57 falhas, 3.572 aprovados e 27 ignorados.
-- O runner oficial registrou `IsPrivilegedProcess=True`. As falhas incluem fixtures que esperam a operação padrão em HKCU, inventário de backups de usuário, a chamada de ferramenta nativa em contexto padrão e verificações de ACL sem token padrão acessível. O CI deve ser requalificado com as permissões esperadas pela suíte e as garantias de cobertura preservadas. A aprovação local em sessão padrão permanece registrada.
-- `main` permanece em `f3f692d89d6aaae8b6ccb7db1ee8de22d169dbbd`, da RC.26. A integração e o CI de `main` para a RC.27 estão pendentes. A tag `v1.0.0-rc.27` está ausente local e remotamente. A GitHub Release da RC.27 está ausente.
-- O checkout dedicado da automação permanece limpo na RC.26. O preflight público confirmou que a versão RC.27 é elegível como pré-lançamento e que a estação dispõe do SDK, do runtime e das ferramentas C++ necessárias. O checkout oficial só pode preparar a distribuição após a integração, o CI de `main` e a tag.
+Os [runs originais da branch](https://github.com/rsehenth/WinCore-Manager/actions/runs/48982489720) e [do PR](https://github.com/rsehenth/WinCore-Manager/actions/runs/48982491728) reportaram os mesmos 57 casos, com 3.572 aprovados e 27 ignorados em cada execução. Os logs integrais e a relação nominal por caso e parâmetros estão em `ci-branch-full.log`, `ci-pr-full.log` e `ci-original-failures.tsv`, no diretório de evidências.
+
+| Casos | Causa |
+| --- | --- |
+| 1 | A fixture do lançador nativo esperava uso de Shell mesmo elevada. Agora verifica os dois contextos com o ponto de injeção existente e mantém a imagem absoluta, a lista de permissões e os argumentos vazios. |
+| 9 | A verificação de ACL exige um token padrão. O processo elevado do runner falhava ao obtê-lo. O Windows reportou acesso negado em `OpenStandardToken`. |
+| 14 | As proteções do inventário, dos recibos e do descarte de backups do usuário se aplicavam ao contexto elevado. As fixtures preparavam armazenamento de usuário. |
+| 4 | As fixtures de diário, quarentena e recuperação de arquivos exercitavam o escopo do usuário, mas a identidade efetiva selecionava o escopo de máquina. |
+| 29 | As fixtures de investigação e execução seletiva esperavam operações em HKCU. O contexto elevado recusava a rota de usuário, inclusive antes dos pontos de simulação de falha do KTM. |
+
+A estação aprovada usa Windows 11 build 26300 em sessão padrão, com perfil e HKCU carregados para seu SID e temporários na unidade do perfil. Os logs originais registram Windows Server 2025, conta `runneradmin` e token privilegiado. A leitura dirigida na estação retornou KTM 0 para Software em HKCU e HKLM. A suíte cobre também visões isoladas de 32 e 64 bits e indisponibilidade simulada de KTM. Os logs originais não continham o SID, o estado do hive do usuário nem a saída do teste de KTM bem-sucedido.
+
+A suíte integral do workflow usa uma conta local padrão descartável, valida seu SID, perfil e hive, e grava dados e resultados no perfil dessa conta. O processo herda o perfil da conta de teste. A permissão adicional no checkout é de leitura e execução. O job também verifica o lançador, a fronteira de elevação do Explorer, os guardas do Registro e a sondagem somente leitura de KTM no contexto elevado. E/S real de disco e fixtures nativas administrativas opt-in ficam desabilitadas. A execução preserva os códigos de saída e as asserções existentes do produto. O teste dirigido local, com as duas variantes do lançador, passou 74/74.
+
+O [PR #30](https://github.com/rsehenth/WinCore-Manager/pull/30) contém os checks da branch e do PR e identifica o commit integrado. O CI oficial da `main` precisa estar aprovado antes da tag. A [referência oficial](https://github.com/rsehenth/WinCore-Manager/tree/v1.0.0-rc.27) identifica o commit a usar na automação quando a tag estiver disponível. A verificação da identidade do commit, da árvore, da tag e dos pacotes fica no diretório de evidências.
 
 ## Preparação, assinatura e publicação pelo proprietário
 
-Use estas instruções após a resolução do bloqueio, com o commit definitivo de `main` e a tag oficial validados. Abra o menu em uma sessão padrão do Windows, sem elevação:
+Use estas instruções com o commit definitivo de `main` e a tag oficial validados. Abra o menu em uma sessão padrão do Windows, sem elevação:
 
 ```powershell
 & 'D:\Testes\Projects\WinCore-Manager-release-automation\Release-WinCore.cmd'
@@ -56,4 +66,4 @@ Use estas instruções após a resolução do bloqueio, com o commit definitivo 
 4. Confira a verificação do portátil, do ZIP de fontes, da assinatura destacada e do `SHA256SUMS.txt`. O menu verifica também a assinatura do manifesto, a recuperação e o smoke. Para retomar a validação de um conjunto completo, use a opção 1, informe a mesma pasta e digite `VALIDAR`.
 5. Use **2 — Publicar release** após conferir os quatro artefatos e os respectivos hashes. No campo de confirmação do publicador, informe `v1.0.0-rc.27 <SHA completo validado da main>`, na mesma linha. O sufixo `-rc.27` mantém a publicação como pre-release. O menu cria e verifica um rascunho antes da publicação.
 
-O [procedimento da automação oficial](RELEASE-MENU.md) contém os detalhes dos parâmetros e da retomada. A preparação oficial dos artefatos, a assinatura e a publicação aguardam a liberação do CI e da tag.
+O [procedimento da automação oficial](RELEASE-MENU.md) contém os detalhes dos parâmetros e da retomada. A preparação oficial dos artefatos, a assinatura e a publicação ficam com o proprietário.

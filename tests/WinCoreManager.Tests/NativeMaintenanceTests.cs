@@ -37,17 +37,24 @@ public class NativeMaintenanceTests
         Assert.Equal(NativeLaunchStatus.Missing, launcher.Launch("mrt.exe").Status);
     }
 
-    [Fact]
-    public void LaunchUsesNoArgumentsOrSearchPath()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LaunchUsesNoArgumentsOrSearchPath(bool elevated)
     {
         ProcessStartInfo? captured = null;
-        var launcher = new NativeMaintenanceLauncher { Exists = _ => true, Start = info => { captured = info; return Process.GetCurrentProcess(); } };
+        var launcher = new NativeMaintenanceLauncher
+        {
+            Elevated = () => elevated,
+            Exists = _ => true,
+            Start = info => { captured = info; return Process.GetCurrentProcess(); },
+        };
         var (status, process) = launcher.Launch("mrt.exe");
         using (process)
         {
             Assert.Equal(NativeLaunchStatus.Opened, status);
             Assert.Equal(NativeMaintenanceLauncher.Resolve("mrt.exe"), captured!.FileName);
-            Assert.True(captured.UseShellExecute);
+            Assert.Equal(!elevated, captured.UseShellExecute);
             Assert.Equal("", captured.Arguments);
         }
     }
