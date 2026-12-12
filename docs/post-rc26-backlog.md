@@ -195,17 +195,26 @@ Definir gestão de capacidade e descarte explícito de backups de máquina com d
 ## 15A — Revalidação técnica independente
 
 - [x] Revalidação do candidato completo: suíte integral, dirigidos, builds, portátil, procedência e smoke. Sete achados, nenhum alto. [Relatório](post-rc26-etapa15a-revalidacao-independente.md)
-- [x] E15A-M01. Reconciliação dos estados deixados por interrupção entre cópia e exclusão, nas duas direções e na recuperação sem KTM.
-- [x] E15A-B01. Exclusão observada por notificação de chave: escrita vista antes preserva a origem; escrita na janela final é relatada.
+- [x] E15A-M01. Reconciliação inicial dos estados interrompidos. A política de descarte de cópias legadas foi revista na 15B.
+- [x] E15A-B01. A notificação passou a relatar a escrita da última janela. A 15B retirou a exclusão sem KTM para impedir a perda.
 - [x] E15A-B02. Classe e volatilidade preservadas e verificadas; SACL capturada quando legível, recusada quando conhecida e não gravável, declarada quando não lida.
 - [x] E15A-B03. Identidade física da cópia antes de qualquer gravação.
 - [x] E15A-B04. Guarda preventivo em fontes, scripts, metadados, binários de teste e pacote portátil.
 - [x] E15A-B05. Atalhos elevados sem associações de arquivo ou protocolo; páginas e endereços no contexto padrão do usuário.
 - [x] E15A-B06. Explorer relançado com o ambiente do perfil, sem herdar handles, e sem segundo shell quando o Windows já o está iniciando.
-- [ ] E11-M02 continua parcial. A SACL de auditoria só é preservada quando o processo já tem o privilégio de auditoria habilitado; a qualificação nativa fica para a VM.
+- [ ] E11-M02 continua parcial. A preservação da SACL de auditoria depende do privilégio habilitado. O ciclo nativo positivo fica para a VM.
 - **Evidências.** [Complementação](post-rc26-etapa15a-complementacao.md).
 
-## 15B — Auditoria técnica final e encaminhamento ao proprietário
+## 15B — Verificação técnica final direcionada
 
-- [ ] Auditoria técnica final independente do candidato RC.27 pelo GPT 6.2 Sol.
-- [ ] Encaminhar somente após o aceite técnico. A homologação manual e a decisão de publicação pertencem ao proprietário.
+- [x] B01. Impedir exclusões de Registro sem KTM e preservar backup verificado para folhas elegíveis. Revalidar a visão confirmada depois de preparar a mutação transacional.
+- [x] M01. Reconciliar os quatro estados da 15A com retenção de cópias legadas sem prova de propriedade. Retomar com KTM somente quando o destino estiver livre e o backup for válido.
+- [x] B02–B06. Verificar metadados, identidade física, guarda preventivo, fronteira de privilégios e ambiente do Explorer. Liberar os objetos de processo enumerados.
+- [x] Parecer técnico favorável ao encaminhamento do candidato à Etapa 16, com as pendências nativas registradas.
+- **Evidências.** [Parecer, candidato e roteiro](post-rc26-etapa15b-verificacao-final.md).
+
+## 16 — Homologação do proprietário
+
+- [ ] Homologar o portátil nos dois idiomas e percorrer o roteiro da Etapa 15B.
+- [ ] Qualificar KTM indisponível no ambiente nativo, KTM nas operações de máquina, SACL com auditoria, HKLM, ProgramData, Administrator Protection, Explorer, atalhos, volumes, links, armazenamento, âncoras e descarte administrativo.
+- [ ] Registrar o aceite e a decisão do proprietário sobre publicação.
