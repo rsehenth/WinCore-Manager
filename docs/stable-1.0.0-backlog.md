@@ -34,10 +34,20 @@ A implementação, os metadados confirmados, os testes e a validação do portá
 
 ## Etapa 03
 
-A implementação, os testes e a validação do portátil estão no [relatório da Etapa 03](stable-1.0.0-etapa03-modal-saude-discos.md). A Etapa 04 aguarda autorização.
+A implementação, os testes e a validação do portátil estão no [relatório da Etapa 03](stable-1.0.0-etapa03-modal-saude-discos.md). A Etapa 04 foi autorizada e concluída depois.
 
 - **Hipótese A.** O fluxo de Sensores só precisa de uma janela própria: o cartão detalhado, o modelo compartilhado e o serviço com cache de Manutenção já têm os dados, os estados de carregamento, erro e indisponibilidade e a janela de detalhes SMART. Nenhum leitor novo.
 - **Hipótese B.** Um modal sobre a janela principal preserva a seção, a página e a telemetria porque não navega nem recria a página. O foco volta ao botão que o abriu.
 - **Hipótese C.** A leitura iniciada pelo modal pertence ao cartão que ele hospeda; ao fechar, só essa espera é cancelada, a leitura compartilhada do serviço segue para os demais consumidores.
 - **Critério de parada.** Provar abertura sem navegação, modelo e serviço únicos, múltiplos discos, dados ausentes sem aparência de saúde, fechamento por Fechar, X e Esc, ausência de janelas duplicadas, retorno do foco, idiomas, temas, DPI e rolagem, mais as regressões de Sensores, Saúde dos Discos e Manutenção.
 - **Etapas seguintes.** A Etapa 06 (instalador EXE próprio) está autorizada, mas não foi iniciada.
+
+## Etapa 04
+
+A implementação, os testes e a validação do portátil estão no [relatório da Etapa 04](stable-1.0.0-etapa04-menu-lateral-recolhivel.md). A Etapa 05 aguarda autorização.
+
+- **Hipótese A.** Recolher é só layout: uma coluna animada e uma propriedade anexada herdada bastam, sem recriar páginas nem ViewModels.
+- **Hipótese B.** A preferência cabe no `settings.json` existente como booleano opcional; arquivos antigos e valores inválidos caem em expandido.
+- **Hipótese C.** A faixa recolhida precisa caber os ícones inteiros mesmo com a navegação rolando; por isso a barra de rolagem fica oculta nesse estado.
+- **Critério de parada.** Provar alternância sem recriar a página, navegação recolhida, persistência e compatibilidade, dicas localizadas, temas, idiomas, alternâncias consecutivas, redimensionamento, ícones sem corte e portátil de laboratório.
+- **Fora do escopo.** Preferência de modo administrador (Etapa 05) e instalador próprio (Etapa 06).
