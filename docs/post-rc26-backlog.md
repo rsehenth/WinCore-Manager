@@ -182,7 +182,20 @@ Definir gestão de capacidade e descarte explícito de backups de máquina com d
 - [ ] Qualificar a ampliação do Registro em HKLM real e as rotas nativas restantes da matriz.
 - **Evidências e matriz.** [Entrega 13C](post-rc26-etapa13c-correcoes-pos-auditoria.md) · [Complementação 13C](post-rc26-etapa13c-complementacao.md).
 
-## 14 — Revalidação técnica independente
+## 14 — Novos atalhos nativos e refinamento da experiência
+
+- [x] Manutenção: Gerenciador de Dispositivos e Gerenciamento de Disco, abertos pelo mecanismo `IWindowsTools`, sem alterar dispositivos, discos ou drivers.
+- [x] Manutenção: reinicialização do Explorer da sessão atual, com confirmação, token padrão quando o WinCore está elevado e resultado conforme a evidência.
+- [x] Tweaks: atalho para `ms-settings:notifications` logo após Opções de Pasta, sem alterar configurações.
+- [x] Inicializar: barra de progresso real, pertencente à sessão ativa, no lugar dos três pontos durante a leitura.
+- [x] Meu Computador: aba Resumo do Meu Computador, primeira e padrão, sobre o inventário já lido.
+- [ ] Homologação manual do proprietário: abrir cada atalho, reiniciar o Explorer real e conferir as seções. O roteiro está no relatório.
+- **Evidências.** [Relatório da Etapa 14](post-rc26-etapa14-refinamentos-finais.md).
+
+## 15A — Revalidação técnica independente
 
 - [ ] Revalidar todos os achados bloqueadores no novo commit. Cobrir os cenários de vMix e Streamlabs e os controles de WinGet/WPF, concorrência, privilégios e layout (I03, I06 e I07). Repetir builds, suíte e procedência do portátil.
+
+## 15B — Encaminhamento ao proprietário
+
 - [ ] Encaminhar somente após o aceite técnico. A homologação manual e a decisão de publicação pertencem ao proprietário.
