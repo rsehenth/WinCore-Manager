@@ -291,7 +291,9 @@ public sealed partial class WindowsEventsViewModel : ObservableObject
     [RelayCommand]
     private void OpenViewer()
     {
-        try { Process.Start(new ProcessStartInfo("eventvwr.msc") { UseShellExecute = true }); }
+        // E15A-B05: absolute console; elevated, through mmc.exe instead of the mscfile association.
+        try { Process.Start(Services.WindowsFeatures.WindowsTools.NativeStart(
+            System.IO.Path.Combine(Environment.SystemDirectory, "eventvwr.msc"), Services.WindowsSessionCapabilities.IsAdministrator))?.Dispose(); }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { Status = LocalizationService.Current["WindowsEvents.OpenFailed"]; }
     }
 }

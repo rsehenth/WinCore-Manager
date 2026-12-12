@@ -67,20 +67,102 @@ internal sealed class WindowsExplorerShellHost : IExplorerShellHost
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception) { return false; }
     }
 
+    /// <summary>
+    /// Starts the shell with the user's own environment, built from the profile like at logon, and without inheriting
+    /// any WinCore handle (E15A-B06). Elevated, the captured standard desktop token is used; otherwise this process's
+    /// token, which is already the standard user's.
+    /// </summary>
     public bool Start(IDisposable? launchContext)
     {
         try
         {
-            var directory = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-            if (launchContext is SafeAccessTokenHandle token)
-            {
-                using var child = WindowsSessionCapabilities.LaunchStandardProcess(token, ExplorerPath, string.Empty, directory);
-                return true;
-            }
-            using var process = Process.Start(new ProcessStartInfo(ExplorerPath) { UseShellExecute = false, WorkingDirectory = directory });
-            return process is not null;
+            return WithUserEnvironment(launchContext as SafeAccessTokenHandle, (token, environment) => Launch(token,
+                launchContext is SafeAccessTokenHandle, environment));
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException) { return false; }
+    }
+
+    /// <summary>
+    /// Runs <paramref name="use"/> with the environment block Windows builds from the user's profile and system
+    /// variables, never inheriting this process's own variables. Without a token, this process's (standard) token is used.
+    /// </summary>
+    internal static T WithUserEnvironment<T>(SafeAccessTokenHandle? token, Func<SafeAccessTokenHandle, nint, T> use)
+    {
+        SafeAccessTokenHandle? own = null;
+        var environment = nint.Zero;
+        try
+        {
+            if (token is null)
+            {
+                // TOKEN_QUERY | TOKEN_DUPLICATE: enough to build the environment block.
+                using var current = Process.GetCurrentProcess();
+                if (!OpenProcessToken(current.SafeHandle, 0x000A, out own)) throw new Win32Exception();
+                token = own;
+            }
+            if (!CreateEnvironmentBlock(out environment, token, false)) throw new Win32Exception();
+            return use(token, environment);
+        }
+        finally
+        {
+            if (environment != 0) DestroyEnvironmentBlock(environment);
+            own?.Dispose();
+        }
+    }
+
+    /// <summary>Variables of the block <see cref="WithUserEnvironment"/> passes to the new shell.</summary>
+    internal static IReadOnlyDictionary<string, string> UserEnvironment(SafeAccessTokenHandle? token = null) =>
+        WithUserEnvironment(token, (_, block) =>
+        {
+            var variables = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (var cursor = block; ;)
+            {
+                var entry = Marshal.PtrToStringUni(cursor);
+                if (string.IsNullOrEmpty(entry)) return variables;
+                var separator = entry.IndexOf('=', 1);
+                if (separator > 0) variables[entry[..separator]] = entry[(separator + 1)..];
+                cursor += (entry.Length + 1) * 2;
+            }
+        });
+
+    private static bool Launch(SafeAccessTokenHandle token, bool asDesktopUser, nint environment)
+    {
+        {
+            var directory = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            var commandLine = new System.Text.StringBuilder($"\"{ExplorerPath}\"");
+            var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>() };
+            const uint unicodeEnvironment = 0x00000400;
+            // No handle of WinCore is inherited: the shell outlives WinCore and would keep pipes and files open.
+            var started = asDesktopUser
+                ? CreateProcessWithTokenW(token, 0, ExplorerPath, commandLine, unicodeEnvironment, environment, directory, ref startup, out var info)
+                : CreateProcessW(ExplorerPath, commandLine, 0, 0, false, unicodeEnvironment, environment, directory, ref startup, out info);
+            if (!started) return false;
+            CloseHandle(info.Thread);
+            CloseHandle(info.Process);
+            return true;
+        }
+    }
+
+    public bool IsShellStarting(long sinceTicks)
+    {
+        using var current = Process.GetCurrentProcess();
+        using var self = WindowsIdentity.GetCurrent();
+        foreach (var process in Process.GetProcessesByName("explorer"))
+        {
+            using (process)
+            {
+                try
+                {
+                    if (process.SessionId != current.SessionId || process.StartTime.Ticks < sinceTicks ||
+                        !string.Equals(process.MainModule?.FileName, ExplorerPath, StringComparison.OrdinalIgnoreCase) ||
+                        !OpenProcessToken(process.SafeHandle, 0x0008, out var token)) continue;
+                    using (token)
+                    using (var identity = new WindowsIdentity(token.DangerousGetHandle()))
+                        if (identity.User is { } user && self.User is { } me && user.Equals(me)) return true;
+                }
+                catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception or UnauthorizedAccessException) { }
+            }
+        }
+        return false;
     }
 
     [DllImport("user32.dll", ExactSpelling = true)]
@@ -99,4 +181,51 @@ internal sealed class WindowsExplorerShellHost : IExplorerShellHost
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool OpenProcessToken(SafeProcessHandle process, uint access, out SafeAccessTokenHandle token);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct StartupInfo
+    {
+        public int Size;
+        public string? Reserved, Desktop, Title;
+        public int X, Y, Width, Height, CountX, CountY, FillAttribute, Flags;
+        public short ShowWindow, Reserved2;
+        public nint Reserved3, StdInput, StdOutput, StdError;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ProcessInformation
+    {
+        public nint Process, Thread;
+        public int ProcessId, ThreadId;
+    }
+
+    [DllImport("userenv.dll", SetLastError = true, ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateEnvironmentBlock(out nint environment, SafeAccessTokenHandle token,
+        [MarshalAs(UnmanagedType.Bool)] bool inherit);
+
+    [DllImport("userenv.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DestroyEnvironmentBlock(nint environment);
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateProcessW(string application, System.Text.StringBuilder commandLine, nint processAttributes,
+        nint threadAttributes, [MarshalAs(UnmanagedType.Bool)] bool inheritHandles, uint flags, nint environment,
+        string currentDirectory, ref StartupInfo startup, out ProcessInformation information);
+
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateProcessWithTokenW(SafeAccessTokenHandle token, uint logonFlags, string application,
+        System.Text.StringBuilder commandLine, uint flags, nint environment, string currentDirectory, ref StartupInfo startup,
+        out ProcessInformation information);
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(nint handle);
 }

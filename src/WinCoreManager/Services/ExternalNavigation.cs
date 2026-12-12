@@ -86,13 +86,27 @@ internal sealed partial class WindowsExternalNavigation : IExternalNavigation
     [DllImport("shell32.dll", ExactSpelling = true)]
     private static extern int SHOpenFolderAndSelectItems(nint item, uint count, nint selection, uint flags);
 
-    internal static bool Start(ProcessStartInfo info)
+    internal static bool Start(ProcessStartInfo info) => Start(info, WindowsSessionCapabilities.IsAdministrator,
+        static (image, arguments) => { using var process = WindowsSessionCapabilities.LaunchStandardProcess(image, arguments, Environment.SystemDirectory); });
+
+    /// <summary>
+    /// Elevated, a web or store address opened by ShellExecute would start the program named by the user's writable
+    /// protocol association with WinCore's token (E15A-B05). Explorer in the user's standard desktop context opens it instead.
+    /// </summary>
+    internal static bool Start(ProcessStartInfo info, bool elevated, Action<string, string> startAsDesktopUser)
     {
         try
         {
+            if (elevated && info.UseShellExecute && Uri.TryCreate(info.FileName, UriKind.Absolute, out var uri) && !uri.IsFile)
+            {
+                startAsDesktopUser(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
+                    $"\"{uri.AbsoluteUri}\"");
+                return true;
+            }
             using var process = Process.Start(info);
             return true;
         }
-        catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidOperationException) { return false; }
+        catch (Exception ex) when (StartupErrors.Expected(ex) || ex is InvalidOperationException ||
+            ex is System.ComponentModel.Win32Exception or UnauthorizedAccessException or ArgumentException) { return false; }
     }
 }

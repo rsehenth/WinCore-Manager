@@ -558,7 +558,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     {
         // Only links constructed by the client after the repository identity check reach this command.
         if (_releasePage is null || IsBusy || !ShowOfficialDownload) return;
-        try { using var browser = Process.Start(new ProcessStartInfo(_releasePage.AbsoluteUri) { UseShellExecute = true }); }
+        try { if (!WindowsExternalNavigation.Start(new ProcessStartInfo(_releasePage.AbsoluteUri) { UseShellExecute = true })) throw new Win32Exception(); }
         catch (Win32Exception) { State = UpdateState.Failed; }
     }
 

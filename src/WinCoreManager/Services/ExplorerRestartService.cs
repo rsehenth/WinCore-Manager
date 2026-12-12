@@ -23,6 +23,12 @@ internal interface IExplorerShellHost
     Task<bool> TerminateAsync(int processId, long startTicks, TimeSpan timeout);
 
     bool Start(IDisposable? launchContext);
+
+    /// <summary>
+    /// An <c>explorer.exe</c> of this user and session started at or after <paramref name="sinceTicks"/> already
+    /// exists: Windows is bringing the shell back, even if its desktop window is not there yet (E15A-B06).
+    /// </summary>
+    bool IsShellStarting(long sinceTicks);
 }
 
 internal sealed record ExplorerRestartTimings(TimeSpan ExitTimeout, TimeSpan AutoRestartGrace, TimeSpan VerifyTimeout, TimeSpan Poll)
@@ -64,6 +70,7 @@ internal sealed class ExplorerRestartService(IExplorerShellHost host, ExplorerRe
 
             using (launch)
             {
+                var since = DateTime.Now.Ticks;
                 // Past this point the shell is gone or going: finish restoring it instead of honouring cancellation.
                 if (before.ProcessId is { } pid &&
                     !await host.TerminateAsync(pid, before.StartTicks, _timings.ExitTimeout))
@@ -75,7 +82,9 @@ internal sealed class ExplorerRestartService(IExplorerShellHost host, ExplorerRe
                 {
                     // Re-probe right before launching: a second Explorer would open a stray window.
                     state = SafeProbe(before);
-                    if (!IsNew(before, state))
+                    // A shell process Windows started but whose window is not up yet would make a second Explorer
+                    // open a stray folder window: wait for that one instead.
+                    if (!IsNew(before, state) && !host.IsShellStarting(since))
                     {
                         if (!host.Start(launch)) return new(ExplorerRestartStatus.StartFailed);
                         manual = true;

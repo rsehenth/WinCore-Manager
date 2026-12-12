@@ -10,6 +10,7 @@ internal sealed class NativeMaintenanceLauncher
 {
     internal Func<string, bool> Exists { get; init; } = File.Exists;
     internal Func<ProcessStartInfo, Process?> Start { get; init; } = Process.Start;
+    internal Func<bool> Elevated { get; init; } = () => WindowsSessionCapabilities.IsAdministrator;
 
     internal static string Resolve(string name)
     {
@@ -26,7 +27,8 @@ internal sealed class NativeMaintenanceLauncher
         {
             var path = Resolve(name);
             if (!Exists(path)) return (NativeLaunchStatus.Missing, null);
-            var process = Start(new ProcessStartInfo { FileName = path, UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(path)! });
+            // E15A-B05: elevated, the absolute image starts directly instead of through the exefile association.
+            var process = Start(WindowsFeatures.WindowsTools.NativeStart(path, Elevated()));
             return process is null ? (NativeLaunchStatus.Failed, null) : (NativeLaunchStatus.Opened, process);
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { return (NativeLaunchStatus.Cancelled, null); }

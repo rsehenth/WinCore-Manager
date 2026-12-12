@@ -15,7 +15,7 @@ public sealed class PostRc26Etapa14ExplorerTests
     private static readonly ExplorerRestartTimings Fast =
         new(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(100));
 
-    private static ExplorerRestartService Service(ScriptedShell host) => new(host, Fast, _ => Task.CompletedTask);
+    internal static ExplorerRestartService Service(ScriptedShell host) => new(host, Fast, _ => Task.CompletedTask);
 
     [Fact]
     public async Task Windows_restarting_the_shell_by_itself_is_reported_without_a_second_launch()
@@ -53,6 +53,46 @@ public sealed class PostRc26Etapa14ExplorerTests
         var result = await Service(host).RestartAsync(CancellationToken.None);
         Assert.Equal(ExplorerRestartStatus.Restored, result.Status);
         Assert.Equal(0, host.Starts);
+    }
+
+    // E15A-B06: Windows started explorer.exe but its desktop window is not up yet; a second launch would open a stray window.
+    [Fact]
+    public async Task Shell_process_already_starting_is_awaited_instead_of_launched_again()
+    {
+        var host = new ScriptedShell { AutoRestart = false, ShellProcessStarting = true };
+        var before = DateTime.Now.Ticks;
+        var result = await Service(host).RestartAsync(CancellationToken.None);
+        Assert.Equal(new ExplorerRestartResult(ExplorerRestartStatus.Restored), result);
+        Assert.Equal(0, host.Starts);
+        // Only processes started after the old shell was asked to exit count.
+        Assert.True(Assert.Single(host.StartingQueries) >= before);
+    }
+
+    // E15A-B06: with no shell process on the way, the manual launch still happens once.
+    [Fact]
+    public async Task No_shell_process_on_the_way_launches_once()
+    {
+        var host = new ScriptedShell { AutoRestart = false, ShellProcessStarting = false };
+        var result = await Service(host).RestartAsync(CancellationToken.None);
+        Assert.Equal(new ExplorerRestartResult(ExplorerRestartStatus.Restored, StartedManually: true), result);
+        Assert.Equal(1, host.Starts);
+        Assert.Single(host.StartingQueries);
+    }
+
+    // E15A-B06: the block the new shell receives comes from the user's profile, not from WinCore's process.
+    [Fact]
+    public void Relaunched_shell_gets_the_profile_environment_without_the_process_variables()
+    {
+        const string name = "WINCORE_E15A_PROCESS_ONLY";
+        Environment.SetEnvironmentVariable(name, "inherited");
+        try
+        {
+            var variables = WindowsExplorerShellHost.UserEnvironment();
+            Assert.False(variables.ContainsKey(name));
+            Assert.Equal(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), variables["USERPROFILE"], ignoreCase: true);
+            Assert.True(variables.ContainsKey("SystemRoot"));
+        }
+        finally { Environment.SetEnvironmentVariable(name, null); }
     }
 
     [Fact]
@@ -238,7 +278,7 @@ public sealed class PostRc26Etapa14ExplorerTests
         };
     }
 
-    private sealed class ScriptedShell : IExplorerShellHost
+    internal sealed class ScriptedShell : IExplorerShellHost
     {
         private int _probesAfterKill;
 
@@ -252,6 +292,8 @@ public sealed class PostRc26Etapa14ExplorerTests
         public bool ContextThrows { get; set; }
         public bool Elevated { get; set; }
         public bool Killed { get; set; }
+        public bool ShellProcessStarting { get; set; }
+        public List<long> StartingQueries { get; } = [];
         public Task? TerminateGate { get; set; }
         public List<(int Id, long Ticks)> Terminated { get; } = [];
         public int Probes { get; private set; }
@@ -291,6 +333,14 @@ public sealed class PostRc26Etapa14ExplorerTests
             if (!StartOk) return false;
             if (StartMakesShell) Shell = new(300, 33, TaskbarAfterRestart);
             return true;
+        }
+
+        public bool IsShellStarting(long sinceTicks)
+        {
+            StartingQueries.Add(sinceTicks);
+            // Windows already started explorer.exe; its desktop window appears on the next probe.
+            if (ShellProcessStarting) Shell = new(400, 44, TaskbarAfterRestart);
+            return ShellProcessStarting;
         }
 
         private sealed class Lease(ScriptedShell owner) : IDisposable
