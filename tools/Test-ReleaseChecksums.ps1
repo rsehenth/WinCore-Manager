@@ -113,9 +113,22 @@ try {
 
     if ($dual) {
         $image = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $release $setupName))
-        if ($image.ProductVersion -cne $Version -or $image.ProductName -cne 'WinCore Manager') {
+        if (([string] $image.ProductVersion).TrimEnd(' ') -cne $Version -or
+            ([string] $image.ProductName).TrimEnd(' ') -cne 'WinCore Manager') {
             throw 'Setup image identity differs from the expected release.'
         }
+        $executable = $locks[$setupName]
+        $reader = [IO.BinaryReader]::new($executable, [Text.Encoding]::ASCII, $true)
+        try {
+            if ($reader.ReadUInt16() -ne 0x5a4d) { throw 'Missing Setup DOS header.' }
+            $executable.Position = 0x3c
+            $peOffset = $reader.ReadUInt32()
+            if ($peOffset -lt 0x40 -or $peOffset -gt ($executable.Length - 6)) { throw 'Invalid Setup PE header offset.' }
+            $executable.Position = $peOffset
+            if ($reader.ReadUInt32() -ne 0x4550 -or $reader.ReadUInt16() -ne 0x8664) {
+                throw 'The Setup image must be a Windows x64 PE.'
+            }
+        } finally { $reader.Dispose() }
         $expectedManifest = (@('wincore-distribution/1', "version=$Version", "commit=$ExpectedCommit") +
             @(foreach ($name in $setupName, $portableName, $sourceName) { "$($listed[$name])  $name" })) -join [char]10
         $path = Join-Path $release $distributionName

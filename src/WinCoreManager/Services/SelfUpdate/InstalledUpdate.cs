@@ -6,6 +6,8 @@ namespace WinCoreManager.Services.SelfUpdate;
 
 internal sealed class InstalledUpdate(string path, PortableFileSystem fileSystem, FileStream installer) : IDisposable
 {
+    private bool _launched;
+
     internal static async Task<InstalledUpdate> PrepareAsync(GitHubReleases releases, UpdateOffer offer,
         string directory, string publisherKey, IProgress<double>? progress, IProgress<UpdateState> phase,
         CancellationToken token)
@@ -63,12 +65,13 @@ internal sealed class InstalledUpdate(string path, PortableFileSystem fileSystem
             Arguments = $"/WINCOREUPDATE /NORESTART /LANG={language}"
         });
         if (process is null) throw new UpdateException(UpdateState.HelperStartFailed);
+        _launched = true;
     }
 
     public void Dispose()
     {
         installer.Dispose();
-        TryDelete(path);
+        if (!_launched) TryDelete(path);
         fileSystem.Dispose();
     }
 

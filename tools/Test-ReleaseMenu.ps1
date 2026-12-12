@@ -396,8 +396,8 @@ return $fixtureSha
     Assert-Condition ($state.Builds -eq 2 -and $state.Smokes.Count -eq 3 -and $state.Checks -eq 1) 'Not all preparation checks ran.'
     Assert-Condition ($state.Smokes[0].StartsWith('"--verify-wincore-package"') -and
         $state.Smokes[1].StartsWith('"--verify-wincore-release"') -and $state.Smokes[2] -ceq '"--quiet"') 'Wrong smoke sequence.'
-    Assert-Condition (([regex]::Matches($output, '(?m)^[a-f0-9]{64}  ')).Count -eq 4) 'Expected four reported SHA-256 hashes.'
-    Write-Host 'PASS signed build delegation, all smokes and four hashes'
+    Assert-Condition (([regex]::Matches($output, '(?m)^[a-f0-9]{64}  ')).Count -eq 8) 'Expected eight reported SHA-256 hashes.'
+    Write-Host 'PASS signed build delegation, all smokes and eight hashes'
 
     $resume = @('1', $fresh, 'VALIDAR', $publicKey, $pin)
     $privatePromptsAfterBuild = $state.PrivatePrompts

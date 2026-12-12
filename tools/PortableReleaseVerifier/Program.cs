@@ -7,10 +7,16 @@ using WinCoreManager.Services.SelfUpdate;
 
 try
 {
-    if (args is not [var archive, var publicKeyFile, var fingerprint, var versionText, var commit, var channel, .. var distribution] ||
-        distribution.Length is not (0 or 3) ||
-        !UpdateVersion.TryParse(versionText, out var version) || channel is not ("Candidate" or "Published"))
-        throw new ArgumentException("Expected ZIP, SPKI file, fingerprint (or '-' for Candidate), version, commit and channel.");
+    if (args.Length is not (6 or 9))
+        throw new ArgumentException("Expected ZIP, SPKI file, fingerprint, version, commit, channel and optional dual distribution assets.");
+    var archive = args[0];
+    var publicKeyFile = args[1];
+    var fingerprint = args[2];
+    var versionText = args[3];
+    var commit = args[4];
+    var channel = args[5];
+    if (!UpdateVersion.TryParse(versionText, out var version) || channel is not ("Candidate" or "Published"))
+        throw new ArgumentException("Invalid release version or channel.");
 
     var publicKey = File.ReadAllText(publicKeyFile).Trim();
     var der = Convert.FromBase64String(publicKey);
@@ -39,8 +45,11 @@ try
     }
     finally { scratch.Delete(recursive: true); }
 
-    if (distribution is [var setupPath, var manifestPath, var sourcePath])
+    if (args.Length == 9)
     {
+        var setupPath = args[6];
+        var manifestPath = args[7];
+        var sourcePath = args[8];
         using var setup = PortableFileSystem.OpenRead(setupPath);
         using var setupSignature = PortableFileSystem.OpenRead(setupPath + ".sig");
         VerifySignature(setup, setupSignature, publicKey, "installed EXE");
