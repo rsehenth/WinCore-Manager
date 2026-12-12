@@ -22,6 +22,9 @@ public sealed class AppSettings
     public bool AskBeforeClosing { get; set; } = true;
     public bool StartWithWindows { get; set; }
 
+    // A portable settings file can be shared by several Windows accounts.
+    public HashSet<string> AdministratorStartupAccounts { get; set; } = new(StringComparer.Ordinal);
+
     /// <summary>Skin escolhida ("Dark" ou "Light"). Texto, não enum: um valor inválido no arquivo não pode descartar as outras preferências.</summary>
     public string? Theme { get; set; }
 

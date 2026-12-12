@@ -8492,4 +8492,10 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Sidebar.Expand" xml:space="preserve">
     <value>Expandir menu.</value>
   </data>
+  <data name="Administrator.RestartPrompt" xml:space="preserve"><value>O Windows solicitará sua autorização para reiniciar o WinCore Manager em modo administrador.</value></data>
+  <data name="Administrator.RememberStartup" xml:space="preserve"><value>Sempre iniciar o WinCore Manager como administrador.</value></data>
+  <data name="Administrator.PreferenceHint" xml:space="preserve"><value>Você pode desativar essa preferência em Configurações.</value></data>
+  <data name="Administrator.PreferenceSaveFailed" xml:space="preserve"><value>Não foi possível salvar a preferência. O WinCore Manager continua em modo padrão.</value></data>
+  <data name="Settings.AlwaysRunAsAdministrator" xml:space="preserve"><value>Sempre iniciar como administrador</value></data>
+  <data name="Settings.AlwaysRunAsAdministratorDescription" xml:space="preserve"><value>Solicitar privilégios administrativos automaticamente ao abrir o WinCore Manager.</value></data>
 </root>

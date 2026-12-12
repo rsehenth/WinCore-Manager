@@ -67,7 +67,6 @@ public partial class MainWindow : Window
         viewModel.Settings.AttachWidget(viewModel.Sensors, viewModel.Hardware);
         viewModel.Settings.RequestOpenSettings = () => ExecuteTrayCommand(TrayCommand.Settings);
         viewModel.Settings.RequestAdministratorRestart = () => RestartAsAdministratorAsync(viewModel);
-        viewModel.Settings.RequestAdministratorRestartFromDashboard = () => RestartAsAdministratorAsync(viewModel, skipConfirmation: true);
         viewModel.Sensors.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
         // Accepting a close discards a scheduled uninstall before anything else can start it.
         viewModel.Uninstallers.ShutdownPending = () => ShutdownPending;
@@ -280,8 +279,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task RestartAsAdministratorAsync(MainViewModel viewModel, IReadOnlyList<DriverIdentity>? selection = null,
-        bool skipConfirmation = false)
+    private async Task RestartAsAdministratorAsync(MainViewModel viewModel, IReadOnlyList<DriverIdentity>? selection = null)
     {
         if (_restartingAsAdministrator || viewModel.IsAdministrator) return;
         var loc = LocalizationService.Current;
@@ -291,8 +289,22 @@ public partial class MainWindow : Window
             LocalizedDialog.Inform(this, loc["Administrator.Required"], loc["Message.WaitForTheOperationBeforeClosing"]);
             return;
         }
-        if (!skipConfirmation && selection is null && LocalizedDialog.Choose(this, loc["Administrator.Required"], loc["Administrator.Explanation"],
-                "Common.Cancel", ["Administrator.Restart", "Administrator.Continue"]) != "Administrator.Restart") return;
+        if (selection is null)
+        {
+            var confirmation = LocalizedDialog.CreateAdministratorConfirmation(this,
+                viewModel.Settings.CanSetAlwaysRunAsAdministrator && !viewModel.Settings.AlwaysRunAsAdministrator);
+            if (confirmation.ShowDialog() != true) return;
+            if (!CanRestart())
+            {
+                LocalizedDialog.Inform(this, loc["Administrator.Required"], loc["Message.WaitForTheOperationBeforeClosing"]);
+                return;
+            }
+            if (confirmation.RememberAdministratorStartup && !viewModel.Settings.TrySetAlwaysRunAsAdministrator(true))
+            {
+                LocalizedDialog.Inform(this, loc["Administrator.Restart"], loc["Administrator.PreferenceSaveFailed"]);
+                return;
+            }
+        }
 
         _restartingAsAdministrator = true;
         IsEnabled = false;

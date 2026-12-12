@@ -23,18 +23,15 @@ public partial class SettingsViewModel : ViewModelBase
     public bool IsAdministrator => WindowsSessionCapabilities.IsAdministrator;
     public bool CanRestartAsAdministrator => !IsAdministrator;
     internal Func<Task>? RequestAdministratorRestart { get; set; }
-    internal Func<Task>? RequestAdministratorRestartFromDashboard { get; set; }
-
     [RelayCommand]
     private Task RestartAsAdministratorAsync() => IsAdministrator
         ? Task.CompletedTask : RequestAdministratorRestart?.Invoke() ?? Task.CompletedTask;
 
-    // O cartão do Painel já traz a explicação completa: o consentimento é o próprio UAC.
     [RelayCommand]
-    private Task RestartAsAdministratorFromDashboardAsync() => IsAdministrator
-        ? Task.CompletedTask : RequestAdministratorRestartFromDashboard?.Invoke() ?? RequestAdministratorRestart?.Invoke() ?? Task.CompletedTask;
+    private Task RestartAsAdministratorFromDashboardAsync() => RestartAsAdministratorAsync();
 
     private readonly ISettingsService _settings;
+    private readonly string? _administratorStartupAccount = AdministratorStartupPreference.CurrentAccountKey();
     private readonly IHistoryService _history;
     private readonly IWinGetService _winGet;
     private readonly IThemeService? _theme;
@@ -58,6 +55,32 @@ public partial class SettingsViewModel : ViewModelBase
         {
             DiagnosticTrace.Operation("sidebar.save", ex, "sidebar preference was not saved");
         }
+    }
+
+    public bool CanSetAlwaysRunAsAdministrator => _administratorStartupAccount is not null;
+
+    public bool AlwaysRunAsAdministrator
+    {
+        get => AdministratorStartupPreference.IsEnabled(_settings.Settings, _administratorStartupAccount);
+        set => TrySetAlwaysRunAsAdministrator(value);
+    }
+
+    internal bool TrySetAlwaysRunAsAdministrator(bool value)
+    {
+        if (_administratorStartupAccount is not { } account) return false;
+        if (value == AlwaysRunAsAdministrator) return true;
+
+        var accounts = _settings.Settings.AdministratorStartupAccounts;
+        if (value) accounts.Add(account);
+        else accounts.Remove(account);
+        var saved = SaveWithNote(string.Empty);
+        if (!saved)
+        {
+            if (value) accounts.Remove(account);
+            else accounts.Add(account);
+        }
+        OnPropertyChanged(nameof(AlwaysRunAsAdministrator));
+        return saved;
     }
 
     public bool AskBeforeClosing

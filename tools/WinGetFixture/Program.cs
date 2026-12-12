@@ -241,11 +241,17 @@ internal static class AdministratorHandoffFixture
                 await Task.Delay(1500, token);
                 return 0;
             }
-            if (args[1] != "exit-without-ack") return 9;
+            if (args[1] is not ("exit-without-ack" or "different-sid")) return 9;
             using var pipe = new NamedPipeClientStream(".", handoff.PipeName, PipeDirection.InOut,
                 PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
             await pipe.ConnectAsync(token);
-            await pipe.WriteAsync(AdministratorRestart.ReadyProof(), token);
+            var proof = AdministratorRestart.ReadyProof(handoff);
+            if (args[1] == "different-sid")
+            {
+                var otherAccount = AdministratorStartupPreference.AccountKey("S-1-5-21-1-2-3-2000");
+                Convert.FromHexString(otherAccount).CopyTo(proof, 1);
+            }
+            await pipe.WriteAsync(proof, token);
             var commit = new byte[1];
             // Model a process that receives the commit and exits before it can acknowledge it.
             await pipe.ReadExactlyAsync(commit, token);

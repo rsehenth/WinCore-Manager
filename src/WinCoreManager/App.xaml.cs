@@ -48,7 +48,7 @@ public partial class App : Application
         _configureServices = configureServices;
     }
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         DiagnosticTrace.SetStage("startup.begin");
@@ -81,7 +81,9 @@ public partial class App : Application
         }
 
         var handoff = AdministratorHandoff.Parse(e.Args);
-        if (e.Args.FirstOrDefault() == AdministratorHandoff.Option && (handoff is null || !Environment.IsPrivilegedProcess))
+        if (AdministratorHandoff.IsOption(e.Args.FirstOrDefault()) &&
+            (handoff is null || !Environment.IsPrivilegedProcess ||
+                (handoff.IsStartup && !SingleInstanceChannel.IsCurrentUserInSession(handoff.ParentPid))))
         {
             ShutdownApplication(1);
             return;
@@ -124,7 +126,7 @@ public partial class App : Application
 
         try
         {
-            StartInterface(e, handoff, transition);
+            await StartInterfaceAsync(e, handoff, transition);
         }
         catch (Exception error) when (_configureServices is null && MainWindow is not { IsVisible: true } &&
             error is not OutOfMemoryException)
@@ -139,7 +141,7 @@ public partial class App : Application
         }
     }
 
-    private void StartInterface(StartupEventArgs e, AdministratorHandoff? handoff, WinCoreInstanceLease? transition = null)
+    private async Task StartInterfaceAsync(StartupEventArgs e, AdministratorHandoff? handoff, WinCoreInstanceLease? transition)
     {
         // O idioma existente também vale para avisos de recuperação anteriores à splash.
         SettingsService? savedSettings = null;
@@ -161,6 +163,19 @@ public partial class App : Application
 
         if (savedSettings is not null)
         {
+            if (AdministratorStartupPreference.ShouldRequest(e.Args, Environment.IsPrivilegedProcess,
+                    savedSettings.Settings, AdministratorStartupPreference.CurrentAccountKey()))
+            {
+                DiagnosticTrace.SetStage("startup.administrator");
+                var result = await AdministratorRestart.RequestAtStartupAsync(() => CanContinueStartup);
+                if (!CanContinueStartup) return;
+                if (result == AdministratorRestartResult.Transferred)
+                {
+                    ShutdownApplication();
+                    return;
+                }
+            }
+
             var theme = ThemeService.Parse(savedSettings.Settings.Theme);
             if (StartupUpdateAllowed(e.Args) && savedSettings.NeedsInitialLanguageSelection)
             {
@@ -505,7 +520,7 @@ public partial class App : Application
         }
 
         DiagnosticTrace.SetStage("startup.dashboard");
-        var startupUpdate = handoff is null && StartupUpdateAllowed(e.Args) ? selfUpdate : null;
+        var startupUpdate = (handoff is null or { IsStartup: true }) && StartupUpdateAllowed(e.Args) ? selfUpdate : null;
         _ = Dispatcher.InvokeAsync(() => FinishStartupAsync(startupUpdate, selfUpdate, updatedFrom), DispatcherPriority.Background);
     }
 

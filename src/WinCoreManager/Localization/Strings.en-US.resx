@@ -8492,4 +8492,10 @@ Select this item for this review?</value></data>
   <data name="Sidebar.Expand" xml:space="preserve">
     <value>Expand sidebar.</value>
   </data>
+  <data name="Administrator.RestartPrompt" xml:space="preserve"><value>Windows will ask for your permission to restart WinCore Manager as administrator.</value></data>
+  <data name="Administrator.RememberStartup" xml:space="preserve"><value>Always start WinCore Manager as administrator.</value></data>
+  <data name="Administrator.PreferenceHint" xml:space="preserve"><value>You can turn off this preference in Settings.</value></data>
+  <data name="Administrator.PreferenceSaveFailed" xml:space="preserve"><value>The preference could not be saved. WinCore Manager is still running in standard mode.</value></data>
+  <data name="Settings.AlwaysRunAsAdministrator" xml:space="preserve"><value>Always run as administrator</value></data>
+  <data name="Settings.AlwaysRunAsAdministratorDescription" xml:space="preserve"><value>Automatically request administrative privileges when opening WinCore Manager.</value></data>
 </root>

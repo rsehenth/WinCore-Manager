@@ -14,8 +14,18 @@
             <Button x:Name="AcceptButton" Click="Accept" />
         </WrapPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="270">
-            <TextBlock Text="{loc:Localized Message}" Foreground="{DynamicResource TextPrimaryBrush}"
-                       TextWrapping="Wrap" FontSize="14" />
+            <StackPanel>
+                <TextBlock Text="{loc:Localized Message}" Foreground="{DynamicResource TextPrimaryBrush}"
+                           TextWrapping="Wrap" FontSize="14" />
+                <StackPanel x:Name="AdministratorStartupOption" Margin="0,16,0,0" Visibility="Collapsed">
+                    <CheckBox x:Name="RememberAdministratorOption"
+                              AutomationProperties.HelpText="{loc:Loc Administrator.PreferenceHint}">
+                        <TextBlock Text="{loc:Loc Administrator.RememberStartup}" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <TextBlock Text="{loc:Loc Administrator.PreferenceHint}" Style="{StaticResource CaptionText}"
+                               Margin="0,5,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
         </ScrollViewer>
     </DockPanel>
 </Window>

@@ -145,6 +145,22 @@ internal static partial class SingleInstanceChannel
         }
     }
 
+    internal static bool IsCurrentUserInSession(int pid)
+    {
+        if (pid == Environment.ProcessId ||
+            !ProcessIdToSessionId((uint)pid, out var session) || session == 0 ||
+            !ProcessIdToSessionId((uint)Environment.ProcessId, out var currentSession) || session != currentSession)
+            return false;
+
+        using var process = OpenProcess(ProcessQueryLimitedInformation | Synchronize, false, (uint)pid);
+        if (process.IsInvalid || !IsRunning(process) || !OpenProcessToken(process, TokenQuery, out var token))
+            return false;
+        using (token)
+        using (var peer = new WindowsIdentity(token.DangerousGetHandle()))
+        using (var current = WindowsIdentity.GetCurrent())
+            return peer.User is { } sid && sid == current.User && MatchesCurrentImage(process) && IsRunning(process);
+    }
+
     private static bool IsRunning(SafeProcessHandle process) => WaitForSingleObject(process, 0) == WaitTimeout;
 
     private static bool ClientTokenMatches(NamedPipeServerStream pipe)

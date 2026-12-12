@@ -205,6 +205,14 @@ public sealed class SettingsService : ISettingsService
             if (root.TryGetProperty(nameof(AppSettings.HardwareFullList), out var fullList) &&
                 fullList.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 loaded.HardwareFullList = fullList.GetBoolean();
+            if (root.TryGetProperty(nameof(AppSettings.AdministratorStartupAccounts), out var accounts) &&
+                accounts.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var account in accounts.EnumerateArray())
+                    if (account.ValueKind == JsonValueKind.String && account.GetString() is { } key &&
+                        AdministratorStartupPreference.IsAccountKey(key))
+                        loaded.AdministratorStartupAccounts.Add(key);
+            }
             if (root.TryGetProperty(nameof(AppSettings.SidebarCollapsed), out var sidebarCollapsed) &&
                 sidebarCollapsed.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 loaded.SidebarCollapsed = sidebarCollapsed.GetBoolean();
