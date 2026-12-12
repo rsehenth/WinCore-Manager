@@ -140,7 +140,9 @@ public sealed class Rc27Stage08FallbacksTests(ITestOutputHelper output) : IDispo
         Assert.Contains(review.Items, item => item.Location == uninstaller && item.Policy?.Classification == ResiduePolicyClass.Review);
         Assert.Contains(review.Items, item => item.Location == prefs && item.Policy?.Classification == ResiduePolicyClass.AppData);
         Assert.Contains(review.Items, item => item.Location == localState && item.Policy?.Classification == ResiduePolicyClass.AppData);
-        Assert.DoesNotContain(review.Items, item => item.Location == personal || item.Location == neighbor || item.Location == asar);
+        Assert.DoesNotContain(review.Items, item => item.Location == personal || item.Location == neighbor);
+        Assert.Contains(review.Items, item => item.Location == asar &&
+            item.Policy is { Classification: ResiduePolicyClass.Inconclusive, RequiresAdditionalConsent: true });
         Assert.Contains(review.NonEligibleItems, item => item.Location == personal && item.Policy?.Reason == ResiduePolicyReason.Personal);
         Assert.NotEqual("Uninstaller.Residue.Metadata", review.Limitation);
         Assert.Equal("Uninstaller.Investigation.Partial", review.Limitation);
