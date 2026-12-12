@@ -73,18 +73,67 @@
                        AutomationProperties.LiveSetting="Polite" />
 
             <WrapPanel Margin="0,0,0,6">
-                <RadioButton GroupName="HardwareViewMode" Content="{loc:Loc Hardware.ByCategory}"
-                             Command="{Binding ShowCategoryViewCommand}" IsChecked="{Binding ShowCategories, Mode=OneWay}"
+                <RadioButton x:Name="OverviewTab" GroupName="HardwareViewMode" Content="{loc:Loc Hardware.Overview.Tab}"
+                             Command="{Binding ShowOverviewViewCommand}" IsChecked="{Binding ShowOverview, Mode=OneWay}"
                              Margin="0,0,16,4" />
-                <RadioButton GroupName="HardwareViewMode" Content="{loc:Loc Hardware.FullList}"
-                             Command="{Binding ShowListViewCommand}" IsChecked="{Binding ShowFullList, Mode=OneWay}"
+                <RadioButton x:Name="CategoryTab" GroupName="HardwareViewMode" Content="{loc:Loc Hardware.ByCategory}"
+                             Command="{Binding ShowCategoryViewCommand}" IsChecked="{Binding ShowCategoryTab, Mode=OneWay}"
+                             Margin="0,0,16,4" />
+                <RadioButton x:Name="ListTab" GroupName="HardwareViewMode" Content="{loc:Loc Hardware.FullList}"
+                             Command="{Binding ShowListViewCommand}" IsChecked="{Binding ShowListTab, Mode=OneWay}"
                              Margin="0,0,0,4" />
             </WrapPanel>
             <TextBlock Text="{loc:Localized ViewModeStatus}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap"
                        AutomationProperties.LiveSetting="Polite" />
 
+            <ItemsControl x:Name="HardwareOverviewCards" ItemsSource="{Binding Overview}" Margin="0,0,-8,3" Focusable="False"
+                          AutomationProperties.Name="{loc:Loc Hardware.Overview.Tab}"
+                          Visibility="{Binding ShowOverview, Converter={StaticResource VisibleWhenTrue}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><h:TileGrid MinItemWidth="400" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,8,8" Padding="16,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Image Source="{Binding Title, Converter={StaticResource HardwareIcon}}" Style="{StaticResource ArtIcon}"
+                                       Width="32" Height="32" VerticalAlignment="Top" Margin="0,2,12,0" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{loc:Localized Title}" Style="{StaticResource FieldLabelText}" TextWrapping="Wrap"
+                                               AutomationProperties.HeadingLevel="Level3" />
+                                    <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,4,0,0">
+                                                    <TextBlock Text="{loc:Localized Primary}" TextWrapping="Wrap">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource ValueText}">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Available}" Value="False">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Text="{loc:Localized Secondary}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
             <ItemsControl x:Name="HardwareSummary" ItemsSource="{Binding SummaryCards}" Margin="0,0,-8,3"
-                          Visibility="{Binding ShowCategories, Converter={StaticResource VisibleWhenTrue}}">
+                          Visibility="{Binding ShowCategoryTab, Converter={StaticResource VisibleWhenTrue}}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><h:TileGrid MinItemWidth="250" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
@@ -103,7 +152,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <ItemsControl x:Name="HardwareSections">
+            <ItemsControl x:Name="HardwareSections" Visibility="{Binding ShowDetails, Converter={StaticResource VisibleWhenTrue}}">
                 <ItemsControl.Style>
                     <Style TargetType="ItemsControl">
                         <Setter Property="ItemsSource" Value="{Binding Sections}" />
@@ -150,7 +199,9 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <v:DiskHealthCard Compact="True" Margin="0,0,0,8" />
+            <!-- The card sets its own DataContext, so the page model is reached through the ancestor. -->
+            <v:DiskHealthCard Compact="True" Margin="0,0,0,8"
+                              Visibility="{Binding DataContext.ShowDetails, RelativeSource={RelativeSource AncestorType=v:HardwarePage}, Converter={StaticResource VisibleWhenTrue}}" />
 
         </StackPanel>
     </ScrollViewer>

@@ -40,9 +40,16 @@ public sealed record StartupInventoryResult(IReadOnlyList<StartupEntry> Entries,
     public static StartupInventoryResult Empty { get; } = new([], []);
 }
 
+/// <summary>Real work done by one inventory pass: finished phases (each source, then impact) out of the known total.</summary>
+public readonly record struct StartupScanProgress(int Completed, int Total);
+
 public interface IStartupInventory
 {
     Task<StartupInventoryResult> LoadAsync(CancellationToken cancellationToken);
+
+    /// <summary>Same read, reporting finished phases. Inventories that cannot report keep the indeterminate state.</summary>
+    Task<StartupInventoryResult> LoadAsync(IProgress<StartupScanProgress> progress, CancellationToken cancellationToken) =>
+        LoadAsync(cancellationToken);
 }
 
 internal interface IStartupSource
@@ -53,17 +60,24 @@ internal interface IStartupSource
 
 internal sealed class StartupInventory(IEnumerable<IStartupSource> sources, IStartupImpactReader? impactReader = null) : IStartupInventory
 {
-    public Task<StartupInventoryResult> LoadAsync(CancellationToken cancellationToken) =>
+    public Task<StartupInventoryResult> LoadAsync(CancellationToken cancellationToken) => LoadAsync(null, cancellationToken);
+
+    public Task<StartupInventoryResult> LoadAsync(IProgress<StartupScanProgress>? progress, CancellationToken cancellationToken) =>
         RunOnSta(() =>
         {
             List<StartupEntry> entries = [];
             List<string> warnings = [];
-            foreach (var source in sources)
+            var phases = sources.ToArray();
+            var total = phases.Length + (impactReader is null ? 0 : 1);
+            var done = 0;
+            progress?.Report(new(0, total));
+            foreach (var source in phases)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 try { source.Read(entries, warnings, cancellationToken); }
                 catch (Exception ex) when (StartupErrors.Expected(ex))
                 { warnings.Add(LocalizationService.Source("Message.0IncompleteScan", source.Label)); }
+                progress?.Report(new(++done, total));
             }
 
             if (impactReader is not null && entries.Count > 0)
@@ -86,6 +100,7 @@ internal sealed class StartupInventory(IEnumerable<IStartupSource> sources, ISta
                 }
             }
 
+            if (impactReader is not null) progress?.Report(new(++done, total));
             return new StartupInventoryResult(entries
                 .OrderByDescending(entry => entry.Recognized)
                 .ThenBy(entry => entry.Source == StartupSource.ScheduledTask)

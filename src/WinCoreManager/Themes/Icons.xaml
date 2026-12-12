@@ -54,6 +54,7 @@
     <BitmapImage x:Key="Art.history" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/history.png" />
     <BitmapImage x:Key="Art.maintenance" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/maintenance.png" />
     <BitmapImage x:Key="Art.memory_ram" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/memory_ram.png" />
+    <BitmapImage x:Key="Art.notifications_settings" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/notifications_settings.png" />
     <BitmapImage x:Key="Art.monitors" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/monitors.png" />
     <BitmapImage x:Key="Art.motherboard_firmware" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/motherboard_firmware.png" />
     <BitmapImage x:Key="Art.my_computer" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/my_computer.png" />

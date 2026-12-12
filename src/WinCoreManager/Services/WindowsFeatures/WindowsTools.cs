@@ -6,7 +6,7 @@ using WinCoreManager.Services.Startup;
 
 namespace WinCoreManager.Services.WindowsFeatures;
 
-public enum WindowsTool { DiskCleanup, Performance, SystemProtection, StartupApps, TaskScheduler, InstalledApps, RecycleBin }
+public enum WindowsTool { DiskCleanup, Performance, SystemProtection, StartupApps, TaskScheduler, InstalledApps, RecycleBin, DeviceManager, DiskManagement, Notifications }
 
 public sealed record WindowsActionResult(bool Success, string Message);
 
@@ -36,7 +36,7 @@ internal sealed class WindowsTools : IWindowsTools
         try
         {
             using var process = Process.Start(info);
-            if (tool is WindowsTool.StartupApps or WindowsTool.InstalledApps or WindowsTool.RecycleBin)
+            if (tool is WindowsTool.StartupApps or WindowsTool.InstalledApps or WindowsTool.RecycleBin or WindowsTool.Notifications)
                 return new(true, LocalizationService.Source("Message.WindowsToolOpened"));
             return process is null ? new(false, LocalizationService.Source("Message.WindowsDidNotConfirmThatTheToolOpened"))
                 : new(true, LocalizationService.Source("Message.WindowsToolOpened"));
@@ -54,6 +54,7 @@ internal sealed class WindowsTools : IWindowsTools
             WindowsTool.StartupApps => "ms-settings:startupapps",
             WindowsTool.InstalledApps => "ms-settings:appsfeatures",
             WindowsTool.RecycleBin => "shell:RecycleBinFolder",
+            WindowsTool.Notifications => "ms-settings:notifications",
             _ => null,
         };
         if (shellTarget is not null) return shellTarget;
@@ -63,6 +64,8 @@ internal sealed class WindowsTools : IWindowsTools
             WindowsTool.Performance => "SystemPropertiesPerformance.exe",
             WindowsTool.SystemProtection => "SystemPropertiesProtection.exe",
             WindowsTool.TaskScheduler => "taskschd.msc",
+            WindowsTool.DeviceManager => "devmgmt.msc",
+            WindowsTool.DiskManagement => "diskmgmt.msc",
             _ => null,
         };
         if (executable is null) return null;

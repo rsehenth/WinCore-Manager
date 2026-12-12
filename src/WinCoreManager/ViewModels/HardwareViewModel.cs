@@ -31,6 +31,7 @@ public sealed partial class HardwareViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CanExport))]
     private IReadOnlyList<HardwareSection> _sections = [];
     [ObservableProperty] private IReadOnlyList<HardwareSection> _summaryCards = [];
+    [ObservableProperty] private IReadOnlyList<HardwareOverviewCategory> _overview = [];
     [ObservableProperty] private string? _windowsSummary;
     [ObservableProperty] private string _status = "";
     [ObservableProperty]
@@ -42,9 +43,20 @@ public sealed partial class HardwareViewModel : ViewModelBase
     [ObservableProperty] private string? _exportStatus;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowCategories))]
+    [NotifyPropertyChangedFor(nameof(ShowCategoryTab))]
+    [NotifyPropertyChangedFor(nameof(ShowListTab))]
     private bool _showFullList;
+    // First tab and the default on every open; the saved preference only chooses between the two detailed views.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowDetails))]
+    [NotifyPropertyChangedFor(nameof(ShowCategoryTab))]
+    [NotifyPropertyChangedFor(nameof(ShowListTab))]
+    private bool _showOverview = true;
     [ObservableProperty] private string? _viewModeStatus;
     public bool ShowCategories => !ShowFullList;
+    public bool ShowDetails => !ShowOverview;
+    public bool ShowCategoryTab => ShowDetails && ShowCategories;
+    public bool ShowListTab => ShowDetails && ShowFullList;
     public bool CanExport => !IsReading && !IsExporting && Sections.Count > 0;
     public IReadOnlyList<HardwareSection> FullListSections => ExpandSections(Sections);
 
@@ -63,6 +75,9 @@ public sealed partial class HardwareViewModel : ViewModelBase
     private static bool IsFirmware(HardwareDevice device) => device.Id.StartsWith("firmware/", StringComparison.Ordinal);
 
     [RelayCommand]
+    private void ShowOverviewView() => ShowOverview = true;
+
+    [RelayCommand]
     private void ShowCategoryView() => SetViewMode(false);
 
     [RelayCommand]
@@ -70,6 +85,7 @@ public sealed partial class HardwareViewModel : ViewModelBase
 
     private void SetViewMode(bool fullList)
     {
+        ShowOverview = false;
         ShowFullList = fullList;
         ViewModeStatus = null;
         if (_settings is null || _settings.Settings.HardwareFullList == fullList) return;
@@ -121,6 +137,7 @@ public sealed partial class HardwareViewModel : ViewModelBase
             var sections = await _inventory.ReadAsync(token);
             token.ThrowIfCancellationRequested();
             Sections = sections;
+            Overview = HardwareOverview.Build(sections);
             string[] summaries = ["Message.Processor", "Message.GraphicsCard", "Message.MemoryRAM", "Message.Storage"];
             var summaryTitles = summaries.Select(LocalizationService.Source).ToHashSet(StringComparer.Ordinal);
             SummaryCards = sections.Where(section => summaryTitles.Contains(section.Title)).ToArray();

@@ -8409,4 +8409,35 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Uninstaller.Ownership.Reason.RegistryTree" xml:space="preserve"><value>A inspeção confirmou a estrutura completa do Registro. A remoção inclui as subchaves e os valores apresentados.</value></data>
   <data name="Uninstaller.Ownership.Reason.PruneEmptyKey" xml:space="preserve"><value>Depois da remoção do último valor, a chave original está vazia. Esta seleção autoriza a remoção apenas da chave indicada.</value></data>
   <data name="Uninstaller.RegistryDiscovery.TreeMembers" xml:space="preserve"><value>Estrutura revisada com {0} chaves, incluindo a raiz.</value></data>
+  <data name="Maintenance.Native.Open" xml:space="preserve"><value>Abrir</value></data>
+  <data name="Maintenance.Native.Devices.Title" xml:space="preserve"><value>Gerenciador de Dispositivos</value></data>
+  <data name="Maintenance.Native.Devices.Description" xml:space="preserve"><value>Gerencie os dispositivos de hardware e drivers instalados no Windows.</value></data>
+  <data name="Maintenance.Native.Disks.Title" xml:space="preserve"><value>Gerenciamento de Disco</value></data>
+  <data name="Maintenance.Native.Disks.Description" xml:space="preserve"><value>Gerencie discos, partições e volumes utilizando a ferramenta nativa do Windows.</value></data>
+  <data name="Maintenance.Native.Explorer.Title" xml:space="preserve"><value>Problemas com a barra de tarefas?</value></data>
+  <data name="Maintenance.Native.Explorer.Description" xml:space="preserve"><value>Reinicie o Explorer do Windows para tentar restaurar a barra de tarefas e a área de trabalho.</value></data>
+  <data name="Maintenance.Native.Explorer.Action" xml:space="preserve"><value>Corrigir</value></data>
+  <data name="Maintenance.Explorer.ConfirmTitle" xml:space="preserve"><value>Reiniciar o Explorer do Windows</value></data>
+  <data name="Maintenance.Explorer.ConfirmMessage" xml:space="preserve"><value>O Explorer do Windows será reiniciado. A barra de tarefas e a área de trabalho poderão desaparecer temporariamente, e janelas ou operações do Explorador de Arquivos poderão ser interrompidas. Deseja continuar?</value></data>
+  <data name="Maintenance.Explorer.Status.Restarting" xml:space="preserve"><value>Reiniciando o Explorer do Windows...</value></data>
+  <data name="Maintenance.Explorer.Status.Restored" xml:space="preserve"><value>O Explorer foi reiniciado e a barra de tarefas foi detectada.</value></data>
+  <data name="Maintenance.Explorer.Status.Unverified" xml:space="preserve"><value>O Explorer foi iniciado, mas não foi possível confirmar a barra de tarefas. Se ela não aparecer, pressione Ctrl+Shift+Esc, escolha Executar nova tarefa e digite explorer.exe.</value></data>
+  <data name="Maintenance.Explorer.Status.NotAvailable" xml:space="preserve"><value>Não foi possível identificar com segurança o Explorer da sua sessão (conta ou sessão divergente, ou acesso ao desktop padrão indisponível). Nada foi encerrado. Abra o WinCore sem privilégios de administrador e tente novamente.</value></data>
+  <data name="Maintenance.Explorer.Status.TerminateFailed" xml:space="preserve"><value>Não foi possível encerrar o Explorer no tempo esperado. Tente novamente.</value></data>
+  <data name="Maintenance.Explorer.Status.StartFailed" xml:space="preserve"><value>O Explorer foi encerrado, mas não foi possível iniciá-lo novamente. Pressione Ctrl+Shift+Esc, escolha Executar nova tarefa e digite explorer.exe.</value></data>
+  <data name="Maintenance.Explorer.Status.Busy" xml:space="preserve"><value>O Explorer já está sendo reiniciado.</value></data>
+  <data name="Maintenance.Explorer.Status.Cancelled" xml:space="preserve"><value>A reinicialização do Explorer foi cancelada.</value></data>
+  <data name="Tweaks.Notifications.Title" xml:space="preserve"><value>Notificações do Windows</value></data>
+  <data name="Tweaks.Notifications.Description" xml:space="preserve"><value>Personalize as notificações de aplicativos e do sistema.</value></data>
+  <data name="Tweaks.Notifications.Action" xml:space="preserve"><value>Abrir</value></data>
+  <data name="Startup.ReadingProgress" xml:space="preserve"><value>Lendo entradas de inicialização do Windows... {0}%</value></data>
+  <data name="Startup.ReadingProgressIndeterminate" xml:space="preserve"><value>Lendo entradas de inicialização do Windows...</value></data>
+  <data name="Hardware.Overview.Tab" xml:space="preserve"><value>Resumo do Meu Computador</value></data>
+  <data name="Hardware.Overview.Unavailable" xml:space="preserve"><value>Informação indisponível</value></data>
+  <data name="Hardware.Overview.Version" xml:space="preserve"><value>Versão {0}</value></data>
+  <data name="Hardware.Overview.Build" xml:space="preserve"><value>Build {0}</value></data>
+  <data name="Hardware.Overview.Chipset" xml:space="preserve"><value>Chipset: {0}</value></data>
+  <data name="Hardware.Overview.CoresThreads" xml:space="preserve"><value>Núcleos: {0} · Threads: {1}</value></data>
+  <data name="Hardware.Overview.Modules" xml:space="preserve"><value>Módulos: {0}</value></data>
+  <data name="Hardware.Overview.VideoMemory" xml:space="preserve"><value>Memória de vídeo: {0}</value></data>
 </root>

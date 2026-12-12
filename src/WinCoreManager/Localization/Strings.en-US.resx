@@ -8409,4 +8409,35 @@ Select this item for this review?</value></data>
   <data name="Uninstaller.Ownership.Reason.RegistryTree" xml:space="preserve"><value>Inspection verified the complete registry structure. Removal includes its reviewed subkeys and values.</value></data>
   <data name="Uninstaller.Ownership.Reason.PruneEmptyKey" xml:space="preserve"><value>The original key is empty after its last value was removed. This selection authorizes removal of this key only.</value></data>
   <data name="Uninstaller.RegistryDiscovery.TreeMembers" xml:space="preserve"><value>Reviewed structure with {0} keys, including its root.</value></data>
+  <data name="Maintenance.Native.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Maintenance.Native.Devices.Title" xml:space="preserve"><value>Device Manager</value></data>
+  <data name="Maintenance.Native.Devices.Description" xml:space="preserve"><value>Manage the hardware devices and drivers installed on Windows.</value></data>
+  <data name="Maintenance.Native.Disks.Title" xml:space="preserve"><value>Disk Management</value></data>
+  <data name="Maintenance.Native.Disks.Description" xml:space="preserve"><value>Manage disks, partitions and volumes using the native Windows tool.</value></data>
+  <data name="Maintenance.Native.Explorer.Title" xml:space="preserve"><value>Taskbar problems?</value></data>
+  <data name="Maintenance.Native.Explorer.Description" xml:space="preserve"><value>Restart Windows Explorer to try to restore the taskbar and the desktop.</value></data>
+  <data name="Maintenance.Native.Explorer.Action" xml:space="preserve"><value>Fix</value></data>
+  <data name="Maintenance.Explorer.ConfirmTitle" xml:space="preserve"><value>Restart Windows Explorer</value></data>
+  <data name="Maintenance.Explorer.ConfirmMessage" xml:space="preserve"><value>Windows Explorer will be restarted. The taskbar and the desktop may disappear temporarily, and File Explorer windows or operations may be interrupted. Do you want to continue?</value></data>
+  <data name="Maintenance.Explorer.Status.Restarting" xml:space="preserve"><value>Restarting Windows Explorer...</value></data>
+  <data name="Maintenance.Explorer.Status.Restored" xml:space="preserve"><value>Explorer was restarted and the taskbar was detected.</value></data>
+  <data name="Maintenance.Explorer.Status.Unverified" xml:space="preserve"><value>Explorer was started, but the taskbar could not be confirmed. If it does not appear, press Ctrl+Shift+Esc, choose Run new task and type explorer.exe.</value></data>
+  <data name="Maintenance.Explorer.Status.NotAvailable" xml:space="preserve"><value>The Explorer of your session could not be identified safely (different account or session, or standard desktop access unavailable). Nothing was closed. Open WinCore without administrator privileges and try again.</value></data>
+  <data name="Maintenance.Explorer.Status.TerminateFailed" xml:space="preserve"><value>Explorer could not be closed in the expected time. Try again.</value></data>
+  <data name="Maintenance.Explorer.Status.StartFailed" xml:space="preserve"><value>Explorer was closed, but it could not be started again. Press Ctrl+Shift+Esc, choose Run new task and type explorer.exe.</value></data>
+  <data name="Maintenance.Explorer.Status.Busy" xml:space="preserve"><value>Explorer is already being restarted.</value></data>
+  <data name="Maintenance.Explorer.Status.Cancelled" xml:space="preserve"><value>The Explorer restart was canceled.</value></data>
+  <data name="Tweaks.Notifications.Title" xml:space="preserve"><value>Windows notifications</value></data>
+  <data name="Tweaks.Notifications.Description" xml:space="preserve"><value>Customize app and system notifications.</value></data>
+  <data name="Tweaks.Notifications.Action" xml:space="preserve"><value>Open</value></data>
+  <data name="Startup.ReadingProgress" xml:space="preserve"><value>Reading Windows startup entries... {0}%</value></data>
+  <data name="Startup.ReadingProgressIndeterminate" xml:space="preserve"><value>Reading Windows startup entries...</value></data>
+  <data name="Hardware.Overview.Tab" xml:space="preserve"><value>My Computer Overview</value></data>
+  <data name="Hardware.Overview.Unavailable" xml:space="preserve"><value>Information unavailable</value></data>
+  <data name="Hardware.Overview.Version" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="Hardware.Overview.Build" xml:space="preserve"><value>Build {0}</value></data>
+  <data name="Hardware.Overview.Chipset" xml:space="preserve"><value>Chipset: {0}</value></data>
+  <data name="Hardware.Overview.CoresThreads" xml:space="preserve"><value>Cores: {0} · Threads: {1}</value></data>
+  <data name="Hardware.Overview.Modules" xml:space="preserve"><value>Modules: {0}</value></data>
+  <data name="Hardware.Overview.VideoMemory" xml:space="preserve"><value>Video memory: {0}</value></data>
 </root>

@@ -216,6 +216,26 @@ public partial class StartupViewModel : ViewModelBase
     [ObservableProperty] private string _warning = "";
     [ObservableProperty] private string _batchDetails = "";
     [ObservableProperty] private bool _inventoryRead;
+
+    private int _readSession;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowBusyLoader))]
+    private bool _isReading;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ReadProgressIndeterminate))]
+    [NotifyPropertyChangedFor(nameof(ReadProgressText))]
+    private bool _readProgressDeterminate;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ReadProgressText))]
+    private int _readProgressValue;
+
+    public bool ReadProgressIndeterminate => !ReadProgressDeterminate;
+    public bool ShowBusyLoader => IsBusy && !IsReading;
+    public string ReadProgressText => LocalizationService.Source(ReadProgressDeterminate
+        ? "Startup.ReadingProgress" : "Startup.ReadingProgressIndeterminate", ReadProgressValue);
     public bool HasSelection => SelectedRow is not null;
 
     [ObservableProperty]
@@ -224,6 +244,7 @@ public partial class StartupViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(ApplyCommand))]
     [NotifyCanExecuteChangedFor(nameof(DiscardCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowBusyLoader))]
     private bool _isBusy;
 
     public StartupViewModel(IStartupInventory inventory, IStartupChanges changes,
@@ -372,11 +393,27 @@ public partial class StartupViewModel : ViewModelBase
 
     private async Task ReadAsync(CancellationToken token)
     {
-        _current = await _inventory.LoadAsync(token);
-        Warning = string.Join(" ", _current.Warnings);
-        InventoryRead = true;
-        Filter();
-        StageChangeCommand.NotifyCanExecuteChanged();
+        // The bar belongs to this pass only: late reports from an older or finished pass are dropped,
+        // and the value never goes backwards. 100% is never shown while reading; the bar hides on completion.
+        var session = ++_readSession;
+        ReadProgressValue = 0;
+        ReadProgressDeterminate = false;
+        IsReading = true;
+        var progress = new Progress<StartupScanProgress>(report =>
+        {
+            if (session != _readSession || !IsReading || report.Total <= 0) return;
+            ReadProgressValue = Math.Max(ReadProgressValue, Math.Clamp(report.Completed * 100 / report.Total, 0, 99));
+            ReadProgressDeterminate = true;
+        });
+        try
+        {
+            _current = await _inventory.LoadAsync(progress, token);
+            Warning = string.Join(" ", _current.Warnings);
+            InventoryRead = true;
+            Filter();
+            StageChangeCommand.NotifyCanExecuteChanged();
+        }
+        finally { if (session == _readSession) IsReading = false; }
     }
 
     private void InvalidateInventory()
