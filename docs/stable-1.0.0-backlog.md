@@ -7,7 +7,7 @@ O desenvolvimento segue em ordem na worktree isolada. Cada etapa tem evidências
 3. **Sensores.** Abrir Saúde dos Discos em modal próprio, reutilizando o conteúdo e as consultas. Validar rolagem, fechamento, estado da página, acesso pela Manutenção, idiomas, temas, DPI e acessibilidade.
 4. **Menu lateral.** Adicionar alternância global no rodapé do menu. Preservar aparência expandida, ícones, indicação da página, operações em andamento e foco. Disponibilizar tooltips no modo recolhido, ampliar a área útil e persistir a preferência se a configuração existente permitir. Validar Central de Apps, Desinstalador Avançado, Sensores, Monitor de Processos, Benchmark e Meu Computador.
 5. **Modo administrador.** Adicionar opção explícita à confirmação de reinício elevado e às Configurações. Preferência por usuário, desativada por padrão. Usar o UAC existente na abertura manual e continuar em modo padrão se recusado. Preservar instância única, bandeja, operações, conta, Administrator Protection e independência do logon.
-6. **Instalador próprio EXE e distribuição portátil ZIP.** Autorizado pelo proprietário depois do planejamento inicial. Entregar o instalador EXE próprio junto da distribuição portátil ZIP, adaptando o atualizador e a automação de release para os dois formatos. O detalhamento técnico e os critérios de aceite serão definidos ao iniciar a etapa. Não iniciada.
+6. **Instalador próprio EXE e distribuição portátil ZIP.** Produzir o EXE x64 offline em Inno Setup 7.1.1 e o ZIP portátil com os mesmos binários. Selecionar no atualizador o artefato da distribuição em uso, autenticar EXE e metadados com ECDSA P-256 e preservar os dados do usuário. Entregar instalação assistida e silenciosa, desinstalação e o conjunto dual no fluxo de release. Implementada com [evidências de laboratório](stable-1.0.0-etapa06-instalador-distribuicao-dupla.md). O ciclo real do instalador aguarda Windows descartável.
 7. **Integração.** Executar regressões direcionadas, suíte integral segura, NebulaFeaturesHarness.Tests, quatro builds Release independentes com `-warnaserror --no-incremental`, validação do ZIP portátil, procedência, manifesto, smoke PT-BR e EN-US, SQLite, encerramento e processos residuais. Atualizar Graphify e revalidar a eficácia prática do desinstalador. Incluir o instalador e a adaptação do atualizador da Etapa 06.
 8. **Revisão técnica direcionada.** Uma revisão independente das alterações deste ciclo, cobrindo remoção e recuperação, consentimento, elevação, inicialização, instância única e regressões visuais. Corrigir e retestar achados concretos.
 9. **Homologação manual pelo proprietário.** Preparar o candidato portátil e um roteiro objetivo. O proprietário executa os testes manuais e decide se aprova.
@@ -40,7 +40,6 @@ A implementação, os testes e a validação do portátil estão no [relatório 
 - **Hipótese B.** Um modal sobre a janela principal preserva a seção, a página e a telemetria porque não navega nem recria a página. O foco volta ao botão que o abriu.
 - **Hipótese C.** A leitura iniciada pelo modal pertence ao cartão que ele hospeda; ao fechar, só essa espera é cancelada, a leitura compartilhada do serviço segue para os demais consumidores.
 - **Critério de parada.** Provar abertura sem navegação, modelo e serviço únicos, múltiplos discos, dados ausentes sem aparência de saúde, fechamento por Fechar, X e Esc, ausência de janelas duplicadas, retorno do foco, idiomas, temas, DPI e rolagem, mais as regressões de Sensores, Saúde dos Discos e Manutenção.
-- **Etapas seguintes.** A Etapa 06 (instalador EXE próprio) está autorizada, mas não foi iniciada.
 
 ## Etapa 04
 
@@ -57,4 +56,11 @@ A preferência de modo administrador foi implementada e validada em laboratório
 - **Consentimento.** A confirmação oferece elevação pontual e uma opção inicialmente desmarcada para salvar a escolha. Configurações permite ativar e desativar em PT-BR e EN-US.
 - **Escopo.** O mesmo SID governa a preferência e a transferência automática. O logon continua independente. Aberturas duplicadas restauram a instância existente, inclusive da bandeja.
 - **Verificação.** Foram validados o relançamento e suas recusas com fixtures, 688 casos de regressão direcionada, os quatro builds Release, o portátil e o smoke complementar da Etapa 04.
-- **Próxima etapa.** O início da Etapa 06 aguarda autorização do proprietário.
+- **Etapa seguinte.** O [relatório da Etapa 06](stable-1.0.0-etapa06-instalador-distribuicao-dupla.md) registra a entrega das duas distribuições.
+
+## Etapa 06
+
+- **Instalador.** Assistente com logo, licença e seleção English, Español e Português (Brasil). Pasta protegida, atalhos, registro e desinstalação com preservação dos perfis. Teste de ciclo completo integrado ao CI em Windows descartável.
+- **Distribuição.** Manifesto com versão, commit e SHA-256 de EXE, ZIP e fontes. Mesmo processo de build para os dois pacotes. Assinatura de produção sob controle do proprietário.
+- **Atualização.** Portátil usa o ZIP e a recuperação existentes. Instalação usa exclusivamente o EXE autenticado e preserva o conteúdo gravável.
+- **Integração.** Regressões, quatro builds Release, Nebula, Graphify e smoke do portátil registrados. Ciclo real do instalador, UAC, coexistência instalada e validação consolidada dependem de Windows descartável. A Etapa 07 aguarda autorização.

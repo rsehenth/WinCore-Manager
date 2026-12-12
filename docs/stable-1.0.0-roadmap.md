@@ -18,12 +18,12 @@ A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em u
 | 03 | [Modal de Saúde dos Discos em Sensores](stable-1.0.0-etapa03-modal-saude-discos.md) | Sonnet 5.5 · High | Implementada; validação de laboratório registrada. |
 | 04 | [Menu lateral recolhível em todos os módulos](stable-1.0.0-etapa04-menu-lateral-recolhivel.md) | Sonnet 5.5 · High | Implementada. O smoke complementar foi concluído na Etapa 05. |
 | 05 | [Preferência por usuário para solicitar elevação em aberturas manuais](stable-1.0.0-etapa05-preferencia-administrador.md) | GPT 6.2 Sol · High | Implementada e validada em laboratório. |
-| 06 | Instalador próprio EXE e distribuição portátil ZIP, incluindo adaptação do atualizador e da automação de release | A definir | Autorizada pelo proprietário para implementação futura; não iniciada |
+| 06 | [Instalador próprio EXE e distribuição portátil ZIP](stable-1.0.0-etapa06-instalador-distribuicao-dupla.md) | A definir | Implementada. Candidatos verificados localmente. Ciclo real do instalador pendente em Windows descartável. |
 | 07 | Integração e validação consolidada | GPT 6.1 Terra · High | Depois das etapas 01 a 06 |
 | 08 | Revisão técnica direcionada das alterações e reteste dos achados concretos | Opus 5.5 · High | Depois da integração |
 | 09 | Homologação manual pelo proprietário | Proprietário | Depois da revisão |
 | 10 | Preparação e publicação Stable | GPT 6.2 Sol · High | Exige autorização explícita |
 
-A distribuição portátil ZIP é obrigatória. O proprietário autorizou depois a inclusão de um instalador próprio EXE na versão 1.0.0 Stable, registrado como Etapa 06 e ainda não iniciado. Site oficial, divulgação e candidatura ao SignPath Foundation continuam fora do escopo. A chave privada, a assinatura e a publicação ficam sob responsabilidade do proprietário. Push, PR, merge e tag dependem de autorização.
+A distribuição Stable inclui o instalador EXE e o ZIP portátil, produzidos juntos a partir do mesmo commit. Ambos são verificados antes da publicação. Site oficial, divulgação e candidatura ao SignPath Foundation estão fora do escopo. A chave privada, a assinatura e a publicação ficam sob responsabilidade do proprietário. Push, PR, merge e tag dependem de autorização.
 
 [Backlog e critérios de aceite](stable-1.0.0-backlog.md)
