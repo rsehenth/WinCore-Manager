@@ -6036,6 +6036,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Essentials.App.uv" xml:space="preserve"><value>Astral package and project manager for Python.</value></data>
   <data name="Essentials.App.github-cli" xml:space="preserve"><value>Command-line tool for working with GitHub.</value></data>
   <data name="Essentials.App.notepad-plus-plus" xml:space="preserve"><value>Text and code editor with syntax highlighting.</value></data>
+  <data name="Essentials.App.marktext" xml:space="preserve"><value>Free and open-source Markdown editor with real-time preview and a minimalist interface, ideal for documents, notes, and formatted text.</value></data>
   <data name="Essentials.App.vscodium" xml:space="preserve"><value>Open-source code editor built from the VS Code project, distributed independently.</value></data>
   <data name="Essentials.App.postman" xml:space="preserve"><value>Tool for creating, sending and organizing API requests.</value></data>
   <data name="Essentials.App.virtualbox" xml:space="preserve"><value>Operating system virtualization; elevation and restart may be required.</value></data>
@@ -8423,6 +8424,7 @@ Select this item for this review?</value></data>
   <data name="Maintenance.Native.Explorer.Title" xml:space="preserve"><value>Taskbar problems?</value></data>
   <data name="Maintenance.Native.Explorer.Description" xml:space="preserve"><value>Restart Windows Explorer to try to restore the taskbar and the desktop.</value></data>
   <data name="Maintenance.Native.Explorer.Action" xml:space="preserve"><value>Fix</value></data>
+  <data name="Maintenance.Explorer.Warning" xml:space="preserve"><value>Warning: use the Fix button only if you are experiencing taskbar issues.</value></data>
   <data name="Maintenance.Explorer.ConfirmTitle" xml:space="preserve"><value>Restart Windows Explorer</value></data>
   <data name="Maintenance.Explorer.ConfirmMessage" xml:space="preserve"><value>Windows Explorer will be restarted. The taskbar and the desktop may disappear temporarily, and File Explorer windows or operations may be interrupted. Do you want to continue?</value></data>
   <data name="Maintenance.Explorer.Status.Restarting" xml:space="preserve"><value>Restarting Windows Explorer...</value></data>

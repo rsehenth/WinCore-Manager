@@ -15,7 +15,7 @@ public sealed class AppCenterIconSourcesTests
 {
     // Aplicativos sem fonte remota usam arte local ou o recurso próprio do VSCodium.
     private static readonly string[] WithoutRemoteSource =
-        ["adwcleaner", "directx", "epic", "github-cli", "klite", "rufus", "ventoy", "signal", "tor-browser", "vc-aio", "soulseek", "vscode", "vscodium", "xna"];
+        ["adwcleaner", "directx", "epic", "github-cli", "klite", "marktext", "rufus", "ventoy", "signal", "tor-browser", "vc-aio", "soulseek", "vscode", "vscodium", "xna"];
 
     [Fact]
     public void Catalog_ids_without_official_source_are_exactly_the_documented_fallbacks()
@@ -58,7 +58,7 @@ public sealed class AppCenterIconSourcesTests
     {
         // Camada de serviço (fontes remotas + VSCodium), sem contar a arte local da interface.
         var real = AppCenterIcons.OfficialSources.Keys.Append("vscodium").Distinct(StringComparer.Ordinal).Count();
-        Assert.Equal(74, EssentialAppCatalog.Apps.Count);
+        Assert.Equal(75, EssentialAppCatalog.Apps.Count);
         Assert.Equal(61, real);
     }
 
@@ -69,7 +69,7 @@ public sealed class AppCenterIconSourcesTests
         var remote = AppCenterIcons.OfficialSources.Keys.ToArray();
         var local = AppCenterLocalLogoAssetsTests.LocalLogoIds;
         Assert.Equal(60, remote.Length);
-        Assert.Equal(47, local.Length);
+        Assert.Equal(48, local.Length);
         Assert.Equal(34, remote.Intersect(local, StringComparer.Ordinal).Count());
         Assert.Equal(EssentialAppCatalog.Apps.Select(app => app.Id)
                 .Order(StringComparer.Ordinal),
@@ -115,7 +115,7 @@ public sealed class AppCenterIconSourcesTests
             var icons = new AppCenterIcons(new FunctionalStateStore(root), http);
             var bundled = EssentialAppCatalog.Apps.Where(app => EssentialApp.BundledArt(app.Id) is not null)
                 .Select(app => app.Id).ToHashSet(StringComparer.Ordinal);
-            Assert.Equal(48, bundled.Count);
+            Assert.Equal(49, bundled.Count);
             Assert.NotNull(await icons.ReadOfflineAsync("vscodium", default));
             Assert.Equal(35, AppCenterIcons.OfficialSources.Keys.Count(bundled.Contains));
 

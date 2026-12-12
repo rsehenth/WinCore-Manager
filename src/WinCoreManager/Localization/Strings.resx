@@ -6036,6 +6036,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Essentials.App.uv" xml:space="preserve"><value>Gerenciador de projetos e pacotes Python da Astral.</value></data>
   <data name="Essentials.App.github-cli" xml:space="preserve"><value>Ferramenta de linha de comando para trabalhar com o GitHub.</value></data>
   <data name="Essentials.App.notepad-plus-plus" xml:space="preserve"><value>Editor de texto e código com realce de sintaxe.</value></data>
+  <data name="Essentials.App.marktext" xml:space="preserve"><value>Editor Markdown gratuito e de código aberto, com visualização em tempo real e interface minimalista, ideal para documentos, anotações e textos formatados.</value></data>
   <data name="Essentials.App.vscodium" xml:space="preserve"><value>Editor de código aberto baseado no projeto VS Code, com distribuição independente.</value></data>
   <data name="Essentials.App.postman" xml:space="preserve"><value>Ferramenta para criar, enviar e organizar requisições de API.</value></data>
   <data name="Essentials.App.virtualbox" xml:space="preserve"><value>Virtualização de sistemas operacionais; pode exigir elevação e reinicialização.</value></data>
@@ -8423,6 +8424,7 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Maintenance.Native.Explorer.Title" xml:space="preserve"><value>Problemas com a barra de tarefas?</value></data>
   <data name="Maintenance.Native.Explorer.Description" xml:space="preserve"><value>Reinicie o Explorer do Windows para tentar restaurar a barra de tarefas e a área de trabalho.</value></data>
   <data name="Maintenance.Native.Explorer.Action" xml:space="preserve"><value>Corrigir</value></data>
+  <data name="Maintenance.Explorer.Warning" xml:space="preserve"><value>Aviso: utilize o botão Corrigir apenas se estiver com problemas na barra de tarefas.</value></data>
   <data name="Maintenance.Explorer.ConfirmTitle" xml:space="preserve"><value>Reiniciar o Explorer do Windows</value></data>
   <data name="Maintenance.Explorer.ConfirmMessage" xml:space="preserve"><value>O Explorer do Windows será reiniciado. A barra de tarefas e a área de trabalho poderão desaparecer temporariamente, e janelas ou operações do Explorador de Arquivos poderão ser interrompidas. Deseja continuar?</value></data>
   <data name="Maintenance.Explorer.Status.Restarting" xml:space="preserve"><value>Reiniciando o Explorer do Windows...</value></data>
