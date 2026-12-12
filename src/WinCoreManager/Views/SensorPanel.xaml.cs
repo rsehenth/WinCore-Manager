@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Microsoft.Extensions.DependencyInjection;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Views;
@@ -144,9 +145,13 @@ public partial class SensorPanel : UserControl
 
     private void OnRowChanged(object? sender, NotifyCollectionChangedEventArgs e) => RestoreFocusIfLost();
 
+    /// <summary>Origem do modelo de Saúde dos Discos; por padrão, o singleton compartilhado com Manutenção.</summary>
+    internal Func<DiskHealthViewModel?> DiskModel { get; set; } = () => App.Services?.GetService<DiskHealthViewModel>();
+
+    // Modal sobre Sensores: a seção, a página e a telemetria continuam como estão.
     private void OnShowDiskHealth(object sender, RoutedEventArgs e)
     {
-        if (Window.GetWindow(this)?.DataContext is MainViewModel main)
-            main.OpenDiskHealth();
+        if (Window.GetWindow(this) is { } owner && DiskModel() is { } model)
+            DiskHealthWindow.Open(owner, model, sender as IInputElement);
     }
 }

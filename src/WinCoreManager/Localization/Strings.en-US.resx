@@ -4964,7 +4964,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="DiskSpace.SelectedSpaceShare" xml:space="preserve"><value>{0}&#10;{1} · {2:P1} of this folder’s space&#10;{3}</value></data>
   <data name="Sensors.Intro" xml:space="preserve"><value>Monitor usage and readings made available by Windows and your PC drivers.</value></data>
   <data name="Sensors.Details" xml:space="preserve"><value>Sources and availability</value></data>
-  <data name="Sensors.DiskDetails" xml:space="preserve"><value>Drive Health</value></data>
+  <data name="Sensors.DiskDetails" xml:space="preserve"><value>Disk Health</value></data>
+  <data name="DiskHealth.Window.Title" xml:space="preserve"><value>Disk Health</value></data>
+  <data name="DiskHealth.Window.Subtitle" xml:space="preserve"><value>Diagnostics and SMART information</value></data>
   <data name="Sensors.Unavailable" xml:space="preserve"><value>Unavailable readings</value></data>
   <data name="Sensors.NvmeHealth" xml:space="preserve"><value>NVMe SMART health</value></data>
   <data name="Sensors.DiskActive" xml:space="preserve"><value>Active time</value></data>

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -216,10 +217,34 @@ public sealed class PostRc22Etapa1SensorsTests
                 Assert.NotNull(main.Sensors.ThermalAlerts);
                 Assert.NotNull(main.Sensors.Notices);
 
-                // Saúde dos Discos continua presente e leva à Manutenção.
+                // Saúde dos Discos abre o modal sobre Sensores: sem navegar, sem mexer na telemetria e devolvendo o foco.
                 var disks = PostRc22Etapa1.Visuals<Button>(panel).Single(button =>
                     Equals(button.Content, LocalizationService.Current["Sensors.DiskDetails"]));
+                var (diskModel, _) = DiskHealthModalTests.Model();
+                panel.DiskModel = () => diskModel;
+                var sensors = main.Sensors;
+                var pauseLabel = sensors.PauseLabel;
+                Assert.True(disks.Focus());
+                DiskHealthWindow? modal = null;
+                _ = window.Dispatcher.InvokeAsync(async () =>
+                {
+                    await Task.Delay(300);
+                    modal = Application.Current.Windows.OfType<DiskHealthWindow>().Single();
+                    Assert.Same(window, modal.Owner);
+                    Assert.Same(main.Sensors, main.CurrentViewModel);
+                    modal.Close();
+                }, DispatcherPriority.Background);
                 disks.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.NotNull(modal);
+                Assert.Same(sensors, main.CurrentViewModel);
+                Assert.False(main.Maintenance.DiskHealthRequested);
+                Assert.Equal(pauseLabel, sensors.PauseLabel);
+                Assert.Same(panel, Assert.Single(StartupPresentationTests.Descendants<SensorPanel>(window)));
+                Assert.Same(disks, FocusManager.GetFocusedElement(window));
+                Assert.False(DiskHealthWindow.IsOpen);
+
+                // O acesso pela seção Manutenção continua existindo.
+                main.OpenDiskHealth();
                 Assert.Same(main.Maintenance, main.CurrentViewModel);
                 Assert.True(main.Maintenance.DiskHealthRequested);
             }

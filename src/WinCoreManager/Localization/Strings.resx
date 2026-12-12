@@ -4965,6 +4965,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Sensors.Intro" xml:space="preserve"><value>Acompanhe o uso e as leituras que o Windows e os drivers do seu PC disponibilizam.</value></data>
   <data name="Sensors.Details" xml:space="preserve"><value>Fontes e disponibilidade</value></data>
   <data name="Sensors.DiskDetails" xml:space="preserve"><value>Saúde dos Discos</value></data>
+  <data name="DiskHealth.Window.Title" xml:space="preserve"><value>Saúde dos Discos</value></data>
+  <data name="DiskHealth.Window.Subtitle" xml:space="preserve"><value>Diagnóstico e informações SMART</value></data>
   <data name="Sensors.Unavailable" xml:space="preserve"><value>Leituras indisponíveis</value></data>
   <data name="Sensors.NvmeHealth" xml:space="preserve"><value>Saúde SMART do NVMe</value></data>
   <data name="Sensors.DiskActive" xml:space="preserve"><value>Tempo ativo</value></data>

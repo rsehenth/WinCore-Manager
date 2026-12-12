@@ -23,6 +23,11 @@ public partial class DiskHealthCard : UserControl
             ((DiskHealthCard)card).FullView.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         }));
 
+    /// <summary>Falso quando a janela hospedeira já tem cabeçalho próprio (modal de Sensores).</summary>
+    public static readonly DependencyProperty ShowHeaderProperty = DependencyProperty.Register(nameof(ShowHeader), typeof(bool),
+        typeof(DiskHealthCard), new PropertyMetadata(true, (card, args) =>
+            ((DiskHealthCard)card).HeaderGrid.Visibility = (bool)args.NewValue ? Visibility.Visible : Visibility.Collapsed));
+
     public static readonly DependencyProperty ItemWidthProperty =
         DependencyProperty.Register(nameof(ItemWidth), typeof(double), typeof(DiskHealthCard), new PropertyMetadata(double.NaN));
 
@@ -30,9 +35,17 @@ public partial class DiskHealthCard : UserControl
     {
         InitializeComponent();
         Loaded += OnLoaded;
-        Unloaded += (_, _) => { _loading?.Cancel(); _loading?.Dispose(); _loading = null; };
+        Unloaded += (_, _) => CancelLoading();
         // A altura também muda quando os discos chegam, então este evento cobre largura e quantidade.
         DiskList.SizeChanged += (_, _) => ArrangeColumns();
+    }
+
+    /// <summary>Cancela a leitura inicial deste cartão; a leitura compartilhada do serviço segue para os demais.</summary>
+    internal void CancelLoading()
+    {
+        _loading?.Cancel();
+        _loading?.Dispose();
+        _loading = null;
     }
 
     public bool Detailed
@@ -45,6 +58,12 @@ public partial class DiskHealthCard : UserControl
     {
         get => (bool)GetValue(CompactProperty);
         set => SetValue(CompactProperty, value);
+    }
+
+    public bool ShowHeader
+    {
+        get => (bool)GetValue(ShowHeaderProperty);
+        set => SetValue(ShowHeaderProperty, value);
     }
 
     public double ItemWidth
@@ -64,7 +83,9 @@ public partial class DiskHealthCard : UserControl
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (App.Services?.GetService<DiskHealthViewModel>() is not { } model)
+        // Um modelo já herdado da janela hospedeira vale mais que o singleton; páginas herdam outro tipo de modelo.
+        var model = DataContext as DiskHealthViewModel ?? App.Services?.GetService<DiskHealthViewModel>();
+        if (model is null)
             return;
         DataContext = model;
         _loading?.Cancel();
