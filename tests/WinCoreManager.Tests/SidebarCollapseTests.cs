@@ -159,7 +159,7 @@ public sealed partial class StartupPresentationTests
             // O ícone continua centralizado na faixa de 72 px.
             var plate = (FrameworkElement)buttons[0].Template.FindName("plate", buttons[0]);
             var center = plate.TranslatePoint(new Point(plate.ActualWidth / 2, 0), panel).X;
-            Assert.Equal(MainWindow.CollapsedSidebarWidth / 2, center, 1);
+            Assert.InRange(center, 35.4, 36.6);
 
             var history = vm.NavItems.Single(item => item.ViewModel == vm.History);
             var target = buttons.Single(button => ReferenceEquals(button.DataContext, history));
@@ -177,6 +177,47 @@ public sealed partial class StartupPresentationTests
             await SettleSidebarAsync(window, window.ActualWidth < 1000 ? 212 : window.ActualWidth < 1440 ? 248 : 280);
             Assert.Same(toggle, FocusManager.GetFocusedElement(window));
             Assert.Same(vm.History, vm.CurrentViewModel);
+        }
+        finally { window.Close(); }
+    });
+
+    [Theory]
+    [InlineData(420)] // janela mínima: a navegação não cabe e rolaria
+    [InlineData(820)]
+    public Task Collapsed_icons_are_never_clipped_even_when_the_navigation_scrolls(double height) => WpfTestThread.Run(async () =>
+    {
+        LocalizationService.Current.Apply("pt-BR");
+        var screens = new ScreenFixture();
+        screens.Settings.Settings.SidebarCollapsed = true;
+        var vm = screens.CreateMain();
+        var window = SidebarWindow(vm);
+        try
+        {
+            window.Height = height;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            window.UpdateLayout();
+            var panel = Assert.IsType<Border>(window.FindName("SidebarPanel"));
+            var scroll = Assert.IsType<ScrollViewer>(window.FindName("MainNavigationScroll"));
+            // Sem barra: a faixa inteira (71 px úteis) fica para os botões.
+            Assert.Equal(Visibility.Collapsed, scroll.ComputedVerticalScrollBarVisibility);
+            Assert.Equal(MainWindow.CollapsedSidebarWidth - 1, scroll.ViewportWidth, 1);
+            foreach (var button in Descendants<RadioButton>(panel))
+            {
+                var plate = (FrameworkElement)button.Template.FindName("plate", button);
+                var content = (FrameworkElement)button.Template.FindName("content", button);
+                // O ícone cabe na área do botão: nada de ColumnDefinition/margem comendo a placa.
+                Assert.True(content.ActualWidth >= plate.ActualWidth, $"{button.Content}: {content.ActualWidth} < {plate.ActualWidth}");
+                var origin = plate.TranslatePoint(new Point(0, 0), button);
+                Assert.True(origin.X >= 0 && origin.X + plate.ActualWidth <= button.ActualWidth, $"{button.Content} clipped horizontally");
+                Assert.Equal(button.ActualWidth, Math.Round(button.ActualWidth)); // sem largura fracionária estreitando o botão
+            }
+            // Os botões vizinhos têm o mesmo eixo: o rodapé fica alinhado com a lista.
+            var axes = Descendants<RadioButton>(panel).Select(button =>
+            {
+                var plate = (FrameworkElement)button.Template.FindName("plate", button);
+                return Math.Round(plate.TranslatePoint(new Point(plate.ActualWidth / 2, 0), panel).X, 1);
+            }).Distinct().ToList();
+            Assert.Single(axes);
         }
         finally { window.Close(); }
     });
@@ -270,9 +311,9 @@ public sealed partial class StartupPresentationTests
             Assert.True(toggle.IsVisible);
             // Centralizado na faixa recolhida.
             var plate = (FrameworkElement)toggle.Template.FindName("plate", toggle);
-            Assert.Equal(MainWindow.CollapsedSidebarWidth / 2, plate.TranslatePoint(new Point(plate.ActualWidth / 2, 0), panel).X, 1);
+            Assert.InRange(plate.TranslatePoint(new Point(plate.ActualWidth / 2, 0), panel).X, 35.4, 36.6);
             var badge = Assert.IsType<Border>(window.FindName("ModeBadge"));
-            Assert.Equal(MainWindow.CollapsedSidebarWidth / 2, badge.TranslatePoint(new Point(badge.ActualWidth / 2, 0), panel).X, 1);
+            Assert.InRange(badge.TranslatePoint(new Point(badge.ActualWidth / 2, 0), panel).X, 35.4, 36.6);
         }
         finally { window.Close(); }
     });

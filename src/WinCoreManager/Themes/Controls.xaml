@@ -931,6 +931,8 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
+                            <!-- Faixa de 72 px (71 úteis): sem margem direita, o ícone de 28 px cabe inteiro e fica no centro. -->
+                            <Setter TargetName="content" Property="Margin" Value="9.5,4,0,4" />
                             <Setter TargetName="label" Property="Visibility" Value="Collapsed" />
                         </Trigger>
                         <Trigger Property="ToggleButton.IsChecked" Value="True">

@@ -253,7 +253,18 @@
                 </Grid>
 
                 <!-- Navegação -->
-                <ScrollViewer x:Name="MainNavigationScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer x:Name="MainNavigationScroll" HorizontalScrollBarVisibility="Disabled">
+                    <ScrollViewer.Style>
+                        <Style TargetType="ScrollViewer">
+                            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+                            <Style.Triggers>
+                                <!-- Recolhido: a barra tomaria largura da faixa e cortaria os ícones; a roda e o foco continuam rolando. -->
+                                <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
+                                    <Setter Property="VerticalScrollBarVisibility" Value="Hidden" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ScrollViewer.Style>
                     <ItemsControl ItemsSource="{Binding NavItems}"
                                   KeyboardNavigation.DirectionalNavigation="Cycle"
                                   VerticalAlignment="Top" Focusable="False">
