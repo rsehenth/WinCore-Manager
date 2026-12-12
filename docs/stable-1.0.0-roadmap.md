@@ -19,10 +19,12 @@ A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em u
 | 04 | [Menu lateral recolhível em todos os módulos](stable-1.0.0-etapa04-menu-lateral-recolhivel.md) | Sonnet 5.5 · High | Implementada. O smoke complementar foi concluído na Etapa 05. |
 | 05 | [Preferência por usuário para solicitar elevação em aberturas manuais](stable-1.0.0-etapa05-preferencia-administrador.md) | GPT 6.2 Sol · High | Implementada e validada em laboratório. |
 | 06 | [Instalador próprio EXE e distribuição portátil ZIP](stable-1.0.0-etapa06-instalador-distribuicao-dupla.md) | A definir | Implementada. Candidatos verificados localmente. Ciclo real do instalador pendente em Windows descartável. |
-| 07 | Integração e validação consolidada | GPT 6.1 Terra · High | Depois das etapas 01 a 06 |
-| 08 | Revisão técnica direcionada das alterações e reteste dos achados concretos | Opus 5.5 · High | Depois da integração |
-| 09 | Homologação manual pelo proprietário | Proprietário | Depois da revisão |
-| 10 | Preparação e publicação Stable | GPT 6.2 Sol · High | Exige autorização explícita |
+| 07 | Internacionalização em espanhol | A definir | Implementação e validação pendentes |
+| 08 | Integração e validação consolidada | GPT 6.1 Terra · High | Depois da Etapa 07 |
+| 09 | Revisão técnica direcionada das alterações e reteste dos achados concretos | Opus 5.5 · High | Depois da integração |
+| 10 | Homologação manual pelo proprietário | Proprietário | Depois da revisão |
+| 11 | Screenshots oficiais exclusivamente EN-US e atualização dos READMEs | Haiku 5.5 | Depois da homologação |
+| 12 | Preparação e publicação Stable | GPT 6.2 Sol · High | Exige autorização explícita |
 
 A distribuição Stable inclui o instalador EXE e o ZIP portátil, produzidos juntos a partir do mesmo commit. Ambos são verificados antes da publicação. Site oficial, divulgação e candidatura ao SignPath Foundation estão fora do escopo. A chave privada, a assinatura e a publicação ficam sob responsabilidade do proprietário. Push, PR, merge e tag dependem de autorização.
 
