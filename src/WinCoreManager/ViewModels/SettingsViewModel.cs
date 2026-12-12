@@ -216,6 +216,7 @@ public partial class SettingsViewModel : ViewModelBase
     [
         new(LocalizationService.Portuguese, "Português (Brasil)"),
         new(LocalizationService.English, "English (United States)"),
+        new(LocalizationService.Spanish, "Español (internacional)"),
     ];
 
     [ObservableProperty]

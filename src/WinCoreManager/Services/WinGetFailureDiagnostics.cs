@@ -13,7 +13,9 @@ internal static class WinGetFailureDiagnostics
     private const int MaximumLogBytes = 2 * 1024 * 1024;
     private const string ProductMessage = "Product: DeckCraft -- This app is already installed for everyone.";
     private const string ProductCode = "Property(S): ProductCode = {033807C7-AC25-4481-AAA0-FF64F4E0AA22}";
-    private static readonly string[] LogPrefixes = ["Installer log is available at: ", "O registro do instalador está disponível em: "];
+    private static readonly string[] LogPrefixes =
+        ["Installer log is available at: ", "O registro do instalador está disponível em: ",
+            "El registro del instalador está disponible en: "];
 
     internal static string? Read(WinGetPackage package, ProcessRunResult run, DateTime startedUtc, string directory)
     {
@@ -61,7 +63,9 @@ internal static class WinGetFailureDiagnostics
                     && line.EndsWith(": LaunchConditions. Return value 3.", StringComparison.Ordinal);
                 installerFailed |= line.StartsWith("MSI (s) (", StringComparison.Ordinal)
                     && (line.EndsWith("Installation success or error status: 1603.", StringComparison.Ordinal)
-                        || line.EndsWith("Status de erro ou êxito da instalação: 1603.", StringComparison.Ordinal));
+                        || line.EndsWith("Status de erro ou êxito da instalação: 1603.", StringComparison.Ordinal)
+                        || line.EndsWith("Estado del éxito o error de la instalación: 1603.", StringComparison.Ordinal)
+                        || line.EndsWith("Estado de éxito o error de la instalación: 1603.", StringComparison.Ordinal));
             }
             return matchedProduct && scopeConflict && userScope && launchConditionsFailed && installerFailed
                 ? LocalizationService.Source("Message.DeckCraftScopeConflict") : null;

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using WinCoreManager.Services.SelfUpdate;
 
 internal static class RecoveryEntry
@@ -20,16 +21,17 @@ internal static class RecoveryEntry
     internal static int Run(string[] args, Action<string> ensureAppClosed, Action<string, bool> notify)
     {
         var quiet = args is ["--quiet"];
+        var language = ReadLanguage();
         var result = Result.InvalidInvocation;
         string? name = null;
         try
         {
-            if (Environment.IsPrivilegedProcess) return Finish(Result.AccessDenied, quiet, null, notify);
+            if (Environment.IsPrivilegedProcess) return Finish(Result.AccessDenied, quiet, null, notify, language);
             if (args.Length != 0 && !quiet) return (int)result;
 
             var entry = new DirectoryInfo(AppContext.BaseDirectory);
             if (entry.Name != PortablePackage.RecoveryDirectory || entry.Parent is not { } installation)
-                return Finish(result, quiet, null, notify);
+                return Finish(result, quiet, null, notify, language);
 
             var root = PortableFileSystem.ResolveRoot(installation.FullName);
             var recovery = Path.Combine(root, PortablePackage.RecoveryDirectory);
@@ -60,7 +62,7 @@ internal static class RecoveryEntry
             result = Classify(ex);
             name = null;
         }
-        return Finish(result, quiet, name, notify);
+        return Finish(result, quiet, name, notify, language);
     }
 
     private static Result Recover(string root, PortableFileSystem paths, Action<string> ensureAppClosed)
@@ -134,38 +136,81 @@ internal static class RecoveryEntry
         _ => Result.ManualRequired,
     };
 
-    private static int Finish(Result result, bool quiet, string? log, Action<string, bool> notify)
+    private static int Finish(Result result, bool quiet, string? log, Action<string, bool> notify, string language)
     {
         var success = result is Result.HashesVerified or Result.Recovered or Result.SignedPackageVerified;
         if (!quiet)
         {
-            var (pt, en) = result switch
+            var (pt, en, es) = result switch
             {
                 Result.HashesVerified => ("Sem atualização pendente. Os hashes locais conferem. A origem do pacote não foi autenticada.",
-                    "No update is pending. Local hashes match. The package origin was not authenticated."),
+                    "No update is pending. Local hashes match. The package origin was not authenticated.",
+                    "No hay ninguna actualización pendiente. Los hashes locales coinciden. No se autenticó el origen del paquete."),
                 Result.SignedPackageVerified => ("Sem atualização pendente. Assinatura do manifesto e hashes verificados.",
-                    "No update is pending. The manifest signature and hashes were verified."),
+                    "No update is pending. The manifest signature and hashes were verified.",
+                    "No hay ninguna actualización pendiente. Se verificaron la firma del manifiesto y los hashes."),
                 Result.Recovered => ("Pacote anterior restaurado e verificado. Pode abrir o WinCore Manager.",
-                    "The previous package was restored and verified. You can open WinCore Manager."),
+                    "The previous package was restored and verified. You can open WinCore Manager.",
+                    "Se restauró y verificó el paquete anterior. Puede abrir WinCore Manager."),
                 Result.Busy => ("Feche o WinCore Manager e aguarde o atualizador ou libere os arquivos em uso. Tente novamente.",
-                    "Close WinCore Manager and wait for the updater or release any locked files. Try again."),
+                    "Close WinCore Manager and wait for the updater or release any locked files. Try again.",
+                    "Cierre WinCore Manager y espere al actualizador o libere los archivos bloqueados. Inténtelo de nuevo."),
                 Result.AccessDenied => ("Acesso negado. Use uma conta padrão com acesso de gravação à sua cópia portátil.",
-                    "Access denied. Use a standard account with write access to your portable copy."),
+                    "Access denied. Use a standard account with write access to your portable copy.",
+                    "Acceso denegado. Use una cuenta estándar con acceso de escritura a su copia portátil."),
                 Result.InsufficientSpace => ("Espaço insuficiente. Libere espaço fora da pasta portátil e tente novamente.",
-                    "Insufficient disk space. Free space outside the portable folder and try again."),
+                    "Insufficient disk space. Free space outside the portable folder and try again.",
+                    "Espacio en disco insuficiente. Libere espacio fuera de la carpeta portátil e inténtelo de nuevo."),
                 Result.InvalidInvocation => ("Abra WinCoreManager.Recover.exe na pasta Recovery da cópia portátil.",
-                    "Open WinCoreManager.Recover.exe from the portable copy's Recovery folder."),
+                    "Open WinCoreManager.Recover.exe from the portable copy's Recovery folder.",
+                    "Abra WinCoreManager.Recover.exe desde la carpeta Recovery de la copia portátil."),
                 _ => ("O estado não permite recuperação automática segura.",
-                    "The installation state cannot be recovered automatically with confidence."),
+                    "The installation state cannot be recovered automatically with confidence.",
+                    "El estado de la instalación no permite una recuperación automática segura."),
             };
             if (!success)
             {
                 pt += "\nPreserve a pasta original. Consulte RECUPERACAO-RECOVERY.md para usar uma cópia íntegra em outra pasta.";
                 en += "\nKeep the original folder. See RECUPERACAO-RECOVERY.md to use a verified copy in a new folder.";
+                es += "\nConserve la carpeta original. Consulte RECUPERACAO-RECOVERY.md para usar una copia íntegra en otra carpeta.";
             }
             var path = log is null ? "" : $"\n\nLog: {PortablePackage.RecoveryDirectory}\\{log}";
-            notify($"{pt}\n\n{en}{path}", !success);
+            var message = language == "en" ? en : language == "es" ? es : pt;
+            if (language != "en") message += "\n\n" + en;
+            notify($"{message}{path}", !success);
         }
         return success ? 0 : (int)result;
+    }
+
+    private static string ReadLanguage()
+    {
+        try
+        {
+            var entry = new DirectoryInfo(AppContext.BaseDirectory);
+            if (entry.Name != PortablePackage.RecoveryDirectory || entry.Parent is not { } installation)
+            {
+                return "pt";
+            }
+
+            var settings = Path.Combine(installation.FullName, "settings.json");
+            if (!File.Exists(settings) || new FileInfo(settings).Length > 64 * 1024)
+            {
+                return "pt";
+            }
+
+            using var document = JsonDocument.Parse(File.ReadAllText(settings));
+            var name = document.RootElement.TryGetProperty("Language", out var language) &&
+                language.ValueKind == JsonValueKind.String ? language.GetString()?.Trim() : null;
+            if (name is not null && (name.Equals("es", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("es-", StringComparison.OrdinalIgnoreCase))) return "es";
+            if (name is not null && (name.Equals("en", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("en-", StringComparison.OrdinalIgnoreCase))) return "en";
+            return "pt";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or
+            InvalidOperationException or System.Security.SecurityException)
+        {
+            return "pt";
+        }
     }
 }

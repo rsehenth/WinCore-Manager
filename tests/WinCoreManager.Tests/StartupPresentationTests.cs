@@ -414,8 +414,16 @@ public sealed partial class StartupPresentationTests
     [InlineData("pt-BR", AppTheme.Light)]
     [InlineData("en-US", AppTheme.Dark)]
     [InlineData("en-US", AppTheme.Light)]
+    [InlineData("es-ES", AppTheme.Dark)]
+    [InlineData("es-ES", AppTheme.Light)]
     public Task Etapa12g_navigates_and_closes_safely_while_WinGet_streams_output(string language, AppTheme theme) => WpfTestThread.Run(async () =>
     {
+        var (stopAll, downloading, queuePosition) = language switch
+        {
+            "pt-BR" => ("Parar todas as atualizações", "Baixando…", "1 de 2"),
+            "es-ES" => ("Detener todas las actualizaciones", "Descargando…", "1 de 2"),
+            _ => ("Stop all updates", "Downloading…", "1 of 2"),
+        };
         var locale = LocalizationService.Current;
         var previous = locale.CultureName;
         locale.Apply(language);
@@ -448,13 +456,12 @@ public sealed partial class StartupPresentationTests
             window.UpdateLayout();
             var page = Assert.Single(Descendants<UpdatesPage>(window));
             var cancel = Assert.IsType<Button>(page.FindName("StopAllUpdatesButton"));
-            Assert.Equal(language == "pt-BR" ? "Parar todas as atualizações" : "Stop all updates", cancel.Content);
+            Assert.Equal(stopAll, cancel.Content);
             Assert.True(cancel.IsEnabled && cancel.IsTabStop);
             var operationPanel = Assert.IsType<Border>(page.FindName("UpdateOperationPanel"));
             Assert.True(operationPanel.IsVisible && operationPanel.ActualHeight > 0);
-            Assert.Equal(language == "pt-BR" ? "Baixando…" : "Downloading…",
-                Assert.IsType<TextBlock>(page.FindName("UpdateOperationStatus")).Text);
-            Assert.Contains(language == "pt-BR" ? "1 de 2" : "1 of 2", locale.Format("UpdateOperation.QueuePosition", "Fixture 1", 1, 2));
+            Assert.Equal(downloading, Assert.IsType<TextBlock>(page.FindName("UpdateOperationStatus")).Text);
+            Assert.Contains(queuePosition, locale.Format("UpdateOperation.QueuePosition", "Fixture 1", 1, 2));
 
             foreach (var (item, pageType) in new (NavItem, Type)[]
             {

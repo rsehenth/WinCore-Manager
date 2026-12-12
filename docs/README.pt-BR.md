@@ -256,7 +256,7 @@ Testes de processador, gráficos, memória, disco e rede, com histórico local e
 
 - Histórico local pesquisável de operações e resultados, com retenção configurável.
 - Configurações: modo administrador, tema, widget, comportamento ao fechar, iniciar com o Windows, idioma, atualizações e armazenamento.
-- Português (Brasil) e inglês (Estados Unidos), escolhidos na [primeira abertura](#primeira-abertura-e-idioma) e trocados imediatamente nas Configurações. Temas claro (padrão) e escuro, e alto contraste do Windows.
+- Português (Brasil), inglês (Estados Unidos) e espanhol, escolhidos na [primeira abertura](#primeira-abertura-e-idioma) e trocados imediatamente nas Configurações. Temas claro (padrão) e escuro, e alto contraste do Windows.
 
 ## Requisitos de sistema e compatibilidade
 
@@ -285,7 +285,7 @@ Os binários **não têm assinatura Authenticode**, então o SmartScreen pode av
 
 ### Primeira abertura e idioma
 
-Na primeira abertura de uma cópia nova, uma janela bilíngue aparece antes da tela de abertura e pede **English** ou **Português**.
+Na primeira abertura de uma cópia nova, uma janela trilíngue aparece antes da tela de abertura e pede **English**, **Português** ou **Español**. O idioma de exibição do Windows pré-seleciona a opção correspondente quando ela é suportada.
 
 - A escolha é salva no `settings.json`. A tela de abertura e a janela principal a utilizam, e a pergunta não se repete. É possível mudar depois nas Configurações.
 - Fechar a janela ou pressionar Esc encerra a inicialização sem gravar a escolha.

@@ -57,6 +57,8 @@
                        AutomationProperties.HeadingLevel="Level1" Margin="0,20,0,2" TextWrapping="Wrap" />
             <TextBlock Text="{loc:Loc InitialLanguage.Prompt, Culture=pt-BR}" xml:lang="pt-BR" FontSize="16"
                        Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            <TextBlock Text="{loc:Loc InitialLanguage.Prompt, Culture=es-ES}" xml:lang="es-ES" FontSize="16"
+                       Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
 
             <StackPanel Margin="0,18,0,0" KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Once"
                         AutomationProperties.LabeledBy="{Binding ElementName=Prompt}">
@@ -65,6 +67,13 @@
                     <DockPanel LastChildFill="True">
                         <TextBlock DockPanel.Dock="Right" Text="{x:Static loc:LocalizationService.English}" Foreground="{DynamicResource TextSecondaryBrush}" />
                         <TextBlock Text="{loc:Loc InitialLanguage.LanguageName, Culture=en-US}" FontSize="15" FontWeight="SemiBold" />
+                    </DockPanel>
+                </RadioButton>
+                <RadioButton x:Name="SpanishOption" GroupName="Language" Style="{StaticResource LanguageOption}"
+                             AutomationProperties.Name="{loc:Loc InitialLanguage.Option, Culture=es-ES}" xml:lang="es-ES" Margin="0,0,0,8">
+                    <DockPanel LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Right" Text="{x:Static loc:LocalizationService.Spanish}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Text="{loc:Loc InitialLanguage.LanguageName, Culture=es-ES}" FontSize="15" FontWeight="SemiBold" />
                     </DockPanel>
                 </RadioButton>
                 <RadioButton x:Name="PortugueseOption" GroupName="Language" Style="{StaticResource LanguageOption}"
@@ -79,6 +88,7 @@
             <StackPanel Margin="0,14,0,0" TextBlock.Foreground="{DynamicResource TextSecondaryBrush}">
                 <TextBlock Text="{loc:Loc InitialLanguage.ChangeLater, Culture=en-US}" xml:lang="en-US" TextWrapping="Wrap" />
                 <TextBlock Text="{loc:Loc InitialLanguage.ChangeLater, Culture=pt-BR}" xml:lang="pt-BR" TextWrapping="Wrap" />
+                <TextBlock Text="{loc:Loc InitialLanguage.ChangeLater, Culture=es-ES}" xml:lang="es-ES" TextWrapping="Wrap" />
             </StackPanel>
 
             <TextBlock x:Name="SaveError" Visibility="Collapsed" Margin="0,12,0,0" TextWrapping="Wrap"
@@ -86,6 +96,8 @@
                 <Run xml:lang="en-US" Text="{loc:Loc InitialLanguage.SaveError, Culture=en-US}" />
                 <LineBreak />
                 <Run xml:lang="pt-BR" Text="{loc:Loc InitialLanguage.SaveError, Culture=pt-BR}" />
+                <LineBreak />
+                <Run xml:lang="es-ES" Text="{loc:Loc InitialLanguage.SaveError, Culture=es-ES}" />
             </TextBlock>
 
             <Button x:Name="ContinueButton" Content="{loc:Loc InitialLanguage.Continue, Culture=en-US}" HorizontalAlignment="Right"
@@ -95,6 +107,9 @@
                         <Setter Property="IsEnabled" Value="False" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsChecked, ElementName=EnglishOption}" Value="True">
+                                <Setter Property="IsEnabled" Value="True" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsChecked, ElementName=SpanishOption}" Value="True">
                                 <Setter Property="IsEnabled" Value="True" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsChecked, ElementName=PortugueseOption}" Value="True">

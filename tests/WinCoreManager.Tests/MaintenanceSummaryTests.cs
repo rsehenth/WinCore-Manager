@@ -118,6 +118,7 @@ public class MaintenanceSummaryTests
     [InlineData("dism_checkhealth", "The component store is repairable.", "pt-BR", "Execute DISM ScanHealth")]
     [InlineData("dism_checkhealth", "O repositório de componentes pode ser reparado.", "en-US", "Run DISM ScanHealth")]
     [InlineData("dism_checkhealth", "No component store corruption detected.", "pt-BR", "não indica necessidade de reparo")]
+    [InlineData("dism_scanhealth", "El almacén de componentes se puede reparar.", "es-ES", "Considere ejecutar DISM RestoreHealth")]
     public void Idioma_da_interface_independe_da_evidência(string key, string output, string culture, string recommendation)
     {
         var outcome = Outcome(key, 0, output);

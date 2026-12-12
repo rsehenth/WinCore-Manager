@@ -19,6 +19,7 @@ public sealed class InitialLanguageTests : IDisposable
 
     [Theory]
     [InlineData(false, LocalizationService.English, "Starting WinCore Manager...")]
+    [InlineData(false, LocalizationService.Spanish, "Iniciando WinCore Manager...")]
     [InlineData(true, LocalizationService.Portuguese, "Iniciando o WinCore Manager...")]
     public Task First_confirmation_persists_the_choice_for_the_splash_and_the_next_launch(
         bool portable, string language, string splashStatus) => WpfTestThread.Run(() =>
@@ -33,7 +34,12 @@ public sealed class InitialLanguageTests : IDisposable
         var interaction = Exercise(window, () =>
         {
             Assert.False(window.ContinueButton.IsEnabled);
-            var radio = language == LocalizationService.English ? window.EnglishOption : window.PortugueseOption;
+            var radio = language switch
+            {
+                LocalizationService.English => window.EnglishOption,
+                LocalizationService.Spanish => window.SpanishOption,
+                _ => window.PortugueseOption,
+            };
             radio.IsChecked = true;
             Assert.True(window.ContinueButton.IsEnabled);
             if (portable) Assert.Equal(marker, File.ReadAllText(PortableSettings));
@@ -65,11 +71,33 @@ public sealed class InitialLanguageTests : IDisposable
     });
 
     [Theory]
+    [InlineData("es-MX", true, false, false)]
+    [InlineData("es-ES", true, false, false)]
+    [InlineData("en-GB", false, true, false)]
+    [InlineData("pt-PT", false, false, true)]
+    [InlineData("fr-FR", false, false, false)]
+    public Task The_first_run_preselects_the_windows_language_when_supported(
+        string systemLanguage, bool spanish, bool english, bool portuguese) => WpfTestThread.Run(async () =>
+    {
+        var settings = Open();
+        var window = new InitialLanguageWindow(settings.TrySaveInitialLanguage, systemLanguage);
+        var interaction = Exercise(window, () =>
+        {
+            Assert.Equal(spanish, window.SpanishOption.IsChecked);
+            Assert.Equal(english, window.EnglishOption.IsChecked);
+            Assert.Equal(portuguese, window.PortugueseOption.IsChecked);
+            Assert.Equal(spanish || english || portuguese, window.ContinueButton.IsEnabled);
+            window.Close();
+        });
+        await interaction;
+    });
+
+    [Theory]
     [InlineData(false, "", "pt-BR")]
     [InlineData(true, "", "pt-BR")]
     [InlineData(false, "\"Language\":\"en-US\",", "en-US")]
     [InlineData(true, "\"Language\":\"EN-us\",", "en-US")]
-    [InlineData(true, "\"Language\":\"es-ES\",", "pt-BR")]
+    [InlineData(true, "\"Language\":\"es-ES\",", "es-ES")]
     public void Previous_settings_keep_their_locale_and_are_not_rewritten(bool portable, string language, string expected)
     {
         var path = portable ? PortableSettings : LocalSettings;

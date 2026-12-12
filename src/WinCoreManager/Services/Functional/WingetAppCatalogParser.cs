@@ -51,7 +51,8 @@ public static partial class WingetTableParser
             }
             if (string.IsNullOrWhiteSpace(line)) continue;
             if (char.IsAsciiDigit(separator[0]) && (separator.EndsWith(" upgrades available.", StringComparison.Ordinal) ||
-                separator.EndsWith(" atualizações disponíveis.", StringComparison.Ordinal))) continue;
+                separator.EndsWith(" atualizações disponíveis.", StringComparison.Ordinal) ||
+                separator.EndsWith(" actualizaciones disponibles.", StringComparison.Ordinal))) continue;
             var fields = SplitRow(line, starts, minimumFields: 3);
             if (fields is null || string.IsNullOrWhiteSpace(fields[0]) || !AppPackageIdentity.IsValid(fields[1], source) ||
                 sourceColumn >= 0 && fields[sourceColumn] is { Length: > 0 } origin &&
@@ -77,7 +78,8 @@ public static partial class WingetTableParser
         var target = $"[{identity.Id}]";
         var lines = AnsiEscape().Replace(output, "").Split('\n').Select(line => line.Trim()).ToArray();
         var matches = lines.Select((line, index) => (line, index)).Where(item =>
-            (item.line.StartsWith("Found ", StringComparison.Ordinal) || item.line.StartsWith("Encontrado ", StringComparison.Ordinal)) &&
+            (item.line.StartsWith("Found ", StringComparison.Ordinal) || item.line.StartsWith("Encontrado ", StringComparison.Ordinal) ||
+                item.line.StartsWith("Se encontró ", StringComparison.Ordinal)) &&
             item.line.EndsWith(target, StringComparison.Ordinal)).Take(2).ToArray();
         if (matches is not [(var heading, var start)]) return null;
         var name = heading[(heading.IndexOf(' ') + 1)..^target.Length].Trim();
@@ -88,10 +90,12 @@ public static partial class WingetTableParser
         string? publisher = null;
         foreach (var line in lines.Skip(start + 1).Take(4))
         {
-            if (line.StartsWith("Version: ", StringComparison.Ordinal) || line.StartsWith("Versão: ", StringComparison.Ordinal))
+            if (line.StartsWith("Version: ", StringComparison.Ordinal) || line.StartsWith("Versão: ", StringComparison.Ordinal) ||
+                line.StartsWith("Versión: ", StringComparison.Ordinal))
                 version ??= line[(line.IndexOf(':') + 1)..].Trim();
             else if (line.StartsWith("Publisher: ", StringComparison.Ordinal) || line.StartsWith("Fornecedor: ", StringComparison.Ordinal) ||
-                line.StartsWith("Editor: ", StringComparison.Ordinal))
+                line.StartsWith("Editor: ", StringComparison.Ordinal) || line.StartsWith("Fabricante: ", StringComparison.Ordinal) ||
+                line.StartsWith("Publicador: ", StringComparison.Ordinal))
                 publisher ??= line[(line.IndexOf(':') + 1)..].Trim();
             else if (version is not null) break;
         }
@@ -113,14 +117,16 @@ public static partial class WingetTableParser
             if (separator.Length < 15 || separator.Any(ch => ch != '-')) continue;
             var header = lines[index - 1];
             var columns = HeaderWords().Matches(header);
-            if (columns.Count is < 3 or > 5 || columns[0].Value is not ("Name" or "Nome") ||
-                !columns[1].Value.Equals("Id", StringComparison.OrdinalIgnoreCase) || columns[2].Value is not ("Version" or "Versão"))
+            if (columns.Count is < 3 or > 5 || columns[0].Value is not ("Name" or "Nome" or "Nombre") ||
+                !columns[1].Value.Equals("Id", StringComparison.OrdinalIgnoreCase) ||
+                columns[2].Value is not ("Version" or "Versão" or "Versión"))
                 continue;
             var sourceColumn = columns.Select((match, i) => (match, i))
-                .Where(value => value.match.Value is "Source" or "Origem" or "Fonte").Select(value => value.i).DefaultIfEmpty(-1).First();
+                .Where(value => value.match.Value is "Source" or "Origem" or "Fonte" or "Origen").Select(value => value.i).DefaultIfEmpty(-1).First();
             var validColumns = columns.Count == 3 || columns.Count == 4 && (sourceColumn == 3 ||
-                inventory && columns[3].Value is ("Available" or "Disponível")) ||
-                inventory && columns.Count == 5 && sourceColumn == 4 && columns[3].Value is ("Available" or "Disponível");
+                inventory && columns[3].Value is ("Available" or "Disponível" or "Disponible")) ||
+                inventory && columns.Count == 5 && sourceColumn == 4 &&
+                columns[3].Value is ("Available" or "Disponível" or "Disponible");
             if (!validColumns) continue;
             if (hasTable) { partial = true; break; }
             hasTable = true;
@@ -130,7 +136,8 @@ public static partial class WingetTableParser
                 var line = lines[index].TrimEnd('\r');
                 if (line.StartsWith('<') && line.EndsWith('>') || inventory && char.IsAsciiDigit(line[0]) &&
                     (line.EndsWith(" upgrades available.", StringComparison.Ordinal) ||
-                     line.EndsWith(" atualizações disponíveis.", StringComparison.Ordinal))) break;
+                     line.EndsWith(" atualizações disponíveis.", StringComparison.Ordinal) ||
+                     line.EndsWith(" actualizaciones disponibles.", StringComparison.Ordinal))) break;
                 var fields = SplitRow(line, starts, minimumFields: 3);
                 if (fields is null || !AppPackageIdentity.IsValid(fields[1], "winget") ||
                     !IsSafePresentationField(fields[0], 300) || !IsSafePresentationField(fields[2], 128) ||

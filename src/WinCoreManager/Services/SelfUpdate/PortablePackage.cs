@@ -87,7 +87,7 @@ internal static class PortablePackage
             1 => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
                  path is Executable or Helper or "WinCore.SensorSetup.exe" or "createdump.exe" or "WinCoreManager.deps.json" or
                      "WinCoreManager.runtimeconfig.json" or "NOTICE-BCUninstaller.md" or "LICENSE-BCUninstaller.txt",
-            2 when parts[0] is "en" or "en-US" => parts[1].EndsWith(".resources.dll", StringComparison.OrdinalIgnoreCase),
+            2 when parts[0] is "en" or "en-US" or "es" or "es-ES" => parts[1].EndsWith(".resources.dll", StringComparison.OrdinalIgnoreCase),
             2 when parts[0] == "SensorHost" => parts[1] is "WinCore.SensorHost.exe" or
                 "MonoPosixHelper.dll" or "libMonoPosixHelper.dll",
             2 when parts[0] is "Licencas" => Path.GetExtension(parts[1]) is ".txt" or ".md",
@@ -169,7 +169,7 @@ internal static class PortablePackage
 
             if (directory)
             {
-                if (entry.Length != 0 || relative is not ("Data/" or "en/" or "en-US/" or "Licencas/" or "SensorHost/" or "Recovery/"))
+                if (entry.Length != 0 || relative is not ("Data/" or "en/" or "en-US/" or "es/" or "es-ES/" or "Licencas/" or "SensorHost/" or "Recovery/"))
                 {
                     throw new UpdateException(UpdateState.VerificationFailed);
                 }

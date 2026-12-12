@@ -77,16 +77,21 @@ internal static partial class MaintenanceProgressParser
         if (toolKey.StartsWith("sfc_", StringComparison.Ordinal))
         {
             if (line.Contains("Beginning system scan", StringComparison.OrdinalIgnoreCase) ||
-                line.Contains("Iniciando verificação de arquivos", StringComparison.OrdinalIgnoreCase))
+                line.Contains("Iniciando verificação de arquivos", StringComparison.OrdinalIgnoreCase) ||
+                line.Contains("Iniciando comprobación de archivos", StringComparison.OrdinalIgnoreCase) ||
+                line.Contains("Iniciando la comprobación del sistema", StringComparison.OrdinalIgnoreCase))
                 return "Maintenance.Phase.SfcScan";
             if (line.Contains("Beginning verification phase", StringComparison.OrdinalIgnoreCase) ||
-                line.Contains("Iniciando fase de verificação", StringComparison.OrdinalIgnoreCase))
+                line.Contains("Iniciando fase de verificação", StringComparison.OrdinalIgnoreCase) ||
+                line.Contains("Iniciando la fase de comprobación", StringComparison.OrdinalIgnoreCase) ||
+                line.Contains("Iniciando fase de comprobación", StringComparison.OrdinalIgnoreCase))
                 return "Maintenance.Phase.SfcVerifying";
         }
         else if (toolKey.StartsWith("dism_", StringComparison.Ordinal))
         {
             if (line.Contains("Image Version", StringComparison.OrdinalIgnoreCase) ||
-                line.Contains("Versão da Imagem", StringComparison.OrdinalIgnoreCase))
+                line.Contains("Versão da Imagem", StringComparison.OrdinalIgnoreCase) ||
+                line.Contains("Versión de la imagen", StringComparison.OrdinalIgnoreCase))
             {
                 return toolKey switch
                 {
@@ -158,16 +163,16 @@ internal static partial class MaintenanceProgressParser
     [GeneratedRegex(@"\bETA\s*:\s*([0-9]{1,3}):([0-9]{2}):([0-9]{2})\b", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex EtaRegex();
 
-    [GeneratedRegex(@"^(?:Stage|Estágio)\s+[0-9]+\s*:", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:Stage|Estágio|Etapa)\s+[0-9]+\s*:", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex ChkdskStageHeaderRegex();
 
     [GeneratedRegex(@"^\[[=\s]*[0-9]{1,3}(?:[.,][0-9]{1,2})?\s*%[=\s]*\]$", RegexOptions.CultureInvariant)]
     private static partial Regex PureDismBarRegex();
 
-    [GeneratedRegex(@"^(?:Progresso|Progress)\s*:.*?(?:Total\s*:|Estágio\s*:|Stage\s*:)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:Progresso|Progress|Progreso)\s*:.*?(?:Total\s*:|Estágio\s*:|Etapa\s*:|Stage\s*:)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex ChkdskProgressTickRegex();
 
-    [GeneratedRegex(@"^(?:Verificação|Verification)\s+[0-9]{1,3}\s*%\s+(?:concluída|complete)\.?$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:Verificação|Verification|Verificación)\s+[0-9]{1,3}\s*%\s+(?:concluída|complete|completada)\.?$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex SfcProgressTickRegex();
 }
 

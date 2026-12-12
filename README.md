@@ -256,7 +256,7 @@ Processor, graphics, memory, disk and network tests with a local history and the
 
 - A searchable local history of operations and results, with configurable retention.
 - Settings: administrator mode, theme, widget, closing behavior, start with Windows, language, updates and storage.
-- English (United States) and Portuguese (Brazil), chosen on [first start](#first-start-and-language) and switched immediately in Settings. Light (default) and Dark themes, and Windows high contrast.
+- English (United States), Portuguese (Brazil) and Spanish, chosen on [first start](#first-start-and-language) and switched immediately in Settings. Light (default) and Dark themes, and Windows high contrast.
 
 ## System requirements and compatibility
 
@@ -285,7 +285,7 @@ The binaries are **not Authenticode-signed**, so SmartScreen may warn about an u
 
 ### First start and language
 
-On the first start of a new copy, a bilingual window appears before the startup screen and asks for **English** or **Português**.
+On the first start of a new copy, a trilingual window appears before the startup screen and asks for **English**, **Português** or **Español**. The Windows display language preselects the matching option when it is supported.
 
 - The choice is saved in `settings.json`. The startup screen and the main window use it, and you are not asked again. You can change it later in Settings.
 - Closing the window or pressing Esc ends the startup without saving a choice.

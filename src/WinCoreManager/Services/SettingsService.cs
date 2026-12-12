@@ -74,7 +74,7 @@ public sealed class SettingsService : ISettingsService
 
     internal bool TrySaveInitialLanguage(string language)
     {
-        if (!NeedsInitialLanguageSelection || language is not (LocalizationService.English or LocalizationService.Portuguese))
+        if (!NeedsInitialLanguageSelection || !LocalizationService.IsSupported(language))
             return false;
 
         var previous = Settings.Language;

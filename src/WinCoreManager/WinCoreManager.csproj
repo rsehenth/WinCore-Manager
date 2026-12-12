@@ -16,7 +16,7 @@
     <Product>WinCore Manager</Product>
     <Description>Gerenciador de atualizações (WinGet) e ferramentas de manutenção do Windows</Description>
     <NeutralLanguage>pt-BR</NeutralLanguage>
-    <SatelliteResourceLanguages>en;en-US</SatelliteResourceLanguages>
+    <SatelliteResourceLanguages>en;en-US;es;es-ES</SatelliteResourceLanguages>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
   </PropertyGroup>
 

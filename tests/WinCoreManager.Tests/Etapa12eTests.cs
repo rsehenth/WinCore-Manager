@@ -25,7 +25,7 @@ public sealed class Etapa12eTests
         {
             Assert.True(EssentialNavigation.IsApprovedPage(app.Page));
             Assert.NotEqual(AppCategory.All, app.Category);
-            foreach (var language in new[] { "pt-BR", "en-US" })
+            foreach (var language in new[] { "pt-BR", "en-US", "es-ES" })
             {
                 var culture = System.Globalization.CultureInfo.GetCultureInfo(language);
                 foreach (var key in new[] { $"Essentials.App.{app.Id}", $"Essentials.Category.{app.Category}",

@@ -55,7 +55,12 @@ internal sealed class InstalledUpdate(string path, PortableFileSystem fileSystem
 
     internal void Launch()
     {
-        var language = LocalizationService.Current.CultureName == LocalizationService.Portuguese ? "ptbr" : "en";
+        var language = LocalizationService.Current.CultureName switch
+        {
+            LocalizationService.Portuguese => "ptbr",
+            LocalizationService.Spanish => "es",
+            _ => "en",
+        };
         // The original, verified image and all its parent directories stay pinned through ShellExecute.
         using var process = Process.Start(new ProcessStartInfo(path)
         {

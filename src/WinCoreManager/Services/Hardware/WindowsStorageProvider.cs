@@ -171,7 +171,8 @@ internal sealed class WindowsStorageProvider(IHardwareWmi wmi) : IStorageProvide
         .Where(r => r.UInt(property).HasValue).GroupBy(r => r.UInt(property)!.Value)
         .Where(group => group.Count() == 1).ToDictionary(group => group.Key, group => group.Single());
 
-    private static string? Manufacturer(string? value) => value is "(Standard disk drives)" or "(Unidades de disco padrão)" ? null : value;
+    private static string? Manufacturer(string? value) => value is "(Standard disk drives)" or "(Unidades de disco padrão)" or
+        "(Unidades de disco estándar)" ? null : value;
     internal static string? Letter(object? value)
     {
         var text = value?.ToString();

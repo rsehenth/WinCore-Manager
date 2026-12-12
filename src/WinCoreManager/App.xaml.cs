@@ -557,7 +557,8 @@ public partial class App : Application
         {
             ThemeResources.Install(Resources, theme);
             WindowEffects.Initialize();
-            var dialog = new InitialLanguageWindow(settings.TrySaveInitialLanguage);
+            var dialog = new InitialLanguageWindow(settings.TrySaveInitialLanguage,
+                System.Globalization.CultureInfo.CurrentUICulture.Name);
             _initialLanguageWindow = dialog;
             try { return dialog.ShowDialog() == true; }
             finally
@@ -1031,7 +1032,9 @@ public partial class App : Application
                 PortablePackage.VerifyFiles(AppContext.BaseDirectory, new Dictionary<string, string> { [setup] = setupDigest });
             }
             var culture = System.Globalization.CultureInfo.GetCultureInfo(LocalizationService.English);
-            if (LocalizationService.Resources.GetResourceSet(culture, true, false) is null)
+            if (LocalizationService.Resources.GetResourceSet(culture, true, false) is null ||
+                LocalizationService.Resources.GetResourceSet(
+                    System.Globalization.CultureInfo.GetCultureInfo(LocalizationService.Spanish), true, false) is null)
             {
                 ShutdownApplication(2);
                 return;

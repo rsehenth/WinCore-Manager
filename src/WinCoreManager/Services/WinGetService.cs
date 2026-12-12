@@ -145,17 +145,21 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
         }, usePseudoConsole: externalInstallerPossible && output is not null);
 
     private static readonly string[] InteractionTerms =
-        ["press enter", "waiting for", "waiting on", "prompt", "pressione", "aguardando", "[y/n]", "[s/n]"];
+        ["press enter", "waiting for", "waiting on", "prompt", "pressione", "aguardando", "presione", "presiona",
+            "pulsa", "esperando", "introduzca", "[y/n]", "[s/n]"];
     private static readonly string[] InstallingTerms =
-        ["installing", "starting package install", "instalando", "iniciando a instalação"];
-    private static readonly string[] DownloadingTerms = ["downloading", "baixando", "fazendo download"];
+        ["installing", "starting package install", "instalando", "iniciando a instalação", "iniciando la instalación"];
+    private static readonly string[] DownloadingTerms = ["downloading", "baixando", "fazendo download", "descargando"];
 
     internal static string? FindProgressPhase(string line)
     {
         if (line.StartsWith("Successfully verified installer hash", StringComparison.OrdinalIgnoreCase) ||
             line.StartsWith("Installer hash does not match", StringComparison.OrdinalIgnoreCase) ||
             line.StartsWith("Hash do instalador verificado", StringComparison.OrdinalIgnoreCase) ||
-            line.StartsWith("O hash do instalador não corresponde", StringComparison.OrdinalIgnoreCase))
+            line.StartsWith("O hash do instalador não corresponde", StringComparison.OrdinalIgnoreCase) ||
+            line.StartsWith("Hash del instalador verificado", StringComparison.OrdinalIgnoreCase) ||
+            line.StartsWith("Hash del instalador comprobado", StringComparison.OrdinalIgnoreCase) ||
+            line.StartsWith("Hash del instalador no coincide", StringComparison.OrdinalIgnoreCase))
             return "UpdateOperation.Verifying";
         if (Contains(InteractionTerms)) return "UpdateOperation.Interaction";
         if (Contains(InstallingTerms)) return "UpdateOperation.Installing";
@@ -725,7 +729,9 @@ public static class WingetExitCodes
         var code = installerCode.ToString(CultureInfo.InvariantCulture);
         return run.Output.Concat(run.Errors).Select(WinGetDownloadProgress.StripControls).Any(line =>
             line == $"Installer failed with exit code: {code}" ||
-            line == $"O instalador falhou com o código de saída: {code}");
+            line == $"O instalador falhou com o código de saída: {code}" ||
+            line == $"El instalador falló con el código de salida: {code}" ||
+            line == $"Error del instalador con el código de salida: {code}");
     }
 
     public static bool RequiresReboot(int exitCode) => exitCode is 1641 or 3010 or RebootToFinish or RebootBeforeInstall or RebootInitiated;
@@ -734,7 +740,9 @@ public static class WingetExitCodes
         "Restart your PC to finish installation." or "Your PC will be restarted to finish installation." or
         "Installation failed. Restart the computer and try again." or
         "Reiniciar seu PC para terminar a instalação." or "Seu PC será reiniciado para terminar a instalação." or
-        "Falha na instalação. Reinicie o computador e tente novamente.";
+        "Falha na instalação. Reinicie o computador e tente novamente." or
+        "Reinicia tu PC para finalizar la instalación." or "Se reiniciará tu PC para finalizar la instalación." or
+        "Error de instalación. Reinicia el equipo e inténtalo de nuevo.";
 
     internal static bool FailedBeforeRestart(int exitCode) => exitCode == RebootBeforeInstall;
 
