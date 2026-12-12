@@ -250,7 +250,7 @@ Testes de processador, gráficos, memória, disco e rede, com histórico local e
 
 ### Central de Apps
 
-74 aplicativos recomendados com menu lateral de categorias. Muitos são instalados pelo WinGet ou pela Microsoft Store; outros apontam para o fabricante ou exigem download manual. É possível pesquisar nas fontes `winget` e `msstore`, verificar o que está instalado, salvar kits e revisar a fila antes de começar. O ícone do Viber usa a fonte oficial do domínio de conta, e correções de tradução foram aplicadas. O .NET Framework 3.5 pode ser ativado em versões compatíveis do Windows.
+75 aplicativos recomendados com menu lateral de categorias. Muitos são instalados pelo WinGet ou pela Microsoft Store; outros apontam para o fabricante ou exigem download manual. É possível pesquisar nas fontes `winget` e `msstore`, verificar o que está instalado, salvar kits e revisar a fila antes de começar. O ícone do Viber usa a fonte oficial do domínio de conta, e correções de tradução foram aplicadas. O .NET Framework 3.5 pode ser ativado em versões compatíveis do Windows.
 
 ### Histórico, Configurações e idiomas
 

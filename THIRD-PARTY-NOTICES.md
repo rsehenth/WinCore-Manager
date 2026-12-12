@@ -66,7 +66,7 @@ The monitoring assemblies are distributed as unmodified, separately replaceable 
 
 ## App Center local logos
 
-WinCore Manager is free software. RC.22 embeds 47 PNG assets from `Assets/AppLogos/` and retains the separately stored Stirling PDF artwork in `Assets/Icons/`. These images identify applications the App Center offers through their own download sources. Names, trademarks, icons and logos belong to their respective owners. WinCore Manager claims no ownership of them and no affiliation with, sponsorship by or endorsement from their makers; its license grants no rights over them. Historical inventory and recorded restrictions: [docs/APPCENTER-ICONES-LOCAIS.md](docs/APPCENTER-ICONES-LOCAIS.md).
+WinCore Manager is free software. RC.22 embeds 47 PNG assets from `Assets/AppLogos/` and retains the separately stored Stirling PDF artwork in `Assets/Icons/`. The Stable 1.0.0 cycle added the owner-provided MarkText artwork, bringing the folder to 48 PNG assets. These images identify applications the App Center offers through their own download sources. Names, trademarks, icons and logos belong to their respective owners. WinCore Manager claims no ownership of them and no affiliation with, sponsorship by or endorsement from their makers; its license grants no rights over them. Historical inventory and recorded restrictions: [docs/APPCENTER-ICONES-LOCAIS.md](docs/APPCENTER-ICONES-LOCAIS.md).
 
 ## DiskScope — MIT
 

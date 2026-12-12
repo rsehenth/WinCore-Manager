@@ -1,6 +1,6 @@
 # Logos locais da Central de Apps
 
-A RC.22 incorpora 47 arquivos PNG de `src/WinCoreManager/Assets/AppLogos/` para identificar aplicativos na Central de Apps. A arte de Stirling PDF permanece em um recurso separado, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
+A RC.22 incorpora 47 arquivos PNG de `src/WinCoreManager/Assets/AppLogos/` para identificar aplicativos na Central de Apps. A Etapa 02 do ciclo Stable levou o conjunto a 48 arquivos com `marktext.png`. A arte de Stirling PDF permanece em um recurso separado, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
 
 A tabela e as observações abaixo registram a Etapa 8B. O conjunto atual inclui sete IDs além dos 40 registrados naquela etapa: `framework35`, `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` e `ventoy`. A procedência e o licenciamento das imagens acrescentadas ou substituídas após a Etapa 8B não foram verificados.
 
@@ -26,6 +26,18 @@ Vêm da revisão de ícones anterior do projeto e não foram reavaliadas agora.
 | `zen` | O arquivo oficial do ícone foi registrado como CC BY-NC-SA; não se sabe se a imagem fornecida é esse arquivo. |
 | `telegram`, `inkscape`, `peazip` | Registrados como carregáveis pelo próprio editor, sem redistribuição. |
 | `tor-browser` | A [política de marca](https://www.torproject.org/about/trademark/) pede verificação da permissão para uso por terceiros. |
+
+## MarkText — Etapa 02 do Stable 1.0.0
+
+O proprietário forneceu `mark-text.png` (1025×1025, RGBA) em 2026-12-12. O arquivo original
+foi preservado fora do repositório; o recurso incorporado é uma redução para 256×256 com
+reamostragem Lanczos em alfa pré-multiplicado, sem metadados, sem recolorir, distorcer ou
+redesenhar a marca. O aplicativo MarkText é MIT; a marca pertence aos seus titulares, como
+as demais.
+
+| ID | Aplicativo | Titular da marca | Arquivo original | SHA-256 do original | SHA-256 do PNG incorporado |
+|---|---|---|---|---|---|
+| `marktext` | MarkText | MarkText Contributors | `mark-text.png` | `53e9fb3cfe5efb2ca0e77ad7dcbf56835373ae797d36a87479f207ed8a8d90d4` | `cdd29e9d1d700df580abe9032a649139fe638de31c76a1e8e153de39e6a8071b` |
 
 ## Imagens descartadas na Etapa 8B
 

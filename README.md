@@ -250,7 +250,7 @@ Processor, graphics, memory, disk and network tests with a local history and the
 
 ### App Center
 
-74 recommended apps with a category sidebar. Many install through WinGet or the Microsoft Store; others link to the publisher or need a manual download. You can search the `winget` and `msstore` sources, check what is installed, save kits and review the install queue before it starts. The Viber icon uses its official account-domain source, and translation corrections were applied. .NET Framework 3.5 can be enabled on supported Windows builds.
+75 recommended apps with a category sidebar. Many install through WinGet or the Microsoft Store; others link to the publisher or need a manual download. You can search the `winget` and `msstore` sources, check what is installed, save kits and review the install queue before it starts. The Viber icon uses its official account-domain source, and translation corrections were applied. .NET Framework 3.5 can be enabled on supported Windows builds.
 
 ### History, Settings and languages
 

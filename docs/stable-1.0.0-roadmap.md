@@ -14,7 +14,7 @@ A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em u
 | Etapa | Entrega | Modelo recomendado | Estado |
 | --- | --- | --- | --- |
 | 01 | [Seleção voluntária de resíduos inconclusivos elegíveis](stable-1.0.0-etapa01-desinstalador.md) | GPT 6.2 Sol · Extra High | Implementada e validada em laboratório. Ciclo real do AudioRouter pendente. |
-| 02 | Aviso localizado ao lado de Corrigir Explorer | DeepSeek 4.1 Flash | Aguarda autorização |
+| 02 | [Aviso localizado ao lado de Corrigir Explorer e MarkText na Central de Apps](stable-1.0.0-etapa02-aviso-explorer-marktext.md) | DeepSeek 4.1 Flash | Implementada; validação de laboratório registrada. |
 | 03 | Modal de Saúde dos Discos em Sensores | Sonnet 5.5 · High | Planejada |
 | 04 | Menu lateral recolhível em todos os módulos | Sonnet 5.5 · High | Planejada |
 | 05 | Preferência por usuário para solicitar elevação em aberturas manuais | GPT 6.1 Terra · High | Planejada |
