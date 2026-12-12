@@ -7,7 +7,8 @@ using WinCoreManager.Services.SelfUpdate;
 
 try
 {
-    if (args is not [var archive, var publicKeyFile, var fingerprint, var versionText, var commit, var channel] ||
+    if (args is not [var archive, var publicKeyFile, var fingerprint, var versionText, var commit, var channel, .. var distribution] ||
+        distribution.Length is not (0 or 3) ||
         !UpdateVersion.TryParse(versionText, out var version) || channel is not ("Candidate" or "Published"))
         throw new ArgumentException("Expected ZIP, SPKI file, fingerprint (or '-' for Candidate), version, commit and channel.");
 
@@ -37,6 +38,19 @@ try
         VerifyIdentity(helper, "WinCoreManager.Update", publicKey, versionText, commit, channel);
     }
     finally { scratch.Delete(recursive: true); }
+
+    if (distribution is [var setupPath, var manifestPath, var sourcePath])
+    {
+        using var setup = PortableFileSystem.OpenRead(setupPath);
+        using var setupSignature = PortableFileSystem.OpenRead(setupPath + ".sig");
+        VerifySignature(setup, setupSignature, publicKey, "installed EXE");
+        using var source = PortableFileSystem.OpenRead(sourcePath);
+        using var manifest = PortableFileSystem.OpenRead(manifestPath);
+        using var manifestSignature = PortableFileSystem.OpenRead(manifestPath + ".sig");
+        DistributionManifest.Verify(manifest, manifestSignature, publicKey, version, commit,
+            DistributionManifest.Digest(setup), DistributionManifest.Digest(zip), DistributionManifest.Digest(source));
+        Console.WriteLine("Verified installed EXE and distribution manifest P-256 signatures.");
+    }
 
     Console.WriteLine("Verified P-256 signatures, portable layout, app and updater identity.");
     return 0;

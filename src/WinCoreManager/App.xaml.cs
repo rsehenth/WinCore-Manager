@@ -26,6 +26,7 @@ public partial class App : Application
     internal static Action<string> SingleInstanceNoticeDialog = text =>
         MessageBox.Show(text, "WinCore Manager", MessageBoxButton.OK, MessageBoxImage.Information);
     private PortableUpdateLease? _portableLease;
+    private FileStream? _installedLease;
     private WinCoreInstanceLease? _instanceLease;
     private SingleInstanceChannel.SingleInstanceServer? _activationServer;
     private InitialLanguageWindow? _initialLanguageWindow;
@@ -78,6 +79,30 @@ public partial class App : Application
         {
             VerifyReleaseArchive(archive, proof);
             return;
+        }
+
+        if (e.Args is [SetupInstallation.FinishArgument] && Environment.IsPrivilegedProcess)
+        {
+            ShutdownApplication(1);
+            return;
+        }
+
+        if (_configureServices is null && SetupInstallation.IsInstalled(AppContext.BaseDirectory))
+        {
+            try
+            {
+                _installedLease = SetupInstallation.AcquireRunLease(AppContext.BaseDirectory);
+                SetupInstallation.RestrictDllSearch();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UpdateException or
+                System.ComponentModel.Win32Exception)
+            {
+                DiagnosticTrace.Operation("startup.installed-lease", ex, "installation unavailable");
+                LocalizationService.Current.Apply(new SettingsService().Settings.Language);
+                SingleInstanceNoticeDialog(LocalizationService.Current["Message.Updater.InstalledRecovery"]);
+                ShutdownApplication(1);
+                return;
+            }
         }
 
         var handoff = AdministratorHandoff.Parse(e.Args);
@@ -797,7 +822,7 @@ public partial class App : Application
                 try { _portableLease?.Dispose(); }
                 finally
                 {
-                    try { _instanceLease?.Dispose(); }
+                    try { _instanceLease?.Dispose(); _installedLease?.Dispose(); }
                     finally { base.OnExit(e); }
                 }
             }
@@ -934,6 +959,7 @@ public partial class App : Application
     private bool AcquirePortableLease()
     {
         var root = AppContext.BaseDirectory;
+        if (_installedLease is not null) return true;
         if (!File.Exists(Path.Combine(root, PortablePackage.Manifest)) &&
             !Directory.Exists(Path.Combine(root, PortablePackage.WorkDirectory)))
         {

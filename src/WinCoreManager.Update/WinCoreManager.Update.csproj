@@ -13,6 +13,7 @@
   <ItemGroup>
     <Compile Include="../WinCoreManager/Services/SelfUpdate/UpdateVersion.cs" Link="UpdateVersion.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/GitHubReleases.cs" Link="GitHubReleases.cs" />
+    <Compile Include="../WinCoreManager/Services/SelfUpdate/DistributionManifest.cs" Link="DistributionManifest.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/PortablePackage.cs" Link="PortablePackage.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/PortableFileSystem.cs" Link="PortableFileSystem.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/RecoveryAuthorization.cs" Link="RecoveryAuthorization.cs" />

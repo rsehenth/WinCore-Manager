@@ -82,6 +82,9 @@ function New-FixtureAssets([string] $Directory) {
     [IO.Compression.ZipFile]::CreateFromDirectory($layout, $zip)
     [IO.File]::WriteAllText("$zip.sig", 'fixture, no signature')
     [IO.File]::WriteAllText((Join-Path $Directory "WinCoreManager-$fixtureVersion-source.zip"), 'fixture')
+    foreach ($suffix in 'setup.exe', 'setup.exe.sig', 'distribution.txt', 'distribution.txt.sig') {
+        [IO.File]::WriteAllText((Join-Path $Directory "WinCoreManager-$fixtureVersion-win-x64-$suffix"), 'fixture')
+    }
     [IO.File]::WriteAllText((Join-Path $Directory 'SHA256SUMS.txt'), 'fixture')
 }
 
@@ -264,16 +267,16 @@ if ($state.FailBuild) {
 New-FixtureAssets $ReleaseDirectory
 '@
     Set-Content -LiteralPath (Join-Path $tools 'Test-ReleaseChecksums.ps1') -Value @'
-param($ReleaseDirectory, $Mode, $Version, $ExpectedCommit, $PortablePublicKeyFile, $ApprovedSpkiSha256, $Dotnet)
+param($ReleaseDirectory, $Mode, $Version, $ExpectedCommit, $PortablePublicKeyFile, $ApprovedSpkiSha256, $Dotnet, [switch] $RequireDual)
 $state.Checks++
 Assert-Condition (!$env:WINCORE_P256_PRIVATE_KEY_FILE) 'The verifier saw the custody path.'
 Assert-Condition ($Mode -ceq 'SignedPublished' -and $Version -ceq $fixtureVersion -and $ExpectedCommit -ceq $fixtureSha) 'Wrong verification identity.'
 Assert-Condition ($PortablePublicKeyFile -ceq $publicKey -and $ApprovedSpkiSha256 -ceq $pin) 'Wrong verification pin.'
-Assert-Condition (@(Get-ChildItem -LiteralPath $ReleaseDirectory -File).Count -eq 4) 'Expected four fixture assets.'
+Assert-Condition ($RequireDual -and @(Get-ChildItem -LiteralPath $ReleaseDirectory -File).Count -eq 8) 'Expected eight fixture assets.'
 return $fixtureSha
 '@
 
-    $null = Invoke-Scenario @('9', '2', '3') 'Valide os quatro artefatos'
+    $null = Invoke-Scenario @('9', '2', '3') 'Valide os artefatos'
     Write-Host 'PASS invalid option, disabled publication and exit'
 
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()

@@ -8498,4 +8498,10 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Administrator.PreferenceSaveFailed" xml:space="preserve"><value>Não foi possível salvar a preferência. O WinCore Manager continua em modo padrão.</value></data>
   <data name="Settings.AlwaysRunAsAdministrator" xml:space="preserve"><value>Sempre iniciar como administrador</value></data>
   <data name="Settings.AlwaysRunAsAdministratorDescription" xml:space="preserve"><value>Solicitar privilégios administrativos automaticamente ao abrir o WinCore Manager.</value></data>
+  <data name="Message.Updater.InstalledRecovery" xml:space="preserve">
+    <value>A instalação está em manutenção ou foi interrompida. Aguarde o instalador terminar. Se foi interrompido, execute de novo o instalador oficial.</value>
+  </data>
+  <data name="Updater.Installed.Confirm" xml:space="preserve">
+    <value>O instalador da versão {0} foi verificado. O WinCore Manager será fechado para que o instalador possa atualizar os arquivos. Ao terminar, abra o aplicativo pelo menu Iniciar.</value>
+  </data>
 </root>

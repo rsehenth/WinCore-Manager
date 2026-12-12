@@ -26,9 +26,24 @@ jobs:
         run: powershell -NoProfile -File tools/Test-ReleasePublicationTag.ps1
       - name: Test official release menu (fixtures)
         run: powershell -NoProfile -File tools/Test-ReleaseMenu.ps1
-      - name: Build and verify the unsigned portable candidate
+      - name: Build and verify both unsigned Windows distributions
         shell: powershell
-        run: ./tools/New-PortableRelease.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'wincore-portable-candidate')
+        run: |
+          $compiler = ./tools/Install-PinnedInnoCompiler.ps1 -ToolDirectory (Join-Path $env:RUNNER_TEMP 'wincore-inno-7.1.1')
+          ./tools/New-PortableRelease.ps1 -InnoCompiler $compiler -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'wincore-candidate')
+      - name: Run the installer lifecycle on disposable Windows
+        shell: powershell
+        run: |
+          [xml] $props = Get-Content ./Directory.Build.props -Raw
+          $version = $props.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+          ./tools/Test-WinCoreInstaller.ps1 -Version $version -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'wincore-candidate') -EvidenceDirectory (Join-Path $env:RUNNER_TEMP 'wincore-install-logs')
+      - name: Save installer lifecycle logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wincore-installer-lifecycle
+          path: ${{ runner.temp }}/wincore-install-logs
+          if-no-files-found: ignore
       - name: Verify elevated launch and registry safeguards
         run: >-
           dotnet test WinCoreManager.sln -c Release --no-build --no-restore

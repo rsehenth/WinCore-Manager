@@ -253,6 +253,7 @@
                     <Border Style="{StaticResource Divider}" Margin="0,16,0,16" />
                     <CheckBox Content="{loc:Loc UI.PortableModeSaveDataNextToTheExecutable}"
                               Style="{StaticResource ToggleSwitch}"
+                              IsEnabled="{Binding CanChangeStorageMode}"
                               IsChecked="{Binding PortableMode, Mode=TwoWay}" />
                     <TextBlock Text="{loc:Loc UI.TheChangeTakesEffectTheNextTimeYou}"
                                Style="{StaticResource CaptionText}"

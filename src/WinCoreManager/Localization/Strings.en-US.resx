@@ -8498,4 +8498,10 @@ Select this item for this review?</value></data>
   <data name="Administrator.PreferenceSaveFailed" xml:space="preserve"><value>The preference could not be saved. WinCore Manager is still running in standard mode.</value></data>
   <data name="Settings.AlwaysRunAsAdministrator" xml:space="preserve"><value>Always run as administrator</value></data>
   <data name="Settings.AlwaysRunAsAdministratorDescription" xml:space="preserve"><value>Automatically request administrative privileges when opening WinCore Manager.</value></data>
+  <data name="Message.Updater.InstalledRecovery" xml:space="preserve">
+    <value>Installation is in progress or was interrupted. Wait for Setup to finish. If it was interrupted, run the official installer again.</value>
+  </data>
+  <data name="Updater.Installed.Confirm" xml:space="preserve">
+    <value>The installer for version {0} was verified. WinCore Manager will close so Setup can update the files. When Setup finishes, reopen the app from Start.</value>
+  </data>
 </root>

@@ -63,6 +63,7 @@ internal sealed class WindowsStartupRegistration : IWindowsStartupRegistration
     private static readonly byte[] EnabledApprovalBytes = [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
     private readonly IRunKeyStore _store;
+    private readonly string _valueName;
     private readonly Func<string?> _resolveExecutablePath;
     private readonly Func<string, bool> _fileExists;
     private readonly Func<WindowsStartupUserContext> _verifyUser;
@@ -72,7 +73,8 @@ internal sealed class WindowsStartupRegistration : IWindowsStartupRegistration
             new WindowsRunKeyStore(),
             () => ResolveProductionExecutablePath(AppContext.BaseDirectory, Environment.ProcessPath),
             File.Exists,
-            VerifyProductionInteractiveUser)
+            VerifyProductionInteractiveUser,
+            SelfUpdate.SetupInstallation.IsInstalled(AppContext.BaseDirectory) ? ValueName + ".Installed" : ValueName)
     {
     }
 
@@ -80,9 +82,10 @@ internal sealed class WindowsStartupRegistration : IWindowsStartupRegistration
         IRunKeyStore store,
         Func<string?> resolveExecutablePath,
         Func<string, bool> fileExists,
-        Func<WindowsStartupUserContext> verifyUser)
+        Func<WindowsStartupUserContext> verifyUser, string valueName = ValueName)
     {
         _store = store;
+        _valueName = valueName;
         _resolveExecutablePath = resolveExecutablePath;
         _fileExists = fileExists;
         _verifyUser = verifyUser;
@@ -123,12 +126,12 @@ internal sealed class WindowsStartupRegistration : IWindowsStartupRegistration
         if (current.State != WindowsStartupState.StaleMissingExecutable)
             return new(false, current, MessageForState(current.State), current.RegisteredExecutablePath);
 
-        if (!_store.TryDeleteRunValue(user.UserSid, ValueName, out var denied))
+        if (!_store.TryDeleteRunValue(user.UserSid, _valueName, out var denied))
         {
             var status = new WindowsStartupStatus(denied ? WindowsStartupState.AccessDenied : WindowsStartupState.Unknown);
             return new(false, status, denied ? "Settings.StartWithWindows.AccessDenied" : "Settings.StartWithWindows.Unknown");
         }
-        _ = _store.TryDeleteApprovalValue(user.UserSid, ValueName, out _);
+        _ = _store.TryDeleteApprovalValue(user.UserSid, _valueName, out _);
         var updated = InspectForUser(user.UserSid);
         return updated.State == WindowsStartupState.Disabled
             ? new(true, updated, "Settings.StartWithWindows.StaleRemoved")
@@ -159,7 +162,7 @@ internal sealed class WindowsStartupRegistration : IWindowsStartupRegistration
 
         if (current.State == WindowsStartupState.DisabledByWindows)
         {
-            if (!_store.TryWriteApprovalBytes(userSid, ValueName, EnabledApprovalBytes, out var approvalDenied))
+            if (!_store.TryWriteApprovalBytes(userSid, _valueName, EnabledApprovalBytes, out var approvalDenied))
             {
                 var failed = new WindowsStartupStatus(approvalDenied ? WindowsStartupState.AccessDenied : WindowsStartupState.Unknown);
                 return new(false, failed, approvalDenied ? "Settings.StartWithWindows.AccessDenied" : "Settings.StartWithWindows.Unknown");
@@ -168,7 +171,7 @@ internal sealed class WindowsStartupRegistration : IWindowsStartupRegistration
 
         if (!string.Equals(current.RegisteredCommand, command, StringComparison.Ordinal))
         {
-            if (!_store.TryWriteRunValue(userSid, ValueName, command, out var denied))
+            if (!_store.TryWriteRunValue(userSid, _valueName, command, out var denied))
             {
                 var failed = new WindowsStartupStatus(denied ? WindowsStartupState.AccessDenied : WindowsStartupState.Unknown);
                 return new(false, failed, denied ? "Settings.StartWithWindows.AccessDenied" : "Settings.StartWithWindows.Unknown");
@@ -194,12 +197,12 @@ internal sealed class WindowsStartupRegistration : IWindowsStartupRegistration
         if (current.State == WindowsStartupState.InvalidOrOtherEntry)
             return new(false, current, "Settings.StartWithWindows.InvalidEntry");
 
-        if (!_store.TryDeleteRunValue(userSid, ValueName, out var denied))
+        if (!_store.TryDeleteRunValue(userSid, _valueName, out var denied))
         {
             var failed = new WindowsStartupStatus(denied ? WindowsStartupState.AccessDenied : WindowsStartupState.Unknown);
             return new(false, failed, denied ? "Settings.StartWithWindows.AccessDenied" : "Settings.StartWithWindows.Unknown");
         }
-        _ = _store.TryDeleteApprovalValue(userSid, ValueName, out _);
+        _ = _store.TryDeleteApprovalValue(userSid, _valueName, out _);
 
         var verified = InspectForUser(userSid);
         return verified.State == WindowsStartupState.Disabled
@@ -209,7 +212,7 @@ internal sealed class WindowsStartupRegistration : IWindowsStartupRegistration
 
     private WindowsStartupStatus InspectForUser(string userSid)
     {
-        if (!_store.TryReadRunValue(userSid, ValueName, out var entry, out var runDenied))
+        if (!_store.TryReadRunValue(userSid, _valueName, out var entry, out var runDenied))
             return new(runDenied ? WindowsStartupState.AccessDenied : WindowsStartupState.Unknown);
 
         if (entry is null)
@@ -236,7 +239,7 @@ internal sealed class WindowsStartupRegistration : IWindowsStartupRegistration
                 : new(WindowsStartupState.StaleMissingExecutable, rawCommand, registeredExe);
         }
 
-        if (!_store.TryReadApprovalBytes(userSid, ValueName, out var approvalBytes, out var approvalDenied))
+        if (!_store.TryReadApprovalBytes(userSid, _valueName, out var approvalBytes, out var approvalDenied))
             return new(approvalDenied ? WindowsStartupState.AccessDenied : WindowsStartupState.Unknown, rawCommand, registeredExe);
 
         return EvaluateApproval(approvalBytes) switch

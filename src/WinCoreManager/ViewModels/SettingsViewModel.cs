@@ -270,10 +270,18 @@ public partial class SettingsViewModel : ViewModelBase
             : LocalizationService.Source("Message.TheThemeWasAppliedButThePreferenceCould");
     }
 
+    public bool CanChangeStorageMode => _settings is not SettingsService { IsInstalled: true };
+
     partial void OnPortableModeChanged(bool value)
     {
         if (_suppressSave)
         {
+            return;
+        }
+
+        if (!CanChangeStorageMode)
+        {
+            if (value) PortableMode = false;
             return;
         }
 

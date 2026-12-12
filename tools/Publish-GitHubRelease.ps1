@@ -28,7 +28,11 @@ $tagGate = Join-Path $PSScriptRoot 'Assert-ReleaseTag.ps1'
 $approved = & $gate -Commit $Commit -LegacyUnsigned:$LegacyUnsigned
 $release = (Resolve-Path -LiteralPath $ReleaseDirectory).Path
 $names = @("WinCoreManager-$version-win-x64-portable.zip", "WinCoreManager-$version-source.zip", 'SHA256SUMS.txt')
-if (!$LegacyUnsigned) { $names += "$($names[0]).sig" }
+if (!$LegacyUnsigned) {
+    $setup = "WinCoreManager-$version-win-x64-setup.exe"
+    $distribution = "WinCoreManager-$version-win-x64-distribution.txt"
+    $names += "$($names[0]).sig", $setup, "$setup.sig", $distribution, "$distribution.sig"
+}
 $assets = @($names | ForEach-Object { Join-Path $release $_ })
 $locks = [Collections.Generic.List[IO.FileStream]]::new()
 try {
@@ -36,7 +40,7 @@ try {
     foreach ($asset in $assets) { $locks.Add([IO.File]::OpenRead($asset)) }
     $verification = @{
         ReleaseDirectory = $release; Mode = $mode; Version = $version; ExpectedCommit = $approved
-        PortablePublicKeyFile = $PortablePublicKeyFile
+        PortablePublicKeyFile = $PortablePublicKeyFile; RequireDual = !$LegacyUnsigned
     }
     if ($ApprovedSpkiSha256) { $verification.ApprovedSpkiSha256 = $ApprovedSpkiSha256 }
     $packaged = & (Join-Path $PSScriptRoot 'Test-ReleaseChecksums.ps1') @verification

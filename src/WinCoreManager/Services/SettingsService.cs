@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
+using WinCoreManager.Services.SelfUpdate;
 
 namespace WinCoreManager.Services;
 
@@ -32,6 +33,7 @@ public sealed class SettingsService : ISettingsService
     private readonly IOException? _localLoadError;
     private bool _hasUserSettings;
     private bool _portableMarkerActive;
+    public bool IsInstalled { get; }
 
     public SettingsService() : this(AppContext.BaseDirectory,
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager"))
@@ -41,9 +43,12 @@ public sealed class SettingsService : ISettingsService
     internal SettingsService(string executableDirectory, string localDataDirectory)
     {
         // Modo portátil: settings.json junto ao executável.
+        IsInstalled = SetupInstallation.IsInstalled(executableDirectory);
+        localDataDirectory = SetupInstallation.UserDataDirectory(executableDirectory, localDataDirectory);
         _portableSettingsPath = Path.Combine(executableDirectory, SettingsFileName);
         _localSettingsPath = Path.Combine(localDataDirectory, SettingsFileName);
-        var portableSettings = Load(_portableSettingsPath, defaultPortableMode: true, out _portableLoadError, out var markerOnly);
+        var markerOnly = false;
+        var portableSettings = IsInstalled ? null : Load(_portableSettingsPath, defaultPortableMode: true, out _portableLoadError, out markerOnly);
         var portable = portableSettings?.PortableMode == true;
         _portableMarkerActive = portable;
         var saved = portable ? portableSettings : Load(_localSettingsPath, defaultPortableMode: false, out _localLoadError, out _);
@@ -92,6 +97,7 @@ public sealed class SettingsService : ISettingsService
 
     public void Save()
     {
+        if (IsInstalled) Settings.PortableMode = false;
         if (_portableLoadError is not null)
         {
             throw _portableLoadError;

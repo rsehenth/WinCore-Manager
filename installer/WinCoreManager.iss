@@ -1,4 +1,4 @@
-; WinCore Manager installer (Inno Setup 6.7 or newer). Built by tools\New-PortableRelease.ps1.
+﻿; WinCore Manager installer. Built with the pinned Inno Setup 7.1.1 x64 compiler.
 ; The installer only copies files. It never installs the SensorHost service: the application does that,
 ; with its own consent step and UAC prompt, when a signed build has the administrative gate open.
 
@@ -7,6 +7,9 @@
 #endif
 #ifndef NumericVersion
   #error Pass /DNumericVersion=x.y.z.n
+#endif
+#ifndef OrderVersion
+  #error Pass /DOrderVersion=<zero-padded version order>
 #endif
 #ifndef SourceDir
   #error Pass /DSourceDir=<published portable folder>
@@ -36,11 +39,16 @@ VersionInfoDescription={#AppName} Setup
 DefaultDirName={autopf}\{#AppName}
 DisableProgramGroupPage=yes
 DisableWelcomePage=no
+ShowLanguageDialog=yes
 LicenseFile=..\LICENSE
-PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog commandline
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+PrivilegesRequired=admin
+SetupArchitecture=x64
+ArchitecturesAllowed=x64os
+ArchitecturesInstallIn64BitMode=x64os
+AppendDefaultDirName=no
+AllowRootDirectory=no
+SetupMutex=Global\WinCoreManager.Setup
+DisableDirPage=auto
 MinVersion=10.0
 SetupIconFile=..\src\WinCoreManager\Assets\app.ico
 UninstallDisplayIcon={app}\{#AppExe}
@@ -50,7 +58,11 @@ WizardImageFile=assets\wizard-100.png,assets\wizard-150.png,assets\wizard-200.pn
 WizardSmallImageFile=assets\wizard-small-100.png,assets\wizard-small-150.png,assets\wizard-small-200.png
 Compression=lzma2/max
 SolidCompression=yes
-CloseApplications=yes
+CloseApplications=no
+AllowCancelDuringInstall=no
+TimeStampsInUTC=yes
+TouchDate=2000-01-01
+TouchTime=00:00
 RestartApplications=no
 SetupLogging=yes
 OutputDir={#OutputDir}
@@ -58,91 +70,251 @@ OutputBaseFilename=WinCoreManager-{#AppVersion}-win-x64-setup
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [CustomMessages]
-en.StartMenuIcon=Create a Start menu shortcut
-ptbr.StartMenuIcon=Criar atalho no menu Iniciar
-en.AdvancedTitle=Advanced features
-ptbr.AdvancedTitle=Recursos avançados
-en.AdvancedSubtitle=Optional hardware monitoring component
-ptbr.AdvancedSubtitle=Componente opcional de monitoramento de hardware
-en.AdvancedText=WinCore Manager can configure a helper component for advanced hardware monitoring. That step asks for Windows administrator approval on its own, separately from this installation. You can use the program without it, with some limitations.%n%nNot available in this version: the helper components do not have a production Authenticode signature yet, so this installer does not install any service or driver.
-ptbr.AdvancedText=O WinCore Manager pode configurar um componente auxiliar para monitoramento avançado de hardware. Essa etapa pede autorização de administrador do Windows à parte, separada desta instalação. Você pode usar o programa sem ele, com algumas limitações.%n%nAinda não disponível nesta versão: os componentes auxiliares não têm assinatura Authenticode de produção, por isso este instalador não instala serviço nem driver.
-en.AdvancedConfigure=Configure advanced features
-ptbr.AdvancedConfigure=Configurar recursos avançados
-en.AdvancedSkip=Continue without configuring
-ptbr.AdvancedSkip=Continuar sem configurar
-en.AdvancedUnavailable=Advanced features cannot be configured in this version yet.%n%nNothing will be installed with administrator rights. WinCore Manager will show the option again when it first opens, and it stays available in Settings.
-ptbr.AdvancedUnavailable=Os recursos avançados ainda não podem ser configurados nesta versão.%n%nNada será instalado com permissão de administrador. O WinCore Manager mostrará a opção de novo na primeira abertura, e ela continua disponível em Configurações.
-en.SharedFolder=This folder is outside Program Files, so other users of this computer may be able to modify the program. Program Files is recommended for an all-users installation.%n%nUse this folder anyway?
-ptbr.SharedFolder=Esta pasta fica fora de Arquivos de Programas, então outros usuários do computador podem conseguir alterar o programa. Para instalar para todos, o recomendado é Arquivos de Programas.%n%nUsar esta pasta mesmo assim?
-en.RemoveData=Your settings, history, quarantined leftovers and backups of changes made by WinCore Manager are kept in:%n%n%1%n%nDelete them too? You will no longer be able to undo changes that depend on these backups.%n%nChoose No to keep them.
-ptbr.RemoveData=Suas configurações, histórico, resíduos em quarentena e backups de alterações feitas pelo WinCore Manager ficam em:%n%n%1%n%nExcluir também? Não será mais possível desfazer alterações que dependem desses backups.%n%nEscolha Não para mantê-los.
+en.InvalidDestination=Choose a new folder directly inside 64-bit Program Files. Use letters, digits, spaces, hyphens or underscores.
+es.InvalidDestination=Elija una carpeta nueva directamente en Archivos de programa de 64 bits. Use letras, números, espacios, guiones o guiones bajos.
+ptbr.InvalidDestination=Escolha uma nova pasta diretamente em Arquivos de Programas (64 bits). Use letras, números, espaços, hífens ou sublinhados.
+en.UnsafeDestination=This folder already exists or contains a redirected path. Choose a new protected folder.
+es.UnsafeDestination=La carpeta ya existe o contiene una ruta redirigida. Elija una carpeta protegida nueva.
+ptbr.UnsafeDestination=A pasta já existe ou contém um caminho redirecionado. Escolha uma nova pasta protegida.
+en.CloseWinCore=Close every installed WinCore Manager window, including copies running in the notification area, and try again.
+es.CloseWinCore=Cierre las instancias instaladas de WinCore Manager, incluidas las que estén en el área de notificación, y vuelva a intentarlo.
+ptbr.CloseWinCore=Feche todas as instâncias instaladas do WinCore Manager, inclusive na área de notificação, e tente novamente.
+en.InstallFailed=Setup could not prepare the installation. Run the same installer again to resume.
+es.InstallFailed=No se pudo preparar la instalación. Ejecute de nuevo el mismo instalador para reanudarla.
+ptbr.InstallFailed=A instalação não pôde ser preparada. Execute o mesmo instalador novamente para retomar.
+en.ExistingDestination=Use the directory registered for this installation: %1
+es.ExistingDestination=Use la carpeta registrada para esta instalación: %1
+ptbr.ExistingDestination=Use a pasta registrada para esta instalação: %1
+en.Downgrade=This installer is older than the installed copy. Use the current or a newer installer.
+es.Downgrade=Este instalador es anterior a la copia instalada. Use el instalador actual o uno más reciente.
+ptbr.Downgrade=Este instalador é anterior à versão instalada. Use o instalador atual ou um mais recente.
+en.NoInstallation=The update could not find an existing machine installation.
+es.NoInstallation=La actualización no encontró una instalación en este equipo.
+ptbr.NoInstallation=A atualização não encontrou uma instalação existente neste computador.
 
 [Tasks]
-Name: "startmenuicon"; Description: "{cm:StartMenuIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-; Left out: the portable marker, the portable self-update manifest and its updater and recovery tool.
-; An installed copy keeps its data in %LOCALAPPDATA%\WinCoreManager and is updated by running a newer installer.
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; \
-  Excludes: "\settings.json,\WinCoreManager.package.sha256,\Data,\Recovery,\WinCoreManager.Update.exe,\RECUPERACAO-RECOVERY.md"
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs touch; \
+  Excludes: "\settings.json,\WinCoreManager.package.sha256,\WinCoreManager.package.sha256.sig,\Data,\Recovery,\WinCoreManager.Update.exe,\RECUPERACAO-RECOVERY.md"
 
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: startmenuicon
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+Name: "{commonprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"
+Name: "{commondesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: desktopicon
+
+[UninstallDelete]
+Type: files; Name: "{app}\WinCoreManager.installing"
+Type: files; Name: "{app}\WinCoreManager.installed"
+Type: dirifempty; Name: "{app}"
 
 [Run]
-; postinstall entries run as the original user, so the interface never starts elevated.
-Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Parameters: "--setup-finish"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent runasoriginaluser unchecked; Check: CanLaunchAfterSetup
 
 [Code]
-var
-  AdvancedPage: TInputOptionWizardPage;
+const
+  DeploymentKey = 'Software\WinCoreManager\Deployment';
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{7E5B1C3A-9D42-4F6B-8A17-2C0E5D9B4F31}_is1';
+  Marker = 'WinCoreManager.installed';
+  Pending = 'WinCoreManager.installing';
+  InvalidHandle = -1;
 
-procedure InitializeWizard;
+var
+  Lease: THandle;
+  ApplicationUpdate: Boolean;
+
+function OpenLease(const Name: string; Access, Share: Cardinal; Security: NativeUInt; Creation, Flags: Cardinal;
+  Template: THandle): THandle;
+  external 'CreateFileW@kernel32.dll stdcall';
+function ReleaseLease(Handle: THandle): Boolean;
+  external 'CloseHandle@kernel32.dll stdcall';
+function Attributes(const Name: string): Integer;
+  external 'GetFileAttributesW@kernel32.dll stdcall';
+
+function SafeTree(const Directory: string): Boolean;
+var
+  Item: TFindRec;
+  Name: string;
 begin
-  AdvancedPage := CreateInputOptionPage(wpSelectTasks, CustomMessage('AdvancedTitle'),
-    CustomMessage('AdvancedSubtitle'), CustomMessage('AdvancedText'), True, False);
-  AdvancedPage.Add(CustomMessage('AdvancedConfigure'));
-  AdvancedPage.Add(CustomMessage('AdvancedSkip'));
-  if GetPreviousData('AdvancedFeatures', 'deferred') = 'requested' then
-    AdvancedPage.SelectedValueIndex := 0
-  else
-    AdvancedPage.SelectedValueIndex := 1;
+  Result := False;
+  if (Attributes(Directory) and FILE_ATTRIBUTE_REPARSE_POINT) <> 0 then exit;
+  if FindFirst(AddBackslash(Directory) + '*', Item) then
+  try
+    repeat
+      if (Item.Name <> '.') and (Item.Name <> '..') then
+      begin
+        if (Item.Attributes and FILE_ATTRIBUTE_REPARSE_POINT) <> 0 then exit;
+        if (Item.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+        begin
+          Name := AddBackslash(Directory) + Item.Name;
+          if not SafeTree(Name) then exit;
+        end;
+      end;
+    until not FindNext(Item);
+  finally
+    FindClose(Item);
+  end;
+  Result := True;
 end;
 
-procedure RegisterPreviousData(PreviousDataKey: Integer);
+function DestinationError(const Directory: string; RequireOwned: Boolean): string;
+var
+  Name, Owned, Registered, ProgramFiles: string;
+  I, RootAttributes: Integer;
 begin
-  { Recorded for a future signed build; the application asks again on first launch either way. }
-  if AdvancedPage.SelectedValueIndex = 0 then
-    SetPreviousData(PreviousDataKey, 'AdvancedFeatures', 'requested')
-  else
-    SetPreviousData(PreviousDataKey, 'AdvancedFeatures', 'deferred');
+  Result := CustomMessage('InvalidDestination');
+  ProgramFiles := ExpandConstant('{commonpf64}');
+  RootAttributes := Attributes(ProgramFiles);
+  if (RootAttributes = -1) or ((RootAttributes and FILE_ATTRIBUTE_REPARSE_POINT) <> 0) or
+     (CompareText(ExtractFileDir(Directory), ProgramFiles) <> 0) then exit;
+  Name := ExtractFileName(Directory);
+  if (Length(Name) = 0) or (Length(Name) > 80) or (Trim(Name) <> Name) then exit;
+  for I := 1 to Length(Name) do
+    if Pos(Name[I], 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 _-') = 0 then exit;
+  { Reject DOS device paths before creating anything. }
+  if (CompareText(Name, 'CON') = 0) or (CompareText(Name, 'PRN') = 0) or
+     (CompareText(Name, 'AUX') = 0) or (CompareText(Name, 'NUL') = 0) or
+     ((Length(Name) = 4) and ((CompareText(Copy(Name, 1, 3), 'COM') = 0) or
+                             (CompareText(Copy(Name, 1, 3), 'LPT') = 0))) then exit;
+
+  Owned := '';
+  Registered := '';
+  RegQueryStringValue(HKLM64, DeploymentKey, 'Path', Owned);
+  RegQueryStringValue(HKLM64, UninstallKey, 'Inno Setup: App Path', Registered);
+  if (Owned <> '') and (CompareText(Directory, Owned) <> 0) then
+  begin
+    Result := FmtMessage(CustomMessage('ExistingDestination'), [Owned]);
+    exit;
+  end;
+  Result := CustomMessage('UnsafeDestination');
+  if (Registered <> '') and (CompareText(Registered, Owned) <> 0) then exit;
+  if (Attributes(Directory) <> -1) then
+  begin
+    if (Owned = '') or not DirExists(Directory) or not SafeTree(Directory) then exit;
+  end;
+  if RequireOwned and ((Owned = '') or not FileExists(AddBackslash(Directory) + Marker)) then
+  begin
+    Result := CustomMessage('NoInstallation');
+    exit;
+  end;
+  Result := '';
+end;
+
+function InitializeSetup: Boolean;
+var
+  Index: Integer;
+begin
+  Lease := InvalidHandle;
+  for Index := 1 to ParamCount do
+    if CompareText(ParamStr(Index), '/WINCOREUPDATE') = 0 then ApplicationUpdate := True;
+  Result := True;
+end;
+
+function CanLaunchAfterSetup: Boolean;
+begin
+  Result := not ApplicationUpdate;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Error: string;
 begin
   Result := True;
-  if (CurPageID = wpSelectDir) and IsAdminInstallMode and
-     (Pos(Lowercase(AddBackslash(ExpandConstant('{commonpf}'))), Lowercase(AddBackslash(WizardDirValue))) <> 1) then
-    Result := SuppressibleMsgBox(CustomMessage('SharedFolder'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDYES) = IDYES
-  else if (CurPageID = AdvancedPage.ID) and (AdvancedPage.SelectedValueIndex = 0) then
-    SuppressibleMsgBox(CustomMessage('AdvancedUnavailable'), mbInformation, MB_OK, IDOK);
+  if CurPageID <> wpSelectDir then exit;
+  Error := DestinationError(WizardDirValue, ApplicationUpdate);
+  if Error = '' then exit;
+  Result := False;
+  SuppressibleMsgBox(Error, mbError, MB_OK, IDOK);
 end;
 
-procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+function PrepareToInstall(var NeedsRestart: Boolean): string;
 var
-  DataDir: String;
+  Directory, PreviousVersion: string;
+  Attempt: Integer;
 begin
-  { Personal data is removed only by explicit choice. An elevated uninstall may run under another account,
-    so it never touches any profile. Silent uninstalls always keep the data. }
-  if (CurUninstallStep <> usPostUninstall) or IsAdminInstallMode or UninstallSilent then
+  Directory := WizardDirValue;
+  Result := DestinationError(Directory, ApplicationUpdate);
+  if Result <> '' then exit;
+  if RegQueryStringValue(HKLM64, DeploymentKey, 'Version', PreviousVersion) and
+     (CompareText(PreviousVersion, '{#OrderVersion}') > 0) then
+  begin
+    Result := CustomMessage('Downgrade');
     exit;
-  DataDir := ExpandConstant('{localappdata}\WinCoreManager');
-  if DirExists(DataDir) and
-     (MsgBox(FmtMessage(CustomMessage('RemoveData'), [DataDir]), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES) then
-    DelTree(DataDir, True, True, True);
+  end;
+
+  Result := CustomMessage('InstallFailed');
+  if not RegWriteStringValue(HKLM64, DeploymentKey, 'Path', Directory) then exit;
+  if not ForceDirectories(Directory) or not SafeTree(Directory) then exit;
+
+  { OPEN_ALWAYS with generic write. Every live app holds a read handle without write/delete sharing. }
+  for Attempt := 0 to 299 do
+  begin
+    Lease := OpenLease(AddBackslash(Directory) + Marker, $40000000, 0, 0, 4, $00200080, 0);
+    if (Lease <> InvalidHandle) or not ApplicationUpdate then break;
+    Sleep(100);
+  end;
+  if Lease = InvalidHandle then
+  begin
+    Result := CustomMessage('CloseWinCore');
+    exit;
+  end;
+  if not SaveStringToFile(AddBackslash(Directory) + Pending, '{#AppVersion}', False) then
+  begin
+    ReleaseLease(Lease);
+    Lease := InvalidHandle;
+    exit;
+  end;
+  Result := '';
 end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep <> ssPostInstall then exit;
+  if not RegWriteStringValue(HKLM64, DeploymentKey, 'Version', '{#OrderVersion}') or
+     not DeleteFile(ExpandConstant('{app}\') + Pending) then
+    RaiseException(CustomMessage('InstallFailed'));
+  if Lease <> InvalidHandle then ReleaseLease(Lease);
+  Lease := InvalidHandle;
+end;
+
+procedure DeinitializeSetup;
+begin
+  if Lease <> InvalidHandle then ReleaseLease(Lease);
+end;
+
+function InitializeUninstall: Boolean;
+var
+  Error, Directory: string;
+begin
+  Lease := InvalidHandle;
+  Directory := ExpandConstant('{app}');
+  Error := DestinationError(Directory, True);
+  if Error = '' then
+  begin
+    { Share deletion with the uninstaller, while excluding readers until the uninstall finishes. }
+    Lease := OpenLease(AddBackslash(Directory) + Marker, $40000000, 4, 0, 3, $00200080, 0);
+    if Lease = InvalidHandle then Error := CustomMessage('CloseWinCore');
+  end;
+  Result := Error = '';
+  if not Result then SuppressibleMsgBox(Error, mbError, MB_OK, IDOK);
+end;
+
+procedure CurUninstallStepChanged(Step: TUninstallStep);
+begin
+  if Step = usPostUninstall then
+    RegDeleteKeyIfEmpty(HKLM64, DeploymentKey);
+end;
+
+procedure DeinitializeUninstall;
+begin
+  if Lease <> InvalidHandle then ReleaseLease(Lease);
+end;
+
+[Registry]
+Root: HKLM64; Subkey: "Software\WinCoreManager\Deployment"; ValueType: none; Flags: uninsdeletekeyifempty
+Root: HKLM64; Subkey: "Software\WinCoreManager\Deployment"; ValueType: string; ValueName: "Path"; ValueData: "{app}"; Flags: uninsdeletevalue
+Root: HKLM64; Subkey: "Software\WinCoreManager\Deployment"; ValueType: string; ValueName: "Version"; ValueData: "{#OrderVersion}"; Flags: uninsdeletevalue
