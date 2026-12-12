@@ -15,7 +15,7 @@ internal enum ResiduePolicyReason
     DirectOwnership, ExactReference, AppData, Installer, Shortcut, WholeDirectory, WholeKey, RegistryTree, PruneEmptyKey, OrphanArp,
     Structural, Shared, OtherProduct, Installed, ActiveReference, UnverifiedShortcut, DriverActive, DriverDevice, DriverRegistration, DriverUnknown,
     Personal, Indirect, Changed, Incomplete, Mixed, SnapshotUnavailable, AbsenceUnverified, InsufficientEvidence,
-    PlausibleAppData, PlausibleRegistry,
+    PlausibleAppData, PlausibleInstallation, PlausibleRegistry,
 }
 
 internal sealed record ResiduePolicyDecision(ResiduePolicyClass Classification, ResidueConfidence IdentityConfidence,
@@ -27,7 +27,8 @@ internal sealed record ResiduePolicyDecision(ResiduePolicyClass Classification, 
         (Ownership == ResidueOwnership.Exclusive &&
             Classification is ResiduePolicyClass.Exclusive or ResiduePolicyClass.Review or ResiduePolicyClass.AppData ||
          Ownership == ResidueOwnership.Unknown && Classification == ResiduePolicyClass.Inconclusive &&
-            Reason is ResiduePolicyReason.PlausibleAppData or ResiduePolicyReason.PlausibleRegistry);
+            Reason is ResiduePolicyReason.PlausibleAppData or ResiduePolicyReason.PlausibleInstallation or
+                ResiduePolicyReason.PlausibleRegistry);
     internal bool CanSelectInBulk => CanSelect && Classification == ResiduePolicyClass.Exclusive;
     internal bool RequiresAdditionalConsent => CanSelect && !CanSelectInBulk;
     internal string Label => LocalizationService.Source($"Uninstaller.Ownership.Class.{Classification}");
@@ -240,14 +241,14 @@ internal sealed class ResidueOwnershipPolicy
         var knownContent = data || direct || knownInstaller || item.Content == ResidueContentKind.Directory;
         var uncertain = shortcut is null && (scope is null || !knownContent) ||
             children.Any(child => child!.Classification == ResiduePolicyClass.Inconclusive);
-        var plausibleScope = uncertain ? FindPlausibleDataScope(item, scope) : null;
-        if (uncertain && plausibleScope is null)
-            return scope is not null && item.Category == ResidueCategory.Folder
-                ? Block(ResiduePolicyReason.Mixed, identity) : Unknown(identity);
+        var scopeProof = scope is null ? null : _scopes[scope];
+        var capturedDataProof = uncertain && scopeProof is null ? FindPlausibleDataScope(item) : null;
+        if (uncertain && scopeProof is null && capturedDataProof is null) return Unknown(identity);
 
         var classification = uncertain ? ResiduePolicyClass.Inconclusive :
             data ? ResiduePolicyClass.AppData : review ? ResiduePolicyClass.Review : ResiduePolicyClass.Exclusive;
-        var reason = uncertain ? ResiduePolicyReason.PlausibleAppData :
+        var reason = uncertain
+            ? capturedDataProof is not null ? ResiduePolicyReason.PlausibleAppData : ResiduePolicyReason.PlausibleInstallation :
             data ? ResiduePolicyReason.AppData : item.Content switch
         {
             ResidueContentKind.Directory => ResiduePolicyReason.WholeDirectory,
@@ -259,7 +260,7 @@ internal sealed class ResidueOwnershipPolicy
             reason, new
             {
                 item.Path, item.FileIdentity, item.DirectoryIdentity, item.ParentIdentity, item.Content, item.Executable, item.Flags,
-                item.ShortcutTarget, scope = scope is null ? null : _scopes[scope], plausibleScope, shortcut,
+                item.ShortcutTarget, scopeProof, capturedDataProof, shortcut,
                 evidence = item.Associations.OrderBy(a => a.Basis).ThenBy(a => a.Source, StringComparer.Ordinal)
                     .ThenBy(a => a.Reference, Paths).ThenBy(a => a.OriginalSource),
                 children = children.Select(child => child!.Revision),
@@ -267,11 +268,10 @@ internal sealed class ResidueOwnershipPolicy
             });
     }
 
-    private string? FindPlausibleDataScope(ResidueCandidateEvidence item, string? exclusiveScope)
+    private string? FindPlausibleDataScope(ResidueCandidateEvidence item)
     {
         if (item.Content is not (ResidueContentKind.Directory or ResidueContentKind.Configuration or
             ResidueContentKind.Log or ResidueContentKind.Unknown)) return null;
-        if (exclusiveScope is not null && IsAppDataRoot(exclusiveScope)) return _scopes[exclusiveScope];
         for (var path = item.Path; path is not null; path = Path.GetDirectoryName(path))
             if (_plausibleDataScopes.TryGetValue(path, out var proof)) return proof;
         return null;

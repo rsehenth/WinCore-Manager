@@ -46,8 +46,10 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
             item => item.Location == path && item.Policy?.Classification == ResiduePolicyClass.AppData));
         Assert.Contains(review.NonEligibleItems, item => item.Location == backup &&
             item.Policy?.Reason == ResiduePolicyReason.Personal);
-        Assert.Contains(review.NonEligibleItems, item => item.Location == dll &&
-            item.Policy?.Classification == ResiduePolicyClass.Inconclusive);
+        Assert.Contains(review.Items, item => item.Location == dll &&
+            item.Policy is { Classification: ResiduePolicyClass.Inconclusive, RequiresAdditionalConsent: true });
+        Assert.Contains(review.Items, item => item.Location == unknown &&
+            item.Policy is { Classification: ResiduePolicyClass.Inconclusive, RequiresAdditionalConsent: true });
         Assert.Contains(review.NonEligibleItems, item => item.Location == driver &&
             item.Policy?.Reason == ResiduePolicyReason.DriverUnknown);
         Assert.Contains(review.NonEligibleItems, item => item.Location == install &&
@@ -98,8 +100,8 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
         Assert.Empty(baseline.NonEligibleItems);
         Assert.Contains(review.Items, item => item.Location == preferences && item.Policy?.Classification == ResiduePolicyClass.AppData);
         Assert.Contains(review.Items, item => item.Location == uninstaller && item.Policy?.Classification == ResiduePolicyClass.Review);
-        Assert.Contains(review.NonEligibleItems, item => item.Location == application &&
-            item.Policy?.Classification == ResiduePolicyClass.Inconclusive);
+        Assert.Contains(review.Items, item => item.Location == application &&
+            item.Policy is { Classification: ResiduePolicyClass.Inconclusive, RequiresAdditionalConsent: true });
         PolicyMetrics("Streamlabs", review, previouslyBlocked: 10);
         var map = result.Candidates.ToDictionary(item => item.Path);
         Assert.Equal(ResidueContentKind.Installer, map[uninstaller].Content);
