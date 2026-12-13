@@ -142,6 +142,10 @@ The first-start window lists the three languages on purpose. The Advanced Space 
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/tweaks-settings.webp"><img src="docs/assets/screenshots/en/tweaks-settings.webp" alt="Tweaks, other Windows settings"></a><br><sub>Tweaks, other Windows settings</sub></td>
   </tr>
   <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/menu-delay.webp"><img src="docs/assets/screenshots/en/menu-delay.webp" alt="Speed up menu opening"></a><br><sub>Speed up menu opening</sub></td>
+    <td width="50%"></td>
+  </tr>
+  <tr>
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/privacy.webp"><img src="docs/assets/screenshots/en/privacy.webp" alt="Privacy &amp; Security"></a><br><sub>Privacy &amp; Security</sub></td>
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/services.webp"><img src="docs/assets/screenshots/en/services.webp" alt="Service explanation"></a><br><sub>Service explanation</sub></td>
   </tr>
@@ -243,7 +247,7 @@ Measures temporary files and caches by category, shows a preview and removes onl
 
 ### Tweaks
 
-One page, with each adjustment in its own card: power plan, display and sleep timeouts, File Explorer options, Windows Notifications, System Restore information, Windows performance options, game background capture, search indexing, Widgets, Edge background and startup boost, Delivery Optimization, suggestions, sync, appearance and hibernation, with the current state where it can be read. Most open the matching Windows or Edge settings page; hibernation can be changed and restored from WinCore. Apply, undo and history work as before. The Basic/Advanced choice and the Background apps section are no longer part of the page.
+One page, with each adjustment in its own card: power plan, display and sleep timeouts, File Explorer options, Windows Notifications, System Restore information, Windows performance options, game background capture, search indexing, Widgets, Edge background and startup boost, Delivery Optimization, suggestions, sync, appearance and hibernation, with the current state where it can be read. Most open the matching Windows or Edge settings page; hibernation can be changed and restored from WinCore. Apply, undo and history work as before. The Basic/Advanced choice and the Background apps section are no longer part of the page. **Speed up menu opening** changes the menu delay from 400 ms to 50 ms, keeps the exact original value for your account and can be reverted from WinCore.
 
 ### Privacy & Security
 

@@ -142,6 +142,10 @@ A janela de primeira abertura lista os três idiomas de propósito. A imagem da 
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/tweaks-settings.webp"><img src="assets/screenshots/en/tweaks-settings.webp" alt="Tweaks, outros ajustes do Windows"></a><br><sub>Tweaks, outros ajustes do Windows</sub></td>
   </tr>
   <tr>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/menu-delay.webp"><img src="assets/screenshots/en/menu-delay.webp" alt="Acelerar abertura de menus"></a><br><sub>Acelerar abertura de menus</sub></td>
+    <td width="50%"></td>
+  </tr>
+  <tr>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/privacy.webp"><img src="assets/screenshots/en/privacy.webp" alt="Privacidade e Segurança"></a><br><sub>Privacidade e Segurança</sub></td>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/services.webp"><img src="assets/screenshots/en/services.webp" alt="Explicação de um serviço"></a><br><sub>Explicação de um serviço</sub></td>
   </tr>
@@ -243,7 +247,7 @@ A **Análise Avançada de Espaço** examina um disco ou pasta, mapeia e classifi
 
 ### Tweaks
 
-Uma página, com cada ajuste em um cartão individual: plano de energia, tempos de tela e suspensão, opções do Explorador de Arquivos, Notificações do Windows, informações da Restauração do Sistema, opções de desempenho do Windows, captura de jogos em segundo plano, indexação da pesquisa, Widgets, execução em segundo plano e inicialização otimizada do Edge, Otimização de Entrega, sugestões, sincronização, aparência e hibernação, com o estado atual quando ele pode ser lido. A maioria abre a tela correspondente do Windows ou do Edge; a hibernação pode ser alterada e restaurada pelo WinCore. Aplicar, desfazer e o histórico continuam como antes. A escolha Básico/Avançado e a seção Aplicativos em segundo plano deixaram de fazer parte da página.
+Uma página, com cada ajuste em um cartão individual: plano de energia, tempos de tela e suspensão, opções do Explorador de Arquivos, Notificações do Windows, informações da Restauração do Sistema, opções de desempenho do Windows, captura de jogos em segundo plano, indexação da pesquisa, Widgets, execução em segundo plano e inicialização otimizada do Edge, Otimização de Entrega, sugestões, sincronização, aparência e hibernação, com o estado atual quando ele pode ser lido. A maioria abre a tela correspondente do Windows ou do Edge; a hibernação pode ser alterada e restaurada pelo WinCore. Aplicar, desfazer e o histórico continuam como antes. A escolha Básico/Avançado e a seção Aplicativos em segundo plano deixaram de fazer parte da página. **Acelerar abertura de menus** muda o atraso de menus de 400 ms para 50 ms, guarda com exatidão o valor original da sua conta e pode ser revertido pelo WinCore.
 
 ### Privacidade e Segurança
 
