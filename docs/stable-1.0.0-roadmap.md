@@ -28,6 +28,8 @@ A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em u
 | 11 | Screenshots oficiais exclusivamente EN-US e atualização dos READMEs | Haiku 5.5 | Depois da homologação |
 | 12 | Preparação e publicação Stable | GPT 6.2 Sol · High | Exige autorização explícita |
 
+A [Etapa 09E — efeitos sonoros](stable-1.0.0-etapa09e-efeitos-sonoros.md) está em andamento: validação e novos candidatos ainda pendem. Os direitos de redistribuição dos áudios precisam ser confirmados antes da publicação.
+
 A distribuição Stable inclui o instalador EXE e o ZIP portátil, produzidos juntos a partir do mesmo commit. Ambos são verificados antes da publicação. Site oficial, divulgação e candidatura ao SignPath Foundation estão fora do escopo. A chave privada, a assinatura e a publicação ficam sob responsabilidade do proprietário. Push, PR, merge e tag dependem de autorização.
 
 [Backlog e critérios de aceite](stable-1.0.0-backlog.md)

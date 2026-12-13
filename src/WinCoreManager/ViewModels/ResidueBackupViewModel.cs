@@ -36,11 +36,13 @@ public sealed partial class ResidueBackupRow : ObservableObject
 internal partial class ResidueBackupViewModel : ViewModelBase
 {
     private readonly ResidueBackupInventory _inventory;
+    private readonly Services.Sounds.ISoundService? _sounds;
     private bool _selectingAll;
 
-    public ResidueBackupViewModel(ResidueBackupInventory inventory)
+    public ResidueBackupViewModel(ResidueBackupInventory inventory, Services.Sounds.ISoundService? sounds = null)
     {
         _inventory = inventory;
+        _sounds = sounds;
         Title = LocalizationService.Source("Uninstaller.Backup.Title");
         StatusText = LocalizationService.Source("Uninstaller.Backup.Loading");
     }
@@ -182,6 +184,8 @@ internal partial class ResidueBackupViewModel : ViewModelBase
             if (!await confirm(selected.Length, bytes, selected.Count(row => row.CanRecover)).ConfigureAwait(true)) return;
             var result = await Task.Run(() => _inventory.Discard(selected.Select(row => row.Entry.Id).ToArray()))
                 .ConfigureAwait(true);
+            if (result.Discarded == selected.Length && result.Skipped == 0 && result.Failed == 0)
+                _sounds?.NotifyTaskCompleted();
             await ReloadAsync(result).ConfigureAwait(true);
         }
         catch (Exception ex)

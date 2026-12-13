@@ -501,6 +501,8 @@ public partial class ResidueScanViewModel : ViewModelBase
 
     public Func<QuarantineEntry, Task<bool>>? AskOverwriteHandler { get; set; }
 
+    internal Services.Sounds.ISoundService? Sounds { get; set; }
+
     /// <summary>
     /// Elevação por UAC para a rota supervisionada: reabre o WinCore como administrador e transfere
     /// a sessão; a instância elevada revalida tudo e pede confirmação novamente. Injetável para testes.
@@ -1752,6 +1754,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         }
 
         QuarantineRestoreResult firstAttempt;
+        var reservationCompleted = true;
         using (reservation)
         {
             try
@@ -1768,6 +1771,7 @@ public partial class ResidueScanViewModel : ViewModelBase
                     try { await reservation.CompleteAsync().ConfigureAwait(true); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
                     {
+                        reservationCompleted = false;
                         AppendLog(LocalizationService.Source("Uninstaller.Residue.ReservationPending"));
                     }
             }
@@ -1791,6 +1795,8 @@ public partial class ResidueScanViewModel : ViewModelBase
         StatusText = firstAttempt.Status == QuarantineRestoreStatus.Restored
             ? firstAttempt.Message
             : LocalizationService.Source("Message.RestoreDidNotComplete0", firstAttempt.Message);
+        if (firstAttempt.Status == QuarantineRestoreStatus.Restored && reservationCompleted)
+            Sounds?.NotifyTaskCompleted();
         await RefreshQuarantineAsync().ConfigureAwait(true);
     }
 

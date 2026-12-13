@@ -9,6 +9,8 @@ using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Sounds;
+using WinCoreManager.Services.Functional;
+using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
@@ -16,6 +18,52 @@ namespace WinCoreManager.Tests;
 // Stable Etapa 09E: two authorized effects, one centralized service, independent preferences.
 public sealed class StableEtapa09eTests
 {
+    internal sealed class CountingSounds : ISoundService
+    {
+        public int Completions { get; private set; }
+        public bool PlayStartup() => false;
+        public bool NotifyTaskCompleted() { Completions++; return true; }
+        public void Dispose() { }
+    }
+
+    private sealed class BackupPlatform(bool failSecond) : IDriverPlatform
+    {
+        public bool CanExport => true;
+        public IReadOnlyList<InstalledDriver> Inventory(CancellationToken token) =>
+            [new("one", "one", "", "", "", "oem1.inf", "", true, ""),
+             new("two", "two", "", "", "", "oem2.inf", "", true, "")];
+        public DriverSearch Search(CancellationToken token) => new([], false, false);
+        public IReadOnlyList<DriverHistoryEntry> History(CancellationToken token) => [];
+        public Task<bool> ExportAsync(string inf, string directory, CancellationToken token)
+        {
+            if (failSecond && inf == "oem2.inf") return Task.FromResult(false);
+            File.WriteAllText(Path.Combine(directory, inf), "fixture");
+            return Task.FromResult(true);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, true, 1)]
+    [InlineData(true, true, 0)]
+    [InlineData(false, false, 0)]
+    public async Task Driver_backup_command_sounds_only_after_the_entire_confirmed_batch_succeeds(
+        bool failSecond, bool confirm, int expected)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "WinCore09e-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var sounds = new CountingSounds();
+            var model = new DriversViewModel(new DriverUpdateService(new BackupPlatform(failSecond), root), sounds)
+                { ConfirmBackup = _ => confirm };
+            await model.BackupCommand.ExecuteAsync(new[] { "oem1.inf", "oem2.inf" });
+            Assert.Equal(expected, sounds.Completions);
+            if (confirm) Assert.Equal(failSecond ? 1 : 0, model.LastBackup!.Failed.Count);
+            else Assert.Null(model.LastBackup);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
     private const string StartupHash = "3798e52c8614253f2ed417f8012722bb53643a20fa46c4fa9eb11c378b5c073c";
     private const string CompletionHash = "15cef67d212e4d521f916d644ec45e0f5e8bd2cc82a1657cb4f81d3148db1acf";
 
@@ -105,7 +153,7 @@ public sealed class StableEtapa09eTests
     [InlineData(new[] { "--restart-as-administrator", "10", "T" }, false, false)]
     [InlineData(new[] { "--wincore-update-session", "p", "j", "1.0.0" }, false, false)]
     [InlineData(new[] { "--updated-from", "0.9.0" }, false, false)]
-    [InlineData(new string[0], true, false)]
+    [InlineData(new[] { "--administrator-startup-handoff", "10", "T" }, true, true)]
     public void Only_a_manual_launch_earns_the_startup_effect(string[] args, bool handoff, bool expected) =>
         Assert.Equal(expected, SoundStartupPolicy.IsManualLaunch(args, handoff));
 
@@ -220,6 +268,19 @@ public sealed class StableEtapa09eTests
         Assert.NotNull(stream);
         Assert.Equal(expectedHash, Convert.ToHexStringLower(SHA256.HashData(stream)));
         Assert.EndsWith(".mp3", fileName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Materialized_clips_are_removed_when_the_library_is_disposed()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "WinCore09e-clips-" + Guid.NewGuid().ToString("N"));
+        var library = new EmbeddedSoundLibrary(typeof(SoundService).Assembly, root);
+        var startup = library.Materialize(SoundClip.Startup);
+        var completion = library.Materialize(SoundClip.Completion);
+        Assert.True(File.Exists(startup));
+        Assert.True(File.Exists(completion));
+        library.Dispose();
+        Assert.False(Directory.Exists(root));
     }
 
     [Theory]

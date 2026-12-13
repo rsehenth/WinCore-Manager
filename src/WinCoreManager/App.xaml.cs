@@ -38,7 +38,7 @@ public partial class App : Application
     private Window? _cloaked;
     private volatile bool _shuttingDown;
     private bool _startupReady;
-    // Efeito de inicialização apenas na abertura manual: sem argumentos de logon, atualização ou handoff.
+    // A abertura manual também pode terminar numa instância administrativa após transferência validada.
     private bool _startupSoundAllowed;
     private CancellationTokenSource? _startupUpdateCancellation;
     private bool CanContinueStartup => !_shuttingDown && !Dispatcher.HasShutdownStarted;
@@ -128,7 +128,7 @@ public partial class App : Application
             ShutdownApplication(differentAccount ? AdministratorHandoff.DifferentAccountExitCode : 1);
             return;
         }
-        _startupSoundAllowed = SoundStartupPolicy.IsManualLaunch(e.Args, handoff is not null);
+        _startupSoundAllowed = SoundStartupPolicy.IsManualLaunch(e.Args, handoff is { IsStartup: true });
         WinCoreInstanceLease? transition = null;
         if (_configureServices is null)
         {

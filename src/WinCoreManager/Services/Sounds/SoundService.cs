@@ -31,10 +31,11 @@ internal interface ISoundClipLibrary
     string Materialize(SoundClip clip);
 }
 
-/// <summary>Only arguments of the Windows logon entry, the update protocol and the administrator handoff are suppressed.</summary>
+/// <summary>Only a manual launch or its validated startup elevation can play the startup effect.</summary>
 public static class SoundStartupPolicy
 {
-    public static bool IsManualLaunch(string[] args, bool administratorHandoff) => args.Length == 0 && !administratorHandoff;
+    public static bool IsManualLaunch(string[] args, bool startupAdministratorHandoff) =>
+        args.Length == 0 || startupAdministratorHandoff;
 }
 
 /// <summary>A batch earns one completion effect only when every requested item truly succeeded.</summary>
@@ -109,6 +110,8 @@ public sealed class SoundService : ISoundService
         _dispatch(() =>
         {
             try { _playback.Dispose(); }
+            catch (Exception error) when (Expected(error)) { }
+            try { (_clips as IDisposable)?.Dispose(); }
             catch (Exception error) when (Expected(error)) { }
         });
     }

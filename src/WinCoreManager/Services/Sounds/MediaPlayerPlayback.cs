@@ -19,10 +19,18 @@ internal sealed class MediaPlayerPlayback : ISoundPlayback
         var player = new MediaPlayer();
         player.MediaEnded += OnFinished;
         player.MediaFailed += OnFinished;
-        player.Open(new Uri(filePath, UriKind.Absolute));
-        player.Play();
         _player = player;
         _playing = true;
+        try
+        {
+            player.Open(new Uri(filePath, UriKind.Absolute));
+            player.Play();
+        }
+        catch
+        {
+            Stop();
+            throw;
+        }
     }
 
     private void OnFinished(object? sender, EventArgs e) => Stop();
@@ -50,14 +58,14 @@ internal sealed class MediaPlayerPlayback : ISoundPlayback
 }
 
 /// <summary>Reads the two embedded clips and hands MediaPlayer a local file it owns.</summary>
-internal sealed class EmbeddedSoundLibrary : ISoundClipLibrary
+internal sealed class EmbeddedSoundLibrary : ISoundClipLibrary, IDisposable
 {
     private readonly Assembly _assembly;
     private readonly string _directory;
     private readonly Lock _gate = new();
 
     public EmbeddedSoundLibrary()
-        : this(typeof(EmbeddedSoundLibrary).Assembly, Path.Combine(Path.GetTempPath(), "WinCoreManager.Sounds"))
+        : this(typeof(EmbeddedSoundLibrary).Assembly, Path.Combine(Path.GetTempPath(), "WinCoreManager.Sounds." + Guid.NewGuid().ToString("N")))
     {
     }
 
@@ -97,4 +105,21 @@ internal sealed class EmbeddedSoundLibrary : ISoundClipLibrary
         SoundClip.Startup => ("WinCoreManager.Sounds.bootstart.mp3", "bootstart.mp3"),
         _ => ("WinCoreManager.Sounds.success.mp3", "success.mp3"),
     };
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            try
+            {
+                foreach (var clip in new[] { SoundClip.Startup, SoundClip.Completion })
+                    File.Delete(Path.Combine(_directory, Descriptor(clip).FileName));
+                if (Directory.Exists(_directory)) Directory.Delete(_directory);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // The player or antivirus can still hold a file during shutdown.
+            }
+        }
+    }
 }

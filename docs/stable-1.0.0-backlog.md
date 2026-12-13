@@ -121,3 +121,7 @@ A preferência de modo administrador foi implementada e validada em laboratório
 - **I-02 informativo.** Dois empacotamentos do mesmo commit não são idênticos byte a byte em cinco binários. A paridade EXE↔ZIP está garantida. A causa só precisa ser investigada se a publicação exigir builds verificáveis por terceiros.
 - **Candidatos para a Etapa 10.** `etapa09d\candidatos`, de `f944571`: setup `f6713d2e…`, ZIP `03b4c81c…`.
 - **Condições de publicação inalteradas.** Ciclo instalado no CI e em VM, UAC real, Administrator Protection, KTM, testes elevados, duração do CI, AudioRouter físico e homologação manual.
+
+## Etapa 09E — Efeitos sonoros
+
+Em andamento. O [relatório](stable-1.0.0-etapa09e-efeitos-sonoros.md) registra a origem dos arquivos, a implementação parcial e as validações ainda pendentes. Confirmar os direitos de redistribuição dos dois áudios antes da publicação; as condições da Etapa 09D permanecem obrigatórias.

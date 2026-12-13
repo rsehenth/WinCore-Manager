@@ -457,16 +457,20 @@ public class ResidueScanViewModelTests : IDisposable
     {
         var entry = _quarantine.MoveToQuarantine(@"C:\fake\item", ResidueCategory.File, "X", CancellationToken.None);
         var viewModel = CreateViewModel(new FakeResidueAnalysisService());
+        var sounds = new StableEtapa09eTests.CountingSounds();
+        viewModel.Sounds = sounds;
         await viewModel.RefreshQuarantineAsync();
         Assert.Single(viewModel.QuarantineEntries);
 
         viewModel.AskOverwriteHandler = _ => Task.FromResult(false);
         await viewModel.RestoreCommand.ExecuteAsync(viewModel.QuarantineEntries[0]);
         Assert.Single(_quarantine.Entries);
+        Assert.Equal(0, sounds.Completions);
 
         viewModel.AskOverwriteHandler = _ => Task.FromResult(true);
         await viewModel.RestoreCommand.ExecuteAsync(viewModel.QuarantineEntries[0]);
         Assert.Empty(_quarantine.Entries);
+        Assert.Equal(1, sounds.Completions);
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)

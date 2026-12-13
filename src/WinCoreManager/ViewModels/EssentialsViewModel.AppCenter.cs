@@ -412,8 +412,8 @@ public partial class EssentialsViewModel
             InstallationProgress = report.Results;
             var installed = report.Results.Where(item => item.State is AppInstallState.Installed or AppInstallState.AlreadyInstalled).ToArray();
             // One effect per finished install batch, only when every requested app is now installed.
-            if (installed.Any(item => item.State == AppInstallState.Installed) &&
-                installed.Length == report.Results.Count)
+            if (!report.QueueBlocked && !report.RevalidationFailed && installed.Any(item => item.State == AppInstallState.Installed) &&
+                installed.Length == selection.Length && installed.Length == report.Results.Count)
                 _sounds?.NotifyTaskCompleted();
             var states = new Dictionary<string, EssentialDetection>(_catalogStates);
             foreach (var item in installed)

@@ -416,7 +416,8 @@ public sealed partial class DriversViewModel : ViewModelBase
                 }, token);
                 if (LastBackup is null)
                     Error = token.IsCancellationRequested || confirmationRequested && !accepted ? "DriverCancelled" : "BackupUnavailable";
-                else _sounds?.NotifyTaskCompleted();
+                else if (!LastBackup.Cancelled && LastBackup.Failed.Count == 0 && LastBackup.Exported.Count == inf.Count)
+                    _sounds?.NotifyTaskCompleted();
             }, token)
             : Task.CompletedTask;
 
@@ -438,6 +439,7 @@ public sealed partial class DriversViewModel : ViewModelBase
                 if (result.Outcome is DriverDownloadOutcome.Failed) Error = "DownloadFailed";
                 else if (result.Outcome is DriverDownloadOutcome.PolicyBlocked) Error = "ManagedPolicy";
                 else if (result.Outcome is DriverDownloadOutcome.Cancelled) Error = "DriverCancelled";
+                else if (result.Outcome is DriverDownloadOutcome.Succeeded) _sounds?.NotifyTaskCompleted();
             }, token)
             : Task.CompletedTask;
 
@@ -459,7 +461,8 @@ public sealed partial class DriversViewModel : ViewModelBase
                     Error = "DriverCancelled";
                     return;
                 }
-                if (LastInstall.Items.Length > 0 && LastInstall.Items.All(item => item.State == DriverInstallState.Succeeded))
+                if (LastInstall.Items.Length == plan.Candidates.Count && LastInstall.Items.Length > 0 &&
+                    LastInstall.Items.All(item => item.State == DriverInstallState.Succeeded))
                     _sounds?.NotifyTaskCompleted();
                 // The plan is spent; reread what Windows now reports so the next plan starts from the real state.
                 Plan = null;

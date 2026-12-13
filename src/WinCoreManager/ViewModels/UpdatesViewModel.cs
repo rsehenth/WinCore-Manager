@@ -433,7 +433,7 @@ public partial class UpdatesViewModel : ViewModelBase
                 StatusText = summary;
                 // One effect per finished batch, and only for a fully successful one.
                 if (SoundCompletionPolicy.AllSucceeded(successes, failures, cancelled, inconclusive) &&
-                    !ct.IsCancellationRequested && !HasInterruptedUpdate)
+                    remaining == 0 && !ct.IsCancellationRequested && !HasInterruptedUpdate)
                     _sounds?.NotifyTaskCompleted();
             }
             finally

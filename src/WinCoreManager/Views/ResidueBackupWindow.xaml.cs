@@ -22,7 +22,7 @@ public partial class ResidueBackupWindow : Window
     public static void Show(Window owner)
     {
         var inventory = App.Services.GetRequiredService<ResidueBackupInventory>();
-        var viewModel = new ResidueBackupViewModel(inventory);
+        var viewModel = new ResidueBackupViewModel(inventory, App.Services.GetRequiredService<Services.Sounds.ISoundService>());
         var window = new ResidueBackupWindow(viewModel) { Owner = owner };
         viewModel.ConfirmDiscard = (count, bytes, recoverable) => Task.FromResult(LocalizedDialog.Confirm(window,
             LocalizationService.Source("Uninstaller.Backup.DiscardConfirmTitle"),
