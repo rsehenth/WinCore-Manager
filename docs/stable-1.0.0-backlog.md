@@ -112,3 +112,12 @@ A preferência de modo administrador foi implementada e validada em laboratório
 - **Validação.** 22 casos novos e 151 na regressão direcionada, quatro builds Release sem avisos, Nebula 54/54, candidatos EXE e ZIP de `ec736c9` e smoke nos três idiomas com SQLite íntegro e saída limpa.
 - **Erro corrigido.** O primeiro smoke falhou na inicialização porque o serviço tinha construtor interno. O registro por fábrica em `App.xaml.cs` corrigiu o erro e recebeu teste de regressão.
 - **Limite.** A escrita real na configuração desta conta não foi executada nos testes automatizados. O comportamento real da API deve ser conferido na homologação manual.
+
+## Etapa 09D
+
+- **Revisão final.** O [relatório da Etapa 09D](stable-1.0.0-etapa09d-revisao-final.md) revisou as correções da 09B, a reversão do B-02, o `Deployment\Path` ausente, o Administrator Protection, o Registro inconclusivo, a restrição de DLL, o MenuShowDelay e a injeção de dependência da 09C.
+- **D-01 corrigido.** O MenuShowDelay recusa tipos de Registro que não podem ser restaurados exatamente (`REG_EXPAND_SZ`, `REG_MULTI_SZ`, `REG_BINARY`, `REG_QWORD`) antes de qualquer backup ou escrita. Commit `f944571`, com teste.
+- **I-01 registrado.** `Rc27Stage10IntegrationTests.NativeFixtureFlowsFromInventoryThroughHistoryAndExplicitDiscard` falha sem KTM, porque não está marcado como dependente de KTM. O produto preserva a chave com backup verificado. O teste deve rodar onde houver KTM.
+- **I-02 informativo.** Dois empacotamentos do mesmo commit não são idênticos byte a byte em cinco binários. A paridade EXE↔ZIP está garantida. A causa só precisa ser investigada se a publicação exigir builds verificáveis por terceiros.
+- **Candidatos para a Etapa 10.** `etapa09d\candidatos`, de `f944571`: setup `f6713d2e…`, ZIP `03b4c81c…`.
+- **Condições de publicação inalteradas.** Ciclo instalado no CI e em VM, UAC real, Administrator Protection, KTM, testes elevados, duração do CI, AudioRouter físico e homologação manual.
