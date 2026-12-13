@@ -27,7 +27,7 @@ A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em u
 | 09E | [Efeitos sonoros](stable-1.0.0-etapa09e-efeitos-sonoros.md) | — | Validada em laboratório; candidatos de `4b46a34`. Confirmação dos direitos dos áudios pendente antes da publicação. |
 | 10 | Homologação manual pelo proprietário | Proprietário | Aprovada pelo proprietário, conforme informado. As verificações técnicas pendentes das Etapas 09D e 09E não ficam aprovadas por isso. |
 | 11 | [Screenshots oficiais EN-US e READMEs](stable-1.0.0-etapa11-screenshots-readme.md) | Haiku 5.5 | Concluída, com commit local. Capturas do instalador e do modal de Saúde dos Discos ficam pendentes. |
-| 12 | Preparação e publicação Stable | GPT 6.2 Sol · High | Exige autorização explícita. Bloqueada até a correção do MenuShowDelay e nova homologação. |
+| 12 | Preparação e publicação Stable | GPT 6.2 Sol · High | Exige autorização explícita. Bloqueada até a nova homologação do MenuShowDelay corrigido (`e9f85e1`). |
 
 A confirmação dos direitos de redistribuição dos áudios da Etapa 09E é condição adicional de publicação.
 

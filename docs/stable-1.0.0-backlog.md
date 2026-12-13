@@ -140,5 +140,6 @@ Concluída com commit local. O [relatório](stable-1.0.0-etapa11-screenshots-rea
 
 - **Defeito:** `WindowsMenuShowDelayPlatform.cs` usa `0x0069` para ler (é `SPI_SETWHEELSCROLLLINES`) e `0x006A` para gravar (é `SPI_GETMENUSHOWDELAY`). Confirmado pelo `WinUser.h` do SDK 10.0.26100.0.
 - **Efeito:** a leitura altera a rolagem da roda do mouse para `0`. O Apply não altera o atraso dos menus. O cartão mostra "0 ms".
-- **Correção esperada:** GET `0x006A`, SET `0x006B`. Teste que compare as constantes com os valores documentados do SDK. Revalidar a página Tweaks em VM descartável e gerar novos candidatos. A Etapa 12 fica bloqueada até lá.
+- **Correção:** GET `0x006A`, SET `0x006B`, commit `e9f85e1`, com teste que compara as constantes com o `WinUser.h`. Testes `StableEtapa09c` aprovados em série (25/25).
+- **Pendente:** revalidar a página Tweaks e o cartão de MenuShowDelay em VM descartável, gerar novos candidatos e registrar nova homologação. A Etapa 12 fica bloqueada até lá.
 - **Reversão já feita:** o valor ativo da roda foi restaurado para `3`, igual ao Registro, na máquina de desenvolvimento.

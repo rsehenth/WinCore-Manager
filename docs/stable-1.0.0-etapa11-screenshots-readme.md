@@ -2,7 +2,7 @@
 
 Etapa documental e visual. Não altera o código funcional do aplicativo nem os binários homologados. Registra a aprovação da homologação manual informada pelo proprietário, sem presumir aprovadas as verificações técnicas pendentes das Etapas 09D e 09E.
 
-**Achado bloqueante encontrado nesta etapa:** o `MenuShowDelay` usa constantes erradas do `SystemParametersInfo` e altera a rolagem da roda do mouse ao ser lido. Veja [MenuShowDelay: achado bloqueante](#menushowdelay-achado-bloqueante). Ele precisa ser corrigido e homologado antes da Etapa 12.
+**Achado bloqueante encontrado nesta etapa:** o `MenuShowDelay` usa constantes erradas do `SystemParametersInfo` e altera a rolagem da roda do mouse ao ser lido. Veja [MenuShowDelay: achado bloqueante](#menushowdelay-achado-bloqueante). Ele precisa ser corrigido e homologado antes da Etapa 12. **Atualização:** a correção está no commit `e9f85e1` (constantes GET `0x006A` e SET `0x006B`, com teste de regressão); a homologação em VM descartável ainda está pendente.
 
 ## Ambiente
 
