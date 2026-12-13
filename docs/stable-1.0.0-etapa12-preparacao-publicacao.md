@@ -1,6 +1,6 @@
 # WinCore Manager 1.0.0 Stable — Etapa 12
 
-**NO-GO para publicação.** Ainda faltam o ciclo instalado em Windows descartável, cenários reais com elevação, o ciclo físico do AudioRouter, a homologação direcionada do proprietário, o CI oficial da Stable e a confirmação dos direitos de redistribuição dos dois MP3.
+**NO-GO para publicação.** Ainda faltam o ciclo instalado em Windows descartável, cenários reais com elevação, o ciclo físico do AudioRouter, a homologação direcionada do proprietário e o CI oficial da Stable. O proprietário confirmou a autorização de redistribuição dos dois MP3.
 
 Worktree `D:\Testes\Worktrees\WinCoreManager\stable-1.0.0`, branch `feature/stable-1.0.0`. HEAD de entrada `ee7cbe8731fb7ebfa0f4660df62bf7f178a40952`. Evidências em `D:\Testes\WinCoreManager-Evidence\stable-1.0.0\etapa12`, com o HEAD de entrega em `delivery-head.txt`. A aprovação manual registrada na Etapa 10 antecede a correção da Etapa 11B.
 
@@ -47,7 +47,9 @@ Conjunto 1.0.0 não assinado, gerado do commit limpo `e013802b32d7917b643f4e40ea
 
 ## Validações reais pendentes
 
-O host é um Windows 11 físico, build 26300, em sessão sem elevação. `Get-VM` retornou acesso negado e nenhum Windows descartável autorizado estava acessível à sessão. O instalador e testes que alteram configurações do Windows ficaram fora do host principal.
+O host da validação local é um Windows 11 físico, build 26300, em sessão sem elevação. Depois da rodada local, o proprietário autorizou a VM `WinCore-Homologacao` no Oracle VirtualBox, snapshot `WC-BASE-LIMPA`. A inspeção confirmou o desktop do Windows aberto e áudio de entrada e saída desativado. Nenhum cenário de instalação rodou na VM nesta sessão. O proprietário reservou essa parte ao GLM 5.3.
+
+O prompt de transferência, o registro da VM e a fixture local de downgrade 0.9.0 estão em `D:\Testes\WinCoreManager-Evidence\stable-1.0.0\etapa12\vm-wc-base-limpa`. A fixture usa o payload Stable com a versão de instalador reduzida a 0.9.0 para provar a recusa de downgrade. Ela fica fora do conjunto de publicação.
 
 | Cenário | Estado |
 | --- | --- |
@@ -74,13 +76,13 @@ Em fixtures locais o menu bloqueou aprovação recusada, tag alterada, arquivos 
 
 Os dois conjuntos de laboratório e seus hashes estão nas pastas `laboratorio-assinado-e013802*` e nos CSVs `lab-first-sha256.csv` e `lab-signed-sha256.csv`. A primeira bateria parou porque o assinador temporário em PowerShell herdou o código de saída de uma recusa esperada do verificador. O reteste corrigiu o código do assinador e registrou 11 PASS e o marcador de conclusão. Seu processo externo ainda devolveu `1` da última recusa esperada. A verificação independente confirmou os 11 resultados e revalidou o conjunto assinado. Ver `lab-signed.log`, `lab-signed-reteste.log` e `lab-signed-final-verification.log`.
 
-Não houve execução do CI Stable, push, PR, merge, tag, assinatura de produção, GitHub Release ou publicação do site. Os dois MP3 estão rastreados e incorporados no aplicativo. Ainda falta a confirmação do proprietário para a redistribuição pública, inclusive no ZIP do código-fonte.
+O proprietário confirmou a redistribuição pública de `bootstart.mp3` e `success.mp3`, inclusive nos binários e no ZIP de código-fonte. Também autorizou o push da branch `feature/stable-1.0.0` para `rsehenth/WinCore-Manager` após a validação na VM, exclusivamente para executar o CI oficial. Essa condição ainda está pendente. Nenhum push, CI Stable, PR, merge, tag, assinatura de produção, GitHub Release ou publicação do site foi executado.
 
 O inventário de Graphify atualizado e a limpeza das áreas temporárias foram registrados em `graphify-update.log` e `cleanup.log`. As evidências e os conjuntos assinados de laboratório foram preservados.
 
 ## Comandos para o proprietário
 
-Execute somente após confirmar os direitos dos MP3, concluir as validações e aprovar as operações remotas correspondentes. O SHA da publicação será o de `main` com CI aprovado. Se a integração gerar um SHA novo, o conjunto assinado deve ser produzido desse SHA. Os candidatos não assinados da etapa servem à homologação.
+Os direitos dos MP3 foram confirmados. Para executar os comandos abaixo, conclua as validações e aprove as operações remotas correspondentes. O SHA da publicação será o de `main` com CI aprovado. Se a integração gerar um SHA novo, o conjunto assinado deve ser produzido desse SHA. Os candidatos não assinados da etapa servem à homologação.
 
 ```powershell
 Set-Location -LiteralPath 'D:\Testes\Projects\WinCore-Manager-release-automation'

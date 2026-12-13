@@ -124,7 +124,7 @@ A preferência de modo administrador foi implementada e validada em laboratório
 
 ## Etapa 09E — Efeitos sonoros
 
-Validada em laboratório. O [relatório](stable-1.0.0-etapa09e-efeitos-sonoros.md) registra eventos, testes, limites e candidatos de `4b46a34`, que substituem os da 09D para a Etapa 10. Confirmar os direitos de redistribuição dos dois áudios antes da publicação; as condições da Etapa 09D permanecem obrigatórias.
+Validada em laboratório. O [relatório](stable-1.0.0-etapa09e-efeitos-sonoros.md) registra eventos, testes, limites e candidatos de `4b46a34`, que substituíram os da 09D para a Etapa 10. O proprietário confirmou os direitos de redistribuição dos dois áudios na Etapa 12.
 
 ## Etapa 11 — Screenshots oficiais e READMEs
 
@@ -161,4 +161,5 @@ Concluída com commit local. O [relatório](stable-1.0.0-etapa11-screenshots-rea
 - **Paridade resolvida.** O EXE incluía uma pasta vazia do staging que o ZIP não registrava. Recriar a pasta reproduziu o EXE antigo byte a byte. O empacotamento e a publicação agora exigem que o Inno gere o mesmo SHA-256 a partir do ZIP.
 - **Validação local concluída.** 3.819 testes aprovados, zero falhas e nove ignorados na suíte base. Os quatro métodos entre volumes passaram em 12 casos e os três testes de I/O real passaram em reexecução. KTM retornou `0` e os dois casos de I-01 passaram. Quatro builds sem avisos, Nebula 54/54, recuperação portátil 13/13 e smoke nos três idiomas com SQLite íntegro.
 - **Distribuição e automação preparadas.** Candidatos de `e013802` com manifesto, checksums e notas bilíngues. O fluxo publicado exige paridade local e confirma os oito artefatos no rascunho privado antes de promovê-lo.
-- **Bloqueadores de publicação.** Autorização de redistribuição de `bootstart.mp3` e `success.mp3`, CI oficial do novo SHA, ciclo real instalado em Windows descartável, UAC aceito e recusado, Administrator Protection, testes elevados, AudioRouter, aplicação e reversão do MenuShowDelay e homologação do proprietário. [Relatório da Etapa 12](stable-1.0.0-etapa12-preparacao-publicacao.md)
+- **Autorizações registradas.** Direitos de redistribuição de `bootstart.mp3` e `success.mp3` confirmados. VM `WinCore-Homologacao` autorizada. Push da branch para o CI autorizado após a validação na VM.
+- **Bloqueadores de publicação.** CI oficial do novo SHA, ciclo real instalado em Windows descartável, UAC aceito e recusado, Administrator Protection, testes elevados, AudioRouter, aplicação e reversão do MenuShowDelay e homologação do proprietário. [Relatório da Etapa 12](stable-1.0.0-etapa12-preparacao-publicacao.md)
