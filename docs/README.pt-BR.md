@@ -366,13 +366,13 @@ O WinCore inicia com as suas permissões normais. Quando algo exige mais, ele in
 
 ## Atualização do WinCore Manager
 
-**Atualizar automaticamente ao iniciar** vem ativada por padrão, inclusive para quem já tinha a verificação na abertura ligada. Com ela ativada, o WinCore consulta as releases oficiais no GitHub ao abrir, baixa a atualização elegível, valida e instala **sem perguntar novamente**, e reinicia. Desative nas Configurações para interromper as consultas automáticas na abertura. Verificar e instalar manualmente continua disponível, com confirmação.
+**Atualizar automaticamente ao iniciar** vem ativada por padrão. O WinCore consulta as releases oficiais no GitHub ao abrir. A edição portátil baixa e aplica a atualização elegível após verificá-la e então reinicia. A edição instalada exibe um aviso de atualização. Quando você escolhe instalar, o WinCore verifica o instalador e solicita o consentimento de administrador do Windows. Abra o aplicativo pelo menu Iniciar após a conclusão do instalador. Desative a opção para interromper as verificações na abertura. A consulta manual continua disponível.
 
-- A instalação exige uma cópia autenticada (com a chave pública ECDSA P-256 do autor e manifesto de pacote assinado), uma release com assinatura `.zip.sig` e uma pasta portátil que o WinCore possa substituir.
-- Tamanho, SHA-256, assinatura ECDSA P-256, manifesto, versão e canal do ZIP são conferidos. Downgrade é recusado.
-- Os arquivos atuais recebem backup antes. Uma atualização que falha é revertida, inclusive quando a versão nova não abre, e `Recovery\WinCoreManager.Recover.exe` trata atualizações interrompidas ([guia de recuperação](../tasks/RECUPERACAO-RECOVERY.md)). Configurações e `Data\` são mantidas.
+- A atualização automática da edição portátil exige uma cópia autenticada, uma release com assinatura `.zip.sig` e uma pasta portátil gravável. O atualizador da edição instalada usa o EXE do instalador e o manifesto de distribuição assinados.
+- O atualizador confere tamanho, SHA-256, assinatura ECDSA P-256, versão e canal do pacote. Downgrade é recusado.
+- O atualizador portátil faz backup dos arquivos atuais e reverte se a nova versão falhar ao abrir. A ferramenta de recuperação inclusa trata atualizações portáteis interrompidas. Configurações e `Data\` são mantidas. [Guia de recuperação](../tasks/RECUPERACAO-RECOVERY.md)
 - Se a atualização não puder ser aplicada com segurança (sem internet, falha de validação, operação que não pode ser interrompida, sessão inadequada), a versão instalada abre normalmente.
-- O UAC e as demais proteções do Windows não são contornados. Em sessão de administrador, a atualização exige a mesma conta da área de trabalho e o WinCore reabre em modo padrão.
+- Em sessão de administrador, a atualização portátil exige a mesma conta da área de trabalho e o WinCore reabre em modo padrão.
 - Fechar a tela de abertura adia a atualização.
 
 **ECDSA P-256 não é Authenticode.** A assinatura P-256 permite ao WinCore autenticar os próprios pacotes de atualização. Ela não assina o executável para o Windows, e os binários publicados não têm assinatura Authenticode.

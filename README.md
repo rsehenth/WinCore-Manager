@@ -366,13 +366,13 @@ WinCore starts with your normal permissions. When something needs more, it says 
 
 ## Updating WinCore Manager
 
-**Automatically update on startup** is on by default, including for people who already had the startup check enabled. With it on, WinCore checks the official GitHub Releases when it opens, downloads an eligible update, verifies it and installs it **without asking again**, then restarts. Turn it off in Settings to stop automatic checks at startup. Checking and installing by hand stays available, with confirmation.
+**Automatically update on startup** is on by default. WinCore checks the official GitHub Releases when it opens. The portable edition downloads and applies an eligible, verified update and then restarts. The installed edition shows an update notice. When you choose to install it, WinCore verifies the Setup package and requests Windows administrator consent. Open the installed app from Start after Setup completes. Turn the setting off to stop startup checks. You can still check for updates manually.
 
-- Installation requires an authenticated copy (with the publisher's ECDSA P-256 public key and a signed package manifest), a release with a `.zip.sig` signature, and a portable folder WinCore can replace.
-- The ZIP size, SHA-256, ECDSA P-256 signature, manifest, version and channel are checked. Downgrades are refused.
-- Current files are backed up first. A failed update is rolled back, including when the new version does not open, and `Recovery\WinCoreManager.Recover.exe` handles interrupted ones ([recovery guide](tasks/RECUPERACAO-RECOVERY.md), in Portuguese). Settings and `Data\` are kept.
+- Auto-updating the portable edition requires an authenticated copy, a release with a `.zip.sig` signature and a writable portable folder. The installed updater uses the signed Setup EXE and distribution manifest.
+- The updater checks the package size, SHA-256, ECDSA P-256 signature, version and channel. Downgrades are refused.
+- Portable updates back up the current files and roll back if the new version fails to open. The included recovery tool handles interrupted portable updates. Settings and `Data\` are kept. [Recovery guide](tasks/RECUPERACAO-RECOVERY.md)
 - If an update cannot be applied safely (offline, verification failure, an operation that must not be interrupted, no suitable session), the installed version starts normally.
-- UAC and other Windows protections are not bypassed. From an administrator session, the update needs the same desktop account and WinCore reopens in standard mode.
+- From an administrator session, a portable update needs the same desktop account and WinCore reopens in standard mode.
 - Closing the startup screen postpones the update.
 
 **ECDSA P-256 is not Authenticode.** The P-256 signature lets WinCore authenticate its own update packages. It does not sign the executable for Windows, and the published binaries have no Authenticode signature.
