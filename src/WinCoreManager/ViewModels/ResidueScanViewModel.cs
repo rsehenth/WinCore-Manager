@@ -1108,11 +1108,13 @@ public partial class ResidueScanViewModel : ViewModelBase
         CurrentOperation = LocalizationService.Source("Message.ValidatingItemsAgain");
         AppendLog(LocalizationService.Source("Message.CleanupStartedItems0", selected.Count));
 
+        var cleanupCompleted = false;
+        var reservationCompleted = true;
         try
         {
             if (IsPostUninstallReview && SelectiveExecution is { } selective)
             {
-                await RunSelectiveAsync(selective, selectedRows, ct).ConfigureAwait(true);
+                cleanupCompleted = await RunSelectiveAsync(selective, selectedRows, ct).ConfigureAwait(true);
                 return;
             }
 
@@ -1200,6 +1202,7 @@ public partial class ResidueScanViewModel : ViewModelBase
                 StatusText = totalFailed == 0 && totalSkipped == 0 && !_sessionCanceled
                     ? LocalizationService.Source("Message.CleanupFinishedBackedUpAndRemoved0", totalSuccess)
                     : LocalizationService.Source("Message.CleanupPartiallyCompleted0Removed1Failed2", totalSuccess, totalFailed, totalSkipped);
+                cleanupCompleted = totalSuccess == selected.Count && totalFailed == 0 && totalSkipped == 0 && !_sessionCanceled;
             }
             else
             {
@@ -1266,6 +1269,7 @@ public partial class ResidueScanViewModel : ViewModelBase
                 StatusText = report.IsFullSuccess
                     ? LocalizationService.Source("Message.CleanupFinishedBackedUpAndRemoved0", report.SuccessCount)
                     : LocalizationService.Source("Message.CleanupPartiallyCompleted0Removed1Failed2", report.SuccessCount, report.FailureCount, report.SkippedCount);
+                cleanupCompleted = report.IsFullSuccess && report.SuccessCount == selected.Count;
             }
         }
         catch (OperationCanceledException)
@@ -1286,6 +1290,7 @@ public partial class ResidueScanViewModel : ViewModelBase
                 try { await reservation.CompleteAsync().ConfigureAwait(true); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
                 {
+                    reservationCompleted = false;
                     AppendLog(LocalizationService.Source("Uninstaller.Residue.ReservationPending"));
                 }
                 finally { reservation.Dispose(); }
@@ -1306,10 +1311,12 @@ public partial class ResidueScanViewModel : ViewModelBase
             if (IsPostUninstallReview && SelectiveExecution is not null) ClearSelection();
             await RefreshQuarantineAsync().ConfigureAwait(true);
             OnPropertyChanged(nameof(SummaryText));
+            if (cleanupCompleted && reservationCompleted && !ct.IsCancellationRequested)
+                Sounds?.NotifyTaskCompleted();
         }
     }
 
-    private async Task RunSelectiveAsync(SelectiveResidueExecution selective, IReadOnlyList<ResidueItemRow> rows, CancellationToken token)
+    private async Task<bool> RunSelectiveAsync(SelectiveResidueExecution selective, IReadOnlyList<ResidueItemRow> rows, CancellationToken token)
     {
         var selected = rows.Select(row => new ReviewedResidueSelection(
             row.PostUninstallTarget ?? throw new InvalidOperationException(), row.Item,
@@ -1372,6 +1379,7 @@ public partial class ResidueScanViewModel : ViewModelBase
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { }
             }
         }
+        return report.IsFullSuccess && report.SuccessCount == rows.Count && !token.IsCancellationRequested;
     }
 
     private async Task ShowPruneChoicesAsync(IReadOnlyList<ResidueItemRow> selected,

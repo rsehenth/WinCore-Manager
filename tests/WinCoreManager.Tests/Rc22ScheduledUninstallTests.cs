@@ -19,9 +19,9 @@ public sealed partial class StartupPresentationTests
     private static string S(string key, params object?[] args) => LocalizationService.Source(key, args);
 
     private static async Task<(ConcurrentModules Fixture, Task Update)> Rc22QueueWithScheduleAsync(
-        Func<UninstallConfirmationRequest, Task<bool>>? confirm = null)
+        Func<UninstallConfirmationRequest, Task<bool>>? confirm = null, Services.Sounds.ISoundService? sounds = null)
     {
-        var fixture = await ConcurrentModules.CreateAsync([Rc22Player]);
+        var fixture = await ConcurrentModules.CreateAsync([Rc22Player], sounds);
         var update = fixture.Start("update");
         await fixture.WaitForAsync("update");
         fixture.Navigate("uninstall");
@@ -29,6 +29,35 @@ public sealed partial class StartupPresentationTests
         await fixture.Main.Uninstallers.ScheduleUninstallAfterUpdatesCommand.ExecuteAsync(null);
         return (fixture, update);
     }
+
+    [Fact]
+    public Task Sound_is_played_for_manual_uninstall_but_not_for_a_scheduled_uninstall() => WpfTestThread.Run(async () =>
+    {
+        var manualSound = new StableEtapa09eTests.CountingSounds();
+        var manual = await ConcurrentModules.CreateAsync(sounds: manualSound);
+        var run = manual.Start("uninstall");
+        try
+        {
+            await manual.WaitForAsync("uninstall");
+            manual.Release("uninstall");
+            await run;
+            Assert.Equal(1, manualSound.Completions);
+        }
+        finally { manual.ReleaseAll(); await run; }
+
+        var scheduledSound = new StableEtapa09eTests.CountingSounds();
+        var (scheduled, update) = await Rc22QueueWithScheduleAsync(_ => Task.FromResult(true), scheduledSound);
+        try
+        {
+            scheduled.Release("update");
+            await update;
+            await scheduled.WaitForAsync("uninstall");
+            scheduled.Release("uninstall");
+            await scheduled.Main.Uninstallers.ScheduledStart;
+            Assert.Equal(0, scheduledSound.Completions);
+        }
+        finally { scheduled.ReleaseAll(); await update; await scheduled.Main.Uninstallers.ScheduledStart; }
+    });
 
     [Fact]
     public Task Rc22_scheduling_is_offered_only_while_the_update_queue_is_the_blocker() => WpfTestThread.Run(async () =>

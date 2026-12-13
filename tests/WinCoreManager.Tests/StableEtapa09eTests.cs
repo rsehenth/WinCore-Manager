@@ -71,20 +71,23 @@ public sealed class StableEtapa09eTests
     {
         public List<string> Played { get; } = [];
         public bool IsPlaying { get; private set; }
+        public event Action? Finished;
         public bool FailOnPlay { get; set; }
         public int DisposeCalls { get; private set; }
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public void Play(string filePath)
         {
             if (FailOnPlay) throw new IOException("audio endpoint unavailable");
             Played.Add(Path.GetFileName(filePath));
             IsPlaying = true;
+            Started.TrySetResult();
         }
 
         public void Stop() => IsPlaying = false;
 
         /// <summary>Simulates the end of the effect without touching Media Foundation.</summary>
-        public void Finish() => IsPlaying = false;
+        public void Finish() { IsPlaying = false; Finished?.Invoke(); }
 
         public void Dispose()
         {
@@ -97,6 +100,36 @@ public sealed class StableEtapa09eTests
     {
         public string Materialize(SoundClip clip) =>
             clip == SoundClip.Startup ? "bootstart.mp3" : "success.mp3";
+    }
+
+    private sealed class BlockingClips : ISoundClipLibrary
+    {
+        public ManualResetEventSlim Entered { get; } = new();
+        public ManualResetEventSlim Release { get; } = new();
+        public string Materialize(SoundClip clip)
+        {
+            Entered.Set();
+            if (!Release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException();
+            return "success.mp3";
+        }
+    }
+
+    [Fact]
+    public async Task Slow_clip_preparation_does_not_block_the_requesting_thread()
+    {
+        var clips = new BlockingClips();
+        var playback = new FakePlayback();
+        using var service = new SoundService(new TestSettings(), playback, clips, action => action(), prepareAsynchronously: true);
+        Assert.True(service.NotifyTaskCompleted());
+        try
+        {
+            Assert.True(clips.Entered.Wait(TimeSpan.FromSeconds(5)));
+            Assert.Empty(playback.Played);
+            clips.Release.Set();
+            await playback.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(["success.mp3"], playback.Played);
+        }
+        finally { clips.Release.Set(); }
     }
 
     private static (SoundService Service, FakePlayback Playback, TestSettings Settings) Create()
@@ -170,19 +203,29 @@ public sealed class StableEtapa09eTests
         Assert.Equal(expected, SoundCompletionPolicy.AllSucceeded(succeeded, failed, cancelled, inconclusive));
 
     [Fact]
-    public void Repeated_requests_never_overlap_or_duplicate_the_effect()
+    public void Distinct_tasks_are_played_in_order_without_overlapping()
     {
         var (service, playback, _) = Create();
 
         Assert.True(service.NotifyTaskCompleted());
-        // Items of a bulk operation and a second task during playback stay silent.
-        Assert.False(service.NotifyTaskCompleted());
-        Assert.False(service.NotifyTaskCompleted());
+        // A separate task waits for the current effect instead of being lost or overlapping.
+        Assert.True(service.NotifyTaskCompleted());
         Assert.Equal(["success.mp3"], playback.Played);
 
         playback.Finish();
-        Assert.True(service.NotifyTaskCompleted());
         Assert.Equal(2, playback.Played.Count);
+        Assert.True(playback.IsPlaying);
+    }
+
+    [Fact]
+    public void Disabling_completion_sounds_discards_queued_notifications()
+    {
+        var (service, playback, settings) = Create();
+        Assert.True(service.PlayStartup());
+        Assert.True(service.NotifyTaskCompleted());
+        settings.Settings.TaskCompletionSoundEnabled = false;
+        playback.Finish();
+        Assert.Equal(["bootstart.mp3"], playback.Played);
     }
 
     [Fact]

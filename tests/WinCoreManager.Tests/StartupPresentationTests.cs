@@ -794,7 +794,8 @@ public sealed partial class StartupPresentationTests
             PrivacyViewModel? privacy = null, DriversViewModel? drivers = null,
             Func<UninstallersViewModel, WindowsAppsViewModel>? windowsApps = null, IUninstallExecutor? executor = null,
             SettingsViewModel? viewSettings = null, BenchmarkViewModel? benchmark = null, MaintenanceService? maintenanceService = null,
-            TweaksViewModel? tweaks = null, CleanupViewModel? cleanup = null)
+            TweaksViewModel? tweaks = null, CleanupViewModel? cleanup = null,
+            Services.Sounds.ISoundService? sounds = null)
         {
             history ??= new FakeHistoryService();
             var winGet = service ?? new OfflineWinGet();
@@ -809,7 +810,8 @@ public sealed partial class StartupPresentationTests
             var dashboard = new DashboardViewModel(winGet, history, updates, maintenance, historyPage, activation);
             var planner = new UninstallPlanner();
             var uninstallers = new UninstallersViewModel(inventory ?? new FakeProgramInventory(), planner,
-                new UninstallBatchRunner(planner, executor ?? new FakeUninstallExecutor(), history), new FakeResidueAnalysisService());
+                new UninstallBatchRunner(planner, executor ?? new FakeUninstallExecutor(), history), new FakeResidueAnalysisService(),
+                sounds: sounds);
             var features = new WindowsFeaturesFixture(history);
             var hardware = new HardwareViewModel(new HardwareTestInventory(), new HardwareTestScheduler());
             viewSettings ??= new SettingsViewModel(Settings, history, winGet, null, null,

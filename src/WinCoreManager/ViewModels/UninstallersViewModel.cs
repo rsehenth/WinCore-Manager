@@ -516,12 +516,12 @@ public partial class UninstallersViewModel : ViewModelBase
             AppendLog(UninstallSelectedDisabledReason ?? ServicingBusyReason ?? ReservationUnavailableReason());
             return;
         }
-        await ExecuteReservedAsync(selected, plans, request, reservation);
+        await ExecuteReservedAsync(selected, plans, request, reservation, notifyCompletion: unavailable.Count == 0);
     }
 
     /// <summary>Runs confirmed plans under a reservation already held; manual and scheduled uninstalls share it.</summary>
     private async Task ExecuteReservedAsync(List<UninstallerItemRow> selected, List<UninstallPlan> plans,
-        UninstallConfirmationRequest request, PackageChangeReservation? reservation)
+        UninstallConfirmationRequest request, PackageChangeReservation? reservation, bool notifyCompletion)
     {
         using var packageLease = reservation;
         ScheduleNotice = string.Empty;
@@ -555,6 +555,7 @@ public partial class UninstallersViewModel : ViewModelBase
         IReadOnlyList<PostUninstallTarget> residueTargets = [];
         var hasInterrupted = false;
         var cancelledBeforeFinish = false;
+        var completedNormally = false;
         try
         {
             residueTargets = await CaptureResidueTargetsAsync(request.Programs, ct);
@@ -608,6 +609,7 @@ public partial class UninstallersViewModel : ViewModelBase
                 AppendLog(LocalizationService.Source("Message.Complete0Succeeded1Failed2Canceled3",
                     report.SuccessCount, report.FailureCount, report.CancelledCount, report.NotExecutableCount));
                 reservation?.Dispose(); // Release the package lock before refreshing UI or showing post-uninstall offer.
+                completedNormally = true;
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -658,7 +660,8 @@ public partial class UninstallersViewModel : ViewModelBase
         if (report is not null)
         {
             // One effect for the whole batch, only when every requested item succeeded.
-            if (Services.Sounds.SoundCompletionPolicy.AllSucceeded(report.SuccessCount, report.FailureCount,
+            if (notifyCompletion && completedNormally && report.Results.Count == request.Programs.Count &&
+                Services.Sounds.SoundCompletionPolicy.AllSucceeded(report.SuccessCount, report.FailureCount,
                     report.CancelledCount, report.NotExecutableCount) && !hasInterrupted && !cancellation.IsCancellationRequested)
                 _sounds?.NotifyTaskCompleted();
             await HandlePostUninstallFlowAsync(report, residueTargets, hasInterrupted).ConfigureAwait(true);

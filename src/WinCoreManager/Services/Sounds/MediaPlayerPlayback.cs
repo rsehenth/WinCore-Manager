@@ -12,6 +12,7 @@ internal sealed class MediaPlayerPlayback : ISoundPlayback
     private bool _playing;
 
     public bool IsPlaying => _playing;
+    public event Action? Finished;
 
     public void Play(string filePath)
     {
@@ -33,7 +34,11 @@ internal sealed class MediaPlayerPlayback : ISoundPlayback
         }
     }
 
-    private void OnFinished(object? sender, EventArgs e) => Stop();
+    private void OnFinished(object? sender, EventArgs e)
+    {
+        Stop();
+        Finished?.Invoke();
+    }
 
     public void Stop()
     {
@@ -45,8 +50,8 @@ internal sealed class MediaPlayerPlayback : ISoundPlayback
         {
             player.MediaEnded -= OnFinished;
             player.MediaFailed -= OnFinished;
-            player.Stop();
-            player.Close();
+            try { player.Stop(); }
+            finally { player.Close(); }
         }
         catch (Exception error) when (error is InvalidOperationException or COMException)
         {
@@ -63,6 +68,7 @@ internal sealed class EmbeddedSoundLibrary : ISoundClipLibrary, IDisposable
     private readonly Assembly _assembly;
     private readonly string _directory;
     private readonly Lock _gate = new();
+    private bool _disposed;
 
     public EmbeddedSoundLibrary()
         : this(typeof(EmbeddedSoundLibrary).Assembly, Path.Combine(Path.GetTempPath(), "WinCoreManager.Sounds." + Guid.NewGuid().ToString("N")))
@@ -81,6 +87,7 @@ internal sealed class EmbeddedSoundLibrary : ISoundClipLibrary, IDisposable
         var target = Path.Combine(_directory, fileName);
         lock (_gate)
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
             if (File.Exists(target) && new FileInfo(target).Length > 0) return target;
             using var source = _assembly.GetManifestResourceStream(resource) ??
                 throw new InvalidDataException("Missing embedded sound: " + resource);
@@ -110,6 +117,8 @@ internal sealed class EmbeddedSoundLibrary : ISoundClipLibrary, IDisposable
     {
         lock (_gate)
         {
+            if (_disposed) return;
+            _disposed = true;
             try
             {
                 foreach (var clip in new[] { SoundClip.Startup, SoundClip.Completion })

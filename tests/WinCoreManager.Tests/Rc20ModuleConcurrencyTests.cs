@@ -362,7 +362,7 @@ public sealed partial class StartupPresentationTests
         private readonly Dictionary<string, HeldOperation> _gates = Operations.ToDictionary(key => key, _ => new HeldOperation());
         private bool _holdInventory;
 
-        private ConcurrentModules()
+        private ConcurrentModules(Services.Sounds.ISoundService? sounds = null)
         {
             var shell = Shell = new ScreenFixture();
             History = new HistoryService(shell.Settings);
@@ -376,7 +376,7 @@ public sealed partial class StartupPresentationTests
                     return await _gates["update"].RunAsync(token);
                 },
             };
-            Main = shell.CreateMain(WinGet, History, this, executor: this, maintenanceService: Maintenance);
+            Main = shell.CreateMain(WinGet, History, this, executor: this, maintenanceService: Maintenance, sounds: sounds);
             Window = new MainWindow(Main);
         }
 
@@ -412,9 +412,10 @@ public sealed partial class StartupPresentationTests
             };
         }
 
-        public static async Task<ConcurrentModules> CreateAsync(IReadOnlyList<WinGetPackage>? updates = null)
+        public static async Task<ConcurrentModules> CreateAsync(IReadOnlyList<WinGetPackage>? updates = null,
+            Services.Sounds.ISoundService? sounds = null)
         {
-            var fixture = new ConcurrentModules();
+            var fixture = new ConcurrentModules(sounds);
             if (updates is not null) fixture.WinGet.Packages = updates;
             await fixture.Main.Uninstallers.LoadCommand.ExecuteAsync(null);
             await fixture.Main.Updates.LoadCommand.ExecuteAsync(null);
