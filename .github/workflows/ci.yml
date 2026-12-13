@@ -39,30 +39,6 @@ jobs:
         run: |
           $compiler = ./tools/Install-PinnedInnoCompiler.ps1 -ToolDirectory (Join-Path $env:RUNNER_TEMP 'wincore-inno-7.1.1')
           ./tools/New-PortableRelease.ps1 -InnoCompiler $compiler -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'wincore-candidate')
-      - name: Build an older installer for the downgrade scenario
-        shell: powershell
-        run: |
-          [xml] $props = Get-Content ./Directory.Build.props -Raw
-          $version = $props.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
-          $payload = Join-Path $env:RUNNER_TEMP 'wincore-downgrade-payload'
-          $output = New-Item -ItemType Directory -Force -Path (Join-Path $env:RUNNER_TEMP 'wincore-downgrade')
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $env:RUNNER_TEMP "wincore-candidate/WinCoreManager-$version-win-x64-portable.zip"), $payload)
-          ./tools/New-WinCoreInstaller.ps1 -Payload (Join-Path $payload 'WinCoreManager') -Destination $output.FullName -Version '0.9.0' -Compiler (Join-Path $env:RUNNER_TEMP 'wincore-inno-7.1.1/compiler/ISCC.exe')
-      - name: Run the installer lifecycle on disposable Windows
-        timeout-minutes: 25
-        shell: powershell
-        run: |
-          [xml] $props = Get-Content ./Directory.Build.props -Raw
-          $version = $props.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
-          ./tools/Test-WinCoreInstaller.ps1 -Version $version -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'wincore-candidate') -EvidenceDirectory (Join-Path $env:RUNNER_TEMP 'wincore-install-logs') -DowngradeInstaller (Join-Path $env:RUNNER_TEMP 'wincore-downgrade/WinCoreManager-0.9.0-win-x64-setup.exe')
-      - name: Save installer lifecycle logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: wincore-installer-lifecycle
-          path: ${{ runner.temp }}/wincore-install-logs
-          if-no-files-found: ignore
       - name: Verify elevated launch and registry safeguards
         run: >-
           dotnet test WinCoreManager.sln -c Release --no-build --no-restore
@@ -86,6 +62,30 @@ jobs:
         with:
           name: wincore-elevated-laboratory
           path: ${{ runner.temp }}/wincore-elevated-tests
+          if-no-files-found: ignore
+      - name: Build an older installer for the downgrade scenario
+        shell: powershell
+        run: |
+          [xml] $props = Get-Content ./Directory.Build.props -Raw
+          $version = $props.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+          $payload = Join-Path $env:RUNNER_TEMP 'wincore-downgrade-payload'
+          $output = New-Item -ItemType Directory -Force -Path (Join-Path $env:RUNNER_TEMP 'wincore-downgrade')
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $env:RUNNER_TEMP "wincore-candidate/WinCoreManager-$version-win-x64-portable.zip"), $payload)
+          ./tools/New-WinCoreInstaller.ps1 -Payload (Join-Path $payload 'WinCoreManager') -Destination $output.FullName -Version '0.9.0' -Compiler (Join-Path $env:RUNNER_TEMP 'wincore-inno-7.1.1/compiler/ISCC.exe')
+      - name: Run the installer lifecycle on disposable Windows
+        timeout-minutes: 25
+        shell: powershell
+        run: |
+          [xml] $props = Get-Content ./Directory.Build.props -Raw
+          $version = $props.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+          ./tools/Test-WinCoreInstaller.ps1 -Version $version -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'wincore-candidate') -EvidenceDirectory (Join-Path $env:RUNNER_TEMP 'wincore-install-logs') -DowngradeInstaller (Join-Path $env:RUNNER_TEMP 'wincore-downgrade/WinCoreManager-0.9.0-win-x64-setup.exe')
+      - name: Save installer lifecycle logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wincore-installer-lifecycle
+          path: ${{ runner.temp }}/wincore-install-logs
           if-no-files-found: ignore
       - name: Run the full suite as a Windows standard user
         shell: powershell

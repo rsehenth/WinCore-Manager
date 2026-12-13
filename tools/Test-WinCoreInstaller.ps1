@@ -123,6 +123,21 @@ function Stop-Installers {
     } | Stop-Process -Force -ErrorAction SilentlyContinue
 }
 
+function Stop-UninstallWorker([int] $Session, [datetime] $FirstPhaseStart) {
+    # Inno performs removal in the protected copy of the uninstaller.
+    $workers = @([Diagnostics.Process]::GetProcessesByName('_unins')) +
+        @([Diagnostics.Process]::GetProcessesByName('_unins.tmp'))
+    try {
+        $phase = @($workers | Where-Object {
+            !$_.HasExited -and $_.SessionId -eq $Session -and $_.StartTime -ge $FirstPhaseStart -and
+            $_.MainModule.FileName -match '\\is-[^\\]+-uninstall\.tmp\\_unins\.tmp$'
+        })
+        if ($phase.Count -ne 1) { throw 'Could not identify the active second phase of the uninstaller.' }
+        $phase[0].Kill()
+        if (!$phase[0].WaitForExit(15000)) { throw 'The second phase did not terminate.' }
+    } finally { $workers | ForEach-Object { $_.Dispose() } }
+}
+
 function Get-AppProcesses {
     @(Get-CimInstance -ClassName Win32_Process | Where-Object {
         $_.ExecutablePath -and $_.ExecutablePath.StartsWith($install + '\', [StringComparison]::OrdinalIgnoreCase)
@@ -405,27 +420,46 @@ try {
         'legacy message without proof; marker proof repaired Deployment\Path; ' + (Assert-InstalledFiles)
     }
 
-    Invoke-Scenario 'interrupted-uninstall-repaired' {
-        $interrupted = $false
-        foreach ($deletes in 25, 5, 1) {
-            $uninstaller = (Get-ItemProperty -LiteralPath $entry).UninstallString.Trim('"')
-            $run = Start-Setup "interrupt-uninstall-$deletes" $uninstaller ''
-            try {
-                $null = Wait-Until 'the uninstaller to remove files' {
-                    $run.Process.HasExited -or ((Test-Path -LiteralPath $pending) -and
-                        [regex]::Matches((Get-LogText $run.Log), 'Deleting file').Count -ge $deletes)
-                } 120
-                Stop-Installers
-                $null = $run.Process.WaitForExit(15000)
-            } finally { $run.Process.Dispose() }
-            if ((Test-Path -LiteralPath $entry) -and (Test-Path -LiteralPath $pending)) { $interrupted = $true; break }
-            if (!(Test-Path -LiteralPath $entry)) { $null = Invoke-Setup "reinstall-after-missed-$deletes" $setup '/LANG=en' }
+    Invoke-Scenario 'interrupted-uninstall-recovery' {
+        $uninstaller = (Get-ItemProperty -LiteralPath $entry).UninstallString.Trim('"')
+        $run = Start-Setup 'interrupt-uninstall' $uninstaller ''
+        try {
+            $firstPhaseStart = $run.Process.StartTime
+            $session = $run.Process.SessionId
+            $timer = [Diagnostics.Stopwatch]::StartNew()
+            # Inno can finish deleting the files within one ordinary Wait-Until polling interval.
+            while (![IO.File]::Exists($pending) -and !$run.Process.HasExited -and $timer.Elapsed.TotalSeconds -lt 30) {
+                [Threading.Thread]::Sleep(1)
+            }
+            if (![IO.File]::Exists($pending)) { throw 'The uninstaller did not reach an interruptible pending state.' }
+            Stop-UninstallWorker $session $firstPhaseStart
+            if (!$run.Process.WaitForExit(15000)) { throw 'The uninstaller launcher did not terminate.' }
+        } finally { $run.Process.Dispose() }
+        if (!(Test-Path -LiteralPath $pending) -or (Get-LogText $run.Log) -match 'Uninstallation process succeeded') {
+            throw 'The uninstaller completed before interruption could be verified.'
         }
-        if (!$interrupted) { throw 'The uninstaller finished before it could be interrupted.' }
+        if ($desktopSession -and !$PreviousInstaller -and (Test-Path -LiteralPath $appExe)) {
+            Assert-AppRefusesToStart $standard
+        }
         $pathKept = [bool](Get-ItemProperty -LiteralPath $deployment -Name Path -ErrorAction SilentlyContinue)
-        if ($desktopSession -and !$PreviousInstaller) { Assert-AppRefusesToStart $standard }
-        $null = Invoke-Setup 'repair-after-interrupted-uninstall' $setup '/LANG=en'
-        "interrupted (Deployment\Path kept=$pathKept); repaired; " + (Assert-InstalledFiles)
+        $registered = Test-Path -LiteralPath $entry
+        if ($pathKept -or $registered -and (Test-Path -LiteralPath $marker)) {
+            $null = Invoke-Setup 'repair-after-interrupted-uninstall' $setup '/LANG=en'
+            "interrupted; ownership proof retained; repaired in place; " + (Assert-InstalledFiles)
+        } else {
+            $log = Invoke-Setup 'unregistered-interrupted-uninstall-refused' $setup '/LANG=en' $false
+            if ((Get-LogText $log) -notmatch 'This folder already exists or contains a redirected path|earlier WinCore Manager setup') {
+                throw 'Setup did not report that ownership of the interrupted installation could not be proven.'
+            }
+            if ((Get-Content -LiteralPath $unrelated -Raw) -cne 'Not part of the installation') {
+                throw 'Setup changed the unrelated file while refusing to repair.'
+            }
+            $preserved = "$install interrupted $([guid]::NewGuid().ToString('N'))"
+            [IO.Directory]::Move($install, $preserved)
+            $null = Invoke-Setup 'clean-install-after-interrupted-uninstall' $setup '/LANG=en'
+            Copy-Item -LiteralPath (Join-Path $preserved 'preserve-test.txt') -Destination $unrelated
+            "interrupted; unproven folder refused and preserved; clean install verified; " + (Assert-InstalledFiles)
+        }
     }
 
     $portableApp = Join-Path $logs 'portable\WinCoreManager\WinCoreManager.exe'
