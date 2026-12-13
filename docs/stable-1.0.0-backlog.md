@@ -141,5 +141,17 @@ Concluída com commit local. O [relatório](stable-1.0.0-etapa11-screenshots-rea
 - **Defeito:** `WindowsMenuShowDelayPlatform.cs` usa `0x0069` para ler (é `SPI_SETWHEELSCROLLLINES`) e `0x006A` para gravar (é `SPI_GETMENUSHOWDELAY`). Confirmado pelo `WinUser.h` do SDK 10.0.26100.0.
 - **Efeito:** a leitura altera a rolagem da roda do mouse para `0`. O Apply não altera o atraso dos menus. O cartão mostra "0 ms".
 - **Correção:** GET `0x006A`, SET `0x006B`, commit `e9f85e1`, com teste que compara as constantes com o `WinUser.h`. Testes `StableEtapa09c` aprovados em série (25/25).
-- **Pendente:** revalidar a página Tweaks e o cartão de MenuShowDelay em VM descartável, gerar novos candidatos e registrar nova homologação. A Etapa 12 fica bloqueada até lá.
+- **Concluído na Etapa 11B:** novos candidatos gerados em `42edc3e`, com cartão traduzido e captura EN-US. Ver [Etapa 11B](stable-1.0.0-etapa11b-menu-delay-candidatos.md).
+- **Pendente:** homologação direcionada do proprietário sobre `42edc3e`. A Etapa 12 fica bloqueada até lá.
 - **Reversão já feita:** o valor ativo da roda foi restaurado para `3`, igual ao Registro, na máquina de desenvolvimento.
+
+## Etapa 11B — Correção do MenuShowDelay e novos candidatos
+
+- **Concluído:** constantes do MenuShowDelay corrigidas (`e9f85e1`); teste live opt-in de rolagem (`3bb3608`); tradução da família `MenuDelay.` no catálogo de apresentação e captura EN-US do cartão (`e311bab`, `42edc3e`).
+- **Concluído:** builds Release 4/4 sem erros e avisos, MenuShowDelay 27/27, localização 92/92, sons 18/18, guardas 15/15, Nebula 54/54, recuperação portátil 13/13, smoke pt-BR/en-US/es-ES sem processos residuais.
+- **Concluído:** candidatos não assinados em `42edc3e` (`D:\Testes\WinCoreManager-Evidence\stable-1.0.0\etapa11b\candidatos-42edc3e`), com checksums verificados.
+- **Pendente:** paridade EXE↔ZIP byte a byte. Não confirmada; ver o relatório 11B.
+- **Pendente:** instalação em Windows descartável, incluindo captura do instalador, UAC, Administrator Protection, KTM, AudioRouter físico e direitos de redistribuição dos MP3.
+- **Pendente:** capturas do modal de Saúde dos Discos, do MarkText e da análise de espaço sintética.
+- **Pendente:** extração semântica do Graphify para documentos (`/graphify --update`).
+- **Manter:** homologação direcionada e manual exclusivamente pelo proprietário sobre `42edc3e`. A Etapa 12 segue bloqueada.
