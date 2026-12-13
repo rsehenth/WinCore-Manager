@@ -464,7 +464,8 @@ try {
             Confirm-ProductionSignature (Join-Path $app $image)
         }
     }
-    Assert-Exit (Join-Path $app 'WinCoreManager.exe') 0 @('--verify-wincore-release', (Join-Path $final $zipName), (Join-Path $final "$zipName.sig")) 120000
+    # This probe extracts and hashes the complete signed payload, including the bundled runtime.
+    Assert-Exit (Join-Path $app 'WinCoreManager.exe') 0 @('--verify-wincore-release', (Join-Path $final $zipName), (Join-Path $final "$zipName.sig")) 300000
     }
     if (!$EnableAdvancedSetup) {
         Assert-Exit (Join-Path $app 'SensorHost/WinCore.SensorHost.exe') 3
