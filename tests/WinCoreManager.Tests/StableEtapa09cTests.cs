@@ -58,6 +58,42 @@ public sealed class StableEtapa09cTests
     }
 
     [Fact]
+    public void Reading_menu_delay_leaves_the_mouse_wheel_setting_unchanged()
+    {
+        // Live check on the real session, opt-in only: WINCORE_LIVE_SPI_CHECK=1. It reads only; it restores the
+        // wheel value if a read ever changes it, so a regression cannot persist on the machine.
+        if (Environment.GetEnvironmentVariable("WINCORE_LIVE_SPI_CHECK") != "1") return;
+
+        var before = WheelScrollLines();
+        var platform = new WindowsMenuShowDelayPlatform();
+        MenuDelayObservation? observation = null;
+        for (var i = 0; i < 20; i++) observation = platform.Read();
+        var after = WheelScrollLines();
+        if (after != before) SetWheelScrollLines(before);
+
+        Assert.Equal(before, after);
+        Assert.NotNull(observation!.EffectiveMilliseconds);
+    }
+
+    private static int WheelScrollLines()
+    {
+        var value = 0;
+        Assert.True(SystemParametersInfoGet(0x0068, 0, ref value, 0));
+        return value;
+    }
+
+    private static void SetWheelScrollLines(int value) =>
+        Assert.True(SystemParametersInfoSet(0x0069, (uint)value, IntPtr.Zero, 0x0001 | 0x0002));
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool SystemParametersInfoGet(uint action, uint uiParam, ref int value, uint flags);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool SystemParametersInfoSet(uint action, uint uiParam, IntPtr value, uint flags);
+
+    [Fact]
     public async Task Applying_from_the_conventional_400_ms_preserves_the_original_and_restores_it_exactly()
     {
         var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "400" };
