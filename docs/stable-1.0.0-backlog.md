@@ -83,3 +83,21 @@ A preferência de modo administrador foi implementada e validada em laboratório
 - **Achados Médios.** M-01: desinstalação e reinstalação são bloqueadas quando `Deployment\Path` falta e o registro do Inno permanece. M-02: com Administrator Protection, a preferência de administrador pede elevação a cada abertura sem concluí-la. M-03: falta teste de ponta a ponta para o Registro inconclusivo. As correções aguardam autorização.
 - **Falhas e ignorados da Etapa 08.** As falhas de instância única foram arquivadas como não reproduzidas, sem declaração de correção, depois de 7 execuções direcionadas. Quatro dos seis ignorados passaram nesta etapa (12 casos). Os dois que exigem elevação seguem pendentes.
 - **Condição de publicação.** Ampliar o roteiro descartável com os oito cenários listados no relatório e executá-lo. A distribuição instalada não está validada.
+
+## Etapa 09B
+
+- **Correções.** O [relatório da Etapa 09B](stable-1.0.0-etapa09b-correcoes.md) registra as correções, os testes e os resultados.
+  - M-01: prova pelo marcador quando falta `Deployment\Path`, e desinstalação interrompida marcada como pendente.
+  - M-02: com Administrator Protection, aviso único, preferência desativada e opção bloqueada.
+  - M-03: testes de ponta a ponta do Registro inconclusivo.
+  - B-01 a B-06: DLL nos trabalhadores, reabertura após a atualização com o token original, mensagem para instalação antiga, proteção do espanhol sem versão fixa, limite do teste de progresso e tempo limite do CI.
+- **Validação.**
+  - Regressão direcionada: 623 aprovados, nenhuma falha e 23 ignorados por KTM, elevação ou volume.
+  - Quatro builds Release, Nebula 54/54, recuperação 13/13 e smoke nos três idiomas.
+  - Paridade do instalador, procedência e Graphify atualizados.
+  - Candidatos de `dd76891` em `etapa09b\candidatos`.
+- **Pendências reais.**
+  - Executar o ciclo instalado no CI e em VM: UAC, Administrator Protection, queda de energia e os dois testes elevados.
+  - O proprietário decide o modelo de elevação da atualização instalada.
+  - Executar os testes `[HkcuKtmFact]` com KTM disponível.
+  - Fazer o ciclo físico do AudioRouter.
