@@ -145,7 +145,9 @@ $portableApp = Join-Path $logs 'portable\WinCoreManager\WinCoreManager.exe'
 if (!(Test-Path -LiteralPath $portableApp -PathType Leaf)) { throw 'Missing portable coexistence fixture.' }
 $portableCommand = '"{0}" --windows-startup' -f $portableApp
 $approval = [byte[]]@(2,0,0,0,0,0,0,0,0,0,0,0)
-foreach ($key in $runKey, $approvalKey) { $null = New-Item -Path $key -Force }
+foreach ($key in $runKey, $approvalKey) {
+    if (!(Test-Path -LiteralPath $key)) { $null = New-Item -Path $key -Force }
+}
 $null = New-ItemProperty -LiteralPath $runKey -Name $installedValue -Value $installedCommand -PropertyType String
 $null = New-ItemProperty -LiteralPath $runKey -Name $portableValue -Value $portableCommand -PropertyType String
 $null = New-ItemProperty -LiteralPath $approvalKey -Name $installedValue -Value $approval -PropertyType Binary

@@ -1,6 +1,6 @@
 # WinCore Manager 1.0.0 Stable
 
-A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em uma GitHub Release regular. O ciclo de RCs terminou na RC.27. A versão declarada durante o desenvolvimento permanece `1.0.0-rc.27`.
+A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em uma GitHub Release regular. O ciclo de RCs terminou na RC.27. A Etapa 08 passou a declarar `1.0.0` nos candidatos de laboratório.
 
 ## Baseline e ambiente
 
@@ -20,7 +20,7 @@ A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em u
 | 05 | [Preferência por usuário para solicitar elevação em aberturas manuais](stable-1.0.0-etapa05-preferencia-administrador.md) | GPT 6.2 Sol · High | Implementada e validada em laboratório. |
 | 06 | [Instalador próprio EXE e distribuição portátil ZIP](stable-1.0.0-etapa06-instalador-distribuicao-dupla.md) | A definir | Implementada. Candidatos verificados localmente. Ciclo real do instalador pendente em Windows descartável. |
 | 07 | [Internacionalização em espanhol](stable-1.0.0-etapa07-internacionalizacao-espanhol.md) | A definir | Implementada e validada em laboratório; candidatos e smoke nos três idiomas. |
-| 08 | Integração e validação consolidada | GPT 6.1 Terra · High | Depois da Etapa 07 |
+| 08 | [Integração e validação consolidada](stable-1.0.0-etapa08-integracao-validacao.md) | GPT 6.1 Terra · High | Candidatos Stable gerados e transição portátil validada. O ciclo instalado em Windows descartável é condição de publicação. |
 | 09 | Revisão técnica direcionada das alterações e reteste dos achados concretos | Opus 5.5 · High | Depois da integração |
 | 10 | Homologação manual pelo proprietário | Proprietário | Depois da revisão |
 | 11 | Screenshots oficiais exclusivamente EN-US e atualização dos READMEs | Haiku 5.5 | Depois da homologação |

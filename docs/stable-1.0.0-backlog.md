@@ -65,4 +65,14 @@ A preferência de modo administrador foi implementada e validada em laboratório
 - **Instalador.** Assistente com logo, licença e seleção English, Español e Português (Brasil). Pasta protegida, atalhos, registro e desinstalação com preservação dos perfis. Teste de ciclo completo integrado ao CI em Windows descartável.
 - **Distribuição.** Manifesto com versão, commit e SHA-256 de EXE, ZIP e fontes. Mesmo processo de build para os dois pacotes. Assinatura de produção sob controle do proprietário.
 - **Atualização.** Portátil usa o ZIP e a recuperação existentes. Instalação usa exclusivamente o EXE autenticado e preserva o conteúdo gravável.
-- **Integração.** Regressões, quatro builds Release, Nebula, Graphify e smoke do portátil registrados. Ciclo real do instalador, UAC, coexistência instalada e validação consolidada dependem de Windows descartável. A Etapa 07 aguarda autorização.
+- **Integração.** Regressões, quatro builds Release, Nebula, Graphify e smoke do portátil registrados. Ciclo real do instalador, UAC e coexistência instalada dependem de Windows descartável.
+
+## Etapa 07
+
+- **Internacionalização.** Espanhol integrado ao produto, ao atualizador, à recuperação e ao instalador. A paridade de 5.190 chaves por idioma, as 75 descrições da Central de Apps e os resultados de laboratório estão no [relatório da Etapa 07](stable-1.0.0-etapa07-internacionalizacao-espanhol.md).
+
+## Etapa 08
+
+- **Versão.** Candidatos de laboratório declarados como `1.0.0`, com EXE e ZIP do mesmo commit, ZIP de fontes, manifestos e hashes.
+- **Regressões tratadas.** O pacote Stable carrega os satélites espanhóis pela raiz para que a RC.27 consiga extraí-lo. A saída aguarda o histórico, e as três sessões do smoke final encerraram com SQLite íntegro. O roteiro descartável verifica a limpeza da entrada de inicialização instalada e a preservação da portátil.
+- **Condição de publicação.** Executar a instalação, atualização via aplicativo, reparo e desinstalação em Windows descartável. Incluir cancelamento e interrupção reais, UAC, inicialização com Windows, coexistência, idiomas e integridade dos dados. Registrar resultado de cada cenário e tratar as demais pendências do [relatório da Etapa 08](stable-1.0.0-etapa08-integracao-validacao.md).
