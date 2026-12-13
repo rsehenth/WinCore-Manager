@@ -237,7 +237,8 @@ public class WinGetOperationTests
         service.Run = (package, _, _) => Task.FromResult(new ProcessRunResult { ExitCode = package.Id == "Fixture.1" ? 9 : 0, Observation = WinGetOperationFixture.Complete });
         service.Version = package => package.Id == "Fixture.1" ? "1.0" : "2.0";
         var history = new FakeHistoryService();
-        var vm = new UpdatesViewModel(service, history);
+        var sounds = new StableEtapa09eTests.CountingSounds();
+        var vm = new UpdatesViewModel(service, history, sounds);
         await vm.RefreshCommand.ExecuteAsync(null);
         vm.AllSelected = true;
         await vm.UpdateSelectedCommand.ExecuteAsync(null);
@@ -245,6 +246,7 @@ public class WinGetOperationTests
         Assert.Equal(3, service.InventoryReads);
         Assert.Equal(3, history.Records.Count);
         Assert.False(vm.IsBusy);
+        Assert.Equal(0, sounds.Completions);
         Assert.True(vm.UpdateSelectedCommand.CanExecute(null));
 
         service.Run = (_, _, _) => Task.FromResult(new ProcessRunResult { ExitCode = 0, Observation = WinGetOperationFixture.Complete });
@@ -252,6 +254,7 @@ public class WinGetOperationTests
         await vm.UpdateSelectedCommand.ExecuteAsync(null);
         Assert.All(vm.Rows, row => Assert.Equal(UpdateRowStatus.Success, row.Status));
         Assert.Equal(new[] { "Fixture.1", "Fixture.2", "Fixture.3", "Fixture.1" }, service.Launched);
+        Assert.Equal(1, sounds.Completions);
     });
 
     [Fact]
@@ -267,7 +270,8 @@ public class WinGetOperationTests
         };
         service.Version = package => package.Id == "Fixture.1" ? "1.0" : "2.0";
         var history = new FakeHistoryService();
-        var vm = new UpdatesViewModel(service, history);
+        var sounds = new StableEtapa09eTests.CountingSounds();
+        var vm = new UpdatesViewModel(service, history, sounds);
         await vm.RefreshCommand.ExecuteAsync(null);
         vm.AllSelected = true;
         var run = vm.UpdateSelectedCommand.ExecuteAsync(null);
@@ -282,6 +286,7 @@ public class WinGetOperationTests
         Assert.Equal(UpdateRowStatus.Idle, vm.Rows[1].Status);
         Assert.Single(history.Records);
         Assert.False(vm.IsBusy);
+        Assert.Equal(0, sounds.Completions);
         Assert.False(cancel.CanExecute(null));
     });
 

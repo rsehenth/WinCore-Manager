@@ -55,7 +55,8 @@ public sealed class SettingsPageSessionTests
         try
         {
             Assert.Equal(PrivacyChangeStatus.Applied, await service.ChangeAsync("cloud-search", false, (_, _) => true, default));
-            var model = new PrivacyViewModel(service, _ => Task.FromResult<IReadOnlyList<ProtectionReading>>([]))
+            var sounds = new StableEtapa09eTests.CountingSounds();
+            var model = new PrivacyViewModel(service, _ => Task.FromResult<IReadOnlyList<ProtectionReading>>([]), sounds: sounds)
                 .WithControls(new(fixture, new(fixture)));
             model.ConfirmChange = (_, _) => true;
             model.ConfigureSession();
@@ -88,12 +89,14 @@ public sealed class SettingsPageSessionTests
             fixture.Value = 1; // external change after the snapshot
             await model.Presentation.UndoCommand.ExecuteAsync(recovery.Policy);
             Assert.Equal(PrivacyChangeStatus.Conflict, model.LastChange);
+            Assert.Equal(0, sounds.Completions);
             Assert.Equal(1, fixture.Writes);
             fixture.Value = 0;
             await model.RefreshCommand.ExecuteAsync(null);
             var revalidated = model.Presentation.PersonalControls.Single(row => row.Control.Id == "cloud-search");
             await model.Presentation.UndoCommand.ExecuteAsync(revalidated.Policy);
             Assert.Equal(PrivacyChangeStatus.Undone, model.LastChange);
+            Assert.Equal(1, sounds.Completions);
             Assert.Null(fixture.Value);
             model.StopReads();
         }

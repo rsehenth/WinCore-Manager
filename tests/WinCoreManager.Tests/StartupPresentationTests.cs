@@ -86,7 +86,8 @@ public sealed partial class StartupPresentationTests
     [Fact]
     public async Task Controle_protegido_fica_indisponivel_e_so_alteracao_confirmada_chega_ao_servico()
     {
-        var state = new ScreenFixture();
+        var sounds = new StableEtapa09eTests.CountingSounds();
+        var state = new ScreenFixture(startupSounds: sounds);
         await state.Startup.RefreshCommand.ExecuteAsync(null);
         var command = state.Startup.StageChangeCommand;
         var protectedRow = state.Startup.Rows.Single(row => row.Name == "Teams");
@@ -105,6 +106,7 @@ public sealed partial class StartupPresentationTests
 
         await state.Startup.ApplyCommand.ExecuteAsync(null);
         Assert.Empty(state.Changes.Requests);
+        Assert.Equal(0, sounds.Completions);
         Assert.Equal(1, state.Startup.PendingCount);
 
         state.Startup.DiscardCommand.Execute(null);
@@ -115,6 +117,7 @@ public sealed partial class StartupPresentationTests
         command.Execute(state.Startup.Rows.Single(row => row.Name == "Steam"));
         state.Confirmation.Approved = true;
         await state.Startup.ApplyCommand.ExecuteAsync(null);
+        Assert.Equal(1, sounds.Completions);
         Assert.Equal((userRow.Entry, false), Assert.Single(state.Changes.Requests));
         Assert.Equal(2, state.Inventory.Loads);
         Assert.Equal("Desativado pelo WinCore", state.Startup.Rows.Single(row => row.Name == "Steam").Status);
@@ -124,7 +127,8 @@ public sealed partial class StartupPresentationTests
     [Fact]
     public async Task Dois_controles_pendentes_sao_aplicados_com_uma_releitura_e_independem_do_filtro()
     {
-        var state = new ScreenFixture();
+        var sounds = new StableEtapa09eTests.CountingSounds();
+        var state = new ScreenFixture(startupSounds: sounds);
         state.Inventory.Entries[1] = state.Inventory.Entries[1] with { Protection = null, Fingerprint = "teams" };
         state.Confirmation.Approved = true;
         await state.Startup.RefreshCommand.ExecuteAsync(null);
@@ -137,6 +141,7 @@ public sealed partial class StartupPresentationTests
         Assert.Equal(1, state.Inventory.Loads);
 
         await state.Startup.ApplyCommand.ExecuteAsync(null);
+        Assert.Equal(1, sounds.Completions);
         Assert.Collection(state.Changes.Requests,
             steam => Assert.Equal(("steam", false), (steam.Entry.Id, steam.Enabled)),
             teams => Assert.Equal(("teams", true), (teams.Entry.Id, teams.Enabled)));
@@ -777,11 +782,11 @@ public sealed partial class StartupPresentationTests
         public TestSettings Settings { get; } = new();
         public string Boot { get; set; } = WinGetOperationTests.BootBefore;
 
-        public ScreenFixture(string? url = null)
+        public ScreenFixture(string? url = null, Services.Sounds.ISoundService? startupSounds = null)
         {
             Settings.Settings.OfficialRepositoryUrl = url;
             Changes = new(Inventory);
-            Startup = new(Inventory, Changes, Confirmation, External);
+            Startup = new(Inventory, Changes, Confirmation, External, sounds: startupSounds);
             About = new(External);
         }
 

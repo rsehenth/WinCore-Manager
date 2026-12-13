@@ -23,6 +23,33 @@ namespace WinCoreManager.Tests;
 public sealed partial class FunctionalRc4OperationsTests
 {
     [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public Task App_center_sounds_once_only_for_a_fully_successful_requested_batch(bool failSecond, int expected) =>
+        WpfTestThread.Run(async () =>
+        {
+            var apps = new Apps();
+            if (failSecond) apps.ExitCodes["vscode"] = 5;
+            var history = new History();
+            var sounds = new StableEtapa09eTests.CountingSounds();
+            var model = new EssentialsViewModel(new EssentialNavigation(_ => true), new EmptyLocalAppInventory(),
+                new AppCenter(apps, history), new AppKitStore(new FunctionalStateStore(Path.Combine(_root, "kits-sound"))),
+                new AppCenterIcons(new FunctionalStateStore(Path.Combine(_root, "icons-sound"))), sounds: sounds)
+            {
+                ConfirmInstallation = _ => false,
+                TryReservePackageChange = Reserve(new WinGetInterruptionStore(Path.Combine(_root, "sound-receipts"))),
+            };
+            model.SetAppSelected("git", true);
+            model.SetAppSelected("vscode", true);
+            await model.InstallSelectedAppsCommand.ExecuteAsync(null);
+            Assert.Equal(0, sounds.Completions);
+            model.ConfirmInstallation = _ => true;
+            await model.InstallSelectedAppsCommand.ExecuteAsync(null);
+            Assert.Equal(expected, sounds.Completions);
+            Assert.Equal(2, model.LastInstallReport!.Results.Count);
+        });
+
+    [Theory]
     [InlineData("pt-BR", AppTheme.Dark, 1.25, 1160)]
     [InlineData("en-US", AppTheme.Light, 2.0, 860)]
     [InlineData("pt-BR", AppTheme.Light, 1.0, 860)]

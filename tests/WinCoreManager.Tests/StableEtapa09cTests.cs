@@ -349,6 +349,26 @@ public sealed class StableEtapa09cTests
     });
 
     [Fact]
+    public Task Menu_delay_sounds_only_for_confirmed_successful_changes() => WpfTestThread.Run(async () =>
+    {
+        var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "400" };
+        var fixture = new WindowsFeaturesFixture();
+        var sounds = new StableEtapa09eTests.CountingSounds();
+        var model = new TweaksViewModel(fixture.Tweaks, fixture.Restore, fixture.Confirmation, null,
+            new MenuShowDelayService(platform, new MemoryStore()), sounds);
+        await model.OpenAsync();
+        await model.AdvancedRead;
+        fixture.Confirmation.Accepted = false;
+        await model.ApplyMenuDelayCommand.ExecuteAsync(null);
+        Assert.Equal(0, sounds.Completions);
+        fixture.Confirmation.Accepted = true;
+        await model.ApplyMenuDelayCommand.ExecuteAsync(null);
+        Assert.Equal(1, sounds.Completions);
+        await model.RevertMenuDelayCommand.ExecuteAsync(null);
+        Assert.Equal(2, sounds.Completions);
+    });
+
+    [Fact]
     public void The_application_registers_the_service_through_a_factory_for_its_internal_constructor()
     {
         var source = File.ReadAllText(Path.Combine(BenchmarkScoringTests.RepoRoot(),
