@@ -386,6 +386,10 @@ public partial class App : Application
         services.AddSingleton<ITweakJournal>(_ => new WindowsTweakJournal(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Tweaks")));
         services.AddSingleton<TweakService>();
+        services.AddSingleton<IMenuShowDelayPlatform, WindowsMenuShowDelayPlatform>();
+        services.AddSingleton<IMenuShowDelayStore>(_ => new WindowsMenuShowDelayStore(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Tweaks")));
+        services.AddSingleton<MenuShowDelayService>();
         services.AddSingleton<IBackgroundAppsPlatform, WindowsBackgroundAppsPlatform>();
         services.AddSingleton<IBackgroundAppsJournal>(_ => new WindowsBackgroundAppsJournal(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "BackgroundApps")));
@@ -402,7 +406,8 @@ public partial class App : Application
         services.AddSingleton(sp =>
         {
             var model = new TweaksViewModel(sp.GetRequiredService<TweakService>(), sp.GetRequiredService<RestorePointService>(),
-                sp.GetRequiredService<IWindowsFeatureConfirmation>(), sp.GetRequiredService<BackgroundAppsViewModel>());
+                sp.GetRequiredService<IWindowsFeatureConfirmation>(), sp.GetRequiredService<BackgroundAppsViewModel>(),
+                sp.GetRequiredService<MenuShowDelayService>());
             model.AttachOptimization(sp.GetRequiredService<OptimizationService>(), sp.GetRequiredService<HibernationService>());
             model.ConfigureSession();
             return model;

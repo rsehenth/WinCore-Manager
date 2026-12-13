@@ -105,16 +105,18 @@ public partial class TweaksViewModel : ViewModelBase
     public bool CanEditPower => !_stopped && !IsPowerLoading && !IsChanging;
     public bool CanEditFolders => !_stopped && !IsFolderLoading && !IsChanging;
     public bool IsBusy => IsPowerLoading || IsFolderLoading || IsPerformanceLoading || IsProtectionLoading || IsRestoreLoading
-        || IsUndoLoading || IsChanging || IsOptimizationLoading || IsAnimationLoading || IsHibernationLoading;
+        || IsUndoLoading || IsChanging || IsOptimizationLoading || IsAnimationLoading || IsHibernationLoading
+        || IsMenuDelayLoading;
 
     public TweaksViewModel(TweakService service, RestorePointService restore, IWindowsFeatureConfirmation confirmation,
-        BackgroundAppsViewModel? backgroundApps = null)
+        BackgroundAppsViewModel? backgroundApps = null, MenuShowDelayService? menuDelay = null)
     {
         Title = LocalizationService.Source("Message.Tweaks");
         _service = service;
         _restore = restore;
         _confirmation = confirmation;
         BackgroundApps = backgroundApps;
+        if (menuDelay is not null) AttachMenuShowDelay(menuDelay);
         Page = new(RefreshCommand);
     }
 
@@ -152,7 +154,8 @@ public partial class TweaksViewModel : ViewModelBase
         _queries = new();
         _opening = null;
         IsPowerLoading = IsFolderLoading = IsPerformanceLoading = IsProtectionLoading = IsRestoreLoading
-            = IsUndoLoading = IsOptimizationLoading = IsAnimationLoading = IsHibernationLoading = false;
+            = IsUndoLoading = IsOptimizationLoading = IsAnimationLoading = IsHibernationLoading
+            = IsMenuDelayLoading = false;
     }
 
     internal void StopQueries()
@@ -184,7 +187,7 @@ public partial class TweaksViewModel : ViewModelBase
         if (_stopped) return Task.CompletedTask;
         var settings = IsChanging ? Task.CompletedTask : Task.WhenAll(LoadPowerAsync(), LoadFoldersAsync(), LoadUndoAsync());
         return Task.WhenAll(settings, LoadVisualToolAsync(), LoadProtectionToolAsync(), LoadRestoreAsync(),
-            RefreshOptimizationAsync(includeDelivery: true));
+            LoadMenuDelayAsync(), RefreshOptimizationAsync(includeDelivery: true));
     }
 
     private static Task ReadOnce(ref Task? running, Func<Task> read) => running is { IsCompleted: false } ? running : running = read();

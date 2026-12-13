@@ -318,6 +318,43 @@
                 </StackPanel>
             </Border>
 
+            <!-- Abertura de menus: ajuste direto, reversível e por usuário. -->
+            <Border x:Name="MenuDelayCard" Style="{StaticResource CardBorder}" Margin="0,0,0,16"
+                    Visibility="{Binding HasMenuDelay, Converter={StaticResource Show}}">
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Image Source="{StaticResource Art.tweaks}" Style="{StaticResource ArtIcon}" Width="40" Height="40" />
+                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:Loc MenuDelay.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Loc MenuDelay.Description}" Style="{StaticResource CaptionText}"
+                                       TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <Border Style="{StaticResource BadgeBase}" HorizontalAlignment="Left" Margin="0,6,0,0">
+                                <TextBlock FontSize="12" TextWrapping="Wrap" AutomationProperties.Name="{loc:Loc MenuDelay.Title}"><Run Text="&#xE70F;" FontFamily="{StaticResource FontIcons}" Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="  " /><Run Text="{loc:Localized MenuDelay.StateText}" /></TextBlock>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                        <TextBlock Text="{loc:Loc MenuDelay.CurrentLabel}" Style="{StaticResource CaptionText}" Margin="0,0,6,0" />
+                        <TextBlock Text="{loc:Localized MenuDelay.ValueText}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                    <TextBlock Text="{loc:Localized MenuDelay.RegistryText}" Style="{StaticResource OptionalText}" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Localized MenuDelay.BackupText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Localized MenuDelay.RestrictionText}" Style="{StaticResource OptionalText}"
+                               Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Localized MenuDelayStatus}" Style="{StaticResource OptionalText}"
+                               Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Text="{loc:Localized MenuDelayResult}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" />
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button Content="{loc:Loc MenuDelay.Apply}" Command="{Binding ApplyMenuDelayCommand}" Margin="0,0,8,6" />
+                        <Button Content="{loc:Loc MenuDelay.Revert}" Command="{Binding RevertMenuDelayCommand}" Margin="0,0,0,6" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Opções de Pasta -->
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
                 <StackPanel>

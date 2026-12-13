@@ -1,0 +1,423 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using WinCoreManager.Localization;
+using WinCoreManager.Services;
+using WinCoreManager.Services.WindowsFeatures;
+using WinCoreManager.ViewModels;
+
+namespace WinCoreManager.Tests;
+
+// Stable Etapa 09C: MenuShowDelay through SPI_GETMENUSHOWDELAY/SPI_SETMENUSHOWDELAY, exact per-user backup,
+// exact restoration (including absence and custom values), and localized presentation.
+public sealed class StableEtapa09cTests
+{
+    private const string Sid = "S-1-5-21-1000";
+    private const string OtherSid = "S-1-5-21-2000";
+
+    [Theory]
+    [InlineData("400", "String", "Conventional")]
+    [InlineData("50", "String", "Optimized")]
+    [InlineData("700", "DWord", "Custom")]
+    [InlineData("abc", "String", "Invalid")]
+    [InlineData("", "Other", "Invalid")]
+    public void Read_distinguishes_conventional_optimized_custom_and_invalid_values(
+        string raw, string kind, string expected)
+    {
+        var platform = new FakePlatform
+        {
+            Exists = true, Kind = Enum.Parse<MenuDelayRegistryKind>(kind), Raw = raw,
+        };
+        var status = Read(platform);
+        Assert.Equal(Enum.Parse<MenuDelayState>(expected), status.Observation.State);
+        Assert.Equal(400, status.Observation.EffectiveMilliseconds);
+    }
+
+    [Fact]
+    public void Read_reports_a_missing_value_without_inventing_one()
+    {
+        var status = Read(new FakePlatform { Exists = false, Effective = 400 });
+        Assert.Equal(MenuDelayState.Missing, status.Observation.State);
+        Assert.False(status.Observation.Exists);
+        Assert.Null(status.Observation.RawValue);
+        Assert.Equal(400, status.Observation.EffectiveMilliseconds);
+    }
+
+    [Fact]
+    public async Task Applying_from_the_conventional_400_ms_preserves_the_original_and_restores_it_exactly()
+    {
+        var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "400" };
+        var store = new MemoryStore();
+        var service = new MenuShowDelayService(platform, store);
+
+        var applied = await service.ApplyAsync(confirmed: true);
+
+        Assert.True(applied.Success);
+        Assert.NotNull(store.Backup);
+        Assert.True(store.Backup.OriginalExists);
+        Assert.Equal("400", store.Backup.OriginalContent);
+        Assert.Equal(MenuDelayRegistryKind.String, store.Backup.OriginalKind);
+        Assert.Equal(400, store.Backup.OriginalEffective);
+        Assert.Equal(Sid, store.Backup.OwnerSid);
+        Assert.Equal("50", platform.Raw);
+        Assert.Equal(MenuDelayState.Optimized, (await service.ReadAsync(default)).Observation.State);
+
+        var reverted = await service.RevertAsync(confirmed: true);
+
+        Assert.True(reverted.Success);
+        Assert.Equal("400", platform.Raw);
+        Assert.Equal(MenuDelayRegistryKind.String, platform.Kind);
+        Assert.Equal(400, platform.Effective);
+        Assert.Null(store.Backup);
+    }
+
+    [Fact]
+    public async Task Applying_from_a_custom_dword_restores_the_same_type_and_content()
+    {
+        var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.DWord, Raw = "350", Effective = 350 };
+        var store = new MemoryStore();
+        var service = new MenuShowDelayService(platform, store);
+
+        Assert.True((await service.ApplyAsync(true)).Success);
+        Assert.Equal("350", store.Backup!.OriginalContent);
+        Assert.Equal(MenuDelayRegistryKind.DWord, store.Backup.OriginalKind);
+
+        Assert.True((await service.RevertAsync(true)).Success);
+        Assert.True(platform.Exists);
+        Assert.Equal(MenuDelayRegistryKind.DWord, platform.Kind);
+        Assert.Equal("350", platform.Raw);
+        Assert.Equal(350, platform.Effective);
+    }
+
+    [Fact]
+    public async Task An_already_optimized_value_needs_no_write_and_has_no_backup_to_revert()
+    {
+        var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "50", Effective = 50 };
+        var store = new MemoryStore();
+        var service = new MenuShowDelayService(platform, store);
+
+        var applied = await service.ApplyAsync(true);
+        var reverted = await service.RevertAsync(true);
+
+        Assert.True(applied.Success);
+        Assert.Equal(0, platform.ApplyCalls);
+        Assert.Null(store.Backup);
+        Assert.False(reverted.Success);
+        Assert.Contains("backup", reverted.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task A_missing_registry_value_is_saved_and_the_original_absence_is_restored()
+    {
+        var platform = new FakePlatform { Exists = false, Effective = 400 };
+        var store = new MemoryStore();
+        var service = new MenuShowDelayService(platform, store);
+
+        Assert.True((await service.ApplyAsync(true)).Success);
+        Assert.False(store.Backup!.OriginalExists);
+        Assert.Null(store.Backup.OriginalContent);
+        Assert.Equal(MenuDelayRegistryKind.None, store.Backup.OriginalKind);
+        Assert.True(platform.Exists);
+        Assert.Equal("50", platform.Raw);
+
+        Assert.True((await service.RevertAsync(true)).Success);
+        Assert.False(platform.Exists);
+        Assert.Null(platform.Raw);
+        Assert.Equal(400, platform.Effective);
+    }
+
+    [Fact]
+    public async Task An_invalid_value_is_preserved_verbatim_and_the_effective_delay_is_restored()
+    {
+        var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "abc", Effective = 400 };
+        var store = new MemoryStore();
+        var service = new MenuShowDelayService(platform, store);
+
+        Assert.True((await service.ApplyAsync(true)).Success);
+        Assert.Equal("abc", store.Backup!.OriginalContent);
+        Assert.True((await service.RevertAsync(true)).Success);
+        Assert.Equal("abc", platform.Raw);
+        Assert.Equal(MenuDelayRegistryKind.String, platform.Kind);
+        Assert.Equal(400, platform.Effective);
+    }
+
+    [Fact]
+    public async Task Consecutive_applications_never_replace_the_first_backup_even_after_an_external_change()
+    {
+        var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "400" };
+        var store = new MemoryStore();
+        var service = new MenuShowDelayService(platform, store);
+
+        Assert.True((await service.ApplyAsync(true)).Success);
+        platform.Set("200", MenuDelayRegistryKind.String, 200);
+        Assert.True((await service.ApplyAsync(true)).Success);
+        Assert.Equal("400", store.Backup!.OriginalContent);
+        Assert.Equal("50", platform.Raw);
+
+        platform.Set("123", MenuDelayRegistryKind.String, 123);
+        Assert.True((await service.RevertAsync(true)).Success);
+        Assert.Equal("400", platform.Raw);
+        Assert.Equal(400, platform.Effective);
+    }
+
+    [Fact]
+    public async Task A_new_service_instance_reads_the_same_exact_backup_and_can_restore_it()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "wincore-menu-delay-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "400" };
+            var first = new MenuShowDelayService(platform, new WindowsMenuShowDelayStore(directory, Sid));
+            Assert.True((await first.ApplyAsync(true)).Success);
+
+            var reopened = new MenuShowDelayService(platform, new WindowsMenuShowDelayStore(directory, Sid));
+            var status = await reopened.ReadAsync(default);
+            Assert.NotNull(status.Backup);
+            Assert.Equal("400", status.Backup.OriginalContent);
+            Assert.True(status.CanRevert);
+
+            Assert.True((await reopened.RevertAsync(true)).Success);
+            Assert.Equal("400", platform.Raw);
+            Assert.Null(new WindowsMenuShowDelayStore(directory, Sid).Read());
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public async Task A_backup_from_another_account_is_not_used_or_reported_as_restorable()
+    {
+        var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "50", Effective = 50 };
+        var store = new MemoryStore
+        {
+            Backup = new(OtherSid, true, MenuDelayRegistryKind.String, "400", 400, 1),
+        };
+        var service = new MenuShowDelayService(platform, store);
+
+        var status = await service.ReadAsync(default);
+        var reverted = await service.RevertAsync(true);
+
+        Assert.Null(status.Backup);
+        Assert.Equal("MenuDelay.BackupOtherUser", status.BackupProblemKey);
+        Assert.False(status.CanRevert);
+        Assert.False(reverted.Success);
+        Assert.Equal(0, platform.RestoreCalls);
+        Assert.Equal("50", platform.Raw);
+    }
+
+    [Fact]
+    public async Task An_api_failure_changes_nothing_and_keeps_the_exact_original_backup()
+    {
+        var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "400", FailApply = true };
+        var store = new MemoryStore();
+        var service = new MenuShowDelayService(platform, store);
+
+        var result = await service.ApplyAsync(true);
+
+        Assert.False(result.Success);
+        Assert.NotEmpty(result.Message);
+        Assert.Equal("400", platform.Raw);
+        Assert.Equal("400", store.Backup!.OriginalContent);
+
+        platform.FailApply = false;
+        Assert.True((await service.RevertAsync(true)).Success);
+        Assert.Equal("400", platform.Raw);
+    }
+
+    [Fact]
+    public async Task A_store_failure_prevents_the_registry_change()
+    {
+        var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "400" };
+        var store = new MemoryStore { SaveError = new IOException("simulated") };
+        var service = new MenuShowDelayService(platform, store);
+
+        var result = await service.ApplyAsync(true);
+
+        Assert.False(result.Success);
+        Assert.Equal(0, platform.ApplyCalls);
+        Assert.Equal("400", platform.Raw);
+        Assert.Null(store.Backup);
+    }
+
+    [Fact]
+    public async Task A_failed_revert_verification_keeps_the_backup_for_a_retry()
+    {
+        var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "400" };
+        var store = new MemoryStore();
+        var service = new MenuShowDelayService(platform, store);
+        Assert.True((await service.ApplyAsync(true)).Success);
+
+        platform.IgnoreRestore = true;
+        var failed = await service.RevertAsync(true);
+
+        Assert.False(failed.Success);
+        Assert.NotNull(store.Backup);
+
+        platform.IgnoreRestore = false;
+        Assert.True((await service.RevertAsync(true)).Success);
+        Assert.Equal("400", platform.Raw);
+    }
+
+    [Fact]
+    public async Task A_rejected_confirmation_does_not_read_write_or_save()
+    {
+        var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "400" };
+        var store = new MemoryStore();
+        var service = new MenuShowDelayService(platform, store);
+
+        Assert.False((await service.ApplyAsync(confirmed: false)).Success);
+        Assert.False((await service.RevertAsync(confirmed: false)).Success);
+        Assert.Equal(0, platform.ApplyCalls);
+        Assert.Equal(0, platform.RestoreCalls);
+        Assert.Equal(0, store.Saves);
+    }
+
+    [Fact]
+    public void The_card_distinguishes_every_state_and_offers_revert_only_with_a_valid_backup()
+    {
+        var missing = new MenuDelayCard(new(new(MenuDelayState.Missing, false, MenuDelayRegistryKind.None, null, 400), null));
+        var optimized = new MenuDelayCard(new(new(MenuDelayState.Optimized, true, MenuDelayRegistryKind.String, "50", 50), null));
+        var withBackup = new MenuDelayCard(new(
+            new(MenuDelayState.Optimized, true, MenuDelayRegistryKind.String, "50", 50),
+            new(Sid, true, MenuDelayRegistryKind.String, "350", 350, 1)));
+
+        Assert.Equal("Ausente no Registro", missing.ValueText);
+        Assert.Equal("Valor ausente", missing.StateText);
+        Assert.True(missing.CanApply);
+        Assert.False(missing.CanRevert);
+        Assert.Equal("50 ms", optimized.ValueText);
+        Assert.Equal("Otimizado (50 ms)", optimized.StateText);
+        Assert.False(optimized.CanApply);
+        Assert.False(optimized.CanRevert);
+        Assert.True(withBackup.CanRevert);
+        Assert.Contains("350", withBackup.BackupText);
+    }
+
+    [Fact]
+    public void The_description_and_state_labels_are_translated_in_all_three_languages()
+    {
+        var portuguese = CultureInfo.GetCultureInfo("pt-BR");
+        var english = CultureInfo.GetCultureInfo("en-US");
+        var spanish = CultureInfo.GetCultureInfo("es-ES");
+        const string expected = "Reduz o tempo de espera para a abertura automática de submenus compatíveis do Windows de 400 ms (padrão convencional) para 50 ms, proporcionando uma interface mais responsiva. Não aumenta o desempenho do processador, da GPU ou o FPS em jogos.";
+        Assert.Equal(expected, Text("MenuDelay.Description", portuguese));
+        foreach (var culture in new[] { english, spanish })
+        {
+            var description = Text("MenuDelay.Description", culture);
+            Assert.NotEqual(expected, description);
+            Assert.Contains("50 ms", description);
+            Assert.Contains("400 ms", description);
+        }
+
+        foreach (var key in new[]
+                 {
+                     "MenuDelay.Title", "MenuDelay.CurrentLabel", "MenuDelay.ValueMissing", "MenuDelay.ValueInvalid",
+                     "MenuDelay.BackupOriginal", "MenuDelay.NoBackup",
+                     "MenuDelay.State.Optimized", "MenuDelay.State.Unavailable",
+                 })
+        {
+            var source = Text(key, portuguese);
+            Assert.NotEqual(key, source);
+            Assert.NotEqual(source, Text(key, english));
+            Assert.NotEqual(source, Text(key, spanish));
+        }
+
+        Assert.Equal("Valor ausente", Text("MenuDelay.State.Missing", portuguese));
+        Assert.Equal("Valor ausente", Text("MenuDelay.State.Missing", spanish));
+        Assert.Equal("Value missing", Text("MenuDelay.State.Missing", english));
+        Assert.Equal("Personalizado", Text("MenuDelay.State.Custom", portuguese));
+        Assert.Equal("Personalizado", Text("MenuDelay.State.Custom", spanish));
+        Assert.Equal("Custom", Text("MenuDelay.State.Custom", english));
+        Assert.Equal("Valor no válido", Text("MenuDelay.State.Invalid", spanish));
+        Assert.Equal("Convencional (400 ms)", Text("MenuDelay.State.Conventional", portuguese));
+        Assert.Equal("Convencional (400 ms)", Text("MenuDelay.State.Conventional", spanish));
+        Assert.Equal("Conventional (400 ms)", Text("MenuDelay.State.Conventional", english));
+        Assert.Equal("Aplicar", Text("MenuDelay.Apply", portuguese));
+        Assert.Equal("Aplicar", Text("MenuDelay.Apply", spanish));
+        Assert.Equal("Apply", Text("MenuDelay.Apply", english));
+        Assert.Equal("Revertir", Text("MenuDelay.Revert", spanish));
+    }
+
+    private static string Text(string key, CultureInfo culture) =>
+        LocalizationService.Resources.GetString(key, culture) ?? "";
+
+    private static MenuDelayStatus Read(FakePlatform platform) =>
+        new MenuShowDelayService(platform, new MemoryStore()).ReadAsync(default).GetAwaiter().GetResult();
+
+    private sealed class FakePlatform : IMenuShowDelayPlatform
+    {
+        public bool Exists { get; set; }
+        public MenuDelayRegistryKind Kind { get; set; }
+        public string? Raw { get; set; }
+        public int? Effective { get; set; } = 400;
+        public bool FailApply { get; set; }
+        public bool IgnoreRestore { get; set; }
+        public int ApplyCalls { get; private set; }
+        public int RestoreCalls { get; private set; }
+
+        public string CurrentUserSid() => Sid;
+
+        public MenuDelayObservation Read()
+        {
+            if (!Exists) return new(MenuDelayState.Missing, false, MenuDelayRegistryKind.None, null, Effective);
+            var parsed = MenuDelayObservation.Parse(Kind, Raw);
+            var state = parsed is int value ? MenuDelayObservation.Classify(value) : MenuDelayState.Invalid;
+            return new(state, true, Kind, Raw, Effective);
+        }
+
+        public void Apply(int milliseconds)
+        {
+            ApplyCalls++;
+            if (FailApply) throw new Win32Exception(5);
+            Set(milliseconds.ToString(CultureInfo.InvariantCulture), MenuDelayRegistryKind.String, milliseconds);
+        }
+
+        public void Restore(MenuDelayBackup backup)
+        {
+            RestoreCalls++;
+            if (IgnoreRestore) return;
+            Effective = backup.OriginalEffective;
+            if (!backup.OriginalExists)
+            {
+                Exists = false;
+                Kind = MenuDelayRegistryKind.None;
+                Raw = null;
+                return;
+            }
+            Exists = true;
+            Kind = backup.OriginalKind;
+            Raw = backup.OriginalContent;
+        }
+
+        internal void Set(string raw, MenuDelayRegistryKind kind, int effective)
+        {
+            Exists = true;
+            Raw = raw;
+            Kind = kind;
+            Effective = effective;
+        }
+    }
+
+    private sealed class MemoryStore : IMenuShowDelayStore
+    {
+        public MenuDelayBackup? Backup { get; set; }
+        public Exception? SaveError { get; set; }
+        public int Saves { get; private set; }
+
+        public IDisposable Lock() => new NoOpLock();
+        public MenuDelayBackup? Read() => Backup;
+        public void Save(MenuDelayBackup backup)
+        {
+            Saves++;
+            if (SaveError is not null) throw SaveError;
+            Backup = backup;
+        }
+
+        public void Remove() => Backup = null;
+
+        private sealed class NoOpLock : IDisposable
+        {
+            public void Dispose() { }
+        }
+    }
+}

@@ -168,6 +168,7 @@ public partial class TweaksViewModel
         Page.Writing = value;
         NotifyAnimationActions();
         NotifyHibernationActions();
+        NotifyMenuDelayActions();
     }
 
     private void OnAnimationChoiceChanged(object? sender, PropertyChangedEventArgs args)

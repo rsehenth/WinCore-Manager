@@ -8510,4 +8510,108 @@ Select this item for this review?</value></data>
   <data name="Settings.AlwaysRunAsAdministratorProtection" xml:space="preserve">
     <value>Unavailable with Windows Administrator Protection: elevation uses another account and cannot reopen this session.</value>
   </data>
+  <data name="MenuDelay.Title" xml:space="preserve">
+    <value>Speed up menu opening</value>
+  </data>
+  <data name="MenuDelay.Description" xml:space="preserve">
+    <value>Reduces the wait time for compatible Windows submenus to open automatically from 400 ms (conventional default) to 50 ms, giving a more responsive interface. It does not increase processor or GPU performance or the FPS in games.</value>
+  </data>
+  <data name="MenuDelay.CurrentLabel" xml:space="preserve">
+    <value>Current value</value>
+  </data>
+  <data name="MenuDelay.ValueMilliseconds" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="MenuDelay.ValueMissing" xml:space="preserve">
+    <value>Missing from the registry</value>
+  </data>
+  <data name="MenuDelay.ValueInvalid" xml:space="preserve">
+    <value>Invalid value</value>
+  </data>
+  <data name="MenuDelay.RegistryMissing" xml:space="preserve">
+    <value>Value missing from the registry.</value>
+  </data>
+  <data name="MenuDelay.RegistryValue" xml:space="preserve">
+    <value>Registry: {0}</value>
+  </data>
+  <data name="MenuDelay.BackupOriginal" xml:space="preserve">
+    <value>Original backup: {0}.</value>
+  </data>
+  <data name="MenuDelay.NoBackupStored" xml:space="preserve">
+    <value>No backup of the original condition. Exact restoration is not available.</value>
+  </data>
+  <data name="MenuDelay.BackupOtherUser" xml:space="preserve">
+    <value>The backup belongs to another account and will not be used.</value>
+  </data>
+  <data name="MenuDelay.BackupUnreadable" xml:space="preserve">
+    <value>The backup of the original condition could not be read.</value>
+  </data>
+  <data name="MenuDelay.NoBackup" xml:space="preserve">
+    <value>There is no backup of the original condition. Exact restoration is not available.</value>
+  </data>
+  <data name="MenuDelay.BackupFailed" xml:space="preserve">
+    <value>The original backup could not be saved. Nothing was changed.</value>
+  </data>
+  <data name="MenuDelay.BackupRemoveFailed" xml:space="preserve">
+    <value> The backup was kept; try again to remove it.</value>
+  </data>
+  <data name="MenuDelay.ApplyConfirm" xml:space="preserve">
+    <value>Current value: {0}
+New value: 50 ms.
+
+Reduces the wait time for compatible submenus. It does not increase processor or GPU performance or the FPS in games.</value>
+  </data>
+  <data name="MenuDelay.RevertConfirm" xml:space="preserve">
+    <value>Restore the exact original condition?
+
+{0}</value>
+  </data>
+  <data name="MenuDelay.Applied" xml:space="preserve">
+    <value>Menu opening set to 50 ms and verified.</value>
+  </data>
+  <data name="MenuDelay.Reverted" xml:space="preserve">
+    <value>Original condition restored and verified.</value>
+  </data>
+  <data name="MenuDelay.AlreadyApplied" xml:space="preserve">
+    <value>The setting is already applied.</value>
+  </data>
+  <data name="MenuDelay.AlreadyRestored" xml:space="preserve">
+    <value>The original condition is already restored.</value>
+  </data>
+  <data name="MenuDelay.ApiUnavailable" xml:space="preserve">
+    <value>The Windows API did not report the current menu opening time. Nothing was changed.</value>
+  </data>
+  <data name="MenuDelay.VerifyFailed" xml:space="preserve">
+    <value>The change could not be verified. The original backup was preserved.</value>
+  </data>
+  <data name="MenuDelay.OperationFailed" xml:space="preserve">
+    <value>The operation failed. The original backup was preserved.</value>
+  </data>
+  <data name="MenuDelay.OtherType" xml:space="preserve">
+    <value>unknown type</value>
+  </data>
+  <data name="MenuDelay.State.Conventional" xml:space="preserve">
+    <value>Conventional (400 ms)</value>
+  </data>
+  <data name="MenuDelay.State.Optimized" xml:space="preserve">
+    <value>Optimized (50 ms)</value>
+  </data>
+  <data name="MenuDelay.State.Custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="MenuDelay.State.Missing" xml:space="preserve">
+    <value>Value missing</value>
+  </data>
+  <data name="MenuDelay.State.Invalid" xml:space="preserve">
+    <value>Invalid value</value>
+  </data>
+  <data name="MenuDelay.State.Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="MenuDelay.Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="MenuDelay.Revert" xml:space="preserve">
+    <value>Revert</value>
+  </data>
 </root>

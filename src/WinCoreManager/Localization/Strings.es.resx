@@ -15656,4 +15656,108 @@ También puede buscar WinPE Sergei Strelec con su motor de búsqueda preferido.
   <data name="Settings.AlwaysRunAsAdministratorProtection" xml:space="preserve">
     <value>No disponible con la Protección de administrador de Windows: la elevación usa otra cuenta y no puede reabrir esta sesión.</value>
   </data>
+  <data name="MenuDelay.Title" xml:space="preserve">
+    <value>Acelerar la apertura de menús</value>
+  </data>
+  <data name="MenuDelay.Description" xml:space="preserve">
+    <value>Reduce el tiempo de espera para que los submenús compatibles de Windows se abran automáticamente de 400 ms (valor predeterminado convencional) a 50 ms, lo que ofrece una interfaz más ágil. No aumenta el rendimiento del procesador ni de la GPU, ni los FPS en juegos.</value>
+  </data>
+  <data name="MenuDelay.CurrentLabel" xml:space="preserve">
+    <value>Valor actual</value>
+  </data>
+  <data name="MenuDelay.ValueMilliseconds" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="MenuDelay.ValueMissing" xml:space="preserve">
+    <value>Ausente en el Registro</value>
+  </data>
+  <data name="MenuDelay.ValueInvalid" xml:space="preserve">
+    <value>Valor no válido</value>
+  </data>
+  <data name="MenuDelay.RegistryMissing" xml:space="preserve">
+    <value>Valor ausente en el Registro.</value>
+  </data>
+  <data name="MenuDelay.RegistryValue" xml:space="preserve">
+    <value>Registro: {0}</value>
+  </data>
+  <data name="MenuDelay.BackupOriginal" xml:space="preserve">
+    <value>Copia de seguridad original: {0}.</value>
+  </data>
+  <data name="MenuDelay.NoBackupStored" xml:space="preserve">
+    <value>Sin copia de seguridad de la condición original. La restauración exacta no está disponible.</value>
+  </data>
+  <data name="MenuDelay.BackupOtherUser" xml:space="preserve">
+    <value>La copia de seguridad pertenece a otra cuenta y no se usará.</value>
+  </data>
+  <data name="MenuDelay.BackupUnreadable" xml:space="preserve">
+    <value>No se pudo leer la copia de seguridad de la condición original.</value>
+  </data>
+  <data name="MenuDelay.NoBackup" xml:space="preserve">
+    <value>No hay copia de seguridad de la condición original. La restauración exacta no está disponible.</value>
+  </data>
+  <data name="MenuDelay.BackupFailed" xml:space="preserve">
+    <value>No se pudo guardar la copia de seguridad original. No se cambió nada.</value>
+  </data>
+  <data name="MenuDelay.BackupRemoveFailed" xml:space="preserve">
+    <value> Se conservó la copia de seguridad; inténtelo de nuevo para eliminarla.</value>
+  </data>
+  <data name="MenuDelay.ApplyConfirm" xml:space="preserve">
+    <value>Valor actual: {0}
+Valor nuevo: 50 ms.
+
+Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimiento del procesador ni de la GPU, ni los FPS en juegos.</value>
+  </data>
+  <data name="MenuDelay.RevertConfirm" xml:space="preserve">
+    <value>¿Restaurar la condición original exacta?
+
+{0}</value>
+  </data>
+  <data name="MenuDelay.Applied" xml:space="preserve">
+    <value>Apertura de menús ajustada a 50 ms y verificada.</value>
+  </data>
+  <data name="MenuDelay.Reverted" xml:space="preserve">
+    <value>Condición original restaurada y verificada.</value>
+  </data>
+  <data name="MenuDelay.AlreadyApplied" xml:space="preserve">
+    <value>El ajuste ya está aplicado.</value>
+  </data>
+  <data name="MenuDelay.AlreadyRestored" xml:space="preserve">
+    <value>La condición original ya está restaurada.</value>
+  </data>
+  <data name="MenuDelay.ApiUnavailable" xml:space="preserve">
+    <value>La API de Windows no informó el tiempo actual de apertura de menús. No se cambió nada.</value>
+  </data>
+  <data name="MenuDelay.VerifyFailed" xml:space="preserve">
+    <value>No se pudo verificar el cambio. Se conservó la copia de seguridad original.</value>
+  </data>
+  <data name="MenuDelay.OperationFailed" xml:space="preserve">
+    <value>La operación falló. Se conservó la copia de seguridad original.</value>
+  </data>
+  <data name="MenuDelay.OtherType" xml:space="preserve">
+    <value>tipo desconocido</value>
+  </data>
+  <data name="MenuDelay.State.Conventional" xml:space="preserve">
+    <value>Convencional (400 ms)</value>
+  </data>
+  <data name="MenuDelay.State.Optimized" xml:space="preserve">
+    <value>Optimizado (50 ms)</value>
+  </data>
+  <data name="MenuDelay.State.Custom" xml:space="preserve">
+    <value>Personalizado</value>
+  </data>
+  <data name="MenuDelay.State.Missing" xml:space="preserve">
+    <value>Valor ausente</value>
+  </data>
+  <data name="MenuDelay.State.Invalid" xml:space="preserve">
+    <value>Valor no válido</value>
+  </data>
+  <data name="MenuDelay.State.Unavailable" xml:space="preserve">
+    <value>No disponible</value>
+  </data>
+  <data name="MenuDelay.Apply" xml:space="preserve">
+    <value>Aplicar</value>
+  </data>
+  <data name="MenuDelay.Revert" xml:space="preserve">
+    <value>Revertir</value>
+  </data>
 </root>
