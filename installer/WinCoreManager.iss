@@ -3,7 +3,7 @@
 ; with its own consent step and UAC prompt, when a signed build has the administrative gate open.
 
 #ifndef AppVersion
-  #error Pass /DAppVersion=x.y.z-rc.n
+  #error Pass /DAppVersion=x.y.z or x.y.z-rc.n
 #endif
 #ifndef NumericVersion
   #error Pass /DNumericVersion=x.y.z.n
@@ -121,6 +121,9 @@ const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{7E5B1C3A-9D42-4F6B-8A17-2C0E5D9B4F31}_is1';
   Marker = 'WinCoreManager.installed';
   Pending = 'WinCoreManager.installing';
+  InstalledStartup = 'WinCoreManager.Installed';
+  RunSubkey = '\Software\Microsoft\Windows\CurrentVersion\Run';
+  StartupApprovalSubkey = '\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run';
   InvalidHandle = -1;
 
 var
@@ -303,10 +306,40 @@ begin
   if not Result then SuppressibleMsgBox(Error, mbError, MB_OK, IDOK);
 end;
 
+procedure RemoveInstalledStartup;
+var
+  Profiles: TArrayOfString;
+  I: Integer;
+  Command, Expected, ProfileRun: string;
+begin
+  Expected := '"' + ExpandConstant('{app}\{#AppExe}') + '" --windows-startup';
+  if not RegGetSubkeyNames(HKU, '', Profiles) then
+  begin
+    Log('Could not enumerate loaded profiles for startup cleanup.');
+    exit;
+  end;
+  for I := 0 to GetArrayLength(Profiles) - 1 do
+  begin
+    { Only loaded user hives. Compare the literal command and never touch the portable value. }
+    if (Pos('S-1-', Profiles[I]) <> 1) or (Pos('_', Profiles[I]) <> 0) then continue;
+    ProfileRun := Profiles[I] + RunSubkey;
+    if not RegQueryStringValue(HKU, ProfileRun, InstalledStartup, Command) then continue;
+    if CompareText(Command, Expected) <> 0 then continue;
+    if not RegDeleteValue(HKU, ProfileRun, InstalledStartup) then
+      Log('Could not remove the installed startup entry.')
+    else if RegValueExists(HKU, Profiles[I] + StartupApprovalSubkey, InstalledStartup) then
+      if not RegDeleteValue(HKU, Profiles[I] + StartupApprovalSubkey, InstalledStartup) then
+        Log('Could not remove the installed startup approval value.');
+  end;
+end;
+
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 begin
   if Step = usPostUninstall then
+  begin
+    RemoveInstalledStartup;
     RegDeleteKeyIfEmpty(HKLM64, DeploymentKey);
+  end;
 end;
 
 procedure DeinitializeUninstall;

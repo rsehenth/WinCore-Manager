@@ -10,6 +10,7 @@ param(
     [Parameter(Mandatory)] [string] $ReleaseDirectory,
     [Parameter(Mandatory)] [ValidatePattern('^\d+\.\d+\.\d+(?:-rc\.\d+)?$')] [string] $Version,
     [Parameter(Mandatory)] [string] $EvidenceDirectory,
+    [string] $PreviousInstaller,
     [switch] $DisposableWindows
 )
 
@@ -42,8 +43,19 @@ $pending = Join-Path $install 'WinCoreManager.installing'
 $start = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'WinCore Manager.lnk'
 $desktop = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'WinCore Manager.lnk'
 $userData = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'WinCoreManager\Installed'
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$approvalKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
+$installedValue = 'WinCoreManager.Installed'
+$portableValue = 'WinCoreManager'
 if (@($install, $deployment, $entry, $start, $desktop, $userData) | Where-Object { Test-Path -LiteralPath $_ }) {
     throw 'The disposable machine must start without WinCore Manager files and registration.'
+}
+foreach ($key in $runKey, $approvalKey) {
+    foreach ($name in $installedValue, $portableValue) {
+        if (Get-ItemProperty -LiteralPath $key -Name $name -ErrorAction SilentlyContinue) {
+            throw 'The disposable account already has a WinCore startup entry.'
+        }
+    }
 }
 
 function Invoke-Setup([string] $Name, [string] $Image, [string] $Arguments, [bool] $ExpectSuccess = $true) {
@@ -88,14 +100,22 @@ function Assert-InstalledFiles {
 $unsafe = Join-Path $logs 'outside-program-files'
 Invoke-Setup 'unsafe-directory-en' $setup ('/LANG=en /DIR="{0}"' -f $unsafe) $false
 if (Test-Path -LiteralPath $unsafe) { throw 'Unsafe destination was created.' }
-Invoke-Setup 'new-silent-en' $setup '/LANG=en /TASKS=desktopicon'
-Assert-InstalledFiles
+if ($PreviousInstaller) {
+    $previous = (Resolve-Path -LiteralPath $PreviousInstaller).Path
+    Invoke-Setup 'new-silent-rc27-en' $previous '/LANG=en /TASKS=desktopicon'
+    if ((Get-ItemProperty -LiteralPath $entry).DisplayVersion -cne '1.0.0-rc.27') {
+        throw 'Expected an installed RC.27 baseline.'
+    }
+} else {
+    Invoke-Setup 'new-silent-en' $setup '/LANG=en /TASKS=desktopicon'
+    Assert-InstalledFiles
+}
 if (!(Test-Path -LiteralPath $desktop)) { throw 'The enabled desktop shortcut is missing.' }
 
 $lease = [IO.File]::Open($marker, 'Open', 'Read', 'Read')
 try { Invoke-Setup 'running-app-ptbr' $setup '/LANG=ptbr' $false }
 finally { $lease.Dispose() }
-Assert-InstalledFiles
+if (!$PreviousInstaller) { Assert-InstalledFiles }
 
 foreach ($name in 'settings.json', 'History/history.db', 'Backups/recovery.test', 'Quarantine/preserved.test') {
     $file = Join-Path $userData $name
@@ -104,6 +124,10 @@ foreach ($name in 'settings.json', 'History/history.db', 'Backups/recovery.test'
 }
 $unrelated = Join-Path $install 'preserve-test.txt'
 [IO.File]::WriteAllText($unrelated, 'Not part of the installation')
+if ($PreviousInstaller) {
+    Invoke-Setup 'upgrade-rc27-to-stable-ptbr' $setup '/WINCOREUPDATE /LANG=ptbr'
+    Assert-InstalledFiles
+}
 [IO.File]::WriteAllText($pending, 'interruption fixture')
 Invoke-Setup 'resume-update-ptbr' $setup '/WINCOREUPDATE /LANG=ptbr'
 Assert-InstalledFiles
@@ -115,7 +139,29 @@ if ((Split-Path -Parent $registeredUninstaller) -ine $install -or
     (Split-Path -Leaf $registeredUninstaller) -notmatch '^unins\d+\.exe$') {
     throw 'Unexpected registered uninstaller.'
 }
+$installedCommand = '"{0}" --windows-startup' -f (Join-Path $install 'WinCoreManager.exe')
+$portableApp = Join-Path $logs 'portable\WinCoreManager\WinCoreManager.exe'
+[IO.Compression.ZipFile]::ExtractToDirectory($zip, (Join-Path $logs 'portable'))
+if (!(Test-Path -LiteralPath $portableApp -PathType Leaf)) { throw 'Missing portable coexistence fixture.' }
+$portableCommand = '"{0}" --windows-startup' -f $portableApp
+$approval = [byte[]]@(2,0,0,0,0,0,0,0,0,0,0,0)
+foreach ($key in $runKey, $approvalKey) { $null = New-Item -Path $key -Force }
+$null = New-ItemProperty -LiteralPath $runKey -Name $installedValue -Value $installedCommand -PropertyType String
+$null = New-ItemProperty -LiteralPath $runKey -Name $portableValue -Value $portableCommand -PropertyType String
+$null = New-ItemProperty -LiteralPath $approvalKey -Name $installedValue -Value $approval -PropertyType Binary
+$null = New-ItemProperty -LiteralPath $approvalKey -Name $portableValue -Value $approval -PropertyType Binary
 Invoke-Setup 'uninstall' $registeredUninstaller ''
+foreach ($key in $runKey, $approvalKey) {
+    if (Get-ItemProperty -LiteralPath $key -Name $installedValue -ErrorAction SilentlyContinue) {
+        throw 'The installed startup entry survived uninstall.'
+    }
+}
+if ((Get-ItemProperty -LiteralPath $runKey -Name $portableValue).$portableValue -cne $portableCommand -or
+    ((Get-ItemProperty -LiteralPath $approvalKey -Name $portableValue).$portableValue -join ',') -cne ($approval -join ',') -or
+    !(Test-Path -LiteralPath $portableApp -PathType Leaf)) {
+    throw 'Uninstall altered the portable startup entry or executable.'
+}
+Write-Host 'PASS installed startup removal and portable startup preservation'
 if (@($marker, $pending, $entry, $deployment, $desktop, $start, (Join-Path $install 'WinCoreManager.exe')) |
     Where-Object { Test-Path -LiteralPath $_ }) { throw 'Owned files or registration survived uninstall.' }
 if (!(Test-Path -LiteralPath $unrelated) -or

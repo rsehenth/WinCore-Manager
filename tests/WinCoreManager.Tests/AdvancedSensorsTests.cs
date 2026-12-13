@@ -257,6 +257,8 @@ public sealed class AdvancedSensorsTests : IDisposable
             if (first) await sensors.ChangeAsync(AdvancedAction.RestoreLimited);
             else await sensors.CheckAsync();
             var advanced = new AdvancedSensorsViewModel(sensors, new NoNavigation());
+            var defaultChannel = GitHubReleases.DefaultChannel(GitHubReleases.InstalledVersion);
+            var savedChannel = defaultChannel == UpdateChannel.Stable ? UpdateChannel.Prerelease : UpdateChannel.Stable;
             var update = new SelfUpdateViewModel(settings, StartupPresentationTests.NoReleaseChecks,
                 GitHubReleases.InstalledVersion, portable);
             var viewModel = new SettingsViewModel(settings, new FakeHistoryService(), new StartupPresentationTests.OfflineWinGet(),
@@ -278,15 +280,15 @@ public sealed class AdvancedSensorsTests : IDisposable
                 var channel = Assert.IsType<ComboBox>(page.FindName("UpdateChannelPicker"));
                 Assert.Equal(first ? LocalizationService.Portuguese : LocalizationService.English,
                     Assert.IsType<LanguageOption>(language.SelectedItem).Code);
-                Assert.Equal((int)(first ? UpdateChannel.Prerelease : UpdateChannel.Stable), channel.SelectedIndex);
+                Assert.Equal((int)(first ? defaultChannel : savedChannel), channel.SelectedIndex);
                 Assert.False(update.CheckOnStartup);
                 if (first)
                 {
                     Assert.Equal(initialSettings, File.ReadAllText(settingsPath));
                     language.SelectedIndex = 1;
-                    channel.SelectedIndex = (int)UpdateChannel.Stable;
+                    channel.SelectedIndex = (int)savedChannel;
                     Assert.Equal(LocalizationService.English, settings.Settings.Language);
-                    Assert.Equal(nameof(UpdateChannel.Stable), settings.Settings.UpdateChannel);
+                    Assert.Equal(savedChannel.ToString(), settings.Settings.UpdateChannel);
                 }
                 main.OpenSensors();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
