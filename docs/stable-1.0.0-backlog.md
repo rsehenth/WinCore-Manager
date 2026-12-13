@@ -86,18 +86,20 @@ A preferência de modo administrador foi implementada e validada em laboratório
 
 ## Etapa 09B
 
-- **Correções.** O [relatório da Etapa 09B](stable-1.0.0-etapa09b-correcoes.md) registra as correções, os testes e os resultados.
+- **Correções.** O [relatório da Etapa 09B](stable-1.0.0-etapa09b-correcoes.md) registra cada achado, a correção, o teste e o resultado.
   - M-01: prova pelo marcador quando falta `Deployment\Path`, e desinstalação interrompida marcada como pendente.
   - M-02: com Administrator Protection, aviso único, preferência desativada e opção bloqueada.
   - M-03: testes de ponta a ponta do Registro inconclusivo.
-  - B-01 a B-06: DLL nos trabalhadores, reabertura após a atualização com o token original, mensagem para instalação antiga, proteção do espanhol sem versão fixa, limite do teste de progresso e tempo limite do CI.
-- **Validação.**
+  - B-01 e B-03 a B-06: restrição de DLL nos trabalhadores, mensagem para instalação antiga, proteção do espanhol sem versão fixa, limite do teste de progresso e tempo limite do CI.
+- **B-02 revertido por decisão do proprietário.** O atualizador instalado continua elevando diretamente o EXE autenticado e fixado, sem reabertura automática. O handshake e `ExecAsOriginalUser` foram removidos.
+- **Validação de `53a73c1`.**
   - Regressão direcionada: 623 aprovados, nenhuma falha e 23 ignorados por KTM, elevação ou volume.
+  - Atualizador instalado: 12 de 12 testes, incluindo recusa do UAC, integridade e preservação de dados.
   - Quatro builds Release, Nebula 54/54, recuperação 13/13 e smoke nos três idiomas.
   - Paridade do instalador, procedência e Graphify atualizados.
-  - Candidatos de `dd76891` em `etapa09b\candidatos`.
-- **Pendências reais.**
-  - Executar o ciclo instalado no CI e em VM: UAC, Administrator Protection, queda de energia e os dois testes elevados.
-  - O proprietário decide o modelo de elevação da atualização instalada.
+  - Candidatos em `etapa09b-final\candidatos`.
+- **Condições obrigatórias antes da publicação.**
+  - Executar o ciclo instalado no CI e em VM: abertura real, atualização com UAC aceito e recusado, interrupção da instalação e da desinstalação, desinstalação com o app aberto, downgrade, Administrator Protection, segundo perfil, queda de energia e os dois testes elevados.
   - Executar os testes `[HkcuKtmFact]` com KTM disponível.
+  - Medir a duração do CI.
   - Fazer o ciclo físico do AudioRouter.
