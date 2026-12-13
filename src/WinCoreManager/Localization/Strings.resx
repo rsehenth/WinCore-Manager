@@ -8617,4 +8617,22 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="MenuDelay.Revert" xml:space="preserve">
     <value>Reverter</value>
   </data>
+  <data name="Settings.Sounds" xml:space="preserve">
+    <value>Sons</value>
+  </data>
+  <data name="Settings.SoundsDescription" xml:space="preserve">
+    <value>Efeitos de áudio do WinCore Manager.</value>
+  </data>
+  <data name="Settings.StartupSound" xml:space="preserve">
+    <value>Som de inicialização</value>
+  </data>
+  <data name="Settings.StartupSoundDescription" xml:space="preserve">
+    <value>Reproduzir um efeito sonoro ao abrir o WinCore Manager.</value>
+  </data>
+  <data name="Settings.CompletionSound" xml:space="preserve">
+    <value>Som de conclusão de tarefas</value>
+  </data>
+  <data name="Settings.CompletionSoundDescription" xml:space="preserve">
+    <value>Reproduzir um efeito sonoro quando uma operação for concluída com sucesso.</value>
+  </data>
 </root>

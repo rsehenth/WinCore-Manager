@@ -127,13 +127,17 @@ public partial class BackgroundAppsViewModel : ViewModelBase
     private Task? _readTask;
     private CancellationTokenSource? _readCancellation;
 
-    public BackgroundAppsViewModel(BackgroundAppsService service, IWindowsFeatureConfirmation confirmation, TimeProvider? time = null)
+    public BackgroundAppsViewModel(BackgroundAppsService service, IWindowsFeatureConfirmation confirmation, TimeProvider? time = null,
+        Services.Sounds.ISoundService? sounds = null)
     {
         Title = LocalizationService.Source("Message.BackgroundApps");
         _service = service;
         _confirmation = confirmation;
         _time = time ?? TimeProvider.System;
+        _sounds = sounds;
     }
+
+    private readonly Services.Sounds.ISoundService? _sounds;
 
     [ObservableProperty] private IReadOnlyList<BackgroundAppRow> _visible = [];
     [ObservableProperty] private string _searchText = "";
@@ -337,6 +341,7 @@ public partial class BackgroundAppsViewModel : ViewModelBase
             var result = await _service.ApplyAsync(changes, confirmed: true);
             if (_active) await (_readTask = LoadAsync());
             Message = result.Message;
+            if (result.Success) _sounds?.NotifyTaskCompleted();
         }
         finally { IsChanging = false; }
     }
@@ -358,6 +363,7 @@ public partial class BackgroundAppsViewModel : ViewModelBase
             var result = await _service.UndoAsync(inverted, confirmed: true);
             if (_active) await (_readTask = LoadAsync());
             Message = result.Message;
+            if (result.Success) _sounds?.NotifyTaskCompleted();
         }
         finally { IsChanging = false; }
     }

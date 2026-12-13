@@ -187,6 +187,7 @@ public partial class StartupViewModel : ViewModelBase
     private readonly IStartupConfirmation _confirmation;
     private readonly IExternalNavigation _external;
     private readonly IWindowsTools? _tools;
+    private readonly Services.Sounds.ISoundService? _sounds;
     private StartupInventoryResult _current = StartupInventoryResult.Empty;
     private readonly Dictionary<string, StartupIntent> _pending = new(StringComparer.Ordinal);
     public int PendingCount => _pending.Count;
@@ -248,7 +249,8 @@ public partial class StartupViewModel : ViewModelBase
     private bool _isBusy;
 
     public StartupViewModel(IStartupInventory inventory, IStartupChanges changes,
-        IStartupConfirmation confirmation, IExternalNavigation external, IWindowsTools? tools = null)
+        IStartupConfirmation confirmation, IExternalNavigation external, IWindowsTools? tools = null,
+        Services.Sounds.ISoundService? sounds = null)
     {
         Title = LocalizationService.Source("Message.Startup");
         _inventory = inventory;
@@ -256,6 +258,7 @@ public partial class StartupViewModel : ViewModelBase
         _confirmation = confirmation;
         _external = external;
         _tools = tools;
+        _sounds = sounds;
         _selectedStatus = StatusOptions[0];
         _selectedSource = SourceOptions[0];
     }
@@ -348,6 +351,10 @@ public partial class StartupViewModel : ViewModelBase
                 BatchDetails = string.Join(Environment.NewLine, outcomes.Select(outcome =>
                     $"{outcome.Intent.Entry.DisplayName ?? outcome.Intent.Entry.Name} · {outcome.Result.Message}"));
             }
+            // One effect per applied batch, and only when nothing was refused, cancelled or unchanged.
+            var changed = outcomes.Count(outcome => outcome.Result.Status == StartupChangeStatus.Applied);
+            if (changed > 0 && outcomes.All(outcome => outcome.Result.Status == StartupChangeStatus.Applied))
+                _sounds?.NotifyTaskCompleted();
         }
         catch (OperationCanceledException) { Message = LocalizationService.Source("Message.ChangeCanceled"); }
         catch (Exception ex) when (StartupErrors.Expected(ex))

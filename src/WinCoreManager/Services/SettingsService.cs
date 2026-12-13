@@ -202,6 +202,16 @@ public sealed class SettingsService : ISettingsService
             {
                 loaded.StartWithWindows = startWithWindows.GetBoolean();
             }
+            if (root.TryGetProperty(nameof(AppSettings.StartupSoundEnabled), out var startupSound)
+                && startupSound.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                loaded.StartupSoundEnabled = startupSound.GetBoolean();
+            }
+            if (root.TryGetProperty(nameof(AppSettings.TaskCompletionSoundEnabled), out var completionSound)
+                && completionSound.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                loaded.TaskCompletionSoundEnabled = completionSound.GetBoolean();
+            }
             if (root.TryGetProperty(nameof(AppSettings.UpdatesListRatio), out var ratio)
                 && ratio.ValueKind == JsonValueKind.Number && ratio.TryGetDouble(out var weight)
                 && double.IsFinite(weight) && weight > 0 && weight < 1)

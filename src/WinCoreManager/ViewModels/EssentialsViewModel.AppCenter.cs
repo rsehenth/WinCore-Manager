@@ -21,6 +21,7 @@ public partial class EssentialsViewModel
     private AppCenter? _appCenter;
     private AppKitStore? _kits;
     private AppCenterIcons? _icons;
+    private readonly Services.Sounds.ISoundService? _sounds;
     private Task? _iconRefresh;
     private readonly Stopwatch _checkClock = new();
     private readonly SemaphoreSlim _checkGate = new(1, 1);
@@ -63,12 +64,14 @@ public partial class EssentialsViewModel
     [ObservableProperty] private int _appCenterCheckNotVerified;
 
     internal EssentialsViewModel(IEssentialNavigation navigation, IEssentialInstallationService installation,
-        AppCenter appCenter, AppKitStore kits, AppCenterIcons icons, IProgramInventoryService? inventory = null) : this(navigation, installation)
+        AppCenter appCenter, AppKitStore kits, AppCenterIcons icons, IProgramInventoryService? inventory = null,
+        Services.Sounds.ISoundService? sounds = null) : this(navigation, installation)
     {
         _appCenter = appCenter;
         _kits = kits;
         _icons = icons;
         _inventory = inventory;
+        _sounds = sounds;
         AppHub = new(this);
     }
 
@@ -407,7 +410,11 @@ public partial class EssentialsViewModel
             }, reserve, ((IProgress<AppInstallProgress>)progress).Report, token);
             LastInstallReport = report;
             InstallationProgress = report.Results;
-            var installed = report.Results.Where(item => item.State is AppInstallState.Installed or AppInstallState.AlreadyInstalled);
+            var installed = report.Results.Where(item => item.State is AppInstallState.Installed or AppInstallState.AlreadyInstalled).ToArray();
+            // One effect per finished install batch, only when every requested app is now installed.
+            if (installed.Any(item => item.State == AppInstallState.Installed) &&
+                installed.Length == report.Results.Count)
+                _sounds?.NotifyTaskCompleted();
             var states = new Dictionary<string, EssentialDetection>(_catalogStates);
             foreach (var item in installed)
             {

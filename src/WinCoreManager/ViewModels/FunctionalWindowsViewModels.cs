@@ -17,6 +17,7 @@ public sealed partial class PrivacyViewModel : ViewModelBase
     private readonly PrivacyService _service;
     private readonly IHistoryService? _history;
     private readonly PrivacyServiceInventory? _services;
+    private readonly Services.Sounds.ISoundService? _sounds;
     private readonly Func<CancellationToken, Task<IReadOnlyList<ProtectionReading>>> _readProtection;
     public Func<PrivacyOption, bool, bool>? ConfirmChange { get; set; }
     /// <summary>Confirmação humana; modo null = restaurar a inicialização original.</summary>
@@ -24,11 +25,13 @@ public sealed partial class PrivacyViewModel : ViewModelBase
     public PrivacyPresentation Presentation { get; }
 
     internal PrivacyViewModel(PrivacyService service, Func<CancellationToken, Task<IReadOnlyList<ProtectionReading>>>? readProtection = null,
-        IHistoryService? history = null, PrivacyServiceInventory? services = null)
+        IHistoryService? history = null, PrivacyServiceInventory? services = null,
+        Services.Sounds.ISoundService? sounds = null)
     {
         _service = service;
         _services = services;
         _history = history;
+        _sounds = sounds;
         _readProtection = readProtection ?? WindowsProtectionInventory.ReadAsync;
         Title = LocalizationService.Source("Functional.Privacy");
         Page = new(RefreshCommand);
@@ -99,6 +102,8 @@ public sealed partial class PrivacyViewModel : ViewModelBase
         try
         {
             LastChange = await _service.ChangeAsync(id, undo, confirm, token);
+            if (LastChange is PrivacyChangeStatus.Applied or PrivacyChangeStatus.Undone)
+                _sounds?.NotifyTaskCompleted();
             if (context != _privacyContext)
             {
                 if (LastChange != PrivacyChangeStatus.Cancelled && _history is not null)
@@ -168,6 +173,8 @@ public sealed partial class PrivacyViewModel : ViewModelBase
         try
         {
             LastServiceChange = await operation();
+            if (LastServiceChange is ServiceChangeStatus.Applied or ServiceChangeStatus.Restored)
+                _sounds?.NotifyTaskCompleted();
             if (context != _privacyContext) return;
             try
             {
@@ -268,10 +275,12 @@ public sealed record ServiceControlRequest(string Name, ServiceControl Action);
 public sealed partial class DriversViewModel : ViewModelBase
 {
     private readonly DriverUpdateService _service;
+    private readonly Services.Sounds.ISoundService? _sounds;
 
-    internal DriversViewModel(DriverUpdateService service)
+    internal DriversViewModel(DriverUpdateService service, Services.Sounds.ISoundService? sounds = null)
     {
         _service = service;
+        _sounds = sounds;
         Title = LocalizationService.Source("Functional.Drivers");
         Presentation = new(this);
     }
@@ -407,6 +416,7 @@ public sealed partial class DriversViewModel : ViewModelBase
                 }, token);
                 if (LastBackup is null)
                     Error = token.IsCancellationRequested || confirmationRequested && !accepted ? "DriverCancelled" : "BackupUnavailable";
+                else _sounds?.NotifyTaskCompleted();
             }, token)
             : Task.CompletedTask;
 
@@ -449,6 +459,8 @@ public sealed partial class DriversViewModel : ViewModelBase
                     Error = "DriverCancelled";
                     return;
                 }
+                if (LastInstall.Items.Length > 0 && LastInstall.Items.All(item => item.State == DriverInstallState.Succeeded))
+                    _sounds?.NotifyTaskCompleted();
                 // The plan is spent; reread what Windows now reports so the next plan starts from the real state.
                 Plan = null;
                 Search = null;

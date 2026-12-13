@@ -135,6 +135,7 @@ public partial class TweaksViewModel
             await (_menuDelayRead = ReloadPhaseAsync("SettingsPage.Phase.MenuDelay", LoadMenuDelayAsync,
                 () => MenuDelay is { RestrictionText.Length: 0 }));
             MenuDelayResult = result.Message;
+            if (result.Success) _sounds?.NotifyTaskCompleted();
         }
         finally { IsChanging = false; }
     }

@@ -153,6 +153,7 @@ public sealed partial class BenchmarkViewModel
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Error = L("Benchmark.Error.History", e.Message); }
             Message = run.Stress.StoppedEarly && run.Stress.Reason != StressStopReason.Cancelled
                 ? L("Benchmark.Stress.StoppedSafety") : L("Benchmark.Stress.Finished");
+            if (run.Stress.Reason == StressStopReason.Completed) _sounds?.NotifyTaskCompleted();
         }
         Render();
     }

@@ -1,0 +1,100 @@
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows.Media;
+
+namespace WinCoreManager.Services.Sounds;
+
+/// <summary>WPF MediaPlayer: asynchronous MP3 playback at the Windows volume, with no helper process.</summary>
+internal sealed class MediaPlayerPlayback : ISoundPlayback
+{
+    private MediaPlayer? _player;
+    private bool _playing;
+
+    public bool IsPlaying => _playing;
+
+    public void Play(string filePath)
+    {
+        Stop();
+        var player = new MediaPlayer();
+        player.MediaEnded += OnFinished;
+        player.MediaFailed += OnFinished;
+        player.Open(new Uri(filePath, UriKind.Absolute));
+        player.Play();
+        _player = player;
+        _playing = true;
+    }
+
+    private void OnFinished(object? sender, EventArgs e) => Stop();
+
+    public void Stop()
+    {
+        var player = _player;
+        _player = null;
+        _playing = false;
+        if (player is null) return;
+        try
+        {
+            player.MediaEnded -= OnFinished;
+            player.MediaFailed -= OnFinished;
+            player.Stop();
+            player.Close();
+        }
+        catch (Exception error) when (error is InvalidOperationException or COMException)
+        {
+            // A vanished audio endpoint is not an application error.
+        }
+    }
+
+    public void Dispose() => Stop();
+}
+
+/// <summary>Reads the two embedded clips and hands MediaPlayer a local file it owns.</summary>
+internal sealed class EmbeddedSoundLibrary : ISoundClipLibrary
+{
+    private readonly Assembly _assembly;
+    private readonly string _directory;
+    private readonly Lock _gate = new();
+
+    public EmbeddedSoundLibrary()
+        : this(typeof(EmbeddedSoundLibrary).Assembly, Path.Combine(Path.GetTempPath(), "WinCoreManager.Sounds"))
+    {
+    }
+
+    internal EmbeddedSoundLibrary(Assembly assembly, string directory)
+    {
+        _assembly = assembly;
+        _directory = directory;
+    }
+
+    public string Materialize(SoundClip clip)
+    {
+        var (resource, fileName) = Descriptor(clip);
+        var target = Path.Combine(_directory, fileName);
+        lock (_gate)
+        {
+            if (File.Exists(target) && new FileInfo(target).Length > 0) return target;
+            using var source = _assembly.GetManifestResourceStream(resource) ??
+                throw new InvalidDataException("Missing embedded sound: " + resource);
+            Directory.CreateDirectory(_directory);
+            var temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                using (var output = File.Create(temporary)) source.CopyTo(output);
+                File.Move(temporary, target, overwrite: true);
+            }
+            finally
+            {
+                try { File.Delete(temporary); }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+            }
+            return target;
+        }
+    }
+
+    internal static (string Resource, string FileName) Descriptor(SoundClip clip) => clip switch
+    {
+        SoundClip.Startup => ("WinCoreManager.Sounds.bootstart.mp3", "bootstart.mp3"),
+        _ => ("WinCoreManager.Sounds.success.mp3", "success.mp3"),
+    };
+}

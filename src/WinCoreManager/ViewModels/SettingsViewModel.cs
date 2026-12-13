@@ -104,6 +104,32 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    public bool StartupSound
+    {
+        get => _settings.Settings.StartupSoundEnabled;
+        set
+        {
+            var previous = StartupSound;
+            if (value == previous) return;
+            _settings.Settings.StartupSoundEnabled = value;
+            if (!SaveWithNote(string.Empty)) _settings.Settings.StartupSoundEnabled = previous;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool TaskCompletionSound
+    {
+        get => _settings.Settings.TaskCompletionSoundEnabled;
+        set
+        {
+            var previous = TaskCompletionSound;
+            if (value == previous) return;
+            _settings.Settings.TaskCompletionSoundEnabled = value;
+            if (!SaveWithNote(string.Empty)) _settings.Settings.TaskCompletionSoundEnabled = previous;
+            OnPropertyChanged();
+        }
+    }
+
     public bool StartWithWindows
     {
         get => _windowsStartupStatus.State == WindowsStartupState.Enabled;

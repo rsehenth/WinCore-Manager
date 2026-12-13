@@ -183,8 +183,9 @@ public partial class UpdatesViewModel
         EnsureInterruptionPolling();
     }
 
-    internal UpdatesViewModel(IWinGetService winGet, IHistoryService history, ISettingsService settings, WinGetInterruptionStore store)
-        : this(winGet, history)
+    internal UpdatesViewModel(IWinGetService winGet, IHistoryService history, ISettingsService settings, WinGetInterruptionStore store,
+        Services.Sounds.ISoundService? sounds = null)
+        : this(winGet, history, sounds)
     {
         _settings = settings;
         LoadListPreferences(settings.Settings);

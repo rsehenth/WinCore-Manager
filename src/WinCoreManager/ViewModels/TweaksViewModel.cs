@@ -33,6 +33,7 @@ public partial class TweaksViewModel : ViewModelBase
     private readonly TweakService _service;
     private readonly RestorePointService _restore;
     private readonly IWindowsFeatureConfirmation _confirmation;
+    private readonly Services.Sounds.ISoundService? _sounds;
     private CancellationTokenSource _queries = new();
     private Task? _opening;
     private TweakChange? _undo;
@@ -109,16 +110,20 @@ public partial class TweaksViewModel : ViewModelBase
         || IsMenuDelayLoading;
 
     public TweaksViewModel(TweakService service, RestorePointService restore, IWindowsFeatureConfirmation confirmation,
-        BackgroundAppsViewModel? backgroundApps = null, MenuShowDelayService? menuDelay = null)
+        BackgroundAppsViewModel? backgroundApps = null, MenuShowDelayService? menuDelay = null,
+        Services.Sounds.ISoundService? sounds = null)
     {
         Title = LocalizationService.Source("Message.Tweaks");
         _service = service;
         _restore = restore;
         _confirmation = confirmation;
         BackgroundApps = backgroundApps;
+        _sounds = sounds;
         if (menuDelay is not null) AttachMenuShowDelay(menuDelay);
         Page = new(RefreshCommand);
     }
+
+    internal Services.Sounds.ISoundService? SoundService => _sounds;
 
     private static bool IsPower(TweakSetting setting) => setting <= TweakSetting.SleepDc;
     private static bool IsFolderOption(TweakSetting setting) => setting >= TweakSetting.FileExtensions;
@@ -230,6 +235,7 @@ public partial class TweaksViewModel : ViewModelBase
                     : Task.CompletedTask;
             await Task.WhenAll(affected, ReloadPhaseAsync("SettingsPage.Phase.Recovery", LoadUndoAsync, () => !Status.Keys.Any()));
             Message = result.Message;
+            if (result.Success) _sounds?.NotifyTaskCompleted();
         }
         finally { IsChanging = false; _changingSetting = null; }
     }

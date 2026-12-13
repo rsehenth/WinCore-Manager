@@ -21,6 +21,7 @@ public partial class UninstallersViewModel : ViewModelBase
     private readonly UninstallBatchRunner _batch;
     private readonly IResidueAnalysisService _residues;
     private readonly IWindowsTools? _windowsTools;
+    private readonly Services.Sounds.ISoundService? _sounds;
     private readonly SynchronizationContext _ui;
 
     private CancellationTokenSource? _scanCts;
@@ -50,7 +51,8 @@ public partial class UninstallersViewModel : ViewModelBase
         IUninstallPlanner planner,
         UninstallBatchRunner batch,
         IResidueAnalysisService residues,
-        IWindowsTools? windowsTools = null)
+        IWindowsTools? windowsTools = null,
+        Services.Sounds.ISoundService? sounds = null)
     {
         Title = LocalizationService.Source("Uninstaller.Title");
         _inventory = inventory;
@@ -58,6 +60,7 @@ public partial class UninstallersViewModel : ViewModelBase
         _batch = batch;
         _residues = residues;
         _windowsTools = windowsTools;
+        _sounds = sounds;
         _ui = new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher);
 
         Rows.CollectionChanged += (_, _) => NotifySummaryChanged();
@@ -654,6 +657,10 @@ public partial class UninstallersViewModel : ViewModelBase
 
         if (report is not null)
         {
+            // One effect for the whole batch, only when every requested item succeeded.
+            if (Services.Sounds.SoundCompletionPolicy.AllSucceeded(report.SuccessCount, report.FailureCount,
+                    report.CancelledCount, report.NotExecutableCount) && !hasInterrupted && !cancellation.IsCancellationRequested)
+                _sounds?.NotifyTaskCompleted();
             await HandlePostUninstallFlowAsync(report, residueTargets, hasInterrupted).ConfigureAwait(true);
         }
         else if (cancelledBeforeFinish)

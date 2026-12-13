@@ -1,0 +1,351 @@
+using System.Globalization;
+using System.IO;
+using System.Security.Cryptography;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using Microsoft.Extensions.DependencyInjection;
+using WinCoreManager.Localization;
+using WinCoreManager.Models;
+using WinCoreManager.Services;
+using WinCoreManager.Services.Sounds;
+using WinCoreManager.Views;
+
+namespace WinCoreManager.Tests;
+
+// Stable Etapa 09E: two authorized effects, one centralized service, independent preferences.
+public sealed class StableEtapa09eTests
+{
+    private const string StartupHash = "3798e52c8614253f2ed417f8012722bb53643a20fa46c4fa9eb11c378b5c073c";
+    private const string CompletionHash = "15cef67d212e4d521f916d644ec45e0f5e8bd2cc82a1657cb4f81d3148db1acf";
+
+    private sealed class FakePlayback : ISoundPlayback
+    {
+        public List<string> Played { get; } = [];
+        public bool IsPlaying { get; private set; }
+        public bool FailOnPlay { get; set; }
+        public int DisposeCalls { get; private set; }
+
+        public void Play(string filePath)
+        {
+            if (FailOnPlay) throw new IOException("audio endpoint unavailable");
+            Played.Add(Path.GetFileName(filePath));
+            IsPlaying = true;
+        }
+
+        public void Stop() => IsPlaying = false;
+
+        /// <summary>Simulates the end of the effect without touching Media Foundation.</summary>
+        public void Finish() => IsPlaying = false;
+
+        public void Dispose()
+        {
+            DisposeCalls++;
+            Stop();
+        }
+    }
+
+    private sealed class FakeClips : ISoundClipLibrary
+    {
+        public string Materialize(SoundClip clip) =>
+            clip == SoundClip.Startup ? "bootstart.mp3" : "success.mp3";
+    }
+
+    private static (SoundService Service, FakePlayback Playback, TestSettings Settings) Create()
+    {
+        var settings = new TestSettings();
+        var playback = new FakePlayback();
+        var service = new SoundService(settings, playback, new FakeClips(), action => action());
+        return (service, playback, settings);
+    }
+
+    [Fact]
+    public void The_startup_effect_plays_once_per_process()
+    {
+        var (service, playback, _) = Create();
+
+        Assert.True(service.PlayStartup());
+        // Duplicate openings and repeated reveals are silent.
+        Assert.False(service.PlayStartup());
+        Assert.False(service.PlayStartup());
+
+        Assert.Equal(["bootstart.mp3"], playback.Played);
+    }
+
+    [Fact]
+    public void The_startup_preference_is_independent()
+    {
+        var (service, playback, settings) = Create();
+
+        settings.Settings.StartupSoundEnabled = false;
+        Assert.False(service.PlayStartup());
+        Assert.Empty(playback.Played);
+
+        // The completion preference is untouched by the startup one.
+        Assert.True(service.NotifyTaskCompleted());
+        Assert.Equal(["success.mp3"], playback.Played);
+    }
+
+    [Fact]
+    public void The_completion_preference_is_independent()
+    {
+        var (service, playback, settings) = Create();
+
+        settings.Settings.TaskCompletionSoundEnabled = false;
+        Assert.False(service.NotifyTaskCompleted());
+        Assert.Empty(playback.Played);
+
+        Assert.True(service.PlayStartup());
+        Assert.Equal(["bootstart.mp3"], playback.Played);
+    }
+
+    [Theory]
+    [InlineData(new string[0], false, true)]
+    [InlineData(new[] { "--windows-startup" }, false, false)]
+    [InlineData(new[] { "--restart-as-administrator", "10", "T" }, false, false)]
+    [InlineData(new[] { "--wincore-update-session", "p", "j", "1.0.0" }, false, false)]
+    [InlineData(new[] { "--updated-from", "0.9.0" }, false, false)]
+    [InlineData(new string[0], true, false)]
+    public void Only_a_manual_launch_earns_the_startup_effect(string[] args, bool handoff, bool expected) =>
+        Assert.Equal(expected, SoundStartupPolicy.IsManualLaunch(args, handoff));
+
+    [Theory]
+    [InlineData(1, 0, 0, 0, true)]
+    [InlineData(3, 0, 0, 0, true)]
+    [InlineData(0, 0, 0, 0, false)]
+    [InlineData(2, 1, 0, 0, false)]
+    [InlineData(2, 0, 1, 0, false)]
+    [InlineData(2, 0, 0, 1, false)]
+    [InlineData(0, 0, 1, 0, false)]
+    public void A_batch_earns_one_effect_only_when_every_item_succeeded(
+        int succeeded, int failed, int cancelled, int inconclusive, bool expected) =>
+        Assert.Equal(expected, SoundCompletionPolicy.AllSucceeded(succeeded, failed, cancelled, inconclusive));
+
+    [Fact]
+    public void Repeated_requests_never_overlap_or_duplicate_the_effect()
+    {
+        var (service, playback, _) = Create();
+
+        Assert.True(service.NotifyTaskCompleted());
+        // Items of a bulk operation and a second task during playback stay silent.
+        Assert.False(service.NotifyTaskCompleted());
+        Assert.False(service.NotifyTaskCompleted());
+        Assert.Equal(["success.mp3"], playback.Played);
+
+        playback.Finish();
+        Assert.True(service.NotifyTaskCompleted());
+        Assert.Equal(2, playback.Played.Count);
+    }
+
+    [Fact]
+    public void An_audio_device_failure_never_throws_and_never_blocks_a_second_attempt()
+    {
+        var (service, playback, _) = Create();
+        playback.FailOnPlay = true;
+
+        Assert.False(service.PlayStartup());
+        Assert.False(service.NotifyTaskCompleted());
+        Assert.Empty(playback.Played);
+
+        playback.FailOnPlay = false;
+        Assert.True(service.NotifyTaskCompleted());
+        Assert.Equal(["success.mp3"], playback.Played);
+    }
+
+    [Fact]
+    public void Disposing_releases_the_audio_resources_once_and_stops_playback()
+    {
+        var (service, playback, _) = Create();
+        Assert.True(service.NotifyTaskCompleted());
+
+        service.Dispose();
+        service.Dispose();
+
+        Assert.Equal(1, playback.DisposeCalls);
+        Assert.False(playback.IsPlaying);
+        Assert.False(service.NotifyTaskCompleted());
+        Assert.Equal(["success.mp3"], playback.Played);
+    }
+
+    [Fact]
+    public void Old_settings_keep_both_effects_enabled()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "WinCoreManagerTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            File.WriteAllText(Path.Combine(root, "settings.json"), "{\"HistoryRetentionDays\": 30}");
+            var settings = new SettingsService(root, root);
+
+            Assert.True(settings.Settings.StartupSoundEnabled);
+            Assert.True(settings.Settings.TaskCompletionSoundEnabled);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void A_disabled_effect_persists_on_its_own()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "WinCoreManagerTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var settings = new SettingsService(root, root);
+            settings.Settings.TaskCompletionSoundEnabled = false;
+            settings.Save();
+
+            var reloaded = new SettingsService(root, root);
+            Assert.True(reloaded.Settings.StartupSoundEnabled);
+            Assert.False(reloaded.Settings.TaskCompletionSoundEnabled);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(SoundClip.Startup, StartupHash)]
+    [InlineData(SoundClip.Completion, CompletionHash)]
+    public void The_two_authorized_clips_travel_inside_the_application_assembly(SoundClip clip, string expectedHash)
+    {
+        var assembly = typeof(SoundService).Assembly;
+        var (resource, fileName) = EmbeddedSoundLibrary.Descriptor(clip);
+
+        Assert.Contains(resource, assembly.GetManifestResourceNames());
+        using var stream = assembly.GetManifestResourceStream(resource);
+        Assert.NotNull(stream);
+        Assert.Equal(expectedHash, Convert.ToHexStringLower(SHA256.HashData(stream)));
+        Assert.EndsWith(".mp3", fileName, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("pt-BR", "Sons", "Som de inicialização", "Som de conclusão de tarefas")]
+    [InlineData("en-US", "Sounds", "Startup sound", "Task completion sound")]
+    [InlineData("es-ES", "Sonidos", "Sonido de inicio", "Sonido de finalización de tareas")]
+    public void The_sound_section_exists_in_three_languages(string culture, string title, string startup, string completion)
+    {
+        var info = CultureInfo.GetCultureInfo(culture);
+
+        Assert.Equal(title, LocalizationService.Resources.GetString("Settings.Sounds", info));
+        Assert.Equal(startup, LocalizationService.Resources.GetString("Settings.StartupSound", info));
+        Assert.Equal(completion, LocalizationService.Resources.GetString("Settings.CompletionSound", info));
+        Assert.False(string.IsNullOrWhiteSpace(LocalizationService.Resources.GetString("Settings.SoundsDescription", info)));
+        Assert.False(string.IsNullOrWhiteSpace(LocalizationService.Resources.GetString("Settings.StartupSoundDescription", info)));
+        Assert.False(string.IsNullOrWhiteSpace(LocalizationService.Resources.GetString("Settings.CompletionSoundDescription", info)));
+    }
+
+    private sealed class NoopHistory : IHistoryService
+    {
+        public Task AddAsync(HistoryRecord record) => Task.CompletedTask;
+        public Task<IReadOnlyList<HistoryRecord>> QueryAsync(HistoryFilter filter) => Task.FromResult<IReadOnlyList<HistoryRecord>>([]);
+        public Task<IReadOnlyList<HistoryRecord>> RecentAsync(int count) => Task.FromResult<IReadOnlyList<HistoryRecord>>([]);
+        public Task<int> ClearAsync() => Task.FromResult(0);
+        public Task<int> DeleteOlderThanAsync(DateTimeOffset cutoff) => Task.FromResult(0);
+    }
+
+    private sealed class NoopWinGet : IWinGetService
+    {
+        public string? ExecutablePath => null;
+        public WinGetAvailability? LastDetection => null;
+        public Task<WinGetAvailability> DetectAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(new WinGetAvailability());
+        public Task<WinGetScanResult> ListUpdatesAsync(CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+        public Task<ProcessRunResult> UpgradePackageAsync(WinGetPackage package, Action<string>? onOutputLine,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public void The_settings_toggles_stay_independent()
+    {
+        var settings = new TestSettings();
+        var model = new ViewModels.SettingsViewModel(settings, new NoopHistory(), new NoopWinGet());
+
+        Assert.True(model.StartupSound);
+        Assert.True(model.TaskCompletionSound);
+
+        model.StartupSound = false;
+        Assert.False(settings.Settings.StartupSoundEnabled);
+        Assert.True(settings.Settings.TaskCompletionSoundEnabled);
+        Assert.True(model.TaskCompletionSound);
+
+        model.TaskCompletionSound = false;
+        Assert.False(settings.Settings.TaskCompletionSoundEnabled);
+        Assert.False(model.StartupSound);
+
+        // The service obeys the same persisted values.
+        var playback = new FakePlayback();
+        using var sound = new SoundService(settings, playback, new FakeClips(), action => action());
+        Assert.False(sound.PlayStartup());
+        Assert.False(sound.NotifyTaskCompleted());
+        Assert.Empty(playback.Played);
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var index = 0; index < count; index++)
+        {
+            var child = VisualTreeHelper.GetChild(root, index);
+            if (child is T match) yield return match;
+            foreach (var nested in Descendants<T>(child)) yield return nested;
+        }
+    }
+
+    [Fact]
+    public Task The_compact_sound_section_renders_and_saves_both_options() => WpfTestThread.Run(async () =>
+    {
+        var settings = new TestSettings();
+        var model = new ViewModels.SettingsViewModel(settings, new HistoryService(settings), new NoopWinGet());
+        var page = new SettingsPage { DataContext = model };
+        var window = new Window
+        {
+            Content = page, Width = 900, Height = 700, ShowInTaskbar = false, WindowStyle = WindowStyle.None,
+        };
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var startup = Assert.IsType<CheckBox>(page.FindName("StartupSoundToggle"));
+            var completion = Assert.IsType<CheckBox>(page.FindName("TaskCompletionSoundToggle"));
+
+            Assert.True(startup.IsChecked);
+            Assert.True(completion.IsChecked);
+            var texts = Descendants<TextBlock>(page).Select(text => text.Text).ToArray();
+            Assert.Contains("Sons", texts);
+            Assert.Contains("Som de inicialização", texts);
+            Assert.Contains("Som de conclusão de tarefas", texts);
+
+            startup.IsChecked = false;
+            window.UpdateLayout();
+            Assert.False(settings.Settings.StartupSoundEnabled);
+            Assert.True(settings.Settings.TaskCompletionSoundEnabled);
+            await Task.Yield();
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public void The_sound_service_is_a_singleton_resolved_by_dependency_injection()
+    {
+        var settings = new TestSettings();
+        var services = new ServiceCollection();
+        services.AddSingleton<ISettingsService>(_ => settings);
+        services.AddSingleton<ISoundService>(sp => new SoundService(sp.GetRequiredService<ISettingsService>()));
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+
+        var first = provider.GetRequiredService<ISoundService>();
+        var second = provider.GetRequiredService<ISoundService>();
+
+        Assert.IsType<SoundService>(first);
+        Assert.Same(first, second);
+        first.Dispose();
+    }
+}

@@ -13,6 +13,7 @@ using WinCoreManager.Services.Hardware;
 using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Functional;
+using WinCoreManager.Services.Sounds;
 using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.ViewModels;
@@ -37,6 +38,8 @@ public partial class App : Application
     private Window? _cloaked;
     private volatile bool _shuttingDown;
     private bool _startupReady;
+    // Efeito de inicialização apenas na abertura manual: sem argumentos de logon, atualização ou handoff.
+    private bool _startupSoundAllowed;
     private CancellationTokenSource? _startupUpdateCancellation;
     private bool CanContinueStartup => !_shuttingDown && !Dispatcher.HasShutdownStarted;
     // F2: set only for the instance the update helper launched; cleared once it confirms or abandons the session.
@@ -125,6 +128,7 @@ public partial class App : Application
             ShutdownApplication(differentAccount ? AdministratorHandoff.DifferentAccountExitCode : 1);
             return;
         }
+        _startupSoundAllowed = SoundStartupPolicy.IsManualLaunch(e.Args, handoff is not null);
         WinCoreInstanceLease? transition = null;
         if (_configureServices is null)
         {
@@ -261,6 +265,7 @@ public partial class App : Application
         var services = new ServiceCollection();
 
         services.AddSingleton<ISettingsService>(_ => savedSettings ?? new SettingsService());
+        services.AddSingleton<ISoundService>(sp => new SoundService(sp.GetRequiredService<ISettingsService>()));
         services.AddSingleton(sp => new ThemeService(sp.GetRequiredService<ISettingsService>(), this));
         services.AddSingleton<IThemeService>(sp => sp.GetRequiredService<ThemeService>());
         services.AddSingleton<IHistoryService, HistoryService>();
@@ -358,15 +363,16 @@ public partial class App : Application
                 new FunctionalStateStore(Path.Combine(backupRoot, WindowsSessionCapabilities.CurrentUserSid()), machineScoped: true),
                 new FunctionalStateStore(backupRoot, machineScoped: true)), history: sp.GetRequiredService<IHistoryService>(),
                 services: new PrivacyServiceInventory(new WindowsServiceInventory(),
-                    new FunctionalStateStore(Path.Combine(backupRoot, "Services"), machineScoped: true)))
+                    new FunctionalStateStore(Path.Combine(backupRoot, "Services"), machineScoped: true)),
+                sounds: sp.GetRequiredService<ISoundService>())
                 .WithControls(new PrivacyControlsService(new WindowsPrivacyControls(sp.GetRequiredService<IOptimizationPlatform>()),
                     sp.GetRequiredService<OptimizationService>(), shareEnvironment: true));
             model.ConfigureSession();
             return model;
         });
-        services.AddSingleton(_ => new DriversViewModel(new DriverUpdateService(new WindowsDriverPlatform(),
+        services.AddSingleton(sp => new DriversViewModel(new DriverUpdateService(new WindowsDriverPlatform(),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinCoreManager.DriverBackups"),
-            machineScoped: true)));
+            machineScoped: true), sp.GetRequiredService<ISoundService>()));
         services.AddSingleton(sp => new WindowsAppsViewModel(sp.GetRequiredService<UninstallersViewModel>()));
         services.AddSingleton<IStartupImpactReader, WindowsStartupImpactReader>();
         services.AddSingleton<IStartupInventory, StartupInventory>();
@@ -408,7 +414,7 @@ public partial class App : Application
         {
             var model = new TweaksViewModel(sp.GetRequiredService<TweakService>(), sp.GetRequiredService<RestorePointService>(),
                 sp.GetRequiredService<IWindowsFeatureConfirmation>(), sp.GetRequiredService<BackgroundAppsViewModel>(),
-                sp.GetRequiredService<MenuShowDelayService>());
+                sp.GetRequiredService<MenuShowDelayService>(), sp.GetRequiredService<ISoundService>());
             model.AttachOptimization(sp.GetRequiredService<OptimizationService>(), sp.GetRequiredService<HibernationService>());
             model.ConfigureSession();
             return model;
@@ -465,12 +471,13 @@ public partial class App : Application
                     new CuratedAppInstallation(detection)),
                     new AppKitStore(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppKits"))),
                     AppCenterIcons.CreateOnline(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppIconCache"))),
-                    sp.GetRequiredService<IProgramInventoryService>())
+                    sp.GetRequiredService<IProgramInventoryService>(), sp.GetRequiredService<ISoundService>())
                 : new EssentialsViewModel(navigation, detection);
         });
         services.AddSingleton(sp => new UpdatesViewModel(sp.GetRequiredService<IWinGetService>(),
             sp.GetRequiredService<IHistoryService>(), sp.GetRequiredService<ISettingsService>(),
-            sp.GetRequiredService<WinGetInterruptionStore>()) { ReviewBatch = UpdatesViewModel.ShowBatchReview });
+            sp.GetRequiredService<WinGetInterruptionStore>(), sp.GetRequiredService<ISoundService>())
+            { ReviewBatch = UpdatesViewModel.ShowBatchReview });
         services.AddSingleton<MaintenanceViewModel>();
         services.AddSingleton<HistoryViewModel>();
         services.AddSingleton<IWindowsStartupRegistration, WindowsStartupRegistration>();
@@ -488,7 +495,8 @@ public partial class App : Application
         services.AddSingleton(sp => new BenchmarkViewModel(
             new BenchmarkHistory(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "benchmarks.json")),
             () => sp.GetRequiredService<IGraphicsAdapters>().Read(CancellationToken.None)
-                .Select(adapter => (adapter.Name ?? "", adapter.DedicatedBytes)).ToArray())
+                .Select(adapter => (adapter.Name ?? "", adapter.DedicatedBytes)).ToArray(),
+            sounds: sp.GetRequiredService<ISoundService>())
         {
             ReadMemoryInventory = () => sp.GetRequiredService<IRamProvider>().Read(CancellationToken.None),
             ReadStorageInventory = () => sp.GetRequiredService<IStorageProvider>().Read(CancellationToken.None),
@@ -654,6 +662,9 @@ public partial class App : Application
         if (!CanContinueStartup) return;
         _startupReady = true;
         EndSplash();
+        // A interface já está pronta; a reprodução é assíncrona e nunca atrasa a abertura.
+        if (_startupSoundAllowed && MainWindow is { IsVisible: true })
+            Services.GetRequiredService<ISoundService>().PlayStartup();
         if (_updateSession is null) StartOptionalSensorCheck();
         else ConfirmUpdateSession(selfUpdate, updatedFrom);
     }
@@ -855,6 +866,7 @@ public partial class App : Application
             DispatcherUnhandledException -= OnDispatcherUnhandledException;
             AppDomain.CurrentDomain.UnhandledException -= OnDomainUnhandledException;
             TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
+            Services?.GetService<ISoundService>()?.Dispose();
             Services?.GetService<OptimizationService>()?.Dispose();
             try
             {

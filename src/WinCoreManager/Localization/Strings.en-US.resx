@@ -8617,4 +8617,22 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="MenuDelay.Revert" xml:space="preserve">
     <value>Revert</value>
   </data>
+  <data name="Settings.Sounds" xml:space="preserve">
+    <value>Sounds</value>
+  </data>
+  <data name="Settings.SoundsDescription" xml:space="preserve">
+    <value>WinCore Manager audio effects.</value>
+  </data>
+  <data name="Settings.StartupSound" xml:space="preserve">
+    <value>Startup sound</value>
+  </data>
+  <data name="Settings.StartupSoundDescription" xml:space="preserve">
+    <value>Play a sound when opening WinCore Manager.</value>
+  </data>
+  <data name="Settings.CompletionSound" xml:space="preserve">
+    <value>Task completion sound</value>
+  </data>
+  <data name="Settings.CompletionSoundDescription" xml:space="preserve">
+    <value>Play a sound when an operation completes successfully.</value>
+  </data>
 </root>

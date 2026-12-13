@@ -29,7 +29,7 @@ public sealed record CleanupSnapshot(WindowsVolume? Volume, IReadOnlyList<Cleanu
 }
 
 public sealed record RecycleEstimate(long Bytes, long Items);
-internal sealed record CleanupExecution(string Message, string Details = "");
+internal sealed record CleanupExecution(string Message, string Details = "", bool Success = false);
 
 public interface ICleanupPlatform
 {
@@ -213,7 +213,7 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
             }
             catch (Exception ex) when (StartupErrors.Expected(ex) || ex is Microsoft.Data.Sqlite.SqliteException)
             { message += LocalizationService.Source("Message.HistoryUnavailable"); }
-            return new(message, details);
+            return new(message, details, status == HistoryStatus.Success);
         }
         finally { _gate.Release(); }
     }

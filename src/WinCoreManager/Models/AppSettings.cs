@@ -22,6 +22,10 @@ public sealed class AppSettings
     public bool AskBeforeClosing { get; set; } = true;
     public bool StartWithWindows { get; set; }
 
+    // Efeitos sonoros; ausentes em configurações antigas, onde valem como habilitados.
+    public bool StartupSoundEnabled { get; set; } = true;
+    public bool TaskCompletionSoundEnabled { get; set; } = true;
+
     // A portable settings file can be shared by several Windows accounts.
     public HashSet<string> AdministratorStartupAccounts { get; set; } = new(StringComparer.Ordinal);
 
