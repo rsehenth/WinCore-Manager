@@ -79,6 +79,14 @@ jobs:
           [xml] $run = Get-Content -LiteralPath (Get-ChildItem -LiteralPath $results -Recurse -Filter elevated.trx | Select-Object -First 1).FullName -Raw
           $counts = $run.TestRun.ResultSummary.Counters
           if ([int]$counts.executed -ne 2 -or [int]$counts.passed -ne 2) { throw "Elevated tests executed=$($counts.executed) passed=$($counts.passed); both must run." }
+          Write-Host "Elevated tests executed=$($counts.executed) passed=$($counts.passed)."
+      - name: Save elevated laboratory results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wincore-elevated-laboratory
+          path: ${{ runner.temp }}/wincore-elevated-tests
+          if-no-files-found: ignore
       - name: Run the full suite as a Windows standard user
         shell: powershell
         run: ./tools/Invoke-CiStandardTests.ps1

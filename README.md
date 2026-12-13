@@ -16,7 +16,7 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 
 WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings, hardware information, process monitoring and benchmarks into one window. It reads first, shows what it found and asks before it changes your system. The changes it makes on its own are updating itself, which you can [turn off](#updating-wincore-manager), and keeping the WinGet App Installer current at startup, at most once a day. It is written in C# with WPF on .NET 10.
 
-**WinCore Manager 1.0.0 is the first Stable release.** It is in final preparation and **has not been published yet**. Check the [official releases page](https://github.com/rsehenth/WinCore-Manager/releases) for availability. The most recent pre-release is [1.0.0-rc.27](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.27). Read [Known limitations](#known-limitations) before use.
+**WinCore Manager 1.0.0 is the first Stable version.** Check the official releases page for availability and review the known limitations before use. [Releases](https://github.com/rsehenth/WinCore-Manager/releases) · [Known limitations](#known-limitations)
 
 **Contents:** [Goals](#goals), [What is new](#what-is-new-in-100), [Screenshots](#screenshots), [Features](#features), [Requirements](#system-requirements-and-compatibility), [Download and install](#download-and-install), [Updates](#updating-wincore-manager), [Security and privacy](#security-and-privacy), [Limitations](#known-limitations), [Technology](#technology), [Build](#build-from-source), [Links](#official-links), [License](#license)
 
@@ -310,7 +310,7 @@ WinCore Manager 1.0.0 is distributed in two forms, produced together from the sa
 - **Installer (`WinCoreManager-<version>-win-x64-setup.exe`):** installs the app for all users with administrator consent and provides a Start menu entry, repair and uninstall through Windows. Each account keeps its own settings and data.
 - **Portable ZIP (`WinCoreManager-<version>-win-x64-portable.zip`):** self-contained, with no installation. Good for a USB drive or a folder you control.
 
-Both are published with a `SHA256SUMS.txt` file, and a source ZIP is published with each release.
+The release includes `SHA256SUMS.txt`, a source ZIP and a distribution manifest that links both packages to the same source commit. The updater verifies the ECDSA P-256 signatures of the selected package and the manifest. [Release notes](docs/releases/v1.0.0.md)
 
 ### Verify the download
 

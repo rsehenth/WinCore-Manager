@@ -196,7 +196,7 @@ function Start-InstalledApp($Account) {
     $data = Get-AccountData $Account
     $null = New-Item -ItemType Directory -Force -Path $data
     [IO.File]::WriteAllText((Join-Path $data 'settings.json'),
-        '{"Language":"en-US","Theme":"Light","CheckUpdatesOnStartup":false,"AskBeforeClosing":false}', $utf8)
+        '{"Language":"en-US","Theme":"Light","CheckUpdatesOnStartup":false,"AskBeforeClosing":true}', $utf8)
     $process = Start-Process -FilePath $appExe -WorkingDirectory $install -Credential $Account.Credential -LoadUserProfile -PassThru
     $null = Wait-Until 'the installed main window' {
         if ($process.HasExited) { throw "The installed app exited early with $($process.ExitCode)." }
@@ -205,23 +205,45 @@ function Start-InstalledApp($Account) {
     return $process
 }
 
+function Request-InstalledAppExit([Diagnostics.Process] $Process) {
+    if (!$Process.CloseMainWindow()) { throw 'WM_CLOSE did not reach the installed main window.' }
+    $automation = [System.Windows.Automation.AutomationElement]
+    $scope = [System.Windows.Automation.TreeScope]
+    $owner = [System.Windows.Automation.PropertyCondition]::new($automation::ProcessIdProperty, $Process.Id)
+    $exitButton = [System.Windows.Automation.AndCondition]::new(
+        [System.Windows.Automation.PropertyCondition]::new($automation::NameProperty, 'Exit completely'),
+        [System.Windows.Automation.PropertyCondition]::new($automation::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button),
+        [System.Windows.Automation.PropertyCondition]::new($automation::IsEnabledProperty, $true))
+    $confirmation = Wait-Until 'the installed app to exit or offer Exit completely' {
+        if ($Process.HasExited) { return 'not-shown' }
+        foreach ($window in $automation::RootElement.FindAll($scope::Children, $owner)) {
+            $button = $window.FindFirst($scope::Descendants, $exitButton)
+            if ($button) {
+                $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                return 'exit-completely'
+            }
+        }
+    } 15
+    if (!$Process.WaitForExit(40000)) { throw 'The installed app did not exit cleanly after the close request.' }
+    if ($Process.ExitCode -ne 0) { throw "The installed app exited with $($Process.ExitCode)." }
+    return $confirmation
+}
+
 function Stop-InstalledApp($Process, $Account) {
     try {
-        if (!$Process.CloseMainWindow()) { throw 'WM_CLOSE did not reach the installed main window.' }
-        if (!$Process.WaitForExit(40000)) { throw 'The installed app did not exit cleanly.' }
-        if ($Process.ExitCode -ne 0) { throw "The installed app exited with $($Process.ExitCode)." }
+        $confirmation = Request-InstalledAppExit $Process
     } finally { if (!$Process.HasExited) { $Process.Kill() }; $Process.Dispose() }
     $null = Wait-Until 'no residual installed processes' { @(Get-AppProcesses).Count -eq 0 } 20
     $data = Get-AccountData $Account
     if (Test-Path -LiteralPath (Join-Path $data 'Diagnostics\unhandled-errors.log')) { throw 'Unexpected unhandled error log.' }
     $database = Join-Path $data 'history.db'
     if (!(Test-Path -LiteralPath $database -PathType Leaf)) { throw 'The installed app did not create its history in the profile.' }
-    if (!(Get-Command $Python -ErrorAction SilentlyContinue)) { return 'exit=0 residual=0 sqlite=not-checked(no Python)' }
+    if (!(Get-Command $Python -ErrorAction SilentlyContinue)) { return "confirmation=$confirmation exit=0 residual=0 sqlite=not-checked(no Python)" }
     $query = "import pathlib,sqlite3,sys; db=sqlite3.connect(pathlib.Path(sys.argv[1]).as_uri()+'?mode=ro',uri=True); " +
         "print(db.execute('PRAGMA integrity_check').fetchone()[0], db.execute('PRAGMA user_version').fetchone()[0]); db.close()"
     $sqlite = & $Python -X utf8 -c $query $database
     if ($LASTEXITCODE -ne 0 -or $sqlite -cne 'ok 1') { throw "Invalid SQLite history: $sqlite" }
-    return 'exit=0 residual=0 sqlite=ok user_version=1'
+    return "confirmation=$confirmation exit=0 residual=0 sqlite=ok user_version=1"
 }
 
 function Assert-AppRefusesToStart($Account) {

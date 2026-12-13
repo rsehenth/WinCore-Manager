@@ -142,7 +142,7 @@ Concluída com commit local. O [relatório](stable-1.0.0-etapa11-screenshots-rea
 - **Efeito:** a leitura altera a rolagem da roda do mouse para `0`. O Apply não altera o atraso dos menus. O cartão mostra "0 ms".
 - **Correção:** GET `0x006A`, SET `0x006B`, commit `e9f85e1`, com teste que compara as constantes com o `WinUser.h`. Testes `StableEtapa09c` aprovados em série (25/25).
 - **Concluído na Etapa 11B:** novos candidatos gerados em `42edc3e`, com cartão traduzido e captura EN-US. Ver [Etapa 11B](stable-1.0.0-etapa11b-menu-delay-candidatos.md).
-- **Pendente:** homologação direcionada do proprietário sobre o conjunto de `e013802`, que substituiu `42edc3e` na Etapa 12.
+- **Encerrado na Etapa 12:** o proprietário aprovou a homologação e encerrou as rodadas na VM.
 - **Reversão já feita:** o valor ativo da roda foi restaurado para `3`, igual ao Registro, na máquina de desenvolvimento.
 
 ## Etapa 11B — Correção do MenuShowDelay e novos candidatos
@@ -154,12 +154,13 @@ Concluída com commit local. O [relatório](stable-1.0.0-etapa11-screenshots-rea
 - **Pendente:** instalação em Windows descartável, incluindo captura do instalador, UAC, Administrator Protection, KTM, AudioRouter físico e direitos de redistribuição dos MP3.
 - **Pendente:** capturas do modal de Saúde dos Discos, do MarkText e da análise de espaço sintética.
 - **Pendente:** extração semântica do Graphify para documentos (`/graphify --update`).
-- **Histórico:** a Etapa 11B aguardava homologação de `42edc3e`. A Etapa 12 gerou um novo conjunto. A homologação direcionada continua sob responsabilidade do proprietário.
+- **Histórico:** a Etapa 11B aguardava homologação de `42edc3e`. A decisão do proprietário sobre a homologação está registrada na Etapa 12.
 
 ## Etapa 12 — Preparação final para publicação
 
 - **Paridade resolvida.** O EXE incluía uma pasta vazia do staging que o ZIP não registrava. Recriar a pasta reproduziu o EXE antigo byte a byte. O empacotamento e a publicação agora exigem que o Inno gere o mesmo SHA-256 a partir do ZIP.
 - **Validação local concluída.** 3.819 testes aprovados, zero falhas e nove ignorados na suíte base. Os quatro métodos entre volumes passaram em 12 casos e os três testes de I/O real passaram em reexecução. KTM retornou `0` e os dois casos de I-01 passaram. Quatro builds sem avisos, Nebula 54/54, recuperação portátil 13/13 e smoke nos três idiomas com SQLite íntegro.
 - **Distribuição e automação preparadas.** Candidatos de `e013802` com manifesto, checksums e notas bilíngues. O fluxo publicado exige paridade local e confirma os oito artefatos no rascunho privado antes de promovê-lo.
-- **Autorizações registradas.** Direitos de redistribuição de `bootstart.mp3` e `success.mp3` confirmados. VM `WinCore-Homologacao` autorizada. Push da branch para o CI autorizado após a validação na VM.
-- **Bloqueadores de publicação.** CI oficial do novo SHA, ciclo real instalado em Windows descartável, UAC aceito e recusado, Administrator Protection, testes elevados, AudioRouter, aplicação e reversão do MenuShowDelay e homologação do proprietário. [Relatório da Etapa 12](stable-1.0.0-etapa12-preparacao-publicacao.md)
+- **Homologação aprovada pelo proprietário.** Rodadas na VM encerradas. Redistribuição de `bootstart.mp3` e `success.mp3` autorizada, inclusive no binário e no ZIP de código-fonte. Push de `feature/stable-1.0.0` autorizado para executar o CI oficial.
+- **Evidências da VM.** Passaram recusa de destino inseguro, instalação inicial, recusa de downgrade, UAC direto na mesma versão, Administrator Protection, Stage07C e aplicação/reversão de MenuShowDelay. O roteiro parou na confirmação de saída, e o Stage13A falhou ao verificar a remoção. As duas causas foram corrigidas. As etapas posteriores do ciclo, a queda de energia e o áudio físico permanecem NOT-RUN na VM.
+- **Publicação.** Exige CI oficial com os dois testes elevados executados, CI do SHA integrado em `main` e assinatura com a chave oficial pelo proprietário. Os cenários opcionais não executados ficam registrados como limites da homologação. [Relatório da Etapa 12](stable-1.0.0-etapa12-preparacao-publicacao.md)

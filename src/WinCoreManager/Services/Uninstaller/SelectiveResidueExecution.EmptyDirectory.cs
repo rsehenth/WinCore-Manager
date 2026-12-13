@@ -32,11 +32,18 @@ internal sealed partial class SelectiveResidueExecution
         if (journal.Machine)
         {
             var metadata = EmptyResidueDirectory.Capture(path);
-            using var handle = ResidueFileGuard.OpenCleanupFile(path, deleting: false);
-            if (metadata.Fingerprint() != expected || ResidueFileGuard.ReadCleanupDirectoryIdentity(handle, path) != identity)
-                throw FolderChanged();
-            var initial = receipt with { ParentIdentity = parentIdentity,
-                OriginalIdentity = ResidueFileGuard.ReadRecoveryIdentity(path, directory: true) };
+            SelectiveResidueReceipt initial;
+            using (var handle = ResidueFileGuard.OpenCleanupFile(path, deleting: false))
+            {
+                if (metadata.Fingerprint() != expected || ResidueFileGuard.ReadCleanupDirectoryIdentity(handle, path) != identity)
+                    throw FolderChanged();
+                initial = receipt with
+                {
+                    ParentIdentity = parentIdentity,
+                    OriginalIdentity = ResidueFileGuard.ReadRecoveryIdentity(handle, path, directory: true),
+                };
+            }
+            // The inspection handle must be closed for NTFS to finish the deletion before the absence check.
             RemoveDirectoryMetadata(choice, current, initial, metadata, checkpoint, token, programData);
             return;
         }

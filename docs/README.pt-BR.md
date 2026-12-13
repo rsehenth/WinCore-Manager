@@ -16,7 +16,7 @@
 
 O WinCore Manager reúne em uma só janela atualizações de aplicativos e drivers, reparo do sistema, desinstalação, inicialização, limpeza, configurações do Windows, informações de hardware, monitoramento de processos e benchmarks. Ele primeiro lê, mostra o que encontrou e pergunta antes de mudar o sistema. As mudanças que faz por conta própria são atualizar a si mesmo, o que você pode [desativar](#atualização-do-wincore-manager), e manter o App Installer do WinGet atualizado na inicialização, no máximo uma vez por dia. É escrito em C# com WPF sobre o .NET 10.
 
-**O WinCore Manager 1.0.0 é a primeira versão estável.** Ela está na fase final de preparação e **ainda não foi publicada**. Consulte a [página oficial de releases](https://github.com/rsehenth/WinCore-Manager/releases) para verificar a disponibilidade. A pré-versão mais recente é a [1.0.0-rc.27](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.27). Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
+**O WinCore Manager 1.0.0 é a primeira versão estável.** Consulte a página oficial de releases para verificar a disponibilidade e confira as limitações conhecidas antes de usar. [Releases](https://github.com/rsehenth/WinCore-Manager/releases) · [Limitações conhecidas](#limitações-conhecidas)
 
 **Conteúdo:** [Objetivos](#objetivos), [Novidades](#novidades-da-100), [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Requisitos](#requisitos-de-sistema-e-compatibilidade), [Download e instalação](#download-e-instalação), [Atualização](#atualização-do-wincore-manager), [Segurança e privacidade](#segurança-e-privacidade), [Limitações](#limitações-conhecidas), [Tecnologias](#tecnologias), [Compilação](#compilação-a-partir-do-código-fonte), [Links](#links-oficiais), [Licença](#licença)
 
@@ -310,7 +310,7 @@ O WinCore Manager 1.0.0 é distribuído em duas formas, geradas juntas a partir 
 - **Instalador (`WinCoreManager-<versão>-win-x64-setup.exe`):** instala o aplicativo para todos os usuários com consentimento de administrador e oferece atalho no menu Iniciar, reparo e desinstalação pelo próprio Windows. Cada conta mantém suas próprias configurações e dados.
 - **ZIP portátil (`WinCoreManager-<versão>-win-x64-portable.zip`):** autocontido, sem instalação. Útil em um pendrive ou em uma pasta que você controla.
 
-Os dois são publicados com o arquivo `SHA256SUMS.txt`, e um ZIP de código-fonte acompanha cada release.
+A release inclui `SHA256SUMS.txt`, o ZIP de código-fonte e um manifesto de distribuição que vincula os dois pacotes ao mesmo commit. O atualizador verifica as assinaturas ECDSA P-256 do pacote escolhido e do manifesto. [Notas da versão](releases/v1.0.0.md)
 
 ### Verifique o download
 
