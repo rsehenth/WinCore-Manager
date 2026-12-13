@@ -76,3 +76,10 @@ A preferência de modo administrador foi implementada e validada em laboratório
 - **Versão.** Candidatos de laboratório declarados como `1.0.0`, com EXE e ZIP do mesmo commit, ZIP de fontes, manifestos e hashes.
 - **Regressões tratadas.** O pacote Stable carrega os satélites espanhóis pela raiz para que a RC.27 consiga extraí-lo. A saída aguarda o histórico, e as três sessões do smoke final encerraram com SQLite íntegro. O roteiro descartável verifica a limpeza da entrada de inicialização instalada e a preservação da portátil.
 - **Condição de publicação.** Executar a instalação, atualização via aplicativo, reparo e desinstalação em Windows descartável. Incluir cancelamento e interrupção reais, UAC, inicialização com Windows, coexistência, idiomas e integridade dos dados. Registrar resultado de cada cenário e tratar as demais pendências do [relatório da Etapa 08](stable-1.0.0-etapa08-integracao-validacao.md).
+
+## Etapa 09
+
+- **Revisão.** O [relatório da Etapa 09](stable-1.0.0-etapa09-revisao-tecnica.md) não registra achados Críticos nem defeitos Altos no código.
+- **Achados Médios.** M-01: desinstalação e reinstalação são bloqueadas quando `Deployment\Path` falta e o registro do Inno permanece. M-02: com Administrator Protection, a preferência de administrador pede elevação a cada abertura sem concluí-la. M-03: falta teste de ponta a ponta para o Registro inconclusivo. As correções aguardam autorização.
+- **Falhas e ignorados da Etapa 08.** As falhas de instância única foram arquivadas como não reproduzidas, sem declaração de correção, depois de 7 execuções direcionadas. Quatro dos seis ignorados passaram nesta etapa (12 casos). Os dois que exigem elevação seguem pendentes.
+- **Condição de publicação.** Ampliar o roteiro descartável com os oito cenários listados no relatório e executá-lo. A distribuição instalada não está validada.

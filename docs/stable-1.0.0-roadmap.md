@@ -21,7 +21,7 @@ A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em u
 | 06 | [Instalador próprio EXE e distribuição portátil ZIP](stable-1.0.0-etapa06-instalador-distribuicao-dupla.md) | A definir | Implementada. Candidatos verificados localmente. Ciclo real do instalador pendente em Windows descartável. |
 | 07 | [Internacionalização em espanhol](stable-1.0.0-etapa07-internacionalizacao-espanhol.md) | A definir | Implementada e validada em laboratório; candidatos e smoke nos três idiomas. |
 | 08 | [Integração e validação consolidada](stable-1.0.0-etapa08-integracao-validacao.md) | GPT 6.1 Terra · High | Candidatos Stable gerados e transição portátil validada. O ciclo instalado em Windows descartável é condição de publicação. |
-| 09 | Revisão técnica direcionada das alterações e reteste dos achados concretos | Opus 5.5 · High | Depois da integração |
+| 09 | [Revisão técnica direcionada das alterações e reteste dos achados concretos](stable-1.0.0-etapa09-revisao-tecnica.md) | Opus 5.5 · High | Revisão concluída. Sem achados Críticos nem Altos no código. M-01 e M-02 aguardam a decisão do proprietário sobre correção. O ciclo instalado descartável continua bloqueando a publicação. |
 | 10 | Homologação manual pelo proprietário | Proprietário | Depois da revisão |
 | 11 | Screenshots oficiais exclusivamente EN-US e atualização dos READMEs | Haiku 5.5 | Depois da homologação |
 | 12 | Preparação e publicação Stable | GPT 6.2 Sol · High | Exige autorização explícita |
