@@ -103,3 +103,12 @@ A preferência de modo administrador foi implementada e validada em laboratório
   - Executar os testes `[HkcuKtmFact]` com KTM disponível.
   - Medir a duração do CI.
   - Fazer o ciclo físico do AudioRouter.
+
+## Etapa 09C
+
+- **Ajuste único.** O [relatório da Etapa 09C](stable-1.0.0-etapa09c-menu-show-delay.md) registra **Acelerar abertura de menus** em `HKCU\Control Panel\Desktop\MenuShowDelay`, de 400 ms convencional para 50 ms, por `SPI_GETMENUSHOWDELAY` e `SPI_SETMENUSHOWDELAY` com persistência e notificação.
+- **Backup e reversão.** A condição original exata, inclusive valor ausente e tipo `REG_DWORD`, é gravada uma vez por SID no diretório dos Tweaks. Aplicações consecutivas não a substituem. A reversão restaura primeiro o valor efetivo e depois o conteúdo exato do Registro, conferindo os dois.
+- **Estados e interface.** O cartão distingue convencional, otimizado, personalizado, ausente e inválido, mostra o valor atual e usa Aplicar e Reverter. Reverter só habilita com backup válido da própria conta.
+- **Validação.** 22 casos novos e 151 na regressão direcionada, quatro builds Release sem avisos, Nebula 54/54, candidatos EXE e ZIP de `ec736c9` e smoke nos três idiomas com SQLite íntegro e saída limpa.
+- **Erro corrigido.** O primeiro smoke falhou na inicialização porque o serviço tinha construtor interno. O registro por fábrica em `App.xaml.cs` corrigiu o erro e recebeu teste de regressão.
+- **Limite.** A escrita real na configuração desta conta não foi executada nos testes automatizados. O comportamento real da API deve ser conferido na homologação manual.
