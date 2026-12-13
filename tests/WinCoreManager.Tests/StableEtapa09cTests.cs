@@ -58,6 +58,16 @@ public sealed class StableEtapa09cTests
     }
 
     [Fact]
+    public void Menu_delay_card_text_is_translated_for_english_and_spanish()
+    {
+        // Stable 1.0.0 fix: the MenuDelay.* family was missing from the translation catalog, so the card stayed in Portuguese.
+        var en = new System.Globalization.CultureInfo("en-US");
+        Assert.Equal("Registry: 400", PresentationText.Translate("Registro: 400", en));
+        Assert.Equal("Conventional (400 ms)", PresentationText.Translate("Convencional (400 ms)", en));
+        Assert.Equal("Original backup: 400.", PresentationText.Translate("Backup original: 400.", en));
+    }
+
+    [Fact]
     public void Reading_menu_delay_leaves_the_mouse_wheel_setting_unchanged()
     {
         // Live check on the real session, opt-in only: WINCORE_LIVE_SPI_CHECK=1. It reads only; it restores the

@@ -190,6 +190,13 @@ internal static partial class Program
             await model.Tweaks.AdvancedRead.WaitAsync(TimeSpan.FromSeconds(15));
             await Settle(500);
         });
+        // Stable 1.0.0: the menu delay card, rendered from the corrected SPI codes (MenuShowDelay defect fixed).
+        if (Wanted("tweaks-menu-delay"))
+        {
+            Go(model.Tweaks);
+            await Settle(400);
+            await Page(model.Tweaks, "tweaks-menu-delay", () => ScrollToDescription(window, "MenuDelay.Description", 120));
+        }
         if (Wanted("tweaks-settings"))
         {
             Go(model.Tweaks);
