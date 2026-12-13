@@ -437,7 +437,7 @@ dotnet test WinCoreManager.sln -c Release --no-build -- xUnit.ParallelizeTestCol
 
 Run test collections in series: WPF and localization tests share process state. Three cross-volume quarantine tests need `WINCORE_QUARANTINE_SECOND_VOLUME` set to a local NTFS volume other than the `TEMP` one.
 
-Build the portable ZIP, the source ZIP and `SHA256SUMS.txt`:
+To build the installer, portable ZIP, source ZIP, distribution manifest and `SHA256SUMS.txt`, set `WINCORE_INNO_COMPILER` to the pinned Inno Setup 7.1.1 x64 `ISCC.exe` and run:
 
 ```powershell
 .\tools\New-PortableRelease.ps1

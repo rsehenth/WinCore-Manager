@@ -437,7 +437,7 @@ dotnet test WinCoreManager.sln -c Release --no-build -- xUnit.ParallelizeTestCol
 
 Execute as coleções de testes em série: os testes de WPF e de localização compartilham estado do processo. Três testes de quarentena entre volumes exigem `WINCORE_QUARANTINE_SECOND_VOLUME` apontando para um volume NTFS local diferente do volume do `TEMP`.
 
-Gerar o ZIP portátil, o ZIP de código-fonte e o `SHA256SUMS.txt`:
+Para gerar o instalador, o ZIP portátil, o ZIP de código-fonte, o manifesto de distribuição e o `SHA256SUMS.txt`, aponte `WINCORE_INNO_COMPILER` para o `ISCC.exe` fixado do Inno Setup 7.1.1 x64 e execute:
 
 ```powershell
 .\tools\New-PortableRelease.ps1
