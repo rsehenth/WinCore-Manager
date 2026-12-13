@@ -197,7 +197,15 @@ function Start-InstalledApp($Account) {
     $null = New-Item -ItemType Directory -Force -Path $data
     [IO.File]::WriteAllText((Join-Path $data 'settings.json'),
         '{"Language":"en-US","Theme":"Light","CheckUpdatesOnStartup":false,"AskBeforeClosing":true}', $utf8)
-    $process = Start-Process -FilePath $appExe -WorkingDirectory $install -Credential $Account.Credential -LoadUserProfile -PassThru
+    # Own the launch handle through shutdown. A process looked up by PID can lose its exit code.
+    $start = [Diagnostics.ProcessStartInfo]::new($appExe)
+    $start.WorkingDirectory = $install
+    $start.UserName = $Account.Name
+    $start.Domain = $env:COMPUTERNAME
+    $start.Password = $Account.Credential.Password
+    $start.UseShellExecute = $false
+    $start.LoadUserProfile = $true
+    $process = [Diagnostics.Process]::Start($start)
     $null = Wait-Until 'the installed main window' {
         if ($process.HasExited) { throw "The installed app exited early with $($process.ExitCode)." }
         Find-MainShell $process
@@ -225,7 +233,9 @@ function Request-InstalledAppExit([Diagnostics.Process] $Process) {
         }
     } 15
     if (!$Process.WaitForExit(40000)) { throw 'The installed app did not exit cleanly after the close request.' }
-    if ($Process.ExitCode -ne 0) { throw "The installed app exited with $($Process.ExitCode)." }
+    $exitCode = $Process.ExitCode
+    if ($null -eq $exitCode) { throw 'Windows did not report the installed app exit code.' }
+    if ($exitCode -ne 0) { throw "The installed app exited with $exitCode." }
     return $confirmation
 }
 
