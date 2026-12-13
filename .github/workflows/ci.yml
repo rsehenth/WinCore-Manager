@@ -18,9 +18,16 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet restore WinCoreManager.sln
-      - run: dotnet build WinCoreManager.sln -c Release --no-restore
+      - run: dotnet build WinCoreManager.sln -c Release --no-restore -warnaserror
+      - name: Build the visual harness
+        run: dotnet build tools/VisualHarness/VisualHarness.csproj -c Release -warnaserror
       - name: Build the portable release verifier
         run: dotnet build tools/PortableReleaseVerifier/PortableReleaseVerifier.csproj -c Release -warnaserror
+      - name: Build and test Nebula
+        run: |
+          dotnet build tests/NebulaFeaturesHarness.Tests/NebulaFeaturesHarness.Tests.csproj -c Release -warnaserror
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet test tests/NebulaFeaturesHarness.Tests/NebulaFeaturesHarness.Tests.csproj -c Release --no-build
       - name: Test release workflow identity
         run: powershell -NoProfile -File tools/Test-ReleaseGate.ps1
       - name: Test release tag identity

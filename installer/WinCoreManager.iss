@@ -106,7 +106,8 @@ ptbr.UnverifiedInstallation=Não foi possível comprovar que esta pasta pertence
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs touch; \
+; Do not create empty staging directories that the portable ZIP does not carry.
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs sortfilesbyname touch; \
   Excludes: "\settings.json,\WinCoreManager.package.sha256,\WinCoreManager.package.sha256.sig,\Data,\Recovery,\WinCoreManager.Update.exe,\RECUPERACAO-RECOVERY.md"
 
 [Icons]

@@ -374,6 +374,7 @@ try {
     if ($signPortable) { Protect-PortableContent $draftZip }
     if (!$LegacyUnsigned) {
         $draftSetup = & (Join-Path $PSScriptRoot 'New-WinCoreInstaller.ps1') -Payload $portable -Destination $scratch -Version $version -Compiler $InnoCompiler
+        & (Join-Path $PSScriptRoot 'Test-WinCoreInstallerParity.ps1') -PortableZip $draftZip -Installer $draftSetup -Version $version -Compiler $InnoCompiler -WorkRoot $scratch
         if ($signPortable) { Protect-PortableContent $draftSetup }
     }
     & (Join-Path $PSScriptRoot 'Test-PortableReleaseFootprint.ps1') -Package $draftZip -RequireWebView2 | Out-Host

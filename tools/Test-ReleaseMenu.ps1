@@ -31,8 +31,24 @@ function Read-Host([string] $Prompt, [switch] $AsSecureString) {
 function gh {
     $global:LASTEXITCODE = 0
     if ($args[0] -ceq 'api') {
-        Assert-Condition ($args -ccontains 'repos/rsehenth/WinCore-Manager/releases?per_page=100') 'Unexpected GitHub API request.'
-        return $state.Published
+        $releases = 'repos/rsehenth/WinCore-Manager/releases'
+        if ($args -ccontains "$releases/101/assets?per_page=100") {
+            return '[[' + (($state.RemoteAssets | ForEach-Object { ConvertTo-Json -InputObject $_ -Compress }) -join ',') + ']]'
+        }
+        if ($args -ccontains "$releases/101" -and $args -ccontains 'PATCH') {
+            Assert-Condition ($args -ccontains 'draft=false') 'Expected promotion of the checked draft ID.'
+            $state.Uploads.Add('promote-draft')
+            return
+        }
+        Assert-Condition ($args -ccontains "${releases}?per_page=100") 'Unexpected GitHub API request.'
+        if ($args -ccontains '--jq') { return $state.Published }
+        if ($state.ReadTimeouts -gt 0) {
+            $state.ReadTimeouts--
+            $global:LASTEXITCODE = 1
+            return 'gh: Service Unavailable (HTTP 503)'
+        }
+        if ($state.Draft) { return '[[{"id":101,"draft":true,"tag_name":"v' + $fixtureVersion + '"}]]' }
+        return '[[]]'
     }
     Assert-Condition ($args[0] -ceq 'release' -and $args -ccontains '--verify-tag') 'Unexpected GitHub release command.'
     Assert-Condition (!$env:WINCORE_P256_PRIVATE_KEY_FILE) 'Custody path leaked into publisher.'
@@ -45,10 +61,15 @@ function gh {
         Assert-Condition ([IO.File]::ReadAllText($uploadedNotes) -ceq $validNotes) 'Uploaded notes differ from the approved UTF-8 Git blob.'
         $state.NoteFiles.Add($uploadedNotes)
         $state.Uploads.Add('create-draft')
+        $state.Draft = $true
+        $state.RemoteAssets = @(foreach ($asset in $args) {
+            if ($asset -cnotmatch '(?:\.zip|\.exe|\.sig|\.txt)$' -or !(Test-Path -LiteralPath $asset -PathType Leaf)) { continue }
+            $file = Get-Item -LiteralPath $asset
+            $hash = (Get-FileHash -LiteralPath $asset).Hash.ToLowerInvariant()
+            [pscustomobject] @{ name = $file.Name; state = 'uploaded'; digest = "sha256:$hash"; size = $file.Length }
+        })
+        if ($state.CorruptUpload) { $state.RemoteAssets[0].digest = 'sha256:wrong' }
         if ($state.ChangeTagAfterDraft) { $state.TagAvailable = $false }
-    } elseif ($args[1] -ceq 'edit') {
-        Assert-Condition ($args -ccontains '--draft=false') 'Second GitHub operation must promote the verified draft.'
-        $state.Uploads.Add('promote-draft')
     } else { throw 'Unexpected GitHub release operation.' }
 }
 
@@ -124,6 +145,7 @@ try {
         NoteFiles = [Collections.Generic.List[string]]::new()
         PrivatePrompts = 0; Builds = 0; Checks = 0; GateError = ''; Published = 'v1.0.0-rc.14'
         FailBuild = $false; FailRecovery = $false; TagAvailable = $true; ChangeTagAfterDraft = $false
+        Draft = $false; RemoteAssets = @(); CorruptUpload = $false; ReadTimeouts = 0
         CheckoutStatus = 'Current'; CheckoutError = ''; FastForwardError = ''; CheckoutCalls = 0; RestartRequired = $false
     }
     $fixtureCheckout = Join-Path $root 'checkout fixture'
@@ -142,6 +164,11 @@ try {
     }
     Copy-Item -LiteralPath (Join-Path $source 'Release-WinCore.ps1') -Destination $fixtureCheckout
     Copy-Item -LiteralPath (Join-Path $source 'tools\Publish-GitHubRelease.ps1') -Destination $tools
+    Set-Content -LiteralPath (Join-Path $tools 'Test-WinCoreInstallerParity.ps1') -Encoding UTF8 -Value @'
+param($PortableZip, $Installer, $Version)
+Assert-Condition ($Version -ceq $fixtureVersion -and (Test-Path -LiteralPath $PortableZip) -and
+    (Test-Path -LiteralPath $Installer)) 'Wrong installer parity inputs.'
+'@
     Copy-Item -LiteralPath (Join-Path $source 'tools\Get-ReleaseNotes.ps1') -Destination $tools
     Set-Content -LiteralPath (Join-Path $fixtureCheckout 'global.json') -Value ('{"sdk":{"version":"' + $fixtureSdk + '"}}')
     $props = Join-Path $fixtureCheckout 'Directory.Build.props'
@@ -435,9 +462,19 @@ return $fixtureSha
     $state.ChangeTagAfterDraft = $false
     $state.TagAvailable = $true
     $state.Uploads.Clear()
+    $null = Invoke-Scenario ($resume + @('2', $approval, '3')) 'already has a release or draft'
+    Assert-Condition ($state.Uploads.Count -eq 0) 'Retry duplicated a draft.'
+    $state.Draft = $false
+    $state.CorruptUpload = $true
+    $null = Invoke-Scenario ($resume + @('2', $approval, '3')) 'did not confirm the verified bytes'
+    Assert-Condition (($state.Uploads -join ',') -ceq 'create-draft') 'A corrupt upload was promoted.'
+    $state.Draft = $false
+    $state.CorruptUpload = $false
+    $state.Uploads.Clear()
+    $state.ReadTimeouts = 2
     $null = Invoke-Scenario ($resume + @('2', $approval, '3')) 'publicada no GitHub'
     Assert-Condition (($state.Uploads -join ',') -ceq 'create-draft,promote-draft') 'Draft and promotion did not run in order.'
-    Assert-Condition ($state.NoteFiles.Count -eq 2) 'Both drafts must receive approved notes.'
+    Assert-Condition ($state.NoteFiles.Count -eq 3 -and $state.ReadTimeouts -eq 0) 'Draft notes or bounded read retries were not verified.'
     foreach ($tempNotes in $state.NoteFiles) {
         Assert-Condition (!(Test-Path -LiteralPath $tempNotes)) 'Temporary notes were left behind after publication.'
     }
