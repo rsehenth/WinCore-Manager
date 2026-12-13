@@ -95,6 +95,12 @@ ptbr.Downgrade=Este instalador é anterior à versão instalada. Use o instalado
 en.NoInstallation=The update could not find an existing machine installation.
 es.NoInstallation=La actualización no encontró una instalación en este equipo.
 ptbr.NoInstallation=A atualização não encontrou uma instalação existente neste computador.
+en.LegacyInstallation=An installation made by an earlier WinCore Manager setup was found in %1. Uninstall it from Installed apps, then run this installer again. Your profile data is kept.
+es.LegacyInstallation=Se encontró en %1 una instalación hecha por un instalador anterior de WinCore Manager. Desinstálela desde Aplicaciones instaladas y vuelva a ejecutar este instalador. Sus datos de perfil se conservan.
+ptbr.LegacyInstallation=Foi encontrada em %1 uma instalação feita por um instalador anterior do WinCore Manager. Desinstale-a em Aplicativos instalados e execute este instalador novamente. Os dados do seu perfil são preservados.
+en.UnverifiedInstallation=Setup could not verify that this folder belongs to this WinCore Manager installation. Nothing was removed.
+es.UnverifiedInstallation=No se pudo comprobar que esta carpeta pertenece a esta instalación de WinCore Manager. No se quitó nada.
+ptbr.UnverifiedInstallation=Não foi possível comprovar que esta pasta pertence a esta instalação do WinCore Manager. Nada foi removido.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -125,9 +131,14 @@ const
   RunSubkey = '\Software\Microsoft\Windows\CurrentVersion\Run';
   StartupApprovalSubkey = '\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run';
   InvalidHandle = -1;
+  { DestinationError modes }
+  ModeInstall = 0;
+  ModeUpdate = 1;
+  ModeUninstall = 2;
 
 var
   Lease: THandle;
+  UpdateSignal: THandle;
   ApplicationUpdate: Boolean;
 
 function OpenLease(const Name: string; Access, Share: Cardinal; Security: NativeUInt; Creation, Flags: Cardinal;
@@ -137,6 +148,18 @@ function ReleaseLease(Handle: THandle): Boolean;
   external 'CloseHandle@kernel32.dll stdcall';
 function Attributes(const Name: string): Integer;
   external 'GetFileAttributesW@kernel32.dll stdcall';
+function CreateSignal(Security: NativeUInt; ManualReset, InitialState: Integer; const Name: string): THandle;
+  external 'CreateEventW@kernel32.dll stdcall';
+
+function IsUpdateId(const Value: string): Boolean;
+var
+  I: Integer;
+begin
+  Result := Length(Value) = 32;
+  if Result then
+    for I := 1 to 32 do
+      if Pos(Value[I], '0123456789abcdef') = 0 then Result := False;
+end;
 
 function SafeTree(const Directory: string): Boolean;
 var
@@ -164,7 +187,16 @@ begin
   Result := True;
 end;
 
-function DestinationError(const Directory: string; RequireOwned: Boolean): string;
+function HasMarker(const Directory: string): Boolean;
+var
+  MarkerAttributes: Integer;
+begin
+  MarkerAttributes := Attributes(AddBackslash(Directory) + Marker);
+  Result := (MarkerAttributes <> -1) and
+    ((MarkerAttributes and (FILE_ATTRIBUTE_DIRECTORY or FILE_ATTRIBUTE_REPARSE_POINT)) = 0);
+end;
+
+function DestinationError(const Directory: string; Mode: Integer): string;
 var
   Name, Owned, Registered, ProgramFiles: string;
   I, RootAttributes: Integer;
@@ -188,6 +220,20 @@ begin
   Registered := '';
   RegQueryStringValue(HKLM64, DeploymentKey, 'Path', Owned);
   RegQueryStringValue(HKLM64, UninstallKey, 'Inno Setup: App Path', Registered);
+  if (Owned = '') and (Registered <> '') then
+  begin
+    { Deployment\Path is gone (an interrupted uninstall removes registry entries before [UninstallDelete]). Only the
+      admin-only marker that this installer generation creates in the registered folder proves the Inno entry is ours. }
+    if not HasMarker(Registered) then
+    begin
+      if Mode = ModeUninstall then
+        Result := CustomMessage('UnverifiedInstallation')
+      else
+        Result := FmtMessage(CustomMessage('LegacyInstallation'), [Registered]);
+      exit;
+    end;
+    Owned := Registered;
+  end;
   if (Owned <> '') and (CompareText(Directory, Owned) <> 0) then
   begin
     Result := FmtMessage(CustomMessage('ExistingDestination'), [Owned]);
@@ -199,9 +245,12 @@ begin
   begin
     if (Owned = '') or not DirExists(Directory) or not SafeTree(Directory) then exit;
   end;
-  if RequireOwned and ((Owned = '') or not FileExists(AddBackslash(Directory) + Marker)) then
+  if (Mode <> ModeInstall) and ((Owned = '') or not DirExists(Directory)) then
   begin
-    Result := CustomMessage('NoInstallation');
+    if Mode = ModeUninstall then
+      Result := CustomMessage('UnverifiedInstallation')
+    else
+      Result := CustomMessage('NoInstallation');
     exit;
   end;
   Result := '';
@@ -210,11 +259,29 @@ end;
 function InitializeSetup: Boolean;
 var
   Index: Integer;
+  Id: string;
 begin
   Lease := InvalidHandle;
+  UpdateSignal := 0;
+  Id := '';
   for Index := 1 to ParamCount do
+  begin
     if CompareText(ParamStr(Index), '/WINCOREUPDATE') = 0 then ApplicationUpdate := True;
+    if CompareText(Copy(ParamStr(Index), 1, 17), '/WINCOREUPDATEID=') = 0 then Id := Copy(ParamStr(Index), 18, 32);
+  end;
+  { The application waits for this event before closing. Only an elevated Setup creates it, so a refused UAC prompt
+    leaves the application open. }
+  if ApplicationUpdate and IsAdmin and IsUpdateId(Id) then
+    UpdateSignal := CreateSignal(0, 1, 1, 'Local\WinCoreManager.UpdateSetup.' + Id);
   Result := True;
+end;
+
+function SetupMode: Integer;
+begin
+  if ApplicationUpdate then
+    Result := ModeUpdate
+  else
+    Result := ModeInstall;
 end;
 
 function CanLaunchAfterSetup: Boolean;
@@ -228,19 +295,19 @@ var
 begin
   Result := True;
   if CurPageID <> wpSelectDir then exit;
-  Error := DestinationError(WizardDirValue, ApplicationUpdate);
+  Error := DestinationError(WizardDirValue, SetupMode);
   if Error = '' then exit;
   Result := False;
   SuppressibleMsgBox(Error, mbError, MB_OK, IDOK);
 end;
 
-function PrepareToInstall(var NeedsRestart: Boolean): string;
+function PrepareInstallation: string;
 var
   Directory, PreviousVersion: string;
   Attempt: Integer;
 begin
   Directory := WizardDirValue;
-  Result := DestinationError(Directory, ApplicationUpdate);
+  Result := DestinationError(Directory, SetupMode);
   if Result <> '' then exit;
   if RegQueryStringValue(HKLM64, DeploymentKey, 'Version', PreviousVersion) and
      (CompareText(PreviousVersion, '{#OrderVersion}') > 0) then
@@ -274,7 +341,16 @@ begin
   Result := '';
 end;
 
+function PrepareToInstall(var NeedsRestart: Boolean): string;
+begin
+  Result := PrepareInstallation;
+  { Silent runs suppress the message box; the log keeps the reason for support and the lifecycle test. }
+  if Result <> '' then Log('Installation refused: ' + Result);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
 begin
   if CurStep <> ssPostInstall then exit;
   if not RegWriteStringValue(HKLM64, DeploymentKey, 'Version', '{#OrderVersion}') or
@@ -282,11 +358,24 @@ begin
     RaiseException(CustomMessage('InstallFailed'));
   if Lease <> InvalidHandle then ReleaseLease(Lease);
   Lease := InvalidHandle;
+  if not ApplicationUpdate then exit;
+  { The application starts Setup without elevation, so the original user is the standard token that asked for the
+    update. The app's --setup-finish entry exits at once if that token turns out to be privileged. }
+  try
+    if ExecAsOriginalUser(ExpandConstant('{app}\{#AppExe}'), '--setup-finish', ExpandConstant('{app}'),
+       SW_SHOWNORMAL, ewNoWait, ResultCode) then
+      Log('Reopened WinCore Manager as the original user.')
+    else
+      Log('Could not reopen WinCore Manager after the update.');
+  except
+    Log('Could not reopen WinCore Manager after the update: ' + GetExceptionMessage);
+  end;
 end;
 
 procedure DeinitializeSetup;
 begin
   if Lease <> InvalidHandle then ReleaseLease(Lease);
+  if UpdateSignal <> 0 then ReleaseLease(UpdateSignal);
 end;
 
 function InitializeUninstall: Boolean;
@@ -295,7 +384,7 @@ var
 begin
   Lease := InvalidHandle;
   Directory := ExpandConstant('{app}');
-  Error := DestinationError(Directory, True);
+  Error := DestinationError(Directory, ModeUninstall);
   if Error = '' then
   begin
     { Share deletion with the uninstaller, while excluding readers until the uninstall finishes. }
@@ -303,7 +392,11 @@ begin
     if Lease = InvalidHandle then Error := CustomMessage('CloseWinCore');
   end;
   Result := Error = '';
-  if not Result then SuppressibleMsgBox(Error, mbError, MB_OK, IDOK);
+  if not Result then
+  begin
+    Log('Uninstallation refused: ' + Error);
+    SuppressibleMsgBox(Error, mbError, MB_OK, IDOK);
+  end;
 end;
 
 procedure RemoveInstalledStartup;
@@ -335,6 +428,10 @@ end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 begin
+  { From here an interruption leaves a partial folder: the app refuses to start it and Setup can repair it. }
+  if Step = usUninstall then
+    if not SaveStringToFile(ExpandConstant('{app}\') + Pending, 'uninstall', False) then
+      Log('Could not mark the uninstallation as pending.');
   if Step = usPostUninstall then
   begin
     RemoveInstalledStartup;

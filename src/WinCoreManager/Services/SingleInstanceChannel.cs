@@ -145,8 +145,12 @@ internal static partial class SingleInstanceChannel
         }
     }
 
-    internal static bool IsCurrentUserInSession(int pid)
+    internal static bool IsCurrentUserInSession(int pid) => IsCurrentUserInSession(pid, out _);
+
+    /// <param name="differentUser">True only for a live WinCore process in this session whose token belongs to another account.</param>
+    internal static bool IsCurrentUserInSession(int pid, out bool differentUser)
     {
+        differentUser = false;
         if (pid == Environment.ProcessId ||
             !ProcessIdToSessionId((uint)pid, out var session) || session == 0 ||
             !ProcessIdToSessionId((uint)Environment.ProcessId, out var currentSession) || session != currentSession)
@@ -158,7 +162,11 @@ internal static partial class SingleInstanceChannel
         using (token)
         using (var peer = new WindowsIdentity(token.DangerousGetHandle()))
         using (var current = WindowsIdentity.GetCurrent())
-            return peer.User is { } sid && sid == current.User && MatchesCurrentImage(process) && IsRunning(process);
+        {
+            var sameImage = MatchesCurrentImage(process) && IsRunning(process);
+            differentUser = sameImage && peer.User is { } other && other != current.User;
+            return peer.User is { } sid && sid == current.User && sameImage;
+        }
     }
 
     private static bool IsRunning(SafeProcessHandle process) => WaitForSingleObject(process, 0) == WaitTimeout;

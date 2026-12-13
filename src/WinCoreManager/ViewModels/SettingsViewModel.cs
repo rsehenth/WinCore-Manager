@@ -57,7 +57,13 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
-    public bool CanSetAlwaysRunAsAdministrator => _administratorStartupAccount is not null;
+    private readonly bool _administratorProtection = AdministratorProtection.IsEnabled();
+
+    /// <summary>Administrator Protection elevates into another account: the option can still be turned off, never on.</summary>
+    public bool CanSetAlwaysRunAsAdministrator => _administratorStartupAccount is not null &&
+        (!_administratorProtection || AlwaysRunAsAdministrator);
+
+    public bool IsAdministratorProtectionActive => _administratorProtection;
 
     public bool AlwaysRunAsAdministrator
     {
@@ -69,6 +75,7 @@ public partial class SettingsViewModel : ViewModelBase
     {
         if (_administratorStartupAccount is not { } account) return false;
         if (value == AlwaysRunAsAdministrator) return true;
+        if (value && _administratorProtection) return false;
 
         var accounts = _settings.Settings.AdministratorStartupAccounts;
         if (value) accounts.Add(account);
@@ -80,6 +87,7 @@ public partial class SettingsViewModel : ViewModelBase
             else accounts.Add(account);
         }
         OnPropertyChanged(nameof(AlwaysRunAsAdministrator));
+        OnPropertyChanged(nameof(CanSetAlwaysRunAsAdministrator));
         return saved;
     }
 

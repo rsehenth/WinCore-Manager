@@ -168,10 +168,11 @@ try {
     $needles = foreach ($name in $forbiddenNames) { $name; $latin1.GetString([Text.Encoding]::Unicode.GetBytes($name)) }
     $binaryZip = [IO.Compression.ZipArchive]::new($locks[$portableName], [IO.Compression.ZipArchiveMode]::Read, $true)
     try {
-        if ($Version -ceq '1.0.0' -and
-            (!$binaryZip.GetEntry('WinCoreManager/WinCoreManager.resources.es.dll') -or
-             @($binaryZip.Entries | Where-Object { $_.FullName -match '^WinCoreManager/es(?:-ES)?/' }).Count)) {
-            throw 'Stable 1.0.0 must carry Spanish satellites at the package root for RC.27 update compatibility.'
+        # The RC.27 updater refuses Spanish culture folders. Every package keeps them at the root, and every Stable
+        # version must carry the Spanish satellite there, whatever its number.
+        if (@($binaryZip.Entries | Where-Object { $_.FullName -match '^WinCoreManager/es(?:-ES)?/' }).Count -or
+            ($Version -cnotmatch '-rc\.' -and !$binaryZip.GetEntry('WinCoreManager/WinCoreManager.resources.es.dll'))) {
+            throw 'Spanish satellites must be at the package root for RC.27 update compatibility.'
         }
         $scanned = 0
         foreach ($entry in @($binaryZip.Entries | Where-Object { $_.Name -match '\.(dll|exe|sys)$' })) {

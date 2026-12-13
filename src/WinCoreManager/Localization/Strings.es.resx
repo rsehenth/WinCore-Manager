@@ -15648,6 +15648,12 @@ También puede buscar WinPE Sergei Strelec con su motor de búsqueda preferido.
     <value>Hay una instalación en curso o se interrumpió. Espere a que finalice Setup. Si se interrumpió, ejecute el instalador oficial de nuevo.</value>
   </data>
   <data name="Updater.Installed.Confirm" xml:space="preserve">
-    <value>Se verificó el instalador de la versión {0}. WinCore Manager se cerrará para que Setup pueda actualizar los archivos. Cuando Setup finalice, vuelva a abrir la aplicación desde Inicio.</value>
+    <value>Se verificó el instalador de la versión {0}. WinCore Manager se cerrará para que Setup pueda actualizar los archivos y se volverá a abrir en modo estándar cuando Setup finalice.</value>
+  </data>
+  <data name="Administrator.ProtectionStartupNotice" xml:space="preserve">
+    <value>La Protección de administrador de Windows está activa. Con ella, la elevación usa una cuenta de administrador independiente y WinCore Manager no puede transferir esta sesión a esa cuenta. Se desactivó «Ejecutar siempre como administrador» en esta cuenta para evitar solicitudes de elevación sin efecto. La aplicación sigue en modo estándar.</value>
+  </data>
+  <data name="Settings.AlwaysRunAsAdministratorProtection" xml:space="preserve">
+    <value>No disponible con la Protección de administrador de Windows: la elevación usa otra cuenta y no puede reabrir esta sesión.</value>
   </data>
 </root>

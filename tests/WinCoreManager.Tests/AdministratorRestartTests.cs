@@ -128,6 +128,21 @@ public sealed class AdministratorRestartTests
         if (behavior == "different-sid") Assert.Equal(0, attemptsToCommit);
     }
 
+    [Theory]
+    [InlineData(true, 3, "DifferentAccount")]
+    [InlineData(true, 1, "Failed")]
+    [InlineData(false, 3, "Failed")]
+    public async Task Only_the_startup_handoff_reports_an_elevation_into_another_account(bool startup, int exitCode, string expected)
+    {
+        var handoff = NewHandoff() with { Page = AdministratorPage.Dashboard, IsStartup = startup };
+        var fixture = WinGetCancellationTests.Fixture("exit-code");
+        fixture.ArgumentList.Add(exitCode.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        fixture.CreateNoWindow = true;
+        var result = await AdministratorRestart.RunHandoffAsync(handoff, () => Process.Start(fixture),
+            () => throw new InvalidOperationException("No transfer expected"), TimeSpan.FromSeconds(5));
+        Assert.Equal(expected, result.ToString());
+    }
+
     [Fact]
     public async Task Failed_startup_process_creation_keeps_the_standard_instance_open()
     {

@@ -135,6 +135,9 @@
                               AutomationProperties.HelpText="{loc:Loc Settings.AlwaysRunAsAdministratorDescription}" />
                     <TextBlock Text="{loc:Loc Settings.AlwaysRunAsAdministratorDescription}" Style="{StaticResource CaptionText}"
                                TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock x:Name="AdministratorProtectionNotice" Text="{loc:Loc Settings.AlwaysRunAsAdministratorProtection}"
+                               Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Visibility="{Binding IsAdministratorProtectionActive, Converter={StaticResource UpdateVisibility}}" />
                     <Border Style="{StaticResource Divider}" Margin="0,14,0,14" />
                     <CheckBox x:Name="StartWithWindowsToggle"
                               Content="{loc:Loc Settings.StartWithWindows}"

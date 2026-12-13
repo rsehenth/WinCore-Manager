@@ -17,7 +17,7 @@ using WinCoreManager.Services.Uninstaller;
 namespace WinCoreManager.Services;
 
 internal enum AdministratorPage { Settings, Sensors, Drivers, Startup, Privacy, Maintenance, Uninstaller, Dashboard, ResidueCleanup, Tweaks }
-internal enum AdministratorRestartResult { Transferred, Cancelled, Failed }
+internal enum AdministratorRestartResult { Transferred, Cancelled, Failed, DifferentAccount }
 
 /// <summary>
 /// Identidade do programa e do resíduo candidato, levada para a sessão elevada. O caminho NÃO é
@@ -74,6 +74,8 @@ internal sealed record AdministratorHandoff(int ParentPid, Guid Token, Administr
 {
     internal const string Option = "--restart-as-administrator";
     internal const string StartupOption = "--administrator-startup-handoff";
+    // The elevated startup instance reports a token of another account, such as Administrator Protection's.
+    internal const int DifferentAccountExitCode = 3;
     internal bool IsStartup { get; init; }
     internal static bool IsOption(string? arg) => arg is Option or StartupOption;
     internal string PipeName => $"WinCore.Manager.Admin.{Token:N}";
@@ -161,7 +163,9 @@ internal static class AdministratorRestart
             {
                 var connection = pipe.WaitForConnectionAsync(deadline.Token);
                 var exit = child.WaitForExitAsync(deadline.Token);
-                if (await Task.WhenAny(connection, exit) != connection) return AdministratorRestartResult.Failed;
+                if (await Task.WhenAny(connection, exit) != connection)
+                    return handoff.IsStartup && child.HasExited && child.ExitCode == AdministratorHandoff.DifferentAccountExitCode
+                        ? AdministratorRestartResult.DifferentAccount : AdministratorRestartResult.Failed;
                 await connection;
                 if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var clientPid) || clientPid != child.Id)
                     return AdministratorRestartResult.Failed;

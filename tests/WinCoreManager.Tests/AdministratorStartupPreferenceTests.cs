@@ -8,6 +8,7 @@ using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.SelfUpdate;
+using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
@@ -104,6 +105,51 @@ public sealed class AdministratorStartupPreferenceTests : IDisposable
         Assert.True(saved.SidebarCollapsed);
         Assert.True(AdministratorStartupPreference.IsEnabled(saved, Account));
         Assert.False(AdministratorStartupPreference.IsEnabled(saved, Other));
+    }
+
+    [Fact]
+    public void Administrator_protection_turns_the_preference_off_once_and_never_back_on()
+    {
+        var account = AdministratorStartupPreference.CurrentAccountKey()!;
+        var application = Directory.CreateDirectory(Path.Combine(_root, "protection")).FullName;
+        var localData = Path.Combine(_root, "protection-local");
+        var store = new SettingsService(application, localData);
+        store.Settings.AdministratorStartupAccounts.Add(account);
+        store.Settings.AdministratorStartupAccounts.Add(Other);
+        store.Save();
+        var probe = AdministratorProtection.Probe;
+        var notice = App.SingleInstanceNoticeDialog;
+        var notices = new List<string>();
+        try
+        {
+            AdministratorProtection.Probe = () => true;
+            App.SingleInstanceNoticeDialog = notices.Add;
+            var enrolled = new SettingsViewModel(new SettingsService(application, localData), new FakeHistoryService(), new StartupPresentationTests.OfflineWinGet());
+            Assert.True(enrolled.IsAdministratorProtectionActive);
+            Assert.True(enrolled.CanSetAlwaysRunAsAdministrator);
+
+            App.StopAdministratorStartup(new SettingsService(application, localData));
+            var saved = new SettingsService(application, localData).Settings;
+            Assert.False(AdministratorStartupPreference.IsEnabled(saved, account));
+            Assert.True(AdministratorStartupPreference.IsEnabled(saved, Other));
+            Assert.Equal(LocalizationService.Current["Administrator.ProtectionStartupNotice"], Assert.Single(notices));
+            Assert.False(AdministratorStartupPreference.ShouldRequest([], false, saved, account));
+
+            var settings = new SettingsViewModel(new SettingsService(application, localData), new FakeHistoryService(), new StartupPresentationTests.OfflineWinGet());
+            Assert.False(settings.CanSetAlwaysRunAsAdministrator);
+            Assert.False(settings.TrySetAlwaysRunAsAdministrator(true));
+            Assert.False(settings.AlwaysRunAsAdministrator);
+
+            AdministratorProtection.Probe = () => false;
+            var unprotected = new SettingsViewModel(new SettingsService(application, localData), new FakeHistoryService(), new StartupPresentationTests.OfflineWinGet());
+            Assert.False(unprotected.IsAdministratorProtectionActive);
+            Assert.True(unprotected.CanSetAlwaysRunAsAdministrator);
+        }
+        finally
+        {
+            AdministratorProtection.Probe = probe;
+            App.SingleInstanceNoticeDialog = notice;
+        }
     }
 
     public void Dispose() => Directory.Delete(_root, recursive: true);

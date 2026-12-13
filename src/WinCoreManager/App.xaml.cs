@@ -53,6 +53,17 @@ public partial class App : Application
     {
         base.OnStartup(e);
         DiagnosticTrace.SetStage("startup.begin");
+        // Installed copies restrict DLL search before any mode, including the workers below.
+        if (_configureServices is null && SetupInstallation.IsInstalled(AppContext.BaseDirectory))
+        {
+            try { SetupInstallation.RestrictDllSearch(); }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                DiagnosticTrace.Operation("startup.dll-search", ex, "installation unavailable");
+                ShutdownApplication(1);
+                return;
+            }
+        }
         if (e.Args.FirstOrDefault() == StandardWinGetWorker.Option)
         {
             ShutdownApplication(StandardWinGetWorker.ServeAsync(e.Args).GetAwaiter().GetResult());
@@ -92,7 +103,6 @@ public partial class App : Application
             try
             {
                 _installedLease = SetupInstallation.AcquireRunLease(AppContext.BaseDirectory);
-                SetupInstallation.RestrictDllSearch();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UpdateException or
                 System.ComponentModel.Win32Exception)
@@ -106,11 +116,13 @@ public partial class App : Application
         }
 
         var handoff = AdministratorHandoff.Parse(e.Args);
+        var differentAccount = false;
         if (AdministratorHandoff.IsOption(e.Args.FirstOrDefault()) &&
             (handoff is null || !Environment.IsPrivilegedProcess ||
-                (handoff.IsStartup && !SingleInstanceChannel.IsCurrentUserInSession(handoff.ParentPid))))
+                (handoff.IsStartup && !SingleInstanceChannel.IsCurrentUserInSession(handoff.ParentPid, out differentAccount))))
         {
-            ShutdownApplication(1);
+            // The standard instance only uses this code to stop asking; the SID check above still refuses the handoff.
+            ShutdownApplication(differentAccount ? AdministratorHandoff.DifferentAccountExitCode : 1);
             return;
         }
         WinCoreInstanceLease? transition = null;
@@ -166,6 +178,25 @@ public partial class App : Application
         }
     }
 
+    /// <summary>
+    /// Administrator Protection elevates into another account, so the per-account preference can never succeed here.
+    /// Turn it off for this account and say why once, instead of showing a futile prompt at every manual launch.
+    /// </summary>
+    internal static void StopAdministratorStartup(SettingsService settings)
+    {
+        if (AdministratorStartupPreference.CurrentAccountKey() is { } account &&
+            settings.Settings.AdministratorStartupAccounts.Remove(account))
+        {
+            try { settings.Save(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                settings.Settings.AdministratorStartupAccounts.Add(account);
+                DiagnosticTrace.Operation("startup.administrator", ex, "preference kept after a different-account elevation");
+            }
+        }
+        SingleInstanceNoticeDialog(LocalizationService.Current["Administrator.ProtectionStartupNotice"]);
+    }
+
     private async Task StartInterfaceAsync(StartupEventArgs e, AdministratorHandoff? handoff, WinCoreInstanceLease? transition)
     {
         // O idioma existente também vale para avisos de recuperação anteriores à splash.
@@ -192,13 +223,15 @@ public partial class App : Application
                     savedSettings.Settings, AdministratorStartupPreference.CurrentAccountKey()))
             {
                 DiagnosticTrace.SetStage("startup.administrator");
-                var result = await AdministratorRestart.RequestAtStartupAsync(() => CanContinueStartup);
+                var result = AdministratorProtection.IsEnabled() ? AdministratorRestartResult.DifferentAccount
+                    : await AdministratorRestart.RequestAtStartupAsync(() => CanContinueStartup);
                 if (!CanContinueStartup) return;
                 if (result == AdministratorRestartResult.Transferred)
                 {
                     ShutdownApplication();
                     return;
                 }
+                if (result == AdministratorRestartResult.DifferentAccount) StopAdministratorStartup(savedSettings);
             }
 
             var theme = ThemeService.Parse(savedSettings.Settings.Theme);
