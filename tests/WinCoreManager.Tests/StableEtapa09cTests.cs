@@ -47,6 +47,17 @@ public sealed class StableEtapa09cTests
     }
 
     [Fact]
+    public void Spi_constants_match_winuser_h_and_never_use_the_wheel_scroll_codes()
+    {
+        // Stable 1.0.0 fix: 0x0069 is SPI_SETWHEELSCROLLLINES, so the old read reset the wheel setting.
+        // The test checks the constants only; it never calls SystemParametersInfo with live values.
+        Assert.Equal(0x006Au, WindowsMenuShowDelayPlatform.SpiGetMenuShowDelay);
+        Assert.Equal(0x006Bu, WindowsMenuShowDelayPlatform.SpiSetMenuShowDelay);
+        Assert.NotEqual(0x0069u, WindowsMenuShowDelayPlatform.SpiGetMenuShowDelay);
+        Assert.NotEqual(0x0069u, WindowsMenuShowDelayPlatform.SpiSetMenuShowDelay);
+    }
+
+    [Fact]
     public async Task Applying_from_the_conventional_400_ms_preserves_the_original_and_restores_it_exactly()
     {
         var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "400" };

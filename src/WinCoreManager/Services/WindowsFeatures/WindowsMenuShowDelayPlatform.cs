@@ -11,8 +11,9 @@ internal sealed class WindowsMenuShowDelayPlatform : IMenuShowDelayPlatform
 {
     private const string Desktop = @"Control Panel\Desktop";
     private const string Name = "MenuShowDelay";
-    private const uint SpiGetMenuShowDelay = 0x0069;
-    private const uint SpiSetMenuShowDelay = 0x006A;
+    // winuser.h: 0x0069 is SPI_SETWHEELSCROLLLINES; a read through it would reset the mouse wheel setting.
+    internal const uint SpiGetMenuShowDelay = 0x006A;
+    internal const uint SpiSetMenuShowDelay = 0x006B;
     private const uint PersistAndBroadcast = 0x0001 | 0x0002;
 
     public string CurrentUserSid() => WindowsSessionCapabilities.CurrentUserSid();
