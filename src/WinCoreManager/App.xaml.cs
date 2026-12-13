@@ -389,7 +389,8 @@ public partial class App : Application
         services.AddSingleton<IMenuShowDelayPlatform, WindowsMenuShowDelayPlatform>();
         services.AddSingleton<IMenuShowDelayStore>(_ => new WindowsMenuShowDelayStore(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Tweaks")));
-        services.AddSingleton<MenuShowDelayService>();
+        services.AddSingleton(sp => new MenuShowDelayService(sp.GetRequiredService<IMenuShowDelayPlatform>(),
+            sp.GetRequiredService<IMenuShowDelayStore>()));
         services.AddSingleton<IBackgroundAppsPlatform, WindowsBackgroundAppsPlatform>();
         services.AddSingleton<IBackgroundAppsJournal>(_ => new WindowsBackgroundAppsJournal(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "BackgroundApps")));

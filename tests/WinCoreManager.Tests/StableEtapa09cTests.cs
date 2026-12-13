@@ -294,6 +294,14 @@ public sealed class StableEtapa09cTests
     }
 
     [Fact]
+    public void The_application_registers_the_service_through_a_factory_for_its_internal_constructor()
+    {
+        var source = File.ReadAllText(Path.Combine(BenchmarkScoringTests.RepoRoot(),
+            "src", "WinCoreManager", "App.xaml.cs"));
+        Assert.Contains("AddSingleton(sp => new MenuShowDelayService(sp.GetRequiredService<IMenuShowDelayPlatform>()", source);
+    }
+
+    [Fact]
     public void The_description_and_state_labels_are_translated_in_all_three_languages()
     {
         var portuguese = CultureInfo.GetCultureInfo("pt-BR");
