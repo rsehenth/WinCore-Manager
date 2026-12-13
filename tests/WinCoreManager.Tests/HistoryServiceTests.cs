@@ -14,6 +14,31 @@ public class HistoryServiceTests : IDisposable
         _history = new HistoryService(_settings);
     }
 
+    [Fact]
+    public async Task EncerramentoConcluiAsGravacoesEAceitaLeituraSemRecuperacao()
+    {
+        var writes = Enumerable.Range(0, 16)
+            .Select(index => _history.AddAsync(new HistoryRecord { Target = $"item {index}" }))
+            .ToArray();
+
+        await Task.Run(_history.CompletePendingOperations);
+        Assert.All(writes, operation => Assert.True(operation.IsCompletedSuccessfully));
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => _history.RecentAsync(5));
+
+        using var reader = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = _settings.HistoryDatabasePath,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false,
+        }.ToString());
+        reader.Open();
+        using var command = reader.CreateCommand();
+        command.CommandText = "PRAGMA integrity_check;";
+        Assert.Equal("ok", command.ExecuteScalar());
+        command.CommandText = "SELECT count(*) FROM history;";
+        Assert.Equal(16L, command.ExecuteScalar());
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(47)]

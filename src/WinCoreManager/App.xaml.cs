@@ -817,14 +817,22 @@ public partial class App : Application
             AppDomain.CurrentDomain.UnhandledException -= OnDomainUnhandledException;
             TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
             Services?.GetService<OptimizationService>()?.Dispose();
-            try { _activationServer?.Dispose(); _activationServer = null; }
+            try
+            {
+                if (Services?.GetService<IHistoryService>() is HistoryService history)
+                    history.CompletePendingOperations();
+            }
             finally
             {
-                try { _portableLease?.Dispose(); }
+                try { _activationServer?.Dispose(); _activationServer = null; }
                 finally
                 {
-                    try { _instanceLease?.Dispose(); _installedLease?.Dispose(); }
-                    finally { base.OnExit(e); }
+                    try { _portableLease?.Dispose(); }
+                    finally
+                    {
+                        try { _instanceLease?.Dispose(); _installedLease?.Dispose(); }
+                        finally { base.OnExit(e); }
+                    }
                 }
             }
         }
