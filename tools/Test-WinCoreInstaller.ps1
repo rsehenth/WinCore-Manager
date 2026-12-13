@@ -444,7 +444,7 @@ try {
         $pathKept = [bool](Get-ItemProperty -LiteralPath $deployment -Name Path -ErrorAction SilentlyContinue)
         $registered = Test-Path -LiteralPath $entry
         if ($pathKept -or $registered -and (Test-Path -LiteralPath $marker)) {
-            $null = Invoke-Setup 'repair-after-interrupted-uninstall' $setup '/LANG=en'
+            $null = Invoke-Setup 'repair-after-interrupted-uninstall' $setup '/LANG=en /TASKS=desktopicon'
             "interrupted; ownership proof retained; repaired in place; " + (Assert-InstalledFiles)
         } else {
             $log = Invoke-Setup 'unregistered-interrupted-uninstall-refused' $setup '/LANG=en' $false
@@ -456,7 +456,7 @@ try {
             }
             $preserved = "$install interrupted $([guid]::NewGuid().ToString('N'))"
             [IO.Directory]::Move($install, $preserved)
-            $null = Invoke-Setup 'clean-install-after-interrupted-uninstall' $setup '/LANG=en'
+            $null = Invoke-Setup 'clean-install-after-interrupted-uninstall' $setup '/LANG=en /TASKS=desktopicon'
             Copy-Item -LiteralPath (Join-Path $preserved 'preserve-test.txt') -Destination $unrelated
             "interrupted; unproven folder refused and preserved; clean install verified; " + (Assert-InstalledFiles)
         }
@@ -487,9 +487,14 @@ try {
         $registeredUninstaller = (Get-ItemProperty -LiteralPath $entry).UninstallString.Trim('"')
         if ((Split-Path -Parent $registeredUninstaller) -ine $install -or
             (Split-Path -Leaf $registeredUninstaller) -notmatch '^unins\d+\.exe$') { throw 'Unexpected registered uninstaller.' }
-        $null = Invoke-Setup 'uninstall' $registeredUninstaller ''
-        if (@($marker, $pending, $entry, $deployment, $desktop, $start, $appExe) | Where-Object { Test-Path -LiteralPath $_ }) {
-            throw 'Owned files or registration survived uninstall.'
+        $uninstallLog = Invoke-Setup 'uninstall' $registeredUninstaller ''
+        $null = Wait-Until 'the Inno uninstall worker to finish' {
+            (Get-LogText $uninstallLog) -match 'Uninstallation process succeeded\.'
+        } 15
+        $remaining = @(@($marker, $pending, $entry, $deployment, $desktop, $start, $appExe) |
+            Where-Object { Test-Path -LiteralPath $_ })
+        if ($remaining.Count) {
+            throw "Owned files or registration survived uninstall: $($remaining -join ', ')."
         }
         if (!(Test-Path -LiteralPath $unrelated) -or
             @(Get-ChildItem -LiteralPath $userData -Recurse -File | Where-Object {
