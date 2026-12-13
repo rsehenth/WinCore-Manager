@@ -126,7 +126,13 @@ switch (args[0])
         await Task.Delay(80);
         Console.Write(" concluídos; Estágio: 80%; Total: 12%; ETA: 0:02:15 \r");
         Console.Out.Flush();
-        await Task.Delay(600);
+        if (args is not [_, var progressAcknowledgement]) return 9;
+        var progressDeadline = Stopwatch.StartNew();
+        while (!File.Exists(progressAcknowledgement))
+        {
+            if (progressDeadline.Elapsed >= TimeSpan.FromSeconds(8)) return 8;
+            await Task.Delay(30);
+        }
         Console.Write("Progresso: 20 de 100 concluídos; Estágio: 100%; Total: 35%; ETA: 0:01:20 \r");
         Console.Out.Flush();
         await Task.Delay(80);

@@ -80,26 +80,30 @@ public sealed class PostRc23Etapa3Tests
     [Fact]
     public async Task Pipe_por_blocos_emite_progresso_com_CR_fragmentado_sem_esperar_proximo_tick()
     {
-        var firstPercentMs = long.MaxValue;
-        var clock = Stopwatch.StartNew();
+        var acknowledgement = Path.Combine(Path.GetTempPath(), $"wincore-progress-{Guid.NewGuid():N}.ack");
         var observed = new List<string>();
         var startInfo = WinGetCancellationTests.Fixture("maintenance-cr-fragmented");
+        startInfo.ArgumentList.Add(acknowledgement);
         startInfo.StandardOutputEncoding = Encoding.UTF8;
         startInfo.StandardErrorEncoding = Encoding.UTF8;
-        var result = await ProcessRunner.RunObservedAsync(
-            startInfo,
-            line =>
-            {
-                lock (observed) observed.Add(line);
-                if (firstPercentMs == long.MaxValue && MaintenanceProgressParser.TryReadPercent(line, out var pct) && pct == 12)
-                    firstPercentMs = clock.ElapsedMilliseconds;
-            },
-            null, CancellationToken.None, terminateOnCancellation: false,
-            observation: ProcessObservationPolicy.Maintenance, usePseudoConsole: false).WaitAsync(TimeSpan.FromSeconds(15));
+        ProcessRunResult result;
+        try
+        {
+            result = await ProcessRunner.RunObservedAsync(
+                startInfo,
+                line =>
+                {
+                    lock (observed) observed.Add(line);
+                    if (MaintenanceProgressParser.TryReadPercent(line, out var percent) && percent == 12)
+                        File.WriteAllText(acknowledgement, string.Empty);
+                },
+                null, CancellationToken.None, terminateOnCancellation: false,
+                observation: ProcessObservationPolicy.Maintenance, usePseudoConsole: false).WaitAsync(TimeSpan.FromSeconds(15));
+        }
+        finally { File.Delete(acknowledgement); }
 
+        // The fixture only emits 35% after the reader acknowledges the fragmented 12% line.
         Assert.Equal(0, result.ExitCode);
-        // Must arrive immediately upon '\r', before the 600ms delay until the 35% tick.
-        Assert.True(firstPercentMs < 450, $"Expected fragmented \\r line < 450ms, got {firstPercentMs}ms.");
         Assert.Contains(observed, l => l.Contains("Total: 12%", StringComparison.Ordinal));
         Assert.Contains(observed, l => l.Contains("Total: 35%", StringComparison.Ordinal));
         var chkdsk = MaintenanceService.Tools.Single(t => t.Key == "chkdsk_scan");
