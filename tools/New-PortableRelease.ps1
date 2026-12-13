@@ -140,6 +140,26 @@ function Get-Sha256([string] $Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
+function Set-LegacyCompatibleSpanishLayout([string] $Directory) {
+    foreach ($culture in 'es', 'es-ES') {
+        $satellites = Join-Path $Directory $culture
+        if (!(Test-Path -LiteralPath $satellites -PathType Container)) { continue }
+        foreach ($file in Get-ChildItem -LiteralPath $satellites -Force) {
+            if ($file -isnot [IO.FileInfo] -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+                $file.Name -cnotmatch '^[A-Za-z0-9._-]+\.resources\.dll$') {
+                throw "Unexpected Spanish resource payload: $($file.Name)"
+            }
+            $target = Join-Path $Directory "$($file.BaseName).$culture.dll"
+            if (Test-Path -LiteralPath $target) { throw "Spanish resource destination already exists: $target" }
+            Move-Item -LiteralPath $file.FullName -Destination $target
+        }
+        [IO.Directory]::Delete($satellites)
+    }
+    if (!(Test-Path -LiteralPath (Join-Path $Directory 'WinCoreManager.resources.es.dll') -PathType Leaf)) {
+        throw 'Missing packaged Spanish application resources.'
+    }
+}
+
 function Set-PortableWebView2Layout([string] $Directory) {
     # The win-x64 SDK output includes a root loader and a copy under runtimes.
     # Keep the root loader used by WebView2 and the portable manifest.
@@ -302,6 +322,7 @@ try {
 
     Publish-Project 'WinCoreManager' $portable ($pins + $updatePins + $selfContained)
     Set-PortableWebView2Layout $portable
+    Set-LegacyCompatibleSpanishLayout $portable
     Protect-ProductionBinary (Join-Path $portable 'WinCoreManager.exe')
     Protect-ProductionBinary (Join-Path $portable 'WinCoreManager.dll')
 
