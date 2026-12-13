@@ -307,7 +307,7 @@ Testes de processador, gráficos, memória, disco e rede, com histórico local e
 
 O WinCore Manager 1.0.0 é distribuído em duas formas, geradas juntas a partir do mesmo commit:
 
-- **Instalador (`WinCoreManager-<versão>-win-x64-setup.exe`):** instala o aplicativo para a conta atual do Windows e oferece atalho no menu Iniciar, reparo e desinstalação pelo próprio Windows.
+- **Instalador (`WinCoreManager-<versão>-win-x64-setup.exe`):** instala o aplicativo para todos os usuários com consentimento de administrador e oferece atalho no menu Iniciar, reparo e desinstalação pelo próprio Windows. Cada conta mantém suas próprias configurações e dados.
 - **ZIP portátil (`WinCoreManager-<versão>-win-x64-portable.zip`):** autocontido, sem instalação. Útil em um pendrive ou em uma pasta que você controla.
 
 Os dois são publicados com o arquivo `SHA256SUMS.txt`, e um ZIP de código-fonte acompanha cada release.
