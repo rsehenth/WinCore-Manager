@@ -112,6 +112,7 @@ secrets.json
 /.codex/
 /.cursor/
 /.context-mode/
+/.freebuff/
 /PROMPT-REDESIGN.md
 /DESIGN.md
 

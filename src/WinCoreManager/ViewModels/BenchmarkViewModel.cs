@@ -339,6 +339,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             _gate.Release();
             return;
         }
+        using var soundHold = await SuspendSoundsAsync();
         using var cancel = new CancellationTokenSource();
         using var timeout = new CancellationTokenSource(Timeout(kind));
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancel.Token, timeout.Token);
@@ -419,6 +420,16 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             SensorsNeededChanged?.Invoke(this, EventArgs.Empty);
         }
         Render();
+    }
+
+    private async Task<IDisposable?> SuspendSoundsAsync()
+    {
+        try { return _sounds is null ? null : await _sounds.SuspendForMeasurementAsync(); }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            DiagnosticTrace.Operation("sound.measurement", error, "benchmark continues without audio coordination");
+            return null;
+        }
     }
 
     private static bool HasResult(BenchmarkRun r) => r.Cpu is not null || r.Gpu is not null || r.Memory is not null || r.Disk is not null

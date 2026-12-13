@@ -23,7 +23,9 @@ public sealed class StableEtapa09eTests
         public int Completions { get; private set; }
         public bool PlayStartup() => false;
         public bool NotifyTaskCompleted() { Completions++; return true; }
+        public Task<IDisposable> SuspendForMeasurementAsync() => Task.FromResult<IDisposable>(new NoopHold());
         public void Dispose() { }
+        private sealed class NoopHold : IDisposable { public void Dispose() { } }
     }
 
     private sealed class BackupPlatform(bool failSecond) : IDriverPlatform
@@ -87,7 +89,7 @@ public sealed class StableEtapa09eTests
     private const string StartupHash = "3798e52c8614253f2ed417f8012722bb53643a20fa46c4fa9eb11c378b5c073c";
     private const string CompletionHash = "15cef67d212e4d521f916d644ec45e0f5e8bd2cc82a1657cb4f81d3148db1acf";
 
-    private sealed class FakePlayback : ISoundPlayback
+    internal sealed class FakePlayback : ISoundPlayback
     {
         public List<string> Played { get; } = [];
         public bool IsPlaying { get; private set; }
@@ -116,7 +118,7 @@ public sealed class StableEtapa09eTests
         }
     }
 
-    private sealed class FakeClips : ISoundClipLibrary
+    internal sealed class FakeClips : ISoundClipLibrary
     {
         public string Materialize(SoundClip clip) =>
             clip == SoundClip.Startup ? "bootstart.mp3" : "success.mp3";
@@ -247,6 +249,72 @@ public sealed class StableEtapa09eTests
         playback.Finish();
         Assert.Equal(["bootstart.mp3"], playback.Played);
     }
+
+    [Fact]
+    public Task Measurement_waits_for_active_audio_and_defers_other_tasks() => WpfTestThread.Run(async () =>
+    {
+        var playback = new FakePlayback();
+        var dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+        void Dispatch(Action action)
+        {
+            if (dispatcher.CheckAccess()) action();
+            else dispatcher.BeginInvoke(action);
+        }
+        using var sounds = new SoundService(new TestSettings(), playback, new FakeClips(), Dispatch);
+        Assert.True(sounds.PlayStartup());
+        var holdTask = sounds.SuspendForMeasurementAsync();
+        Assert.False(holdTask.IsCompleted);
+        Assert.True(sounds.NotifyTaskCompleted());
+        playback.Finish();
+        using (await holdTask.WaitAsync(TimeSpan.FromSeconds(5)))
+        {
+            Assert.Equal(["bootstart.mp3"], playback.Played);
+            Assert.True(sounds.NotifyTaskCompleted());
+            Assert.Single(playback.Played);
+        }
+        Assert.Equal(["bootstart.mp3", "success.mp3"], playback.Played);
+        playback.Finish();
+        Assert.Equal(3, playback.Played.Count);
+    });
+
+    [Fact]
+    public async Task Unresponsive_audio_cannot_hold_a_measurement_indefinitely()
+    {
+        var (service, playback, _) = Create();
+        using (service)
+        {
+            Assert.True(service.PlayStartup());
+            using var hold = await service.SuspendForMeasurementAsync().WaitAsync(TimeSpan.FromSeconds(6));
+            Assert.False(playback.IsPlaying);
+        }
+    }
+
+    [Fact]
+    public Task Measurement_waits_for_clip_preparation_and_defers_its_playback() => WpfTestThread.Run(async () =>
+    {
+        var clips = new BlockingClips();
+        var playback = new FakePlayback();
+        var dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+        void Dispatch(Action action)
+        {
+            if (dispatcher.CheckAccess()) action();
+            else dispatcher.BeginInvoke(action);
+        }
+        using var sounds = new SoundService(new TestSettings(), playback, clips, Dispatch, prepareAsynchronously: true);
+        Assert.True(sounds.NotifyTaskCompleted());
+        try
+        {
+            Assert.True(await Task.Run(() => clips.Entered.Wait(TimeSpan.FromSeconds(5))));
+            var holdTask = sounds.SuspendForMeasurementAsync();
+            Assert.False(holdTask.IsCompleted);
+            clips.Release.Set();
+            using (await holdTask.WaitAsync(TimeSpan.FromSeconds(5)))
+                Assert.Empty(playback.Played);
+            await playback.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(["success.mp3"], playback.Played);
+        }
+        finally { clips.Release.Set(); }
+    });
 
     [Fact]
     public void An_audio_device_failure_never_throws_and_never_blocks_a_second_attempt()

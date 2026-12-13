@@ -104,6 +104,7 @@ public sealed partial class BenchmarkViewModel
                 TargetOptions[Math.Clamp(StressTargetIndex, 0, 2)].Name, IntensityOptions[Math.Clamp(StressIntensityIndex, 0, 1)].Name, plan.Minutes, StressLimitsText),
                 "Benchmark.Stress.Start") ?? false;
             if (!confirmed) return;
+            using var soundHold = await SuspendSoundsAsync();
             if (plan.UsesGpu) GpuStageVisible = true;
             PhaseText = L("Benchmark.Stress.Running");
             save = true;

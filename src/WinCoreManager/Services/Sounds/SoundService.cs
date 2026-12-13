@@ -17,6 +17,9 @@ public interface ISoundService : IDisposable
 
     /// <summary>Requests one completion effect when the preference allows it.</summary>
     bool NotifyTaskCompleted();
+
+    /// <summary>Waits briefly for active audio and defers new effects while measurements run.</summary>
+    Task<IDisposable> SuspendForMeasurementAsync();
 }
 
 internal interface ISoundPlayback : IDisposable
@@ -54,7 +57,9 @@ public sealed class SoundService : ISoundService
     private readonly Action<Action> _dispatch;
     private readonly bool _prepareAsynchronously;
     private readonly Queue<SoundClip> _pending = new();
+    private readonly List<TaskCompletionSource> _idleWaiters = [];
     private bool _preparing;
+    private int _measurementHolds;
     private int _startupPlayed;
     private int _disposed;
 
@@ -88,6 +93,35 @@ public sealed class SoundService : ISoundService
         return Play(SoundClip.Completion);
     }
 
+    public async Task<IDisposable> SuspendForMeasurementAsync()
+    {
+        var idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _dispatch(() =>
+        {
+            if (Volatile.Read(ref _disposed) != 0) { idle.TrySetResult(); return; }
+            _measurementHolds++;
+            if (!_preparing && !_playback.IsPlaying) idle.TrySetResult();
+            else _idleWaiters.Add(idle);
+        });
+        using var timeout = new CancellationTokenSource();
+        var delay = Task.Delay(TimeSpan.FromSeconds(3), timeout.Token);
+        if (await Task.WhenAny(idle.Task, delay).ConfigureAwait(false) != idle.Task)
+        {
+            // A missing endpoint must never leave a benchmark waiting indefinitely.
+            _dispatch(() =>
+            {
+                try { _playback.Stop(); }
+                catch (Exception error) when (Expected(error)) { }
+                SignalIdle(force: true);
+                idle.TrySetResult();
+            });
+        }
+        else timeout.Cancel();
+        try { await idle.Task.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false); }
+        catch (TimeoutException) { /* Dispatcher is shutting down or unavailable. */ }
+        return new MeasurementHold(this);
+    }
+
     private bool Play(SoundClip clip)
     {
         var started = false;
@@ -96,7 +130,7 @@ public sealed class SoundService : ISoundService
             try
             {
                 if (Volatile.Read(ref _disposed) != 0) return;
-                if (_preparing || _playback.IsPlaying)
+                if (_measurementHolds > 0 || _preparing || _playback.IsPlaying)
                 {
                     _pending.Enqueue(clip);
                     started = true;
@@ -142,6 +176,13 @@ public sealed class SoundService : ISoundService
         {
             _preparing = false;
             if (Volatile.Read(ref _disposed) != 0) return;
+            if (_measurementHolds > 0)
+            {
+                if (failure is null) _pending.Enqueue(clip);
+                else DiagnosticTrace.Operation("sound.playback", failure, "the interface keeps running");
+                SignalIdle();
+                return;
+            }
             if ((clip == SoundClip.Startup && !_settings.Settings.StartupSoundEnabled) ||
                 (clip == SoundClip.Completion && !_settings.Settings.TaskCompletionSoundEnabled))
             {
@@ -159,13 +200,21 @@ public sealed class SoundService : ISoundService
         });
     }
 
-    private void OnPlaybackFinished() => _dispatch(DrainPending);
+    private void OnPlaybackFinished() => _dispatch(() => { SignalIdle(); DrainPending(); });
+
+    private void SignalIdle(bool force = false)
+    {
+        if (!force && (_preparing || _playback.IsPlaying)) return;
+        foreach (var waiter in _idleWaiters) waiter.TrySetResult();
+        _idleWaiters.Clear();
+    }
 
     private void DrainPending()
     {
-        while (Volatile.Read(ref _disposed) == 0 && !_preparing && !_playback.IsPlaying && _pending.TryDequeue(out var clip))
+        while (Volatile.Read(ref _disposed) == 0 && _measurementHolds == 0 && !_preparing && !_playback.IsPlaying && _pending.TryDequeue(out var clip))
         {
-            if (clip == SoundClip.Completion && !_settings.Settings.TaskCompletionSoundEnabled) continue;
+            if ((clip == SoundClip.Startup && !_settings.Settings.StartupSoundEnabled) ||
+                (clip == SoundClip.Completion && !_settings.Settings.TaskCompletionSoundEnabled)) continue;
             if (StartPlayback(clip)) break;
         }
     }
@@ -177,6 +226,7 @@ public sealed class SoundService : ISoundService
         {
             _playback.Finished -= OnPlaybackFinished;
             _pending.Clear();
+            SignalIdle(force: true);
             try { _playback.Dispose(); }
             catch (Exception error) when (Expected(error)) { }
             if (_preparing) _ = Task.Run(DisposeClips);
@@ -188,6 +238,20 @@ public sealed class SoundService : ISoundService
     {
         try { (_clips as IDisposable)?.Dispose(); }
         catch (Exception error) when (Expected(error)) { }
+    }
+
+    private sealed class MeasurementHold(SoundService owner) : IDisposable
+    {
+        private int _released;
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _released, 1) != 0) return;
+            owner._dispatch(() =>
+            {
+                if (owner._measurementHolds > 0) owner._measurementHolds--;
+                owner.DrainPending();
+            });
+        }
     }
 
     private static bool Expected(Exception error) => error is not OutOfMemoryException;
