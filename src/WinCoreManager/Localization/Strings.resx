@@ -8552,6 +8552,9 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="MenuDelay.BackupFailed" xml:space="preserve">
     <value>Não foi possível salvar o backup original. Nada foi alterado.</value>
   </data>
+  <data name="MenuDelay.UnsupportedType" xml:space="preserve">
+    <value>O valor atual do Registro tem um tipo que não pode ser restaurado exatamente. Nada foi alterado.</value>
+  </data>
   <data name="MenuDelay.BackupRemoveFailed" xml:space="preserve">
     <value> O backup foi mantido; tente novamente para removê-lo.</value>
   </data>

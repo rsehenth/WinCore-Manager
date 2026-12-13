@@ -117,6 +117,9 @@ public sealed class MenuShowDelayService
             var live = _platform.Read();
             if (live.Restriction is not null) return new(false, live.Restriction);
             if (live.EffectiveMilliseconds is null) return new(false, LocalizationService.Source("MenuDelay.ApiUnavailable"));
+            // Only REG_SZ and REG_DWORD can be written back exactly; any other type would be lost on revert.
+            if (live.Exists && live.Kind == MenuDelayRegistryKind.Other)
+                return new(false, LocalizationService.Source("MenuDelay.UnsupportedType"));
             if (live.Exists && live.EffectiveMilliseconds == Optimized && live.Kind == MenuDelayRegistryKind.String)
                 return new(true, LocalizationService.Source("MenuDelay.AlreadyApplied"));
 
@@ -271,7 +274,7 @@ internal sealed class WindowsMenuShowDelayStore(string root, string? ownerSid = 
         backup.Version == 1 && string.Equals(backup.OwnerSid, _owner, StringComparison.OrdinalIgnoreCase)
         && backup.CapturedAtUtc > 0 && backup.OriginalEffective is >= 0 and <= 60000
         && (backup.OriginalExists
-            ? backup.OriginalKind is MenuDelayRegistryKind.String or MenuDelayRegistryKind.DWord or MenuDelayRegistryKind.Other
+            ? backup.OriginalKind is MenuDelayRegistryKind.String or MenuDelayRegistryKind.DWord
               && backup.OriginalContent is not null
             : backup.OriginalKind == MenuDelayRegistryKind.None && backup.OriginalContent is null);
 

@@ -43,7 +43,8 @@ public sealed class MenuDelayCard
             : LocalizationService.Source("MenuDelay.NoBackupStored");
     public string RestrictionText => Status.Observation.Restriction ?? "";
     public bool CanApply => Status.Observation.Restriction is null
-        && Status.Observation.State != MenuDelayState.Optimized;
+        && Status.Observation.State != MenuDelayState.Optimized
+        && !(Status.Observation.Exists && Status.Observation.Kind == MenuDelayRegistryKind.Other);
     public bool CanRevert => Status.CanRevert;
 
     private static string Describe(MenuDelayBackup backup) => backup.OriginalExists

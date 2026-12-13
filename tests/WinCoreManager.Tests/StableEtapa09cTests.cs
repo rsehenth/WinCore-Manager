@@ -145,6 +145,25 @@ public sealed class StableEtapa09cTests
     }
 
     [Fact]
+    public async Task A_registry_type_that_cannot_be_restored_exactly_is_never_changed()
+    {
+        // Etapa 09D: REG_EXPAND_SZ, REG_BINARY or REG_QWORD would come back as another type, so Apply refuses them.
+        var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.Other, Raw = "400", Effective = 400 };
+        var store = new MemoryStore();
+        var service = new MenuShowDelayService(platform, store);
+
+        var result = await service.ApplyAsync(true);
+
+        Assert.False(result.Success);
+        Assert.Equal(LocalizationService.Source("MenuDelay.UnsupportedType"), result.Message);
+        Assert.Equal(0, platform.ApplyCalls);
+        Assert.Equal(0, store.Saves);
+        Assert.False(new MenuDelayCard(await service.ReadAsync(default)).CanApply);
+        Assert.Throws<InvalidDataException>(() => new WindowsMenuShowDelayStore(
+            Path.GetTempPath(), Sid).Save(new(Sid, true, MenuDelayRegistryKind.Other, "400", 400, 1)));
+    }
+
+    [Fact]
     public async Task Consecutive_applications_never_replace_the_first_backup_even_after_an_external_change()
     {
         var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "400" };
@@ -356,7 +375,7 @@ public sealed class StableEtapa09cTests
         foreach (var key in new[]
                  {
                      "MenuDelay.Title", "MenuDelay.CurrentLabel", "MenuDelay.ValueMissing", "MenuDelay.ValueInvalid",
-                     "MenuDelay.BackupOriginal", "MenuDelay.NoBackup",
+                     "MenuDelay.BackupOriginal", "MenuDelay.NoBackup", "MenuDelay.UnsupportedType",
                      "MenuDelay.State.Optimized", "MenuDelay.State.Unavailable",
                  })
         {

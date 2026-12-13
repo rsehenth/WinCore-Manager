@@ -8552,6 +8552,9 @@ Select this item for this review?</value></data>
   <data name="MenuDelay.BackupFailed" xml:space="preserve">
     <value>The original backup could not be saved. Nothing was changed.</value>
   </data>
+  <data name="MenuDelay.UnsupportedType" xml:space="preserve">
+    <value>The current registry value has a type that cannot be restored exactly. Nothing was changed.</value>
+  </data>
   <data name="MenuDelay.BackupRemoveFailed" xml:space="preserve">
     <value> The backup was kept; try again to remove it.</value>
   </data>

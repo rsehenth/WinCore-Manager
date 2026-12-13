@@ -15698,6 +15698,9 @@ También puede buscar WinPE Sergei Strelec con su motor de búsqueda preferido.
   <data name="MenuDelay.BackupFailed" xml:space="preserve">
     <value>No se pudo guardar la copia de seguridad original. No se cambió nada.</value>
   </data>
+  <data name="MenuDelay.UnsupportedType" xml:space="preserve">
+    <value>El valor actual del Registro tiene un tipo que no se puede restaurar exactamente. No se cambió nada.</value>
+  </data>
   <data name="MenuDelay.BackupRemoveFailed" xml:space="preserve">
     <value> Se conservó la copia de seguridad; inténtelo de nuevo para eliminarla.</value>
   </data>
