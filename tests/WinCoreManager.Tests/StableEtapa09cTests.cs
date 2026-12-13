@@ -1,10 +1,13 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
+using System.Windows;
+using System.Windows.Controls;
 using WinCoreManager.Localization;
 using WinCoreManager.Services;
 using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.ViewModels;
+using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
@@ -294,6 +297,39 @@ public sealed class StableEtapa09cTests
     }
 
     [Fact]
+    public Task The_menu_delay_card_renders_the_state_and_both_actions() => WpfTestThread.Run(async () =>
+    {
+        var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "400" };
+        var fixture = new WindowsFeaturesFixture();
+        var model = new TweaksViewModel(fixture.Tweaks, fixture.Restore, fixture.Confirmation, null,
+            new MenuShowDelayService(platform, new MemoryStore()));
+        await model.RefreshCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+        var page = new TweaksPage { DataContext = model };
+        var window = new Window
+        {
+            Content = page, ShowInTaskbar = false, ShowActivated = false, Opacity = 0,
+            Width = 1000, Height = 800,
+        };
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var texts = Descendants<TextBlock>(window).SelectMany(text => text.Inlines.Count > 0
+                ? text.Inlines.OfType<System.Windows.Documents.Run>().Select(run => run.Text)
+                : new[] { text.Text }).ToArray();
+            Assert.Contains("400 ms", texts);
+            Assert.Contains("Convencional (400 ms)", texts);
+            Assert.Contains("Valor atual", texts);
+            Assert.True(model.HasMenuDelay);
+            Assert.True(model.CanApplyMenuDelay);
+            Assert.False(model.CanRevertMenuDelay);
+            var card = Assert.IsType<Border>(page.FindName("MenuDelayCard"));
+            Assert.Equal(Visibility.Visible, card.Visibility);
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
     public void The_application_registers_the_service_through_a_factory_for_its_internal_constructor()
     {
         var source = File.ReadAllText(Path.Combine(BenchmarkScoringTests.RepoRoot(),
@@ -344,6 +380,16 @@ public sealed class StableEtapa09cTests
         Assert.Equal("Aplicar", Text("MenuDelay.Apply", spanish));
         Assert.Equal("Apply", Text("MenuDelay.Apply", english));
         Assert.Equal("Revertir", Text("MenuDelay.Revert", spanish));
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var index = 0; index < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); index++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, index);
+            if (child is T match) yield return match;
+            foreach (var nested in Descendants<T>(child)) yield return nested;
+        }
     }
 
     private static string Text(string key, CultureInfo culture) =>
