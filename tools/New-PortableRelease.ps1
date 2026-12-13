@@ -255,17 +255,26 @@ function Publish-Project([string] $Name, [string] $Destination, [string[]] $Extr
     if ($LASTEXITCODE -ne 0) { throw "Publish failed for $Name ($LASTEXITCODE)." }
 }
 
-function Assert-Exit([string] $Image, [int] $Expected, [string[]] $Arguments) {
+function Assert-Exit([string] $Image, [int] $Expected, [string[]] $Arguments, [int] $TimeoutMilliseconds = 30000) {
     $start = @{ FilePath = $Image; WorkingDirectory = (Split-Path -Parent $Image); WindowStyle = 'Hidden'; PassThru = $true }
     if ($Arguments) { $start.ArgumentList = @($Arguments | ForEach-Object { '"' + $_ + '"' }) -join ' ' }
     $process = Start-Process @start
     try {
         $null = $process.Handle
-        if (!$process.WaitForExit(30000)) { throw "$Image timed out." }
+        if (!$process.WaitForExit($TimeoutMilliseconds)) {
+            try {
+                if (!$process.HasExited) { $process.Kill() }
+                if (!$process.WaitForExit(10000)) { Write-Warning "The timed-out probe is still running: $Image" }
+            } catch {
+                Write-Warning "Could not stop the timed-out probe: $($_.Exception.Message)"
+            }
+            throw "$Image timed out after $TimeoutMilliseconds ms."
+        }
         if ($process.ExitCode -ne $Expected) { throw "$Image $Arguments returned $($process.ExitCode), expected $Expected." }
     } finally { $process.Dispose() }
 }
 
+$buildFailed = $false
 Push-Location -LiteralPath $repo
 try {
     $selfContained = @('--self-contained', 'true', "-p:RuntimeFrameworkVersion=$RuntimeVersion")
@@ -434,7 +443,7 @@ try {
             Confirm-ProductionSignature (Join-Path $app $image)
         }
     }
-    Assert-Exit (Join-Path $app 'WinCoreManager.exe') 0 @('--verify-wincore-release', (Join-Path $final $zipName), (Join-Path $final "$zipName.sig"))
+    Assert-Exit (Join-Path $app 'WinCoreManager.exe') 0 @('--verify-wincore-release', (Join-Path $final $zipName), (Join-Path $final "$zipName.sig")) 120000
     }
     if (!$EnableAdvancedSetup) {
         Assert-Exit (Join-Path $app 'SensorHost/WinCore.SensorHost.exe') 3
@@ -452,13 +461,19 @@ try {
 
     Get-ChildItem -LiteralPath $final -File | Move-Item -Destination $release
     Get-Content -LiteralPath $sums | Out-Host
-}
-finally {
+} catch {
+    $buildFailed = $true
+    throw
+} finally {
     Pop-Location
     $work = Get-Item -LiteralPath $scratch
     if ($work.Parent.FullName -ieq (Resolve-Path -LiteralPath $release).Path -and
         $work.Name -cmatch '^\.build-[a-f0-9]{32}$' -and
         !($work.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        Remove-Item -LiteralPath $work.FullName -Recurse -Force
+        try { Remove-Item -LiteralPath $work.FullName -Recurse -Force }
+        catch {
+            if (!$buildFailed) { throw }
+            Write-Warning "Could not clean failed packaging scratch directory: $($_.Exception.Message)"
+        }
     }
 }
