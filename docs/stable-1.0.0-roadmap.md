@@ -25,11 +25,13 @@ A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em u
 | 09C | [Acelerar abertura de menus](stable-1.0.0-etapa09c-menu-show-delay.md) | GPT 6.2 Sol · High | Implementada e validada em laboratório. Ajuste único de `MenuShowDelay` por usuário, com backup exato, reversão verificada, 22 testes novos, quatro builds Release, Nebula 54/54, candidatos EXE e ZIP e smoke nos três idiomas. O teste real da API e a homologação manual ficam para a Etapa 10. |
 | 09D | [Revisão técnica final direcionada](stable-1.0.0-etapa09d-revisao-final.md) | Opus 5.5 · High | Concluída. D-01 (tipo de Registro não restaurável no MenuShowDelay) foi corrigido em `f944571`, que é o novo commit dos binários. Suíte integral com 3.745 aprovados, 2 falhas dependentes de KTM indisponível no host (I-01) e 30 ignorados. Quatro builds, Nebula 54/54, recuperação 13/13, smoke nos três idiomas e paridade EXE↔ZIP aprovados. Candidatos em `etapa09d\candidatos`. O ciclo instalado continua sendo condição de publicação. |
 | 09E | [Efeitos sonoros](stable-1.0.0-etapa09e-efeitos-sonoros.md) | — | Validada em laboratório; candidatos de `4b46a34`. Confirmação dos direitos dos áudios pendente antes da publicação. |
-| 10 | Homologação manual pelo proprietário | Proprietário | Próxima atividade |
-| 11 | Screenshots oficiais exclusivamente EN-US e atualização dos READMEs | Haiku 5.5 | Depois da homologação |
-| 12 | Preparação e publicação Stable | GPT 6.2 Sol · High | Exige autorização explícita |
+| 10 | Homologação manual pelo proprietário | Proprietário | Aprovada pelo proprietário, conforme informado. As verificações técnicas pendentes das Etapas 09D e 09E não ficam aprovadas por isso. |
+| 11 | [Screenshots oficiais EN-US e READMEs](stable-1.0.0-etapa11-screenshots-readme.md) | Haiku 5.5 | Concluída, com commit local. Capturas do instalador e do modal de Saúde dos Discos ficam pendentes. |
+| 12 | Preparação e publicação Stable | GPT 6.2 Sol · High | Exige autorização explícita. Bloqueada até a correção do MenuShowDelay e nova homologação. |
 
 A confirmação dos direitos de redistribuição dos áudios da Etapa 09E é condição adicional de publicação.
+
+**Achado bloqueante da Etapa 11:** o MenuShowDelay usa constantes `SystemParametersInfo` erradas (`0x0069` e `0x006A`, que são `SPI_SETWHEELSCROLLLINES` e `SPI_GETMENUSHOWDELAY`). Ao ser lido, ele altera a rolagem da roda do mouse, e o Apply não altera o atraso dos menus. Detalhes em [Etapa 11](stable-1.0.0-etapa11-screenshots-readme.md#menushowdelay-achado-bloqueante).
 
 A distribuição Stable inclui o instalador EXE e o ZIP portátil, produzidos juntos a partir do mesmo commit. Ambos são verificados antes da publicação. Site oficial, divulgação e candidatura ao SignPath Foundation estão fora do escopo. A chave privada, a assinatura e a publicação ficam sob responsabilidade do proprietário. Push, PR, merge e tag dependem de autorização.
 

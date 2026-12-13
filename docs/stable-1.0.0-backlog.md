@@ -12,7 +12,7 @@ O desenvolvimento segue em ordem na worktree isolada. Cada etapa tem evidências
 8. **Integração e validação consolidada.** Executar regressões direcionadas, suíte integral segura, NebulaFeaturesHarness.Tests, quatro builds Release independentes com `-warnaserror --no-incremental`, validação do ZIP portátil, procedência, manifesto, smoke nos três idiomas, SQLite, encerramento e processos residuais. Atualizar Graphify e revalidar desinstalador, instalador e atualizador.
 9. **Revisão técnica direcionada.** Uma revisão independente das alterações deste ciclo, cobrindo remoção e recuperação, consentimento, elevação, inicialização, instância única e regressões visuais. Corrigir e retestar achados concretos.
 10. **Homologação manual pelo proprietário.** Preparar candidatos e roteiro objetivo. O proprietário executa os testes manuais e decide se aprova.
-11. **Screenshots oficiais e READMEs.** Produzir screenshots exclusivamente EN-US e atualizar os READMEs com Haiku 5.5 após a homologação.
+11. **Screenshots oficiais e READMEs.** Produzir screenshots exclusivamente EN-US e atualizar os READMEs com Haiku 5.5 após a homologação. **Concluída na Etapa 11** ([relatório](stable-1.0.0-etapa11-screenshots-readme.md)); pendentes as capturas do instalador e do modal de Saúde dos Discos.
 12. **Preparação e publicação Stable.** Após autorização explícita, atualizar versão, notas de release, descrições, atualizador e automação. Verificar a migração RC.27 para Stable. Comunicar desenvolvimento ativo, validação externa e em outras máquinas, ECDSA P-256 e ausência de Authenticode. O proprietário assina e publica a release regular.
 
 ## Etapa 01
@@ -125,3 +125,20 @@ A preferência de modo administrador foi implementada e validada em laboratório
 ## Etapa 09E — Efeitos sonoros
 
 Validada em laboratório. O [relatório](stable-1.0.0-etapa09e-efeitos-sonoros.md) registra eventos, testes, limites e candidatos de `4b46a34`, que substituem os da 09D para a Etapa 10. Confirmar os direitos de redistribuição dos dois áudios antes da publicação; as condições da Etapa 09D permanecem obrigatórias.
+
+## Etapa 11 — Screenshots oficiais e READMEs
+
+Concluída com commit local. O [relatório](stable-1.0.0-etapa11-screenshots-readme.md) registra o método, o inventário (26 atualizadas, 4 novas, 1 mantida e a pasta PT-BR removida), a cobertura das funcionalidades e a validação dos links.
+
+- **Pendente:** captura do instalador, em Windows descartável autorizado.
+- **Pendente:** captura do modal de Saúde dos Discos. O modo `--rc22-disk-health` do harness não concluiu a captura do modal nesta etapa.
+- **Pendente:** captura do aviso de MarkText na Central de Apps. O cartão não é renderizado na lista virtualizada do harness.
+- **Pendente:** atualizar a captura de Espaço de Disco com dados sintéticos. A captura atual usaria o disco real deste computador.
+- **Manter:** a aprovação da homologação manual é informada pelo proprietário. As condições das Etapas 09D e 09E permanecem.
+
+## Correção bloqueante — MenuShowDelay
+
+- **Defeito:** `WindowsMenuShowDelayPlatform.cs` usa `0x0069` para ler (é `SPI_SETWHEELSCROLLLINES`) e `0x006A` para gravar (é `SPI_GETMENUSHOWDELAY`). Confirmado pelo `WinUser.h` do SDK 10.0.26100.0.
+- **Efeito:** a leitura altera a rolagem da roda do mouse para `0`. O Apply não altera o atraso dos menus. O cartão mostra "0 ms".
+- **Correção esperada:** GET `0x006A`, SET `0x006B`. Teste que compare as constantes com os valores documentados do SDK. Revalidar a página Tweaks em VM descartável e gerar novos candidatos. A Etapa 12 fica bloqueada até lá.
+- **Reversão já feita:** o valor ativo da roda foi restaurado para `3`, igual ao Registro, na máquina de desenvolvimento.

@@ -10,20 +10,22 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 
 <h1 align="center">WinCore Manager</h1>
 
-<p align="center">Supervised maintenance, diagnostics and monitoring for Windows 10 and 11, in one portable app.</p>
+<p align="center">Supervised maintenance, diagnostics and monitoring for Windows 10 and 11.</p>
+
+<p align="center"><b>Official site:</b> <a href="https://wincoremanager.pages.dev">wincoremanager.pages.dev</a></p>
 
 WinCore Manager brings application and driver updates, system repair, uninstalling, startup, cleanup, Windows settings, hardware information, process monitoring and benchmarks into one window. It reads first, shows what it found and asks before it changes your system. The changes it makes on its own are updating itself, which you can [turn off](#updating-wincore-manager), and keeping the WinGet App Installer current at startup, at most once a day. It is written in C# with WPF on .NET 10.
 
-**Release candidate 1.0.0-rc.27 (pre-release).** Check [official downloads](https://github.com/rsehenth/WinCore-Manager/releases) for availability. The previous published version is [1.0.0-rc.26](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.26). Read [Known limitations](#known-limitations) before use.
+**WinCore Manager 1.0.0 is the first Stable release.** It is in final preparation and **has not been published yet**. Check the [official releases page](https://github.com/rsehenth/WinCore-Manager/releases) for availability. The most recent pre-release is [1.0.0-rc.27](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.27). Read [Known limitations](#known-limitations) before use.
 
-**Contents:** [Goals](#goals), [What is new](#what-is-new-in-100-rc27), [Screenshots](#screenshots), [Features](#features), [Requirements](#system-requirements-and-compatibility), [Download](#download-and-portable-use), [Updates](#updating-wincore-manager), [Security and privacy](#security-and-privacy), [Limitations](#known-limitations), [Technology](#technology), [Build](#build-from-source), [Links](#official-links), [License](#license)
+**Contents:** [Goals](#goals), [What is new](#what-is-new-in-100), [Screenshots](#screenshots), [Features](#features), [Requirements](#system-requirements-and-compatibility), [Download and install](#download-and-install), [Updates](#updating-wincore-manager), [Security and privacy](#security-and-privacy), [Limitations](#known-limitations), [Technology](#technology), [Build](#build-from-source), [Links](#official-links), [License](#license)
 
 ## Goals
 
 - Put common Windows upkeep in one place, using Windows' own tools (WinGet, Windows Update, SFC, DISM, CHKDSK) instead of replacing them.
 - Show what was read, what could not be read and what would change, before changing it.
 - Keep changes reversible where Windows allows it, with a local history of what was done.
-- Work as a portable app, with no account and no telemetry.
+- Work with no account and no telemetry, as an installed app or as a portable copy.
 
 WinCore Manager is not an antivirus and does not replace Microsoft Defender or other security tools.
 
@@ -31,33 +33,62 @@ WinCore Manager is actively developed, with work and improvements taking place d
 
 More than 10 external users have tested WinCore Manager. The maintainer also tested it on three additional computers, including an older laptop. The results were satisfactory in the scenarios evaluated. This testing spans the project’s development, and coverage varies by version, hardware and Windows configuration.
 
-## What is new in 1.0.0-rc.27
+## What is new in 1.0.0
+
+- **First Stable release.** Version 1.0.0 closes the release-candidate cycle that ended with 1.0.0-rc.27.
+- **Two ways to get it:** an installer (`setup.exe`) and a portable ZIP, both built from the same source commit. See [Download and install](#download-and-install).
+- **Three languages:** English (United States), Português (Brasil) and Español. A window on the first start lets you choose one, and you can switch at any time in Settings.
+- **App Center with 75 recommended apps,** and a localized notice next to the Fix Explorer and MarkText entries.
+- **Sensors:** a Disk Health window with the condition of each drive.
+- **Collapsible sidebar** in every module, so more space goes to the content.
+- **Permanent administrator preference:** in Settings, **Always run as administrator** asks for elevation whenever you open WinCore Manager yourself. It is off by default.
+- **Configurable sound effects:** a startup sound and a task-completion sound, on by default and each one can be turned off in Settings.
+- **Updated official screenshots** for 1.0.0, in English (United States), in light and dark themes.
+- **Signed update packages:** update packages are verified with an ECDSA P-256 signature, in addition to SHA-256 and the manifest.
+
+Also included from the previous cycle (1.0.0-rc.27):
 
 - **Advanced Uninstaller:** improved leftover identification, selective cleanup, verifiable backups, quarantine, recovery and operation history.
 - **Maintenance:** shortcuts to Device Manager and Disk Management and a confirmed restart of Windows Explorer.
 - **Startup and Tweaks:** progress based on completed stages of startup investigation and a shortcut to Windows Notifications.
-- **My Computer:** the new My Computer Overview tab brings hardware and Windows information together.
+- **My Computer:** the My Computer Overview tab brings hardware and Windows information together.
 
-See the [release notes](docs/releases/v1.0.0-rc.27.md) and [changelog](CHANGELOG.md) for details and limitations.
+See the [changelog](CHANGELOG.md) for details and limitations.
 
 ## Screenshots
 
-[About](docs/assets/screenshots/en/about.webp)
+The images show WinCore Manager 1.0.0 in **English (United States)**, in dark theme unless noted. They are rendered by the repository's visual harness from the real application pages with **demonstration data**: the hardware, apps, processes and readings are invented. The native title bar is not included. Select an image to see it at full size.
 
-The images show the 1.0.0-rc.26 pages, rendered by the repository's visual harness with **demonstration data**: the hardware, apps, processes and readings are invented. The native title bar is not included. Select an image to see it at full size.
+The first-start window lists the three languages on purpose. The Advanced Space Analysis image still shows an earlier build and will be replaced.
 
-![Dashboard with CPU, memory, GPU and disk gauges, Windows status, drive health and recent activity (Dark theme)](docs/assets/screenshots/en/dashboard.webp)
+![Dashboard with CPU, memory, GPU and disk gauges, Windows status, drive health and recent activity](docs/assets/screenshots/en/dashboard.webp)
 
 <details>
 <summary><b>Themes, first start and startup screen</b></summary>
 <br>
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/dashboard-light.webp"><img src="docs/assets/screenshots/en/dashboard-light.webp" alt="Dashboard, Light theme"></a><br><sub>Dashboard, Light theme</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/splash.webp"><img src="docs/assets/screenshots/en/splash.webp" alt="Startup screen"></a><br><sub>Startup screen</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/dashboard-light.webp"><img src="docs/assets/screenshots/en/dashboard-light.webp" alt="Dashboard, light theme"></a><br><sub>Dashboard, light theme</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/app-center-light.webp"><img src="docs/assets/screenshots/en/app-center-light.webp" alt="App Center, light theme"></a><br><sub>App Center, light theme</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/first-run-language.webp"><img src="docs/assets/screenshots/en/first-run-language.webp" alt="First-start language selection" width="300"></a><br><sub>First-start language selection</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/first-run-language.webp"><img src="docs/assets/screenshots/en/first-run-language.webp" alt="Language choice on first start" width="300"></a><br><sub>Language choice on first start</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/splash.webp"><img src="docs/assets/screenshots/en/splash.webp" alt="Startup screen"></a><br><sub>Startup screen</sub></td>
+  </tr>
+</table>
+</details>
+
+<details>
+<summary><b>Sidebar, preferences and sounds</b></summary>
+<br>
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/sidebar-collapsed.webp"><img src="docs/assets/screenshots/en/sidebar-collapsed.webp" alt="Collapsed sidebar"></a><br><sub>Collapsed sidebar</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/settings-preferences.webp"><img src="docs/assets/screenshots/en/settings-preferences.webp" alt="Settings, administrator preference"></a><br><sub>Settings, administrator preference</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/settings-sounds.webp"><img src="docs/assets/screenshots/en/settings-sounds.webp" alt="Settings, sounds and language"></a><br><sub>Settings, sounds and language</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/settings.webp"><img src="docs/assets/screenshots/en/settings.webp" alt="Settings"></a><br><sub>Settings</sub></td>
   </tr>
 </table>
 </details>
@@ -97,7 +128,7 @@ The images show the 1.0.0-rc.26 pages, rendered by the repository's visual harne
 <table>
   <tr>
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/cleanup.webp"><img src="docs/assets/screenshots/en/cleanup.webp" alt="Cleanup"></a><br><sub>Cleanup</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/space-analysis.webp"><img src="docs/assets/screenshots/en/space-analysis.webp" alt="Advanced Space Analysis"></a><br><sub>Advanced Space Analysis</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/space-analysis.webp"><img src="docs/assets/screenshots/en/space-analysis.webp" alt="Advanced Space Analysis"></a><br><sub>Advanced Space Analysis (earlier build)</sub></td>
   </tr>
 </table>
 </details>
@@ -137,7 +168,7 @@ The images show the 1.0.0-rc.26 pages, rendered by the repository's visual harne
 </details>
 
 <details>
-<summary><b>Benchmark, App Center and Settings</b></summary>
+<summary><b>Benchmark, App Center and About</b></summary>
 <br>
 <table>
   <tr>
@@ -145,7 +176,7 @@ The images show the 1.0.0-rc.26 pages, rendered by the repository's visual harne
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/app-center.webp"><img src="docs/assets/screenshots/en/app-center.webp" alt="App Center"></a><br><sub>App Center</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/settings.webp"><img src="docs/assets/screenshots/en/settings.webp" alt="Settings"></a><br><sub>Settings</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/about.webp"><img src="docs/assets/screenshots/en/about.webp" alt="About"></a><br><sub>About</sub></td>
   </tr>
 </table>
 </details>
@@ -181,7 +212,7 @@ Live gauges for CPU, memory, GPU and system drive, Windows edition and activatio
 - Cancellation is reported at once. A step that cannot be interrupted safely finishes, and no further step starts. SFC and DISM are protected from involuntary termination, and an authorized cancellation is preserved.
 - Opens the Windows Malicious Software Removal Tool, Windows Memory Diagnostic, Device Manager and Disk Management. Restarting Windows Explorer affects the current session and requires confirmation.
 
-**Drive health.** Condition, temperature, remaining life, wear, power-on hours and reallocated or pending sectors, where the drive and Windows expose them. Reading only; no destructive test.
+**Drive health.** Condition, temperature, remaining life, wear, power-on hours and reallocated or pending sectors, where the drive and Windows expose them. Reading only; no destructive test. The same information is available in a Disk Health window from **Sensors**.
 
 **Windows events.** Read-only list of relevant events with filters, grouped occurrences, the original messages, a plain explanation and export to a TXT file.
 
@@ -224,7 +255,7 @@ One page, with each adjustment in its own card: power plan, display and sleep ti
 ### My Computer and Sensors
 
 - **My Computer:** inventory of Windows, processor, graphics, memory, storage, motherboard, firmware, network and displays, by category or as a full list, with export to TXT. The first tab, **My Computer Overview**, summarizes Windows and hardware from the inventory.
-- **Sensors:** processor use and clock, memory, drive temperatures and health, and NVIDIA temperature, clocks, power, video memory and fans where the driver reports them. CPU temperature on supported Intel processors needs WinCore running as administrator and the [PawnIO](https://pawnio.eu/) 2.2 or later driver already installed. Missing readings are shown as unavailable. The page keeps the summary cards and the Drive Health shortcut; the collapsible advanced diagnostics section was removed, and the sensor sources and thermal protection are unchanged.
+- **Sensors:** processor use and clock, memory, drive temperatures and health, and NVIDIA temperature, clocks, power, video memory and fans where the driver reports them. CPU temperature on supported Intel processors needs WinCore running as administrator and the [PawnIO](https://pawnio.eu/) 2.2 or later driver already installed. Missing readings are shown as unavailable. The page keeps the summary cards and the Disk Health window; the sensor sources and thermal protection are unchanged.
 
 ### Process Monitor
 
@@ -250,13 +281,14 @@ Processor, graphics, memory, disk and network tests with a local history and the
 
 ### App Center
 
-75 recommended apps with a category sidebar. Many install through WinGet or the Microsoft Store; others link to the publisher or need a manual download. You can search the `winget` and `msstore` sources, check what is installed, save kits and review the install queue before it starts. The Viber icon uses its official account-domain source, and translation corrections were applied. .NET Framework 3.5 can be enabled on supported Windows builds.
+75 recommended apps with a category sidebar. Many install through WinGet or the Microsoft Store; others link to the publisher or need a manual download. A localized notice sits beside the Fix Explorer and MarkText entries. You can search the `winget` and `msstore` sources, check what is installed, save kits and review the install queue before it starts. The Viber icon uses its official account-domain source, and translation corrections were applied. .NET Framework 3.5 can be enabled on supported Windows builds.
 
-### History, Settings and languages
+### Settings, sounds and languages
 
 - A searchable local history of operations and results, with configurable retention.
-- Settings: administrator mode, theme, widget, closing behavior, start with Windows, language, updates and storage.
-- English (United States), Portuguese (Brazil) and Spanish, chosen on [first start](#first-start-and-language) and switched immediately in Settings. Light (default) and Dark themes, and Windows high contrast.
+- **Settings:** administrator mode (including **Always run as administrator**, off by default), theme, widget, closing behavior, start with Windows, language, sounds, updates and storage.
+- **Sound effects:** a startup sound when WinCore Manager opens, and a task-completion sound when an operation finishes successfully. Both are on by default and can be turned off separately.
+- English (United States), Português (Brasil) and Español, chosen on [first start](#first-start-and-language) and switched immediately in Settings. Light (default) and Dark themes, and Windows high contrast.
 
 ## System requirements and compatibility
 
@@ -267,25 +299,40 @@ Processor, graphics, memory, disk and network tests with a local history and the
 - Administrator rights for maintenance, device policies, services, driver backup and installation, and entries that affect all users.
 - Which settings, readings and actions appear depends on the Windows version and edition, policy, hardware and drivers. For example, Widgets settings are Windows 11 only and Recall depends on supported hardware.
 
-## Download and portable use
+## Download and install
 
-WinCore Manager is a self-contained Windows x64 portable ZIP. There is no installer.
+WinCore Manager 1.0.0 is distributed in two forms, produced together from the same commit:
 
-1. From the [releases page](https://github.com/rsehenth/WinCore-Manager/releases), download `WinCoreManager-<version>-win-x64-portable.zip` and `SHA256SUMS.txt`.
+- **Installer (`WinCoreManager-<version>-win-x64-setup.exe`):** installs the app for the current Windows account and provides a Start menu entry, repair and uninstall through Windows.
+- **Portable ZIP (`WinCoreManager-<version>-win-x64-portable.zip`):** self-contained, with no installation. Good for a USB drive or a folder you control.
+
+Both are published with a `SHA256SUMS.txt` file, and a source ZIP is published with each release.
+
+### Verify the download
+
+1. From the [releases page](https://github.com/rsehenth/WinCore-Manager/releases), download the file you want and `SHA256SUMS.txt`.
 2. Compare the hash with the line for that file in `SHA256SUMS.txt`:
 
    ```powershell
-   Get-FileHash .\WinCoreManager-*-win-x64-portable.zip -Algorithm SHA256
+   Get-FileHash .\WinCoreManager-*-win-x64-setup.exe -Algorithm SHA256
    ```
+
+   For the portable ZIP, use the same command with `.\WinCoreManager-*-win-x64-portable.zip`.
+
+### Portable use
 
 3. Extract into a **new folder you can write to**, for example `D:\Apps\WinCoreManager`. Do not use `%ProgramFiles%` and do not extract over an older copy.
 4. Open `WinCoreManager\WinCoreManager.exe`. A new copy asks for the [language](#first-start-and-language) first.
+
+### Installer
+
+Run the `setup.exe` and follow the Windows dialogs. The app itself starts in standard mode unless you ask for administrator mode.
 
 The binaries are **not Authenticode-signed**, so SmartScreen may warn about an unknown publisher. See [docs/SIGNING.md](docs/SIGNING.md) (in Portuguese).
 
 ### First start and language
 
-On the first start of a new copy, a trilingual window appears before the startup screen and asks for **English**, **Português** or **Español**. The Windows display language preselects the matching option when it is supported.
+On the first start of a new copy, a trilingual window appears before the startup screen and asks for **English**, **Español** or **Português**. The Windows display language preselects the matching option when it is supported.
 
 - The choice is saved in `settings.json`. The startup screen and the main window use it, and you are not asked again. You can change it later in Settings.
 - Closing the window or pressing Esc ends the startup without saving a choice.
@@ -294,16 +341,15 @@ On the first start of a new copy, a trilingual window appears before the startup
 
 ### Administrator mode
 
-WinCore starts with your normal permissions. When something needs more, it says so and Windows asks through UAC. The Dashboard and Settings can restart it as administrator; the sidebar shows the current mode. In an administrator session, WinGet runs under your standard desktop account when Windows can provide it.
+WinCore starts with your normal permissions. When something needs more, it says so and Windows asks through UAC. The Dashboard and Settings can restart it as administrator; the sidebar shows the current mode. In Settings, **Always run as administrator** (off by default) makes WinCore request elevation each time you open it yourself. In an administrator session, WinGet runs under your standard desktop account when Windows can provide it.
 
-### Moving from an older version
+### Moving from an older copy
 
-From 1.0.0-rc.25, once rc.26 is published: **Settings → WinCore Manager updates → Check for updates**, then download and install. rc.24 installs an eligible update automatically on startup when **Automatically update on startup** is on, which is the default.
+- **Update checks:** **Settings → WinCore Manager updates → Check for updates**. With **Automatically update on startup** on (the default), eligible updates are installed when the app opens.
+- **From an older portable copy:** close it, extract the new ZIP into a new folder, then copy `settings.json` and the whole `Data\` folder into the new `WinCoreManager\` folder. Leave the new binaries and `WinCoreManager.package.sha256*` files as they are.
 
 <details>
 <summary>From a copy that cannot update itself, or from 0.2.0-rc.5</summary>
-
-**From an older portable copy:** close it, extract the new ZIP into a new folder, then copy `settings.json` and the whole `Data\` folder into the new `WinCoreManager\` folder. Leave the new binaries and `WinCoreManager.package.sha256*` files as they are.
 
 **From the old 0.2.0-rc.5 installer:**
 
@@ -318,18 +364,20 @@ From 1.0.0-rc.25, once rc.26 is published: **Settings → WinCore Manager update
 
 **Automatically update on startup** is on by default, including for people who already had the startup check enabled. With it on, WinCore checks the official GitHub Releases when it opens, downloads an eligible update, verifies it and installs it **without asking again**, then restarts. Turn it off in Settings to stop automatic checks at startup. Checking and installing by hand stays available, with confirmation.
 
-- Installation requires an authenticated copy (with the publisher's P-256 public key and a signed package manifest), a release with a `.zip.sig` signature, and a portable folder WinCore can replace.
-- The ZIP size, SHA-256, P-256 signature, manifest, version and channel are checked. Downgrades are refused.
+- Installation requires an authenticated copy (with the publisher's ECDSA P-256 public key and a signed package manifest), a release with a `.zip.sig` signature, and a portable folder WinCore can replace.
+- The ZIP size, SHA-256, ECDSA P-256 signature, manifest, version and channel are checked. Downgrades are refused.
 - Current files are backed up first. A failed update is rolled back, including when the new version does not open, and `Recovery\WinCoreManager.Recover.exe` handles interrupted ones ([recovery guide](tasks/RECUPERACAO-RECOVERY.md), in Portuguese). Settings and `Data\` are kept.
 - If an update cannot be applied safely (offline, verification failure, an operation that must not be interrupted, no suitable session), the installed version starts normally.
 - UAC and other Windows protections are not bypassed. From an administrator session, the update needs the same desktop account and WinCore reopens in standard mode.
 - Closing the startup screen postpones the update.
 
-**P-256 is not Authenticode.** The P-256 signature lets WinCore authenticate its own update packages. It does not sign the executable for Windows, and the published binaries have no Authenticode signature.
+**ECDSA P-256 is not Authenticode.** The P-256 signature lets WinCore authenticate its own update packages. It does not sign the executable for Windows, and the published binaries have no Authenticode signature.
 
 ## Security and privacy
 
-- Operations that change your system ask for confirmation. Windows policy can still block them. The automatic self-update follows its own setting, and the daily WinGet maintenance described above changes only the App Installer, and only when the installed version is older than the supported one.
+- **Data recovery first.** Operations that change your system ask for confirmation. Removed files go to quarantine before anything is permanently deleted, backups are verified before Registry entries are removed, and interrupted operations can be recovered from the history. Recovery never overwrites existing data.
+- **Signed updates.** Update packages are checked with an ECDSA P-256 signature, a SHA-256 hash and a signed manifest before installation, and failed updates are rolled back.
+- Windows policy can still block operations. The automatic self-update follows its own setting, and the daily WinGet maintenance described above changes only the App Installer, and only when the installed version is older than the supported one.
 - There is no account and no telemetry. The network is used for the update check and download, WinGet and the Microsoft Store, Windows Update driver searches, app icons, the internet speed test when you run it, and links you open.
 - The history, preferences and backups stay on your computer. The Process Monitor history stores executable name, PID, action, time and result, not paths, arguments or samples.
 - The optional **SensorHost** service cannot be installed in this version: its setup requires a production Authenticode signature.
@@ -346,7 +394,7 @@ Report vulnerabilities as described in the [security policy](SECURITY.md).
 
 ## Known limitations
 
-- Release candidate. The published Windows binaries have no Authenticode signature.
+- The published Windows binaries have no Authenticode signature. Windows SmartScreen may warn about an unknown publisher. The ECDSA P-256 signature authenticates update packages; it is not a substitute for Authenticode.
 - Queue continuity does not override real conflicts, such as another active installation or a busy package manager. Confirming an app with multiple installed versions depends on what the local inventory exposes.
 - Download percentage, speed and estimated time remaining depend on what WinGet and the installer report. Some packages expose only a percentage or an indeterminate state. SFC, DISM and CHKDSK progress depends on what those tools report.
 - Icon resolution depends on resources available on the computer; some applications may still show a generic icon.
@@ -412,6 +460,7 @@ Suggestions, bug reports and community contributions are welcome: see the [contr
 
 ## Official links
 
+- [Official site](https://wincoremanager.pages.dev)
 - [Repository](https://github.com/rsehenth/WinCore-Manager)
 - [Releases and downloads](https://github.com/rsehenth/WinCore-Manager/releases)
 - [Issues](https://github.com/rsehenth/WinCore-Manager/issues)
@@ -420,7 +469,7 @@ Suggestions, bug reports and community contributions are welcome: see the [contr
 
 ## License
 
-The combined WinCore Manager application is distributed under the [GNU General Public License version 3](LICENSE). Each release provides the matching source ZIP next to the portable ZIP. Third-party components keep their own notices and license terms; the full texts are in [`distribution/Licencas/`](distribution/Licencas/). See [distribution and source instructions](docs/LICENSING.md), [third-party notices](THIRD-PARTY-NOTICES.md) and the [original MIT notice](distribution/Licencas/LICENSE-WinCore-Original-MIT.txt) for earlier WinCore code.
+The combined WinCore Manager application is distributed under the [GNU General Public License version 3](LICENSE). Each release provides the matching source ZIP next to the installer and the portable ZIP. Third-party components keep their own notices and license terms; the full texts are in [`distribution/Licencas/`](distribution/Licencas/). See [distribution and source instructions](docs/LICENSING.md), [third-party notices](THIRD-PARTY-NOTICES.md) and the [original MIT notice](distribution/Licencas/LICENSE-WinCore-Original-MIT.txt) for earlier WinCore code.
 
 ### Third-party trademarks and software
 
