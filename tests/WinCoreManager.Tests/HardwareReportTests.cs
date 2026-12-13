@@ -122,7 +122,8 @@ public sealed class HardwareReportTests
         try
         {
             var inventory = new CountingInventory();
-            var vm = new HardwareViewModel(inventory, new HardwareTestScheduler());
+            var sounds = new StableEtapa09eTests.CountingSounds();
+            var vm = new HardwareViewModel(inventory, new HardwareTestScheduler(), sounds: sounds);
             await vm.RefreshCommand.ExecuteAsync(null);
             File.WriteAllText(path, "fixture anterior");
             await vm.ExportAsync((_, _) => null); // Native dialog rejected or cancelled.
@@ -130,6 +131,7 @@ public sealed class HardwareReportTests
             Assert.Equal("fixture anterior", File.ReadAllText(path));
             await vm.ExportAsync((_, _) => new(path, false)); // File appeared before the commit of the report.
             Assert.Equal(LocalizationService.Source("Hardware.ReportWriteFailed"), vm.ExportStatus);
+            Assert.Equal(0, sounds.Completions);
             Assert.Equal("fixture anterior", File.ReadAllText(path));
             var displayed = vm.Sections;
             await vm.ExportAsync((_, _) =>
@@ -144,6 +146,7 @@ public sealed class HardwareReportTests
             Assert.Contains("Informações de hardware", content);
             Assert.Contains("Revisão provisória", content);
             Assert.Equal(LocalizationService.Source("Hardware.ReportSaved"), vm.ExportStatus);
+            Assert.Equal(1, sounds.Completions);
             vm.Sections = displayed;
             LocalizationService.Current.Apply(LocalizationService.Portuguese);
 
@@ -168,6 +171,7 @@ public sealed class HardwareReportTests
             finally { File.SetAttributes(path, FileAttributes.Normal); }
             await vm.ExportAsync((_, _) => throw new UnauthorizedAccessException("PRIVATE-PATH"));
             Assert.Equal(LocalizationService.Source("Hardware.ReportAccessDenied"), vm.ExportStatus);
+            Assert.Equal(1, sounds.Completions);
             Assert.Empty(directory.EnumerateFiles("*.tmp"));
             Assert.Equal(1, inventory.ReadCount);
         }

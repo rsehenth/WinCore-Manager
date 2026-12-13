@@ -74,8 +74,7 @@ public partial class WindowsEventsWindow : Window
             ActionStatus.Text = LocalizationService.Current["WindowsEvents.Exporting"];
             var culture = LocalizationService.Current.Culture;
             var buildReport = model.PrepareExportReport(exportedAt, culture);
-            var content = await Task.Run(buildReport);
-            await WindowsEventsReport.WriteAsync(dialog.FileName, content);
+            await model.SaveReportAsync(dialog.FileName, buildReport);
             ActionStatus.Text = LocalizationService.Current.Format("WindowsEvents.ExportSaved", dialog.FileName);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException

@@ -461,7 +461,19 @@ public sealed partial class BenchmarkViewModel
         {
             File.WriteAllText(path, render(_runs), new System.Text.UTF8Encoding(extension == "csv"));
             Message = L("Benchmark.History.Exported", Path.GetFileName(path));
+            if (IsBusy) _deferredExportSounds++;
+            else _sounds?.NotifyTaskCompleted();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Error = L("Benchmark.Error.Export", e.Message); }
+    }
+
+    private int _deferredExportSounds;
+
+    partial void OnIsBusyChanged(bool value)
+    {
+        if (value) return;
+        var pending = _deferredExportSounds;
+        _deferredExportSounds = 0;
+        for (var i = 0; i < pending; i++) _sounds?.NotifyTaskCompleted();
     }
 }

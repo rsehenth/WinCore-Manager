@@ -12,15 +12,17 @@ public sealed partial class HardwareViewModel : ViewModelBase
     private readonly IHardwareInventory _inventory;
     private readonly ISensorScheduler _scheduler;
     private readonly ISettingsService? _settings;
+    private readonly Services.Sounds.ISoundService? _sounds;
 
     private readonly ThermalSession? _thermal;
 
     public HardwareViewModel(IHardwareInventory inventory, ISensorScheduler scheduler, ISettingsService? settings = null,
-        ThermalSession? thermal = null)
+        ThermalSession? thermal = null, Services.Sounds.ISoundService? sounds = null)
     {
         _inventory = inventory;
         _scheduler = scheduler;
         _settings = settings;
+        _sounds = sounds;
         _thermal = thermal;
         _showFullList = settings?.Settings.HardwareFullList == true;
         Title = LocalizationService.Source("Message.MyComputer");
@@ -115,6 +117,7 @@ public sealed partial class HardwareViewModel : ViewModelBase
             if (target is null) return;
             await Task.Run(() => HardwareReport.SaveAsync(target, HardwareReport.Render(snapshot, culture)));
             ExportStatus = LocalizationService.Source("Hardware.ReportSaved");
+            _sounds?.NotifyTaskCompleted();
         }
         catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException)
         {

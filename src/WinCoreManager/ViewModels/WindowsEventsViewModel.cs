@@ -127,6 +127,7 @@ public sealed partial class WindowsEventsViewModel : ObservableObject
 {
     private const int SummaryGroups = 20;
     private readonly Func<Task<WindowsEventsResult>> _readEvents;
+    internal Services.Sounds.ISoundService? Sounds { get; set; }
     private WindowsEventsResult? _result;
     private (WindowsEvent Event, EventInterpretation Info)[] _entries = [];
     public ObservableCollection<WindowsEventItem> Items { get; } = new();
@@ -160,7 +161,7 @@ public sealed partial class WindowsEventsViewModel : ObservableObject
     /// <summary>Visão com filtros próprios sobre a mesma coleta, sem nova consulta ao Windows.</summary>
     internal WindowsEventsViewModel CreateView(int periodIndex, string? selectedKey = null)
     {
-        var view = new WindowsEventsViewModel(_readEvents) { PeriodIndex = periodIndex };
+        var view = new WindowsEventsViewModel(_readEvents) { PeriodIndex = periodIndex, Sounds = Sounds };
         if (_result is not null) view.SetResult(_result);
         if (selectedKey is not null)
             view.Selected = view.Items.FirstOrDefault(i => i.GroupKey == selectedKey) ?? view.Selected;
@@ -168,6 +169,13 @@ public sealed partial class WindowsEventsViewModel : ObservableObject
     }
 
     internal bool HasResult => _result is not null;
+
+    internal async Task SaveReportAsync(string path, Func<string> buildReport)
+    {
+        var content = await Task.Run(buildReport);
+        await WindowsEventsReport.WriteAsync(path, content);
+        Sounds?.NotifyTaskCompleted();
+    }
 
     public bool HasEvents => Items.Count > 0;
     public bool CanExport => HasEvents && !IsExporting;

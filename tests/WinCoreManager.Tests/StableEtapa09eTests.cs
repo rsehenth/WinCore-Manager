@@ -64,6 +64,26 @@ public sealed class StableEtapa09eTests
         finally { Directory.Delete(root, recursive: true); }
     }
 
+    [Fact]
+    public async Task Event_report_sounds_after_a_successful_write_but_not_after_a_failure()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "WinCore09e-report-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var sounds = new CountingSounds();
+            var model = new WindowsEventsViewModel { Sounds = sounds };
+            var view = model.CreateView(1);
+            await Assert.ThrowsAnyAsync<IOException>(() => view.SaveReportAsync(Path.Combine(root, "missing", "report.txt"), () => "report"));
+            Assert.Equal(0, sounds.Completions);
+            var path = Path.Combine(root, "report.txt");
+            await view.SaveReportAsync(path, () => "report");
+            Assert.True(File.Exists(path));
+            Assert.Equal(1, sounds.Completions);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
     private const string StartupHash = "3798e52c8614253f2ed417f8012722bb53643a20fa46c4fa9eb11c378b5c073c";
     private const string CompletionHash = "15cef67d212e4d521f916d644ec45e0f5e8bd2cc82a1657cb4f81d3148db1acf";
 

@@ -32,6 +32,7 @@ public partial class MaintenanceViewModel : ViewModelBase
         Services.Sounds.ISoundService? sounds = null)
     {
         WindowsEvents = windowsEvents;
+        WindowsEvents.Sounds = sounds;
         Title = LocalizationService.Source("Message.Maintenance");
         _maintenance = maintenance;
         _sounds = sounds;

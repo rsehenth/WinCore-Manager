@@ -20,6 +20,62 @@ public sealed class BenchmarkPresentationTests : IDisposable
         Score = score, Disk = new DiskResult(drive, 1024, new Dictionary<string, DiskTestResult>(), score, 1, 0),
     };
 
+    private sealed class ControlledGpu : IGpuBenchmarkHost
+    {
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<GpuMeasurement> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public double? Fps => null;
+        public string? Failure => null;
+        public Task StartAsync(bool full, CancellationToken token) => Task.CompletedTask;
+        public Task StopAsync() => Task.CompletedTask;
+        public Task<GpuMeasurement> MeasureAsync(IProgress<BenchmarkProgress>? progress, CancellationToken token)
+        {
+            Entered.TrySetResult();
+            return Result.Task.WaitAsync(token);
+        }
+    }
+
+    [Fact]
+    public async Task Benchmark_completion_sound_waits_until_measurement_finishes()
+    {
+        var sounds = new StableEtapa09eTests.CountingSounds();
+        var gpu = new ControlledGpu();
+        var vm = new BenchmarkViewModel(History(), sounds: sounds) { GpuHost = gpu };
+        var running = vm.Run(BenchmarkKind.Gpu);
+        await gpu.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(0, sounds.Completions);
+        gpu.Result.SetResult(new GpuMeasurement(143, 383, "Fixture GPU", 1));
+        await running.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(1, sounds.Completions);
+    }
+
+    [Fact]
+    public async Task Export_plays_one_sound_only_after_the_file_is_written()
+    {
+        var history = History();
+        history.Save(Disk(1, "C:", 1000));
+        var sounds = new StableEtapa09eTests.CountingSounds();
+        var vm = new BenchmarkViewModel(history, sounds: sounds);
+        await vm.LoadCommand.ExecuteAsync(null);
+        vm.PickSavePath = (_, _) => null;
+        vm.ExportJsonCommand.Execute(null);
+        Assert.Equal(0, sounds.Completions);
+        vm.PickSavePath = (_, _) => Path.Combine(_dir, "missing", "report.json");
+        vm.ExportJsonCommand.Execute(null);
+        Assert.Equal(0, sounds.Completions);
+        vm.PickSavePath = (_, _) => Path.Combine(_dir, "report.json");
+        vm.ExportJsonCommand.Execute(null);
+        Assert.True(File.Exists(Path.Combine(_dir, "report.json")));
+        Assert.Equal(1, sounds.Completions);
+        vm.IsBusy = true;
+        vm.PickSavePath = (_, _) => Path.Combine(_dir, "during-run.csv");
+        vm.ExportCsvCommand.Execute(null);
+        Assert.True(File.Exists(Path.Combine(_dir, "during-run.csv")));
+        Assert.Equal(1, sounds.Completions);
+        vm.IsBusy = false;
+        Assert.Equal(2, sounds.Completions);
+    }
+
     [Fact]
     public async Task Comparison_ignores_runs_that_are_not_comparable()
     {
