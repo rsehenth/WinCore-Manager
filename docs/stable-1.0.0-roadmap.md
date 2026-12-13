@@ -24,11 +24,12 @@ A primeira versão estável será publicada como `v1.0.0`, no canal Stable, em u
 | 09 | [Revisão técnica direcionada](stable-1.0.0-etapa09-revisao-tecnica.md) e [correções 09B](stable-1.0.0-etapa09b-correcoes.md) | Opus 5.5 · High | Concluída. M-01, M-02, M-03, B-01 e B-03 a B-06 foram corrigidos. B-02 foi revertido por decisão do proprietário, e a elevação direta do EXE verificado continua, sem reabertura automática. Candidatos definitivos de `53a73c1`. O ciclo instalado descartável continua sendo condição de publicação. |
 | 09C | [Acelerar abertura de menus](stable-1.0.0-etapa09c-menu-show-delay.md) | GPT 6.2 Sol · High | Implementada e validada em laboratório. Ajuste único de `MenuShowDelay` por usuário, com backup exato, reversão verificada, 22 testes novos, quatro builds Release, Nebula 54/54, candidatos EXE e ZIP e smoke nos três idiomas. O teste real da API e a homologação manual ficam para a Etapa 10. |
 | 09D | [Revisão técnica final direcionada](stable-1.0.0-etapa09d-revisao-final.md) | Opus 5.5 · High | Concluída. D-01 (tipo de Registro não restaurável no MenuShowDelay) foi corrigido em `f944571`, que é o novo commit dos binários. Suíte integral com 3.745 aprovados, 2 falhas dependentes de KTM indisponível no host (I-01) e 30 ignorados. Quatro builds, Nebula 54/54, recuperação 13/13, smoke nos três idiomas e paridade EXE↔ZIP aprovados. Candidatos em `etapa09d\candidatos`. O ciclo instalado continua sendo condição de publicação. |
-| 10 | Homologação manual pelo proprietário | Proprietário | Depois da revisão |
+| 09E | [Efeitos sonoros](stable-1.0.0-etapa09e-efeitos-sonoros.md) | — | Validada em laboratório; candidatos de `4b46a34`. Confirmação dos direitos dos áudios pendente antes da publicação. |
+| 10 | Homologação manual pelo proprietário | Proprietário | Próxima atividade |
 | 11 | Screenshots oficiais exclusivamente EN-US e atualização dos READMEs | Haiku 5.5 | Depois da homologação |
 | 12 | Preparação e publicação Stable | GPT 6.2 Sol · High | Exige autorização explícita |
 
-A [Etapa 09E — efeitos sonoros](stable-1.0.0-etapa09e-efeitos-sonoros.md) está em andamento: validação e novos candidatos ainda pendem. Os direitos de redistribuição dos áudios precisam ser confirmados antes da publicação.
+A confirmação dos direitos de redistribuição dos áudios da Etapa 09E é condição adicional de publicação.
 
 A distribuição Stable inclui o instalador EXE e o ZIP portátil, produzidos juntos a partir do mesmo commit. Ambos são verificados antes da publicação. Site oficial, divulgação e candidatura ao SignPath Foundation estão fora do escopo. A chave privada, a assinatura e a publicação ficam sob responsabilidade do proprietário. Push, PR, merge e tag dependem de autorização.
 

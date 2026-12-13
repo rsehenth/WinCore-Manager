@@ -124,4 +124,4 @@ A preferência de modo administrador foi implementada e validada em laboratório
 
 ## Etapa 09E — Efeitos sonoros
 
-Em andamento. O [relatório](stable-1.0.0-etapa09e-efeitos-sonoros.md) registra a origem dos arquivos, a implementação parcial e as validações ainda pendentes. Confirmar os direitos de redistribuição dos dois áudios antes da publicação; as condições da Etapa 09D permanecem obrigatórias.
+Validada em laboratório. O [relatório](stable-1.0.0-etapa09e-efeitos-sonoros.md) registra eventos, testes, limites e candidatos de `4b46a34`, que substituem os da 09D para a Etapa 10. Confirmar os direitos de redistribuição dos dois áudios antes da publicação; as condições da Etapa 09D permanecem obrigatórias.
