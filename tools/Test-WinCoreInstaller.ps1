@@ -333,14 +333,12 @@ try {
     [IO.File]::WriteAllText($unrelated, 'Not part of the installation')
 
     Invoke-Scenario 'update-with-application-arguments' {
-        # The command line of InstalledUpdate.LaunchAsync. Started from this elevated shell, Setup's original user is
-        # elevated too, so the reopened app must refuse to run: no installer privileges reach the interface.
-        $arguments = '/WINCOREUPDATE /WINCOREUPDATEID={0} /LANG=ptbr' -f [guid]::NewGuid().ToString('N')
-        $log = Invoke-Setup 'update-app-arguments-ptbr' $setup $arguments $true '/SILENT /SUPPRESSMSGBOXES'
-        if ((Get-LogText $log) -notmatch 'Reopened WinCore Manager as the original user\.') { throw 'Setup did not reopen the application.' }
+        # The application arguments of InstalledUpdate.Launch, silent here because the CI has no one to click the wizard.
+        # The app elevates the verified EXE directly and Setup never reopens it.
+        $null = Invoke-Setup 'update-app-arguments-ptbr' $setup '/WINCOREUPDATE /LANG=ptbr'
         Start-Sleep -Seconds 8
-        if (@(Get-AppProcesses).Count) { throw 'An application started by elevated Setup kept running.' }
-        'relaunch requested; privileged relaunch exited; ' + (Assert-InstalledFiles)
+        if (@(Get-AppProcesses).Count) { throw 'Setup reopened the application after the update.' }
+        'update accepted with the application arguments; no reopening; ' + (Assert-InstalledFiles)
     }
 
     Invoke-Scenario 'interrupted-install-repaired' {

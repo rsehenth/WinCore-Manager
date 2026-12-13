@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -81,6 +83,64 @@ public sealed class DualDistributionTests
         Assert.Equal(1, confirmations);
         Assert.Equal(UpdateState.Canceled, vm.State);
         Assert.Empty(Directory.EnumerateFiles(Path.Combine(settings.DataDirectory, "Updates")));
+    }
+
+    // Stable Etapa 09B: the owner kept the direct elevation of the verified installer (B-02 reverted).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Installed_update_elevates_the_pinned_verified_installer_and_a_refused_uac_keeps_the_app_and_data(bool approve)
+    {
+        using var fixture = new ReleaseFixture();
+        using var folder = new Scratch();
+        var executable = Directory.CreateDirectory(Path.Combine(folder.Path, "installed")).FullName;
+        File.WriteAllText(Path.Combine(executable, SetupInstallation.Marker), "");
+        var settings = new SettingsService(executable, Path.Combine(folder.Path, "profile"));
+        settings.Settings.CheckUpdatesOnStartup = true;
+        settings.Save();
+        var settingsFile = Path.Combine(settings.DataDirectory, "settings.json");
+        var settingsBytes = File.ReadAllBytes(settingsFile);
+        var history = Path.Combine(settings.DataDirectory, "history.db");
+        File.WriteAllText(history, "user history");
+        var closes = 0;
+        ProcessStartInfo? request = null;
+        var start = InstalledUpdate.StartProcess;
+        try
+        {
+            InstalledUpdate.StartProcess = info =>
+            {
+                request = info;
+                // While UAC decides, the verified image cannot be rewritten, deleted or renamed.
+                Assert.ThrowsAny<IOException>(() => File.Open(info.FileName, FileMode.Open, FileAccess.ReadWrite,
+                    FileShare.ReadWrite | FileShare.Delete));
+                Assert.ThrowsAny<IOException>(() => File.Move(info.FileName, info.FileName + ".moved"));
+                Assert.Equal(fixture.Files[Setup], File.ReadAllBytes(info.FileName));
+                if (!approve) throw new Win32Exception(1223);
+                return Process.GetCurrentProcess();
+            };
+            var vm = new SelfUpdateViewModel(settings, fixture.Releases, Rc, executable, fixture.PublicKey,
+                session: new(elevated: false))
+            {
+                CanCloseApp = () => true,
+                ConfirmUpdate = _ => true,
+                CloseForUpdate = () => { closes++; return Task.CompletedTask; },
+            };
+            await vm.UpdateOnStartupAsync(_ => { }, default);
+            await vm.ApplyUpdateCommand.ExecuteAsync(null);
+
+            Assert.NotNull(request);
+            Assert.Equal(("runas", true), (request!.Verb, request.UseShellExecute));
+            Assert.Matches("^/WINCOREUPDATE /NORESTART /LANG=(en|es|ptbr)$", request.Arguments);
+            Assert.Equal(Path.Combine(settings.DataDirectory, "Updates"), Path.GetDirectoryName(request.FileName));
+            Assert.Equal(approve ? 1 : 0, closes);
+            Assert.Equal(approve ? UpdateState.Ready : UpdateState.Canceled, vm.State);
+            // A refused prompt removes the prepared copy; an accepted one leaves it to the running Setup.
+            Assert.Equal(approve, File.Exists(request.FileName));
+            Assert.Equal(settingsBytes, File.ReadAllBytes(settingsFile));
+            Assert.Equal("user history", File.ReadAllText(history));
+            Assert.True(File.Exists(Path.Combine(executable, SetupInstallation.Marker)));
+        }
+        finally { InstalledUpdate.StartProcess = start; }
     }
 
     [Fact]

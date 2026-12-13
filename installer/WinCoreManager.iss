@@ -138,7 +138,6 @@ const
 
 var
   Lease: THandle;
-  UpdateSignal: THandle;
   ApplicationUpdate: Boolean;
 
 function OpenLease(const Name: string; Access, Share: Cardinal; Security: NativeUInt; Creation, Flags: Cardinal;
@@ -148,18 +147,6 @@ function ReleaseLease(Handle: THandle): Boolean;
   external 'CloseHandle@kernel32.dll stdcall';
 function Attributes(const Name: string): Integer;
   external 'GetFileAttributesW@kernel32.dll stdcall';
-function CreateSignal(Security: NativeUInt; ManualReset, InitialState: Integer; const Name: string): THandle;
-  external 'CreateEventW@kernel32.dll stdcall';
-
-function IsUpdateId(const Value: string): Boolean;
-var
-  I: Integer;
-begin
-  Result := Length(Value) = 32;
-  if Result then
-    for I := 1 to 32 do
-      if Pos(Value[I], '0123456789abcdef') = 0 then Result := False;
-end;
 
 function SafeTree(const Directory: string): Boolean;
 var
@@ -259,20 +246,10 @@ end;
 function InitializeSetup: Boolean;
 var
   Index: Integer;
-  Id: string;
 begin
   Lease := InvalidHandle;
-  UpdateSignal := 0;
-  Id := '';
   for Index := 1 to ParamCount do
-  begin
     if CompareText(ParamStr(Index), '/WINCOREUPDATE') = 0 then ApplicationUpdate := True;
-    if CompareText(Copy(ParamStr(Index), 1, 17), '/WINCOREUPDATEID=') = 0 then Id := Copy(ParamStr(Index), 18, 32);
-  end;
-  { The application waits for this event before closing. Only an elevated Setup creates it, so a refused UAC prompt
-    leaves the application open. }
-  if ApplicationUpdate and IsAdmin and IsUpdateId(Id) then
-    UpdateSignal := CreateSignal(0, 1, 1, 'Local\WinCoreManager.UpdateSetup.' + Id);
   Result := True;
 end;
 
@@ -349,8 +326,6 @@ begin
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
-var
-  ResultCode: Integer;
 begin
   if CurStep <> ssPostInstall then exit;
   if not RegWriteStringValue(HKLM64, DeploymentKey, 'Version', '{#OrderVersion}') or
@@ -358,24 +333,11 @@ begin
     RaiseException(CustomMessage('InstallFailed'));
   if Lease <> InvalidHandle then ReleaseLease(Lease);
   Lease := InvalidHandle;
-  if not ApplicationUpdate then exit;
-  { The application starts Setup without elevation, so the original user is the standard token that asked for the
-    update. The app's --setup-finish entry exits at once if that token turns out to be privileged. }
-  try
-    if ExecAsOriginalUser(ExpandConstant('{app}\{#AppExe}'), '--setup-finish', ExpandConstant('{app}'),
-       SW_SHOWNORMAL, ewNoWait, ResultCode) then
-      Log('Reopened WinCore Manager as the original user.')
-    else
-      Log('Could not reopen WinCore Manager after the update.');
-  except
-    Log('Could not reopen WinCore Manager after the update: ' + GetExceptionMessage);
-  end;
 end;
 
 procedure DeinitializeSetup;
 begin
   if Lease <> InvalidHandle then ReleaseLease(Lease);
-  if UpdateSignal <> 0 then ReleaseLease(UpdateSignal);
 end;
 
 function InitializeUninstall: Boolean;

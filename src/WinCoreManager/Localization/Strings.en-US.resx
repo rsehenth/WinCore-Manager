@@ -8502,7 +8502,7 @@ Select this item for this review?</value></data>
     <value>Installation is in progress or was interrupted. Wait for Setup to finish. If it was interrupted, run the official installer again.</value>
   </data>
   <data name="Updater.Installed.Confirm" xml:space="preserve">
-    <value>The installer for version {0} was verified. WinCore Manager will close so Setup can update the files, and it will reopen in standard mode when Setup finishes.</value>
+    <value>The installer for version {0} was verified. WinCore Manager will close so Setup can update the files. When Setup finishes, reopen the app from Start.</value>
   </data>
   <data name="Administrator.ProtectionStartupNotice" xml:space="preserve">
     <value>Windows Administrator Protection is on. It elevates into a separate administrator account, so WinCore Manager cannot transfer this session to it. “Always run as administrator” was turned off for this account to avoid elevation prompts that would have no effect. The app continues in standard mode.</value>

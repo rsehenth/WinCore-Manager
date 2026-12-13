@@ -3,8 +3,8 @@
 Interactive installed-distribution scenarios for a disposable Windows VM.
 .DESCRIPTION
 Run from the signed-in test account without elevation, after Test-WinCoreInstaller.ps1 or a manual Stable install.
-UpdateViaUac reproduces InstalledUpdate.LaunchAsync: Setup starts without elevation, the operator answers the real UAC
-prompt, the app closes only after Setup reports elevation, and Setup reopens it with the operator's standard token.
+UpdateViaUac reproduces InstalledUpdate.Launch: the verified EXE is elevated directly (runas) with the application
+arguments, the operator answers the real UAC prompt and completes the wizard, and Setup does not reopen the app.
 AdministratorProtection needs TypeOfAdminApprovalMode=2 and a restart. Each run writes <scenario>-<consent>.json.
 #>
 [CmdletBinding()]
@@ -31,12 +31,6 @@ try {
 } finally { $identity.Dispose() }
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-Add-Type -Namespace WinCoreInteractive -Name Native -MemberDefinition @'
-[System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
-public static extern System.IntPtr OpenEventW(uint access, bool inherit, string name);
-[System.Runtime.InteropServices.DllImport("kernel32.dll")]
-public static extern bool CloseHandle(System.IntPtr handle);
-'@
 $logs = (New-Item -ItemType Directory -Force -Path $EvidenceDirectory).FullName
 $install = Join-Path $env:ProgramFiles 'WinCore Manager'
 $appExe = Join-Path $install 'WinCoreManager.exe'
@@ -77,14 +71,6 @@ function Close-App([Diagnostics.Process] $Process) {
     } finally { if (!$Process.HasExited) { $Process.Kill() } }
 }
 
-function Test-Signal([string] $Name) {
-    $handle = [WinCoreInteractive.Native]::OpenEventW(0x00100000, $false, $Name)
-    $lastError = [Runtime.InteropServices.Marshal]::GetLastWin32Error()
-    if ($handle -ne [IntPtr]::Zero) { $null = [WinCoreInteractive.Native]::CloseHandle($handle); return $true }
-    # Administrator Protection's account owns the event: it exists but denies this user.
-    return $lastError -eq 5
-}
-
 function Write-Settings([string[]] $Accounts) {
     $null = New-Item -ItemType Directory -Force -Path $data
     $settings = [ordered]@{ Language = 'en-US'; Theme = 'Light'; CheckUpdatesOnStartup = $false; AskBeforeClosing = $false }
@@ -96,44 +82,38 @@ try {
     if ($Scenario -eq 'UpdateViaUac') {
         if (!$Setup) { throw 'Pass -Setup with the candidate installer.' }
         Write-Settings @()
+        $settingsHash = (Get-FileHash -LiteralPath (Join-Path $data 'settings.json')).Hash
         $versionBefore = (Get-ItemProperty -LiteralPath $deployment).Version
         $app = Start-Process -FilePath $appExe -WorkingDirectory $install -PassThru
         $null = Wait-Until 'the installed app' { Get-Shell $app } 90
         $updates = New-Item -ItemType Directory -Force -Path (Join-Path $data 'Updates')
         $staged = Join-Path $updates.FullName ([guid]::NewGuid().ToString('N') + '.exe')
         Copy-Item -LiteralPath (Resolve-Path -LiteralPath $Setup).Path -Destination $staged
-        $id = [guid]::NewGuid().ToString('N')
         $log = Join-Path $logs "update-via-uac-$($Consent.ToLowerInvariant()).log"
-        $arguments = '/SILENT /NORESTART /WINCOREUPDATE /WINCOREUPDATEID={0} /LANG=en /LOG="{1}"' -f $id, $log
-        $setupProcess = Start-Process -FilePath $staged -ArgumentList $arguments -WorkingDirectory "$env:SystemRoot\System32" -PassThru
-        Write-Host "Answer the UAC prompt now: $Consent."
-        $signal = "Local\WinCoreManager.UpdateSetup.$id"
-        $outcome = Wait-Until 'Setup to report elevation or to end' {
-            if (Test-Signal $signal) { 'Elevated' } elseif ($setupProcess.HasExited) { 'Exited' } else { $null }
-        } 600
+        Write-Host "Answer the UAC prompt now: $Consent. When approved, complete the wizard."
+        $setupProcess = $null
+        try {
+            $setupProcess = Start-Process -FilePath $staged -Verb RunAs -WorkingDirectory "$env:SystemRoot\System32" -PassThru `
+                -ArgumentList ('/WINCOREUPDATE /NORESTART /LANG=en /LOG="{0}"' -f $log)
+        } catch { Write-Host "Elevation was not granted: $($_.Exception.Message)" }
         if ($Consent -eq 'Refuse') {
-            if ($outcome -ne 'Exited') { throw "A refused prompt reported $outcome." }
+            if ($setupProcess) { throw 'A refused prompt started Setup.' }
             if (!(Get-Shell $app)) { throw 'The app did not stay open after the refused prompt.' }
             Close-App $app
             if ((Get-ItemProperty -LiteralPath $deployment).Version -cne $versionBefore) { throw 'A refused update changed the installation.' }
-            $result.detail = 'UAC refused: Setup ended first, the app stayed open and closed cleanly, installation unchanged'
+            $result.detail = 'UAC refused: no Setup started, the app stayed open and closed cleanly, installation unchanged'
         } else {
-            if ($outcome -ne 'Elevated') { throw "An approved prompt reported $outcome." }
+            if (!$setupProcess) { throw 'An approved prompt did not start Setup.' }
+            # The app closes right after it hands the elevated Setup over; Setup waits for its lease.
             Close-App $app
-            if (!$setupProcess.WaitForExit(300000) -or $setupProcess.ExitCode -ne 0) { throw 'Setup did not complete.' }
-            if ((Get-Content -LiteralPath $log -Raw) -notmatch 'Reopened WinCore Manager as the original user\.') { throw 'Setup did not reopen the app.' }
-            $reopened = Wait-Until 'the reopened app' {
-                Get-CimInstance Win32_Process -Filter "Name='WinCoreManager.exe'" | Where-Object {
-                    $_.CommandLine -match '--setup-finish' -and (Invoke-CimMethod -InputObject $_ -MethodName GetOwnerSid).Sid -ceq $sid
-                } | Select-Object -First 1
-            } 60
-            $process = Get-Process -Id $reopened.ProcessId
-            # The app exits at once when --setup-finish receives a privileged token, so a live shell proves a standard token.
-            $null = Wait-Until 'the reopened main window' { Get-Shell $process } 90
-            Start-Sleep -Seconds 5
-            if (!(Get-Shell $process)) { throw 'The reopened app did not stay open.' }
-            Close-App $process
-            $result.detail = "UAC approved: app closed after elevation, Setup exit=0, reopened as $sid with a standard token, clean exit"
+            if (!$setupProcess.WaitForExit(900000) -or $setupProcess.ExitCode -ne 0) { throw 'Setup did not complete.' }
+            Start-Sleep -Seconds 10
+            if (@(Get-Process WinCoreManager -ErrorAction SilentlyContinue).Count) { throw 'Setup reopened the application.' }
+            if ((Get-FileHash -LiteralPath (Join-Path $data 'settings.json')).Hash -cne $settingsHash) { throw 'The update changed the profile settings.' }
+            $reopened = Start-Process -FilePath $appExe -WorkingDirectory $install -PassThru
+            $null = Wait-Until 'the updated app opened by the user' { Get-Shell $reopened } 90
+            Close-App $reopened
+            $result.detail = 'UAC approved: verified EXE elevated directly, Setup exit=0, no reopening, profile kept, manual reopening clean'
         }
         if (Test-Path -LiteralPath $staged) { Remove-Item -LiteralPath $staged -Force }
     } else {

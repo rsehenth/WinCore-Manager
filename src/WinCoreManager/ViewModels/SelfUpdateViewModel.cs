@@ -449,11 +449,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             return;
         }
 
-        if (!await prepared.LaunchAsync(TimeSpan.FromMinutes(15), token))
-        {
-            State = UpdateState.Canceled;
-            return;
-        }
+        prepared.Launch();
         IsBusy = false;
         await (CloseForUpdate ?? CloseMainWindowAsync)();
     }

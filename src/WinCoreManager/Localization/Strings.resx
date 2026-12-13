@@ -8502,7 +8502,7 @@ Deseja selecionar este item nesta revisão?</value></data>
     <value>A instalação está em manutenção ou foi interrompida. Aguarde o instalador terminar. Se foi interrompido, execute de novo o instalador oficial.</value>
   </data>
   <data name="Updater.Installed.Confirm" xml:space="preserve">
-    <value>O instalador da versão {0} foi verificado. O WinCore Manager será fechado para que o instalador possa atualizar os arquivos e será reaberto em modo padrão ao final.</value>
+    <value>O instalador da versão {0} foi verificado. O WinCore Manager será fechado para que o instalador possa atualizar os arquivos. Ao terminar, abra o aplicativo pelo menu Iniciar.</value>
   </data>
   <data name="Administrator.ProtectionStartupNotice" xml:space="preserve">
     <value>A Proteção de Administrador do Windows está ativa. Com ela, a elevação usa uma conta administrativa separada, e o WinCore Manager não pode transferir esta sessão para essa conta. A opção “Sempre iniciar como administrador” foi desativada nesta conta para evitar pedidos de elevação sem efeito. O aplicativo continua em modo padrão.</value>

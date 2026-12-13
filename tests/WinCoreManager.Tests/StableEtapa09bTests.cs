@@ -4,56 +4,22 @@ using WinCoreManager.Services.SelfUpdate;
 
 namespace WinCoreManager.Tests;
 
-// Stable Etapa 09B: installer repair (M-01), installed update handoff and relaunch (B-02), DLL search (B-01), legacy message (B-03).
+// Stable Etapa 09B: installer repair (M-01), installed update elevation (B-02, reverted by owner decision), DLL search (B-01), legacy message (B-03).
 public sealed class StableEtapa09bTests
 {
     private static string Read(params string[] relative) => File.ReadAllText(Path.Combine([BenchmarkScoringTests.RepoRoot(), .. relative]));
 
     [Fact]
-    public async Task Installed_update_waits_for_elevated_setup_and_stays_open_when_setup_ends_first()
+    public void Installed_update_keeps_the_direct_elevation_of_the_pinned_installer_and_no_automatic_reopening()
     {
-        var polls = 0;
-        Assert.Equal(SetupHandoff.Elevated, await InstalledUpdate.WaitForElevationAsync(
-            () => ++polls >= 3, () => false, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(5), default));
-        Assert.Equal(SetupHandoff.Exited, await InstalledUpdate.WaitForElevationAsync(
-            () => false, () => true, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(5), default));
-        Assert.Equal(SetupHandoff.TimedOut, await InstalledUpdate.WaitForElevationAsync(
-            () => false, () => false, TimeSpan.FromMilliseconds(40), TimeSpan.FromMilliseconds(5), default));
-        // Setup can signal and finish between two polls: that is still an elevated handoff.
-        var signalled = false;
-        Assert.Equal(SetupHandoff.Elevated, await InstalledUpdate.WaitForElevationAsync(
-            () => signalled, () => signalled = true, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(5), default));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => InstalledUpdate.WaitForElevationAsync(
-            () => false, () => false, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(5), new CancellationToken(true)));
-    }
-
-    [Fact]
-    public void Setup_signal_is_detected_only_while_setup_holds_it()
-    {
-        var name = InstalledUpdate.SignalName(Guid.NewGuid());
-        Assert.False(InstalledUpdate.SignalExists(name));
-        using (new EventWaitHandle(true, EventResetMode.ManualReset, name)) Assert.True(InstalledUpdate.SignalExists(name));
-        Assert.False(InstalledUpdate.SignalExists(name));
-    }
-
-    [Fact]
-    public void Installed_update_starts_setup_without_elevation_and_with_a_matching_signal_id()
-    {
-        var id = Guid.Parse("0123456789abcdef0123456789abcdef");
-        Assert.Equal("/SILENT /NORESTART /WINCOREUPDATE /WINCOREUPDATEID=0123456789abcdef0123456789abcdef /LANG=es",
-            InstalledUpdate.LaunchArguments("es", id));
-        Assert.EndsWith(@"\WinCoreManager.UpdateSetup.0123456789abcdef0123456789abcdef", InstalledUpdate.SignalName(id));
+        // Owner decision in Etapa 09B: the verified, pinned EXE is elevated directly; the app is reopened by the user.
         var source = Read("src", "WinCoreManager", "Services", "SelfUpdate", "InstalledUpdate.cs");
-        Assert.DoesNotContain("Verb =", source, StringComparison.Ordinal);
-
+        Assert.Contains("Verb = \"runas\"", source);
+        Assert.Contains("Arguments = $\"/WINCOREUPDATE /NORESTART /LANG={language}\"", source);
         var script = Read("installer", "WinCoreManager.iss");
-        Assert.Contains("if ApplicationUpdate and IsAdmin and IsUpdateId(Id) then", script);
-        Assert.Contains("'Local\\WinCoreManager.UpdateSetup.' + Id", script);
-        var postInstall = script[script.IndexOf("procedure CurStepChanged", StringComparison.Ordinal)..];
-        postInstall = postInstall[..postInstall.IndexOf("end;\r\n\r\n", StringComparison.Ordinal)];
-        Assert.True(postInstall.IndexOf("ReleaseLease(Lease)", StringComparison.Ordinal) <
-            postInstall.IndexOf("ExecAsOriginalUser(", StringComparison.Ordinal));
-        Assert.Contains("'--setup-finish'", postInstall);
+        foreach (var removed in new[] { "ExecAsOriginalUser", "CreateEventW", "WINCOREUPDATEID", "UpdateSignal" })
+            Assert.DoesNotContain(removed, script, StringComparison.Ordinal);
+        Assert.Contains("Result := not ApplicationUpdate;", script);
     }
 
     [Fact]

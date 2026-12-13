@@ -1,18 +1,15 @@
 using System.Diagnostics;
 using System.IO;
-using System.Runtime.InteropServices;
 using WinCoreManager.Localization;
 
 namespace WinCoreManager.Services.SelfUpdate;
-
-internal enum SetupHandoff { Elevated, Exited, TimedOut }
 
 internal sealed class InstalledUpdate(string path, PortableFileSystem fileSystem, FileStream installer) : IDisposable
 {
     private bool _launched;
 
-    /// <summary>Elevated Setup creates this event (see WinCoreManager.iss) once it holds administrative rights.</summary>
-    internal static string SignalName(Guid id) => $@"Local\WinCoreManager.UpdateSetup.{id:N}";
+    // Tests observe the elevation request and answer it; production always uses ShellExecute.
+    internal static Func<ProcessStartInfo, Process?> StartProcess { get; set; } = Process.Start;
 
     internal static async Task<InstalledUpdate> PrepareAsync(GitHubReleases releases, UpdateOffer offer,
         string directory, string publisherKey, IProgress<double>? progress, IProgress<UpdateState> phase,
@@ -59,42 +56,7 @@ internal sealed class InstalledUpdate(string path, PortableFileSystem fileSystem
         }
     }
 
-    /// <summary>
-    /// Starts Setup without elevation and keeps this instance open until Setup reports that it is elevated. A refused or
-    /// failed UAC prompt ends Setup first, so the application stays open instead of closing for an update that never starts.
-    /// </summary>
-    internal async Task<bool> LaunchAsync(TimeSpan timeout, CancellationToken token)
-    {
-        var id = Guid.NewGuid();
-        using var setup = Launch(id);
-        var outcome = await WaitForElevationAsync(() => SignalExists(SignalName(id)), () => setup.HasExited,
-            timeout, TimeSpan.FromMilliseconds(250), token).ConfigureAwait(false);
-        // A timed-out Setup may still be waiting on UAC: keep its image instead of deleting a file in use.
-        _launched = outcome != SetupHandoff.Exited;
-        return outcome == SetupHandoff.Elevated;
-    }
-
-    internal static async Task<SetupHandoff> WaitForElevationAsync(Func<bool> elevated, Func<bool> exited, TimeSpan timeout,
-        TimeSpan poll, CancellationToken token)
-    {
-        var clock = Stopwatch.StartNew();
-        while (true)
-        {
-            if (elevated()) return SetupHandoff.Elevated;
-            if (exited()) return elevated() ? SetupHandoff.Elevated : SetupHandoff.Exited;
-            if (clock.Elapsed >= timeout) return SetupHandoff.TimedOut;
-            await Task.Delay(poll, token).ConfigureAwait(false);
-        }
-    }
-
-    internal static bool SignalExists(string name)
-    {
-        using var signal = OpenEventW(Synchronize, false, name);
-        // Administrator Protection elevates into another account: the event then exists but denies this user.
-        return !signal.IsInvalid || Marshal.GetLastWin32Error() == 5;
-    }
-
-    private Process Launch(Guid id)
+    internal void Launch()
     {
         var language = LocalizationService.Current.CultureName switch
         {
@@ -102,26 +64,17 @@ internal sealed class InstalledUpdate(string path, PortableFileSystem fileSystem
             LocalizationService.Spanish => "es",
             _ => "en",
         };
-        // The original, verified image and all its parent directories stay pinned until Setup reports elevation.
-        // No "runas": Setup elevates itself, so it keeps the standard token that asked for the update and can
-        // reopen the app with it (Inno's original-user credentials are lost when Setup starts elevated).
-        using var process = Process.Start(new ProcessStartInfo(path)
+        // The original, verified image and all its parent directories stay pinned through ShellExecute.
+        using var process = StartProcess(new ProcessStartInfo(path)
         {
             UseShellExecute = true,
+            Verb = "runas",
             WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System),
-            Arguments = LaunchArguments(language, id)
+            Arguments = $"/WINCOREUPDATE /NORESTART /LANG={language}"
         });
-        return process ?? throw new UpdateException(UpdateState.HelperStartFailed);
+        if (process is null) throw new UpdateException(UpdateState.HelperStartFailed);
+        _launched = true;
     }
-
-    internal static string LaunchArguments(string language, Guid id) =>
-        $"/SILENT /NORESTART /WINCOREUPDATE /WINCOREUPDATEID={id:N} /LANG={language}";
-
-    private const uint Synchronize = 0x00100000;
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern Microsoft.Win32.SafeHandles.SafeWaitHandle OpenEventW(uint access, bool inherit, string name);
 
     public void Dispose()
     {
