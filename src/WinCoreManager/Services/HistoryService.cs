@@ -33,8 +33,11 @@ public sealed class HistoryService : IHistoryService
     private const string UtcTimestamp = "(strftime('%Y-%m-%dT%H:%M:%S', substr(timestamp, 1, 19) || substr(timestamp, 28)) || substr(timestamp, 20, 8))";
     private readonly string _databasePath;
     private readonly object _schemaGate = new();
+    private readonly object _lifetimeGate = new();
+    private readonly HashSet<Task> _pending = [];
     private readonly SemaphoreSlim _writeGate = new(1, 1);
     private bool _schemaChecked;
+    private bool _closing;
 
     public HistoryService(ISettingsService settingsService)
     {
@@ -87,7 +90,7 @@ public sealed class HistoryService : IHistoryService
         return command.ExecuteNonQuery();
     });
 
-    public Task<IReadOnlyList<HistoryRecord>> QueryAsync(HistoryFilter filter) => Task.Run<IReadOnlyList<HistoryRecord>>(() =>
+    public Task<IReadOnlyList<HistoryRecord>> QueryAsync(HistoryFilter filter) => Track(() => Task.Run<IReadOnlyList<HistoryRecord>>(() =>
     {
         var conditions = new List<string> { $"{UtcTimestamp} IS NOT NULL" };
         var parameters = new Dictionary<string, object?>();
@@ -139,7 +142,7 @@ public sealed class HistoryService : IHistoryService
         }
 
         return records;
-    });
+    }));
 
     public Task<IReadOnlyList<HistoryRecord>> RecentAsync(int count) =>
         QueryAsync(new HistoryFilter { Limit = Math.Clamp(count, 1, 100) });
@@ -163,21 +166,56 @@ public sealed class HistoryService : IHistoryService
 
     // SQLite allows one writer. A burst of independent modules should wait asynchronously
     // for this connection's turn instead of parking many threads in SQLite's busy timeout.
-    private async Task<int> WriteAsync(Func<int> write)
+    private Task<int> WriteAsync(Func<int> write) => Track(async () =>
     {
         await _writeGate.WaitAsync().ConfigureAwait(false);
         try { return await Task.Run(write).ConfigureAwait(false); }
         finally { _writeGate.Release(); }
+    });
+
+    private Task<T> Track<T>(Func<Task<T>> start)
+    {
+        lock (_lifetimeGate)
+        {
+            if (_closing) return Task.FromException<T>(new ObjectDisposedException(nameof(HistoryService)));
+            var work = start();
+            _pending.Add(work);
+            _ = work.ContinueWith(completed =>
+            {
+                lock (_lifetimeGate) _pending.Remove(completed);
+            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            return work;
+        }
     }
 
-    private SqliteConnection OpenConnection()
+    internal void CompletePendingOperations()
     {
-        var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        Task[] pending;
+        lock (_lifetimeGate)
+        {
+            _closing = true;
+            pending = [.. _pending];
+        }
+        // Database work does not need the dispatcher. Drain it before releasing the installation leases.
+        try { Task.WhenAll(pending).GetAwaiter().GetResult(); }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            DiagnosticTrace.Operation("history.shutdown", error, "database operation failed during shutdown");
+        }
+        using var connection = CreateConnection();
+        SqliteConnection.ClearPool(connection);
+    }
+
+    private SqliteConnection CreateConnection() => new(new SqliteConnectionStringBuilder
         {
             DataSource = _databasePath,
             Mode = SqliteOpenMode.ReadWriteCreate,
             DefaultTimeout = 5,
         }.ToString());
+
+    private SqliteConnection OpenConnection()
+    {
+        var connection = CreateConnection();
         try
         {
             lock (_schemaGate)

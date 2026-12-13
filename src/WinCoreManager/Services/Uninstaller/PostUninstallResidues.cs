@@ -81,7 +81,7 @@ internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnly
             {
                 var changed = decision with
                 {
-                    Classification = ResiduePolicyClass.Protected, Reason = ResiduePolicyReason.Changed,
+                    Classification = ResiduePolicyClass.Unavailable, Reason = ResiduePolicyReason.Changed,
                     Risk = ResidueRemovalRisk.Blocked, Revision = null,
                 };
                 if (candidate.Investigation is { } file) preserved.Add(file.ToReviewItem(policy: changed));
@@ -383,7 +383,8 @@ internal sealed partial class PostUninstallResidues(
             item.IsRegistry
                 ? !registryCandidates.Any(candidate => SameRegistry(candidate, item) && candidate.IsProtected)
                 : !fileDecisions.TryGetValue(item.Location, out var decision) ||
-                    decision.Classification is ResiduePolicyClass.Exclusive or ResiduePolicyClass.Inconclusive).ToArray();
+                    (decision.Classification == ResiduePolicyClass.Exclusive ||
+                     decision is { Classification: ResiduePolicyClass.Inconclusive, CanSelect: false })).ToArray();
         var existingFiles = new HashSet<string>(authorized.Where(item => !item.IsRegistry).Select(item => item.Location),
             StringComparer.OrdinalIgnoreCase);
         var existingObservations = legacy.NonEligibleItems.Where(item => !item.IsRegistry)

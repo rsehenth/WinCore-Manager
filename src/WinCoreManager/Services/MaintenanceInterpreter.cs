@@ -74,26 +74,41 @@ internal static partial class MaintenanceInterpreter
     private static MaintenanceDiagnostic Sfc(Evidence evidence, int code, bool repair)
     {
         var clean = evidence.Has("windows resource protection did not find any integrity violations",
-            "a protecao de recursos do windows nao encontrou nenhuma violacao de integridade");
+            "a protecao de recursos do windows nao encontrou nenhuma violacao de integridade",
+            "proteccion de recursos de windows no encontro ninguna infraccion de integridad",
+            "proteccion de recursos de windows no encontro ninguna violacion de integridad");
         var violations = evidence.Has("windows resource protection found integrity violations",
-            "a protecao de recursos do windows encontrou violacoes de integridade");
+            "a protecao de recursos do windows encontrou violacoes de integridade",
+            "proteccion de recursos de windows encontro infracciones de integridad",
+            "proteccion de recursos de windows encontro violaciones de integridad");
         var repaired = evidence.Has("windows resource protection found corrupt files and successfully repaired them",
             "a protecao de recursos do windows encontrou arquivos corrompidos e os reparou com exito",
-            "a protecao de recursos do windows encontrou arquivos corrompidos e os reparou com sucesso");
+            "a protecao de recursos do windows encontrou arquivos corrompidos e os reparou com sucesso",
+            "proteccion de recursos de windows encontro archivos danados y los reparo correctamente",
+            "proteccion de recursos de windows encontro archivos danados y los reparo con exito");
         var unrepaired = evidence.Has("windows resource protection found corrupt files but was unable to fix some of them",
             "a protecao de recursos do windows encontrou arquivos corrompidos, mas nao conseguiu corrigir alguns deles",
-            "a protecao de recursos do windows encontrou arquivos corrompidos, mas nao pode corrigir alguns deles");
+            "a protecao de recursos do windows encontrou arquivos corrompidos, mas nao pode corrigir alguns deles",
+            "proteccion de recursos de windows encontro archivos danados pero no pudo corregir algunos de ellos",
+            "proteccion de recursos de windows encontro archivos danados pero no pudo reparar algunos de ellos");
         var partial = evidence.Has("windows resource protection found corrupt files and successfully repaired some of them",
-            "a protecao de recursos do windows encontrou arquivos corrompidos e reparou alguns deles");
+            "a protecao de recursos do windows encontrou arquivos corrompidos e reparou alguns deles",
+            "proteccion de recursos de windows encontro archivos danados y reparo correctamente algunos de ellos",
+            "proteccion de recursos de windows encontro archivos danados y reparo algunos de ellos");
         var restart = evidence.Has("there is a system repair pending which requires reboot to complete",
             "ha um reparo de sistema pendente que requer a reinicializacao para ser concluido",
             "ha um reparo do sistema pendente que requer reinicializacao para ser concluido",
-            "ha um reparo de sistema pendente que requer uma reinicializacao para ser concluido");
+            "ha um reparo de sistema pendente que requer uma reinicializacao para ser concluido",
+            "hay una reparacion del sistema pendiente que requiere reiniciar",
+            "hay una reparacion del sistema pendiente que requiere un reinicio",
+            "hay una reparacion pendiente del sistema que requiere reiniciar para completarse");
         var failed = evidence.Has("windows resource protection could not perform the requested operation",
             "a protecao de recursos do windows nao pode executar a operacao solicitada",
             "a protecao de recursos do windows nao conseguiu executar a operacao solicitada",
             "windows resource protection could not start the repair service",
-            "a protecao de recursos do windows nao pode iniciar o servico de reparo");
+            "a protecao de recursos do windows nao pode iniciar o servico de reparo",
+            "proteccion de recursos de windows no pudo realizar la operacion solicitada",
+            "proteccion de recursos de windows no pudo iniciar el servicio de reparacion");
         var finding = Resolve(
             (clean, SfcClean), (violations && !(unrepaired || partial), SfcViolations),
             (repaired, SfcRepaired), (unrepaired && !partial, SfcUnrepaired),
@@ -110,24 +125,36 @@ internal static partial class MaintenanceInterpreter
         var clean = evidence.Has("no component store corruption detected",
             "nenhuma corrupcao do repositorio de componentes detectada",
             "nenhuma corrupcao detectada no repositorio de componentes",
-            "nenhuma corrupcao do armazenamento de componentes detectada");
+            "nenhuma corrupcao do armazenamento de componentes detectada",
+            "no se detecto ninguna corrupcion del almacen de componentes",
+            "no se detecto corrupcion en el almacen de componentes",
+            "no se detectaron danos en el almacen de componentes");
         var repairable = evidence.Has("the component store is repairable",
             "o repositorio de componentes pode ser reparado", "o armazenamento de componentes e reparavel",
-            "o armazenamento de componentes pode ser reparado", "o repositorio de componentes e reparavel");
+            "o armazenamento de componentes pode ser reparado", "o repositorio de componentes e reparavel",
+            "el almacen de componentes se puede reparar", "el almacen de componentes es reparable");
         var notRepairable = evidence.HasError(code, ImageUnserviceableHResult) ||
             evidence.Has("the component store cannot be repaired", "the component store is not repairable",
-                "o repositorio de componentes nao pode ser reparado", "o armazenamento de componentes nao pode ser reparado");
+                "o repositorio de componentes nao pode ser reparado", "o armazenamento de componentes nao pode ser reparado",
+                "el almacen de componentes no se puede reparar", "el almacen de componentes no es reparable");
         var restored = evidence.Has("the restore operation completed successfully",
-            "a operacao de restauracao foi concluida com exito", "a operacao de restauracao foi concluida com sucesso");
+            "a operacao de restauracao foi concluida com exito", "a operacao de restauracao foi concluida com sucesso",
+            "la operacion de restauracion se completo correctamente", "la operacion de restauracion se completo con exito");
         var sourceMissing = evidence.HasError(code, SourceMissingHResult, SourceDownloadHResult) ||
             evidence.Has("the source files could not be found", "the source files could not be downloaded",
                 "nao foi possivel localizar os arquivos de origem", "os arquivos de origem nao puderam ser encontrados",
-                "nao foi possivel encontrar os arquivos de origem", "nao foi possivel baixar os arquivos de origem");
+                "nao foi possivel encontrar os arquivos de origem", "nao foi possivel baixar os arquivos de origem",
+                "no se pudieron encontrar los archivos de origen", "no se pudieron descargar los archivos de origen",
+                "no se pudo encontrar los archivos de origen");
         var restart = repair && (code == RebootRequired ||
             evidence.Has("a restart is required to complete the operation", "restart windows to complete this operation",
-                "e necessario reiniciar para concluir a operacao", "reinicie o windows para concluir esta operacao"));
+                "e necessario reiniciar para concluir a operacao", "reinicie o windows para concluir esta operacao",
+                "es necesario reiniciar para completar la operacion", "reinicie windows para completar esta operacion",
+                "se requiere reiniciar para completar la operacion"));
         var failed = evidence.Has("the restore operation failed", "a operacao de restauracao falhou",
-            "nao foi possivel concluir a operacao de restauracao");
+            "nao foi possivel concluir a operacao de restauracao",
+            "error en la operacion de restauracion", "la operacion de restauracion fallo",
+            "no se pudo completar la operacion de restauracion");
         var access = code is 5 or 740 || evidence.HasError(code, AccessDeniedHResult);
         var badArguments = code == 87;
         var partial = repair && evidence.HasPartialDismCounts();
@@ -147,20 +174,32 @@ internal static partial class MaintenanceInterpreter
         var clean = evidence.Has("windows has scanned the file system and found no problems",
             "o windows examinou o sistema de arquivos e nao encontrou problemas",
             "o windows verificou o sistema de arquivos e nao encontrou problemas",
-            "o windows verificou o sistema de arquivos e nao encontrou nenhum problema");
+            "o windows verificou o sistema de arquivos e nao encontrou nenhum problema",
+            "windows ha examinado el sistema de archivos y no ha encontrado problemas",
+            "windows examino el sistema de archivos y no encontro problemas");
         var changes = evidence.Has("windows has made corrections to the file system",
-            "o windows fez correcoes no sistema de arquivos", "o windows realizou correcoes no sistema de arquivos");
+            "o windows fez correcoes no sistema de arquivos", "o windows realizou correcoes no sistema de arquivos",
+            "windows ha realizado correcciones en el sistema de archivos",
+            "windows realizo correcciones en el sistema de archivos");
         var problems = evidence.Has("windows found problems with the file system",
-            "o windows encontrou problemas no sistema de arquivos");
+            "o windows encontrou problemas no sistema de arquivos",
+            "windows ha encontrado problemas en el sistema de archivos",
+            "windows encontro problemas en el sistema de archivos");
         var offline = evidence.Has("windows has found problems that must be fixed offline",
             "o windows encontrou problemas que devem ser corrigidos offline",
             "o windows encontrou problemas que precisam ser corrigidos offline",
             "please run chkdsk /spotfix", "please run \"chkdsk /spotfix\"", "please run chkdsk /f to fix",
             "please run chkdsk /scan to find the problems and queue them for repair",
-            "execute chkdsk /spotfix", "execute chkdsk /f para corrigir");
+            "execute chkdsk /spotfix", "execute chkdsk /f para corrigir",
+            "windows ha encontrado problemas que deben corregirse sin conexion",
+            "windows encontro problemas que deben corregirse sin conexion",
+            "ejecute chkdsk /spotfix", "ejecute chkdsk /f para corregir",
+            "ejecute chkdsk /scan para encontrar los problemas");
         var access = evidence.Has("cannot open volume for direct access", "cannot lock current drive",
             "access denied as you do not have sufficient privileges", "nao e possivel abrir o volume para acesso direto",
-            "nao e possivel bloquear a unidade atual", "acesso negado porque voce nao tem privilegios suficientes");
+            "nao e possivel bloquear a unidade atual", "acesso negado porque voce nao tem privilegios suficientes",
+            "no se puede abrir el volumen para acceso directo", "no se puede bloquear la unidad actual",
+            "acceso denegado porque no tiene privilegios suficientes");
         var finding = Resolve((clean, DiskClean), (changes, DiskRepaired), (problems && !offline && !changes, DiskProblems),
             (offline, DiskOfflineRepair), (access, AccessDenied));
         if ((finding == DiskClean && code != 0) || (finding == DiskRepaired && code != 1) ||
@@ -174,9 +213,14 @@ internal static partial class MaintenanceInterpreter
         var flushed = evidence.Has("successfully flushed the dns resolver cache", "liberacao do cache do dns resolver bem-sucedida",
             "cache de resolucao de dns liberado com exito", "cache do resolvedor dns liberado com exito",
             "cache do resolvedor de dns liberado com exito", "cache de resolucao dns esvaziado com exito",
-            "liberacao bem-sucedida do cache do dns resolver");
+            "liberacao bem-sucedida do cache do dns resolver",
+            "se vacio correctamente la cache de resolucion de dns",
+            "se ha vaciado correctamente la cache de resolucion de dns",
+            "vaciamiento correcto de la cache del resolver dns",
+            "cache del resolver dns vaciada correctamente");
         var failed = evidence.Has("could not flush the dns resolver cache", "nao foi possivel liberar o cache do dns resolver",
-            "nao foi possivel liberar o cache do resolvedor dns", "nao foi possivel limpar o cache de resolucao dns");
+            "nao foi possivel liberar o cache do resolvedor dns", "nao foi possivel limpar o cache de resolucao dns",
+            "no se pudo vaciar la cache del resolver dns", "no se pudo vaciar la cache de resolucion de dns");
         return new(Resolve((flushed, code == 0 ? DnsFlushed : Inconclusive), (failed, DnsFailed)));
     }
 
@@ -241,10 +285,10 @@ internal static partial class MaintenanceInterpreter
     [GeneratedRegex(@"^[A-Z]:\s+/scan$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex OnlineScanArguments();
 
-    [GeneratedRegex(@"(?:total detected corruption|total de corrupcoes detectadas):\s*([0-9]+)\b")]
+    [GeneratedRegex(@"(?:total detected corruption|total de corrupcoes detectadas|total de danos detectados|total de danos de corrupcion detectados):\s*([0-9]+)\b")]
     private static partial Regex CorruptionDetected();
 
-    [GeneratedRegex(@"(?:total repaired corruption|total de corrupcoes reparadas):\s*([0-9]+)\b")]
+    [GeneratedRegex(@"(?:total repaired corruption|total de corrupcoes reparadas|total de danos reparados|total de danos de corrupcion reparados):\s*([0-9]+)\b")]
     private static partial Regex CorruptionRepaired();
 
     [GeneratedRegex(@"\b(?:error|erro)\s*:\s*0x([0-9a-f]{8})\b")]

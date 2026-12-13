@@ -372,6 +372,7 @@ public class ResidueScanViewModelTests : IDisposable
     {
         var directory = Path.Combine(_env.ProgramFiles, "Exemplo App");
         Directory.CreateDirectory(directory);
+        var sounds = new StableEtapa09eTests.CountingSounds();
 
         var viewModel = new ResidueScanViewModel(
             Program(directory), [Program(directory)],
@@ -379,6 +380,7 @@ public class ResidueScanViewModelTests : IDisposable
             _planner, _executor, _quarantine, new ImmediateSynchronizationContext())
         {
             ConfirmHandler = _ => Task.FromResult(false),
+            Sounds = sounds,
         };
 
         viewModel.ScanCommand.Execute(null);
@@ -391,6 +393,7 @@ public class ResidueScanViewModelTests : IDisposable
 
         Assert.True(Directory.Exists(directory));
         Assert.Empty(_history.Records);
+        Assert.Equal(0, sounds.Completions);
         Assert.Contains(viewModel.LogLines, l => l.Contains("cancelada"));
     }
 
@@ -399,6 +402,7 @@ public class ResidueScanViewModelTests : IDisposable
     {
         var directory = Path.Combine(_env.ProgramFiles, "Exemplo App");
         Directory.CreateDirectory(directory);
+        var sounds = new StableEtapa09eTests.CountingSounds();
 
         var viewModel = new ResidueScanViewModel(
             Program(directory), [Program(directory)],
@@ -406,17 +410,18 @@ public class ResidueScanViewModelTests : IDisposable
             _planner, _executor, _quarantine, new ImmediateSynchronizationContext())
         {
             ConfirmHandler = _ => Task.FromResult(true),
+            Sounds = sounds,
         };
 
         viewModel.ScanCommand.Execute(null);
         await WaitUntilAsync(() => !viewModel.IsScanning);
         viewModel.SelectAllEligible = true;
 
-        viewModel.CleanupSelectedCommand.Execute(null);
-        await WaitUntilAsync(() => !viewModel.IsCleaning);
+        await viewModel.CleanupSelectedCommand.ExecuteAsync(null);
 
         // A quarentena falsa registra a movimentação (a movimentação real é testada em ResidueCleanupTests).
         Assert.Single(_quarantine.Entries);
+        Assert.Equal(1, sounds.Completions);
         Assert.Equal(directory, _quarantine.Entries[0].OriginalPath);
         Assert.Single(_history.Records);
         Assert.Equal(HistoryType.ResidueCleanup, _history.Records[0].Type);
@@ -429,6 +434,7 @@ public class ResidueScanViewModelTests : IDisposable
     {
         var directory = Path.Combine(_env.ProgramFiles, "Exemplo App");
         Directory.CreateDirectory(directory);
+        var sounds = new StableEtapa09eTests.CountingSounds();
 
         var viewModel = new ResidueScanViewModel(
             Program(directory), [Program(directory)],
@@ -436,6 +442,7 @@ public class ResidueScanViewModelTests : IDisposable
             _planner, _executor, _quarantine, new ImmediateSynchronizationContext())
         {
             ConfirmHandler = _ => Task.FromResult(true),
+            Sounds = sounds,
         };
 
         viewModel.ScanCommand.Execute(null);
@@ -444,10 +451,10 @@ public class ResidueScanViewModelTests : IDisposable
 
         Directory.Delete(directory, recursive: true); // muda entre prévia e limpeza
 
-        viewModel.CleanupSelectedCommand.Execute(null);
-        await WaitUntilAsync(() => !viewModel.IsCleaning);
+        await viewModel.CleanupSelectedCommand.ExecuteAsync(null);
 
         Assert.Empty(_quarantine.Entries);
+        Assert.Equal(0, sounds.Completions);
         Assert.Contains(viewModel.LogLines, l => l.Contains("Bloqueado"));
         Assert.Contains(viewModel.LogLines, l => l.Contains("nada foi removido"));
     }
@@ -457,16 +464,20 @@ public class ResidueScanViewModelTests : IDisposable
     {
         var entry = _quarantine.MoveToQuarantine(@"C:\fake\item", ResidueCategory.File, "X", CancellationToken.None);
         var viewModel = CreateViewModel(new FakeResidueAnalysisService());
+        var sounds = new StableEtapa09eTests.CountingSounds();
+        viewModel.Sounds = sounds;
         await viewModel.RefreshQuarantineAsync();
         Assert.Single(viewModel.QuarantineEntries);
 
         viewModel.AskOverwriteHandler = _ => Task.FromResult(false);
         await viewModel.RestoreCommand.ExecuteAsync(viewModel.QuarantineEntries[0]);
         Assert.Single(_quarantine.Entries);
+        Assert.Equal(0, sounds.Completions);
 
         viewModel.AskOverwriteHandler = _ => Task.FromResult(true);
         await viewModel.RestoreCommand.ExecuteAsync(viewModel.QuarantineEntries[0]);
         Assert.Empty(_quarantine.Entries);
+        Assert.Equal(1, sounds.Completions);
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)

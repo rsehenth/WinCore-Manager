@@ -134,6 +134,7 @@ public partial class ResidueScanWindow : Window
             recycleRemover: App.Services.GetRequiredService<IResidueRecycleRemover>())
         {
             SelectiveExecution = App.Services.GetRequiredService<SelectiveResidueExecution>(),
+            Sounds = App.Services.GetRequiredService<Services.Sounds.ISoundService>(),
         };
 
     internal static void ShowSelectiveRecovery(Window owner, string name, TryReserveOperation? reserve)

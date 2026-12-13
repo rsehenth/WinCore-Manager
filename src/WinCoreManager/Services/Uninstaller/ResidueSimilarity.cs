@@ -130,7 +130,7 @@ public static class ResidueNameMatcher
             }
 
             // Inno's default AppVerName is "<name> version <x>"; Portuguese builds use "versão".
-            input = TrimEndAny(input, ["Application", "Helper", " v", " CE", " version", " versão", " versao"]).TrimEnd();
+            input = TrimEndAny(input, ["Application", "Helper", " v", " CE", " version", " versão", " versao", " versión"]).TrimEnd();
         }
         while (previous.Length != input.Length);
 

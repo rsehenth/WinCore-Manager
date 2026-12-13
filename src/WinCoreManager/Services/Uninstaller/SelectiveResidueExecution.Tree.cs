@@ -55,7 +55,8 @@ internal sealed partial class SelectiveResidueExecution
         {
             token.ThrowIfCancellationRequested();
             if (members.Count >= ResidueQuarantineService.MaxTreeEntries ||
-                item.Policy is not { CanSelect: true } decision || decision.Ownership != ResidueOwnership.Exclusive ||
+                item.Policy is not { CanSelect: true } decision ||
+                decision.RequiresAdditionalConsent && choice.Item.Policy?.RequiresAdditionalConsent != true ||
                 item.Investigation is not { ParentIdentity: { } parentIdentity } evidence ||
                 UnsupportedReason(item, choice.Target) is not null || IsMachine(item, choice.Target) != journal.Machine)
                 throw FolderChanged();

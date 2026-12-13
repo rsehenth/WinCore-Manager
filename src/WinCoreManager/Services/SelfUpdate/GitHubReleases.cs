@@ -23,7 +23,8 @@ internal enum UpdateState
 internal enum UpdateChannel { Stable, Prerelease }
 internal sealed record UpdateRelease(UpdateVersion Version, string Notes, Uri Page, DateTimeOffset PublishedAt);
 internal sealed record UpdateOffer(UpdateVersion Version, string Notes, Uri ReleasePage, Uri Download, long Size, string Digest,
-    DateTimeOffset? PublishedAt = null, bool HasSignature = false);
+    DateTimeOffset? PublishedAt = null, bool HasSignature = false,
+    DistributionKind Distribution = DistributionKind.Portable);
 internal sealed record UpdateCheck(UpdateState State, UpdateOffer? Offer = null, Uri? ReleasePage = null, UpdateRelease? Release = null,
     bool NoEligibleRelease = false);
 internal readonly record struct UpdateTransfer(long Bytes, long Total, TimeSpan Elapsed)
@@ -71,7 +72,7 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
         CheckAsync(installed, DefaultChannel(installed), cancellationToken);
 
     public async Task<UpdateCheck> CheckAsync(UpdateVersion installed, UpdateChannel channel, CancellationToken cancellationToken,
-        TimeSpan? startupBudget = null)
+        TimeSpan? startupBudget = null, DistributionKind distribution = DistributionKind.Portable)
     {
         if (repository is null)
         {
@@ -152,7 +153,7 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
                     var candidate = new UpdateRelease(version, notes.Length > 12_000 ? notes[..12_000] : notes,
                         new Uri($"{releasesPage}/tag/{Uri.EscapeDataString(tag!)}"), published);
                     var assetRoot = new Uri($"{releasesPage}/download/{Uri.EscapeDataString(tag!)}/");
-                    var evaluated = InterpretPortableAsset(release, candidate, assetRoot);
+                    var evaluated = InterpretAsset(release, candidate, assetRoot, distribution);
                     if (evaluated.State == UpdateState.Available)
                     {
                         if (version.CompareTo(bestCompatible?.Release?.Version) > 0) bestCompatible = evaluated;
@@ -208,28 +209,38 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
         }
     }
 
-    private static UpdateCheck InterpretPortableAsset(JsonElement release, UpdateRelease latest, Uri assetRoot)
+    private static UpdateCheck InterpretAsset(JsonElement release, UpdateRelease latest, Uri assetRoot, DistributionKind distribution)
     {
         UpdateCheck Status(UpdateState state) => new(state, ReleasePage: latest.Page, Release: latest);
-        var assetName = $"WinCoreManager-{latest.Version}-win-x64-portable.zip";
+        var assetName = DistributionManifest.AssetName(latest.Version, distribution);
         var download = new Uri(assetRoot, assetName);
         if (!release.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
             return Status(UpdateState.InvalidResponse);
 
         var candidates = assets.EnumerateArray().Where(asset => JsonString(asset, "name") == assetName).ToArray();
         if (candidates.Length != 1 || !TryAsset(candidates[0], download, out var sizeBytes) || sizeBytes is <= 0 or > MaximumZipBytes ||
-            !IsZipContentType(JsonString(candidates[0], "content_type")))
+            !IsAssetContentType(JsonString(candidates[0], "content_type"), distribution))
             return Status(UpdateState.IncompatiblePackage);
         var digest = JsonString(candidates[0], "digest");
         if (digest is null || !DigestPattern().IsMatch(digest))
             return Status(UpdateState.VerificationFailed);
 
-        var signatures = assets.EnumerateArray().Where(asset => JsonString(asset, "name") == assetName + ".sig").ToArray();
-        var hasSignature = signatures.Length == 1 &&
-            TryAsset(signatures[0], new Uri(assetRoot, assetName + ".sig"), out var signatureSize) &&
-            signatureSize == ReleaseTrust.SignatureSize;
+        bool HasAsset(string name, Func<long, bool> sizeMatches)
+        {
+            var matches = assets.EnumerateArray().Where(asset => JsonString(asset, "name") == name).ToArray();
+            return matches.Length == 1 && TryAsset(matches[0], new Uri(assetRoot, name), out var size) && sizeMatches(size);
+        }
+        static bool SignatureSize(long size) => size == ReleaseTrust.SignatureSize;
+
+        var hasSignature = HasAsset(assetName + ".sig", SignatureSize);
+        if (distribution == DistributionKind.Installed)
+        {
+            var manifest = DistributionManifest.FileName(latest.Version);
+            hasSignature = hasSignature && HasAsset(manifest, size => size is > 0 and <= DistributionManifest.MaxBytes) &&
+                HasAsset(manifest + ".sig", SignatureSize);
+        }
         return new(UpdateState.Available,
-            new UpdateOffer(latest.Version, latest.Notes, latest.Page, download, sizeBytes, digest[7..], latest.PublishedAt, hasSignature),
+            new UpdateOffer(latest.Version, latest.Notes, latest.Page, download, sizeBytes, digest[7..], latest.PublishedAt, hasSignature, distribution),
             latest.Page, latest);
     }
 
@@ -240,8 +251,10 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
             entry.TryGetProperty("size", out var size) && size.ValueKind == JsonValueKind.Number && size.TryGetInt64(out sizeBytes);
     }
 
-    private static bool IsZipContentType(string? contentType) =>
-        contentType is "application/octet-stream" or "application/zip" or "application/x-zip-compressed";
+    private static bool IsAssetContentType(string? contentType, DistributionKind distribution) =>
+        contentType == "application/octet-stream" || (distribution == DistributionKind.Installed
+            ? contentType is "application/x-msdownload" or "application/vnd.microsoft.portable-executable" or "application/x-msdos-program"
+            : contentType is "application/zip" or "application/x-zip-compressed");
 
     public async Task DownloadAsync(UpdateOffer offer, string path, IProgress<double>? progress, CancellationToken cancellationToken,
         IProgress<UpdateState>? phase = null, IProgress<UpdateTransfer>? transfer = null)
@@ -351,6 +364,43 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
             output.Flush(flushToDisk: true);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new UpdateException(UpdateState.Timeout);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new UpdateException(UpdateState.Network, ex);
+        }
+    }
+
+    internal async Task<(byte[] Manifest, byte[] ManifestSignature, byte[] AssetSignature)>
+        DownloadDistributionProofAsync(UpdateOffer offer, CancellationToken token)
+    {
+        var manifest = new Uri(offer.Download, DistributionManifest.FileName(offer.Version));
+        var proof = await ReadProofAsync(manifest, DistributionManifest.MaxBytes, token).ConfigureAwait(false);
+        var signature = await ReadProofAsync(new Uri(manifest.AbsoluteUri + ".sig"), ReleaseTrust.SignatureSize, token)
+            .ConfigureAwait(false);
+        var assetSignature = await ReadProofAsync(new Uri(offer.Download.AbsoluteUri + ".sig"), ReleaseTrust.SignatureSize, token)
+            .ConfigureAwait(false);
+        return (proof, signature, assetSignature);
+    }
+
+    private async Task<byte[]> ReadProofAsync(Uri url, int maximum, CancellationToken token)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(checkTimeout);
+        try
+        {
+            using var response = await OpenAssetAsync(url, deadline.Token).ConfigureAwait(false);
+            if (response.StatusCode != HttpStatusCode.OK)
+                throw new UpdateException(MapStatus(response) ?? UpdateState.VerificationFailed);
+            await using var stream = await response.Content.ReadAsStreamAsync(deadline.Token).ConfigureAwait(false);
+            var bytes = new byte[maximum + 1];
+            var count = await stream.ReadAtLeastAsync(bytes, bytes.Length, false, deadline.Token).ConfigureAwait(false);
+            if (count == 0 || count > maximum) throw new UpdateException(UpdateState.VerificationFailed);
+            return bytes[..count];
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
             throw new UpdateException(UpdateState.Timeout);
         }

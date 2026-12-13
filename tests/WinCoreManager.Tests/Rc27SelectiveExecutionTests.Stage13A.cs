@@ -97,6 +97,23 @@ public sealed partial class Rc27SelectiveExecutionTests
         Assert.Equal("preserve", File.ReadAllText(canary));
     }
 
+    [Fact]
+    public async Task Stage13A_MachineEmptyDirectoryRemovalCompletesBeforeVerifyingAbsence()
+    {
+        var path = Directory.CreateDirectory(Path.Combine(_env.ProgramData, "empty")).FullName;
+        var folder = DirectoryChoice(path, []);
+        var descriptor = EmptyResidueDirectory.Capture(path).Fingerprint();
+        var executor = MachineExecutor();
+
+        var removal = await Run(executor, [folder], [folder.Item]);
+        var receipt = Assert.Single(executor.GetReceipts());
+        Assert.True(removal.IsFullSuccess, receipt.Message);
+        Assert.False(Directory.Exists(path));
+        Assert.True(executor.IsRecoverable(receipt));
+        Assert.Equal(QuarantineRestoreStatus.Restored, executor.Restore(receipt.Id, default).Status);
+        Assert.Equal(descriptor, EmptyResidueDirectory.Capture(path).Fingerprint());
+    }
+
     [Stage13ANativeFact]
     public async Task Stage13A_ElevatedProgramDataDirectoryRoundTripWithoutJournalTrustOverride()
     {
@@ -115,9 +132,9 @@ public sealed partial class Rc27SelectiveExecutionTests
             var folder = DirectoryChoice(product, []);
             var descriptor = EmptyResidueDirectory.Capture(product).Fingerprint();
             var removal = await Run(executor, [folder], [folder.Item]);
-            Assert.True(removal.IsFullSuccess, Assert.Single(removal.Results).Message);
-            Assert.False(Directory.Exists(product));
             var receipt = Assert.Single(executor.GetReceipts());
+            Assert.True(removal.IsFullSuccess, receipt.Message);
+            Assert.False(Directory.Exists(product));
 
             installedAgain = true;
             Assert.Equal(QuarantineRestoreStatus.Failed, executor.Restore(receipt.Id, default).Status);

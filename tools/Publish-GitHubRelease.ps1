@@ -25,10 +25,32 @@ $mode = if ($LegacyUnsigned) { 'LegacyUnsigned' } else { 'SignedPublished' }
 $gate = Join-Path $PSScriptRoot 'Assert-ReleaseGate.ps1'
 $tagGate = Join-Path $PSScriptRoot 'Assert-ReleaseTag.ps1'
 
+function Read-GitHubPages([string] $Endpoint) {
+    # Windows PowerShell treats redirected native stderr as an error record.
+    $ErrorActionPreference = 'Continue'
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        $output = @(gh api --hostname github.com --paginate --slurp $Endpoint 2>&1)
+        if ($LASTEXITCODE -eq 0) {
+            foreach ($page in (ConvertFrom-Json -InputObject ($output -join "`n") -ErrorAction Stop)) {
+                foreach ($entry in $page) { $entry }
+            }
+            return
+        }
+        if ($attempt -eq 3 -or ($output -join "`n") -notmatch '\(HTTP (?:502|503|504)\)|i/o timeout|TLS handshake timeout|connection reset by peer') {
+            throw 'GitHub could not confirm the remote release state. Inspect it before attempting publication again.'
+        }
+        Start-Sleep -Seconds $attempt
+    }
+}
+
 $approved = & $gate -Commit $Commit -LegacyUnsigned:$LegacyUnsigned
 $release = (Resolve-Path -LiteralPath $ReleaseDirectory).Path
 $names = @("WinCoreManager-$version-win-x64-portable.zip", "WinCoreManager-$version-source.zip", 'SHA256SUMS.txt')
-if (!$LegacyUnsigned) { $names += "$($names[0]).sig" }
+if (!$LegacyUnsigned) {
+    $setup = "WinCoreManager-$version-win-x64-setup.exe"
+    $distribution = "WinCoreManager-$version-win-x64-distribution.txt"
+    $names += "$($names[0]).sig", $setup, "$setup.sig", $distribution, "$distribution.sig"
+}
 $assets = @($names | ForEach-Object { Join-Path $release $_ })
 $locks = [Collections.Generic.List[IO.FileStream]]::new()
 try {
@@ -36,10 +58,14 @@ try {
     foreach ($asset in $assets) { $locks.Add([IO.File]::OpenRead($asset)) }
     $verification = @{
         ReleaseDirectory = $release; Mode = $mode; Version = $version; ExpectedCommit = $approved
-        PortablePublicKeyFile = $PortablePublicKeyFile
+        PortablePublicKeyFile = $PortablePublicKeyFile; RequireDual = !$LegacyUnsigned
     }
     if ($ApprovedSpkiSha256) { $verification.ApprovedSpkiSha256 = $ApprovedSpkiSha256 }
     $packaged = & (Join-Path $PSScriptRoot 'Test-ReleaseChecksums.ps1') @verification
+    if (!$LegacyUnsigned) {
+        & (Join-Path $PSScriptRoot 'Test-WinCoreInstallerParity.ps1') -PortableZip $assets[0] `
+            -Installer (Join-Path $release $setup) -Version $version
+    }
     & $tagGate -RepositoryDirectory $repo -Remote $remote -Tag $tag -Commit $packaged
 
     $confirmation = "$tag $approved"
@@ -55,13 +81,34 @@ try {
 
     $null = & $gate -Commit $approved -LegacyUnsigned:$LegacyUnsigned
     & $tagGate -RepositoryDirectory $repo -Remote $remote -Tag $tag -Commit $packaged
+    $endpoint = "repos/$slug/releases"
+    if (@(Read-GitHubPages "${endpoint}?per_page=100" | Where-Object { $_.tag_name -ceq $tag }).Count -ne 0) {
+        throw "GitHub already has a release or draft for $tag. Inspect it before trying again."
+    }
     & gh @arguments
     if ($LASTEXITCODE -ne 0) { throw "Draft creation or asset upload failed ($LASTEXITCODE)." }
 
-    # Uploads can take time. Refuse to publish the draft if the remote tag or CI changed meanwhile.
+    $draft = @(Read-GitHubPages "${endpoint}?per_page=100" | Where-Object { $_.tag_name -ceq $tag })
+    if ($draft.Count -ne 1 -or !$draft[0].draft -or $draft[0].id -notmatch '^\d+$') {
+        throw "GitHub did not return one private draft for $tag."
+    }
+    $draftEndpoint = "$endpoint/$($draft[0].id)"
+    $remoteAssets = @(Read-GitHubPages "$draftEndpoint/assets?per_page=100")
+    if ($remoteAssets.Count -ne $assets.Count) { throw 'The draft has an unexpected number of assets.' }
+    foreach ($asset in $assets) {
+        $name = [IO.Path]::GetFileName($asset)
+        $upload = @($remoteAssets | Where-Object { $_.name -ceq $name })
+        $digest = (Get-FileHash -LiteralPath $asset -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($upload.Count -ne 1 -or $upload[0].state -cne 'uploaded' -or $upload[0].digest -cne "sha256:$digest" -or
+            $upload[0].size -ne (Get-Item -LiteralPath $asset).Length) {
+            throw "GitHub did not confirm the verified bytes for $name. The draft remains private."
+        }
+    }
+
+    # Promote the exact draft ID after rechecking the tag and CI.
     $null = & $gate -Commit $approved -LegacyUnsigned:$LegacyUnsigned
     & $tagGate -RepositoryDirectory $repo -Remote $remote -Tag $tag -Commit $packaged
-    & gh release edit $tag --repo "github.com/$slug" --draft=false --verify-tag
+    & gh api --hostname github.com --method PATCH $draftEndpoint -F draft=false --jq .html_url
     if ($LASTEXITCODE -ne 0) { throw "Draft publication failed ($LASTEXITCODE)." }
 }
 finally {

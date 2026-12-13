@@ -86,7 +86,8 @@ public sealed partial class StartupPresentationTests
     [Fact]
     public async Task Controle_protegido_fica_indisponivel_e_so_alteracao_confirmada_chega_ao_servico()
     {
-        var state = new ScreenFixture();
+        var sounds = new StableEtapa09eTests.CountingSounds();
+        var state = new ScreenFixture(startupSounds: sounds);
         await state.Startup.RefreshCommand.ExecuteAsync(null);
         var command = state.Startup.StageChangeCommand;
         var protectedRow = state.Startup.Rows.Single(row => row.Name == "Teams");
@@ -105,6 +106,7 @@ public sealed partial class StartupPresentationTests
 
         await state.Startup.ApplyCommand.ExecuteAsync(null);
         Assert.Empty(state.Changes.Requests);
+        Assert.Equal(0, sounds.Completions);
         Assert.Equal(1, state.Startup.PendingCount);
 
         state.Startup.DiscardCommand.Execute(null);
@@ -115,6 +117,7 @@ public sealed partial class StartupPresentationTests
         command.Execute(state.Startup.Rows.Single(row => row.Name == "Steam"));
         state.Confirmation.Approved = true;
         await state.Startup.ApplyCommand.ExecuteAsync(null);
+        Assert.Equal(1, sounds.Completions);
         Assert.Equal((userRow.Entry, false), Assert.Single(state.Changes.Requests));
         Assert.Equal(2, state.Inventory.Loads);
         Assert.Equal("Desativado pelo WinCore", state.Startup.Rows.Single(row => row.Name == "Steam").Status);
@@ -124,7 +127,8 @@ public sealed partial class StartupPresentationTests
     [Fact]
     public async Task Dois_controles_pendentes_sao_aplicados_com_uma_releitura_e_independem_do_filtro()
     {
-        var state = new ScreenFixture();
+        var sounds = new StableEtapa09eTests.CountingSounds();
+        var state = new ScreenFixture(startupSounds: sounds);
         state.Inventory.Entries[1] = state.Inventory.Entries[1] with { Protection = null, Fingerprint = "teams" };
         state.Confirmation.Approved = true;
         await state.Startup.RefreshCommand.ExecuteAsync(null);
@@ -137,6 +141,7 @@ public sealed partial class StartupPresentationTests
         Assert.Equal(1, state.Inventory.Loads);
 
         await state.Startup.ApplyCommand.ExecuteAsync(null);
+        Assert.Equal(1, sounds.Completions);
         Assert.Collection(state.Changes.Requests,
             steam => Assert.Equal(("steam", false), (steam.Entry.Id, steam.Enabled)),
             teams => Assert.Equal(("teams", true), (teams.Entry.Id, teams.Enabled)));
@@ -385,7 +390,7 @@ public sealed partial class StartupPresentationTests
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 var page = Assert.Single(Descendants<EssentialsPage>(window));
                 var cards = Assert.IsType<ItemsControl>(page.FindName("AppCards"));
-                Assert.Equal(74, cards.Items.Count);
+                Assert.Equal(75, cards.Items.Count);
                 var search = Assert.IsType<TextBox>(page.FindName("EssentialsSearch"));
                 var filter = Assert.IsType<ComboBox>(page.FindName("CategoryFilter"));
                 Assert.Same(filter, search.PredictFocus(FocusNavigationDirection.Right));
@@ -414,8 +419,16 @@ public sealed partial class StartupPresentationTests
     [InlineData("pt-BR", AppTheme.Light)]
     [InlineData("en-US", AppTheme.Dark)]
     [InlineData("en-US", AppTheme.Light)]
+    [InlineData("es-ES", AppTheme.Dark)]
+    [InlineData("es-ES", AppTheme.Light)]
     public Task Etapa12g_navigates_and_closes_safely_while_WinGet_streams_output(string language, AppTheme theme) => WpfTestThread.Run(async () =>
     {
+        var (stopAll, downloading, queuePosition) = language switch
+        {
+            "pt-BR" => ("Parar todas as atualizações", "Baixando…", "1 de 2"),
+            "es-ES" => ("Detener todas las actualizaciones", "Descargando…", "1 de 2"),
+            _ => ("Stop all updates", "Downloading…", "1 of 2"),
+        };
         var locale = LocalizationService.Current;
         var previous = locale.CultureName;
         locale.Apply(language);
@@ -448,13 +461,12 @@ public sealed partial class StartupPresentationTests
             window.UpdateLayout();
             var page = Assert.Single(Descendants<UpdatesPage>(window));
             var cancel = Assert.IsType<Button>(page.FindName("StopAllUpdatesButton"));
-            Assert.Equal(language == "pt-BR" ? "Parar todas as atualizações" : "Stop all updates", cancel.Content);
+            Assert.Equal(stopAll, cancel.Content);
             Assert.True(cancel.IsEnabled && cancel.IsTabStop);
             var operationPanel = Assert.IsType<Border>(page.FindName("UpdateOperationPanel"));
             Assert.True(operationPanel.IsVisible && operationPanel.ActualHeight > 0);
-            Assert.Equal(language == "pt-BR" ? "Baixando…" : "Downloading…",
-                Assert.IsType<TextBlock>(page.FindName("UpdateOperationStatus")).Text);
-            Assert.Contains(language == "pt-BR" ? "1 de 2" : "1 of 2", locale.Format("UpdateOperation.QueuePosition", "Fixture 1", 1, 2));
+            Assert.Equal(downloading, Assert.IsType<TextBlock>(page.FindName("UpdateOperationStatus")).Text);
+            Assert.Contains(queuePosition, locale.Format("UpdateOperation.QueuePosition", "Fixture 1", 1, 2));
 
             foreach (var (item, pageType) in new (NavItem, Type)[]
             {
@@ -770,11 +782,11 @@ public sealed partial class StartupPresentationTests
         public TestSettings Settings { get; } = new();
         public string Boot { get; set; } = WinGetOperationTests.BootBefore;
 
-        public ScreenFixture(string? url = null)
+        public ScreenFixture(string? url = null, Services.Sounds.ISoundService? startupSounds = null)
         {
             Settings.Settings.OfficialRepositoryUrl = url;
             Changes = new(Inventory);
-            Startup = new(Inventory, Changes, Confirmation, External);
+            Startup = new(Inventory, Changes, Confirmation, External, sounds: startupSounds);
             About = new(External);
         }
 
@@ -787,7 +799,8 @@ public sealed partial class StartupPresentationTests
             PrivacyViewModel? privacy = null, DriversViewModel? drivers = null,
             Func<UninstallersViewModel, WindowsAppsViewModel>? windowsApps = null, IUninstallExecutor? executor = null,
             SettingsViewModel? viewSettings = null, BenchmarkViewModel? benchmark = null, MaintenanceService? maintenanceService = null,
-            TweaksViewModel? tweaks = null, CleanupViewModel? cleanup = null)
+            TweaksViewModel? tweaks = null, CleanupViewModel? cleanup = null,
+            Services.Sounds.ISoundService? sounds = null)
         {
             history ??= new FakeHistoryService();
             var winGet = service ?? new OfflineWinGet();
@@ -802,7 +815,8 @@ public sealed partial class StartupPresentationTests
             var dashboard = new DashboardViewModel(winGet, history, updates, maintenance, historyPage, activation);
             var planner = new UninstallPlanner();
             var uninstallers = new UninstallersViewModel(inventory ?? new FakeProgramInventory(), planner,
-                new UninstallBatchRunner(planner, executor ?? new FakeUninstallExecutor(), history), new FakeResidueAnalysisService());
+                new UninstallBatchRunner(planner, executor ?? new FakeUninstallExecutor(), history), new FakeResidueAnalysisService(),
+                sounds: sounds);
             var features = new WindowsFeaturesFixture(history);
             var hardware = new HardwareViewModel(new HardwareTestInventory(), new HardwareTestScheduler());
             viewSettings ??= new SettingsViewModel(Settings, history, winGet, null, null,

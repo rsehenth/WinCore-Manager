@@ -24,6 +24,11 @@ $gate = Join-Path $PSScriptRoot 'Test-ReleaseChecksums.ps1'
 $portableName = "WinCoreManager-$Version-win-x64-portable.zip"
 $sourceName = "WinCoreManager-$Version-source.zip"
 $names = @($portableName, "$portableName.sig", $sourceName)
+$setupName = "WinCoreManager-$Version-win-x64-setup.exe"
+$distributionName = "WinCoreManager-$Version-win-x64-distribution.txt"
+if (Test-Path -LiteralPath (Join-Path $ReleaseDirectory $setupName)) {
+    $names += $setupName, "$setupName.sig", $distributionName, "$distributionName.sig"
+}
 $root = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "wincore-s1-$([guid]::NewGuid().ToString('N'))")).FullName
 
 function Invoke-Gate([string] $Directory, [string] $Key = $PublicKey) {

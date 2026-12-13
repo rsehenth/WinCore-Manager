@@ -126,7 +126,13 @@ switch (args[0])
         await Task.Delay(80);
         Console.Write(" concluídos; Estágio: 80%; Total: 12%; ETA: 0:02:15 \r");
         Console.Out.Flush();
-        await Task.Delay(600);
+        if (args is not [_, var progressAcknowledgement]) return 9;
+        var progressDeadline = Stopwatch.StartNew();
+        while (!File.Exists(progressAcknowledgement))
+        {
+            if (progressDeadline.Elapsed >= TimeSpan.FromSeconds(8)) return 8;
+            await Task.Delay(30);
+        }
         Console.Write("Progresso: 20 de 100 concluídos; Estágio: 100%; Total: 35%; ETA: 0:01:20 \r");
         Console.Out.Flush();
         await Task.Delay(80);
@@ -241,11 +247,17 @@ internal static class AdministratorHandoffFixture
                 await Task.Delay(1500, token);
                 return 0;
             }
-            if (args[1] != "exit-without-ack") return 9;
+            if (args[1] is not ("exit-without-ack" or "different-sid")) return 9;
             using var pipe = new NamedPipeClientStream(".", handoff.PipeName, PipeDirection.InOut,
                 PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
             await pipe.ConnectAsync(token);
-            await pipe.WriteAsync(AdministratorRestart.ReadyProof(), token);
+            var proof = AdministratorRestart.ReadyProof(handoff);
+            if (args[1] == "different-sid")
+            {
+                var otherAccount = AdministratorStartupPreference.AccountKey("S-1-5-21-1-2-3-2000");
+                Convert.FromHexString(otherAccount).CopyTo(proof, 1);
+            }
+            await pipe.WriteAsync(proof, token);
             var commit = new byte[1];
             // Model a process that receives the commit and exits before it can acknowledge it.
             await pipe.ReadExactlyAsync(commit, token);

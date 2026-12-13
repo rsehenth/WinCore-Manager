@@ -1,0 +1,74 @@
+using System.Windows;
+using System.Windows.Media.Animation;
+using WinCoreManager.Helpers;
+using WinCoreManager.ViewModels;
+
+namespace WinCoreManager;
+
+/// <summary>Menu lateral recolhível: só muda a largura da coluna e o estado de apresentação; páginas e ViewModels não são tocados.</summary>
+public partial class MainWindow
+{
+    internal const double CollapsedSidebarWidth = 72;
+    private static readonly TimeSpan SidebarTransition = TimeSpan.FromMilliseconds(140);
+
+    // Uma GridLength não é animável: a coluna segue esta propriedade, que é.
+    private static readonly DependencyProperty SidebarWidthProperty = DependencyProperty.Register(
+        "SidebarWidth", typeof(double), typeof(MainWindow),
+        new PropertyMetadata(248d, (d, e) => ((MainWindow)d).SidebarColumn.Width = new GridLength((double)e.NewValue)));
+
+    private bool _sidebarAnimating;
+    private int _sidebarTransition;
+
+    private bool SidebarCollapsedPreference => DataContext is MainViewModel { IsSidebarCollapsed: true };
+
+    private double SidebarTargetWidth(double windowWidth) => SidebarCollapsedPreference ? CollapsedSidebarWidth
+        : windowWidth < 1000 ? 212 : windowWidth < 1440 ? 248 : 280;
+
+    private void OnWindowSizeChangedForSidebar(Size size)
+    {
+        if (!_sidebarAnimating) SetValue(SidebarWidthProperty, SidebarTargetWidth(size.Width));
+        SidebarArt.Visibility = size.Height < 940 || Sidebar.GetIsCollapsed(SidebarPanel) ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void SetSidebarPresentation(bool collapsed)
+    {
+        Sidebar.SetIsCollapsed(SidebarPanel, collapsed);
+        OnWindowSizeChangedForSidebar(new Size(ActualWidth > 0 ? ActualWidth : Width, ActualHeight));
+    }
+
+    /// <summary>Recolher esconde os nomes antes de estreitar; expandir só os mostra quando a largura chegou, evitando quebra de linha.</summary>
+    private void ApplySidebarPreference(bool animate)
+    {
+        var collapsed = SidebarCollapsedPreference;
+        var target = SidebarTargetWidth(ActualWidth > 0 ? ActualWidth : Width);
+        var id = ++_sidebarTransition;
+        var from = (double)GetValue(SidebarWidthProperty);
+        if (collapsed) SetSidebarPresentation(true);
+        if (!animate || !IsVisible || !SystemParameters.ClientAreaAnimation || Math.Abs(from - target) < 0.5)
+        {
+            BeginAnimation(SidebarWidthProperty, null);
+            _sidebarAnimating = false;
+            SetValue(SidebarWidthProperty, target);
+            SetSidebarPresentation(collapsed);
+            return;
+        }
+
+        _sidebarAnimating = true;
+        SetValue(SidebarWidthProperty, target);
+        var animation = new DoubleAnimation(from, target, SidebarTransition)
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.Stop,
+        };
+        // 30 quadros bastam para 140 ms e reduzem o relayout da página aberta.
+        Timeline.SetDesiredFrameRate(animation, 30);
+        animation.Completed += (_, _) =>
+        {
+            if (id != _sidebarTransition) return;
+            _sidebarAnimating = false;
+            SetValue(SidebarWidthProperty, SidebarTargetWidth(ActualWidth));
+            SetSidebarPresentation(SidebarCollapsedPreference);
+        };
+        BeginAnimation(SidebarWidthProperty, animation);
+    }
+}

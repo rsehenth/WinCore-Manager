@@ -8,11 +8,12 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>../WinCoreManager/app.manifest</ApplicationManifest>
     <NeutralLanguage>pt-BR</NeutralLanguage>
-    <SatelliteResourceLanguages>en;en-US</SatelliteResourceLanguages>
+    <SatelliteResourceLanguages>en;en-US;es;es-ES</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../WinCoreManager/Services/SelfUpdate/UpdateVersion.cs" Link="UpdateVersion.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/GitHubReleases.cs" Link="GitHubReleases.cs" />
+    <Compile Include="../WinCoreManager/Services/SelfUpdate/DistributionManifest.cs" Link="DistributionManifest.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/PortablePackage.cs" Link="PortablePackage.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/PortableFileSystem.cs" Link="PortableFileSystem.cs" />
     <Compile Include="../WinCoreManager/Services/SelfUpdate/RecoveryAuthorization.cs" Link="RecoveryAuthorization.cs" />
@@ -31,6 +32,8 @@
                       Link="Localization/Strings.resx" ManifestResourceName="WinCoreManager.Localization.Strings" />
     <EmbeddedResource Include="../WinCoreManager/Localization/Strings.en-US.resx"
                       Link="Localization/Strings.en-US.resx" ManifestResourceName="WinCoreManager.Localization.Strings.en-US" />
+    <EmbeddedResource Include="../WinCoreManager/Localization/Strings.es.resx"
+                      Link="Localization/Strings.es.resx" ManifestResourceName="WinCoreManager.Localization.Strings.es" />
   </ItemGroup>
   <ItemGroup Condition="'$(PortableRecoveryTestKeyFile)' != ''">
     <EmbeddedResource Include="$(PortableRecoveryTestKeyFile)" LogicalName="WinCoreManager.Recovery.TestPublicKey" />

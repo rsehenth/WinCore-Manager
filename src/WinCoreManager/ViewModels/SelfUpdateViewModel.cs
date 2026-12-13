@@ -31,6 +31,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     private readonly string? _publisherPublicKey;
     private readonly Func<string, bool> _isLegacySetup;
     private readonly PortableUpdateSession _session;
+    private readonly DistributionKind _distribution;
     private UpdateState? _sessionBlock;
     private UpdateOffer? _offer;
     private UpdateRelease? _release;
@@ -53,6 +54,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         _publisherPublicKey = publisherPublicKey;
         _isLegacySetup = isLegacySetup ?? SetupInstallation.IsRegistered;
         _session = session ?? new();
+        _distribution = SetupInstallation.IsInstalled(appDirectory) ? DistributionKind.Installed : DistributionKind.Portable;
         _channel = settings.Settings.UpdateChannel switch
         {
             nameof(UpdateChannel.Stable) => UpdateChannel.Stable,
@@ -144,7 +146,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             default:
                 if (HasNewerRelease)
                     report(new(StartupUpdatePhase.Available, AvailableVersion));
-                if (State == UpdateState.Available)
+                if (State == UpdateState.Available && _distribution == DistributionKind.Portable)
                     await ApplyCoreAsync(token, report);
                 if (State != UpdateState.Ready && !token.IsCancellationRequested) ShowStartupNotice();
                 break;
@@ -196,11 +198,11 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
 
     public bool SupportsAutomaticInstall => _offer is { HasSignature: true } offer && offer.Version.CompareTo(_installed) > 0 &&
         RuntimeInformation.ProcessArchitecture == Architecture.X64 &&
-        _sessionBlock is null && !_isLegacySetup(_appDirectory) &&
-        _publisherPublicKey is not null &&
-        File.Exists(Path.Combine(_appDirectory, PortablePackage.ManifestSignature));
+        _sessionBlock is null && _publisherPublicKey is not null && offer.Distribution == _distribution &&
+        (_distribution == DistributionKind.Installed ||
+            (!_isLegacySetup(_appDirectory) && File.Exists(Path.Combine(_appDirectory, PortablePackage.ManifestSignature))));
 
-    public bool HasManualOffer => HasOffer && HasManualAccess;
+    public bool HasManualOffer => _distribution == DistributionKind.Portable && HasOffer && HasManualAccess;
 
     private UpdateState _state;
     internal UpdateState State
@@ -279,8 +281,8 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         {
             var channel = _channel;
             var result = startup
-                ? await Task.Run(() => _releases.CheckAsync(_installed, channel, token, TimeSpan.FromSeconds(3)), token)
-                : await _releases.CheckAsync(_installed, channel, token);
+                ? await Task.Run(() => _releases.CheckAsync(_installed, channel, token, TimeSpan.FromSeconds(3), _distribution), token)
+                : await _releases.CheckAsync(_installed, channel, token, distribution: _distribution);
             _lastCheck = DateTimeOffset.UtcNow;
             if (result.Offer is not null) _bannerDismissed = false;
             _sessionBlock = result.Release?.Version.CompareTo(_installed) > 0 ? _session.GetBlock() : null;
@@ -303,9 +305,11 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     private UpdateState EvaluateOfferState(UpdateOffer offer)
     {
         if (RuntimeInformation.ProcessArchitecture != Architecture.X64) return UpdateState.IncompatiblePackage;
-        if (_isLegacySetup(_appDirectory)) return UpdateState.LegacySetupMigrationRequired;
+        if (_distribution == DistributionKind.Portable && _isLegacySetup(_appDirectory))
+            return UpdateState.LegacySetupMigrationRequired;
         if (_publisherPublicKey is null) return UpdateState.MissingProductionKey;
-        if (!File.Exists(Path.Combine(_appDirectory, PortablePackage.ManifestSignature))) return UpdateState.UnsignedInstalledManifest;
+        if (_distribution == DistributionKind.Portable && !File.Exists(Path.Combine(_appDirectory, PortablePackage.ManifestSignature)))
+            return UpdateState.UnsignedInstalledManifest;
         if (!offer.HasSignature) return UpdateState.UnsignedReleasePackage;
         return UpdateState.Available;
     }
@@ -357,6 +361,11 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
                 startup?.Invoke(new(state == UpdateState.Downloading ? StartupUpdatePhase.Downloading
                     : StartupUpdatePhase.Verifying, AvailableVersion));
             });
+            if (_distribution == DistributionKind.Installed)
+            {
+                await ApplyInstalledAsync(offer, progress, phase, token);
+                return;
+            }
             try
             {
                 runner = await Task.Run(() => coordinator.PrepareAsync(offer, progress, token, phase, transfer,
@@ -406,7 +415,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         catch (Exception ex) when (IsUpdateFailure(ex))
         {
             if (ex is not OperationCanceledException)
-                DiagnosticTrace.Operation("portable-update.prepare", ex, "update not applied");
+                DiagnosticTrace.Operation("self-update.prepare", ex, "update not applied");
             ReportFailure(FailureState(ex));
         }
         finally
@@ -419,6 +428,30 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             }
             IsBusy = false;
         }
+    }
+
+    private async Task ApplyInstalledAsync(UpdateOffer offer, IProgress<double>? progress,
+        IProgress<UpdateState> phase, CancellationToken token)
+    {
+        using var prepared = await _session.RunAsync(() => InstalledUpdate.PrepareAsync(_releases, offer,
+            Path.Combine(_settings.DataDirectory, "Updates"), _publisherPublicKey!, progress, phase, token));
+        State = UpdateState.Ready;
+        token.ThrowIfCancellationRequested();
+        if (!(ConfirmUpdate?.Invoke(offer) ?? ConfirmWithDialog(offer)))
+        {
+            State = UpdateState.Canceled;
+            return;
+        }
+        token.ThrowIfCancellationRequested();
+        if (!CanCloseForUpdateNow())
+        {
+            State = UpdateState.OperationActive;
+            return;
+        }
+
+        prepared.Launch();
+        IsBusy = false;
+        await (CloseForUpdate ?? CloseMainWindowAsync)();
     }
 
     [RelayCommand(CanExecute = nameof(CanDownload), IncludeCancelCommand = true)]
@@ -456,7 +489,8 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     {
         if (Application.Current?.MainWindow is not MainWindow window) return false;
         var loc = LocalizationService.Current;
-        return LocalizedDialog.Confirm(window, loc["Updater.Simple.Title"], loc.Format("Updater.Simple.Confirm", offer.Version),
+        var message = offer.Distribution == DistributionKind.Installed ? "Updater.Installed.Confirm" : "Updater.Simple.Confirm";
+        return LocalizedDialog.Confirm(window, loc["Updater.Simple.Title"], loc.Format(message, offer.Version),
             "Updater.Simple.Install", "Updater.Later");
     }
 

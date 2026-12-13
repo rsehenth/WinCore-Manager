@@ -4964,7 +4964,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="DiskSpace.SelectedSpaceShare" xml:space="preserve"><value>{0}&#10;{1} · {2:P1} of this folder’s space&#10;{3}</value></data>
   <data name="Sensors.Intro" xml:space="preserve"><value>Monitor usage and readings made available by Windows and your PC drivers.</value></data>
   <data name="Sensors.Details" xml:space="preserve"><value>Sources and availability</value></data>
-  <data name="Sensors.DiskDetails" xml:space="preserve"><value>Drive Health</value></data>
+  <data name="Sensors.DiskDetails" xml:space="preserve"><value>Disk Health</value></data>
+  <data name="DiskHealth.Window.Title" xml:space="preserve"><value>Disk Health</value></data>
+  <data name="DiskHealth.Window.Subtitle" xml:space="preserve"><value>Diagnostics and SMART information</value></data>
   <data name="Sensors.Unavailable" xml:space="preserve"><value>Unavailable readings</value></data>
   <data name="Sensors.NvmeHealth" xml:space="preserve"><value>NVMe SMART health</value></data>
   <data name="Sensors.DiskActive" xml:space="preserve"><value>Active time</value></data>
@@ -6036,6 +6038,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Essentials.App.uv" xml:space="preserve"><value>Astral package and project manager for Python.</value></data>
   <data name="Essentials.App.github-cli" xml:space="preserve"><value>Command-line tool for working with GitHub.</value></data>
   <data name="Essentials.App.notepad-plus-plus" xml:space="preserve"><value>Text and code editor with syntax highlighting.</value></data>
+  <data name="Essentials.App.marktext" xml:space="preserve"><value>Free and open-source Markdown editor with real-time preview and a minimalist interface, ideal for documents, notes, and formatted text.</value></data>
   <data name="Essentials.App.vscodium" xml:space="preserve"><value>Open-source code editor built from the VS Code project, distributed independently.</value></data>
   <data name="Essentials.App.postman" xml:space="preserve"><value>Tool for creating, sending and organizing API requests.</value></data>
   <data name="Essentials.App.virtualbox" xml:space="preserve"><value>Operating system virtualization; elevation and restart may be required.</value></data>
@@ -8198,6 +8201,12 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.Ownership.Class.AppData" xml:space="preserve"><value>App data</value></data>
   <data name="Uninstaller.Ownership.Class.Protected" xml:space="preserve"><value>Protected</value></data>
   <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve"><value>Inconclusive association</value></data>
+  <data name="Uninstaller.Ownership.Class.Unavailable" xml:space="preserve"><value>Operation unavailable</value></data>
+  <data name="Uninstaller.Selective.RegistryKtmNotice" xml:space="preserve"><value>Registry changes require a safe Windows transaction (KTM). If KTM is unavailable, eligible Software keys can receive a verified backup and stay in the Registry.</value></data>
+  <data name="Uninstaller.Ownership.InconclusiveWarning" xml:space="preserve"><value>Some selected items have an inconclusive association with the uninstalled app. Review the files, folders and Registry items carefully before continuing.</value></data>
+  <data name="Uninstaller.Ownership.Reason.PlausibleAppData" xml:space="preserve"><value>The data folder existed before uninstall, and its name or location links the item to the app. Exclusive ownership is uncertain. Removal may affect preferences, activity logs or other data.</value></data>
+  <data name="Uninstaller.Ownership.Reason.PlausibleInstallation" xml:space="preserve"><value>The item was found in a folder associated with the app installation or its data. Exclusive ownership is uncertain. Removal may affect a shared component.</value></data>
+  <data name="Uninstaller.Ownership.Reason.PlausibleRegistry" xml:space="preserve"><value>The entry contains a specific reference to an app path. Exclusive ownership is uncertain. Removal may affect an integration used by another app.</value></data>
   <data name="Uninstaller.Ownership.Reason.DirectOwnership" xml:space="preserve"><value>The file identity and its exclusive link to the installation were verified.</value></data>
   <data name="Uninstaller.Ownership.Reason.ExactReference" xml:space="preserve"><value>The value refers exclusively to this app. Removing it may disable that integration. The key and sibling values are preserved.</value></data>
   <data name="Uninstaller.Ownership.Reason.AppData" xml:space="preserve"><value>Removal may erase settings, profiles, caches, logs or backups and require license reactivation.</value></data>
@@ -8417,6 +8426,7 @@ Select this item for this review?</value></data>
   <data name="Maintenance.Native.Explorer.Title" xml:space="preserve"><value>Taskbar problems?</value></data>
   <data name="Maintenance.Native.Explorer.Description" xml:space="preserve"><value>Restart Windows Explorer to try to restore the taskbar and the desktop.</value></data>
   <data name="Maintenance.Native.Explorer.Action" xml:space="preserve"><value>Fix</value></data>
+  <data name="Maintenance.Explorer.Warning" xml:space="preserve"><value>Warning: use the Fix button only if you are experiencing taskbar issues.</value></data>
   <data name="Maintenance.Explorer.ConfirmTitle" xml:space="preserve"><value>Restart Windows Explorer</value></data>
   <data name="Maintenance.Explorer.ConfirmMessage" xml:space="preserve"><value>Windows Explorer will be restarted. The taskbar and the desktop may disappear temporarily, and File Explorer windows or operations may be interrupted. Do you want to continue?</value></data>
   <data name="Maintenance.Explorer.Status.Restarting" xml:space="preserve"><value>Restarting Windows Explorer...</value></data>
@@ -8475,5 +8485,154 @@ Select this item for this review?</value></data>
   </data>
   <data name="Uninstaller.Backup.Detail.RegistryRecoveryNeedsKtm" xml:space="preserve">
     <value>Recovery is pending. The copy was preserved and recovery requires Registry transactions (KTM).</value>
+  </data>
+  <data name="Sidebar.Collapse" xml:space="preserve">
+    <value>Collapse sidebar.</value>
+  </data>
+  <data name="Sidebar.Expand" xml:space="preserve">
+    <value>Expand sidebar.</value>
+  </data>
+  <data name="Administrator.RestartPrompt" xml:space="preserve"><value>Windows will ask for your permission to restart WinCore Manager as administrator.</value></data>
+  <data name="Administrator.RememberStartup" xml:space="preserve"><value>Always start WinCore Manager as administrator.</value></data>
+  <data name="Administrator.PreferenceHint" xml:space="preserve"><value>You can turn off this preference in Settings.</value></data>
+  <data name="Administrator.PreferenceSaveFailed" xml:space="preserve"><value>The preference could not be saved. WinCore Manager is still running in standard mode.</value></data>
+  <data name="Settings.AlwaysRunAsAdministrator" xml:space="preserve"><value>Always run as administrator</value></data>
+  <data name="Settings.AlwaysRunAsAdministratorDescription" xml:space="preserve"><value>Automatically request administrative privileges when opening WinCore Manager.</value></data>
+  <data name="Message.Updater.InstalledRecovery" xml:space="preserve">
+    <value>Installation is in progress or was interrupted. Wait for Setup to finish. If it was interrupted, run the official installer again.</value>
+  </data>
+  <data name="Updater.Installed.Confirm" xml:space="preserve">
+    <value>The installer for version {0} was verified. WinCore Manager will close so Setup can update the files. When Setup finishes, reopen the app from Start.</value>
+  </data>
+  <data name="Administrator.ProtectionStartupNotice" xml:space="preserve">
+    <value>Windows Administrator Protection is on. It elevates into a separate administrator account, so WinCore Manager cannot transfer this session to it. “Always run as administrator” was turned off for this account to avoid elevation prompts that would have no effect. The app continues in standard mode.</value>
+  </data>
+  <data name="Settings.AlwaysRunAsAdministratorProtection" xml:space="preserve">
+    <value>Unavailable with Windows Administrator Protection: elevation uses another account and cannot reopen this session.</value>
+  </data>
+  <data name="MenuDelay.Title" xml:space="preserve">
+    <value>Speed up menu opening</value>
+  </data>
+  <data name="MenuDelay.Description" xml:space="preserve">
+    <value>Reduces the wait time for compatible Windows submenus to open automatically from 400 ms (conventional default) to 50 ms, giving a more responsive interface. It does not increase processor or GPU performance or the FPS in games.</value>
+  </data>
+  <data name="MenuDelay.CurrentLabel" xml:space="preserve">
+    <value>Current value</value>
+  </data>
+  <data name="MenuDelay.ValueMilliseconds" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="MenuDelay.ValueMissing" xml:space="preserve">
+    <value>Missing from the registry</value>
+  </data>
+  <data name="MenuDelay.ValueInvalid" xml:space="preserve">
+    <value>Invalid value</value>
+  </data>
+  <data name="MenuDelay.RegistryMissing" xml:space="preserve">
+    <value>Value missing from the registry.</value>
+  </data>
+  <data name="MenuDelay.RegistryValue" xml:space="preserve">
+    <value>Registry: {0}</value>
+  </data>
+  <data name="MenuDelay.BackupOriginal" xml:space="preserve">
+    <value>Original backup: {0}.</value>
+  </data>
+  <data name="MenuDelay.NoBackupStored" xml:space="preserve">
+    <value>No backup of the original condition. Exact restoration is not available.</value>
+  </data>
+  <data name="MenuDelay.BackupOtherUser" xml:space="preserve">
+    <value>The backup belongs to another account and will not be used.</value>
+  </data>
+  <data name="MenuDelay.BackupUnreadable" xml:space="preserve">
+    <value>The backup of the original condition could not be read.</value>
+  </data>
+  <data name="MenuDelay.NoBackup" xml:space="preserve">
+    <value>There is no backup of the original condition. Exact restoration is not available.</value>
+  </data>
+  <data name="MenuDelay.BackupFailed" xml:space="preserve">
+    <value>The original backup could not be saved. Nothing was changed.</value>
+  </data>
+  <data name="MenuDelay.UnsupportedType" xml:space="preserve">
+    <value>The current registry value has a type that cannot be restored exactly. Nothing was changed.</value>
+  </data>
+  <data name="MenuDelay.BackupRemoveFailed" xml:space="preserve">
+    <value> The backup was kept; try again to remove it.</value>
+  </data>
+  <data name="MenuDelay.ApplyConfirm" xml:space="preserve">
+    <value>Current value: {0}
+New value: 50 ms.
+
+Reduces the wait time for compatible submenus. It does not increase processor or GPU performance or the FPS in games.</value>
+  </data>
+  <data name="MenuDelay.RevertConfirm" xml:space="preserve">
+    <value>Restore the exact original condition?
+
+{0}</value>
+  </data>
+  <data name="MenuDelay.Applied" xml:space="preserve">
+    <value>Menu opening set to 50 ms and verified.</value>
+  </data>
+  <data name="MenuDelay.Reverted" xml:space="preserve">
+    <value>Original condition restored and verified.</value>
+  </data>
+  <data name="MenuDelay.AlreadyApplied" xml:space="preserve">
+    <value>The setting is already applied.</value>
+  </data>
+  <data name="MenuDelay.AlreadyRestored" xml:space="preserve">
+    <value>The original condition is already restored.</value>
+  </data>
+  <data name="MenuDelay.ApiUnavailable" xml:space="preserve">
+    <value>The Windows API did not report the current menu opening time. Nothing was changed.</value>
+  </data>
+  <data name="MenuDelay.VerifyFailed" xml:space="preserve">
+    <value>The change could not be verified. The original backup was preserved.</value>
+  </data>
+  <data name="MenuDelay.OperationFailed" xml:space="preserve">
+    <value>The operation failed. The original backup was preserved.</value>
+  </data>
+  <data name="MenuDelay.OtherType" xml:space="preserve">
+    <value>unknown type</value>
+  </data>
+  <data name="MenuDelay.State.Conventional" xml:space="preserve">
+    <value>Conventional (400 ms)</value>
+  </data>
+  <data name="MenuDelay.State.Optimized" xml:space="preserve">
+    <value>Optimized (50 ms)</value>
+  </data>
+  <data name="MenuDelay.State.Custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="MenuDelay.State.Missing" xml:space="preserve">
+    <value>Value missing</value>
+  </data>
+  <data name="MenuDelay.State.Invalid" xml:space="preserve">
+    <value>Invalid value</value>
+  </data>
+  <data name="MenuDelay.State.Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="MenuDelay.Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="MenuDelay.Revert" xml:space="preserve">
+    <value>Revert</value>
+  </data>
+  <data name="Settings.Sounds" xml:space="preserve">
+    <value>Sounds</value>
+  </data>
+  <data name="Settings.SoundsDescription" xml:space="preserve">
+    <value>WinCore Manager audio effects.</value>
+  </data>
+  <data name="Settings.StartupSound" xml:space="preserve">
+    <value>Startup sound</value>
+  </data>
+  <data name="Settings.StartupSoundDescription" xml:space="preserve">
+    <value>Play a sound when opening WinCore Manager.</value>
+  </data>
+  <data name="Settings.CompletionSound" xml:space="preserve">
+    <value>Task completion sound</value>
+  </data>
+  <data name="Settings.CompletionSoundDescription" xml:space="preserve">
+    <value>Play a sound when an operation completes successfully.</value>
   </data>
 </root>

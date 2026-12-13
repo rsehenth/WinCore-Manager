@@ -271,7 +271,8 @@ public sealed partial class WinGetService
             rows = WingetTableParser.ParseAppInventory(output, source, out var parsedComplete);
             var explicitEmpty = output.Trim() is
                 "No installed package found matching input criteria." or
-                "Nenhum pacote instalado foi encontrado que corresponda aos critérios de entrada.";
+                "Nenhum pacote instalado foi encontrado que corresponda aos critérios de entrada." or
+                "No se encontró ningún paquete instalado que coincida con los criterios de entrada.";
             complete = !run.OutputIncomplete && (state == AppCatalogState.Ready && (parsedComplete || explicitEmpty) ||
                 state == AppCatalogState.NoResults && rows is null);
         }

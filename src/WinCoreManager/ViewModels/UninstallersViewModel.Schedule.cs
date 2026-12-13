@@ -230,7 +230,8 @@ public partial class UninstallersViewModel
         ScheduleState = null;
         AppendLog(LocalizationService.Source("Message.Uninstaller.ScheduleStarting", UninstallConfirmationRequest.DisplayName(scheduled.Program)));
         NotifyScheduleState();
-        ScheduledStart = ExecuteReservedAsync([scheduled.Row], [scheduled.Plan], scheduled.Request, reservation);
+        ScheduledStart = ExecuteReservedAsync([scheduled.Row], [scheduled.Plan], scheduled.Request, reservation,
+            notifyCompletion: false);
     }
 
     private void CheckScheduledSelection()

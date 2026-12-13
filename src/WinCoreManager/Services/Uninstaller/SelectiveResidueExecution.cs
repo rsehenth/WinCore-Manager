@@ -117,7 +117,7 @@ internal sealed partial class SelectiveResidueExecution(
                         review.OrphanArpVerified;
                     if (!ReferenceEquals(choice.Target, review.Target) || (!review.AbsenceVerified && !orphanArpExecution) ||
                         current is null || current.Policy is { } decision &&
-                        (decision.ExpiresAt <= DateTimeOffset.UtcNow || decision.Ownership != ResidueOwnership.Exclusive))
+                        (!decision.CanSelect || decision.ExpiresAt <= DateTimeOffset.UtcNow))
                     {
                         var currentProtection = review.NonEligibleItems.FirstOrDefault(candidate => SameLocation(item, candidate))?.Policy;
                         var focusCoverage = review.Investigation?.Coverage.LastOrDefault(source =>

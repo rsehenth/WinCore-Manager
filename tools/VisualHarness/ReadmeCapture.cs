@@ -115,12 +115,27 @@ internal static partial class Program
         window.Height += 240; // the standard-mode card pushes the gauges below 820
         await Page(model.Dashboard, "dashboard", () => { model.Sensors.SetActive(true); return Task.CompletedTask; });
         window.Height -= 240;
+        // Etapa 04: the collapsed rail. The state is saved only in the isolated settings of this capture.
+        await Page(model.Dashboard, "sidebar-collapsed", () => { model.IsSidebarCollapsed = true; return Task.CompletedTask; });
+        model.IsSidebarCollapsed = false;
+
+        // Stable 1.0.0: the first-start window with the three languages. Its constructor is internal, so it is created by reflection.
+        if (Wanted("first-run-language"))
+        {
+            var picker = (Window)Activator.CreateInstance(typeof(InitialLanguageWindow),
+                BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null,
+                new object[] { new Func<string, bool>(_ => true), "en-US" }, null)!;
+            picker.Show();
+            await Settle(800);
+            Shot((FrameworkElement)picker.Content, Path.Combine(output, "first-run-language.png"), scale);
+            picker.Close();
+        }
 
         if (Wanted("splash"))
         {
             var loc = LocalizationService.Current;
             var splash = new SplashWindow(Args["theme"] == "Light" ? AppTheme.Light : AppTheme.Dark, loc["Shell.Tagline"],
-                "1.0.0-rc.26", loc["Splash.Dashboard"]) { ShowActivated = false };
+                "1.0.0", loc["Splash.Dashboard"]) { ShowActivated = false };
             var content = (FrameworkElement)splash.Content;
             var frame = new Grid { Width = splash.Width, Height = splash.Height };
             splash.Content = null;
@@ -175,6 +190,13 @@ internal static partial class Program
             await model.Tweaks.AdvancedRead.WaitAsync(TimeSpan.FromSeconds(15));
             await Settle(500);
         });
+        // Stable 1.0.0: the menu delay card, rendered from the corrected SPI codes (MenuShowDelay defect fixed).
+        if (Wanted("tweaks-menu-delay"))
+        {
+            Go(model.Tweaks);
+            await Settle(400);
+            await Page(model.Tweaks, "tweaks-menu-delay", () => ScrollToDescription(window, "MenuDelay.Description", 120));
+        }
         if (Wanted("tweaks-settings"))
         {
             Go(model.Tweaks);
@@ -245,6 +267,18 @@ internal static partial class Program
             var description = Find<TextBlock>(window, item => item.Text == text)!;
             description.BringIntoView(new Rect(0, 0, 1, description.ActualHeight + 140));
         });
+        // Stable 1.0.0: the administrator preference (Etapa 05), the sound settings (Etapa 09E) and the language selector.
+        await Page(model.Settings, "settings-preferences", () => ScrollToDescription(window, "Settings.AlwaysRunAsAdministratorDescription", 160));
+        await Page(model.Settings, "settings-sounds", () => ScrollToDescription(window, "Settings.SoundsDescription"));
+    }
+
+    private static Task ScrollToDescription(MainWindow window, string key, double lead = 0)
+    {
+        var text = LocalizationService.Current[key];
+        var description = Find<TextBlock>(window, item => item.Text == text)
+            ?? throw new InvalidOperationException($"The capture page does not show {key}.");
+        description.BringIntoView(new Rect(0, -lead, 1, description.ActualHeight + lead + 140));
+        return Task.CompletedTask;
     }
 
     private static async Task CaptureReadmeProcesses(MainViewModel model,

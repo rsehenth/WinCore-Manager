@@ -284,7 +284,7 @@ internal sealed class PortableUpdateCoordinator(GitHubReleases releases, string?
                         PortablePackage.CheckPath(payload.FullName);
                         if (payload is DirectoryInfo child)
                         {
-                            if (child.Name is not ("en" or "en-US" or "Licencas" or "SensorHost")) return;
+                            if (child.Name is not ("en" or "en-US" or "es" or "es-ES" or "Licencas" or "SensorHost")) return;
                             pins.Pin(child.FullName);
                             subdirectories.Add(child.FullName);
                             foreach (var item in child.EnumerateFileSystemInfos())

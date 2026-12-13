@@ -70,6 +70,7 @@ internal static class AppCenterCatalog
         ["klite"] = "CodecGuide.K-LiteCodecPack.Mega",
         ["winrar"] = "RARLab.WinRAR",
         ["windirstat"] = "WinDirStat.WinDirStat",
+        ["marktext"] = "MarkText.MarkText",
         ["nodejs"] = "OpenJS.NodeJS.LTS",
         ["git"] = "Git.Git",
         ["vscode"] = "Microsoft.VisualStudioCode",

@@ -43,6 +43,18 @@ internal partial class LocalizedDialog : Window
     internal static LocalizedDialog CreateConfirmation(Window? owner, string title, string message, string acceptKey, string? dismissKey = null) =>
         new(owner, title, message, acceptKey, true, dismissKey);
 
+    internal static LocalizedDialog CreateAdministratorConfirmation(Window? owner, bool offerPreference)
+    {
+        var loc = LocalizationService.Current;
+        var dialog = CreateConfirmation(owner, loc["Administrator.Restart"], loc["Administrator.RestartPrompt"],
+            "Administrator.Restart", "Common.Cancel");
+        dialog.AdministratorStartupOption.Visibility = offerPreference ? Visibility.Visible : Visibility.Collapsed;
+        return dialog;
+    }
+
+    internal bool RememberAdministratorStartup =>
+        AdministratorStartupOption.Visibility == Visibility.Visible && RememberAdministratorOption.IsChecked == true;
+
     public static void Inform(Window? owner, string title, string message) =>
         new LocalizedDialog(owner, title, message, "Common.OK", false).ShowDialog();
 

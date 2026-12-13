@@ -10,6 +10,7 @@ public sealed class LocalizationService : ObservableObject
 {
     public const string Portuguese = "pt-BR";
     public const string English = "en-US";
+    public const string Spanish = "es-ES";
 
     internal static readonly ResourceManager Resources = new(
         "WinCoreManager.Localization.Strings", typeof(LocalizationService).Assembly);
@@ -26,9 +27,7 @@ public sealed class LocalizationService : ObservableObject
 
     public void Apply(string? language)
     {
-        var culture = string.Equals(language, English, StringComparison.OrdinalIgnoreCase)
-            ? CultureInfo.GetCultureInfo(English)
-            : SourceCulture;
+        var culture = Resolve(language);
         if (culture.Equals(Culture))
         {
             return;
@@ -55,6 +54,37 @@ public sealed class LocalizationService : ObservableObject
             return false;
         }
     }
+
+    /// <summary>Accept every regional variant of the supported languages; unknown values keep the existing Portuguese fallback.</summary>
+    internal static CultureInfo Resolve(string? language)
+    {
+        var name = language?.Trim();
+        if (string.IsNullOrEmpty(name))
+        {
+            return SourceCulture;
+        }
+
+        if (IsLanguage(name, "es"))
+        {
+            return CultureInfo.GetCultureInfo(Spanish);
+        }
+
+        if (IsLanguage(name, "en"))
+        {
+            return CultureInfo.GetCultureInfo(English);
+        }
+
+        return SourceCulture;
+    }
+
+    internal static bool IsLanguage(string? name, string code) =>
+        name is not null && (name.Equals(code, StringComparison.OrdinalIgnoreCase) ||
+            name.StartsWith(code + "-", StringComparison.OrdinalIgnoreCase));
+
+    internal static bool IsSupported(string? language) =>
+        language is not null && (language.Equals(Portuguese, StringComparison.OrdinalIgnoreCase) ||
+            language.Equals(English, StringComparison.OrdinalIgnoreCase) ||
+            language.Equals(Spanish, StringComparison.OrdinalIgnoreCase));
 
     internal static string Source(string key) => Resources.GetString(key, SourceCulture) ?? key;
 

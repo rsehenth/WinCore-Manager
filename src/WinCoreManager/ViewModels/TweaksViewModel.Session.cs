@@ -50,7 +50,7 @@ public partial class TweaksViewModel
         return _opening = LoadSessionAsync();
     }
 
-    private const int SessionPhaseCount = 8;
+    private const int SessionPhaseCount = 9;
 
     private async Task LoadSessionAsync()
     {
@@ -65,7 +65,9 @@ public partial class TweaksViewModel
             Phase("SettingsPage.Phase.RestorePoints", LoadRestoreAsync, () => _restoreQueryAvailable),
             Phase("SettingsPage.Phase.Animation", () => _optimization is null ? Task.CompletedTask : LoadAnimationAsync(),
                 () => _optimization is null || Animation is { Reading.Current: not null } && AnimationStatus.Length == 0),
-            Phase("SettingsPage.Phase.Hibernation", LoadHibernationAsync, () => _hibernationService is null || _hibernationControls?.Current is not null)
+            Phase("SettingsPage.Phase.Hibernation", LoadHibernationAsync, () => _hibernationService is null || _hibernationControls?.Current is not null),
+            Phase("SettingsPage.Phase.MenuDelay", LoadMenuDelayAsync,
+                () => _menuDelayService is null || MenuDelay is { RestrictionText.Length: 0 })
         ], token);
         if (!token.IsCancellationRequested && _completed.Count == SessionPhaseCount) Page.Stale = false;
 
@@ -143,6 +145,7 @@ public partial class TweaksViewModel
         Animation = null;
         _animationUndo = null;
         PublishHibernation(null);
+        ResetMenuDelay();
         OptimizationRows = [];
         await Task.WhenAll(_opening ?? Task.CompletedTask, AdvancedRead);
         if (_active && !_stopped) _ = OpenAsync();
@@ -185,6 +188,7 @@ public partial class TweaksViewModel
         CancelDelivery();
         Page.Stale = true;
         IsPowerLoading = IsFolderLoading = IsPerformanceLoading = IsProtectionLoading = IsRestoreLoading
-            = IsUndoLoading = IsOptimizationLoading = IsAnimationLoading = IsHibernationLoading = false;
+            = IsUndoLoading = IsOptimizationLoading = IsAnimationLoading = IsHibernationLoading
+            = IsMenuDelayLoading = false;
     }
 }

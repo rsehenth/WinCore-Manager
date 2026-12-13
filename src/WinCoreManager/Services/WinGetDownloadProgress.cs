@@ -283,20 +283,24 @@ internal sealed partial class WinGetDownloadProgress
     {
         if (DownloadStart().IsMatch(line)) return "UpdateOperation.Downloading";
         if (line.StartsWith("Installer hash does not match", StringComparison.OrdinalIgnoreCase) ||
-            line.StartsWith("O hash do instalador não corresponde", StringComparison.OrdinalIgnoreCase))
+            line.StartsWith("O hash do instalador não corresponde", StringComparison.OrdinalIgnoreCase) ||
+            line.StartsWith("Hash del instalador no coincide", StringComparison.OrdinalIgnoreCase))
             return "UpdateOperation.Progress.HashMismatch";
         if (line == Localization.LocalizationService.Source("UpdateOperation.WaitingForExternalInstaller"))
             return "UpdateOperation.Progress.WaitingForInstaller";
         return line switch
         {
-            "Successfully verified installer hash" or "Hash do instalador verificado com êxito" => "UpdateOperation.Progress.HashVerified",
-            "Starting package install..." or "Iniciando a instalação do pacote..." => "UpdateOperation.Installing",
-            "Successfully installed" or "Instalado com êxito" => "UpdateOperation.Progress.Processing",
-            "Installing dependencies:" or "Instalando dependências:" => "UpdateOperation.Progress.Dependencies",
+            "Successfully verified installer hash" or "Hash do instalador verificado com êxito" or
+                "Hash del instalador verificado correctamente" or "Hash del instalador comprobado correctamente" => "UpdateOperation.Progress.HashVerified",
+            "Starting package install..." or "Iniciando a instalação do pacote..." or
+                "Iniciando la instalación del paquete..." => "UpdateOperation.Installing",
+            "Successfully installed" or "Instalado com êxito" or "Instalado correctamente" or
+                "La instalación se completó correctamente" => "UpdateOperation.Progress.Processing",
+            "Installing dependencies:" or "Instalando dependências:" or "Instalando dependencias:" => "UpdateOperation.Progress.Dependencies",
             _ => null,
         };
     }
 
-    [GeneratedRegex(@"\A(?:Downloading|Baixando) https?://\S+\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\A(?:Downloading|Baixando|Descargando) https?://\S+\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex DownloadStart();
 }

@@ -80,28 +80,43 @@ public sealed class PostRc23Etapa3Tests
     [Fact]
     public async Task Pipe_por_blocos_emite_progresso_com_CR_fragmentado_sem_esperar_proximo_tick()
     {
-        var firstPercentMs = long.MaxValue;
-        var clock = Stopwatch.StartNew();
+        var acknowledgement = Path.Combine(Path.GetTempPath(), $"wincore-progress-{Guid.NewGuid():N}.ack");
         var observed = new List<string>();
+        var clock = new Stopwatch();
+        var stageMs = -1L;
+        var percentMs = -1L;
         var startInfo = WinGetCancellationTests.Fixture("maintenance-cr-fragmented");
+        startInfo.ArgumentList.Add(acknowledgement);
         startInfo.StandardOutputEncoding = Encoding.UTF8;
         startInfo.StandardErrorEncoding = Encoding.UTF8;
-        var result = await ProcessRunner.RunObservedAsync(
-            startInfo,
-            line =>
-            {
-                lock (observed) observed.Add(line);
-                if (firstPercentMs == long.MaxValue && MaintenanceProgressParser.TryReadPercent(line, out var pct) && pct == 12)
-                    firstPercentMs = clock.ElapsedMilliseconds;
-            },
-            null, CancellationToken.None, terminateOnCancellation: false,
-            observation: ProcessObservationPolicy.Maintenance, usePseudoConsole: false).WaitAsync(TimeSpan.FromSeconds(15));
+        ProcessRunResult result;
+        try
+        {
+            result = await ProcessRunner.RunObservedAsync(
+                startInfo,
+                line =>
+                {
+                    lock (observed) observed.Add(line);
+                    if (line.StartsWith("Estágio 1", StringComparison.Ordinal)) { clock.Start(); stageMs = 0; }
+                    if (MaintenanceProgressParser.TryReadPercent(line, out var percent) && percent == 12)
+                    {
+                        if (percentMs < 0) percentMs = clock.ElapsedMilliseconds;
+                        File.WriteAllText(acknowledgement, string.Empty);
+                    }
+                },
+                null, CancellationToken.None, terminateOnCancellation: false,
+                observation: ProcessObservationPolicy.Maintenance, usePseudoConsole: false).WaitAsync(TimeSpan.FromSeconds(15));
+        }
+        finally { File.Delete(acknowledgement); }
 
+        // The fixture only emits 35% after the reader acknowledges the fragmented 12% line.
         Assert.Equal(0, result.ExitCode);
-        // Must arrive immediately upon '\r', before the 600ms delay until the 35% tick.
-        Assert.True(firstPercentMs < 450, $"Expected fragmented \\r line < 450ms, got {firstPercentMs}ms.");
         Assert.Contains(observed, l => l.Contains("Total: 12%", StringComparison.Ordinal));
         Assert.Contains(observed, l => l.Contains("Total: 35%", StringComparison.Ordinal));
+        // The fixture writes the 12% fragment 80 ms after the stage line. A periodic flush instead of '\r' would exceed this
+        // bound, which excludes process startup because both lines come from the same running process.
+        Assert.True(stageMs == 0 && percentMs is >= 0 and < 2000,
+            $"Expected the fragmented 12% line within 2 s of the stage line, got {percentMs} ms.");
         var chkdsk = MaintenanceService.Tools.Single(t => t.Key == "chkdsk_scan");
         var diagnostic = MaintenanceInterpreter.Interpret(new MaintenanceOutcome
         {

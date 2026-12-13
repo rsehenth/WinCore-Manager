@@ -46,6 +46,15 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void DismissStandardModeCard() => StandardModeCardDismissed = true;
 
+    /// <summary>Somente layout: alternar não recria páginas nem ViewModels. A janela observa esta propriedade.</summary>
+    [ObservableProperty]
+    private bool _isSidebarCollapsed;
+
+    partial void OnIsSidebarCollapsedChanged(bool value) => Settings.SaveSidebarCollapsed(value);
+
+    [RelayCommand]
+    private void ToggleSidebar() => IsSidebarCollapsed = !IsSidebarCollapsed;
+
     public MainViewModel(
         DashboardViewModel dashboard,
         UpdatesViewModel updates,
@@ -115,6 +124,7 @@ public partial class MainViewModel : ObservableObject
         AboutNavItem = new(LocalizationService.Source("Message.About"), "Art.about", About, false, OnNavSelected);
 
         CurrentViewModel = Dashboard;
+        _isSidebarCollapsed = settings.SidebarCollapsed;
         Uninstallers.WindowsApps = windowsApps;
         Uninstallers.OpenHistoryRequested = () =>
         {

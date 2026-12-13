@@ -17,7 +17,7 @@ using WinCoreManager.Services.Uninstaller;
 namespace WinCoreManager.Services;
 
 internal enum AdministratorPage { Settings, Sensors, Drivers, Startup, Privacy, Maintenance, Uninstaller, Dashboard, ResidueCleanup, Tweaks }
-internal enum AdministratorRestartResult { Transferred, Cancelled, Failed }
+internal enum AdministratorRestartResult { Transferred, Cancelled, Failed, DifferentAccount }
 
 /// <summary>
 /// Identidade do programa e do resíduo candidato, levada para a sessão elevada. O caminho NÃO é
@@ -73,15 +73,24 @@ internal sealed record ResidueRemovalPayload(
 internal sealed record AdministratorHandoff(int ParentPid, Guid Token, AdministratorPage Page)
 {
     internal const string Option = "--restart-as-administrator";
+    internal const string StartupOption = "--administrator-startup-handoff";
+    // The elevated startup instance reports a token of another account, such as Administrator Protection's.
+    internal const int DifferentAccountExitCode = 3;
+    internal bool IsStartup { get; init; }
+    internal static bool IsOption(string? arg) => arg is Option or StartupOption;
     internal string PipeName => $"WinCore.Manager.Admin.{Token:N}";
     internal IReadOnlyList<DriverIdentity>? DriverSelection { get; init; }
     internal ResidueRemovalPayload? ResidueSelection { get; init; }
 
     internal static AdministratorHandoff? Parse(string[] args)
     {
-        if (args is not [Option, var pid, var token, var page, ..] || args.Length > 5 ||
+        if (args is not [var option, var pid, var token, ..] || !IsOption(option) ||
             !int.TryParse(pid, NumberStyles.None, CultureInfo.InvariantCulture, out var parent) || parent <= 0 ||
-            !Guid.TryParseExact(token, "N", out var id) || id == Guid.Empty ||
+            !Guid.TryParseExact(token, "N", out var id) || id == Guid.Empty)
+            return null;
+        if (option == StartupOption)
+            return args.Length == 3 ? new(parent, id, AdministratorPage.Dashboard) { IsStartup = true } : null;
+        if (args is not [_, _, _, var page, ..] || args.Length > 5 ||
             !Enum.TryParse<AdministratorPage>(page, out var target) || !Enum.IsDefined(target) || target.ToString() != page)
             return null;
         if (args.Length == 4) return new(parent, id, target);
@@ -109,18 +118,23 @@ internal static class AdministratorRestart
     private const byte Commit = 2;
     private const byte Acknowledged = 3;
 
-    internal static async Task<AdministratorRestartResult> RequestAsync(AdministratorPage page, Func<bool> canClose,
-        IReadOnlyList<DriverIdentity>? driverSelection = null, ResidueRemovalPayload? residue = null)
+    internal static Task<AdministratorRestartResult> RequestAtStartupAsync(Func<bool> canClose) =>
+        RequestAsync(new(Environment.ProcessId, Guid.NewGuid(), AdministratorPage.Dashboard) { IsStartup = true }, canClose);
+
+    internal static Task<AdministratorRestartResult> RequestAsync(AdministratorPage page, Func<bool> canClose,
+        IReadOnlyList<DriverIdentity>? driverSelection = null, ResidueRemovalPayload? residue = null) =>
+        RequestAsync(new(Environment.ProcessId, Guid.NewGuid(), page)
+        {
+            DriverSelection = driverSelection,
+            ResidueSelection = residue,
+        }, canClose);
+
+    private static async Task<AdministratorRestartResult> RequestAsync(AdministratorHandoff handoff, Func<bool> canClose)
     {
         if (Environment.IsPrivilegedProcess || !canClose()) return AdministratorRestartResult.Failed;
         try
         {
             var executable = Environment.ProcessPath ?? throw new InvalidOperationException();
-            var handoff = new AdministratorHandoff(Environment.ProcessId, Guid.NewGuid(), page)
-            {
-                DriverSelection = driverSelection,
-                ResidueSelection = residue,
-            };
             using var paths = new WindowsStartupFileMove.DirectoryPins();
             var start = CreateStartInfo(executable, handoff, paths);
             using var pin = WindowsStartupFileMove.OpenVerifiedFileForRead(start.FileName);
@@ -149,7 +163,9 @@ internal static class AdministratorRestart
             {
                 var connection = pipe.WaitForConnectionAsync(deadline.Token);
                 var exit = child.WaitForExitAsync(deadline.Token);
-                if (await Task.WhenAny(connection, exit) != connection) return AdministratorRestartResult.Failed;
+                if (await Task.WhenAny(connection, exit) != connection)
+                    return handoff.IsStartup && child.HasExited && child.ExitCode == AdministratorHandoff.DifferentAccountExitCode
+                        ? AdministratorRestartResult.DifferentAccount : AdministratorRestartResult.Failed;
                 await connection;
                 if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var clientPid) || clientPid != child.Id)
                     return AdministratorRestartResult.Failed;
@@ -229,9 +245,10 @@ internal static class AdministratorRestart
             Verb = "runas",
             WorkingDirectory = Environment.SystemDirectory,
         };
-        start.ArgumentList.Add(AdministratorHandoff.Option);
+        start.ArgumentList.Add(handoff.IsStartup ? AdministratorHandoff.StartupOption : AdministratorHandoff.Option);
         start.ArgumentList.Add(handoff.ParentPid.ToString(CultureInfo.InvariantCulture));
         start.ArgumentList.Add(handoff.Token.ToString("N"));
+        if (handoff.IsStartup) return start;
         start.ArgumentList.Add(handoff.Page.ToString());
         if (handoff.DriverSelection is { } selection)
             start.ArgumentList.Add(string.Join(',', selection.Select(item =>

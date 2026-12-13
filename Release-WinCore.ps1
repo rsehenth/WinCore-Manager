@@ -231,7 +231,7 @@ function Confirm-ReleaseArtifacts($Release) {
         $parameters = @{
             ReleaseDirectory = $checkedDirectory; Mode = 'SignedPublished'; Version = $Release.Version
             ExpectedCommit = $Release.Commit; PortablePublicKeyFile = $Release.PublicKey
-            ApprovedSpkiSha256 = $Release.Fingerprint; Dotnet = $Release.Dotnet
+            ApprovedSpkiSha256 = $Release.Fingerprint; Dotnet = $Release.Dotnet; RequireDual = $true
         }
         $commit = & (Join-Path $tools 'Test-ReleaseChecksums.ps1') @parameters
         if ($commit -cne $Release.Commit) { throw 'O verificador não confirmou o SHA aprovado.' }
@@ -325,12 +325,16 @@ function Prepare-Release {
         Confirm-PublicKey $publicKey $fingerprint
         $baseName = "WinCoreManager-$($version.Text)"
         $zip = Join-Path $directory "$baseName-win-x64-portable.zip"
+        $setup = Join-Path $directory "$baseName-win-x64-setup.exe"
+        $distribution = Join-Path $directory "$baseName-win-x64-distribution.txt"
         $release = [pscustomobject] @{
             Version = $version.Text; Commit = $commit; Directory = $directory; Dotnet = $dotnet
             PublicKey = $publicKey; Fingerprint = $fingerprint
             Assets = [ordered] @{
                 Portable = $zip; Source = Join-Path $directory "$baseName-source.zip"
                 Signature = "$zip.sig"; Checksums = Join-Path $directory 'SHA256SUMS.txt'
+                Installer = $setup; InstallerSignature = "$setup.sig"
+                Distribution = $distribution; DistributionSignature = "$distribution.sig"
             }
             Hashes = @{}
         }
@@ -344,7 +348,7 @@ function Prepare-Release {
             Confirm-ReleaseArtifacts $release
         } catch {
             Write-Host "Pasta de trabalho da release: $directory"
-            Write-Host 'Retome pela opção 1 com VALIDAR se os quatro arquivos estiverem completos.'
+            Write-Host 'Retome pela opção 1 com VALIDAR se todos os artefatos estiverem completos.'
             Write-Host 'Para reconstruir, escolha uma pasta nova e preserve a anterior.'
             throw
         }
@@ -413,7 +417,7 @@ function Invoke-ReleaseMenu {
         Write-Host ''
         Write-Host 'WinCore Manager | Release oficial'
         Write-Host '1 - Preparar release'
-        $canPublish = $null -ne $release -and $release.Hashes.Count -eq 4
+        $canPublish = $null -ne $release -and $release.Hashes.Count -eq $release.Assets.Count
         if ($canPublish) { Write-Host '2 - Publicar release' }
         else { Write-Host '2 - Publicar release (requer validação)' }
         Write-Host '3 - Sair'
@@ -426,7 +430,7 @@ function Invoke-ReleaseMenu {
                     $release = Prepare-Release
                 }
                 '2' {
-                    if (!$canPublish) { throw 'Valide os quatro artefatos pela opção 1 antes de publicar.' }
+                    if (!$canPublish) { throw 'Valide os artefatos pela opção 1 antes de publicar.' }
                     Publish-VerifiedRelease $release
                     Write-Host "Release v$($release.Version) publicada no GitHub."
                     $release = $null

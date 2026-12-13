@@ -376,7 +376,7 @@
     <StackPanel x:Name="FullView">
         <!-- Cabeçalho da seção, direto no canvas: os cards são dos discos. -->
         <!-- Recuo igual ao dos cartões, para alinhar bloco de ícone, título e botão com o resto da página. -->
-        <Grid Margin="21,0,21,12">
+        <Grid x:Name="HeaderGrid" Margin="21,0,21,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />

@@ -208,33 +208,54 @@ internal static partial class Program
 
     private static CultureInfo UpdateCulture(string root)
     {
-        var english = false;
+        string? language = null;
         try
         {
-            english = IsEnglish(Path.Combine(root, "settings.json"), out var portable);
+            language = ReadLanguage(Path.Combine(root, "settings.json"), out var portable);
             if (!portable)
             {
                 var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                english = IsEnglish(Path.Combine(local, "WinCoreManager", "settings.json"), out _);
+                language = ReadLanguage(Path.Combine(local, "WinCoreManager", "settings.json"), out _);
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or UpdateException or InvalidOperationException) { }
-        return CultureInfo.GetCultureInfo(english ? "en-US" : "pt-BR");
+        return ResolveCulture(language);
     }
 
-    private static bool IsEnglish(string settings, out bool portable)
+    private static CultureInfo ResolveCulture(string? language)
+    {
+        var name = language?.Trim();
+        if (IsLanguage(name, "es"))
+        {
+            return CultureInfo.GetCultureInfo("es-ES");
+        }
+
+        if (IsLanguage(name, "en"))
+        {
+            return CultureInfo.GetCultureInfo("en-US");
+        }
+
+        return CultureInfo.GetCultureInfo("pt-BR");
+    }
+
+    private static bool IsLanguage(string? name, string code) =>
+        name is not null && (name.Equals(code, StringComparison.OrdinalIgnoreCase) ||
+            name.StartsWith(code + "-", StringComparison.OrdinalIgnoreCase));
+
+    private static string? ReadLanguage(string settings, out bool portable)
     {
         portable = false;
         PortablePackage.CheckPath(settings);
         if (!File.Exists(settings) || new FileInfo(settings).Length > 64 * 1024)
         {
-            return false;
+            return null;
         }
 
         using var document = JsonDocument.Parse(File.ReadAllText(settings));
         portable = !document.RootElement.TryGetProperty("PortableMode", out var mode) || mode.ValueKind == JsonValueKind.True;
-        return document.RootElement.TryGetProperty("Language", out var language) && language.ValueKind == JsonValueKind.String &&
-            string.Equals(language.GetString(), "en-US", StringComparison.OrdinalIgnoreCase);
+        return document.RootElement.TryGetProperty("Language", out var language) && language.ValueKind == JsonValueKind.String
+            ? language.GetString()
+            : null;
     }
 
     private static void Notify(string message, bool warning)

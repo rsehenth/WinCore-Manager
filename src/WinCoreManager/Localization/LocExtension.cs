@@ -276,7 +276,8 @@ internal static partial class PresentationText
                 key != "ProcessMonitor.Title" &&
                 !key.StartsWith("Advanced.", StringComparison.Ordinal) &&
                 !key.StartsWith("WindowsCard.", StringComparison.Ordinal) &&
-                !key.StartsWith("Settings.StartWithWindows.", StringComparison.Ordinal))
+                !key.StartsWith("Settings.StartWithWindows.", StringComparison.Ordinal) &&
+                !key.StartsWith("MenuDelay.", StringComparison.Ordinal))
             {
                 continue;
             }

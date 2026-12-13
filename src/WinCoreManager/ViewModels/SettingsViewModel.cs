@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -22,18 +23,15 @@ public partial class SettingsViewModel : ViewModelBase
     public bool IsAdministrator => WindowsSessionCapabilities.IsAdministrator;
     public bool CanRestartAsAdministrator => !IsAdministrator;
     internal Func<Task>? RequestAdministratorRestart { get; set; }
-    internal Func<Task>? RequestAdministratorRestartFromDashboard { get; set; }
-
     [RelayCommand]
     private Task RestartAsAdministratorAsync() => IsAdministrator
         ? Task.CompletedTask : RequestAdministratorRestart?.Invoke() ?? Task.CompletedTask;
 
-    // O cartão do Painel já traz a explicação completa: o consentimento é o próprio UAC.
     [RelayCommand]
-    private Task RestartAsAdministratorFromDashboardAsync() => IsAdministrator
-        ? Task.CompletedTask : RequestAdministratorRestartFromDashboard?.Invoke() ?? RequestAdministratorRestart?.Invoke() ?? Task.CompletedTask;
+    private Task RestartAsAdministratorFromDashboardAsync() => RestartAsAdministratorAsync();
 
     private readonly ISettingsService _settings;
+    private readonly string? _administratorStartupAccount = AdministratorStartupPreference.CurrentAccountKey();
     private readonly IHistoryService _history;
     private readonly IWinGetService _winGet;
     private readonly IThemeService? _theme;
@@ -45,6 +43,54 @@ public partial class SettingsViewModel : ViewModelBase
 
     public SelfUpdateViewModel SelfUpdate { get; }
 
+    internal bool SidebarCollapsed => _settings.Settings.SidebarCollapsed;
+
+    /// <summary>Grava a preferência do menu lateral sem nota na tela: uma falha de disco não pode desfazer o gesto do usuário.</summary>
+    internal void SaveSidebarCollapsed(bool value)
+    {
+        if (_settings.Settings.SidebarCollapsed == value) return;
+        _settings.Settings.SidebarCollapsed = value;
+        try { _settings.Save(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            DiagnosticTrace.Operation("sidebar.save", ex, "sidebar preference was not saved");
+        }
+    }
+
+    private readonly bool _administratorProtection = AdministratorProtection.IsEnabled();
+
+    /// <summary>Administrator Protection elevates into another account: the option can still be turned off, never on.</summary>
+    public bool CanSetAlwaysRunAsAdministrator => _administratorStartupAccount is not null &&
+        (!_administratorProtection || AlwaysRunAsAdministrator);
+
+    public bool IsAdministratorProtectionActive => _administratorProtection;
+
+    public bool AlwaysRunAsAdministrator
+    {
+        get => AdministratorStartupPreference.IsEnabled(_settings.Settings, _administratorStartupAccount);
+        set => TrySetAlwaysRunAsAdministrator(value);
+    }
+
+    internal bool TrySetAlwaysRunAsAdministrator(bool value)
+    {
+        if (_administratorStartupAccount is not { } account) return false;
+        if (value == AlwaysRunAsAdministrator) return true;
+        if (value && _administratorProtection) return false;
+
+        var accounts = _settings.Settings.AdministratorStartupAccounts;
+        if (value) accounts.Add(account);
+        else accounts.Remove(account);
+        var saved = SaveWithNote(string.Empty);
+        if (!saved)
+        {
+            if (value) accounts.Remove(account);
+            else accounts.Add(account);
+        }
+        OnPropertyChanged(nameof(AlwaysRunAsAdministrator));
+        OnPropertyChanged(nameof(CanSetAlwaysRunAsAdministrator));
+        return saved;
+    }
+
     public bool AskBeforeClosing
     {
         get => _settings.Settings.AskBeforeClosing;
@@ -54,6 +100,32 @@ public partial class SettingsViewModel : ViewModelBase
             if (value == previous) return;
             _settings.Settings.AskBeforeClosing = value;
             if (!SaveWithNote(string.Empty)) _settings.Settings.AskBeforeClosing = previous;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool StartupSound
+    {
+        get => _settings.Settings.StartupSoundEnabled;
+        set
+        {
+            var previous = StartupSound;
+            if (value == previous) return;
+            _settings.Settings.StartupSoundEnabled = value;
+            if (!SaveWithNote(string.Empty)) _settings.Settings.StartupSoundEnabled = previous;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool TaskCompletionSound
+    {
+        get => _settings.Settings.TaskCompletionSoundEnabled;
+        set
+        {
+            var previous = TaskCompletionSound;
+            if (value == previous) return;
+            _settings.Settings.TaskCompletionSoundEnabled = value;
+            if (!SaveWithNote(string.Empty)) _settings.Settings.TaskCompletionSoundEnabled = previous;
             OnPropertyChanged();
         }
     }
@@ -178,6 +250,7 @@ public partial class SettingsViewModel : ViewModelBase
     [
         new(LocalizationService.Portuguese, "Português (Brasil)"),
         new(LocalizationService.English, "English (United States)"),
+        new(LocalizationService.Spanish, "Español (internacional)"),
     ];
 
     [ObservableProperty]
@@ -232,10 +305,18 @@ public partial class SettingsViewModel : ViewModelBase
             : LocalizationService.Source("Message.TheThemeWasAppliedButThePreferenceCould");
     }
 
+    public bool CanChangeStorageMode => _settings is not SettingsService { IsInstalled: true };
+
     partial void OnPortableModeChanged(bool value)
     {
         if (_suppressSave)
         {
+            return;
+        }
+
+        if (!CanChangeStorageMode)
+        {
+            if (value) PortableMode = false;
             return;
         }
 

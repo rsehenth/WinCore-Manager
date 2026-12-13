@@ -19,18 +19,23 @@ public partial class MaintenanceViewModel : ViewModelBase
     private static readonly TimeSpan UiDrainInterval = TimeSpan.FromMilliseconds(150);
 
     private readonly MaintenanceService _maintenance;
+    private readonly Services.Sounds.ISoundService? _sounds;
     private readonly Dispatcher _dispatcher;
     private readonly SynchronizationContext _ui;
     private CancellationTokenSource? _cts;
     private string? _selectedDrive;
 
-    public MaintenanceViewModel(MaintenanceService maintenance) : this(maintenance, new WindowsEventsViewModel()) { }
+    public MaintenanceViewModel(MaintenanceService maintenance, Services.Sounds.ISoundService? sounds = null)
+        : this(maintenance, new WindowsEventsViewModel(), sounds) { }
 
-    internal MaintenanceViewModel(MaintenanceService maintenance, WindowsEventsViewModel windowsEvents)
+    internal MaintenanceViewModel(MaintenanceService maintenance, WindowsEventsViewModel windowsEvents,
+        Services.Sounds.ISoundService? sounds = null)
     {
         WindowsEvents = windowsEvents;
+        WindowsEvents.Sounds = sounds;
         Title = LocalizationService.Source("Message.Maintenance");
         _maintenance = maintenance;
+        _sounds = sounds;
         _dispatcher = Dispatcher.CurrentDispatcher;
         _ui = new DispatcherSynchronizationContext(_dispatcher);
 
@@ -355,6 +360,7 @@ public partial class MaintenanceViewModel : ViewModelBase
                 await reservation.CompleteAsync();
             FinishSummary(MaintenanceInterpreter.Interpret(outcome));
             SetDiagnosticStatus();
+            if (outcome.Status == MaintenanceStatus.Success) _sounds?.NotifyTaskCompleted();
 
             if (!operationStarted && outcome.Status == MaintenanceStatus.Cancelled)
             {
@@ -523,6 +529,8 @@ public partial class MaintenanceViewModel : ViewModelBase
             {
                 Summary = MaintenanceInterpreter.FullRepair(outcomes);
                 SetDiagnosticStatus();
+                if (outcomes.Count > 0 && outcomes.All(item => item.Status == MaintenanceStatus.Success))
+                    _sounds?.NotifyTaskCompleted();
                 AppendLogLine(new(LocalizationService.Source("Message.FullRepairFinished0HHMmSs", DateTime.Now), false));
             }
         }

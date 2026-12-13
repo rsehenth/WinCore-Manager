@@ -22,6 +22,13 @@ public sealed class AppSettings
     public bool AskBeforeClosing { get; set; } = true;
     public bool StartWithWindows { get; set; }
 
+    // Efeitos sonoros; ausentes em configurações antigas, onde valem como habilitados.
+    public bool StartupSoundEnabled { get; set; } = true;
+    public bool TaskCompletionSoundEnabled { get; set; } = true;
+
+    // A portable settings file can be shared by several Windows accounts.
+    public HashSet<string> AdministratorStartupAccounts { get; set; } = new(StringComparer.Ordinal);
+
     /// <summary>Skin escolhida ("Dark" ou "Light"). Texto, não enum: um valor inválido no arquivo não pode descartar as outras preferências.</summary>
     public string? Theme { get; set; }
 
@@ -31,6 +38,8 @@ public sealed class AppSettings
     public List<HiddenUpdate> HiddenUpdates { get; set; } = [];
     public double? UpdatesListRatio { get; set; }
     public bool HardwareFullList { get; set; }
+    /// <summary>Menu lateral recolhido. Ausente em configurações antigas: expandido, o padrão.</summary>
+    public bool SidebarCollapsed { get; set; }
     public string? TweaksMode { get; set; }
     public int WidgetOpacity { get; set; } = DefaultWidgetOpacity;
     public bool WidgetAlwaysOnTop { get; set; }

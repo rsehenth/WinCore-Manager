@@ -19,6 +19,7 @@ public class LocalizationTests
 {
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
     private static readonly CultureInfo Portuguese = CultureInfo.GetCultureInfo("pt-BR");
+    private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-ES");
 
     [Theory]
     [InlineData("Summary")]
@@ -127,7 +128,9 @@ public class LocalizationTests
 
     [Theory]
     [InlineData("{}", "pt-BR")]
-    [InlineData("""{"Language":"es-ES"}""", "pt-BR")]
+    [InlineData("""{"Language":"es-ES"}""", "es-ES")]
+    [InlineData("""{"Language":"es-MX"}""", "es-ES")]
+    [InlineData("""{"Language":"fr-FR"}""", "pt-BR")]
     [InlineData("""{"Language":{"invalid":true}}""", "pt-BR")]
     [InlineData("""{"Language":"EN-us"}""", "en-US")]
     public void Settings_legacy_or_invalid_language_preserves_other_preferences(string input, string expected)
@@ -156,13 +159,18 @@ public class LocalizationTests
         var directory = SourceRoot();
         var pt = ReadResources(Path.Combine(directory, "Localization", "Strings.resx"));
         var en = ReadResources(Path.Combine(directory, "Localization", "Strings.en-US.resx"));
+        var es = ReadResources(Path.Combine(directory, "Localization", "Strings.es.resx"));
         Assert.Equal(pt.Keys.Order(), en.Keys.Order());
+        Assert.Equal(pt.Keys.Order(), es.Keys.Order());
         foreach (var (key, text) in pt)
         {
             var ptArguments = Arguments(text);
             Assert.Equal(ptArguments, Arguments(en[key]));
+            Assert.Equal(ptArguments, Arguments(es[key]));
             Assert.False(string.IsNullOrWhiteSpace(en[key]), key);
+            Assert.False(string.IsNullOrWhiteSpace(es[key]), key);
             Assert.Equal(en[key], LocalizationService.Resources.GetString(key, English)?.ReplaceLineEndings("\n"));
+            Assert.Equal(es[key], LocalizationService.Resources.GetString(key, Spanish)?.ReplaceLineEndings("\n"));
         }
 
         foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
@@ -219,7 +227,7 @@ public class LocalizationTests
     public void Presentation_code_has_no_detectable_hardcoded_portuguese_except_known_inputs()
     {
         var source = SourceRoot();
-        var allowed = new HashSet<string> { "Português (Brasil)", "Placa de vídeo", "Memória RAM", "Ativação" };
+        var allowed = new HashSet<string> { "Português (Brasil)", "Español (internacional)", "Placa de vídeo", "Memória RAM", "Ativação" };
         var files = Directory.EnumerateFiles(Path.Combine(source, "Views"), "*.cs")
             .Concat(Directory.EnumerateFiles(Path.Combine(source, "ViewModels"), "*.cs"));
         foreach (var file in files)
@@ -238,9 +246,18 @@ public class LocalizationTests
         }
     }
 
+    [Fact]
+    public void Presentation_text_translates_dynamic_messages_to_spanish()
+    {
+        var spanish = CultureInfo.GetCultureInfo("es-ES");
+        Assert.Equal("Idioma cambiado.", PresentationText.Translate(LocalizationService.Source("Message.LanguageApplied"), spanish));
+        Assert.Equal("Configuración", LocalizationService.Resources.GetString("Message.Settings", spanish));
+    }
+
     [Theory]
     [InlineData("pt-BR", "23/11/2026", "31,5 °C")]
     [InlineData("en-US", "11/23/2026", "31.5 °C")]
+    [InlineData("es-ES", "23/11/2026", "31,5 °C")]
     public void Typed_dates_and_measurements_use_the_display_culture(string language, string date, string temperature)
     {
         var culture = CultureInfo.GetCultureInfo(language);
@@ -403,6 +420,8 @@ public class LocalizationTests
     [InlineData("pt-BR", AppTheme.Light)]
     [InlineData("en-US", AppTheme.Dark)]
     [InlineData("en-US", AppTheme.Light)]
+    [InlineData("es-ES", AppTheme.Dark)]
+    [InlineData("es-ES", AppTheme.Light)]
     public Task Settings_layers_keep_theme_selection_and_update_in_place(string language, AppTheme theme) => WpfTestThread.Run(async () =>
     {
         var loc = LocalizationService.Current;
@@ -422,7 +441,12 @@ public class LocalizationTests
             window.UpdateLayout();
 
             var texts = Descendants<TextBlock>(page).Select(t => t.Text).ToArray();
-            Assert.Contains(language == "en-US" ? "Settings" : "Configurações", texts);
+            Assert.Contains(language switch
+            {
+                "en-US" => "Settings",
+                "es-ES" => "Configuración",
+                _ => "Configurações",
+            }, texts);
             Assert.Contains(loc["Updater.Simple.Title"], texts);
             Assert.Contains(loc["Updater.Simple.Idle"], texts);
             Assert.Null(page.FindName("WinGetInactivitySelector"));

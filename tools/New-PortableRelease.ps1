@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-Builds the Windows x64 portable ZIP, corresponding-source ZIP, optional P-256 signature and SHA256SUMS.txt.
+Builds both Windows x64 distributions, corresponding source, distribution manifest, optional P-256 signatures and SHA256SUMS.txt.
 .DESCRIPTION
 By default the administrative gates and production update trust are closed. Nothing is installed on this computer.
-Portable update authentication uses only an external P-256 signer (-PortablePublicKeyFile and -PortableSigner), without
-Inno Setup, SignPath or a commercial Authenticode certificate. Authenticode options remain solely for privileged components
+Update authentication uses an external P-256 signer (-PortablePublicKeyFile and -PortableSigner).
+Authenticode options remain solely for privileged components
 such as SensorHost / SensorSetup when -EnableAdvancedSetup is requested.
 Requires the .NET SDK from global.json and the Visual C++ build tools (native AOT for WinCore.SensorSetup).
 #>
@@ -12,6 +12,7 @@ Requires the .NET SDK from global.json and the Visual C++ build tools (native AO
 param(
     [string] $Dotnet = 'dotnet',
     [string] $ReleaseDirectory,
+    [string] $InnoCompiler,
     [string] $RuntimeVersion = '10.0.15',
     [string] $SignTool,
     [ValidatePattern('^[0-9a-fA-F]{40}$')] [string] $CodeSigningThumbprint,
@@ -119,10 +120,16 @@ if (!$ReleaseDirectory) { $ReleaseDirectory = Join-Path $repo "artifacts/release
 $release = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ReleaseDirectory)
 $zipName = "WinCoreManager-$version-win-x64-portable.zip"
 $sourceName = "WinCoreManager-$version-source.zip"
+$setupName = "WinCoreManager-$version-win-x64-setup.exe"
+$distributionName = "WinCoreManager-$version-win-x64-distribution.txt"
 $zip = Join-Path $release $zipName
 $sourceZip = Join-Path $release $sourceName
 $sums = Join-Path $release 'SHA256SUMS.txt'
-foreach ($file in @($zip, $sourceZip, $sums, "$zip.sig")) {
+$expected = @($zip, $sourceZip, $sums, "$zip.sig")
+foreach ($name in $setupName, $distributionName) {
+    $expected += (Join-Path $release $name), (Join-Path $release "$name.sig")
+}
+foreach ($file in $expected) {
     if (Test-Path -LiteralPath $file) { throw "Release artifact already exists: $file" }
 }
 $null = New-Item -ItemType Directory -Force -Path $release
@@ -131,6 +138,26 @@ $portable = Join-Path $scratch 'WinCoreManager'
 
 function Get-Sha256([string] $Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
+function Set-LegacyCompatibleSpanishLayout([string] $Directory) {
+    foreach ($culture in 'es', 'es-ES') {
+        $satellites = Join-Path $Directory $culture
+        if (!(Test-Path -LiteralPath $satellites -PathType Container)) { continue }
+        foreach ($file in Get-ChildItem -LiteralPath $satellites -Force) {
+            if ($file -isnot [IO.FileInfo] -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+                $file.Name -cnotmatch '^[A-Za-z0-9._-]+\.resources\.dll$') {
+                throw "Unexpected Spanish resource payload: $($file.Name)"
+            }
+            $target = Join-Path $Directory "$($file.BaseName).$culture.dll"
+            if (Test-Path -LiteralPath $target) { throw "Spanish resource destination already exists: $target" }
+            Move-Item -LiteralPath $file.FullName -Destination $target
+        }
+        [IO.Directory]::Delete($satellites)
+    }
+    if (!(Test-Path -LiteralPath (Join-Path $Directory 'WinCoreManager.resources.es.dll') -PathType Leaf)) {
+        throw 'Missing packaged Spanish application resources.'
+    }
 }
 
 function Set-PortableWebView2Layout([string] $Directory) {
@@ -248,17 +275,26 @@ function Publish-Project([string] $Name, [string] $Destination, [string[]] $Extr
     if ($LASTEXITCODE -ne 0) { throw "Publish failed for $Name ($LASTEXITCODE)." }
 }
 
-function Assert-Exit([string] $Image, [int] $Expected, [string[]] $Arguments) {
+function Assert-Exit([string] $Image, [int] $Expected, [string[]] $Arguments, [int] $TimeoutMilliseconds = 30000) {
     $start = @{ FilePath = $Image; WorkingDirectory = (Split-Path -Parent $Image); WindowStyle = 'Hidden'; PassThru = $true }
     if ($Arguments) { $start.ArgumentList = @($Arguments | ForEach-Object { '"' + $_ + '"' }) -join ' ' }
     $process = Start-Process @start
     try {
         $null = $process.Handle
-        if (!$process.WaitForExit(30000)) { throw "$Image timed out." }
+        if (!$process.WaitForExit($TimeoutMilliseconds)) {
+            try {
+                if (!$process.HasExited) { $process.Kill() }
+                if (!$process.WaitForExit(10000)) { Write-Warning "The timed-out probe is still running: $Image" }
+            } catch {
+                Write-Warning "Could not stop the timed-out probe: $($_.Exception.Message)"
+            }
+            throw "$Image timed out after $TimeoutMilliseconds ms."
+        }
         if ($process.ExitCode -ne $Expected) { throw "$Image $Arguments returned $($process.ExitCode), expected $Expected." }
     } finally { $process.Dispose() }
 }
 
+$buildFailed = $false
 Push-Location -LiteralPath $repo
 try {
     $selfContained = @('--self-contained', 'true', "-p:RuntimeFrameworkVersion=$RuntimeVersion")
@@ -286,6 +322,7 @@ try {
 
     Publish-Project 'WinCoreManager' $portable ($pins + $updatePins + $selfContained)
     Set-PortableWebView2Layout $portable
+    Set-LegacyCompatibleSpanishLayout $portable
     Protect-ProductionBinary (Join-Path $portable 'WinCoreManager.exe')
     Protect-ProductionBinary (Join-Path $portable 'WinCoreManager.dll')
 
@@ -335,6 +372,11 @@ try {
         }
     } finally { $archive.Dispose() }
     if ($signPortable) { Protect-PortableContent $draftZip }
+    if (!$LegacyUnsigned) {
+        $draftSetup = & (Join-Path $PSScriptRoot 'New-WinCoreInstaller.ps1') -Payload $portable -Destination $scratch -Version $version -Compiler $InnoCompiler
+        & (Join-Path $PSScriptRoot 'Test-WinCoreInstallerParity.ps1') -PortableZip $draftZip -Installer $draftSetup -Version $version -Compiler $InnoCompiler -WorkRoot $scratch
+        if ($signPortable) { Protect-PortableContent $draftSetup }
+    }
     & (Join-Path $PSScriptRoot 'Test-PortableReleaseFootprint.ps1') -Package $draftZip -RequireWebView2 | Out-Host
 
     if (!$PublishedBuild -and $commitLabel -ceq $sourceCommit) {
@@ -349,6 +391,15 @@ try {
     }
     $draftSource = Join-Path $scratch $sourceName
     New-CorrespondingSource $draftSource
+    if (!$LegacyUnsigned) {
+        $draftDistribution = Join-Path $scratch $distributionName
+        $rows = @('wincore-distribution/1', "version=$version", "commit=$commitLabel",
+            "$(Get-Sha256 $draftSetup)  $setupName",
+            "$(Get-Sha256 $draftZip)  $zipName",
+            "$(Get-Sha256 $draftSource)  $sourceName")
+        [IO.File]::WriteAllText($draftDistribution, ($rows -join [char]10) + [char]10, $encoding)
+        if ($signPortable) { Protect-PortableContent $draftDistribution }
+    }
 
     # The binaries and source above must still correspond to the gated commit (no edits or checkout during the build).
     if ($PublishedBuild) {
@@ -356,7 +407,12 @@ try {
     }
 
     $final = (New-Item -ItemType Directory -Path (Join-Path $scratch 'final')).FullName
-    Move-Item -LiteralPath $draftZip, $draftSource -Destination $final
+    $artifacts = @($draftZip, $draftSource)
+    if (!$LegacyUnsigned) {
+        $artifacts += $draftSetup, $draftDistribution
+        if ($signPortable) { $artifacts += "$draftSetup.sig", "$draftDistribution.sig" }
+    }
+    Move-Item -LiteralPath $artifacts -Destination $final
     $checksums = @("$(Get-Sha256 (Join-Path $final $zipName))  $zipName",
         "$(Get-Sha256 (Join-Path $final $sourceName))  $sourceName")
     $mode = if ($PublishedBuild) { 'LegacyUnsigned' } else { 'UnsignedCandidate' }
@@ -365,10 +421,15 @@ try {
         $checksums += "$(Get-Sha256 (Join-Path $final "$zipName.sig"))  $zipName.sig"
         $mode = if ($PublishedBuild) { 'SignedPublished' } else { 'SignedCandidate' }
     }
+    if (!$LegacyUnsigned) {
+        $dualNames = @($setupName, $distributionName)
+        if ($signPortable) { $dualNames += "$setupName.sig", "$distributionName.sig" }
+        $checksums += foreach ($name in $dualNames) { "$(Get-Sha256 (Join-Path $final $name))  $name" }
+    }
     [IO.File]::WriteAllLines((Join-Path $final 'SHA256SUMS.txt'), [string[]] $checksums, $encoding)
     $verification = @{
         ReleaseDirectory = $final; Mode = $mode; Version = $version; ExpectedCommit = $commitLabel
-        PortablePublicKeyFile = $PortablePublicKeyFile; Dotnet = $Dotnet
+        PortablePublicKeyFile = $PortablePublicKeyFile; Dotnet = $Dotnet; RequireDual = !$LegacyUnsigned
     }
     if ($ApprovedSpkiSha256) { $verification.ApprovedSpkiSha256 = $ApprovedSpkiSha256 }
     & (Join-Path $PSScriptRoot 'Test-ReleaseChecksums.ps1') @verification | Out-Host
@@ -404,25 +465,38 @@ try {
             Confirm-ProductionSignature (Join-Path $app $image)
         }
     }
-    Assert-Exit (Join-Path $app 'WinCoreManager.exe') 0 @('--verify-wincore-release', (Join-Path $final $zipName), (Join-Path $final "$zipName.sig"))
+    # This probe extracts and hashes the complete signed payload, including the bundled runtime.
+    Assert-Exit (Join-Path $app 'WinCoreManager.exe') 0 @('--verify-wincore-release', (Join-Path $final $zipName), (Join-Path $final "$zipName.sig")) 300000
     }
     if (!$EnableAdvancedSetup) {
         Assert-Exit (Join-Path $app 'SensorHost/WinCore.SensorHost.exe') 3
         Assert-Exit (Join-Path $app 'SensorHost/WinCore.SensorHost.exe') 20 @('--sensor-service')
-        foreach ($verb in 'install', 'repair', 'remove') {
-            Assert-Exit (Join-Path $app 'WinCore.SensorSetup.exe') 20 @($verb, 'S-1-5-21-1-2-3-1001')
-        }
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        try {
+            $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+            if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+                foreach ($verb in 'install', 'repair', 'remove') {
+                    Assert-Exit (Join-Path $app 'WinCore.SensorSetup.exe') 20 @($verb, 'S-1-5-21-1-2-3-1001')
+                }
+            } else { Write-Host 'SensorSetup execution probe requires an elevated token. Package hash checks still apply.' }
+        } finally { $identity.Dispose() }
     }
 
     Get-ChildItem -LiteralPath $final -File | Move-Item -Destination $release
     Get-Content -LiteralPath $sums | Out-Host
-}
-finally {
+} catch {
+    $buildFailed = $true
+    throw
+} finally {
     Pop-Location
     $work = Get-Item -LiteralPath $scratch
     if ($work.Parent.FullName -ieq (Resolve-Path -LiteralPath $release).Path -and
         $work.Name -cmatch '^\.build-[a-f0-9]{32}$' -and
         !($work.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        Remove-Item -LiteralPath $work.FullName -Recurse -Force
+        try { Remove-Item -LiteralPath $work.FullName -Recurse -Force }
+        catch {
+            if (!$buildFailed) { throw }
+            Write-Warning "Could not clean failed packaging scratch directory: $($_.Exception.Message)"
+        }
     }
 }

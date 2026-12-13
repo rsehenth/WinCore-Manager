@@ -168,6 +168,7 @@ public partial class TweaksViewModel
         Page.Writing = value;
         NotifyAnimationActions();
         NotifyHibernationActions();
+        NotifyMenuDelayActions();
     }
 
     private void OnAnimationChoiceChanged(object? sender, PropertyChangedEventArgs args)
@@ -210,6 +211,7 @@ public partial class TweaksViewModel
             var result = await action();
             await (_animationRead = ReloadPhaseAsync("SettingsPage.Phase.Animation", LoadAnimationAsync, () => Animation is { Reading.Current: not null }));
             AnimationResult = result.Message;
+            if (result.Success) _sounds?.NotifyTaskCompleted();
         }
         finally { IsChanging = false; _changingSetting = null; }
     }
@@ -307,6 +309,7 @@ public partial class TweaksViewModel
             await Task.WhenAll(_hibernationRead = ReloadPhaseAsync("SettingsPage.Phase.Hibernation", LoadHibernationAsync, () => _hibernationControls?.Current is not null),
                 ShowOptimization ? RefreshAfterHibernationAsync() : Task.CompletedTask);
             HibernationResult = result.Message;
+            if (result.Success) _sounds?.NotifyTaskCompleted();
         }
         finally { IsChangingHibernation = false; IsChanging = false; }
     }

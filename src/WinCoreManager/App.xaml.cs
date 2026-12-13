@@ -13,6 +13,7 @@ using WinCoreManager.Services.Hardware;
 using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Functional;
+using WinCoreManager.Services.Sounds;
 using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.ViewModels;
@@ -26,6 +27,7 @@ public partial class App : Application
     internal static Action<string> SingleInstanceNoticeDialog = text =>
         MessageBox.Show(text, "WinCore Manager", MessageBoxButton.OK, MessageBoxImage.Information);
     private PortableUpdateLease? _portableLease;
+    private FileStream? _installedLease;
     private WinCoreInstanceLease? _instanceLease;
     private SingleInstanceChannel.SingleInstanceServer? _activationServer;
     private InitialLanguageWindow? _initialLanguageWindow;
@@ -36,6 +38,8 @@ public partial class App : Application
     private Window? _cloaked;
     private volatile bool _shuttingDown;
     private bool _startupReady;
+    // A abertura manual também pode terminar numa instância administrativa após transferência validada.
+    private bool _startupSoundAllowed;
     private CancellationTokenSource? _startupUpdateCancellation;
     private bool CanContinueStartup => !_shuttingDown && !Dispatcher.HasShutdownStarted;
     // F2: set only for the instance the update helper launched; cleared once it confirms or abandons the session.
@@ -48,10 +52,21 @@ public partial class App : Application
         _configureServices = configureServices;
     }
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         DiagnosticTrace.SetStage("startup.begin");
+        // Installed copies restrict DLL search before any mode, including the workers below.
+        if (_configureServices is null && SetupInstallation.IsInstalled(AppContext.BaseDirectory))
+        {
+            try { SetupInstallation.RestrictDllSearch(); }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                DiagnosticTrace.Operation("startup.dll-search", ex, "installation unavailable");
+                ShutdownApplication(1);
+                return;
+            }
+        }
         if (e.Args.FirstOrDefault() == StandardWinGetWorker.Option)
         {
             ShutdownApplication(StandardWinGetWorker.ServeAsync(e.Args).GetAwaiter().GetResult());
@@ -80,12 +95,40 @@ public partial class App : Application
             return;
         }
 
-        var handoff = AdministratorHandoff.Parse(e.Args);
-        if (e.Args.FirstOrDefault() == AdministratorHandoff.Option && (handoff is null || !Environment.IsPrivilegedProcess))
+        if (e.Args is [SetupInstallation.FinishArgument] && Environment.IsPrivilegedProcess)
         {
             ShutdownApplication(1);
             return;
         }
+
+        if (_configureServices is null && SetupInstallation.IsInstalled(AppContext.BaseDirectory))
+        {
+            try
+            {
+                _installedLease = SetupInstallation.AcquireRunLease(AppContext.BaseDirectory);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UpdateException or
+                System.ComponentModel.Win32Exception)
+            {
+                DiagnosticTrace.Operation("startup.installed-lease", ex, "installation unavailable");
+                LocalizationService.Current.Apply(new SettingsService().Settings.Language);
+                SingleInstanceNoticeDialog(LocalizationService.Current["Message.Updater.InstalledRecovery"]);
+                ShutdownApplication(1);
+                return;
+            }
+        }
+
+        var handoff = AdministratorHandoff.Parse(e.Args);
+        var differentAccount = false;
+        if (AdministratorHandoff.IsOption(e.Args.FirstOrDefault()) &&
+            (handoff is null || !Environment.IsPrivilegedProcess ||
+                (handoff.IsStartup && !SingleInstanceChannel.IsCurrentUserInSession(handoff.ParentPid, out differentAccount))))
+        {
+            // The standard instance only uses this code to stop asking; the SID check above still refuses the handoff.
+            ShutdownApplication(differentAccount ? AdministratorHandoff.DifferentAccountExitCode : 1);
+            return;
+        }
+        _startupSoundAllowed = SoundStartupPolicy.IsManualLaunch(e.Args, handoff is { IsStartup: true });
         WinCoreInstanceLease? transition = null;
         if (_configureServices is null)
         {
@@ -124,7 +167,7 @@ public partial class App : Application
 
         try
         {
-            StartInterface(e, handoff, transition);
+            await StartInterfaceAsync(e, handoff, transition);
         }
         catch (Exception error) when (_configureServices is null && MainWindow is not { IsVisible: true } &&
             error is not OutOfMemoryException)
@@ -139,7 +182,26 @@ public partial class App : Application
         }
     }
 
-    private void StartInterface(StartupEventArgs e, AdministratorHandoff? handoff, WinCoreInstanceLease? transition = null)
+    /// <summary>
+    /// Administrator Protection elevates into another account, so the per-account preference can never succeed here.
+    /// Turn it off for this account and say why once, instead of showing a futile prompt at every manual launch.
+    /// </summary>
+    internal static void StopAdministratorStartup(SettingsService settings)
+    {
+        if (AdministratorStartupPreference.CurrentAccountKey() is { } account &&
+            settings.Settings.AdministratorStartupAccounts.Remove(account))
+        {
+            try { settings.Save(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                settings.Settings.AdministratorStartupAccounts.Add(account);
+                DiagnosticTrace.Operation("startup.administrator", ex, "preference kept after a different-account elevation");
+            }
+        }
+        SingleInstanceNoticeDialog(LocalizationService.Current["Administrator.ProtectionStartupNotice"]);
+    }
+
+    private async Task StartInterfaceAsync(StartupEventArgs e, AdministratorHandoff? handoff, WinCoreInstanceLease? transition)
     {
         // O idioma existente também vale para avisos de recuperação anteriores à splash.
         SettingsService? savedSettings = null;
@@ -161,6 +223,21 @@ public partial class App : Application
 
         if (savedSettings is not null)
         {
+            if (AdministratorStartupPreference.ShouldRequest(e.Args, Environment.IsPrivilegedProcess,
+                    savedSettings.Settings, AdministratorStartupPreference.CurrentAccountKey()))
+            {
+                DiagnosticTrace.SetStage("startup.administrator");
+                var result = AdministratorProtection.IsEnabled() ? AdministratorRestartResult.DifferentAccount
+                    : await AdministratorRestart.RequestAtStartupAsync(() => CanContinueStartup);
+                if (!CanContinueStartup) return;
+                if (result == AdministratorRestartResult.Transferred)
+                {
+                    ShutdownApplication();
+                    return;
+                }
+                if (result == AdministratorRestartResult.DifferentAccount) StopAdministratorStartup(savedSettings);
+            }
+
             var theme = ThemeService.Parse(savedSettings.Settings.Theme);
             if (StartupUpdateAllowed(e.Args) && savedSettings.NeedsInitialLanguageSelection)
             {
@@ -188,6 +265,7 @@ public partial class App : Application
         var services = new ServiceCollection();
 
         services.AddSingleton<ISettingsService>(_ => savedSettings ?? new SettingsService());
+        services.AddSingleton<ISoundService>(sp => new SoundService(sp.GetRequiredService<ISettingsService>()));
         services.AddSingleton(sp => new ThemeService(sp.GetRequiredService<ISettingsService>(), this));
         services.AddSingleton<IThemeService>(sp => sp.GetRequiredService<ThemeService>());
         services.AddSingleton<IHistoryService, HistoryService>();
@@ -285,15 +363,16 @@ public partial class App : Application
                 new FunctionalStateStore(Path.Combine(backupRoot, WindowsSessionCapabilities.CurrentUserSid()), machineScoped: true),
                 new FunctionalStateStore(backupRoot, machineScoped: true)), history: sp.GetRequiredService<IHistoryService>(),
                 services: new PrivacyServiceInventory(new WindowsServiceInventory(),
-                    new FunctionalStateStore(Path.Combine(backupRoot, "Services"), machineScoped: true)))
+                    new FunctionalStateStore(Path.Combine(backupRoot, "Services"), machineScoped: true)),
+                sounds: sp.GetRequiredService<ISoundService>())
                 .WithControls(new PrivacyControlsService(new WindowsPrivacyControls(sp.GetRequiredService<IOptimizationPlatform>()),
                     sp.GetRequiredService<OptimizationService>(), shareEnvironment: true));
             model.ConfigureSession();
             return model;
         });
-        services.AddSingleton(_ => new DriversViewModel(new DriverUpdateService(new WindowsDriverPlatform(),
+        services.AddSingleton(sp => new DriversViewModel(new DriverUpdateService(new WindowsDriverPlatform(),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinCoreManager.DriverBackups"),
-            machineScoped: true)));
+            machineScoped: true), sp.GetRequiredService<ISoundService>()));
         services.AddSingleton(sp => new WindowsAppsViewModel(sp.GetRequiredService<UninstallersViewModel>()));
         services.AddSingleton<IStartupImpactReader, WindowsStartupImpactReader>();
         services.AddSingleton<IStartupInventory, StartupInventory>();
@@ -313,6 +392,11 @@ public partial class App : Application
         services.AddSingleton<ITweakJournal>(_ => new WindowsTweakJournal(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Tweaks")));
         services.AddSingleton<TweakService>();
+        services.AddSingleton<IMenuShowDelayPlatform, WindowsMenuShowDelayPlatform>();
+        services.AddSingleton<IMenuShowDelayStore>(_ => new WindowsMenuShowDelayStore(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Tweaks")));
+        services.AddSingleton(sp => new MenuShowDelayService(sp.GetRequiredService<IMenuShowDelayPlatform>(),
+            sp.GetRequiredService<IMenuShowDelayStore>()));
         services.AddSingleton<IBackgroundAppsPlatform, WindowsBackgroundAppsPlatform>();
         services.AddSingleton<IBackgroundAppsJournal>(_ => new WindowsBackgroundAppsJournal(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "BackgroundApps")));
@@ -329,7 +413,8 @@ public partial class App : Application
         services.AddSingleton(sp =>
         {
             var model = new TweaksViewModel(sp.GetRequiredService<TweakService>(), sp.GetRequiredService<RestorePointService>(),
-                sp.GetRequiredService<IWindowsFeatureConfirmation>(), sp.GetRequiredService<BackgroundAppsViewModel>());
+                sp.GetRequiredService<IWindowsFeatureConfirmation>(), sp.GetRequiredService<BackgroundAppsViewModel>(),
+                sp.GetRequiredService<MenuShowDelayService>(), sp.GetRequiredService<ISoundService>());
             model.AttachOptimization(sp.GetRequiredService<OptimizationService>(), sp.GetRequiredService<HibernationService>());
             model.ConfigureSession();
             return model;
@@ -386,12 +471,13 @@ public partial class App : Application
                     new CuratedAppInstallation(detection)),
                     new AppKitStore(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppKits"))),
                     AppCenterIcons.CreateOnline(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppIconCache"))),
-                    sp.GetRequiredService<IProgramInventoryService>())
+                    sp.GetRequiredService<IProgramInventoryService>(), sp.GetRequiredService<ISoundService>())
                 : new EssentialsViewModel(navigation, detection);
         });
         services.AddSingleton(sp => new UpdatesViewModel(sp.GetRequiredService<IWinGetService>(),
             sp.GetRequiredService<IHistoryService>(), sp.GetRequiredService<ISettingsService>(),
-            sp.GetRequiredService<WinGetInterruptionStore>()) { ReviewBatch = UpdatesViewModel.ShowBatchReview });
+            sp.GetRequiredService<WinGetInterruptionStore>(), sp.GetRequiredService<ISoundService>())
+            { ReviewBatch = UpdatesViewModel.ShowBatchReview });
         services.AddSingleton<MaintenanceViewModel>();
         services.AddSingleton<HistoryViewModel>();
         services.AddSingleton<IWindowsStartupRegistration, WindowsStartupRegistration>();
@@ -409,7 +495,8 @@ public partial class App : Application
         services.AddSingleton(sp => new BenchmarkViewModel(
             new BenchmarkHistory(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "benchmarks.json")),
             () => sp.GetRequiredService<IGraphicsAdapters>().Read(CancellationToken.None)
-                .Select(adapter => (adapter.Name ?? "", adapter.DedicatedBytes)).ToArray())
+                .Select(adapter => (adapter.Name ?? "", adapter.DedicatedBytes)).ToArray(),
+            sounds: sp.GetRequiredService<ISoundService>())
         {
             ReadMemoryInventory = () => sp.GetRequiredService<IRamProvider>().Read(CancellationToken.None),
             ReadStorageInventory = () => sp.GetRequiredService<IStorageProvider>().Read(CancellationToken.None),
@@ -505,7 +592,7 @@ public partial class App : Application
         }
 
         DiagnosticTrace.SetStage("startup.dashboard");
-        var startupUpdate = handoff is null && StartupUpdateAllowed(e.Args) ? selfUpdate : null;
+        var startupUpdate = (handoff is null or { IsStartup: true }) && StartupUpdateAllowed(e.Args) ? selfUpdate : null;
         _ = Dispatcher.InvokeAsync(() => FinishStartupAsync(startupUpdate, selfUpdate, updatedFrom), DispatcherPriority.Background);
     }
 
@@ -517,7 +604,8 @@ public partial class App : Application
         {
             ThemeResources.Install(Resources, theme);
             WindowEffects.Initialize();
-            var dialog = new InitialLanguageWindow(settings.TrySaveInitialLanguage);
+            var dialog = new InitialLanguageWindow(settings.TrySaveInitialLanguage,
+                System.Globalization.CultureInfo.CurrentUICulture.Name);
             _initialLanguageWindow = dialog;
             try { return dialog.ShowDialog() == true; }
             finally
@@ -574,6 +662,9 @@ public partial class App : Application
         if (!CanContinueStartup) return;
         _startupReady = true;
         EndSplash();
+        // A interface já está pronta; a reprodução é assíncrona e nunca atrasa a abertura.
+        if (_startupSoundAllowed && MainWindow is { IsVisible: true })
+            Services.GetRequiredService<ISoundService>().PlayStartup();
         if (_updateSession is null) StartOptionalSensorCheck();
         else ConfirmUpdateSession(selfUpdate, updatedFrom);
     }
@@ -775,15 +866,24 @@ public partial class App : Application
             DispatcherUnhandledException -= OnDispatcherUnhandledException;
             AppDomain.CurrentDomain.UnhandledException -= OnDomainUnhandledException;
             TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
+            Services?.GetService<ISoundService>()?.Dispose();
             Services?.GetService<OptimizationService>()?.Dispose();
-            try { _activationServer?.Dispose(); _activationServer = null; }
+            try
+            {
+                if (Services?.GetService<IHistoryService>() is HistoryService history)
+                    history.CompletePendingOperations();
+            }
             finally
             {
-                try { _portableLease?.Dispose(); }
+                try { _activationServer?.Dispose(); _activationServer = null; }
                 finally
                 {
-                    try { _instanceLease?.Dispose(); }
-                    finally { base.OnExit(e); }
+                    try { _portableLease?.Dispose(); }
+                    finally
+                    {
+                        try { _instanceLease?.Dispose(); _installedLease?.Dispose(); }
+                        finally { base.OnExit(e); }
+                    }
                 }
             }
         }
@@ -919,6 +1019,7 @@ public partial class App : Application
     private bool AcquirePortableLease()
     {
         var root = AppContext.BaseDirectory;
+        if (_installedLease is not null) return true;
         if (!File.Exists(Path.Combine(root, PortablePackage.Manifest)) &&
             !Directory.Exists(Path.Combine(root, PortablePackage.WorkDirectory)))
         {
@@ -990,7 +1091,9 @@ public partial class App : Application
                 PortablePackage.VerifyFiles(AppContext.BaseDirectory, new Dictionary<string, string> { [setup] = setupDigest });
             }
             var culture = System.Globalization.CultureInfo.GetCultureInfo(LocalizationService.English);
-            if (LocalizationService.Resources.GetResourceSet(culture, true, false) is null)
+            if (LocalizationService.Resources.GetResourceSet(culture, true, false) is null ||
+                LocalizationService.Resources.GetResourceSet(
+                    System.Globalization.CultureInfo.GetCultureInfo("es"), true, false) is null)
             {
                 ShutdownApplication(2);
                 return;

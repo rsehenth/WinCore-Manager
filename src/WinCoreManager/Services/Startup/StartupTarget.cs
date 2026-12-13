@@ -142,15 +142,15 @@ internal sealed class StartupPolicy(IStartupProductReader products)
     private static readonly string[] ProtectedTerms =
     [
         "antivirus", "antivírus", "anti-virus", "antimalware", "anti-malware", "endpoint", "defender",
-        "security", "segurança", "firewall", "credential", "credencial", "authentication", "autentica",
-        "password", "senha", "bitlocker", "crypt", "vpn", "crowdstrike", "sentinelone", "sophos",
+        "security", "segurança", "seguridad", "firewall", "credential", "credencial", "authentication", "autentica",
+        "autenticación", "password", "senha", "contraseña", "bitlocker", "crypt", "vpn", "crowdstrike", "sentinelone", "sophos",
         "kaspersky", "eset", "mcafee", "norton", "avast", "avira", "bitdefender", "trend micro",
         "fortinet", "cylance", "malwarebytes", "webroot", "f-secure", "driver", "biometric",
-        "winlogon", "logonui", "service", "serviço", "smartcard", "securityhealth", "backup",
+        "winlogon", "logonui", "service", "serviço", "servicio", "smartcard", "securityhealth", "backup",
         "windows operating system", "windows® operating system", "microsoft® windows®",
         "windows defender", "windows security", "windows logon", "windows shell", "windows update",
         "carbon black", "palo alto", "trellix", "symantec", "anyconnect", "duo", "protection",
-        "proteção", "totalav", "panda dome", "webshield", "authenticator", "remote management",
+        "proteção", "protección", "totalav", "panda dome", "webshield", "authenticator", "remote management",
     ];
     public bool Recognized(string name, StartupProduct? product)
     {

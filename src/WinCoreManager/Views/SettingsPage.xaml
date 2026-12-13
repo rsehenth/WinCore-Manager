@@ -128,6 +128,17 @@
                     <TextBlock Text="{loc:Loc Tray.AskBeforeClosingDescription}" Style="{StaticResource CaptionText}"
                                TextWrapping="Wrap" Margin="0,4,0,0" />
                     <Border Style="{StaticResource Divider}" Margin="0,14,0,14" />
+                    <CheckBox x:Name="AlwaysRunAsAdministratorToggle"
+                              Content="{loc:Loc Settings.AlwaysRunAsAdministrator}"
+                              IsChecked="{Binding AlwaysRunAsAdministrator, Mode=TwoWay}"
+                              IsEnabled="{Binding CanSetAlwaysRunAsAdministrator}"
+                              AutomationProperties.HelpText="{loc:Loc Settings.AlwaysRunAsAdministratorDescription}" />
+                    <TextBlock Text="{loc:Loc Settings.AlwaysRunAsAdministratorDescription}" Style="{StaticResource CaptionText}"
+                               TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock x:Name="AdministratorProtectionNotice" Text="{loc:Loc Settings.AlwaysRunAsAdministratorProtection}"
+                               Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Visibility="{Binding IsAdministratorProtectionActive, Converter={StaticResource UpdateVisibility}}" />
+                    <Border Style="{StaticResource Divider}" Margin="0,14,0,14" />
                     <CheckBox x:Name="StartWithWindowsToggle"
                               Content="{loc:Loc Settings.StartWithWindows}"
                               IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
@@ -153,6 +164,29 @@
                                     Visibility="{Binding CanRemoveStaleWindowsStartup, Converter={StaticResource UpdateVisibility}}" />
                         </StackPanel>
                     </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Sons -->
+            <Border x:Name="SoundSettings" Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Settings.Sounds}" Style="{StaticResource CardTitleText}" />
+                    <TextBlock Text="{loc:Loc Settings.SoundsDescription}" Style="{StaticResource CaptionText}"
+                               FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap" />
+                    <Border Style="{StaticResource Divider}" Margin="0,14,0,14" />
+                    <CheckBox x:Name="StartupSoundToggle"
+                              Content="{loc:Loc Settings.StartupSound}"
+                              IsChecked="{Binding StartupSound, Mode=TwoWay}"
+                              AutomationProperties.HelpText="{loc:Loc Settings.StartupSoundDescription}" />
+                    <TextBlock Text="{loc:Loc Settings.StartupSoundDescription}" Style="{StaticResource CaptionText}"
+                               TextWrapping="Wrap" Margin="20,4,0,0" />
+                    <CheckBox x:Name="TaskCompletionSoundToggle"
+                              Content="{loc:Loc Settings.CompletionSound}"
+                              IsChecked="{Binding TaskCompletionSound, Mode=TwoWay}"
+                              Margin="0,12,0,0"
+                              AutomationProperties.HelpText="{loc:Loc Settings.CompletionSoundDescription}" />
+                    <TextBlock Text="{loc:Loc Settings.CompletionSoundDescription}" Style="{StaticResource CaptionText}"
+                               TextWrapping="Wrap" Margin="20,4,0,0" />
                 </StackPanel>
             </Border>
 
@@ -245,6 +279,7 @@
                     <Border Style="{StaticResource Divider}" Margin="0,16,0,16" />
                     <CheckBox Content="{loc:Loc UI.PortableModeSaveDataNextToTheExecutable}"
                               Style="{StaticResource ToggleSwitch}"
+                              IsEnabled="{Binding CanChangeStorageMode}"
                               IsChecked="{Binding PortableMode, Mode=TwoWay}" />
                     <TextBlock Text="{loc:Loc UI.TheChangeTakesEffectTheNextTimeYou}"
                                Style="{StaticResource CaptionText}"

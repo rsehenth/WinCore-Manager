@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
+using WinCoreManager.Services.SelfUpdate;
 
 namespace WinCoreManager.Services;
 
@@ -32,6 +33,7 @@ public sealed class SettingsService : ISettingsService
     private readonly IOException? _localLoadError;
     private bool _hasUserSettings;
     private bool _portableMarkerActive;
+    public bool IsInstalled { get; }
 
     public SettingsService() : this(AppContext.BaseDirectory,
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager"))
@@ -41,9 +43,12 @@ public sealed class SettingsService : ISettingsService
     internal SettingsService(string executableDirectory, string localDataDirectory)
     {
         // Modo portátil: settings.json junto ao executável.
+        IsInstalled = SetupInstallation.IsInstalled(executableDirectory);
+        localDataDirectory = SetupInstallation.UserDataDirectory(executableDirectory, localDataDirectory);
         _portableSettingsPath = Path.Combine(executableDirectory, SettingsFileName);
         _localSettingsPath = Path.Combine(localDataDirectory, SettingsFileName);
-        var portableSettings = Load(_portableSettingsPath, defaultPortableMode: true, out _portableLoadError, out var markerOnly);
+        var markerOnly = false;
+        var portableSettings = IsInstalled ? null : Load(_portableSettingsPath, defaultPortableMode: true, out _portableLoadError, out markerOnly);
         var portable = portableSettings?.PortableMode == true;
         _portableMarkerActive = portable;
         var saved = portable ? portableSettings : Load(_localSettingsPath, defaultPortableMode: false, out _localLoadError, out _);
@@ -69,7 +74,7 @@ public sealed class SettingsService : ISettingsService
 
     internal bool TrySaveInitialLanguage(string language)
     {
-        if (!NeedsInitialLanguageSelection || language is not (LocalizationService.English or LocalizationService.Portuguese))
+        if (!NeedsInitialLanguageSelection || !LocalizationService.IsSupported(language))
             return false;
 
         var previous = Settings.Language;
@@ -92,6 +97,7 @@ public sealed class SettingsService : ISettingsService
 
     public void Save()
     {
+        if (IsInstalled) Settings.PortableMode = false;
         if (_portableLoadError is not null)
         {
             throw _portableLoadError;
@@ -196,6 +202,16 @@ public sealed class SettingsService : ISettingsService
             {
                 loaded.StartWithWindows = startWithWindows.GetBoolean();
             }
+            if (root.TryGetProperty(nameof(AppSettings.StartupSoundEnabled), out var startupSound)
+                && startupSound.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                loaded.StartupSoundEnabled = startupSound.GetBoolean();
+            }
+            if (root.TryGetProperty(nameof(AppSettings.TaskCompletionSoundEnabled), out var completionSound)
+                && completionSound.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                loaded.TaskCompletionSoundEnabled = completionSound.GetBoolean();
+            }
             if (root.TryGetProperty(nameof(AppSettings.UpdatesListRatio), out var ratio)
                 && ratio.ValueKind == JsonValueKind.Number && ratio.TryGetDouble(out var weight)
                 && double.IsFinite(weight) && weight > 0 && weight < 1)
@@ -205,6 +221,17 @@ public sealed class SettingsService : ISettingsService
             if (root.TryGetProperty(nameof(AppSettings.HardwareFullList), out var fullList) &&
                 fullList.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 loaded.HardwareFullList = fullList.GetBoolean();
+            if (root.TryGetProperty(nameof(AppSettings.AdministratorStartupAccounts), out var accounts) &&
+                accounts.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var account in accounts.EnumerateArray())
+                    if (account.ValueKind == JsonValueKind.String && account.GetString() is { } key &&
+                        AdministratorStartupPreference.IsAccountKey(key))
+                        loaded.AdministratorStartupAccounts.Add(key);
+            }
+            if (root.TryGetProperty(nameof(AppSettings.SidebarCollapsed), out var sidebarCollapsed) &&
+                sidebarCollapsed.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                loaded.SidebarCollapsed = sidebarCollapsed.GetBoolean();
             if (ReadInt(root, nameof(AppSettings.WidgetOpacity)) is >= AppSettings.MinimumWidgetOpacity and <= 100 and var opacity)
                 loaded.WidgetOpacity = opacity;
             if (root.TryGetProperty(nameof(AppSettings.WidgetAlwaysOnTop), out var topmost) &&

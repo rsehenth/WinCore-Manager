@@ -114,11 +114,52 @@ public sealed class AdministratorRestartTests
         Assert.Equal(transfer ? AdministratorRestartResult.Transferred : AdministratorRestartResult.Failed, result);
     }
 
+    [Theory]
+    [InlineData("cooperate", true)]
+    [InlineData("exit-without-ack", false)]
+    [InlineData("different-sid", false)]
+    public async Task Automatic_startup_uses_the_same_verified_handoff(string behavior, bool transferred)
+    {
+        var handoff = NewHandoff() with { Page = AdministratorPage.Dashboard, IsStartup = true };
+        var attemptsToCommit = 0;
+        var result = await AdministratorRestart.RunHandoffAsync(handoff, () => StartPeer(handoff, behavior),
+            () => ++attemptsToCommit > 0, TimeSpan.FromSeconds(5));
+        Assert.Equal(transferred ? AdministratorRestartResult.Transferred : AdministratorRestartResult.Failed, result);
+        if (behavior == "different-sid") Assert.Equal(0, attemptsToCommit);
+    }
+
+    [Theory]
+    [InlineData(true, 3, "DifferentAccount")]
+    [InlineData(true, 1, "Failed")]
+    [InlineData(false, 3, "Failed")]
+    public async Task Only_the_startup_handoff_reports_an_elevation_into_another_account(bool startup, int exitCode, string expected)
+    {
+        var handoff = NewHandoff() with { Page = AdministratorPage.Dashboard, IsStartup = startup };
+        var fixture = WinGetCancellationTests.Fixture("exit-code");
+        fixture.ArgumentList.Add(exitCode.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        fixture.CreateNoWindow = true;
+        var result = await AdministratorRestart.RunHandoffAsync(handoff, () => Process.Start(fixture),
+            () => throw new InvalidOperationException("No transfer expected"), TimeSpan.FromSeconds(5));
+        Assert.Equal(expected, result.ToString());
+    }
+
     [Fact]
-    public async Task Cancelling_Uac_keeps_the_standard_instance_open()
+    public async Task Failed_startup_process_creation_keeps_the_standard_instance_open()
+    {
+        var handoff = NewHandoff() with { IsStartup = true };
+        var result = await AdministratorRestart.RunHandoffAsync(handoff, () => throw new Win32Exception(5),
+            () => throw new InvalidOperationException("No transfer expected"), TimeSpan.FromSeconds(5));
+        Assert.Equal(AdministratorRestartResult.Failed, result);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Cancelling_Uac_keeps_the_standard_instance_open(bool atStartup)
     {
         var consideredClosing = false;
-        var result = await AdministratorRestart.RunHandoffAsync(NewHandoff(), () => throw new Win32Exception(1223),
+        var handoff = NewHandoff() with { IsStartup = atStartup };
+        var result = await AdministratorRestart.RunHandoffAsync(handoff, () => throw new Win32Exception(1223),
             () => consideredClosing = true, TimeSpan.FromSeconds(5));
         Assert.Equal(AdministratorRestartResult.Cancelled, result);
         Assert.False(consideredClosing);
@@ -171,9 +212,11 @@ public sealed class AdministratorRestartTests
     {
         var start = WinGetCancellationTests.Fixture("administrator-handoff");
         start.CreateNoWindow = true;
-        foreach (var arg in new[] { behavior, AdministratorHandoff.Option, handoff.ParentPid.ToString(),
-            handoff.Token.ToString("N"), handoff.Page.ToString() })
-            start.ArgumentList.Add(arg);
+        start.ArgumentList.Add(behavior);
+        start.ArgumentList.Add(handoff.IsStartup ? AdministratorHandoff.StartupOption : AdministratorHandoff.Option);
+        start.ArgumentList.Add(handoff.ParentPid.ToString());
+        start.ArgumentList.Add(handoff.Token.ToString("N"));
+        if (!handoff.IsStartup) start.ArgumentList.Add(handoff.Page.ToString());
         return Process.Start(start);
     }
 }

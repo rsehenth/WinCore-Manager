@@ -46,7 +46,8 @@ public class MaintenanceCancellationTests
         var release = new TaskCompletionSource<ProcessRunResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var token = CancellationToken.None;
         service.ExecutorOverride = (_, _, cancellation) => { token = cancellation; return release.Task; };
-        var model = new MaintenanceViewModel(service);
+        var sounds = new StableEtapa09eTests.CountingSounds();
+        var model = new MaintenanceViewModel(service, sounds);
         var page = new MaintenancePage { DataContext = model };
         var window = new Window { Content = page, Width = 1000, Height = 700, ShowInTaskbar = false, Opacity = 0 };
         try
@@ -77,6 +78,7 @@ public class MaintenanceCancellationTests
             release.SetResult(new ProcessRunResult { ExitCode = -1, Cancelled = true });
             await run;
             Assert.False(model.IsRunning);
+            Assert.Equal(0, sounds.Completions);
             Assert.Empty(model.OperationDetail);
         }
         finally
@@ -84,6 +86,19 @@ public class MaintenanceCancellationTests
             release.TrySetResult(new ProcessRunResult { ExitCode = -1, Cancelled = true });
             window.Close();
         }
+    });
+
+    [Fact]
+    public Task Completed_maintenance_command_requests_one_sound() => WpfTestThread.Run(async () =>
+    {
+        var service = new MaintenanceService(new FakeHistoryService())
+        {
+            ExecutorOverride = (_, _, _) => Task.FromResult(new ProcessRunResult { ExitCode = 0 }),
+        };
+        var sounds = new StableEtapa09eTests.CountingSounds();
+        var model = new MaintenanceViewModel(service, sounds) { ConfirmHandler = _ => Task.FromResult(true) };
+        await model.RunToolCommand.ExecuteAsync(MaintenanceService.Tools.Single(tool => tool.Key == "flushdns"));
+        Assert.Equal(1, sounds.Completions);
     });
 
     [Fact]

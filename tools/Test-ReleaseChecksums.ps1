@@ -10,7 +10,8 @@ param(
     [Parameter(Mandatory)] [ValidatePattern('^[0-9a-f]{40}(?:-dirty)?$')] [string] $ExpectedCommit,
     [string] $PortablePublicKeyFile,
     [string] $ApprovedSpkiSha256,
-    [string] $Dotnet = 'dotnet'
+    [string] $Dotnet = 'dotnet',
+    [switch] $RequireDual
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,8 +22,14 @@ $release = (Resolve-Path -LiteralPath $ReleaseDirectory).Path
 $portableName = "WinCoreManager-$Version-win-x64-portable.zip"
 $sourceRoot = "WinCoreManager-$Version-source"
 $sourceName = "$sourceRoot.zip"
+$setupName = "WinCoreManager-$Version-win-x64-setup.exe"
+$distributionName = "WinCoreManager-$Version-win-x64-distribution.txt"
 $checksumName = 'SHA256SUMS.txt'
 $names = @($portableName, $sourceName)
+$dual = $Mode -ne 'LegacyUnsigned' -and ($RequireDual -or $Version -cnotmatch '-rc\.' -or
+    (Test-Path -LiteralPath (Join-Path $release $setupName)) -or
+    (Test-Path -LiteralPath (Join-Path $release $distributionName)))
+if ($dual) { $names += $setupName, $distributionName }
 
 if ($Mode -in @('UnsignedCandidate', 'LegacyUnsigned')) {
     if ($PortablePublicKeyFile -or $ApprovedSpkiSha256 -or ($Mode -eq 'LegacyUnsigned' -and $Version -cnotmatch '^1\.0\.0-rc\.(?:[1-9]|1[0-4])$')) {
@@ -33,6 +40,7 @@ if ($Mode -in @('UnsignedCandidate', 'LegacyUnsigned')) {
         throw 'Signed releases require the SPKI file and published builds also require its approved SHA-256 fingerprint.'
     }
     $names += "$portableName.sig"
+    if ($dual) { $names += "$setupName.sig", "$distributionName.sig" }
 }
 if ($Mode -in @('LegacyUnsigned', 'SignedPublished') -and $ExpectedCommit.EndsWith('-dirty')) {
     throw 'Publication requires an exact, clean commit.'
@@ -70,7 +78,7 @@ try {
         if ($name -cnotin $names -or $listed.ContainsKey($name)) { throw "Unexpected or duplicate checksum: $name" }
         $actual = (Get-FileHash -LiteralPath (Join-Path $release $name) -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($actual -cne $Matches.hash) { throw "SHA-256 mismatch: $name" }
-        $listed.Add($name, $true)
+        $listed.Add($name, $actual)
     }
 
     $source = [IO.Compression.ZipArchive]::new($locks[$sourceName], [IO.Compression.ZipArchiveMode]::Read, $true)
@@ -103,6 +111,32 @@ try {
         }
     }
 
+    if ($dual) {
+        $image = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $release $setupName))
+        if (([string] $image.ProductVersion).TrimEnd(' ') -cne $Version -or
+            ([string] $image.ProductName).TrimEnd(' ') -cne 'WinCore Manager') {
+            throw 'Setup image identity differs from the expected release.'
+        }
+        $executable = $locks[$setupName]
+        $reader = [IO.BinaryReader]::new($executable, [Text.Encoding]::ASCII, $true)
+        try {
+            if ($reader.ReadUInt16() -ne 0x5a4d) { throw 'Missing Setup DOS header.' }
+            $executable.Position = 0x3c
+            $peOffset = $reader.ReadUInt32()
+            if ($peOffset -lt 0x40 -or $peOffset -gt ($executable.Length - 6)) { throw 'Invalid Setup PE header offset.' }
+            $executable.Position = $peOffset
+            if ($reader.ReadUInt32() -ne 0x4550 -or $reader.ReadUInt16() -ne 0x8664) {
+                throw 'The Setup image must be a Windows x64 PE.'
+            }
+        } finally { $reader.Dispose() }
+        $expectedManifest = (@('wincore-distribution/1', "version=$Version", "commit=$ExpectedCommit") +
+            @(foreach ($name in $setupName, $portableName, $sourceName) { "$($listed[$name])  $name" })) -join [char]10
+        $path = Join-Path $release $distributionName
+        if ($Mode -eq 'UnsignedCandidate' -and [IO.File]::ReadAllText($path) -cne ($expectedManifest + [char]10)) {
+            throw 'Distribution manifest differs from the verified artifacts.'
+        }
+    }
+
     if ($Mode -in @('UnsignedCandidate', 'LegacyUnsigned')) {
         $zip = [IO.Compression.ZipArchive]::new($locks[$portableName], [IO.Compression.ZipArchiveMode]::Read, $true)
         try {
@@ -122,8 +156,10 @@ try {
         $project = Join-Path $PSScriptRoot 'PortableReleaseVerifier/PortableReleaseVerifier.csproj'
         Push-Location -LiteralPath $repo
         try {
-            & $Dotnet run --project $project -c Release -- (Join-Path $release $portableName) $publicKey $pin $Version $ExpectedCommit $channel | Tee-Object -Variable verifierResult | Out-Host
-            if ($LASTEXITCODE -ne 0) { throw "Signed portable release verification failed. $($verifierResult -join ' ')" }
+            $arguments = @((Join-Path $release $portableName), $publicKey, $pin, $Version, $ExpectedCommit, $channel)
+            if ($dual) { $arguments += (Join-Path $release $setupName), (Join-Path $release $distributionName), (Join-Path $release $sourceName) }
+            & $Dotnet run --project $project -c Release -- @arguments | Tee-Object -Variable verifierResult | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "Signed release verification failed. $($verifierResult -join ' ')" }
         } finally { Pop-Location }
     }
     # E15A-B04: NtRenameKey bugchecked Windows build 26300; no shipped binary may name a registry key rename.
@@ -132,6 +168,12 @@ try {
     $needles = foreach ($name in $forbiddenNames) { $name; $latin1.GetString([Text.Encoding]::Unicode.GetBytes($name)) }
     $binaryZip = [IO.Compression.ZipArchive]::new($locks[$portableName], [IO.Compression.ZipArchiveMode]::Read, $true)
     try {
+        # The RC.27 updater refuses Spanish culture folders. Every package keeps them at the root, and every Stable
+        # version must carry the Spanish satellite there, whatever its number.
+        if (@($binaryZip.Entries | Where-Object { $_.FullName -match '^WinCoreManager/es(?:-ES)?/' }).Count -or
+            ($Version -cnotmatch '-rc\.' -and !$binaryZip.GetEntry('WinCoreManager/WinCoreManager.resources.es.dll'))) {
+            throw 'Spanish satellites must be at the package root for RC.27 update compatibility.'
+        }
         $scanned = 0
         foreach ($entry in @($binaryZip.Entries | Where-Object { $_.Name -match '\.(dll|exe|sys)$' })) {
             $buffer = [IO.MemoryStream]::new()

@@ -10,20 +10,22 @@
 
 <h1 align="center">WinCore Manager</h1>
 
-<p align="center">Manutenção, diagnóstico e monitoramento supervisionados para Windows 10 e 11, em um único aplicativo portátil.</p>
+<p align="center">Manutenção, diagnóstico e monitoramento supervisionados para Windows 10 e 11.</p>
+
+<p align="center"><b>Site oficial:</b> <a href="https://wincoremanager.pages.dev">wincoremanager.pages.dev</a></p>
 
 O WinCore Manager reúne em uma só janela atualizações de aplicativos e drivers, reparo do sistema, desinstalação, inicialização, limpeza, configurações do Windows, informações de hardware, monitoramento de processos e benchmarks. Ele primeiro lê, mostra o que encontrou e pergunta antes de mudar o sistema. As mudanças que faz por conta própria são atualizar a si mesmo, o que você pode [desativar](#atualização-do-wincore-manager), e manter o App Installer do WinGet atualizado na inicialização, no máximo uma vez por dia. É escrito em C# com WPF sobre o .NET 10.
 
-**Versão candidata 1.0.0-rc.27 (pré-lançamento).** Consulte os [downloads oficiais](https://github.com/rsehenth/WinCore-Manager/releases) para verificar a disponibilidade. A versão publicada anterior é a [1.0.0-rc.26](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0-rc.26). Leia as [Limitações conhecidas](#limitações-conhecidas) antes de usar.
+**O WinCore Manager 1.0.0 é a primeira versão estável.** Consulte a página oficial de releases para verificar a disponibilidade e confira as limitações conhecidas antes de usar. [Releases](https://github.com/rsehenth/WinCore-Manager/releases) · [Limitações conhecidas](#limitações-conhecidas)
 
-**Conteúdo:** [Objetivos](#objetivos), [Novidades](#novidades-da-100-rc27), [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Requisitos](#requisitos-de-sistema-e-compatibilidade), [Download](#download-e-uso-portátil), [Atualização](#atualização-do-wincore-manager), [Segurança e privacidade](#segurança-e-privacidade), [Limitações](#limitações-conhecidas), [Tecnologias](#tecnologias), [Compilação](#compilação-a-partir-do-código-fonte), [Links](#links-oficiais), [Licença](#licença)
+**Conteúdo:** [Objetivos](#objetivos), [Novidades](#novidades-da-100), [Capturas de tela](#capturas-de-tela), [Funcionalidades](#funcionalidades), [Requisitos](#requisitos-de-sistema-e-compatibilidade), [Download e instalação](#download-e-instalação), [Atualização](#atualização-do-wincore-manager), [Segurança e privacidade](#segurança-e-privacidade), [Limitações](#limitações-conhecidas), [Tecnologias](#tecnologias), [Compilação](#compilação-a-partir-do-código-fonte), [Links](#links-oficiais), [Licença](#licença)
 
 ## Objetivos
 
 - Reunir a manutenção comum do Windows em um só lugar, usando as ferramentas do próprio Windows (WinGet, Windows Update, SFC, DISM, CHKDSK) em vez de substituí-las.
 - Mostrar o que foi lido, o que não pôde ser lido e o que mudaria, antes de mudar.
 - Manter as alterações reversíveis quando o Windows permite, com histórico local do que foi feito.
-- Funcionar como aplicativo portátil, sem conta e sem telemetria.
+- Funcionar sem conta e sem telemetria, como aplicativo instalado ou como cópia portátil.
 
 O WinCore Manager não é um antivírus e não substitui o Microsoft Defender nem outras ferramentas de segurança.
 
@@ -31,33 +33,62 @@ O WinCore Manager está em desenvolvimento ativo, com trabalho e melhorias reali
 
 Mais de 10 usuários externos já testaram o WinCore Manager. O mantenedor também testou o aplicativo em outros três computadores, incluindo um notebook de hardware mais antigo. Os resultados foram satisfatórios nos cenários avaliados. Esses testes ocorreram ao longo do desenvolvimento do projeto, com cobertura que varia conforme a versão, o hardware e a configuração do Windows.
 
-## Novidades da 1.0.0-rc.27
+## Novidades da 1.0.0
+
+- **Primeira versão estável.** A 1.0.0 encerra o ciclo de versões candidatas que terminou na 1.0.0-rc.27.
+- **Duas formas de obter:** um instalador (`setup.exe`) e um ZIP portátil, ambos gerados a partir do mesmo commit de código. Veja [Download e instalação](#download-e-instalação).
+- **Três idiomas:** Português (Brasil), English (United States) e Español. Uma janela na primeira abertura permite escolher, e você pode trocar a qualquer momento nas Configurações.
+- **Central de Apps com 75 aplicativos recomendados** e um aviso localizado ao lado dos itens Corrigir Explorer e MarkText.
+- **Sensores:** uma janela de Saúde dos Discos com a condição de cada disco.
+- **Menu lateral recolhível** em todos os módulos, para dar mais espaço ao conteúdo.
+- **Preferência permanente de administrador:** em Configurações, **Sempre executar como administrador** pede elevação sempre que você abrir o WinCore Manager. Vem desativada por padrão.
+- **Efeitos sonoros configuráveis:** um som de abertura e um som de conclusão de tarefa, ativados por padrão, e cada um pode ser desligado nas Configurações.
+- **Capturas de tela oficiais atualizadas** para a 1.0.0, em inglês (Estados Unidos), nos temas claro e escuro.
+- **Pacotes de atualização assinados:** os pacotes são verificados com assinatura ECDSA P-256, além de SHA-256 e manifesto.
+
+Também incluídas do ciclo anterior (1.0.0-rc.27):
 
 - **Desinstalador Avançado:** identificação aprimorada de resíduos, limpeza seletiva, backups verificáveis, quarentena, recuperação e histórico de operações.
 - **Manutenção:** atalhos para o Gerenciador de Dispositivos e o Gerenciamento de Disco e reinicialização do Explorer do Windows mediante confirmação.
 - **Inicializar e Tweaks:** progresso baseado nas etapas concluídas da investigação de inicialização e atalho para as Notificações do Windows.
-- **Meu Computador:** a nova aba Resumo do Meu Computador reúne informações de hardware e do Windows.
+- **Meu Computador:** a aba Resumo do Meu Computador reúne informações de hardware e do Windows.
 
-Veja as [notas da versão](releases/v1.0.0-rc.27.md) e o [changelog](../CHANGELOG.md) para detalhes e limitações.
+Veja o [changelog](../CHANGELOG.md) para detalhes e limitações.
 
 ## Capturas de tela
 
-[Sobre](assets/screenshots/pt-BR/about.webp)
+As imagens mostram o WinCore Manager 1.0.0 em **inglês (Estados Unidos)**, no tema escuro, salvo indicação. Elas são renderizadas pelo harness visual do repositório a partir das páginas reais do aplicativo, com **dados de demonstração**: hardware, aplicativos, processos e leituras são inventados. A barra de título nativa não aparece. Selecione uma imagem para vê-la em tamanho original.
 
-As imagens mostram as páginas da 1.0.0-rc.26, renderizadas pelo harness visual do repositório com **dados de demonstração**: hardware, aplicativos, processos e leituras são inventados. A barra de título nativa não aparece. Selecione uma imagem para vê-la em tamanho original.
+A janela de primeira abertura lista os três idiomas de propósito. A imagem da Análise Avançada de Espaço ainda mostra uma versão anterior e será substituída.
 
-![Painel com medidores de CPU, memória, GPU e disco, estado do Windows, saúde dos discos e atividade recente (tema escuro)](assets/screenshots/pt-BR/dashboard.webp)
+![Painel com medidores de CPU, memória, GPU e disco, estado do Windows, saúde dos discos e atividade recente](assets/screenshots/en/dashboard.webp)
 
 <details>
 <summary><b>Temas, primeira abertura e tela de abertura</b></summary>
 <br>
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/dashboard-light.webp"><img src="assets/screenshots/pt-BR/dashboard-light.webp" alt="Painel no tema claro"></a><br><sub>Painel no tema claro</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/splash.webp"><img src="assets/screenshots/pt-BR/splash.webp" alt="Tela de abertura"></a><br><sub>Tela de abertura</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/dashboard-light.webp"><img src="assets/screenshots/en/dashboard-light.webp" alt="Painel no tema claro"></a><br><sub>Painel no tema claro</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/app-center-light.webp"><img src="assets/screenshots/en/app-center-light.webp" alt="Central de Apps no tema claro"></a><br><sub>Central de Apps no tema claro</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/first-run-language.webp"><img src="assets/screenshots/pt-BR/first-run-language.webp" alt="Seleção de idioma na primeira abertura" width="300"></a><br><sub>Seleção de idioma na primeira abertura</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/first-run-language.webp"><img src="assets/screenshots/en/first-run-language.webp" alt="Escolha de idioma na primeira abertura" width="300"></a><br><sub>Escolha de idioma na primeira abertura</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/splash.webp"><img src="assets/screenshots/en/splash.webp" alt="Tela de abertura"></a><br><sub>Tela de abertura</sub></td>
+  </tr>
+</table>
+</details>
+
+<details>
+<summary><b>Menu lateral, preferências e sons</b></summary>
+<br>
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/sidebar-collapsed.webp"><img src="assets/screenshots/en/sidebar-collapsed.webp" alt="Menu lateral recolhido"></a><br><sub>Menu lateral recolhido</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/settings-preferences.webp"><img src="assets/screenshots/en/settings-preferences.webp" alt="Configurações, preferência de administrador"></a><br><sub>Configurações, preferência de administrador</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/settings-sounds.webp"><img src="assets/screenshots/en/settings-sounds.webp" alt="Configurações, sons e idioma"></a><br><sub>Configurações, sons e idioma</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/settings.webp"><img src="assets/screenshots/en/settings.webp" alt="Configurações"></a><br><sub>Configurações</sub></td>
   </tr>
 </table>
 </details>
@@ -67,11 +98,11 @@ As imagens mostram as páginas da 1.0.0-rc.26, renderizadas pelo harness visual 
 <br>
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/updates.webp"><img src="assets/screenshots/pt-BR/updates.webp" alt="Atualizações"></a><br><sub>Atualizações</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/drivers.webp"><img src="assets/screenshots/pt-BR/drivers.webp" alt="Atualizador de Drivers"></a><br><sub>Atualizador de Drivers</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/updates.webp"><img src="assets/screenshots/en/updates.webp" alt="Atualizações"></a><br><sub>Atualizações</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/drivers.webp"><img src="assets/screenshots/en/drivers.webp" alt="Atualizador de Drivers"></a><br><sub>Atualizador de Drivers</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center" valign="top"><a href="assets/screenshots/pt-BR/updates-progress.webp"><img src="assets/screenshots/pt-BR/updates-progress.webp" alt="Progresso do download de uma atualização"></a><br><sub>Progresso do download de uma atualização</sub></td>
+    <td colspan="2" align="center" valign="top"><a href="assets/screenshots/en/updates-progress.webp"><img src="assets/screenshots/en/updates-progress.webp" alt="Progresso do download de uma atualização"></a><br><sub>Progresso do download de uma atualização</sub></td>
   </tr>
 </table>
 </details>
@@ -81,12 +112,12 @@ As imagens mostram as páginas da 1.0.0-rc.26, renderizadas pelo harness visual 
 <br>
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/maintenance.webp"><img src="assets/screenshots/pt-BR/maintenance.webp" alt="Manutenção"></a><br><sub>Manutenção</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/disk-health.webp"><img src="assets/screenshots/pt-BR/disk-health.webp" alt="Saúde dos discos"></a><br><sub>Saúde dos discos</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/maintenance.webp"><img src="assets/screenshots/en/maintenance.webp" alt="Manutenção"></a><br><sub>Manutenção</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/disk-health.webp"><img src="assets/screenshots/en/disk-health.webp" alt="Saúde dos discos"></a><br><sub>Saúde dos discos</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/uninstaller.webp"><img src="assets/screenshots/pt-BR/uninstaller.webp" alt="Desinstalador Avançado"></a><br><sub>Desinstalador Avançado</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/startup.webp"><img src="assets/screenshots/pt-BR/startup.webp" alt="Inicializar"></a><br><sub>Inicializar</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/uninstaller.webp"><img src="assets/screenshots/en/uninstaller.webp" alt="Desinstalador Avançado"></a><br><sub>Desinstalador Avançado</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/startup.webp"><img src="assets/screenshots/en/startup.webp" alt="Inicializar"></a><br><sub>Inicializar</sub></td>
   </tr>
 </table>
 </details>
@@ -96,8 +127,8 @@ As imagens mostram as páginas da 1.0.0-rc.26, renderizadas pelo harness visual 
 <br>
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/cleanup.webp"><img src="assets/screenshots/pt-BR/cleanup.webp" alt="Limpeza"></a><br><sub>Limpeza</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/space-analysis.webp"><img src="assets/screenshots/pt-BR/space-analysis.webp" alt="Análise Avançada de Espaço"></a><br><sub>Análise Avançada de Espaço</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/cleanup.webp"><img src="assets/screenshots/en/cleanup.webp" alt="Limpeza"></a><br><sub>Limpeza</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/space-analysis.webp"><img src="assets/screenshots/en/space-analysis.webp" alt="Análise Avançada de Espaço"></a><br><sub>Análise Avançada de Espaço (versão anterior)</sub></td>
   </tr>
 </table>
 </details>
@@ -107,12 +138,16 @@ As imagens mostram as páginas da 1.0.0-rc.26, renderizadas pelo harness visual 
 <br>
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/tweaks.webp"><img src="assets/screenshots/pt-BR/tweaks.webp" alt="Tweaks"></a><br><sub>Tweaks</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/tweaks-settings.webp"><img src="assets/screenshots/pt-BR/tweaks-settings.webp" alt="Tweaks, outros ajustes do Windows"></a><br><sub>Tweaks, outros ajustes do Windows</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/tweaks.webp"><img src="assets/screenshots/en/tweaks.webp" alt="Tweaks"></a><br><sub>Tweaks</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/tweaks-settings.webp"><img src="assets/screenshots/en/tweaks-settings.webp" alt="Tweaks, outros ajustes do Windows"></a><br><sub>Tweaks, outros ajustes do Windows</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/privacy.webp"><img src="assets/screenshots/pt-BR/privacy.webp" alt="Privacidade e Segurança"></a><br><sub>Privacidade e Segurança</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/services.webp"><img src="assets/screenshots/pt-BR/services.webp" alt="Explicação de um serviço"></a><br><sub>Explicação de um serviço</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/menu-delay.webp"><img src="assets/screenshots/en/menu-delay.webp" alt="Acelerar abertura de menus"></a><br><sub>Acelerar abertura de menus</sub></td>
+    <td width="50%"></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/privacy.webp"><img src="assets/screenshots/en/privacy.webp" alt="Privacidade e Segurança"></a><br><sub>Privacidade e Segurança</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/services.webp"><img src="assets/screenshots/en/services.webp" alt="Explicação de um serviço"></a><br><sub>Explicação de um serviço</sub></td>
   </tr>
 </table>
 </details>
@@ -122,30 +157,30 @@ As imagens mostram as páginas da 1.0.0-rc.26, renderizadas pelo harness visual 
 <br>
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/my-computer.webp"><img src="assets/screenshots/pt-BR/my-computer.webp" alt="Meu Computador"></a><br><sub>Meu Computador</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/sensors.webp"><img src="assets/screenshots/pt-BR/sensors.webp" alt="Sensores"></a><br><sub>Sensores</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/my-computer.webp"><img src="assets/screenshots/en/my-computer.webp" alt="Meu Computador"></a><br><sub>Meu Computador</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/sensors.webp"><img src="assets/screenshots/en/sensors.webp" alt="Sensores"></a><br><sub>Sensores</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/process-overview.webp"><img src="assets/screenshots/pt-BR/process-overview.webp" alt="Monitor de Processos, visão geral"></a><br><sub>Monitor de Processos, visão geral</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/process-list.webp"><img src="assets/screenshots/pt-BR/process-list.webp" alt="Monitor de Processos, processos"></a><br><sub>Monitor de Processos, processos</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/process-overview.webp"><img src="assets/screenshots/en/process-overview.webp" alt="Monitor de Processos, visão geral"></a><br><sub>Monitor de Processos, visão geral</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/process-list.webp"><img src="assets/screenshots/en/process-list.webp" alt="Monitor de Processos, processos"></a><br><sub>Monitor de Processos, processos</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/process-recommendations.webp"><img src="assets/screenshots/pt-BR/process-recommendations.webp" alt="Monitor de Processos, recomendações"></a><br><sub>Monitor de Processos, recomendações</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/widget.webp"><img src="assets/screenshots/pt-BR/widget.webp" alt="Widget WinCore Monitor" width="300"></a><br><sub>Widget WinCore Monitor</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/process-recommendations.webp"><img src="assets/screenshots/en/process-recommendations.webp" alt="Monitor de Processos, recomendações"></a><br><sub>Monitor de Processos, recomendações</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/widget.webp"><img src="assets/screenshots/en/widget.webp" alt="Widget WinCore Monitor" width="300"></a><br><sub>Widget WinCore Monitor</sub></td>
   </tr>
 </table>
 </details>
 
 <details>
-<summary><b>Benchmark, Central de Apps e Configurações</b></summary>
+<summary><b>Benchmark, Central de Apps e Sobre</b></summary>
 <br>
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/benchmark.webp"><img src="assets/screenshots/pt-BR/benchmark.webp" alt="Benchmark"></a><br><sub>Benchmark</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/app-center.webp"><img src="assets/screenshots/pt-BR/app-center.webp" alt="Central de Apps"></a><br><sub>Central de Apps</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/benchmark.webp"><img src="assets/screenshots/en/benchmark.webp" alt="Benchmark"></a><br><sub>Benchmark</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/app-center.webp"><img src="assets/screenshots/en/app-center.webp" alt="Central de Apps"></a><br><sub>Central de Apps</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/settings.webp"><img src="assets/screenshots/pt-BR/settings.webp" alt="Configurações"></a><br><sub>Configurações</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/about.webp"><img src="assets/screenshots/en/about.webp" alt="Sobre"></a><br><sub>Sobre</sub></td>
   </tr>
 </table>
 </details>
@@ -181,7 +216,7 @@ Medidores ao vivo de CPU, memória, GPU e disco do sistema, edição e ativaçã
 - O cancelamento é informado na hora. Uma etapa que não pode ser interrompida com segurança termina, e nenhuma outra começa. SFC e DISM são protegidos contra encerramento involuntário, e o cancelamento autorizado é preservado.
 - Abre a Ferramenta de Remoção de Software Mal-Intencionado, o Diagnóstico de Memória do Windows, o Gerenciador de Dispositivos e o Gerenciamento de Disco. A reinicialização do Explorer do Windows afeta a sessão atual e exige confirmação.
 
-**Saúde dos discos.** Condição, temperatura, vida útil restante, desgaste, horas ligado e setores realocados ou pendentes, quando o disco e o Windows os informam. Somente leitura; nenhum teste destrutivo.
+**Saúde dos discos.** Condição, temperatura, vida útil restante, desgaste, horas ligado e setores realocados ou pendentes, quando o disco e o Windows os informam. Somente leitura; nenhum teste destrutivo. As mesmas informações estão em uma janela de Saúde dos Discos a partir de **Sensores**.
 
 **Eventos do Windows.** Lista somente leitura dos eventos relevantes, com filtros, ocorrências agrupadas, mensagens originais, explicação em linguagem simples e exportação para TXT.
 
@@ -212,7 +247,7 @@ A **Análise Avançada de Espaço** examina um disco ou pasta, mapeia e classifi
 
 ### Tweaks
 
-Uma página, com cada ajuste em um cartão individual: plano de energia, tempos de tela e suspensão, opções do Explorador de Arquivos, Notificações do Windows, informações da Restauração do Sistema, opções de desempenho do Windows, captura de jogos em segundo plano, indexação da pesquisa, Widgets, execução em segundo plano e inicialização otimizada do Edge, Otimização de Entrega, sugestões, sincronização, aparência e hibernação, com o estado atual quando ele pode ser lido. A maioria abre a tela correspondente do Windows ou do Edge; a hibernação pode ser alterada e restaurada pelo WinCore. Aplicar, desfazer e o histórico continuam como antes. A escolha Básico/Avançado e a seção Aplicativos em segundo plano deixaram de fazer parte da página.
+Uma página, com cada ajuste em um cartão individual: plano de energia, tempos de tela e suspensão, opções do Explorador de Arquivos, Notificações do Windows, informações da Restauração do Sistema, opções de desempenho do Windows, captura de jogos em segundo plano, indexação da pesquisa, Widgets, execução em segundo plano e inicialização otimizada do Edge, Otimização de Entrega, sugestões, sincronização, aparência e hibernação, com o estado atual quando ele pode ser lido. A maioria abre a tela correspondente do Windows ou do Edge; a hibernação pode ser alterada e restaurada pelo WinCore. Aplicar, desfazer e o histórico continuam como antes. A escolha Básico/Avançado e a seção Aplicativos em segundo plano deixaram de fazer parte da página. **Acelerar abertura de menus** muda o atraso de menus de 400 ms para 50 ms, guarda com exatidão o valor original da sua conta e pode ser revertido pelo WinCore.
 
 ### Privacidade e Segurança
 
@@ -224,7 +259,7 @@ Uma página, com cada ajuste em um cartão individual: plano de energia, tempos 
 ### Meu Computador e Sensores
 
 - **Meu Computador:** inventário de Windows, processador, vídeo, memória, armazenamento, placa-mãe, firmware, rede e monitores, por categoria ou em lista completa, com exportação para TXT. A primeira aba, **Resumo do Meu Computador**, reúne informações do Windows e do hardware com base no inventário.
-- **Sensores:** uso e frequência do processador, memória, temperatura e saúde dos discos e, na NVIDIA, temperatura, frequências, potência, memória de vídeo e ventoinhas quando o driver informa. A temperatura da CPU em processadores Intel compatíveis exige o WinCore como administrador e o driver [PawnIO](https://pawnio.eu/) 2.2 ou posterior já instalado. Leituras ausentes aparecem como indisponíveis. A página mantém os cartões de resumo e o atalho Saúde dos Discos; a seção recolhível de diagnóstico avançado foi removida, e as fontes dos sensores e a proteção térmica não mudaram.
+- **Sensores:** uso e frequência do processador, memória, temperatura e saúde dos discos e, na NVIDIA, temperatura, frequências, potência, memória de vídeo e ventoinhas quando o driver informa. A temperatura da CPU em processadores Intel compatíveis exige o WinCore como administrador e o driver [PawnIO](https://pawnio.eu/) 2.2 ou posterior já instalado. Leituras ausentes aparecem como indisponíveis. A página mantém os cartões de resumo e a janela de Saúde dos Discos; a seção recolhível de diagnóstico avançado foi removida, e as fontes dos sensores e a proteção térmica não mudaram.
 
 ### Monitor de Processos
 
@@ -246,17 +281,18 @@ O uso de rede **por processo não está disponível**; apenas o total dos adapta
 
 ### Benchmark
 
-Testes de processador, gráficos, memória, disco e rede, com histórico local e o WinCore Score ([método WCS-1](BENCHMARK.md)). Benchmarks medem velocidade. O **teste de estresse**, separado, carrega o processador, a GPU ou ambos, com proteção térmica; **não há** teste de estresse de memória RAM nem de discos. O teste de internet só roda quando você pede e transfere até 200 MB em cada sentido.
+Testes de processador, gráficos, memória, disco e rede, com histórico local e o WinCore Score ([método WCS-1](BENCHMARK.md), em português). Benchmarks medem velocidade. O **teste de estresse**, separado, carrega o processador, a GPU ou ambos, com proteção térmica; **não há** teste de estresse de memória RAM nem de discos. O teste de internet só roda quando você pede e transfere até 200 MB em cada sentido.
 
 ### Central de Apps
 
-74 aplicativos recomendados com menu lateral de categorias. Muitos são instalados pelo WinGet ou pela Microsoft Store; outros apontam para o fabricante ou exigem download manual. É possível pesquisar nas fontes `winget` e `msstore`, verificar o que está instalado, salvar kits e revisar a fila antes de começar. O ícone do Viber usa a fonte oficial do domínio de conta, e correções de tradução foram aplicadas. O .NET Framework 3.5 pode ser ativado em versões compatíveis do Windows.
+75 aplicativos recomendados com menu lateral de categorias. Muitos são instalados pelo WinGet ou pela Microsoft Store; outros apontam para o fabricante ou exigem download manual. Um aviso localizado fica ao lado dos itens Corrigir Explorer e MarkText. É possível pesquisar nas fontes `winget` e `msstore`, verificar o que está instalado, salvar kits e revisar a fila antes de começar. O ícone do Viber usa a fonte oficial do domínio de conta, e correções de tradução foram aplicadas. O .NET Framework 3.5 pode ser ativado em versões compatíveis do Windows.
 
-### Histórico, Configurações e idiomas
+### Configurações, sons e idiomas
 
 - Histórico local pesquisável de operações e resultados, com retenção configurável.
-- Configurações: modo administrador, tema, widget, comportamento ao fechar, iniciar com o Windows, idioma, atualizações e armazenamento.
-- Português (Brasil) e inglês (Estados Unidos), escolhidos na [primeira abertura](#primeira-abertura-e-idioma) e trocados imediatamente nas Configurações. Temas claro (padrão) e escuro, e alto contraste do Windows.
+- **Configurações:** modo administrador (incluindo **Sempre executar como administrador**, desativada por padrão), tema, widget, comportamento ao fechar, iniciar com o Windows, idioma, sons, atualizações e armazenamento.
+- **Efeitos sonoros:** um som ao abrir o WinCore Manager e um som quando uma operação termina com sucesso. Ambos vêm ativados por padrão e podem ser desligados separadamente.
+- Português (Brasil), English (United States) e Español, escolhidos na [primeira abertura](#primeira-abertura-e-idioma) e trocados imediatamente nas Configurações. Temas claro (padrão) e escuro, e alto contraste do Windows.
 
 ## Requisitos de sistema e compatibilidade
 
@@ -267,25 +303,40 @@ Testes de processador, gráficos, memória, disco e rede, com histórico local e
 - Privilégios de administrador para manutenção, políticas do dispositivo, serviços, backup e instalação de drivers e entradas que afetam todos os usuários.
 - Os ajustes, leituras e ações disponíveis dependem da versão e edição do Windows, de políticas, do hardware e dos drivers. Por exemplo, os ajustes de Widgets são exclusivos do Windows 11 e o Recall depende de hardware compatível.
 
-## Download e uso portátil
+## Download e instalação
 
-O WinCore Manager é um ZIP portátil autocontido para Windows x64. Não há instalador.
+O WinCore Manager 1.0.0 é distribuído em duas formas, geradas juntas a partir do mesmo commit:
 
-1. Na [página de releases](https://github.com/rsehenth/WinCore-Manager/releases), baixe `WinCoreManager-<versão>-win-x64-portable.zip` e `SHA256SUMS.txt`.
+- **Instalador (`WinCoreManager-<versão>-win-x64-setup.exe`):** instala o aplicativo para todos os usuários com consentimento de administrador e oferece atalho no menu Iniciar, reparo e desinstalação pelo próprio Windows. Cada conta mantém suas próprias configurações e dados.
+- **ZIP portátil (`WinCoreManager-<versão>-win-x64-portable.zip`):** autocontido, sem instalação. Útil em um pendrive ou em uma pasta que você controla.
+
+A release inclui `SHA256SUMS.txt`, o ZIP de código-fonte e um manifesto de distribuição que vincula os dois pacotes ao mesmo commit. O atualizador verifica as assinaturas ECDSA P-256 do pacote escolhido e do manifesto. [Notas da versão](releases/v1.0.0.md)
+
+### Verifique o download
+
+1. Na [página de releases](https://github.com/rsehenth/WinCore-Manager/releases), baixe o arquivo desejado e o `SHA256SUMS.txt`.
 2. Compare o hash com a linha desse arquivo no `SHA256SUMS.txt`:
 
    ```powershell
-   Get-FileHash .\WinCoreManager-*-win-x64-portable.zip -Algorithm SHA256
+   Get-FileHash .\WinCoreManager-*-win-x64-setup.exe -Algorithm SHA256
    ```
+
+   Para o ZIP portátil, use o mesmo comando com `.\WinCoreManager-*-win-x64-portable.zip`.
+
+### Uso portátil
 
 3. Extraia em uma **pasta nova na qual você possa gravar**, por exemplo `D:\Apps\WinCoreManager`. Não use `%ProgramFiles%` nem extraia sobre uma cópia antiga.
 4. Abra `WinCoreManager\WinCoreManager.exe`. Uma cópia nova pede primeiro o [idioma](#primeira-abertura-e-idioma).
+
+### Instalador
+
+Execute o `setup.exe` e siga as telas do Windows. O aplicativo inicia no modo padrão, a menos que você peça o modo administrador.
 
 Os binários **não têm assinatura Authenticode**, então o SmartScreen pode avisar sobre editor desconhecido. Veja [SIGNING.md](SIGNING.md).
 
 ### Primeira abertura e idioma
 
-Na primeira abertura de uma cópia nova, uma janela bilíngue aparece antes da tela de abertura e pede **English** ou **Português**.
+Na primeira abertura de uma cópia nova, uma janela trilíngue aparece antes da tela de abertura e pede **English**, **Español** ou **Português**. O idioma de exibição do Windows pré-seleciona a opção correspondente quando ela é suportada.
 
 - A escolha é salva no `settings.json`. A tela de abertura e a janela principal a utilizam, e a pergunta não se repete. É possível mudar depois nas Configurações.
 - Fechar a janela ou pressionar Esc encerra a inicialização sem gravar a escolha.
@@ -294,16 +345,15 @@ Na primeira abertura de uma cópia nova, uma janela bilíngue aparece antes da t
 
 ### Modo administrador
 
-O WinCore inicia com as suas permissões normais. Quando algo exige mais, ele informa e o Windows pede autorização pelo UAC. O Painel e as Configurações podem reiniciá-lo como administrador; o menu lateral mostra o modo atual. Em sessão de administrador, o WinGet roda na conta padrão da sua área de trabalho quando o Windows consegue fornecê-la.
+O WinCore inicia com as suas permissões normais. Quando algo exige mais, ele informa e o Windows pede autorização pelo UAC. O Painel e as Configurações podem reiniciá-lo como administrador; o menu lateral mostra o modo atual. Em Configurações, **Sempre executar como administrador** (desativada por padrão) faz o WinCore pedir elevação sempre que você o abrir manualmente. Em sessão de administrador, o WinGet roda na conta padrão da sua área de trabalho quando o Windows consegue fornecê-la.
 
-### Vindo de uma versão anterior
+### Vindo de uma cópia anterior
 
-Da 1.0.0-rc.25, depois que a rc.26 for publicada: **Configurações → Atualizações do WinCore Manager → Verificar atualizações**, depois baixe e instale. A rc.24 instala automaticamente uma atualização elegível na inicialização quando **Atualizar automaticamente ao iniciar** está ativada, o que é o padrão.
+- **Verificação de atualizações:** **Configurações → Atualizações do WinCore Manager → Verificar atualizações**. Com **Atualizar automaticamente ao iniciar** ativada (o padrão), as atualizações elegíveis são instaladas ao abrir o aplicativo.
+- **De uma cópia portátil antiga:** feche-a, extraia o ZIP novo em uma pasta nova e copie `settings.json` e a pasta `Data\` inteira para a nova pasta `WinCoreManager\`. Não mexa nos binários novos nem nos arquivos `WinCoreManager.package.sha256*`.
 
 <details>
 <summary>De uma cópia que não se atualiza sozinha, ou da 0.2.0-rc.5</summary>
-
-**De uma cópia portátil antiga:** feche-a, extraia o ZIP novo em uma pasta nova e copie `settings.json` e a pasta `Data\` inteira para a nova pasta `WinCoreManager\`. Não mexa nos binários novos nem nos arquivos `WinCoreManager.package.sha256*`.
 
 **Do antigo instalador 0.2.0-rc.5:**
 
@@ -316,20 +366,22 @@ Da 1.0.0-rc.25, depois que a rc.26 for publicada: **Configurações → Atualiza
 
 ## Atualização do WinCore Manager
 
-**Atualizar automaticamente ao iniciar** vem ativada por padrão, inclusive para quem já tinha a verificação na abertura ligada. Com ela ativada, o WinCore consulta as releases oficiais no GitHub ao abrir, baixa a atualização elegível, valida e instala **sem perguntar novamente**, e reinicia. Desative nas Configurações para interromper as consultas automáticas na abertura. Verificar e instalar manualmente continua disponível, com confirmação.
+**Atualizar automaticamente ao iniciar** vem ativada por padrão. O WinCore consulta as releases oficiais no GitHub ao abrir. A edição portátil baixa e aplica a atualização elegível após verificá-la e então reinicia. A edição instalada exibe um aviso de atualização. Quando você escolhe instalar, o WinCore verifica o instalador e solicita o consentimento de administrador do Windows. Abra o aplicativo pelo menu Iniciar após a conclusão do instalador. Desative a opção para interromper as verificações na abertura. A consulta manual continua disponível.
 
-- A instalação exige uma cópia autenticada (com a chave pública P-256 do autor e manifesto de pacote assinado), uma release com assinatura `.zip.sig` e uma pasta portátil que o WinCore possa substituir.
-- Tamanho, SHA-256, assinatura P-256, manifesto, versão e canal do ZIP são conferidos. Downgrade é recusado.
-- Os arquivos atuais recebem backup antes. Uma atualização que falha é revertida, inclusive quando a versão nova não abre, e `Recovery\WinCoreManager.Recover.exe` trata atualizações interrompidas ([guia de recuperação](../tasks/RECUPERACAO-RECOVERY.md)). Configurações e `Data\` são mantidas.
+- A atualização automática da edição portátil exige uma cópia autenticada, uma release com assinatura `.zip.sig` e uma pasta portátil gravável. O atualizador da edição instalada usa o EXE do instalador e o manifesto de distribuição assinados.
+- O atualizador confere tamanho, SHA-256, assinatura ECDSA P-256, versão e canal do pacote. Downgrade é recusado.
+- O atualizador portátil faz backup dos arquivos atuais e reverte se a nova versão falhar ao abrir. A ferramenta de recuperação inclusa trata atualizações portáteis interrompidas. Configurações e `Data\` são mantidas. [Guia de recuperação](../tasks/RECUPERACAO-RECOVERY.md)
 - Se a atualização não puder ser aplicada com segurança (sem internet, falha de validação, operação que não pode ser interrompida, sessão inadequada), a versão instalada abre normalmente.
-- O UAC e as demais proteções do Windows não são contornados. Em sessão de administrador, a atualização exige a mesma conta da área de trabalho e o WinCore reabre em modo padrão.
+- Em sessão de administrador, a atualização portátil exige a mesma conta da área de trabalho e o WinCore reabre em modo padrão.
 - Fechar a tela de abertura adia a atualização.
 
-**P-256 não é Authenticode.** A assinatura P-256 permite ao WinCore autenticar os próprios pacotes de atualização. Ela não assina o executável para o Windows, e os binários publicados não têm assinatura Authenticode.
+**ECDSA P-256 não é Authenticode.** A assinatura P-256 permite ao WinCore autenticar os próprios pacotes de atualização. Ela não assina o executável para o Windows, e os binários publicados não têm assinatura Authenticode.
 
 ## Segurança e privacidade
 
-- Operações que mudam o sistema pedem confirmação. Políticas do Windows ainda podem bloqueá-las. A autoatualização segue a preferência própria, e a manutenção diária do WinGet descrita acima altera apenas o App Installer, e somente quando a versão instalada é anterior à mínima suportada.
+- **Recuperação de dados em primeiro lugar.** Operações que mudam o sistema pedem confirmação. Arquivos removidos vão para quarentena antes de qualquer exclusão definitiva, os backups são verificados antes de entradas do Registro serem removidas, e operações interrompidas podem ser recuperadas pelo histórico. A recuperação nunca sobrescreve dados existentes.
+- **Atualizações assinadas.** Os pacotes são conferidos com assinatura ECDSA P-256, hash SHA-256 e manifesto assinado antes da instalação, e uma atualização que falha é revertida.
+- Políticas do Windows ainda podem bloquear operações. A autoatualização segue a preferência própria, e a manutenção diária do WinGet descrita acima altera apenas o App Installer, e somente quando a versão instalada é anterior à mínima suportada.
 - Não há conta nem telemetria. A rede é usada para consultar e baixar atualizações, WinGet e Microsoft Store, busca de drivers no Windows Update, ícones de aplicativos, o teste de internet quando você o executa e os links que você abre.
 - Histórico, preferências e backups ficam no seu computador. O histórico do Monitor de Processos guarda nome do executável, PID, ação, data e resultado, sem caminhos, argumentos nem amostras.
 - O serviço opcional **SensorHost** não pode ser instalado nesta versão: a instalação exige assinatura Authenticode de produção.
@@ -346,7 +398,7 @@ Relate vulnerabilidades conforme a [política de segurança](../SECURITY.md) (em
 
 ## Limitações conhecidas
 
-- Versão candidata. Os binários publicados para Windows não têm assinatura Authenticode.
+- Os binários publicados para Windows não têm assinatura Authenticode. O SmartScreen pode avisar sobre editor desconhecido. A assinatura ECDSA P-256 autentica os pacotes de atualização; ela não substitui a Authenticode.
 - A continuidade da fila não substitui a detecção de conflitos reais, como outra instalação ativa ou um gerenciador de pacotes ocupado. A confirmação de um aplicativo com múltiplas versões instaladas depende do que o inventário local expõe.
 - Porcentagem, velocidade e tempo restante estimado do download dependem do que o WinGet e o instalador informam. Alguns pacotes expõem apenas porcentagem ou um estado indeterminado. O progresso de SFC, DISM e CHKDSK depende do que essas ferramentas informam.
 - A resolução de ícones depende dos recursos disponíveis no computador; alguns aplicativos ainda podem mostrar um ícone genérico.
@@ -385,7 +437,7 @@ dotnet test WinCoreManager.sln -c Release --no-build -- xUnit.ParallelizeTestCol
 
 Execute as coleções de testes em série: os testes de WPF e de localização compartilham estado do processo. Três testes de quarentena entre volumes exigem `WINCORE_QUARANTINE_SECOND_VOLUME` apontando para um volume NTFS local diferente do volume do `TEMP`.
 
-Gerar o ZIP portátil, o ZIP de código-fonte e o `SHA256SUMS.txt`:
+Para gerar o instalador, o ZIP portátil, o ZIP de código-fonte, o manifesto de distribuição e o `SHA256SUMS.txt`, aponte `WINCORE_INNO_COMPILER` para o `ISCC.exe` fixado do Inno Setup 7.1.1 x64 e execute:
 
 ```powershell
 .\tools\New-PortableRelease.ps1
@@ -412,6 +464,7 @@ Sugestões, relatos de problemas e contribuições da comunidade são bem-vindos
 
 ## Links oficiais
 
+- [Site oficial](https://wincoremanager.pages.dev)
 - [Repositório](https://github.com/rsehenth/WinCore-Manager)
 - [Releases e downloads](https://github.com/rsehenth/WinCore-Manager/releases)
 - [Issues](https://github.com/rsehenth/WinCore-Manager/issues)
@@ -420,7 +473,7 @@ Sugestões, relatos de problemas e contribuições da comunidade são bem-vindos
 
 ## Licença
 
-A aplicação combinada WinCore Manager é distribuída sob a [GNU General Public License versão 3](../LICENSE). Cada release oferece o ZIP de código-fonte correspondente ao lado do ZIP portátil. Os componentes de terceiros mantêm seus próprios avisos e condições de licenciamento; os textos completos estão em [`distribution/Licencas/`](../distribution/Licencas/). Veja as [instruções de distribuição e código-fonte](LICENSING.md), os [avisos de terceiros](../THIRD-PARTY-NOTICES.md) e o [aviso MIT original](../distribution/Licencas/LICENSE-WinCore-Original-MIT.txt) do código anterior do WinCore.
+A aplicação combinada WinCore Manager é distribuída sob a [GNU General Public License versão 3](../LICENSE). Cada release oferece o ZIP de código-fonte correspondente ao lado do instalador e do ZIP portátil. Os componentes de terceiros mantêm seus próprios avisos e condições de licenciamento; os textos completos estão em [`distribution/Licencas/`](../distribution/Licencas/). Veja as [instruções de distribuição e código-fonte](LICENSING.md), os [avisos de terceiros](../THIRD-PARTY-NOTICES.md) e o [aviso MIT original](../distribution/Licencas/LICENSE-WinCore-Original-MIT.txt) do código anterior do WinCore.
 
 ### Marcas e softwares de terceiros
 

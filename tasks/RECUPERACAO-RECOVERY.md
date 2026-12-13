@@ -1,4 +1,4 @@
-# Recuperação do WinCore Manager / WinCore Manager recovery
+# Recuperação do WinCore Manager / WinCore Manager recovery / Recuperación de WinCore Manager
 
 ## Português (Brasil)
 
@@ -33,3 +33,20 @@ Follow this procedure if the helper is missing, Windows rejects it, the result r
 2. Obtain an intact portable package from a source you trust. Check its signature or compare its SHA-256 hash to a reference obtained over an independent trusted channel. Extract the package to a **new**, separate local directory.
 3. Copy readable `settings.json` and the complete `Data` tree together, including any SQLite `-wal` and `-shm` files. Keep the app closed while copying. Copy personal files separately and retain the newly extracted binaries. If there is a read error or insufficient space, keep both folders and collect the recovery log and error details for support.
 4. Open the app from the new directory. Verify preferences, history, and personal files. If the installation uses the Windows account's local data, preserve that directory too. Keep the original folder until these checks are complete.
+
+## Español (internacional)
+
+Si la nueva versión no abre su ventana principal, el actualizador la detiene, restaura y verifica la versión anterior y la vuelve a abrir automáticamente. Use este asistente cuando una actualización se haya interrumpido (por ejemplo, por un apagado) o cuando la aplicación lo solicite.
+
+1. Cierre WinCore Manager y espere a que finalice el actualizador. En la carpeta portátil original, abra **Recovery\WinCoreManager.Recover.exe** con la misma cuenta de Windows que inició la actualización, sin elevación. El asistente funciona aunque WinCoreManager.exe no exista o no se inicie.
+2. Lea el resultado. El asistente lo registra en **Recovery\recovery-*.log** cuando puede escribir en ese directorio. La carpeta portátil también debe permitir el acceso de escritura a su archivo **.wincore-portable.lock**. Si hay archivos en uso, cierre los programas que los usan y vuelva a intentarlo. Si queda poco espacio, libere espacio fuera de la carpeta portátil. Si se deniega el acceso, use la cuenta original y compruebe los permisos del directorio.
+3. Cuando la recuperación confirme que se restauró el paquete anterior, abra la aplicación cuando quiera. El asistente no inicia la aplicación. Ejecutarlo de nuevo verifica el paquete e informa de que no hay ninguna actualización pendiente.
+
+### Cuándo usar una copia nueva
+
+Siga este procedimiento si falta el asistente, Windows lo rechaza, el resultado solicita recuperación manual o la aplicación o el actualizador informa de que el asistente **no superó la comprobación de autenticidad**. El asistente no demuestra su propia autenticidad: la aplicación y el actualizador comprueban su declaración firmada por el publicador antes de cada actualización y antes de recomendarlo. Si la carpeta procede de un origen no confiable o podría haber sido alterada, no ejecute el asistente local; use una copia nueva.
+
+1. Conserve la carpeta original completa, incluidos `.wincore-update`, `Recovery`, `settings.json` y `Data`. Mantenga cerradas todas las instancias que usan esos datos. Conserve también los archivos personales que estén fuera de `Data`. Evite importar o ejecutar archivos de una transacción interrumpida.
+2. Obtenga un paquete portátil íntegro de un origen en el que confíe. Compruebe su firma o compare su SHA-256 con una referencia obtenida por un canal independiente de confianza. Extraiga el paquete en un directorio local **nuevo**, separado del original.
+3. Copie el `settings.json` legible y el árbol `Data` completo como un conjunto, incluidos los archivos SQLite `-wal` y `-shm` que existan. Mantenga la aplicación cerrada durante la copia. Copie los archivos personales por separado y conserve los binarios de la extracción nueva. Si hay un error de lectura o falta de espacio, conserve ambas carpetas y reúna el registro de recuperación y los detalles del error para el soporte.
+4. Abra la aplicación desde el directorio nuevo. Compruebe las preferencias, el historial y los archivos personales. Si la instalación usa los datos locales de la cuenta de Windows, conserve también ese directorio. Mantenga la carpeta original hasta completar estas comprobaciones.

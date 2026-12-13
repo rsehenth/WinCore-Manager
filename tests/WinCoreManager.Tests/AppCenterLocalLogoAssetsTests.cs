@@ -16,7 +16,7 @@ public sealed class AppCenterLocalLogoAssetsTests
     internal static readonly string[] LocalLogoIds =
     [
         "7zip", "adwcleaner", "amd", "aspnet10", "brave", "directx", "ea", "epic", "firefox", "freebuff", "github-cli",
-        "gog", "inkscape", "java", "librewolf", "mediahuman", "misterdownload", "notepad-plus-plus", "opera",
+        "gog", "inkscape", "java", "librewolf", "marktext", "mediahuman", "misterdownload", "notepad-plus-plus", "opera",
         "peazip", "postman", "signal", "slack", "teams", "teamspeak", "telegram", "thunderbird", "tor-browser",
         "tracedraw", "ubisoft", "uv", "viber", "virtualbox", "vivaldi", "vscode", "whatsapp",
         "xbox", "xna", "zen", "zoom", "framework35", "klite", "vc-aio", "soulseek", "opera-gx", "rufus", "ventoy",
@@ -86,13 +86,13 @@ public sealed class AppCenterLocalLogoAssetsTests
     {
         var catalog = EssentialAppCatalog.Apps.Select(app => app.Id).ToHashSet(StringComparer.Ordinal);
         var embedded = LocalLogoIds.Concat(["stirling", "vscodium"]).ToArray();
-        Assert.Equal(47, LocalLogoIds.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(48, LocalLogoIds.Distinct(StringComparer.Ordinal).Count());
         Assert.Subset(catalog, LocalLogoIds.ToHashSet(StringComparer.Ordinal));
-        Assert.Equal(49, embedded.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(50, embedded.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(RemoteOnlyIds.Concat(WithoutArtIds).Order(StringComparer.Ordinal),
             catalog.Except(embedded).Order(StringComparer.Ordinal));
         Assert.Subset(AppCenterIcons.OfficialSources.Keys.ToHashSet(StringComparer.Ordinal), RemoteOnlyIds.ToHashSet(StringComparer.Ordinal));
-        Assert.Equal(74, AppCenterIcons.OfficialSources.Keys.Concat(LocalLogoIds).Append("vscodium")
+        Assert.Equal(75, AppCenterIcons.OfficialSources.Keys.Concat(LocalLogoIds).Append("vscodium")
             .Distinct(StringComparer.Ordinal).Count());
     }
 

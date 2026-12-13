@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Sounds;
 
 namespace WinCoreManager.ViewModels;
 
@@ -15,6 +16,7 @@ public partial class UpdatesViewModel : ViewModelBase
 
     private readonly IWinGetService _winGet;
     private readonly IHistoryService _history;
+    private readonly ISoundService? _sounds;
 
     private CancellationTokenSource? _scanCts;
     private CancellationTokenSource? _updateCts;
@@ -23,11 +25,12 @@ public partial class UpdatesViewModel : ViewModelBase
     private bool _scanIncomplete;
     private ICollectionView? _filteredView;
 
-    public UpdatesViewModel(IWinGetService winGet, IHistoryService history)
+    public UpdatesViewModel(IWinGetService winGet, IHistoryService history, ISoundService? sounds = null)
     {
         Title = LocalizationService.Source("Message.Updates");
         _winGet = winGet;
         _history = history;
+        _sounds = sounds;
 
         Rows.CollectionChanged += (_, _) => NotifySummaryChanged();
     }
@@ -428,6 +431,10 @@ public partial class UpdatesViewModel : ViewModelBase
                 BatchSummary = summary;
                 AppendLog(summary);
                 StatusText = summary;
+                // One effect per finished batch, and only for a fully successful one.
+                if (SoundCompletionPolicy.AllSucceeded(successes, failures, cancelled, inconclusive) &&
+                    remaining == 0 && !ct.IsCancellationRequested && !HasInterruptedUpdate)
+                    _sounds?.NotifyTaskCompleted();
             }
             finally
             {

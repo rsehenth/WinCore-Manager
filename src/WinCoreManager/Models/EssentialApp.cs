@@ -61,6 +61,7 @@ internal static class EssentialAppCatalog
         new("stirling", "Stirling PDF", AppCategory.Productivity, new("https://github.com/Stirling-Tools/Stirling-PDF"), AppOrigin.GitHub, AppNote.Optional, Publisher: "Stirling Tools"),
         new("artcraft", "ArtCraft", AppCategory.Media, new("https://getartcraft.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "artcraft"),
         new("windirstat", "WinDirStat", AppCategory.Productivity, new("https://github.com/windirstat/windirstat"), AppOrigin.GitHub, AppNote.Optional, Publisher: "The WinDirStat Team"),
+        new("marktext", "MarkText", AppCategory.Productivity, new("https://github.com/marktext/marktext"), AppOrigin.GitHub, AppNote.Optional, Publisher: "Jocs"),
         new("recordly", "Recordly", AppCategory.Media, new("https://github.com/webadderallorg/Recordly"), AppOrigin.GitHub, AppNote.Optional, Publisher: "webadderall"),
         new("nextgenup", "NextGenUp", AppCategory.Media, new("https://github.com/riponcm/nextgenUp"), AppOrigin.GitHub, AppNote.Optional),
         new("tracedraw", "TraceDraw", AppCategory.Media, new("https://github.com/tracedraw/tracedraw"), AppOrigin.GitHub, AppNote.Experimental, Publisher: "TraceDraw"),

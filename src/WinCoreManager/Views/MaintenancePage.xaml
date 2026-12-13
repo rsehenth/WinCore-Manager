@@ -442,7 +442,24 @@
                         <StackPanel Grid.Column="1" Margin="12,0,0,0">
                             <TextBlock Text="{loc:Loc Maintenance.Native.Explorer.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
                             <TextBlock Text="{loc:Loc Maintenance.Native.Explorer.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
-                            <Button x:Name="RestartExplorerButton" Content="{loc:Loc Maintenance.Native.Explorer.Action}" AutomationProperties.Name="{loc:Loc Maintenance.Native.Explorer.Title}" HorizontalAlignment="Left" Command="{Binding RestartExplorerCommand}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="RestartExplorerButton" Content="{loc:Loc Maintenance.Native.Explorer.Action}" AutomationProperties.Name="{loc:Loc Maintenance.Native.Explorer.Title}" HorizontalAlignment="Left" VerticalAlignment="Center" Command="{Binding RestartExplorerCommand}" />
+                                <!-- Sem botão nem imagem próprios: o aviso usa só a geometria de advertência e o texto localizado. -->
+                                <Grid x:Name="ExplorerRestartWarning" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Path Style="{StaticResource LineIcon}" Data="{StaticResource Icon.Warning}" Width="14" Height="14"
+                                          Stroke="{DynamicResource WarningBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                                    <TextBlock x:Name="ExplorerRestartWarningText" Grid.Column="1" Text="{loc:Loc Maintenance.Explorer.Warning}"
+                                               Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="6,0,0,0" />
+                                </Grid>
+                            </Grid>
                             <TextBlock Text="{Binding ExplorerResultText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0"
                                        Visibility="{Binding ExplorerResultText, Converter={StaticResource NullToCollapsed}}" AutomationProperties.LiveSetting="Polite" />
                         </StackPanel>

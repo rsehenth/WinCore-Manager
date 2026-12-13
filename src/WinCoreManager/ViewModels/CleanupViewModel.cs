@@ -102,12 +102,16 @@ public partial class CleanupViewModel : ViewModelBase
     public bool CanInteract => !IsBusy;
     public bool ShowOperationProgress => IsBusy && !IsAnalyzing;
 
-    public CleanupViewModel(CleanupService service, IWindowsFeatureConfirmation confirmation)
+    public CleanupViewModel(CleanupService service, IWindowsFeatureConfirmation confirmation,
+        Services.Sounds.ISoundService? sounds = null)
     {
         Title = LocalizationService.Source("Message.Cleanup");
         _service = service;
         _confirmation = confirmation;
+        _sounds = sounds;
     }
+
+    private readonly Services.Sounds.ISoundService? _sounds;
 
     private bool CanRefresh() => !IsBusy;
     private bool CanOpenNative() => !IsBusy && _snapshot.NativeAvailable && WindowsVolume.IsDriveRoot(_snapshot.Volume?.Root);
@@ -180,6 +184,7 @@ public partial class CleanupViewModel : ViewModelBase
             Message = result.Message;
             ResultDetails = result.Details;
             HasResultDetails = result.Details.Length != 0;
+            if (result.Success) _sounds?.NotifyTaskCompleted();
             SetSnapshot(_snapshot with { Categories = _snapshot.Categories.Where(item => item.FileScan is null).ToArray() });
             await LoadAsync(token);
         }
@@ -202,7 +207,9 @@ public partial class CleanupViewModel : ViewModelBase
         ProgressIndeterminate = true;
         try
         {
-            Message = (await _service.EmptyAsync(_snapshot, selection, confirmed, _confirmation.Owner)).Message;
+            var emptied = await _service.EmptyAsync(_snapshot, selection, confirmed, _confirmation.Owner);
+            Message = emptied.Message;
+            if (emptied.Success) _sounds?.NotifyTaskCompleted();
             await LoadAsync();
         }
         finally

@@ -104,6 +104,7 @@ public sealed partial class BenchmarkViewModel
                 TargetOptions[Math.Clamp(StressTargetIndex, 0, 2)].Name, IntensityOptions[Math.Clamp(StressIntensityIndex, 0, 1)].Name, plan.Minutes, StressLimitsText),
                 "Benchmark.Stress.Start") ?? false;
             if (!confirmed) return;
+            using var soundHold = await SuspendSoundsAsync();
             if (plan.UsesGpu) GpuStageVisible = true;
             PhaseText = L("Benchmark.Stress.Running");
             save = true;
@@ -153,6 +154,7 @@ public sealed partial class BenchmarkViewModel
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Error = L("Benchmark.Error.History", e.Message); }
             Message = run.Stress.StoppedEarly && run.Stress.Reason != StressStopReason.Cancelled
                 ? L("Benchmark.Stress.StoppedSafety") : L("Benchmark.Stress.Finished");
+            if (run.Stress.Reason == StressStopReason.Completed) _sounds?.NotifyTaskCompleted();
         }
         Render();
     }
@@ -460,7 +462,19 @@ public sealed partial class BenchmarkViewModel
         {
             File.WriteAllText(path, render(_runs), new System.Text.UTF8Encoding(extension == "csv"));
             Message = L("Benchmark.History.Exported", Path.GetFileName(path));
+            if (IsBusy) _deferredExportSounds++;
+            else _sounds?.NotifyTaskCompleted();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Error = L("Benchmark.Error.Export", e.Message); }
+    }
+
+    private int _deferredExportSounds;
+
+    partial void OnIsBusyChanged(bool value)
+    {
+        if (value) return;
+        var pending = _deferredExportSounds;
+        _deferredExportSounds = 0;
+        for (var i = 0; i < pending; i++) _sounds?.NotifyTaskCompleted();
     }
 }

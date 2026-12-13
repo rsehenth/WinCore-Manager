@@ -4965,6 +4965,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Sensors.Intro" xml:space="preserve"><value>Acompanhe o uso e as leituras que o Windows e os drivers do seu PC disponibilizam.</value></data>
   <data name="Sensors.Details" xml:space="preserve"><value>Fontes e disponibilidade</value></data>
   <data name="Sensors.DiskDetails" xml:space="preserve"><value>Saúde dos Discos</value></data>
+  <data name="DiskHealth.Window.Title" xml:space="preserve"><value>Saúde dos Discos</value></data>
+  <data name="DiskHealth.Window.Subtitle" xml:space="preserve"><value>Diagnóstico e informações SMART</value></data>
   <data name="Sensors.Unavailable" xml:space="preserve"><value>Leituras indisponíveis</value></data>
   <data name="Sensors.NvmeHealth" xml:space="preserve"><value>Saúde SMART do NVMe</value></data>
   <data name="Sensors.DiskActive" xml:space="preserve"><value>Tempo ativo</value></data>
@@ -6036,6 +6038,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Essentials.App.uv" xml:space="preserve"><value>Gerenciador de projetos e pacotes Python da Astral.</value></data>
   <data name="Essentials.App.github-cli" xml:space="preserve"><value>Ferramenta de linha de comando para trabalhar com o GitHub.</value></data>
   <data name="Essentials.App.notepad-plus-plus" xml:space="preserve"><value>Editor de texto e código com realce de sintaxe.</value></data>
+  <data name="Essentials.App.marktext" xml:space="preserve"><value>Editor Markdown gratuito e de código aberto, com visualização em tempo real e interface minimalista, ideal para documentos, anotações e textos formatados.</value></data>
   <data name="Essentials.App.vscodium" xml:space="preserve"><value>Editor de código aberto baseado no projeto VS Code, com distribuição independente.</value></data>
   <data name="Essentials.App.postman" xml:space="preserve"><value>Ferramenta para criar, enviar e organizar requisições de API.</value></data>
   <data name="Essentials.App.virtualbox" xml:space="preserve"><value>Virtualização de sistemas operacionais; pode exigir elevação e reinicialização.</value></data>
@@ -8198,6 +8201,12 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.Ownership.Class.AppData" xml:space="preserve"><value>Dados do aplicativo</value></data>
   <data name="Uninstaller.Ownership.Class.Protected" xml:space="preserve"><value>Protegido</value></data>
   <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve"><value>Associação inconclusiva</value></data>
+  <data name="Uninstaller.Ownership.Class.Unavailable" xml:space="preserve"><value>Operação indisponível</value></data>
+  <data name="Uninstaller.Selective.RegistryKtmNotice" xml:space="preserve"><value>As alterações no Registro exigem uma transação segura do Windows (KTM). Se o KTM estiver indisponível, as chaves de Software elegíveis podem receber um backup verificado e permanecem no Registro.</value></data>
+  <data name="Uninstaller.Ownership.InconclusiveWarning" xml:space="preserve"><value>Alguns itens selecionados possuem associação inconclusiva com o aplicativo desinstalado. Revise cuidadosamente os arquivos, pastas e itens do Registro antes de continuar.</value></data>
+  <data name="Uninstaller.Ownership.Reason.PlausibleAppData" xml:space="preserve"><value>A pasta de dados já existia antes da desinstalação e seu nome ou localização relaciona o item ao aplicativo. A propriedade exclusiva permanece incerta. A remoção pode afetar preferências, registros de atividade ou outros dados.</value></data>
+  <data name="Uninstaller.Ownership.Reason.PlausibleInstallation" xml:space="preserve"><value>O item foi encontrado em uma pasta associada à instalação ou aos dados do aplicativo. A propriedade exclusiva permanece incerta. A remoção pode afetar um componente compartilhado.</value></data>
+  <data name="Uninstaller.Ownership.Reason.PlausibleRegistry" xml:space="preserve"><value>A entrada contém uma referência específica a um caminho do aplicativo. A propriedade exclusiva permanece incerta. A remoção pode afetar uma integração usada por outro aplicativo.</value></data>
   <data name="Uninstaller.Ownership.Reason.DirectOwnership" xml:space="preserve"><value>Identidade do arquivo e vínculo exclusivo com a instalação foram confirmados.</value></data>
   <data name="Uninstaller.Ownership.Reason.ExactReference" xml:space="preserve"><value>O valor aponta exclusivamente para o aplicativo. Removê-lo pode desativar essa integração. A chave e os valores irmãos são preservados.</value></data>
   <data name="Uninstaller.Ownership.Reason.AppData" xml:space="preserve"><value>A remoção pode apagar configurações, perfis, caches, logs ou backups e exigir nova ativação da licença.</value></data>
@@ -8417,6 +8426,7 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Maintenance.Native.Explorer.Title" xml:space="preserve"><value>Problemas com a barra de tarefas?</value></data>
   <data name="Maintenance.Native.Explorer.Description" xml:space="preserve"><value>Reinicie o Explorer do Windows para tentar restaurar a barra de tarefas e a área de trabalho.</value></data>
   <data name="Maintenance.Native.Explorer.Action" xml:space="preserve"><value>Corrigir</value></data>
+  <data name="Maintenance.Explorer.Warning" xml:space="preserve"><value>Aviso: utilize o botão Corrigir apenas se estiver com problemas na barra de tarefas.</value></data>
   <data name="Maintenance.Explorer.ConfirmTitle" xml:space="preserve"><value>Reiniciar o Explorer do Windows</value></data>
   <data name="Maintenance.Explorer.ConfirmMessage" xml:space="preserve"><value>O Explorer do Windows será reiniciado. A barra de tarefas e a área de trabalho poderão desaparecer temporariamente, e janelas ou operações do Explorador de Arquivos poderão ser interrompidas. Deseja continuar?</value></data>
   <data name="Maintenance.Explorer.Status.Restarting" xml:space="preserve"><value>Reiniciando o Explorer do Windows...</value></data>
@@ -8475,5 +8485,154 @@ Deseja selecionar este item nesta revisão?</value></data>
   </data>
   <data name="Uninstaller.Backup.Detail.RegistryRecoveryNeedsKtm" xml:space="preserve">
     <value>Recuperação pendente. A cópia foi preservada e a recuperação requer transações do Registro (KTM).</value>
+  </data>
+  <data name="Sidebar.Collapse" xml:space="preserve">
+    <value>Recolher menu.</value>
+  </data>
+  <data name="Sidebar.Expand" xml:space="preserve">
+    <value>Expandir menu.</value>
+  </data>
+  <data name="Administrator.RestartPrompt" xml:space="preserve"><value>O Windows solicitará sua autorização para reiniciar o WinCore Manager em modo administrador.</value></data>
+  <data name="Administrator.RememberStartup" xml:space="preserve"><value>Sempre iniciar o WinCore Manager como administrador.</value></data>
+  <data name="Administrator.PreferenceHint" xml:space="preserve"><value>Você pode desativar essa preferência em Configurações.</value></data>
+  <data name="Administrator.PreferenceSaveFailed" xml:space="preserve"><value>Não foi possível salvar a preferência. O WinCore Manager continua em modo padrão.</value></data>
+  <data name="Settings.AlwaysRunAsAdministrator" xml:space="preserve"><value>Sempre iniciar como administrador</value></data>
+  <data name="Settings.AlwaysRunAsAdministratorDescription" xml:space="preserve"><value>Solicitar privilégios administrativos automaticamente ao abrir o WinCore Manager.</value></data>
+  <data name="Message.Updater.InstalledRecovery" xml:space="preserve">
+    <value>A instalação está em manutenção ou foi interrompida. Aguarde o instalador terminar. Se foi interrompido, execute de novo o instalador oficial.</value>
+  </data>
+  <data name="Updater.Installed.Confirm" xml:space="preserve">
+    <value>O instalador da versão {0} foi verificado. O WinCore Manager será fechado para que o instalador possa atualizar os arquivos. Ao terminar, abra o aplicativo pelo menu Iniciar.</value>
+  </data>
+  <data name="Administrator.ProtectionStartupNotice" xml:space="preserve">
+    <value>A Proteção de Administrador do Windows está ativa. Com ela, a elevação usa uma conta administrativa separada, e o WinCore Manager não pode transferir esta sessão para essa conta. A opção “Sempre iniciar como administrador” foi desativada nesta conta para evitar pedidos de elevação sem efeito. O aplicativo continua em modo padrão.</value>
+  </data>
+  <data name="Settings.AlwaysRunAsAdministratorProtection" xml:space="preserve">
+    <value>Indisponível com a Proteção de Administrador do Windows: a elevação usa outra conta e não pode reabrir esta sessão.</value>
+  </data>
+  <data name="MenuDelay.Title" xml:space="preserve">
+    <value>Acelerar abertura de menus</value>
+  </data>
+  <data name="MenuDelay.Description" xml:space="preserve">
+    <value>Reduz o tempo de espera para a abertura automática de submenus compatíveis do Windows de 400 ms (padrão convencional) para 50 ms, proporcionando uma interface mais responsiva. Não aumenta o desempenho do processador, da GPU ou o FPS em jogos.</value>
+  </data>
+  <data name="MenuDelay.CurrentLabel" xml:space="preserve">
+    <value>Valor atual</value>
+  </data>
+  <data name="MenuDelay.ValueMilliseconds" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="MenuDelay.ValueMissing" xml:space="preserve">
+    <value>Ausente no Registro</value>
+  </data>
+  <data name="MenuDelay.ValueInvalid" xml:space="preserve">
+    <value>Valor inválido</value>
+  </data>
+  <data name="MenuDelay.RegistryMissing" xml:space="preserve">
+    <value>Valor ausente no Registro.</value>
+  </data>
+  <data name="MenuDelay.RegistryValue" xml:space="preserve">
+    <value>Registro: {0}</value>
+  </data>
+  <data name="MenuDelay.BackupOriginal" xml:space="preserve">
+    <value>Backup original: {0}.</value>
+  </data>
+  <data name="MenuDelay.NoBackupStored" xml:space="preserve">
+    <value>Sem backup da condição original. A restauração exata não está disponível.</value>
+  </data>
+  <data name="MenuDelay.BackupOtherUser" xml:space="preserve">
+    <value>O backup pertence a outra conta e não será usado.</value>
+  </data>
+  <data name="MenuDelay.BackupUnreadable" xml:space="preserve">
+    <value>O backup da condição original não pôde ser lido.</value>
+  </data>
+  <data name="MenuDelay.NoBackup" xml:space="preserve">
+    <value>Não há backup da condição original. A restauração exata não está disponível.</value>
+  </data>
+  <data name="MenuDelay.BackupFailed" xml:space="preserve">
+    <value>Não foi possível salvar o backup original. Nada foi alterado.</value>
+  </data>
+  <data name="MenuDelay.UnsupportedType" xml:space="preserve">
+    <value>O valor atual do Registro tem um tipo que não pode ser restaurado exatamente. Nada foi alterado.</value>
+  </data>
+  <data name="MenuDelay.BackupRemoveFailed" xml:space="preserve">
+    <value> O backup foi mantido; tente novamente para removê-lo.</value>
+  </data>
+  <data name="MenuDelay.ApplyConfirm" xml:space="preserve">
+    <value>Valor atual: {0}
+Novo valor: 50 ms.
+
+Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do processador, da GPU ou o FPS em jogos.</value>
+  </data>
+  <data name="MenuDelay.RevertConfirm" xml:space="preserve">
+    <value>Restaurar a condição original exata?
+
+{0}</value>
+  </data>
+  <data name="MenuDelay.Applied" xml:space="preserve">
+    <value>Abertura de menus ajustada para 50 ms e confirmada.</value>
+  </data>
+  <data name="MenuDelay.Reverted" xml:space="preserve">
+    <value>Condição original restaurada e confirmada.</value>
+  </data>
+  <data name="MenuDelay.AlreadyApplied" xml:space="preserve">
+    <value>O ajuste já está aplicado.</value>
+  </data>
+  <data name="MenuDelay.AlreadyRestored" xml:space="preserve">
+    <value>A condição original já está restaurada.</value>
+  </data>
+  <data name="MenuDelay.ApiUnavailable" xml:space="preserve">
+    <value>A API do Windows não informou o tempo atual de abertura de menus. Nada foi alterado.</value>
+  </data>
+  <data name="MenuDelay.VerifyFailed" xml:space="preserve">
+    <value>A alteração não pôde ser confirmada. O backup original foi preservado.</value>
+  </data>
+  <data name="MenuDelay.OperationFailed" xml:space="preserve">
+    <value>A operação falhou. O backup original foi preservado.</value>
+  </data>
+  <data name="MenuDelay.OtherType" xml:space="preserve">
+    <value>tipo desconhecido</value>
+  </data>
+  <data name="MenuDelay.State.Conventional" xml:space="preserve">
+    <value>Convencional (400 ms)</value>
+  </data>
+  <data name="MenuDelay.State.Optimized" xml:space="preserve">
+    <value>Otimizado (50 ms)</value>
+  </data>
+  <data name="MenuDelay.State.Custom" xml:space="preserve">
+    <value>Personalizado</value>
+  </data>
+  <data name="MenuDelay.State.Missing" xml:space="preserve">
+    <value>Valor ausente</value>
+  </data>
+  <data name="MenuDelay.State.Invalid" xml:space="preserve">
+    <value>Valor inválido</value>
+  </data>
+  <data name="MenuDelay.State.Unavailable" xml:space="preserve">
+    <value>Indisponível</value>
+  </data>
+  <data name="MenuDelay.Apply" xml:space="preserve">
+    <value>Aplicar</value>
+  </data>
+  <data name="MenuDelay.Revert" xml:space="preserve">
+    <value>Reverter</value>
+  </data>
+  <data name="Settings.Sounds" xml:space="preserve">
+    <value>Sons</value>
+  </data>
+  <data name="Settings.SoundsDescription" xml:space="preserve">
+    <value>Efeitos de áudio do WinCore Manager.</value>
+  </data>
+  <data name="Settings.StartupSound" xml:space="preserve">
+    <value>Som de inicialização</value>
+  </data>
+  <data name="Settings.StartupSoundDescription" xml:space="preserve">
+    <value>Reproduzir um efeito sonoro ao abrir o WinCore Manager.</value>
+  </data>
+  <data name="Settings.CompletionSound" xml:space="preserve">
+    <value>Som de conclusão de tarefas</value>
+  </data>
+  <data name="Settings.CompletionSoundDescription" xml:space="preserve">
+    <value>Reproduzir um efeito sonoro quando uma operação for concluída com sucesso.</value>
   </data>
 </root>
