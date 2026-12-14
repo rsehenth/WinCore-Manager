@@ -16,6 +16,7 @@ This index organizes user guides, security/licensing references, technical docum
 ## Security, signing, and licensing
 
 - [Security Policy](../SECURITY.md) — Responsible disclosure and GitHub private vulnerability reporting.
+- [Verify a Release](../CODE_SIGNING.md) — Public instructions for checking SHA-256, release signatures, and build provenance.
 - [Code Signing & SmartScreen](SIGNING.md) — Why SmartScreen warns on unsigned binaries and the Authenticode signing pipeline (Portuguese).
 - [Updater P-256 Verification](UPDATER-P256.md) — ECDSA P-256 package/manifest signing and custody workflow (Portuguese).
 - [Licensing & Distribution](LICENSING.md) — GPLv3 compliance and corresponding source package rules.

@@ -1,6 +1,6 @@
-# WinCore Manager 1.0.0-rc.27: licensing and distribution
+# WinCore Manager: licensing and distribution
 
-The combined WinCore Manager application is distributed under GNU GPL version 3 (`LICENSE`). The portable ZIP carries the license and component notices (`Licencas\`, plus the Bulk Crap Uninstaller files in its root). Distribute `WinCoreManager-1.0.0-rc.27-win-x64-portable.zip` and `WinCoreManager-1.0.0-rc.27-source.zip` together through the same download channel. `SHA256SUMS.txt` identifies both archives.
+The combined WinCore Manager application is distributed under GNU GPL version 3 (`LICENSE`). Both Windows binary distributions carry the license and component notices (`Licencas\`, plus the Bulk Crap Uninstaller files in the application root). Offer the matching `WinCoreManager-<version>-source.zip` alongside the portable ZIP and installer EXE through the same download channel. `SHA256SUMS.txt` identifies all three files.
 
 ## Components and corresponding source
 
@@ -11,8 +11,8 @@ In the repository and source ZIP, the license and notice files named below are i
 - `LICENSE-WinCore-Original-MIT.txt` preserves the license and copyright of original WinCore code previously released under MIT. The combined application is covered by `LICENSE`.
 - The corresponding source ZIP includes the WinCore ports in their editable C# and XAML form, build configuration, packaging scripts, tests, recovery and sensor helper sources, assets, the updater signing documentation (`docs/UPDATER-P256.md`) and legal notices. The pinned SDK is in `global.json`. The portable build uses `tools/New-PortableRelease.ps1`. Repository URLs, exact versions and licensing terms for unmodified separate dependencies are in `THIRD-PARTY-NOTICES.md`.
 - No private signing key is part of the source or the binaries.
-- WinGet, Microsoft Store and optional Windows features are supplied by Windows. App Center downloads from third-party publishers on request. Their installers and logos are absent from the WinCore distribution.
+- WinGet, Microsoft Store and optional Windows features are supplied separately. App Center downloads from third-party publishers on request. The WinCore release contains local artwork that identifies some of those applications. See the artwork and audio notices in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
 
 ## Distribuição
 
-O aplicativo combinado é distribuído sob GPLv3. Disponibilize o ZIP portátil e o ZIP de código-fonte correspondente pelo mesmo canal. Os hashes de ambos constam em `SHA256SUMS.txt`. Os avisos de terceiros preservam os termos de cada componente. O ZIP de fontes inclui a versão editável dos portes, a configuração de build, os scripts de empacotamento e o código dos auxiliares.
+O aplicativo combinado é distribuído sob GPLv3. Disponibilize o ZIP de código-fonte correspondente junto ao ZIP portátil e ao instalador EXE pelo mesmo canal. Os hashes dos três arquivos constam em `SHA256SUMS.txt`. Os avisos de terceiros registram os termos de cada componente. O ZIP de fontes inclui a versão editável dos portes, a configuração de build, os scripts de empacotamento e o código dos auxiliares.
