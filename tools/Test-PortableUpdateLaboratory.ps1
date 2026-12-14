@@ -16,7 +16,7 @@ if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $signer = [Security.Cryptography.ECDsaCng]::new(256)
 $utf8 = [Text.UTF8Encoding]::new($false)
-$publish = @('-c','Release','-r','win-x64','--self-contained','-p:RuntimeFrameworkVersion=10.0.15',
+$publish = @('-c','Release','-r','win-x64','--self-contained','-p:RuntimeFrameworkVersion=10.0.16',
     '-p:DebugType=None','-p:DebugSymbols=false','-warnaserror','--nologo')
 
 function Check([bool]$Condition,[string]$Message) { if (!$Condition) { throw $Message } }

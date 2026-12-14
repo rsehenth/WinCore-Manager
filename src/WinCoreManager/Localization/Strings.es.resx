@@ -7679,7 +7679,7 @@ Carpeta sugerida
     <value>WinCore configurará SensorHost como un servicio a petición protegido en Archivos de programa. Lee las temperaturas de la CPU y la placa base para esta cuenta. Windows solicitará consentimiento mediante el Control de cuentas de usuario. Requisitos previos que deben instalarse manualmente desde sus sitios oficiales: .NET 10 Runtime x64 y PawnIO.</value>
   </data>
   <data name="Advanced.RuntimeMissing" xml:space="preserve">
-    <value>Falta .NET 10 Runtime x64. Instálelo desde el sitio oficial de Microsoft (dotnet.microsoft.com) y use Reparar configuración.</value>
+    <value>Instale el runtime .NET 10.0.16 x64 o una revisión posterior de .NET 10.0 desde el sitio oficial de Microsoft (dotnet.microsoft.com). Después, use Reparar configuración.</value>
   </data>
   <data name="Advanced.LimitedDetails" xml:space="preserve">
     <value>En modo limitado, algunas temperaturas y operaciones administrativas pueden no estar disponibles. Puede cambiar su elección en Configuración.</value>

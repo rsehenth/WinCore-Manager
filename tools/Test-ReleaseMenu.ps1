@@ -172,7 +172,7 @@ Assert-Condition ($Version -ceq $fixtureVersion -and (Test-Path -LiteralPath $Po
     Copy-Item -LiteralPath (Join-Path $source 'tools\Get-ReleaseNotes.ps1') -Destination $tools
     Set-Content -LiteralPath (Join-Path $fixtureCheckout 'global.json') -Value ('{"sdk":{"version":"' + $fixtureSdk + '"}}')
     $props = Join-Path $fixtureCheckout 'Directory.Build.props'
-    $propsTemplate = '<Project><PropertyGroup><Version>{0}</Version></PropertyGroup></Project>'
+    $propsTemplate = '<Project><PropertyGroup><Version>{0}</Version><WinCoreRuntimeVersion>10.0.16</WinCoreRuntimeVersion></PropertyGroup></Project>'
     Set-Content -LiteralPath $props -Value ($propsTemplate -f $fixtureVersion)
     git.exe -C $fixtureCheckout init --quiet
     Assert-Condition ($LASTEXITCODE -eq 0) 'Could not initialize the fixture repository.'
@@ -202,7 +202,7 @@ public static class ReleaseMenuFixture
             case "dotnet.exe":
                 if (args.Length == 1 && args[0] == "--version") Console.WriteLine(Environment.GetEnvironmentVariable("WINCORE_MENU_TEST_SDK"));
                 else if (args.Length == 3 && args[0] == "--list-runtimes" && args[1] == "--arch" && args[2] == "x64")
-                    Console.WriteLine("Microsoft.NETCore.App 10.0.15 [fixture]");
+                    Console.WriteLine("Microsoft.NETCore.App 10.0.16 [fixture]");
                 else return 1;
                 return 0;
             case "vswhere.exe":
@@ -317,6 +317,18 @@ return $fixtureSha
     $null = Invoke-Scenario @('1', '3') $expected
     $state.GateError = ''
     Write-Host "PASS actual Windows token policy (runner elevated: $runnerElevated)"
+
+    $auditBlocker = Join-Path $tools 'fixture-block-audit'
+    Set-Content -LiteralPath (Join-Path $tools 'distribution_runtime.py') -Encoding ASCII -Value @'
+from pathlib import Path
+import sys
+
+if len(sys.argv) != 5 or sys.argv[1] != "check":
+    raise SystemExit(2)
+if Path(__file__).with_name("fixture-block-audit").exists():
+    raise SystemExit(3)
+Path(sys.argv[4]).write_text("{}", encoding="utf-8")
+'@
 
     # Model both Windows token types in the disposable copy used by the synthetic scenarios.
     $fixtureMenu = Join-Path $fixtureCheckout 'Release-WinCore.ps1'
@@ -451,6 +463,10 @@ return $fixtureSha
     $null = Invoke-Scenario ($resume + @('2', '3')) 'Fixture tag rejected.'
     Assert-Condition ($state.Uploads.Count -eq 0 -and $state.PrivatePrompts -eq $privatePromptsAfterBuild) 'Tag refusal or resume bypassed custody isolation.'
     $state.TagAvailable = $true
+    Set-Content -LiteralPath $auditBlocker -Value 'blocked'
+    $null = Invoke-Scenario ($resume + @('2', '3')) 'Final distribution security check failed.'
+    Assert-Condition ($state.Uploads.Count -eq 0) 'A blocked security audit triggered an upload.'
+    Remove-Item -LiteralPath $auditBlocker
     $null = Invoke-Scenario ($resume + @('2', 'cancel', '3')) 'Publication was not authorized.'
     Assert-Condition ($state.Uploads.Count -eq 0) 'Refused confirmation triggered an upload.'
     Write-Host 'PASS resume requires no custody, missing tag and declined publication'

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.2 - Stable security update
+
+### English (US)
+
+- Updated the shipped .NET runtime to 10.0.16 and required a patched shared runtime for Advanced Sensors.
+- Added a clean-folder portable migration that preserves data and settings while replacing the recovery helper.
+
+### Português (Brasil)
+
+- Atualizado o runtime .NET distribuído para 10.0.16 e exigida a versão compartilhada corrigida para Sensores Avançados.
+- Adicionada a migração portátil para uma pasta nova, com preservação de dados e configurações e substituição do recuperador.
+
+[Release notes / Notas de release](docs/releases/v1.0.2.md)
+
 ## 1.0.1 - Stable
 
 ### English (US)

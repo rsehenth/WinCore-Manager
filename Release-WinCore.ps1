@@ -79,8 +79,17 @@ function Get-ReleaseDotnet {
 
 function Assert-BuildDependencies([string] $Dotnet) {
     $runtimes = @(& $Dotnet --list-runtimes --arch x64)
-    if ($LASTEXITCODE -ne 0 -or !($runtimes -match '^Microsoft\.NETCore\.App 10\.0\.[0-9]+ ')) {
-        throw 'Instale o runtime .NET 10 x64 usado pelo SensorHost.'
+    $runtimeExit = $LASTEXITCODE
+    [xml] $props = Get-Content -LiteralPath (Join-Path $repository 'Directory.Build.props') -Raw
+    $minimum = [version] $props.Project.PropertyGroup.WinCoreRuntimeVersion
+    $compatible = @(foreach ($line in $runtimes) {
+        if ($line -match '^Microsoft\.NETCore\.App (\d+\.\d+\.\d+) ') {
+            $runtime = [version] $Matches[1]
+            if ($runtime.Major -eq $minimum.Major -and $runtime.Minor -eq $minimum.Minor -and $runtime -ge $minimum) { $runtime }
+        }
+    })
+    if ($runtimeExit -ne 0 -or $compatible.Count -eq 0) {
+        throw "Instale o runtime .NET $minimum x64 ou um patch mais recente da mesma linha para o SensorHost."
     }
     $vswhere = Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'Microsoft Visual Studio\Installer\vswhere.exe'
     if (!(Test-Path -LiteralPath $vswhere -PathType Leaf)) {

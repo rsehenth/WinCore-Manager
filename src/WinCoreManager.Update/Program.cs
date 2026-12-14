@@ -13,6 +13,9 @@ internal static partial class Program
         var executable = Path.GetFileName(Environment.ProcessPath);
         if (string.Equals(executable, PortablePackage.RecoveryHelper, StringComparison.OrdinalIgnoreCase))
             return RecoveryEntry.Run(args, EnsureNoApplicationProcess, Notify);
+        if (string.Equals(executable, PortablePackage.Helper, StringComparison.OrdinalIgnoreCase) &&
+            args.Length > 0 && args[0] == "--migrate-portable")
+            return MigratePortable(args);
         if (!string.Equals(executable, PortablePackage.Helper, StringComparison.OrdinalIgnoreCase) ||
             Environment.IsPrivilegedProcess || !GitHubReleases.OfficialIdentityConfigured ||
             ReleaseTrust.PublisherPublicKey is not { } publisherKey ||
@@ -97,6 +100,22 @@ internal static partial class Program
         {
             if (previous is { } verified && job is not null) ReopenPrevious(root, job, verified, publisherKey);
             if (notifyFailure) NotifyFailure(root, ex);
+            return 3;
+        }
+    }
+
+    private static int MigratePortable(string[] args)
+    {
+        if (args.Length != 3 || Environment.IsPrivilegedProcess || ReleaseTrust.PublisherPublicKey is not { } key)
+            return 2;
+        try
+        {
+            PortableSecurityMigration.Create(args[1], AppContext.BaseDirectory, args[2], key, EnsureNoApplicationProcess);
+            return 0;
+        }
+        catch (Exception ex) when (RecoveryEntry.IsRecoveryFailure(ex) || ex is ArgumentException)
+        {
+            NotifyFailure(AppContext.BaseDirectory, ex);
             return 3;
         }
     }

@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
+    <RuntimeFrameworkVersion>$(WinCoreRuntimeVersion)</RuntimeFrameworkVersion>
+    <RollForward>LatestPatch</RollForward>
     <AssemblyName>WinCore.SensorHost</AssemblyName>
     <RootNamespace>WinCore.SensorHost</RootNamespace>
     <Version>0.3.0</Version>

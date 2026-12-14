@@ -5514,7 +5514,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Advanced.WelcomeMessage" xml:space="preserve"><value>O SensorHost amplia o monitoramento de CPU e placa-mãe. Você pode começar com as leituras disponíveis e revisar a configuração depois.</value></data>
   <data name="Advanced.SetupContents" xml:space="preserve"><value>SensorHost e requisitos</value></data>
   <data name="Advanced.Plan" xml:space="preserve"><value>Será configurado o serviço SensorHost sob demanda, protegido em Arquivos de Programas. Ele lê temperaturas de CPU e placa-mãe para esta conta. O Windows pedirá consentimento pelo Controle de Conta de Usuário. Requisitos instalados manualmente pelos sites oficiais: .NET 10 Runtime x64 e PawnIO.</value></data>
-  <data name="Advanced.RuntimeMissing" xml:space="preserve"><value>.NET 10 Runtime x64 ausente. Instale-o pelo site oficial da Microsoft (dotnet.microsoft.com) e use Reparar configuração.</value></data>
+  <data name="Advanced.RuntimeMissing" xml:space="preserve"><value>Instale o runtime .NET 10.0.16 x64 ou um patch mais recente da linha .NET 10.0 pelo site oficial da Microsoft (dotnet.microsoft.com). Depois, use Reparar configuração.</value></data>
   <data name="Advanced.LimitedDetails" xml:space="preserve"><value>Em modo limitado, algumas temperaturas e operações administrativas podem ficar indisponíveis. Você pode alterar sua escolha em Configurações.</value></data>
   <data name="Advanced.DisableDetails" xml:space="preserve"><value>Esta conta passará ao modo limitado. O Windows pedirá consentimento para parar e remover o SensorHost. O PawnIO é compartilhado e permanece instalado.</value></data>
   <data name="Advanced.Title" xml:space="preserve"><value>Recursos avançados</value></data>

@@ -15,6 +15,8 @@ internal static class PortablePackage
     public const string RecoveryDirectory = "Recovery";
     public const string Manifest = "WinCoreManager.package.sha256";
     public const string ManifestSignature = Manifest + ".sig";
+    // This signed guide also prevents pre-1.0.2 helpers from applying the package in place.
+    public const string MigrationGuide = "MIGRACAO-PORTATIL.md";
     public const string WorkDirectory = ".wincore-update";
     public const long MaximumExpandedBytes = 1024L * 1024 * 1024;
     private const int MaximumEntries = 4096;
@@ -85,7 +87,7 @@ internal static class PortablePackage
         return parts.Length switch
         {
             1 => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
-                 path is Executable or Helper or "WinCore.SensorSetup.exe" or "createdump.exe" or "WinCoreManager.deps.json" or
+                 path is Executable or Helper or MigrationGuide or "WinCore.SensorSetup.exe" or "createdump.exe" or "WinCoreManager.deps.json" or
                      "WinCoreManager.runtimeconfig.json" or "NOTICE-BCUninstaller.md" or "LICENSE-BCUninstaller.txt",
             2 when parts[0] is "en" or "en-US" or "es" or "es-ES" => parts[1].EndsWith(".resources.dll", StringComparison.OrdinalIgnoreCase),
             2 when parts[0] == "SensorHost" => parts[1] is "WinCore.SensorHost.exe" or

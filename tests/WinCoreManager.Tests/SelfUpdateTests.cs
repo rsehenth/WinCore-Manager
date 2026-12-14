@@ -1366,7 +1366,50 @@ public sealed class SelfUpdateTests
             Assert.Throws<UpdateException>(() => PortablePackage.ResolveRoot(Path.GetPathRoot(temp.Path)!)).State);
     }
 
-    private static void WriteRealPortableLayout(string root, ECDsa? signer, bool incoming)
+    [Fact]
+    public void Security_migration_copies_only_data_and_settings_to_a_verified_new_folder()
+    {
+        using var temp = new Temp();
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var key = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
+        var source = Directory.CreateDirectory(Path.Combine(temp.Path, "old")).FullName;
+        var template = Path.Combine(temp.Path, "template");
+        var target = Path.Combine(temp.Path, "patched");
+        var sourceData = Directory.CreateDirectory(Path.Combine(source, "Data", "Backups")).FullName;
+        File.WriteAllText(Path.Combine(sourceData, "sample.txt"), "original data");
+        File.WriteAllText(Path.Combine(source, "settings.json"), "{\"PortableMode\":true,\"Theme\":\"Dark\"}");
+        var oldRecovery = Directory.CreateDirectory(Path.Combine(source, PortablePackage.RecoveryDirectory)).FullName;
+        File.WriteAllText(Path.Combine(oldRecovery, PortablePackage.RecoveryHelper), "old recoverer");
+        File.WriteAllText(Path.Combine(source, "unexpected.dll"), "old binary");
+        WriteRealPortableLayout(template, signer, incoming: false, migration: true);
+
+        PortableSecurityMigration.Create(source, template, target, key, _ => { });
+
+        Assert.Equal("original data", File.ReadAllText(Path.Combine(target, "Data", "Backups", "sample.txt")));
+        Assert.Equal(File.ReadAllBytes(Path.Combine(source, "settings.json")), File.ReadAllBytes(Path.Combine(target, "settings.json")));
+        Assert.Equal(File.ReadAllBytes(Path.Combine(template, PortablePackage.RecoveryDirectory, PortablePackage.RecoveryHelper)),
+            File.ReadAllBytes(Path.Combine(target, PortablePackage.RecoveryDirectory, PortablePackage.RecoveryHelper)));
+        Assert.Equal("old recoverer", File.ReadAllText(Path.Combine(oldRecovery, PortablePackage.RecoveryHelper)));
+        Assert.False(File.Exists(Path.Combine(target, "unexpected.dll")));
+        Assert.Throws<IOException>(() => PortableSecurityMigration.Create(source, template, target, key, _ => { }));
+    }
+
+    [Fact]
+    public void Security_migration_rejects_a_changed_recoverer_before_creating_the_destination()
+    {
+        using var temp = new Temp();
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var source = Directory.CreateDirectory(Path.Combine(temp.Path, "old")).FullName;
+        var template = Path.Combine(temp.Path, "template");
+        var target = Path.Combine(temp.Path, "patched");
+        WriteRealPortableLayout(template, signer, incoming: false, migration: true);
+        File.AppendAllText(Path.Combine(template, PortablePackage.RecoveryDirectory, PortablePackage.RecoveryHelper), "changed");
+        Assert.Throws<UpdateException>(() => PortableSecurityMigration.Create(source, template, target,
+            Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo()), _ => { }));
+        Assert.False(Directory.Exists(target));
+    }
+
+    private static void WriteRealPortableLayout(string root, ECDsa? signer, bool incoming, bool migration = false)
     {
         Directory.CreateDirectory(root);
         var appDll = typeof(App).Assembly.Location;
@@ -1375,7 +1418,8 @@ public sealed class SelfUpdateTests
             "WinCoreManager.runtimeconfig.json", "WinCoreManager.deps.json", "en-US/WinCoreManager.resources.dll",
             "coreclr.dll", "hostpolicy.dll", "e_sqlite3.dll"];
         var rows = new List<string>();
-        foreach (var relative in payload.Order(StringComparer.Ordinal))
+        var files = migration ? payload.Append(PortablePackage.MigrationGuide) : payload;
+        foreach (var relative in files.Order(StringComparer.Ordinal))
         {
             var destination = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);

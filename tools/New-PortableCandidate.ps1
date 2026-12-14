@@ -3,8 +3,8 @@ param(
     [Parameter(Mandatory)] [string] $Dotnet,
     [Parameter(Mandatory)] [string] $Destination,
     [Parameter(Mandatory)] [string] $AuditFilterFile,
-    [string] $SdkVersion = '10.0.404',
-    [string] $RuntimeVersion = '10.0.15'
+    [string] $SdkVersion = '10.0.405',
+    [string] $RuntimeVersion = '10.0.16'
 )
 
 $ErrorActionPreference = 'Stop'
