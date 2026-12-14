@@ -13,7 +13,8 @@ param(
     [string] $Dotnet = 'dotnet',
     [string] $ReleaseDirectory,
     [string] $InnoCompiler,
-    [string] $RuntimeVersion = '10.0.15',
+    [string] $SecurityEvidenceDirectory,
+    [string] $RuntimeVersion,
     [string] $SignTool,
     [ValidatePattern('^[0-9a-fA-F]{40}$')] [string] $CodeSigningThumbprint,
     [ValidatePattern('^[0-9a-fA-F]{64}$')] [string] $PublisherCertificateSha256,
@@ -60,6 +61,13 @@ if ($PublishedBuild) {
 if ($sourceCommit -cnotmatch '^[0-9a-f]{40}$') { throw 'Could not determine the source commit.' }
 
 [xml] $props = Get-Content -LiteralPath (Join-Path $repo 'Directory.Build.props') -Raw
+$minimumRuntime = [version] $props.Project.PropertyGroup.WinCoreRuntimeVersion
+if (!$RuntimeVersion) { $RuntimeVersion = $minimumRuntime.ToString() }
+$runtime = $RuntimeVersion -as [version]
+if ($null -eq $runtime -or $runtime.Major -ne $minimumRuntime.Major -or $runtime.Minor -ne $minimumRuntime.Minor -or
+    $runtime.Revision -ne -1 -or $runtime -lt $minimumRuntime) {
+    throw "RuntimeVersion must be a stable .NET $($minimumRuntime.Major).$($minimumRuntime.Minor) patch at least $minimumRuntime."
+}
 $version = $props.Project.PropertyGroup.Version.'#text'
 if ($version -cnotmatch '^(\d+\.\d+\.\d+)(?:-rc\.(\d+))?$') { throw "Invalid version: $version" }
 
@@ -323,6 +331,10 @@ try {
     Publish-Project 'WinCoreManager' $portable ($pins + $updatePins + $selfContained)
     Set-PortableWebView2Layout $portable
     Set-LegacyCompatibleSpanishLayout $portable
+    $aotAssets = Join-Path $scratch 'build/WinCore.SensorSetup/obj/WinCore.SensorSetup/project.assets.json'
+    $securityTool = Join-Path $PSScriptRoot 'distribution_runtime.py'
+    & python $securityTool record-aot $aotAssets $helperSetup $RuntimeVersion (Join-Path $portable 'Licencas/WinCoreManager-NativeAOT.txt')
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot record the SensorSetup NativeAOT toolchain.' }
     Protect-ProductionBinary (Join-Path $portable 'WinCoreManager.exe')
     Protect-ProductionBinary (Join-Path $portable 'WinCoreManager.dll')
 
@@ -334,7 +346,7 @@ try {
     $null = New-Item -ItemType Directory -Path (Join-Path $portable 'Recovery'), (Join-Path $portable 'Data')
     Copy-Item -LiteralPath $updater -Destination $portable
     Copy-Item -LiteralPath $updater -Destination (Join-Path $portable 'Recovery/WinCoreManager.Recover.exe')
-    Copy-Item -LiteralPath 'tasks/RECUPERACAO-RECOVERY.md' -Destination $portable
+    Copy-Item -LiteralPath 'tasks/RECUPERACAO-RECOVERY.md', 'docs/MIGRACAO-PORTATIL.md' -Destination $portable
     [IO.File]::WriteAllText((Join-Path $portable 'settings.json'), '{"PortableMode":true}' + [char]10, $encoding)
     $declarationFiles = @('Recovery/WinCoreManager.Recover.declaration', 'Recovery/WinCoreManager.Recover.declaration.sig')
     if ($signPortable) {
@@ -433,6 +445,22 @@ try {
     }
     if ($ApprovedSpkiSha256) { $verification.ApprovedSpkiSha256 = $ApprovedSpkiSha256 }
     & (Join-Path $PSScriptRoot 'Test-ReleaseChecksums.ps1') @verification | Out-Host
+    if (!$LegacyUnsigned) {
+        $auditDirectory = $scratch
+        if ($SecurityEvidenceDirectory) {
+            $auditDirectory = (New-Item -ItemType Directory -Path $SecurityEvidenceDirectory -Force).FullName
+        }
+        $finalZip = Join-Path $final $zipName
+        $finalSetup = Join-Path $final $setupName
+        & python $securityTool check $finalZip $finalSetup (Join-Path $auditDirectory 'runtime-security.json')
+        if ($LASTEXITCODE -ne 0) { throw 'Final distribution security check failed.' }
+        if ($SecurityEvidenceDirectory) {
+            & python (Join-Path $PSScriptRoot 'New-DistributionSbom.py') --portable $finalZip --setup $finalSetup `
+                --commit $sourceCommit --inno-version 7.1.1 --file-hashes `
+                --output (Join-Path $auditDirectory "WinCoreManager-$version-win-x64.cdx.json")
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot generate the final distribution SBOM.' }
+        }
+    }
 
     # Smoke the extracted ZIP: layout, manifest, recovery verification, SensorHost refusing a normal token, administrative gate closed.
     $smoke = Join-Path $scratch 'smoke'

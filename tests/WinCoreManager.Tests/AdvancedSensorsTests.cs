@@ -150,7 +150,14 @@ public sealed class AdvancedSensorsTests : IDisposable
         AddManifest("10.invalid");
         Directory.CreateDirectory(Path.Combine(shared, "10.0.15"));
         Assert.False(SensorServiceLayout.HasHostRuntime(_directory));
-        AddManifest("10.0.14");
+        AddManifest("10.0.15");
+        AddManifest("10.1.16");
+        AddManifest("11.0.16");
+        Assert.False(SensorServiceLayout.HasHostRuntime(_directory));
+        AddManifest("10.0.16");
+        Assert.True(SensorServiceLayout.HasHostRuntime(_directory));
+        Directory.Delete(Path.Combine(shared, "10.0.16"), recursive: true);
+        AddManifest("10.0.17");
         Assert.True(SensorServiceLayout.HasHostRuntime(_directory));
 
         void AddManifest(string version)

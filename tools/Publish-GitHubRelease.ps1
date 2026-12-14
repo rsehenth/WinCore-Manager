@@ -65,6 +65,13 @@ try {
     if (!$LegacyUnsigned) {
         & (Join-Path $PSScriptRoot 'Test-WinCoreInstallerParity.ps1') -PortableZip $assets[0] `
             -Installer (Join-Path $release $setup) -Version $version
+        $audit = [IO.Path]::GetTempFileName()
+        try {
+            & python (Join-Path $PSScriptRoot 'distribution_runtime.py') check $assets[0] (Join-Path $release $setup) $audit
+            if ($LASTEXITCODE -ne 0) { throw 'Final distribution security check failed. No release was published.' }
+        } finally {
+            Remove-Item -LiteralPath $audit -Force
+        }
     }
     & $tagGate -RepositoryDirectory $repo -Remote $remote -Tag $tag -Commit $packaged
 

@@ -172,7 +172,7 @@ Assert-Condition ($Version -ceq $fixtureVersion -and (Test-Path -LiteralPath $Po
     Copy-Item -LiteralPath (Join-Path $source 'tools\Get-ReleaseNotes.ps1') -Destination $tools
     Set-Content -LiteralPath (Join-Path $fixtureCheckout 'global.json') -Value ('{"sdk":{"version":"' + $fixtureSdk + '"}}')
     $props = Join-Path $fixtureCheckout 'Directory.Build.props'
-    $propsTemplate = '<Project><PropertyGroup><Version>{0}</Version></PropertyGroup></Project>'
+    $propsTemplate = '<Project><PropertyGroup><Version>{0}</Version><WinCoreRuntimeVersion>10.0.16</WinCoreRuntimeVersion></PropertyGroup></Project>'
     Set-Content -LiteralPath $props -Value ($propsTemplate -f $fixtureVersion)
     git.exe -C $fixtureCheckout init --quiet
     Assert-Condition ($LASTEXITCODE -eq 0) 'Could not initialize the fixture repository.'
@@ -202,7 +202,7 @@ public static class ReleaseMenuFixture
             case "dotnet.exe":
                 if (args.Length == 1 && args[0] == "--version") Console.WriteLine(Environment.GetEnvironmentVariable("WINCORE_MENU_TEST_SDK"));
                 else if (args.Length == 3 && args[0] == "--list-runtimes" && args[1] == "--arch" && args[2] == "x64")
-                    Console.WriteLine("Microsoft.NETCore.App 10.0.15 [fixture]");
+                    Console.WriteLine("Microsoft.NETCore.App 10.0.16 [fixture]");
                 else return 1;
                 return 0;
             case "vswhere.exe":

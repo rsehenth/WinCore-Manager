@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 from zipfile import ZipFile
 
+from distribution_runtime import AOT_RECORD, CORE, inspect
+
 
 LICENSES = {
     "Apache-2.0": {
@@ -128,6 +130,34 @@ def build_inventory(portable, setup, commit, inno_version, file_hashes=False):
             "externalReferences": [{"type": "vcs", "url": f"https://github.com/jrsoftware/issrc/tree/is-{inno_version}"}],
         },
     ])
+    if root + AOT_RECORD in names:
+        runtime = inspect(portable)
+        helper_graphs = {
+            "portable:WinCoreManager.Update.exe": runtime["updater"],
+            "portable:Recovery/WinCoreManager.Recover.exe": runtime["updater"],
+            "portable:SensorHost/WinCore.SensorHost.exe": runtime["sensorHost"],
+            "portable:WinCore.SensorSetup.exe": runtime["sensorSetup"],
+        }
+        refs = {component["bom-ref"] for component in components}
+        for helper, packages in helper_graphs.items():
+            dependencies[helper] = set()
+            for name, patch in sorted(packages.items()):
+                ref = f"pkg:nuget/{name}@{patch}"
+                dependencies[helper].add(ref)
+                if ref not in refs:
+                    refs.add(ref)
+                    components.append({"type": "library", "bom-ref": ref, "purl": ref,
+                                       "name": name, "version": patch})
+        shared = "framework:Microsoft.NETCore.App:machine-x64"
+        components.append({"type": "framework", "bom-ref": shared, "name": "Microsoft.NETCore.App",
+                           "version": runtime["sharedRuntimeMinimum"],
+                           "description": "Minimum machine-wide x64 runtime required by SensorHost."})
+        dependencies["portable:SensorHost/WinCore.SensorHost.exe"].add(shared)
+        for component in components:
+            if component["bom-ref"] == "portable:WinCore.SensorSetup.exe":
+                component["description"] += " Dependencies include the resolved AOT build inputs."
+            if component["bom-ref"] == f"pkg:nuget/{CORE}@{runtime['embeddedRuntime']}":
+                component["description"] = "Includes native msquic.dll from the Windows x64 runtime pack."
     dependencies[setup_ref] = {app_ref, inno_ref}
     dependencies[zip_ref] = {app_ref}
     return {
@@ -144,7 +174,8 @@ def build_inventory(portable, setup, commit, inno_version, file_hashes=False):
                 {"name": "wincore:inventory:scope", "value": "Distributed Windows x64 binaries"},
                 {"name": "wincore:inventory:limitations", "value": (
                     "Main runtime graph, helper images and installer engine. "
-                    "Embedded assets and helper bundle internals require manual reconciliation."
+                    "Includes helper graphs when build provenance is present. "
+                    "Native code and embedded assets may require manual reconciliation."
                 )},
             ],
         },

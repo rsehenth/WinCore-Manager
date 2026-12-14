@@ -9,6 +9,7 @@ namespace WinCore.SensorClient;
 
 internal static class SensorServiceLayout
 {
+    internal static readonly Version MinimumHostRuntime = new(10, 0, 16);
     internal const string ServiceName = "WinCoreSensorHost";
     internal const string ServiceArgument = "--sensor-service";
     internal const string SetupExecutable = "WinCore.SensorSetup.exe";
@@ -51,7 +52,8 @@ internal static class SensorServiceLayout
         // The stable apphost resolves only release frameworks and skips directories without the framework manifest.
         return Directory.Exists(shared) && Directory.EnumerateDirectories(shared).Any(directory =>
             Version.TryParse(Path.GetFileName(directory), out var version) &&
-            version.Major == Environment.Version.Major && version.Build >= 0 && version.Revision < 0 &&
+            version.Major == MinimumHostRuntime.Major && version.Minor == MinimumHostRuntime.Minor &&
+            version >= MinimumHostRuntime && version.Revision < 0 &&
             File.Exists(Path.Combine(directory, framework + ".deps.json")));
     }
 

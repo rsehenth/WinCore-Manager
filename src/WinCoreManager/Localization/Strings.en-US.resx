@@ -5514,7 +5514,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Advanced.WelcomeMessage" xml:space="preserve"><value>SensorHost extends CPU and motherboard monitoring. You can start with the readings available now and revisit setup later.</value></data>
   <data name="Advanced.SetupContents" xml:space="preserve"><value>SensorHost and requirements</value></data>
   <data name="Advanced.Plan" xml:space="preserve"><value>WinCore will configure SensorHost as an on-demand service protected in Program Files. It reads CPU and motherboard temperatures for this account. Windows will ask for consent through User Account Control. Prerequisites installed manually from their official sites: .NET 10 Runtime x64 and PawnIO.</value></data>
-  <data name="Advanced.RuntimeMissing" xml:space="preserve"><value>.NET 10 Runtime x64 is missing. Install it from Microsoft's official site (dotnet.microsoft.com), then use Repair setup.</value></data>
+  <data name="Advanced.RuntimeMissing" xml:space="preserve"><value>Install the .NET 10.0.16 x64 runtime or a later .NET 10.0 patch from Microsoft (dotnet.microsoft.com), then use Repair setup.</value></data>
   <data name="Advanced.LimitedDetails" xml:space="preserve"><value>In limited mode, some temperatures and administrative operations may be unavailable. You can change your choice in Settings.</value></data>
   <data name="Advanced.DisableDetails" xml:space="preserve"><value>This account will switch to limited mode. Windows will ask for consent to stop and remove SensorHost. PawnIO is shared and stays installed.</value></data>
   <data name="Advanced.Title" xml:space="preserve"><value>Advanced features</value></data>
