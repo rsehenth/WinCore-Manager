@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.1 - Stable
+
+### English (US)
+
+- Added diagnostics for individual update failures in the current batch and history.
+- Distinguished SMART health from documented remaining drive life.
+- Added live total RAM usage and improved the process details control.
+- Fixed the empty-history message in App Center.
+- Improved the update selection review and expanded project documentation and download verification guidance.
+
+### Português (Brasil)
+
+- Adicionado o diagnóstico de falhas individuais de atualização no lote atual e no histórico.
+- Separadas a condição SMART e a vida útil restante documentada da unidade.
+- Adicionados o uso total de RAM em tempo real e um controle mais visível para os detalhes do processo.
+- Corrigida a mensagem de histórico vazio na Central de Apps.
+- Melhorada a revisão da seleção de atualizações e ampliados os guias do projeto e de verificação de downloads.
+
+[Release notes / Notas de release](docs/releases/v1.0.1.md)
+
 ## 1.0.0-rc.27 - Release candidate (pre-release)
 
 - Expanded Advanced Uninstaller investigation and selective cleanup with pre-uninstall metadata, data protection, quarantine, verifiable backups, history and guarded recovery.
