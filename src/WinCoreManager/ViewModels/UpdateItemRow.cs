@@ -56,10 +56,12 @@ public partial class UpdateItemRow : ObservableObject
         (AvailableVersion.Length == 0 || !Unverified(AvailableVersion)) &&
         (InstalledVersion.Length == 0 || !Unverified(InstalledVersion) || WinGetBattleNetInstallation.IsExactTarget(Package));
 
-    private static bool Unverified(string value) =>
+    private static bool Unverified(string value) => IsUnverifiedVersion(value);
+
+    internal static bool IsUnverifiedVersion(string value) =>
         !WingetTableParser.IsCompleteField(value) || WingetTableParser.IsUnknownVersion(value);
 
-    internal static string VersionForDisplay(string value) => Unverified(value)
+    internal static string VersionForDisplay(string value) => IsUnverifiedVersion(value)
         ? LocalizationService.Source("UpdatesList.UnknownVersion") : value;
 
     [ObservableProperty]
