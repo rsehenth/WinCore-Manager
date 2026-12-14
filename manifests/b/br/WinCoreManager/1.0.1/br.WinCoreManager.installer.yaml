@@ -1,4 +1,3 @@
-# PREPARATORY TEMPLATE. DO NOT SUBMIT. The complete 1.0.1 release metadata is pending.
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 
 PackageIdentifier: br.WinCoreManager
@@ -23,7 +22,8 @@ AppsAndFeaturesEntries:
     ProductCode: '{7E5B1C3A-9D42-4F6B-8A17-2C0E5D9B4F31}_is1'
 Installers:
   - Architecture: x64
+    InstallerUrl: https://github.com/rsehenth/WinCore-Manager/releases/download/v1.0.1/WinCoreManager-1.0.1-win-x64-setup.exe
+    InstallerSha256: 07D1BF5B9F27A9B5EF2520C5DBA082B3A4BDBE3F9E18B2DC86EC356B7DFB2F1D
     ProductCode: '{7E5B1C3A-9D42-4F6B-8A17-2C0E5D9B4F31}_is1'
-    # InstallerUrl and InstallerSha256 intentionally absent. Use the official 1.0.1 setup.
 ManifestType: installer
 ManifestVersion: 1.28.0

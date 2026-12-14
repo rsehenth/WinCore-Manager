@@ -1,4 +1,3 @@
-# PREPARATORY TEMPLATE. DO NOT SUBMIT. The complete 1.0.1 release metadata is pending.
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.28.0.schema.json
 
 PackageIdentifier: br.WinCoreManager
