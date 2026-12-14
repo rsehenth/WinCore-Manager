@@ -58,7 +58,7 @@ internal static partial class Program
         if (Args.ContainsKey("rc22-etapa16-readonly"))
             return ReadEtapa16HostAsync(Args["out"]).GetAwaiter().GetResult();
         if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc22-updates-progress") ||
-            Args.ContainsKey("stable-1.0.1"))
+            Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("stable-etapa05"))
             Args["out"] = Path.GetFullPath(Args["out"]);
         if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
         {
@@ -175,6 +175,12 @@ internal static partial class Program
         window.MinWidth = 0; window.MinHeight = 0;
         window.Width = double.Parse(size[0]); window.Height = double.Parse(size[1]);
         await Settle(300);
+
+        if (Args.ContainsKey("stable-etapa05"))
+        {
+            await CaptureStableEtapa05Async(window, vm, outDir, tag, scale);
+            return;
+        }
 
         if (Args.ContainsKey("stable-1.0.1"))
         {
