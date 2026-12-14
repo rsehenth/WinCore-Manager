@@ -1,0 +1,115 @@
+name: Bug report
+description: Report a reproducible bug or unexpected behavior in WinCore Manager.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve WinCore Manager.
+        **Important:** Never open a public issue for security vulnerabilities. Use [private vulnerability reporting](https://github.com/rsehenth/WinCore-Manager/security/advisories/new) instead (see [SECURITY.md](https://github.com/rsehenth/WinCore-Manager/blob/main/SECURITY.md)).
+
+  - type: input
+    id: app_version
+    attributes:
+      label: WinCore Manager version
+      description: Found in Settings → About or the installer/ZIP filename (e.g., 1.0.0).
+      placeholder: "1.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: windows_version
+    attributes:
+      label: Windows version and build
+      description: Example from `winver` (e.g., Windows 11 25H2, build 26200.xxxx, or Windows 10 22H2).
+      placeholder: "Windows 11 25H2 (build 26200)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: distribution
+    attributes:
+      label: Distribution type
+      options:
+        - Installer (setup.exe)
+        - Portable (ZIP)
+        - Built from source
+    validations:
+      required: true
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected module
+      options:
+        - Dashboard
+        - Updates
+        - Driver Updater
+        - Maintenance / Disk Health / Windows Events
+        - Advanced Uninstaller
+        - Startup
+        - Cleanup / Advanced Space Analysis
+        - Tweaks
+        - Privacy & Security
+        - My Computer & Sensors
+        - Process Monitor / Widget
+        - Benchmark
+        - App Center
+        - Settings / Language / Tray / Self-update
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Problem description
+      description: Describe clearly what happened.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the exact steps needed to reproduce the issue.
+      placeholder: |
+        1. Open...
+        2. Select...
+        3. Click...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Optional logs (redacted)
+      description: |
+        Attach only relevant, pre-reviewed excerpts.
+        **Do NOT post:** credentials, tokens, private keys, serial numbers, personal data, sensitive personal file paths, or full unredacted logs containing private information.
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: privacy_confirm
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed credentials, tokens, private keys, serial numbers, personal data, and sensitive paths from any text, logs, or screenshots.
+          required: true

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability (private)
+    url: https://github.com/rsehenth/WinCore-Manager/security/advisories/new
+    about: Do NOT report security vulnerabilities in public issues. Use private vulnerability reporting (see SECURITY.md).
+  - name: Support and usage questions
+    url: https://github.com/rsehenth/WinCore-Manager/blob/main/SUPPORT.md
+    about: Check documentation, recovery steps, and support channels before opening an issue.
+  - name: Public roadmap
+    url: https://github.com/rsehenth/WinCore-Manager/blob/main/ROADMAP.md
+    about: See what is in the current release, upcoming 1.0.1 fixes, and future goals.
