@@ -2,7 +2,7 @@
 
 The combined WinCore Manager application is distributed under [GPL version 3](LICENSE). Original MIT attributions remain in [LICENSE-WinCore-Original-MIT.txt](distribution/Licencas/LICENSE-WinCore-Original-MIT.txt). See the [distribution and corresponding source instructions](docs/LICENSING.md).
 
-Full texts and upstream notices for redistributed components are in [`distribution/Licencas/`](distribution/Licencas/) and, for YamlDotNet, [`src/WinCoreManager/ThirdParty/`](src/WinCoreManager/ThirdParty/). `dotnet publish` copies them all into the package's `Licencas/` folder, together with this file and the MIT license as `Licencas/WinCoreManager-LICENSE.txt`. Paths linked here are repository paths.
+Full texts and upstream notices for redistributed components are in [`distribution/Licencas/`](distribution/Licencas/) and [`src/WinCoreManager/ThirdParty/`](src/WinCoreManager/ThirdParty/). The binary distributions include this file and the combined project's GPLv3 text in `Licencas/WinCoreManager-LICENSE.txt`. The Bulk Crap Uninstaller license and notice are in the application root. Paths linked here are repository paths.
 
 ## Adapted source code
 
@@ -39,7 +39,7 @@ UniGetUI's [`WinGetCliHelper.cs`](https://github.com/Devolutions/UniGetUI/blob/f
 | [DiskInfoToolkit](https://github.com/Blacktempel/DiskInfoToolkit/tree/25319eae5781e75bcf141e844ceab2afe94d40ea) and [RAMSPDToolkit-NDD](https://github.com/Blacktempel/RAMSPDToolkit/tree/3b47b960e0830fef344624ad5e389675d5f0a1ce) | 1.1.2 / 1.4.2 | MPL-2.0 | `DiskInfoToolkit-LICENSE.txt`, `RAMSPDToolkit-NDD-LICENSE.txt` |
 | [BlackSharp.Core](https://github.com/Blacktempel/BlackSharp/tree/c70b735c6cec123ee8a046ac4a0bc6c606f52cf0) | 1.0.7 | MPL-2.0 | `BlackSharp.Core-LICENSE.txt` |
 | [HidSharp](https://www.nuget.org/packages/HidSharp/2.6.4), copyright James F. Bellinger | 2.6.4 | Apache-2.0 | `HidSharp-LICENSE.txt` |
-| [Microsoft.Web.WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26) (SDK; the WebView2 Runtime is part of Windows and is not redistributed), © Microsoft Corporation | 1.0.4370.26 | BSD-3-Clause-style package license, with upstream notices | `Microsoft-Web-WebView2-LICENSE.txt`, `Microsoft-Web-WebView2-NOTICE.txt` |
+| [Microsoft.Web.WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26) (SDK assemblies and x64 loader), © Microsoft Corporation | 1.0.4370.26 | BSD-3-Clause-style package license, with upstream notices | `Microsoft-Web-WebView2-LICENSE.txt`, `Microsoft-Web-WebView2-NOTICE.txt` |
 | [Mono.Posix.NETStandard](https://www.nuget.org/packages/Mono.Posix.NETStandard/1.0.0) | 1.0.0 | MIT, with upstream third-party terms | `Mono.Posix.NETStandard-LICENSE.txt` |
 | [System.IO.Ports](https://github.com/dotnet/dotnet/tree/c2435c3e0f46de784341ac3ed62863ce77e117b4) and matching native assets where applicable | 10.0.3 | MIT | `NET-LICENSE.txt`, `System-IO-Ports-THIRD-PARTY-NOTICES.txt` |
 
@@ -57,6 +57,8 @@ The monitoring assemblies are distributed as unmodified, separately replaceable 
 ## Assets, fonts and external tools
 
 - `src/WinCoreManager/Assets/app.ico` is the project's own mark.
+- `bootstart.mp3` and `success.mp3` are embedded with redistribution authorization confirmed by the project owner. The repository does not establish authorship or the complete terms, including downstream redistribution or modification rights. The GPLv3 notice for the application does not establish a license for these recordings.
+- The graphics benchmark uses the Microsoft Edge WebView2 Runtime installed separately on the user's machine. The release includes the SDK assemblies and loader.
 - Fonts and interface glyphs (Segoe UI, Segoe Fluent Icons, Segoe MDL2 Assets, Cascadia Mono, Consolas) are referenced from the user's Windows installation and are not redistributed.
 - NVIDIA NVML is called through the driver installed on the user's machine. No NVIDIA binary is distributed.
 - The optional [PawnIO driver and installer](https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0) are external to the package. The [driver license](https://github.com/namazso/PawnIO/blob/2.2.0/COPYING) is GPL-2.0-or-later with the upstream exception.
@@ -81,6 +83,6 @@ reader for ATA and NVMe telemetry. Windows storage, WDDM and disk performance co
 come from the installed Windows platform. Advanced Space Analysis uses the
 project scanner and the .NET SHA-256 API. WinDirStat served as a workflow reference.
 
-## Historical installer scripts (not redistributed)
+## Windows installer
 
-The portable ZIP distribution does not use or bundle an installer runtime. Historical scripts preserved in `installer/` targeted [Inno Setup](https://jrsoftware.org/isinfo.php), Copyright (C) Jordan Russell and Martijn Laan, under the [Inno Setup License](https://jrsoftware.org/files/is/license.txt).
+The Windows setup EXE and its generated uninstaller use the Inno Setup 7.1.1 x64 engine. The Inno Setup compiler is a build tool. The portable ZIP has no installer runtime. [Inno Setup License](https://jrsoftware.org/files/is/license.txt)

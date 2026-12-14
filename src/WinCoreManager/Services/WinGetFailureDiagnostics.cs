@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Text;
 using WinCoreManager.Localization;
@@ -102,6 +103,31 @@ internal static class WinGetFailureDiagnostics
             return $"{LocalizationService.Source("UpdateOperation.InstallerLogExcerpt")}{Environment.NewLine}{excerpt}";
         }
         return null;
+    }
+
+    internal static int? InstallerCode(ProcessRunResult run)
+    {
+        // These WinGet results describe an installer execution failure. Only an explicit
+        // installer exit-code line can supply a second code. Never decode it as a WinGet HRESULT.
+        if (run.StartFailed || !run.HasExitCode || (uint)run.ExitCode is not (0x8A150006 or 0x8A150049 or 0x8A150115))
+            return null;
+        string[] prefixes = ["Installer failed with exit code: ", "O instalador falhou com o código de saída: ",
+            "El instalador falló con el código de salida: ", "Error del instalador con el código de salida: "];
+        int? found = null;
+        foreach (var raw in run.Output.Concat(run.Errors))
+        {
+            var line = WinGetDownloadProgress.StripControls(raw).Trim();
+            var prefix = prefixes.FirstOrDefault(value => line.StartsWith(value, StringComparison.Ordinal));
+            if (prefix is null) continue;
+            var text = line.AsSpan(prefix.Length);
+            int code;
+            var parsed = text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+                ? int.TryParse(text[2..], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out code)
+                : int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out code);
+            if (!parsed || found is { } previous && previous != code) return null;
+            found = code;
+        }
+        return found;
     }
 
     private static string[]? TryReadLogTail(string path, string directory, DateTime startedUtc)

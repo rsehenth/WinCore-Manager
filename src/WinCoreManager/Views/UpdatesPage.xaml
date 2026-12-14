@@ -5,8 +5,11 @@
              xmlns:h="clr-namespace:WinCoreManager.Helpers">
 
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <DataTemplate x:Key="UpdateAttemptActions">
             <WrapPanel Margin="0,4,0,5">
+                <Button Content="{loc:Loc UpdatesDiagnostics.FailureTitle}" Click="ShowFailure"
+                        Visibility="{Binding IsFailure, Converter={StaticResource BoolToVis}}" Margin="0,0,6,4" />
                 <Button Content="{loc:Loc UpdatesDiagnostics.CopyDiagnosis}"
                         Command="{Binding DataContext.CopyDiagnosisCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                         CommandParameter="{Binding}" Margin="0,0,6,4" />
@@ -15,7 +18,6 @@
                         CommandParameter="{Binding}" Margin="0,0,6,4" />
             </WrapPanel>
         </DataTemplate>
-        <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <h:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis" />
         <h:CountToVisibilityConverter x:Key="PositiveIntToVisibility" />
         <Style x:Key="RecoveryButton" TargetType="Button" BasedOn="{StaticResource AppButton}">
@@ -447,7 +449,7 @@
                                         </DockPanel>
                                         </Border>
                                         <Button x:Name="failureButton" Content="{loc:Localized StatusText}" Click="ShowFailure"
-                                                Visibility="Collapsed" HorizontalAlignment="Left"
+                                                Visibility="Collapsed" HorizontalAlignment="Left" Style="{StaticResource DangerOutlineButton}"
                                                 AutomationProperties.HelpText="{loc:Loc UpdatesDiagnostics.FailureHelp}" />
                                         </Grid>
                                         <DataTemplate.Triggers>
@@ -482,12 +484,18 @@
                                             <DataTrigger Binding="{loc:Localized Status}" Value="SuccessRebootRequired">
                                                 <Setter TargetName="statusIcon" Property="Text" Value="&#xE73E;" />
                                             </DataTrigger>
-                                            <DataTrigger Binding="{loc:Localized Status}" Value="Failed">
-                                                <Setter TargetName="statusPill" Property="Visibility" Value="Collapsed" />
-                                                <Setter TargetName="failureButton" Property="Visibility" Value="Visible" />
+                                            <DataTrigger Binding="{Binding Status}" Value="Failed">
                                                 <Setter TargetName="statusPill" Property="Background" Value="{DynamicResource DangerSubtleBrush}" />
                                                 <Setter TargetName="statusIcon" Property="Text" Value="&#xE711;" />
                                             </DataTrigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding Status}" Value="Failed" />
+                                                    <Condition Binding="{Binding LastAttempt.IsFailure}" Value="True" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter TargetName="statusPill" Property="Visibility" Value="Collapsed" />
+                                                <Setter TargetName="failureButton" Property="Visibility" Value="Visible" />
+                                            </MultiDataTrigger>
                                             <DataTrigger Binding="{loc:Localized Status}" Value="Cancelled">
                                                 <Setter TargetName="statusIcon" Property="Text" Value="&#xE71A;" />
                                             </DataTrigger>
@@ -799,26 +807,6 @@
                                AutomationProperties.LiveSetting="Polite" Margin="10,1,10,3" />
                     <TabControl x:Name="UpdateDetailsTabs" Padding="0" BorderThickness="0"
                             Background="{DynamicResource CardBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
-                    <TabItem x:Name="FailureDetailsTab" Header="{loc:Loc UpdatesDiagnostics.FailureTitle}"
-                             DataContext="{Binding SelectedFailure}">
-                        <TabItem.Style>
-                            <Style TargetType="TabItem" BasedOn="{StaticResource UpdateDetailsTab}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TabItem.Style>
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10,4">
-                            <StackPanel>
-                                <TextBlock Text="{Binding Diagnosis}" TextWrapping="Wrap" />
-                                <TextBlock Text="{loc:Loc UpdatesDiagnostics.FailureGuidance}" TextWrapping="Wrap" Margin="0,8,0,4" />
-                                <Button Content="{loc:Loc UpdatesDiagnostics.Retry}" Click="RetryFailure" HorizontalAlignment="Left" />
-                                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource UpdateAttemptActions}" />
-                            </StackPanel>
-                        </ScrollViewer>
-                    </TabItem>
                     <TabItem x:Name="SessionLogTab" Header="{loc:Loc UI.Log}" Style="{StaticResource UpdateDetailsTab}" IsSelected="True">
                         <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" Padding="12,6"
                                       AutomationProperties.Name="{loc:Loc UI.Log}" IsTabStop="True"

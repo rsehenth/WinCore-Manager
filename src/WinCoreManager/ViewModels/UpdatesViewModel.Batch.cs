@@ -67,18 +67,8 @@ public partial class UpdatesViewModel
         return false;
     }
 
-    internal static bool ShowBatchReview(IReadOnlyList<WinGetPackage> packages)
-    {
-        var language = LocalizationService.Current;
-        var title = language.Format("UpdateOperation.ReviewTitle", packages.Count);
-        var lines = packages.Select(package => language.Format("UpdateOperation.ReviewPackage", package.Name, package.Id,
-            package.Source, DisplayVersion(package.InstalledVersion), DisplayVersion(package.AvailableVersion)));
-        return LocalizedDialog.Confirm(Application.Current?.MainWindow, title,
-            string.Join(Environment.NewLine, lines), "UpdateOperation.ConfirmBatch");
-
-        string DisplayVersion(string version) =>
-            PresentationText.Translate(UpdateItemRow.VersionForDisplay(version), language.Culture);
-    }
+    internal static bool ShowBatchReview(IReadOnlyList<WinGetPackage> packages) =>
+        packages.Count > 0 && UpdateBatchReviewWindow.Show(Application.Current?.MainWindow, packages);
 
     private void SaveSuspendedQueue(Guid? receiptId, WinGetPackage[] packages, WinGetInterruptionStore.BatchLease? batch)
     {
@@ -218,6 +208,10 @@ public sealed record UpdatePackageResult(string Name, string Id, string Status, 
     string? Installed = null, string? TargetVersion = null, int? ExitCode = null, DateTimeOffset? Timestamp = null,
     bool HistoryExcerpt = false, bool LogTruncated = false, string? Phase = null)
 {
+    public bool IsFailure { get; init; }
+    internal int? InstallerCode { get; init; }
+    internal int? StartErrorCode { get; init; }
+
     public string Diagnosis => UpdatesViewModel.FormatDiagnosis(this);
     public string VersionSummary => string.IsNullOrWhiteSpace(Installed) || string.IsNullOrWhiteSpace(TargetVersion)
         ? string.Empty : $"{Installed} → {TargetVersion}";

@@ -7122,6 +7122,7 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="ProcessMonitor.Network" xml:space="preserve"><value>Network</value></data>
   <data name="ProcessMonitor.NetworkNote" xml:space="preserve"><value>The monitor does not collect the network events needed to attribute bytes to each process.</value></data>
   <data name="ProcessMonitor.MemoryTotals" xml:space="preserve"><value>{0} used · {1} available · {2} total</value></data>
+  <data name="ProcessMonitor.TotalRamUsage" xml:space="preserve"><value>Total RAM usage: {0}</value></data>
   <data name="ProcessMonitor.Uptime" xml:space="preserve"><value>Uptime</value></data>
   <data name="ProcessMonitor.Highlights" xml:space="preserve"><value>Process highlights</value></data>
   <data name="ProcessMonitor.HighlightHint" xml:space="preserve"><value>Leaders are relative. Compare usage with expected activity.</value></data>
@@ -8635,4 +8636,51 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Settings.CompletionSoundDescription" xml:space="preserve">
     <value>Play a sound when an operation completes successfully.</value>
   </data>
+  <data name="UpdatesDiagnostics.CopyDetails" xml:space="preserve"><value>Copy details</value></data>
+  <data name="UpdatesDiagnostics.DetailsCopied" xml:space="preserve"><value>Details copied.</value></data>
+  <data name="UpdatesDiagnostics.WhatHappened" xml:space="preserve"><value>What happened?</value></data>
+  <data name="UpdatesDiagnostics.Recommendation" xml:space="preserve"><value>Recommendation</value></data>
+  <data name="UpdatesDiagnostics.WinGetCode" xml:space="preserve"><value>WinGet code</value></data>
+  <data name="UpdatesDiagnostics.ProcessCode" xml:space="preserve"><value>Process exit code</value></data>
+  <data name="UpdatesDiagnostics.InstallerCode" xml:space="preserve"><value>Installer code</value></data>
+  <data name="UpdatesDiagnostics.StartCode" xml:space="preserve"><value>Windows launch error code</value></data>
+  <data name="UpdatesDiagnostics.Reason.NoInstaller" xml:space="preserve"><value>WinGet found no installer applicable to this system.</value></data>
+  <data name="UpdatesDiagnostics.Advice.NoInstaller" xml:space="preserve"><value>Check whether the app has its own updater or get a compatible version from its official website.</value></data>
+  <data name="UpdatesDiagnostics.Reason.NoUpdate" xml:space="preserve"><value>WinGet found no applicable update for this package.</value></data>
+  <data name="UpdatesDiagnostics.Advice.NoUpdate" xml:space="preserve"><value>Check the installed version and consult the app’s official updater.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Download" xml:space="preserve"><value>The installer could not be downloaded in full.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Download" xml:space="preserve"><value>Check your connection and try again later. If the problem persists, consult the app’s official website.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Network" xml:space="preserve"><value>The update could not connect to the network or the required server.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Network" xml:space="preserve"><value>Check your internet connection and try again when it is available.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Permissions" xml:space="preserve"><value>Windows or WinGet denied the operation because it lacked permission.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Permissions" xml:space="preserve"><value>Use the app’s official updater or ask your computer administrator to check the permissions.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Running" xml:space="preserve"><value>WinGet reported that the app was running.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Running" xml:space="preserve"><value>Save your work, close the app, and try updating again.</value></data>
+  <data name="UpdatesDiagnostics.Reason.InUse" xml:space="preserve"><value>WinGet reported that the package or one of its files was in use.</value></data>
+  <data name="UpdatesDiagnostics.Advice.InUse" xml:space="preserve"><value>Save your work, close the apps using those files, and try again.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Compatibility" xml:space="preserve"><value>WinGet reported that the package or installer does not support this update.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Compatibility" xml:space="preserve"><value>Check the app’s requirements and update options on its official website.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Unavailable" xml:space="preserve"><value>WinGet could not find the package in the source it checked.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Unavailable" xml:space="preserve"><value>Check whether the update is available in the app’s own updater or on its official website.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Hash" xml:space="preserve"><value>The downloaded file does not match the installer’s expected hash.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Hash" xml:space="preserve"><value>Wait for the package to be fixed or use a verified version from the official website. Keep integrity checks enabled.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Security" xml:space="preserve"><value>The installer did not pass WinGet’s security check.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Security" xml:space="preserve"><value>Use the official updater or ask the publisher for a verified installer. Keep security checks enabled.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Restart" xml:space="preserve"><value>The update requires Windows to restart before installation.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Restart" xml:space="preserve"><value>Save your work, restart Windows, and try updating again.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Installer" xml:space="preserve"><value>WinGet reported a failure while running the installer.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Installer" xml:space="preserve"><value>Check the available code and the publisher’s documentation, or use the app’s official updater.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Start" xml:space="preserve"><value>Windows could not start the update process.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Start" xml:space="preserve"><value>Check the displayed code or use the app’s official updater.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Unknown" xml:space="preserve"><value>The exact cause of the failure could not be determined.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Unknown" xml:space="preserve"><value>Check the technical details of the attempt or use the app’s official updater.</value></data>
+  <data name="DiskHealth.LifeNotReported" xml:space="preserve"><value>Remaining life percentage not reported</value></data>
+  <data name="DiskHealth.LifeNotReportedHddTip" xml:space="preserve"><value>Some HDDs do not report a reliable remaining life percentage. SMART status describes the current condition.</value></data>
+  <data name="DiskHealth.AtaExplanation" xml:space="preserve"><value>Remaining life is estimated from the endurance reported by the SSD. It does not predict how long the drive will keep working.</value></data>
+  <data name="DiskHealth.ReadingAvailable" xml:space="preserve"><value>Reading available</value></data>
+  <data name="DiskHealth.Prediction.NoFailure" xml:space="preserve"><value>SMART did not predict failure in this reading.</value></data>
+  <data name="DiskHealth.Prediction.Failure" xml:space="preserve"><value>SMART predicted failure.</value></data>
+  <data name="DiskHealth.Prediction.Unsupported" xml:space="preserve"><value>The device or driver does not support querying for predicted failure.</value></data>
+  <data name="DiskHealth.Prediction.Unavailable" xml:space="preserve"><value>Failure prediction unavailable.</value></data>
+  <data name="DiskHealth.Prediction.Error" xml:space="preserve"><value>Could not query for predicted failure.</value></data>
 </root>

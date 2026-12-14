@@ -122,6 +122,56 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="ProcessDetailsExpander" TargetType="Expander">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <StackPanel>
+                            <ToggleButton x:Name="header" Foreground="{TemplateBinding Foreground}"
+                                          IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          Cursor="Hand" FocusVisualStyle="{StaticResource FocusRing}"
+                                          HorizontalContentAlignment="Stretch"
+                                          AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="bg" Background="Transparent" CornerRadius="{StaticResource RadiusSm}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock x:Name="chevron" Text="&#xE76C;" Style="{StaticResource IconText}"
+                                                           FontSize="12" VerticalAlignment="Center" Margin="4,0,8,0"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <ContentPresenter Grid.Column="1"
+                                                                  Content="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}}"
+                                                                  VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bg" Property="Background" Value="{DynamicResource HoverLayerBrush}" />
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="chevron" Property="Text" Value="&#xE70D;" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="body" Visibility="Collapsed" Margin="0,4,0,0" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="True">
+                                <Setter TargetName="body" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
         <!-- Cartão clicável (Button) sem moldura de botão: foco visível preservado para o teclado. -->
         <Style x:Key="CardButton" TargetType="Button">
@@ -458,7 +508,11 @@
                                   AutomationProperties.Name="{loc:Loc ProcessMonitor.Filter}" ToolTip="{loc:Loc ProcessMonitor.Filter}"/>
                         <ComboBox x:Name="Layouts" MinWidth="130" Margin="0,0,6,3" ItemsSource="{Binding Layouts}" SelectedIndex="{Binding Layout}"
                                   AutomationProperties.Name="{loc:Loc ProcessMonitor.Layout}" ToolTip="{loc:Loc ProcessMonitor.Layout}"/>
-                        <Button Margin="0,0,6,3" Content="{loc:Loc ProcessMonitor.Columns}" Click="ChooseColumns"/>
+                        <Button x:Name="ColumnsButton" Margin="0,0,6,3" Content="{loc:Loc ProcessMonitor.Columns}" Click="ChooseColumns"/>
+                        <TextBlock x:Name="TotalRamUsage" Text="{Binding TotalRamUsageText}" Style="{StaticResource CaptionText}"
+                                   VerticalAlignment="Center" Margin="2,0,8,3" TextWrapping="Wrap"
+                                   AutomationProperties.AutomationId="TotalRamUsage"
+                                   AutomationProperties.Name="{Binding TotalRamUsageText}" />
                     </WrapPanel>
 
                     <DataGrid Grid.Row="1" x:Name="Table" AutomationProperties.AutomationId="Table"
@@ -734,7 +788,8 @@
                             </StackPanel>
                         </Border>
 
-                        <Expander Grid.Row="1" x:Name="DetailsPanel" AutomationProperties.AutomationId="DetailsPanel"
+                        <Expander Grid.Row="1" x:Name="DetailsPanel" Style="{StaticResource ProcessDetailsExpander}"
+                                  AutomationProperties.AutomationId="DetailsPanel"
                                   Header="{loc:Loc ProcessMonitor.Details}">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="{Binding ElementName=DetailsPanel, Path=Tag}">
                                 <StackPanel Margin="4,6">

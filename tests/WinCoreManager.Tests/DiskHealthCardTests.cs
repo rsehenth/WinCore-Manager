@@ -51,7 +51,10 @@ public sealed class DiskHealthCardTests
         var hdd = Row(new(ReadingState.Available, DiskHealthState.Healthy, "SMART", [], 30), "HDD", "USB");
         Assert.Null(hdd.Note);
         Assert.True(hdd.IsMechanical);
-        Assert.False(hdd.ShowsWear);
+        Assert.False(hdd.ShowsWearMeter);
+        Assert.True(hdd.ShowsHddLifeNote);
+        Assert.Equal("Vida útil percentual não informada", hdd.Remaining);
+        Assert.Contains("HDD", hdd.WearTooltip);
         Assert.Equal("USB", Assert.Single(hdd.Facts).Value);
         Assert.Equal("HDD", hdd.TypeLabel);
 

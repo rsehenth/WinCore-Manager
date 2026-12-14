@@ -315,6 +315,8 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyList<string> _records = [];
     [ObservableProperty] private IReadOnlyDictionary<string, string> _groupSummaries = new Dictionary<string, string>();
     public string StateText => L("State." + (MonitorState switch { 0 => "Live", 1 => "Paused", 3 => "Unavailable", _ => "Updating" }));
+    public string TotalRamUsageText => LocalizationService.Current.Format("ProcessMonitor.TotalRamUsage",
+        _global.Memory is { } ram ? Bytes(ram.Total - ram.Available) : L("Unavailable"));
     internal event Action? TopologyChanged;
     internal IEnumerable<ProcessRow> CurrentRows => _rows.Values.Where(row => !row.Exited);
     internal IReadOnlyList<HistoryRecord> HistoryRecords { get; private set; } = [];
@@ -353,6 +355,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         UpdateGroupSummaries();
         if (!_hasFrame && _initialInventoryComplete && !_failed) Status = L("PreviousInventory");
         ApplyNetwork();
+        OnPropertyChanged(nameof(TotalRamUsageText));
         if (Tab == 3) _ = ReloadHistoryAsync();
     }
 
@@ -804,6 +807,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
             ? LocalizationService.Current.Format("ProcessMonitor.MemoryTotals", Bytes(ram.Total - ram.Available), Bytes(ram.Available), Bytes(ram.Total)) : null;
         Metrics[3].Context = L("DiskNote");
         ApplyNetwork();
+        OnPropertyChanged(nameof(TotalRamUsageText));
 
     }
 

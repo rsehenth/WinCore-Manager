@@ -79,7 +79,18 @@ jobs:
         run: |
           [xml] $props = Get-Content ./Directory.Build.props -Raw
           $version = $props.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
-          ./tools/Test-WinCoreInstaller.ps1 -Version $version -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'wincore-candidate') -EvidenceDirectory (Join-Path $env:RUNNER_TEMP 'wincore-install-logs') -DowngradeInstaller (Join-Path $env:RUNNER_TEMP 'wincore-downgrade/WinCoreManager-0.9.0-win-x64-setup.exe')
+          $upgrade = @{}
+          if ($version -ceq '1.0.1') {
+            $baseline = Join-Path $env:RUNNER_TEMP 'WinCoreManager-1.0.0-win-x64-setup.exe'
+            $url = 'https://github.com/rsehenth/WinCore-Manager/releases/download/v1.0.0/WinCoreManager-1.0.0-win-x64-setup.exe'
+            Invoke-WebRequest -Uri $url -OutFile $baseline -UseBasicParsing
+            $expected = '6C9B8F80252689DA4568E39FFE90535CCB7DB849BB90D71031374FE7DA026771'
+            if ((Get-FileHash -LiteralPath $baseline -Algorithm SHA256).Hash -cne $expected) {
+              throw 'The published 1.0.0 installer does not match the pinned SHA-256.'
+            }
+            $upgrade.Stable100Installer = $baseline
+          }
+          ./tools/Test-WinCoreInstaller.ps1 -Version $version -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'wincore-candidate') -EvidenceDirectory (Join-Path $env:RUNNER_TEMP 'wincore-install-logs') -DowngradeInstaller (Join-Path $env:RUNNER_TEMP 'wincore-downgrade/WinCoreManager-0.9.0-win-x64-setup.exe') @upgrade
       - name: Save installer lifecycle logs
         if: always()
         uses: actions/upload-artifact@v4

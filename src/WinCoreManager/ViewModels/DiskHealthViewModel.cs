@@ -100,10 +100,19 @@ internal sealed class DiskHealthRow(PhysicalDiskHealth disk)
         ? string.Join(Environment.NewLine, new[] { Sample.TemperatureSource, Sample.CollectedAt is { } at
             ? LocalizationService.Source("DiskHealth.Captured", at.ToLocalTime()) : null }.OfType<string>())
         : UnavailableReason(Sample.TemperatureState, "Message.TheDeviceDidNotReturnATemperature");
-    public string? WearTooltip => HasRemaining ? Sample.WearSource : UnavailableReason(Sample.WearState, "DiskHealth.Note.NoWear");
-    public string Remaining => Sample.RemainingLife is { } value ? $"{value}%" : LocalizationService.Source("DiskHealth.Unavailable");
+    public string WearTooltip => HasRemaining ? LocalizationService.Source(LifeExplanationKey) : IsMechanical
+        ? LocalizationService.Source("DiskHealth.LifeNotReportedHddTip")
+        : UnavailableReason(Sample.WearState, "DiskHealth.Note.NoWear");
+    public string Remaining => Sample.RemainingLife is { } value ? $"{value}%" : LocalizationService.Source("DiskHealth.LifeNotReported");
+    internal string LifeExplanationKey => Sample.WearSource switch
+    {
+        WindowsSmart.NvmeSource => "DiskHealth.NvmeExplanation",
+        WindowsSmart.AtaEnduranceSource => "DiskHealth.AtaExplanation",
+        _ => "DiskHealth.Limits",
+    };
     public bool IsMechanical => TypeLabel == "HDD";
-    public bool ShowsWear => !IsMechanical;
+    public bool ShowsWearMeter => !IsMechanical || HasRemaining;
+    public bool ShowsHddLifeNote => IsMechanical && HasNoRemaining;
     public bool HasTemperature => Sample.Celsius.HasValue;
     public ThermalState? ThermalState { get; init; }
     public bool HasNoTemperature => !HasTemperature;
@@ -116,8 +125,18 @@ internal sealed class DiskHealthRow(PhysicalDiskHealth disk)
     public HardwareReading? Capacity => Find("Message.Capacity") is { State: ReadingState.Available } reading ? reading : null;
     public bool ReadingAvailable => Sample.State == ReadingState.Available;
     public string ReadState => ReadingAvailable
-        ? Sample.Source : HardwareReading.StateLabel(Sample.State);
-    public string? Source => ReadingAvailable ? Sample.Source : null;
+        ? LocalizationService.Source("DiskHealth.ReadingAvailable") : HardwareReading.StateLabel(Sample.State);
+    public string? PredictionStatus => Sample.FailurePrediction is { } prediction
+        ? LocalizationService.Source(prediction switch
+        {
+            { State: ReadingState.Available, PredictsFailure: true } => "DiskHealth.Prediction.Failure",
+            { State: ReadingState.Available, PredictsFailure: false } => "DiskHealth.Prediction.NoFailure",
+            { State: ReadingState.Unsupported } => "DiskHealth.Prediction.Unsupported",
+            { State: ReadingState.Error } => "DiskHealth.Prediction.Error",
+            { State: ReadingState.Restricted or ReadingState.TimedOut } => "DiskHealth.Prediction.Error",
+            _ => "DiskHealth.Prediction.Unavailable",
+        })
+        : null;
 
     public string? Volumes
     {
@@ -131,10 +150,11 @@ internal sealed class DiskHealthRow(PhysicalDiskHealth disk)
         }
     }
 
-    public string? Note => Sample.UnavailableReason is { } reason ? LocalizationService.Source(reason)
+    public string? Note => HealthState is DiskHealthState.Attention or DiskHealthState.Critical
+        ? LocalizationService.Source("DiskHealth.Note.Backup")
+        : Sample.UnavailableReason is { } reason ? LocalizationService.Source(reason)
         : !ReadingAvailable ? ReadState
-        : HealthState is DiskHealthState.Attention or DiskHealthState.Critical ? LocalizationService.Source("DiskHealth.Note.Backup")
-        : ShowsWear && HasNoRemaining ? WearTooltip
+        : PredictionStatus is { } prediction && Sample.FailurePrediction?.State != ReadingState.Available ? prediction
         : null;
     public bool HasNote => Note is not null;
     // Contador ausente aparece como "Indisponível": ausência de leitura nunca vira disco saudável.

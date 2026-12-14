@@ -19,7 +19,6 @@ public partial class UpdatesPage : UserControl
     private bool _detailsVisible;
     private bool _compact;
     private bool _compactTable;
-    private UpdateItemRow? _failureRow;
     private double _controlsShare = 0.5;
     private readonly Thickness _pagePadding;
 
@@ -62,21 +61,22 @@ public partial class UpdatesPage : UserControl
         await load;
     }
 
-    private void ShowFailure(object sender, RoutedEventArgs args)
+    private async void ShowFailure(object sender, RoutedEventArgs args)
     {
-        if (_viewModel is null || sender is not Button { DataContext: UpdateItemRow { LastAttempt: { } attempt } row }) return;
-        _failureRow = row;
-        _viewModel.SelectedFailure = attempt;
-        UpdateDetailsTabs.SelectedItem = FailureDetailsTab;
-    }
+        if (sender is not Button button || Window.GetWindow(this) is not { } owner) return;
+        var row = button.DataContext as UpdateItemRow;
+        var attempt = row is { Status: UpdateRowStatus.Failed } ? row.LastAttempt : button.DataContext as UpdatePackageResult;
+        if (attempt is not { IsFailure: true }) return;
 
-    private async void RetryFailure(object sender, RoutedEventArgs args)
-    {
-        if (_viewModel is null || _failureRow is not { CanSelect: true, Status: UpdateRowStatus.Failed } row ||
-            !ReferenceEquals(row.LastAttempt, _viewModel.SelectedFailure) || _viewModel.IsBusy) return;
-        foreach (var item in _viewModel.Rows) item.IsSelected = ReferenceEquals(item, row);
-        if (_viewModel.UpdateSelectedCommand.CanExecute(null))
-            await _viewModel.UpdateSelectedCommand.ExecuteAsync(null);
+        var viewModel = _viewModel;
+        bool CanRetry() => viewModel is { IsBusy: false } && ReferenceEquals(viewModel, _viewModel) &&
+            row is { CanSelect: true, Status: UpdateRowStatus.Failed } &&
+            ReferenceEquals(row.LastAttempt, attempt) && viewModel.Rows.Contains(row);
+
+        if (!UpdateFailureWindow.Open(owner, attempt, button, CanRetry()) || !CanRetry() || viewModel is null) return;
+        foreach (var item in viewModel.Rows) item.IsSelected = ReferenceEquals(item, row);
+        if (viewModel.UpdateSelectedCommand.CanExecute(null))
+            await viewModel.UpdateSelectedCommand.ExecuteAsync(null);
     }
 
     private void UpdateSubscription()

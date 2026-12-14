@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest an improvement or new capability for WinCore Manager.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Feedback and ideas from users are welcome. Please note that submitting a suggestion opens a discussion for evaluation and is not a commitment or timeline for implementation.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: What limitation, friction, or task are you trying to address?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe how you envision this working inside WinCore Manager.
+    validations:
+      required: true
+
+  - type: textarea
+    id: benefit
+    attributes:
+      label: Expected benefit
+      description: Why would this improvement help you or other users?
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Have you tried existing WinCore Manager workflows, Windows tools, or workarounds?
+    validations:
+      required: false

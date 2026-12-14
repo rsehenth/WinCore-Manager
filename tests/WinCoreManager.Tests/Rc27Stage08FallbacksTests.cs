@@ -285,7 +285,8 @@ public sealed class Rc27Stage08FallbacksTests(ITestOutputHelper output) : IDispo
     [Fact]
     public async Task SparseArpMetadataRecoversProductViaConfigurationAndAppPathsFallbacks()
     {
-        var templatePe = typeof(ResidueItem).Assembly.Location;
+        // The scanner also sees real processes. Use the test assembly's identity for the fixture.
+        var templatePe = typeof(Rc27Stage08FallbacksTests).Assembly.Location;
         var peInfo = FileVersionInfo.GetVersionInfo(templatePe);
         var productName = Assert.IsType<string>(peInfo.ProductName);
         var compactExeName = productName.Replace(" ", "") + ".exe";
@@ -546,11 +547,14 @@ public sealed class Rc27Stage08FallbacksTests(ITestOutputHelper output) : IDispo
     [Fact]
     public async Task HistoricalMachineSupportsMachineRegistryAnchorWithoutAppPathsAndOrphanArpAnchor()
     {
-        const string product = "WinCore Manager";
+        var template = typeof(Rc27Stage08FallbacksTests).Assembly.Location;
+        var metadata = FileVersionInfo.GetVersionInfo(template);
+        var product = Assert.IsType<string>(metadata.ProductName);
+        var executable = product.Replace(" ", "") + ".exe";
         var folder = Folder(_env.ProgramFilesX86, product);
-        var image = Path.Combine(folder, "WinCoreManager.exe");
-        File.Copy(typeof(SelectiveResidueExecution).Assembly.Location, image);
-        var publisher = FileVersionInfo.GetVersionInfo(image).CompanyName!;
+        var image = Path.Combine(folder, executable);
+        File.Copy(template, image);
+        var publisher = Assert.IsType<string>(metadata.CompanyName);
         using var imgH = ResidueFileGuard.OpenCleanupFile(image, deleting: false);
         var fileId = ResidueFileGuard.ReadCleanupIdentity(imgH, image)!.Value;
         using var dirH = ResidueFileGuard.OpenCleanupFile(folder, deleting: false);
@@ -564,7 +568,7 @@ public sealed class Rc27Stage08FallbacksTests(ITestOutputHelper output) : IDispo
             $@"SOFTWARE\{publisher}\{product}",
             $@"\REGISTRY\MACHINE\SOFTWARE\WOW6432Node\{publisher}\{product}",
             RegistryInvestigationView.Registry32, 42, "verified-ref",
-            new(product, publisher, "WinCoreManager.exe", "WinCoreManager", "1.0"),
+            new(product, publisher, executable, Path.GetFileNameWithoutExtension(executable), "1.0"),
             HistoricalAnchorKind.SignedImageWithMachineRegistry, folder, publisher);
 
         var hint = new ResidueIdentitySnapshot(

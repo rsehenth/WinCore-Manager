@@ -7122,6 +7122,7 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="ProcessMonitor.Network" xml:space="preserve"><value>Rede</value></data>
   <data name="ProcessMonitor.NetworkNote" xml:space="preserve"><value>O monitor não coleta os eventos de rede necessários para atribuir bytes a cada processo.</value></data>
   <data name="ProcessMonitor.MemoryTotals" xml:space="preserve"><value>{0} usados · {1} disponíveis · {2} no total</value></data>
+  <data name="ProcessMonitor.TotalRamUsage" xml:space="preserve"><value>Uso total de RAM: {0}</value></data>
   <data name="ProcessMonitor.Uptime" xml:space="preserve"><value>Tempo de atividade</value></data>
   <data name="ProcessMonitor.Highlights" xml:space="preserve"><value>Processos em destaque</value></data>
   <data name="ProcessMonitor.HighlightHint" xml:space="preserve"><value>A liderança é relativa. Compare o consumo com a atividade esperada.</value></data>
@@ -8635,4 +8636,51 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Settings.CompletionSoundDescription" xml:space="preserve">
     <value>Reproduzir um efeito sonoro quando uma operação for concluída com sucesso.</value>
   </data>
+  <data name="UpdatesDiagnostics.CopyDetails" xml:space="preserve"><value>Copiar detalhes</value></data>
+  <data name="UpdatesDiagnostics.DetailsCopied" xml:space="preserve"><value>Detalhes copiados.</value></data>
+  <data name="UpdatesDiagnostics.WhatHappened" xml:space="preserve"><value>O que aconteceu?</value></data>
+  <data name="UpdatesDiagnostics.Recommendation" xml:space="preserve"><value>Recomendação</value></data>
+  <data name="UpdatesDiagnostics.WinGetCode" xml:space="preserve"><value>Código do WinGet</value></data>
+  <data name="UpdatesDiagnostics.ProcessCode" xml:space="preserve"><value>Código de saída do processo</value></data>
+  <data name="UpdatesDiagnostics.InstallerCode" xml:space="preserve"><value>Código do instalador</value></data>
+  <data name="UpdatesDiagnostics.StartCode" xml:space="preserve"><value>Código do Windows ao iniciar</value></data>
+  <data name="UpdatesDiagnostics.Reason.NoInstaller" xml:space="preserve"><value>O WinGet não encontrou um instalador aplicável ao sistema atual.</value></data>
+  <data name="UpdatesDiagnostics.Advice.NoInstaller" xml:space="preserve"><value>Verifique se o aplicativo oferece uma atualização própria ou obtenha uma versão compatível no site oficial.</value></data>
+  <data name="UpdatesDiagnostics.Reason.NoUpdate" xml:space="preserve"><value>O WinGet não encontrou uma atualização aplicável para este pacote.</value></data>
+  <data name="UpdatesDiagnostics.Advice.NoUpdate" xml:space="preserve"><value>Confira a versão instalada e consulte o atualizador oficial do aplicativo.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Download" xml:space="preserve"><value>Não foi possível baixar o instalador completo.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Download" xml:space="preserve"><value>Confira a conexão e tente novamente depois. Se a falha persistir, consulte o site oficial do aplicativo.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Network" xml:space="preserve"><value>A atualização não conseguiu se conectar à rede ou ao servidor necessário.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Network" xml:space="preserve"><value>Confira a conexão com a internet e tente novamente quando ela estiver disponível.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Permissions" xml:space="preserve"><value>O Windows ou o WinGet recusou a operação por falta de permissão.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Permissions" xml:space="preserve"><value>Use o atualizador oficial do aplicativo ou peça ao administrador do computador para verificar as permissões.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Running" xml:space="preserve"><value>O WinGet informou que o aplicativo estava em execução.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Running" xml:space="preserve"><value>Salve seu trabalho, feche o aplicativo e tente atualizar novamente.</value></data>
+  <data name="UpdatesDiagnostics.Reason.InUse" xml:space="preserve"><value>O WinGet informou que o pacote ou algum arquivo dele estava em uso.</value></data>
+  <data name="UpdatesDiagnostics.Advice.InUse" xml:space="preserve"><value>Salve seu trabalho, feche os aplicativos que usam esses arquivos e tente novamente.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Compatibility" xml:space="preserve"><value>O WinGet informou que o pacote ou o instalador não oferece suporte a esta atualização.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Compatibility" xml:space="preserve"><value>Consulte os requisitos do aplicativo e as opções de atualização no site oficial.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Unavailable" xml:space="preserve"><value>O WinGet não localizou o pacote na fonte consultada.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Unavailable" xml:space="preserve"><value>Verifique a disponibilidade da atualização no atualizador próprio do aplicativo ou no site oficial.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Hash" xml:space="preserve"><value>O arquivo baixado não corresponde ao hash esperado do instalador.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Hash" xml:space="preserve"><value>Aguarde uma correção do pacote ou use uma versão verificada do site oficial. Mantenha as verificações de integridade ativadas.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Security" xml:space="preserve"><value>O instalador não passou na verificação de segurança do WinGet.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Security" xml:space="preserve"><value>Use o atualizador oficial ou solicite ao fornecedor um instalador verificado. Mantenha as verificações de segurança ativadas.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Restart" xml:space="preserve"><value>A atualização exige que o Windows seja reiniciado antes da instalação.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Restart" xml:space="preserve"><value>Salve seu trabalho, reinicie o Windows e tente atualizar novamente.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Installer" xml:space="preserve"><value>O WinGet registrou uma falha ao executar o instalador.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Installer" xml:space="preserve"><value>Consulte o código disponível e a documentação do fornecedor, ou use o atualizador oficial do aplicativo.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Start" xml:space="preserve"><value>O Windows não conseguiu iniciar o processo de atualização.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Start" xml:space="preserve"><value>Consulte o código exibido ou use o atualizador oficial do aplicativo.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Unknown" xml:space="preserve"><value>Não foi possível identificar com precisão a causa da falha.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Unknown" xml:space="preserve"><value>Consulte os detalhes técnicos da tentativa ou use o atualizador oficial do aplicativo.</value></data>
+  <data name="DiskHealth.LifeNotReported" xml:space="preserve"><value>Vida útil percentual não informada</value></data>
+  <data name="DiskHealth.LifeNotReportedHddTip" xml:space="preserve"><value>Alguns HDDs não fornecem uma estimativa percentual confiável de vida útil restante. O estado SMART descreve a condição atual.</value></data>
+  <data name="DiskHealth.AtaExplanation" xml:space="preserve"><value>A vida útil restante é estimada a partir da resistência informada pelo SSD. Essa estimativa não prevê quanto tempo o disco continuará funcionando.</value></data>
+  <data name="DiskHealth.ReadingAvailable" xml:space="preserve"><value>Leitura disponível</value></data>
+  <data name="DiskHealth.Prediction.NoFailure" xml:space="preserve"><value>SMART não indicou previsão de falha nesta leitura.</value></data>
+  <data name="DiskHealth.Prediction.Failure" xml:space="preserve"><value>SMART indicou previsão de falha.</value></data>
+  <data name="DiskHealth.Prediction.Unsupported" xml:space="preserve"><value>A consulta de previsão de falhas não é compatível com o dispositivo ou driver.</value></data>
+  <data name="DiskHealth.Prediction.Unavailable" xml:space="preserve"><value>Previsão de falhas indisponível.</value></data>
+  <data name="DiskHealth.Prediction.Error" xml:space="preserve"><value>Não foi possível consultar a previsão de falhas.</value></data>
 </root>

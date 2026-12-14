@@ -1,0 +1,747 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "wincore:1.0.0",
+      "name": "WinCore Manager",
+      "version": "1.0.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rsehenth/WinCore-Manager/tree/90175d83440b0238fa0f953ba3f30f92482d9473"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-only"
+          }
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "wincore:inventory:scope",
+        "value": "Distributed Windows x64 binaries"
+      },
+      {
+        "name": "wincore:inventory:limitations",
+        "value": "Main runtime graph, helper images and installer engine. Embedded assets and helper bundle internals require manual reconciliation."
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/BlackSharp.Core@1.0.7",
+      "name": "BlackSharp.Core",
+      "version": "1.0.7",
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/BlackSharp.Core@1.0.7"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/CommunityToolkit.Mvvm@8.4.0",
+      "name": "CommunityToolkit.Mvvm",
+      "version": "8.4.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/CommunityToolkit.Mvvm@8.4.0"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/DiskInfoToolkit@1.1.2",
+      "name": "DiskInfoToolkit",
+      "version": "1.1.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/DiskInfoToolkit@1.1.2"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/HidSharp@2.6.4",
+      "name": "HidSharp",
+      "version": "2.6.4",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/HidSharp@2.6.4"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/LibreHardwareMonitorLib@0.9.6",
+      "name": "LibreHardwareMonitorLib",
+      "version": "0.9.6",
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/LibreHardwareMonitorLib@0.9.6"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/Microsoft.Data.Sqlite.Core@10.0.15",
+      "name": "Microsoft.Data.Sqlite.Core",
+      "version": "10.0.15",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/Microsoft.Data.Sqlite.Core@10.0.15"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/Microsoft.Data.Sqlite@10.0.15",
+      "name": "Microsoft.Data.Sqlite",
+      "version": "10.0.15",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/Microsoft.Data.Sqlite@10.0.15"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/Microsoft.Extensions.DependencyInjection.Abstractions@10.0.0",
+      "name": "Microsoft.Extensions.DependencyInjection.Abstractions",
+      "version": "10.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/Microsoft.Extensions.DependencyInjection.Abstractions@10.0.0"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/Microsoft.Extensions.DependencyInjection@10.0.0",
+      "name": "Microsoft.Extensions.DependencyInjection",
+      "version": "10.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/Microsoft.Extensions.DependencyInjection@10.0.0"
+    },
+    {
+      "type": "library",
+      "bom-ref": "assembly:Microsoft.Web.WebView2.Core/1.0.4370.26",
+      "name": "Microsoft.Web.WebView2.Core",
+      "version": "1.0.4370.26",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "assembly:Microsoft.Web.WebView2.WinForms/1.0.4370.26",
+      "name": "Microsoft.Web.WebView2.WinForms",
+      "version": "1.0.4370.26",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "assembly:Microsoft.Web.WebView2.Wpf/1.0.4370.26",
+      "name": "Microsoft.Web.WebView2.Wpf",
+      "version": "1.0.4370.26",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/Microsoft.Web.WebView2@1.0.4370.26",
+      "name": "Microsoft.Web.WebView2",
+      "version": "1.0.4370.26",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/Microsoft.Web.WebView2@1.0.4370.26"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/Mono.Posix.NETStandard@1.0.0",
+      "name": "Mono.Posix.NETStandard",
+      "version": "1.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/Mono.Posix.NETStandard@1.0.0"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/RAMSPDToolkit-NDD@1.4.2",
+      "name": "RAMSPDToolkit-NDD",
+      "version": "1.4.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/RAMSPDToolkit-NDD@1.4.2"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/SQLite@3.53.4",
+      "name": "SQLite",
+      "version": "3.53.4",
+      "purl": "pkg:nuget/SQLite@3.53.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "Public domain (SQLite)"
+          }
+        }
+      ],
+      "description": "Includes the native x64 e_sqlite3.dll."
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/SQLitePCLRaw.bundle_e_sqlite3@3.0.5",
+      "name": "SQLitePCLRaw.bundle_e_sqlite3",
+      "version": "3.0.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/SQLitePCLRaw.bundle_e_sqlite3@3.0.5"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/SQLitePCLRaw.config.e_sqlite3@3.0.5",
+      "name": "SQLitePCLRaw.config.e_sqlite3",
+      "version": "3.0.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/SQLitePCLRaw.config.e_sqlite3@3.0.5"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/SQLitePCLRaw.core@3.0.5",
+      "name": "SQLitePCLRaw.core",
+      "version": "3.0.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/SQLitePCLRaw.core@3.0.5"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/SQLitePCLRaw.provider.e_sqlite3@3.0.5",
+      "name": "SQLitePCLRaw.provider.e_sqlite3",
+      "version": "3.0.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/SQLitePCLRaw.provider.e_sqlite3@3.0.5"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/System.IO.Ports@10.0.3",
+      "name": "System.IO.Ports",
+      "version": "10.0.3",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/System.IO.Ports@10.0.3"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/System.Management@10.0.14",
+      "name": "System.Management",
+      "version": "10.0.14",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/System.Management@10.0.14"
+    },
+    {
+      "type": "library",
+      "bom-ref": "assembly:WinCore.SensorClient/1.0.0",
+      "name": "WinCore.SensorClient",
+      "version": "1.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-only"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rsehenth/WinCore-Manager/tree/90175d83440b0238fa0f953ba3f30f92482d9473"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "assembly:WinCore.SensorContracts/1.0.0",
+      "name": "WinCore.SensorContracts",
+      "version": "1.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-only"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rsehenth/WinCore-Manager/tree/90175d83440b0238fa0f953ba3f30f92482d9473"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:nuget/YamlDotNet@18.1.0",
+      "name": "YamlDotNet",
+      "version": "18.1.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/YamlDotNet@18.1.0"
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.15",
+      "name": "Microsoft.NETCore.App.Runtime.win-x64",
+      "version": "10.0.15",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.15"
+    },
+    {
+      "type": "framework",
+      "bom-ref": "pkg:nuget/Microsoft.WindowsDesktop.App.Runtime.win-x64@10.0.15",
+      "name": "Microsoft.WindowsDesktop.App.Runtime.win-x64",
+      "version": "10.0.15",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:nuget/Microsoft.WindowsDesktop.App.Runtime.win-x64@10.0.15"
+    },
+    {
+      "type": "application",
+      "bom-ref": "portable:SensorHost/WinCore.SensorHost.exe",
+      "name": "SensorHost/WinCore.SensorHost.exe",
+      "description": "Framework-dependent sensor helper bundle.",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a08136db60118a6fa42cd47afab86779a168220be94310691fb60f905b1450b6"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rsehenth/WinCore-Manager/tree/90175d83440b0238fa0f953ba3f30f92482d9473"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-only"
+          }
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "portable:WinCore.SensorSetup.exe",
+      "name": "WinCore.SensorSetup.exe",
+      "description": "Native AOT sensor provisioning helper.",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5e09c6ca6b4b5098e6ab9394af26fb4fb0f4261ba797ac05b9b3f57b56468e6c"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rsehenth/WinCore-Manager/tree/90175d83440b0238fa0f953ba3f30f92482d9473"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-only"
+          }
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "portable:WinCoreManager.Update.exe",
+      "name": "WinCoreManager.Update.exe",
+      "description": "Self-contained updater bundle.",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "57e26e1931f05ebda1c4a1ac4af6e463f693daa29f3e6b28ce2964a4620a43e2"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rsehenth/WinCore-Manager/tree/90175d83440b0238fa0f953ba3f30f92482d9473"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-only"
+          }
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "portable:Recovery/WinCoreManager.Recover.exe",
+      "name": "Recovery/WinCoreManager.Recover.exe",
+      "description": "Portable recovery entry point.",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "57e26e1931f05ebda1c4a1ac4af6e463f693daa29f3e6b28ce2964a4620a43e2"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rsehenth/WinCore-Manager/tree/90175d83440b0238fa0f953ba3f30f92482d9473"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-only"
+          }
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "distribution:setup",
+      "name": "WinCoreManager-1.0.0-win-x64-setup.exe",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6c9b8f80252689da4568e39ffe90535ccb7db849bb90d71031374fe7da026771"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "distribution:portable",
+      "name": "WinCoreManager-1.0.0-win-x64-portable.zip",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "405507d0c347ea0b4a1e874e873784794672f0fe624a8d6eebed48cfe70fe1cc"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "inno:7.1.1",
+      "name": "Inno Setup engine",
+      "version": "7.1.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Inno Setup License",
+            "url": "https://jrsoftware.org/files/is/license.txt"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/jrsoftware/issrc/tree/is-7.1.1"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "assembly:Microsoft.Web.WebView2.Core/1.0.4370.26",
+      "dependsOn": []
+    },
+    {
+      "ref": "assembly:Microsoft.Web.WebView2.WinForms/1.0.4370.26",
+      "dependsOn": []
+    },
+    {
+      "ref": "assembly:Microsoft.Web.WebView2.Wpf/1.0.4370.26",
+      "dependsOn": []
+    },
+    {
+      "ref": "assembly:WinCore.SensorClient/1.0.0",
+      "dependsOn": [
+        "assembly:WinCore.SensorContracts/1.0.0"
+      ]
+    },
+    {
+      "ref": "assembly:WinCore.SensorContracts/1.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "distribution:portable",
+      "dependsOn": [
+        "wincore:1.0.0"
+      ]
+    },
+    {
+      "ref": "distribution:setup",
+      "dependsOn": [
+        "inno:7.1.1",
+        "wincore:1.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/BlackSharp.Core@1.0.7",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:nuget/CommunityToolkit.Mvvm@8.4.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:nuget/DiskInfoToolkit@1.1.2",
+      "dependsOn": [
+        "pkg:nuget/BlackSharp.Core@1.0.7"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/HidSharp@2.6.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:nuget/LibreHardwareMonitorLib@0.9.6",
+      "dependsOn": [
+        "pkg:nuget/DiskInfoToolkit@1.1.2",
+        "pkg:nuget/HidSharp@2.6.4",
+        "pkg:nuget/Mono.Posix.NETStandard@1.0.0",
+        "pkg:nuget/RAMSPDToolkit-NDD@1.4.2",
+        "pkg:nuget/System.IO.Ports@10.0.3",
+        "pkg:nuget/System.Management@10.0.14"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.Data.Sqlite.Core@10.0.15",
+      "dependsOn": [
+        "pkg:nuget/SQLitePCLRaw.core@3.0.5"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.Data.Sqlite@10.0.15",
+      "dependsOn": [
+        "pkg:nuget/Microsoft.Data.Sqlite.Core@10.0.15",
+        "pkg:nuget/SQLitePCLRaw.bundle_e_sqlite3@3.0.5",
+        "pkg:nuget/SQLitePCLRaw.core@3.0.5"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.Extensions.DependencyInjection.Abstractions@10.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.Extensions.DependencyInjection@10.0.0",
+      "dependsOn": [
+        "pkg:nuget/Microsoft.Extensions.DependencyInjection.Abstractions@10.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.15",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.Web.WebView2@1.0.4370.26",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:nuget/Microsoft.WindowsDesktop.App.Runtime.win-x64@10.0.15",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:nuget/Mono.Posix.NETStandard@1.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:nuget/RAMSPDToolkit-NDD@1.4.2",
+      "dependsOn": [
+        "pkg:nuget/BlackSharp.Core@1.0.7",
+        "pkg:nuget/System.Management@10.0.14"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/SQLite@3.53.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:nuget/SQLitePCLRaw.bundle_e_sqlite3@3.0.5",
+      "dependsOn": [
+        "pkg:nuget/SQLite@3.53.4",
+        "pkg:nuget/SQLitePCLRaw.config.e_sqlite3@3.0.5"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/SQLitePCLRaw.config.e_sqlite3@3.0.5",
+      "dependsOn": [
+        "pkg:nuget/SQLitePCLRaw.provider.e_sqlite3@3.0.5"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/SQLitePCLRaw.core@3.0.5",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:nuget/SQLitePCLRaw.provider.e_sqlite3@3.0.5",
+      "dependsOn": [
+        "pkg:nuget/SQLitePCLRaw.core@3.0.5"
+      ]
+    },
+    {
+      "ref": "pkg:nuget/System.IO.Ports@10.0.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:nuget/System.Management@10.0.14",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:nuget/YamlDotNet@18.1.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "wincore:1.0.0",
+      "dependsOn": [
+        "assembly:Microsoft.Web.WebView2.Core/1.0.4370.26",
+        "assembly:Microsoft.Web.WebView2.WinForms/1.0.4370.26",
+        "assembly:Microsoft.Web.WebView2.Wpf/1.0.4370.26",
+        "assembly:WinCore.SensorClient/1.0.0",
+        "pkg:nuget/CommunityToolkit.Mvvm@8.4.0",
+        "pkg:nuget/LibreHardwareMonitorLib@0.9.6",
+        "pkg:nuget/Microsoft.Data.Sqlite@10.0.15",
+        "pkg:nuget/Microsoft.Extensions.DependencyInjection@10.0.0",
+        "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.15",
+        "pkg:nuget/Microsoft.Web.WebView2@1.0.4370.26",
+        "pkg:nuget/Microsoft.WindowsDesktop.App.Runtime.win-x64@10.0.15",
+        "pkg:nuget/SQLitePCLRaw.bundle_e_sqlite3@3.0.5",
+        "pkg:nuget/System.Management@10.0.14",
+        "pkg:nuget/YamlDotNet@18.1.0"
+      ]
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "wincore:1.0.0",
+        "distribution:setup",
+        "distribution:portable"
+      ]
+    }
+  ]
+}

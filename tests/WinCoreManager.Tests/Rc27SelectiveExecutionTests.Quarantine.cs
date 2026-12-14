@@ -116,11 +116,15 @@ public sealed partial class Rc27SelectiveExecutionTests
     [Fact]
     public async Task HistoricalMachineFixtureCanReviewAndQuarantineSignedImageClaimAndBlockReinstallation()
     {
-        const string product = "WinCore Manager";
+        // The scanner also sees real processes. Use the test assembly's identity for the fixture.
+        var template = typeof(Rc27SelectiveExecutionTests).Assembly.Location;
+        var metadata = System.Diagnostics.FileVersionInfo.GetVersionInfo(template);
+        var product = Assert.IsType<string>(metadata.ProductName);
+        var executable = product.Replace(" ", "") + ".exe";
         var folder = Directory.CreateDirectory(Path.Combine(_env.ProgramFilesX86, product)).FullName;
-        var image = Path.Combine(folder, "WinCoreManager.exe");
-        File.Copy(typeof(SelectiveResidueExecution).Assembly.Location, image);
-        var publisher = System.Diagnostics.FileVersionInfo.GetVersionInfo(image).CompanyName!;
+        var image = Path.Combine(folder, executable);
+        File.Copy(template, image);
+        var publisher = Assert.IsType<string>(metadata.CompanyName);
         using var imageHandle = ResidueFileGuard.OpenCleanupFile(image, deleting: false);
         var fileIdentity = ResidueFileGuard.ReadCleanupIdentity(imageHandle, image)!.Value;
         using var folderHandle = ResidueFileGuard.OpenCleanupFile(folder, deleting: false);
@@ -130,10 +134,10 @@ public sealed partial class Rc27SelectiveExecutionTests
         var sid = WindowsSessionCapabilities.CurrentUserSid();
         var now = DateTimeOffset.UtcNow;
         var anchor = new HistoricalMachineAnchor(image, fileIdentity, directoryIdentity, "verified in fixture",
-            @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\WinCoreManager.exe",
-            @"\REGISTRY\MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\WinCoreManager.exe",
+            $@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{executable}",
+            $@"\REGISTRY\MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{executable}",
             RegistryInvestigationView.Registry64, 12, "verified in fixture",
-            new(product, publisher, "WinCoreManager.exe", "WinCoreManager", "1.0"));
+            new(product, publisher, executable, Path.GetFileNameWithoutExtension(executable), "1.0"));
         var history = Snapshot(product) with
         {
             Publisher = publisher,

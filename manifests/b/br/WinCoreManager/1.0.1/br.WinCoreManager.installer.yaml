@@ -1,0 +1,29 @@
+# PREPARATORY TEMPLATE. DO NOT SUBMIT. The complete 1.0.1 release metadata is pending.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+
+PackageIdentifier: br.WinCoreManager
+PackageVersion: '1.0.1'
+InstallerType: inno
+Scope: machine
+ElevationRequirement: elevationRequired
+MinimumOSVersion: 10.0.17763.0
+UpgradeBehavior: install
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+InstallerSwitches:
+  Silent: /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-
+  SilentWithProgress: /SILENT /SUPPRESSMSGBOXES /NORESTART /SP-
+  Log: /LOG="<LOGPATH>"
+AppsAndFeaturesEntries:
+  - DisplayName: WinCore Manager
+    Publisher: Lucas Sehnem
+    DisplayVersion: '1.0.1'
+    ProductCode: '{7E5B1C3A-9D42-4F6B-8A17-2C0E5D9B4F31}_is1'
+Installers:
+  - Architecture: x64
+    ProductCode: '{7E5B1C3A-9D42-4F6B-8A17-2C0E5D9B4F31}_is1'
+    # InstallerUrl and InstallerSha256 intentionally absent. Use the official 1.0.1 setup.
+ManifestType: installer
+ManifestVersion: 1.28.0

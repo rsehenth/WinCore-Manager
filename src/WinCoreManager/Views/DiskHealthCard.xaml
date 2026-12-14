@@ -123,16 +123,8 @@
                                     <TextBlock Text="&#xE76C;" Style="{StaticResource IconText}" FontSize="10" Margin="8,1,0,0" />
                                 </StackPanel>
                             </Button>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{loc:Localized Note}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
-                                           Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}" />
-                                <!-- Origem da leitura: só na versão detalhada. -->
-                                <Grid Visibility="{Binding Detailed, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Text="{loc:Localized Source}" Style="{StaticResource CaptionText}"
-                                               Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"
-                                               Visibility="{Binding ReadingAvailable, Converter={StaticResource BoolToVis}}" />
-                                </Grid>
-                            </StackPanel>
+                            <TextBlock VerticalAlignment="Center" Text="{loc:Localized Note}" Style="{StaticResource CaptionText}"
+                                       TextWrapping="Wrap" Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}" />
                         </DockPanel>
                     </Border>
 
@@ -182,15 +174,16 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Visibility="{Binding ShowsWear, Converter={StaticResource BoolToVis}}"
-                                        ToolTip="{loc:Localized WearTooltip}">
-                                <TextBlock Text="{loc:Loc DiskHealth.LifeLabel}" Style="{StaticResource FieldLabelText}" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding Remaining}" Style="{StaticResource ReadingValue}"
-                                           Visibility="{Binding HasRemaining, Converter={StaticResource BoolToVis}}" />
-                                <TextBlock Text="{loc:Localized Remaining}" Style="{StaticResource MissingValue}"
-                                           Visibility="{Binding HasNoRemaining, Converter={StaticResource BoolToVis}}" />
-                                <Grid Margin="0,6,0,0" Height="6" UseLayoutRounding="True">
-                                    <Grid Visibility="{Binding HasRemaining, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <StackPanel Visibility="{Binding ShowsWearMeter, Converter={StaticResource BoolToVis}}"
+                                            ToolTip="{loc:Localized WearTooltip}">
+                                    <TextBlock Text="{loc:Loc DiskHealth.LifeLabel}" Style="{StaticResource FieldLabelText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Remaining}" Style="{StaticResource ReadingValue}"
+                                               Visibility="{Binding HasRemaining, Converter={StaticResource BoolToVis}}" />
+                                    <TextBlock Text="{loc:Localized Remaining}" Style="{StaticResource MissingValue}" TextWrapping="Wrap"
+                                               AutomationProperties.HelpText="{loc:Localized WearTooltip}" Visibility="{Binding HasNoRemaining, Converter={StaticResource BoolToVis}}" />
+                                    <Grid Margin="0,6,0,0" Height="6" UseLayoutRounding="True"
+                                          Visibility="{Binding HasRemaining, Converter={StaticResource BoolToVis}}">
                                         <ProgressBar Style="{StaticResource LifeMeter}" Value="{Binding RemainingValue, Mode=OneWay}"
                                                      AutomationProperties.Name="{loc:Loc DiskHealth.LifeLabel}" />
                                         <!-- Marcas de 10%. -->
@@ -205,14 +198,14 @@
                                             <Border /><Border /><Border /><Border /><Border BorderThickness="0" />
                                         </UniformGrid>
                                     </Grid>
-                                    <Line X2="1" Stretch="Fill" Height="1" VerticalAlignment="Center" StrokeThickness="1"
-                                          StrokeDashArray="4 4" Stroke="{DynamicResource BorderControlBrush}"
-                                          Visibility="{Binding HasNoRemaining, Converter={StaticResource BoolToVis}}" />
-                                </Grid>
-                            </StackPanel>
-                            <StackPanel Visibility="{Binding IsMechanical, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="{loc:Loc DiskHealth.SmartLabel}" Style="{StaticResource FieldLabelText}" TextWrapping="Wrap" />
-                                <TextBlock Text="{loc:Localized Health}" Style="{StaticResource ReadingValue}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding ShowsHddLifeNote, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{loc:Loc DiskHealth.SmartLabel}" Style="{StaticResource FieldLabelText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{loc:Localized Health}" Style="{StaticResource ReadingValue}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{loc:Localized Remaining}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                               Margin="0,4,0,0" ToolTip="{loc:Localized WearTooltip}"
+                                               AutomationProperties.HelpText="{loc:Localized WearTooltip}" />
+                                </StackPanel>
                             </StackPanel>
                             <Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource GridLineBrush}"
                                     ToolTip="{loc:Localized TemperatureTooltip}"
@@ -327,12 +320,15 @@
                         <WrapPanel>
                             <TextBlock Text="{loc:Localized Capacity}" Style="{StaticResource CaptionText}" Margin="0,0,10,0" />
                             <TextBlock Text="{loc:Localized Volumes}" Style="{StaticResource CaptionText}" Margin="0,0,10,0" />
-                            <StackPanel Orientation="Horizontal" Visibility="{Binding ShowsWear, Converter={StaticResource BoolToVis}}"
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding HasRemaining, Converter={StaticResource BoolToVis}}"
                                         ToolTip="{loc:Localized WearTooltip}">
                                 <TextBlock Text="{loc:Loc DiskHealth.LifeLabel}" Style="{StaticResource CaptionText}" Margin="0,0,4,0" />
                                 <TextBlock Text="{loc:Localized Remaining}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" />
                             </StackPanel>
                         </WrapPanel>
+                        <TextBlock Text="{loc:Localized Remaining}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                   Visibility="{Binding HasNoRemaining, Converter={StaticResource BoolToVis}}"
+                                   ToolTip="{loc:Localized WearTooltip}" AutomationProperties.HelpText="{loc:Localized WearTooltip}" />
                     </StackPanel>
                     <Border Grid.Column="2" Style="{StaticResource HealthBadge}" VerticalAlignment="Center" Margin="10,0,0,0">
                         <StackPanel Orientation="Horizontal">

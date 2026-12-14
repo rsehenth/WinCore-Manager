@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows;
@@ -17,7 +18,6 @@ public partial class UpdatesViewModel
     [ObservableProperty] private IReadOnlyList<UpdatePackageResult> _attemptHistory = [];
     [ObservableProperty] private string _attemptHistoryStatus = "";
     [ObservableProperty] private string _copyFeedback = "";
-    [ObservableProperty] private UpdatePackageResult? _selectedFailure;
 
     [RelayCommand]
     private async Task LoadAttemptHistoryAsync()
@@ -52,7 +52,16 @@ public partial class UpdatesViewModel
             HistoryStatus.NotExecutable => "Message.Unsupported",
             _ => "UpdateOperation.Interrupted",
         }), lines[0], lines.Length > 1 ? lines[1] : "",
-            record.VersionFrom, version, record.ExitCode, record.Timestamp, HistoryExcerpt: true);
+            record.VersionFrom, version, record.ExitCode, record.Timestamp, HistoryExcerpt: true)
+        {
+            IsFailure = record.Status == HistoryStatus.Failure,
+            InstallerCode = ReadCode("InstallerCode: "),
+            StartErrorCode = ReadCode("Win32StartError: "),
+        };
+
+        int? ReadCode(string prefix) => int.TryParse(
+            details.Skip(1).FirstOrDefault(line => line.StartsWith(prefix, StringComparison.Ordinal))?[prefix.Length..],
+            NumberStyles.Integer, CultureInfo.InvariantCulture, out var code) ? code : null;
     }
 
     [RelayCommand]
