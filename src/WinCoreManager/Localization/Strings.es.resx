@@ -12482,6 +12482,9 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   <data name="ProcessMonitor.MemoryTotals" xml:space="preserve">
     <value>{0} usado · {1} disponible · {2} total</value>
   </data>
+  <data name="ProcessMonitor.TotalRamUsage" xml:space="preserve">
+    <value>Uso total de RAM: {0}</value>
+  </data>
   <data name="ProcessMonitor.Uptime" xml:space="preserve">
     <value>Tiempo de actividad</value>
   </data>

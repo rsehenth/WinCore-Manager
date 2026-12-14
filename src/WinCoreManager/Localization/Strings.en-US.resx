@@ -7122,6 +7122,7 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="ProcessMonitor.Network" xml:space="preserve"><value>Network</value></data>
   <data name="ProcessMonitor.NetworkNote" xml:space="preserve"><value>The monitor does not collect the network events needed to attribute bytes to each process.</value></data>
   <data name="ProcessMonitor.MemoryTotals" xml:space="preserve"><value>{0} used · {1} available · {2} total</value></data>
+  <data name="ProcessMonitor.TotalRamUsage" xml:space="preserve"><value>Total RAM usage: {0}</value></data>
   <data name="ProcessMonitor.Uptime" xml:space="preserve"><value>Uptime</value></data>
   <data name="ProcessMonitor.Highlights" xml:space="preserve"><value>Process highlights</value></data>
   <data name="ProcessMonitor.HighlightHint" xml:space="preserve"><value>Leaders are relative. Compare usage with expected activity.</value></data>

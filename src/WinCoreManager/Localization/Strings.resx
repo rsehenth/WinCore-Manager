@@ -7122,6 +7122,7 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="ProcessMonitor.Network" xml:space="preserve"><value>Rede</value></data>
   <data name="ProcessMonitor.NetworkNote" xml:space="preserve"><value>O monitor não coleta os eventos de rede necessários para atribuir bytes a cada processo.</value></data>
   <data name="ProcessMonitor.MemoryTotals" xml:space="preserve"><value>{0} usados · {1} disponíveis · {2} no total</value></data>
+  <data name="ProcessMonitor.TotalRamUsage" xml:space="preserve"><value>Uso total de RAM: {0}</value></data>
   <data name="ProcessMonitor.Uptime" xml:space="preserve"><value>Tempo de atividade</value></data>
   <data name="ProcessMonitor.Highlights" xml:space="preserve"><value>Processos em destaque</value></data>
   <data name="ProcessMonitor.HighlightHint" xml:space="preserve"><value>A liderança é relativa. Compare o consumo com a atividade esperada.</value></data>
