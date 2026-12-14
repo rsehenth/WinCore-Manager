@@ -12,8 +12,9 @@ Por decisão do proprietário, as etapas **05B**, **05C** e **08B** cobrem visib
 | 05B | Visibilidade, comunidade, SEO e organização do repositório | Gemini Hydrogen 4 | Concluída localmente (configurações remotas aguardam autorização). |
 | 05C | [Segurança e licenças, preparação WinGet (`br.WinCoreManager`), SBOM e estabilidade do CI](stable-1.0.1-etapa05C-seguranca-winget-ci.md) | GPT 6.2 Sol — High | Concluída localmente. SBOM da v1.0.1 na Etapa 06. Finalização e validação de catálogo em 08B. |
 | 06 | [Etapa 06](stable-1.0.1-etapa06-integracao-validacao.md) — Integração, validação, candidatos locais EXE/ZIP e SBOM | GPT 6.2 Sol — High | Candidatos locais validados. Ciclo instalado pendente em Windows descartável. |
-| 07 | Homologação manual | Proprietário | Planejada (exclusiva do proprietário). |
+| 07 | Homologação manual do portátil | Proprietário | Concluída e aprovada no commit `eb5a762e579ebf17d8b3bd0b0d34218ff3da9666`. Os [cenários NOT-RUN da Etapa 06](stable-1.0.1-etapa06-integracao-validacao.md#cenários-not-run) mantêm seu registro histórico. |
 | 08 | Preparação e publicação v1.0.1 (integração final, CI oficial, preparação para assinatura e publicação) | GPT 6.2 Sol | Planejada (assinatura de produção e publicação pelo proprietário). |
+| 08A | Integração da v1.0.1 em `main`, CI oficial e validação da atualização instalada 1.0.0 → 1.0.1 | GPT 6.2 Sol | Em validação. Merge condicionado à aprovação dos checks e à autorização final do proprietário. |
 | 08B | Distribuição e confiança externa pós-publicação (submissão WinGet, consulta VirusTotal, atualização documental após aprovação e feedback orgânico). Proposta de correção da indexação de produção do site. | Proprietário / pós-publicação | Planejada. |
 
 Veja o [backlog](stable-1.0.1-backlog.md), o [registro das Etapas 01 e 02](stable-1.0.1-etapa01-02-atualizacoes-smart.md), o [registro das Etapas 03 e 04](stable-1.0.1-etapa03-04-processos-historico.md), o [registro da Etapa 05](stable-1.0.1-etapa05-revisar-selecao.md) e o [registro da Etapa 05B](stable-1.0.1-etapa05B-visibilidade-comunidade.md).

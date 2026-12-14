@@ -15,7 +15,8 @@ param(
     [string] $PreviousInstaller,
     [string] $DowngradeInstaller,
     [string] $Python = 'python',
-    [switch] $DisposableWindows
+    [switch] $DisposableWindows,
+    [string] $Stable100Installer
 )
 
 $ErrorActionPreference = 'Stop'
@@ -207,11 +208,13 @@ function Find-MainShell([Diagnostics.Process] $Process) {
     return $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
 }
 
-function Start-InstalledApp($Account) {
-    $data = Get-AccountData $Account
-    $null = New-Item -ItemType Directory -Force -Path $data
-    [IO.File]::WriteAllText((Join-Path $data 'settings.json'),
-        '{"Language":"en-US","Theme":"Light","CheckUpdatesOnStartup":false,"AskBeforeClosing":true}', $utf8)
+function Start-InstalledApp($Account, [switch] $PreserveSettings) {
+    if (!$PreserveSettings) {
+        $data = Get-AccountData $Account
+        $null = New-Item -ItemType Directory -Force -Path $data
+        [IO.File]::WriteAllText((Join-Path $data 'settings.json'),
+            '{"Language":"en-US","Theme":"Light","CheckUpdatesOnStartup":false,"AskBeforeClosing":true}', $utf8)
+    }
     # Own the launch handle through shutdown. A process looked up by PID can lose its exit code.
     $start = [Diagnostics.ProcessStartInfo]::new($appExe)
     $start.WorkingDirectory = $install
@@ -305,6 +308,71 @@ function Assert-StartupCleaned([string] $Hive, [string] $PortableCommand) {
 # --- Lifecycle -------------------------------------------------------------------------------------------------
 $sleeper = $null
 try {
+    if ($Stable100Installer) {
+        Invoke-Scenario 'upgrade-stable-1.0.0-to-1.0.1' {
+            if ($Version -cne '1.0.1' -or !(Test-InteractiveDesktop) -or !(Get-Command $Python -ErrorAction SilentlyContinue)) {
+                throw 'The Stable upgrade test requires candidate 1.0.1, an interactive desktop and Python with SQLite.'
+            }
+            $previous = (Resolve-Path -LiteralPath $Stable100Installer).Path
+            $null = Invoke-Setup 'install-stable-1.0.0' $previous '/LANG=en /TASKS=desktopicon'
+            $old = Get-ItemProperty -LiteralPath $entry
+            if ($old.DisplayVersion -cne '1.0.0' -or $old.'Inno Setup: App Path' -ine $install -or
+                !(Test-Path -LiteralPath $marker)) { throw 'Expected Stable 1.0.0 in the default installation directory.' }
+
+            $account = New-TestAccount 'wcm-100-'
+            $baselineExit = Stop-InstalledApp (Start-InstalledApp $account) $account
+            $data = Get-AccountData $account
+            $database = Join-Path $data 'history.db'
+            $target = 'WinCore 1.0.0 upgrade fixture'
+            $insert = @'
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("INSERT INTO history (timestamp, type, target, status) VALUES (?, ?, ?, ?)",
+               ("2020-01-01T12:00:00.0000000Z", 0, sys.argv[2], 0))
+'@
+            $insert | & $Python -X utf8 - $database $target
+            if ($LASTEXITCODE -ne 0) { throw 'Could not seed the Stable 1.0.0 history.' }
+            $hashes = @{}
+            foreach ($relative in 'Backups/recovery.test', 'Quarantine/preserved.test') {
+                $file = Join-Path $data $relative
+                $null = New-Item -ItemType Directory -Path (Split-Path -Parent $file) -Force
+                [IO.File]::WriteAllText($file, $relative, $utf8)
+            }
+            foreach ($relative in 'settings.json', 'history.db', 'Backups/recovery.test', 'Quarantine/preserved.test') {
+                $hashes[$relative] = (Get-FileHash -LiteralPath (Join-Path $data $relative)).Hash
+            }
+
+            $null = Invoke-Setup 'upgrade-stable-1.0.1' $setup '/WINCOREUPDATE /LANG=en'
+            $payload = Assert-InstalledFiles
+            foreach ($relative in $hashes.Keys) {
+                if ((Get-FileHash -LiteralPath (Join-Path $data $relative)).Hash -cne $hashes[$relative]) {
+                    throw "Upgrade altered profile data: $relative"
+                }
+            }
+            $candidateExit = Stop-InstalledApp (Start-InstalledApp $account -PreserveSettings) $account
+            $read = @'
+import pathlib, sqlite3, sys
+with sqlite3.connect(pathlib.Path(sys.argv[1]).as_uri() + "?mode=ro", uri=True) as db:
+    print(db.execute("SELECT COUNT(*) FROM history WHERE target = ?", (sys.argv[2],)).fetchone()[0])
+'@
+            $rows = $read | & $Python -X utf8 - $database $target
+            if ($LASTEXITCODE -ne 0 -or $rows -cne '1') { throw 'The Stable 1.0.0 history row did not survive the upgrade.' }
+
+            # Restore the empty machine state for the independent fresh-install scenario.
+            $uninstaller = (Get-ItemProperty -LiteralPath $entry).UninstallString.Trim('"')
+            if ((Split-Path -Parent $uninstaller) -ine $install -or
+                (Split-Path -Leaf $uninstaller) -notmatch '^unins\d+\.exe$') { throw 'Unexpected registered uninstaller.' }
+            $log = Invoke-Setup 'uninstall-after-stable-upgrade' $uninstaller ''
+            $null = Wait-Until 'the Stable upgrade uninstall to finish' {
+                (Get-LogText $log) -match 'Uninstallation process succeeded\.'
+            } 15
+            if (@($install, $deployment, $entry, $start, $desktop) | Where-Object { Test-Path -LiteralPath $_ }) {
+                throw 'The upgrade test did not restore the empty installation state.'
+            }
+            "1.0.0 to 1.0.1 in place; settings, SQLite, backup and quarantine SHA-256 unchanged; history row readable after launch; $payload; baseline ($baselineExit); candidate ($candidateExit)"
+        }
+    }
+
     Invoke-Scenario 'unsafe-directory-refused' {
         $unsafe = Join-Path $logs 'outside-program-files'
         $null = Invoke-Setup 'unsafe-directory-en' $setup ('/LANG=en /DIR="{0}"' -f $unsafe) $false
