@@ -16,3 +16,9 @@ O publicador oficial mantém o parâmetro `-NotesFile` para um arquivo externo e
 As consultas de estado ao GitHub têm até três tentativas em falhas transitórias selecionadas. Criação, upload e promoção são tentados uma vez. Uma release ou um rascunho preexistente para a mesma tag impede nova criação. Se a tentativa falhar, confira a tag, os arquivos e o estado remoto antes de tentar de novo. Mantenha privado qualquer rascunho incompleto.
 
 [Procedimento de custódia e publicação](UPDATER-P256.md)
+
+## Verificações da release de segurança 1.0.2
+
+A preparação verifica o runtime e as dependências dos artefatos finais, incluindo a consulta aos avisos de segurança. A publicação oficial repete o gate no conjunto assinado, antes de criar um rascunho no GitHub.
+
+Antes de publicar, confirme a verificação das assinaturas de produção e o resultado do gate. Analise no VirusTotal os hashes do instalador e dos binários oficiais assinados. Para a divulgação, use as instruções da [release 1.0.2](releases/v1.0.2.md) sobre a migração portátil obrigatória para uma pasta nova e o runtime compartilhado x64 do SensorHost.
