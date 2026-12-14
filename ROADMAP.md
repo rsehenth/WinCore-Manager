@@ -17,9 +17,9 @@ Available now on the [official Releases page](https://github.com/rsehenth/WinCor
 - **Benchmark & App Center:** WinCore Score (WCS-1) benchmarks, thermal-protected CPU/GPU stress tests, and 75 curated apps.
 - **Trilingual & themed UI:** English (United States), Português (Brasil), and Español, in Light, Dark, and Windows High Contrast modes.
 
-## Next update — `1.0.1` (in development)
+## Next update — `1.0.1` (in validation)
 
-Planned refinements for the next maintenance release:
+The maintenance update is undergoing validation before release. [Release notes](docs/releases/v1.0.1.md)
 
 - Better failure diagnostics in **Updates** (clearer error explanations and safe detail copying).
 - Better **Disk Health** presentation across Maintenance and Sensors (including explicit indication when a drive does not report remaining life percentage).

@@ -1,6 +1,6 @@
 # Inventário de componentes da distribuição
 
-O [CycloneDX 1.6 preliminar](preliminary-v1.0.0.cdx.json) foi gerado do ZIP portátil e do instalador da [release pública v1.0.0](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0), com commit `90175d83440b0238fa0f953ba3f30f92482d9473`. Ambos conferem com `SHA256SUMS.txt` e com o manifesto de distribuição autenticado. A versão das referências diretas e do runtime fixado coincide com o código de entrada da Etapa 05C. A composição permanece marcada como incompleta. O inventário da v1.0.1 será apurado com os binários da Etapa 06.
+O [CycloneDX 1.6 preliminar](preliminary-v1.0.0.cdx.json) foi gerado do ZIP portátil e do instalador da [release pública v1.0.0](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0), com commit `90175d83440b0238fa0f953ba3f30f92482d9473`. Ambos conferem com `SHA256SUMS.txt` e com o manifesto de distribuição autenticado. A versão das referências diretas e do runtime fixado coincide com o código de entrada da Etapa 05C. A composição permanece marcada como incompleta. O inventário dos candidatos v1.0.1 e suas lacunas estão registrados no [relatório da Etapa 06](../stable-1.0.1-etapa06-integracao-validacao.md#sbom).
 
 | Escopo | Componentes e evidências |
 | --- | --- |
