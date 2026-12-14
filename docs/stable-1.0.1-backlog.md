@@ -1,12 +1,17 @@
-﻿# WinCore Manager 1.0.1 — Backlog
+# WinCore Manager 1.0.1 — Backlog
+
+Planejamento ampliado sem adição de novos módulos funcionais. Eventuais aprovações externas (como `microsoft/winget-pkgs` e SignPath Foundation) permanecem sujeitas à avaliação de terceiros e não são apresentadas como garantidas.
 
 | Etapa | Entrega e aceite |
 | --- | --- |
-| 01 | Abrir o diagnóstico da tentativa selecionada. Interpretar códigos por procedência, copiar apenas os campos previstos e validar os três idiomas, lote e histórico. |
-| 02 | Apresentar a condição SMART e a vida restante quando documentada. Compartilhar a apresentação entre Manutenção e Sensores e validar falhas de coleta e leituras parciais. |
+| 01 | Concluída: abrir o diagnóstico da tentativa selecionada. Interpretar códigos por procedência, copiar apenas os campos previstos e validar os três idiomas, lote e histórico. |
+| 02 | Concluída: apresentar a condição SMART e a vida restante quando documentada. Compartilhar a apresentação entre Manutenção e Sensores e validar falhas de coleta e leituras parciais. |
 | 03 | Concluída: exibir uso total de RAM em tempo real na aba Processos a partir do sensor existente, com formatação localizada e estado indisponível, e seta expansível à esquerda de Detalhes do processo. Validado nos três idiomas, temas e larguras reduzidas. |
 | 04 | Concluída: exibir integralmente a mensagem do estado vazio do Histórico sem sobreposição do DataGrid, preservando registros, banco e demais funcionalidades. Validado nos três idiomas, temas, tamanho reduzido e escalas de renderização. |
-| 05 | Redesenhar Revisar seleção. Validar o fluxo e os estados após o refinamento visual. |
-| 06 | Integrar as etapas, executar a suíte integral e validar o empacotamento definitivo. |
-| 07 | Fazer a homologação manual com o proprietário. |
-| 08 | Preparar e publicar a versão após a homologação. |
+| 05 | Concluída: redesenhar a janela Revisar seleção com hierarquia visual estruturada (numeração sequencial quando múltipla, nome em negrito, identificador entre parênteses sem `(winget)`, versão atual → nova versão destacada, separadores discretos sem linha após o último item, rolagem vertical, limites da área útil, acessibilidade e localização), preservando integralmente seleção, ordem de lote, WinGet, recibos, concorrência, histórico, diagnósticos e sons. |
+| 05B | Planejada (Gemini Hydrogen 4): melhorar descrição About do GitHub; cadastrar site oficial após verificar disponibilidade; configurar topics relevantes; adicionar badges dinâmicos aos READMEs; melhorar SEO e apresentação pública destacando download, documentação e segurança; criar templates de bugs, sugestões e Pull Requests e habilitar GitHub Discussions; revisar/criar `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md` e `ROADMAP.md`; preservar e revisar `SECURITY.md`; organizar documentação técnica e histórica; inventariar branches antigas sem excluir nenhuma sem autorização; atualizar a screenshot desatualizada de análise de espaço com captura real da interface e dados sintéticos; validar referências, links e scripts. |
+| 05C | Planejada (GPT 6.2 Sol — High): preparar distribuição para o catálogo oficial WinGet com identificador pretendido `br.WinCoreManager` (verificar disponibilidade, convenções e aceitabilidade, sem alterar o identificador escolhido, o Publisher registrado ou o AppId do instalador sem autorização); preparar manifestos YAML para o instalador EXE x64 e validar instalação silenciosa, atualização, desinstalação e identificação ARP; preparar `CODE_SIGNING.md` e documentar verificação SHA-256 e ECDSA P-256; preparar SBOM das dependências distribuídas e revisar licenças de terceiros; avaliar requisitos da SignPath Foundation e futura assinatura Authenticode sem contornar ou enfraquecer proteções do SensorHost; investigar falhas/instabilidades recentes do CI e avaliar otimizações conservadoras de cache, restauração, builds e fixtures sem reduzir cobertura nem mascarar falhas. |
+| 06 | Planejada (GPT 6.2 Sol — High): integrar as etapas, executar a suíte integral, builds Release, validação dos pacotes EXE e ZIP, paridade, integridade, procedência e verificação final de regressões. |
+| 07 | Planejada (Proprietário): homologação manual exclusiva do proprietário. |
+| 08 | Planejada (GPT 6.2 Sol): integração final, CI oficial, preparação para assinatura e publicação da v1.0.1, com assinatura de produção e publicação pelo proprietário. |
+| 08B | Planejada (pós-publicação): finalizar manifestos WinGet com URL e SHA-256 reais do instalador oficial; submeter `br.WinCoreManager` ao `microsoft/winget-pkgs` mediante autorização e acompanhar avaliação (sem garantia de aprovação); consultar hashes oficiais no VirusTotal e enviar arquivos públicos apenas mediante autorização, documentando resultados reais incluindo eventuais detecções; atualizar site e documentação com instruções WinGet após aprovação; incentivar feedback orgânico dos usuários. |
