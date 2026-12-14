@@ -31,6 +31,6 @@ Planned refinements for the next maintenance release:
 ## Future goals
 
 - **WinGet catalog distribution:** prepare packaging for submission under the intended package identifier `br.WinCoreManager`. **Status:** not yet available in the WinGet catalog; submission and approval occur after preparation and review.
-- **Authenticode code signing:** evaluate and pursue code signing (such as SignPath Foundation or an equivalent certificate path), **dependent on eligibility and third-party approval**.
+- **Authenticode code signing:** future goal with no implementation date.
 - **Continuous stability improvements:** strengthen automated test reliability, CI stability, and hardware/Windows edge-case handling.
 - **User-feedback refinements:** prioritize usability, diagnostics, and maintenance improvements informed by real-world community feedback.

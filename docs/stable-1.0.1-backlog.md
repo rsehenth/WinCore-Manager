@@ -1,6 +1,6 @@
 # WinCore Manager 1.0.1 — Backlog
 
-Planejamento ampliado sem adição de novos módulos funcionais. Eventuais aprovações externas (como `microsoft/winget-pkgs` e SignPath Foundation) permanecem sujeitas à avaliação de terceiros e não são apresentadas como garantidas.
+O catálogo WinGet (`microsoft/winget-pkgs`) avalia a submissão após a publicação. Authenticode permanece um objetivo futuro, sem previsão de implementação.
 
 | Etapa | Entrega e aceite |
 | --- | --- |
@@ -10,8 +10,17 @@ Planejamento ampliado sem adição de novos módulos funcionais. Eventuais aprov
 | 04 | Concluída: exibir integralmente a mensagem do estado vazio do Histórico sem sobreposição do DataGrid, preservando registros, banco e demais funcionalidades. Validado nos três idiomas, temas, tamanho reduzido e escalas de renderização. |
 | 05 | Concluída: redesenhar a janela Revisar seleção com hierarquia visual estruturada (numeração sequencial quando múltipla, nome em negrito, identificador entre parênteses sem `(winget)`, versão atual → nova versão destacada, separadores discretos sem linha após o último item, rolagem vertical, limites da área útil, acessibilidade e localização), preservando integralmente seleção, ordem de lote, WinGet, recibos, concorrência, histórico, diagnósticos e sons. |
 | 05B | Concluída localmente (Gemini Hydrogen 4): modernizados `README.md` e `docs/README.pt-BR.md` (cabeçalho, badges dinâmicos, links prioritários, SEO natural e transparência); criados `.github/ISSUE_TEMPLATE/{bug_report.yml,feature_request.yml,config.yml}`, `.github/PULL_REQUEST_TEMPLATE.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, `ROADMAP.md` e `docs/README.md`; atualizados `CONTRIBUTING.md`, `SECURITY.md` e `docs/assets/screenshots/en/space-analysis.webp` com captura sintética via `VisualHarness`; inventariadas branches e validados links/YAML. Configurações remotas no GitHub (About, website, topics e Discussions) e exclusão de branches permanecem aguardando autorização do proprietário. |
-| 05C | Planejada (GPT 6.2 Sol — High): preparar distribuição para o catálogo oficial WinGet com identificador pretendido `br.WinCoreManager` (verificar disponibilidade, convenções e aceitabilidade, sem alterar o identificador escolhido, o Publisher registrado ou o AppId do instalador sem autorização); preparar manifestos YAML para o instalador EXE x64 e validar instalação silenciosa, atualização, desinstalação e identificação ARP; preparar `CODE_SIGNING.md` e documentar verificação SHA-256 e ECDSA P-256; preparar SBOM das dependências distribuídas e revisar licenças de terceiros; avaliar requisitos da SignPath Foundation e futura assinatura Authenticode sem contornar ou enfraquecer proteções do SensorHost; investigar falhas/instabilidades recentes do CI e avaliar otimizações conservadoras de cache, restauração, builds e fixtures sem reduzir cobertura nem mascarar falhas. |
+| 05C | [Concluída localmente](stable-1.0.1-etapa05C-seguranca-winget-ci.md). Modelos WinGet `br.WinCoreManager`, validação de referência da v1.0.0, guia público de verificação SHA-256/ECDSA P-256, revisão de licenças, SBOM preliminar e gerador, investigação do CI e regressão WPF reproduzida e corrigida no teste. Ciclo real e SBOM da 1.0.1 na Etapa 06. Metadados finais e validação do catálogo em 08B. |
 | 06 | Planejada (GPT 6.2 Sol — High): integrar as etapas, executar a suíte integral, builds Release, validação dos pacotes EXE e ZIP, paridade, integridade, procedência e verificação final de regressões. |
 | 07 | Planejada (Proprietário): homologação manual exclusiva do proprietário. |
 | 08 | Planejada (GPT 6.2 Sol): integração final, CI oficial, preparação para assinatura e publicação da v1.0.1, com assinatura de produção e publicação pelo proprietário. |
 | 08B | Planejada (pós-publicação): finalizar manifestos WinGet com URL e SHA-256 reais do instalador oficial; submeter `br.WinCoreManager` ao `microsoft/winget-pkgs` mediante autorização e acompanhar avaliação (sem garantia de aprovação); consultar hashes oficiais no VirusTotal e enviar arquivos públicos apenas mediante autorização, documentando resultados reais incluindo eventuais detecções; atualizar site e documentação com instruções WinGet após aprovação; incentivar feedback orgânico dos usuários. |
+
+## Pendências públicas da Etapa 05B
+
+- Aplicar About e URL do site, configurar topics e ativar GitHub Discussions mediante autorização.
+- Publicar as melhorias dos READMEs após integração. Revisar a limpeza autorizada de branches antigas e preservar `claude/trusting-torvalds-01cc74`.
+
+## Proposta para a Etapa 08B
+
+No repositório separado do site, identificar a origem de `X-Robots-Tag: noindex` observado na resposta HTTP 200 de `https://wincoremanager.pages.dev/`. Permitir indexação no endereço oficial de produção e manter `noindex` em previews. Conferir `robots.txt`, sitemap, canonical e hreflang no deploy efetivo.
