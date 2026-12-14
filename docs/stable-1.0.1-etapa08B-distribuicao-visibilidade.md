@@ -204,10 +204,11 @@ Inventário atualizado contra `origin/main` `12438c2c372f899ee7cf011e13cf9d6421b
 - Inventário atualizado de branches e atualização documental.
 
 ### Pendências que dependem de autorização do proprietário
-1. Autorizar push do commit local do site (`2ffef0f1...`) e o deploy no Cloudflare Pages; a indexação do domínio oficial só passa a valer após esse deploy (o domínio ainda está no estado anterior até então).
-2. Decidir sobre a variável legada `SITE_INDEXABLE=0` no painel do Cloudflare Pages (não é mais consultada pelo código; pode ser removida ou mantida sem efeito).
-3. Autorizar a exclusão das branches candidatas listadas na seção 6 (nenhuma exclusão foi executada).
-4. Autorizar upload específico dos arquivos oficiais ao VirusTotal, caso deseje gerar análises; nenhum arquivo foi enviado.
+1. Autorizar push dos commits locais do worktree `stable-1.0.1` (manifestos WinGet `bb3b146c...` e documentação `febfa676...`/`5f67cbfd...`) ao repositório oficial; nada foi enviado ao `origin`.
+2. Autorizar push do commit local do site (`2ffef0f1...`) e o deploy no Cloudflare Pages; a indexação do domínio oficial só passa a valer após esse deploy (o domínio ainda está no estado anterior até então).
+3. Decidir sobre a variável legada `SITE_INDEXABLE=0` no painel do Cloudflare Pages (não é mais consultada pelo código; pode ser removida ou mantida sem efeito).
+4. Autorizar a exclusão das branches candidatas listadas na seção 6 (nenhuma exclusão foi executada).
+5. Autorizar upload específico dos arquivos oficiais ao VirusTotal, caso deseje gerar análises; nenhum arquivo foi enviado.
 
 ### Bloqueadas por terceiros ou ação pessoal
 - **WinGet:** assinatura do CLA pelo proprietário (`@microsoft-github-policy-service agree`), conclusão das verificações `08`–`10` e revisão do PR `#506295` pelo catálogo. O pacote não está aprovado nem disponível; não anunciar instalação pelo WinGet.
