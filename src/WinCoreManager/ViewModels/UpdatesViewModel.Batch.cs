@@ -218,6 +218,10 @@ public sealed record UpdatePackageResult(string Name, string Id, string Status, 
     string? Installed = null, string? TargetVersion = null, int? ExitCode = null, DateTimeOffset? Timestamp = null,
     bool HistoryExcerpt = false, bool LogTruncated = false, string? Phase = null)
 {
+    public bool IsFailure { get; init; }
+    internal int? InstallerCode { get; init; }
+    internal int? StartErrorCode { get; init; }
+
     public string Diagnosis => UpdatesViewModel.FormatDiagnosis(this);
     public string VersionSummary => string.IsNullOrWhiteSpace(Installed) || string.IsNullOrWhiteSpace(TargetVersion)
         ? string.Empty : $"{Installed} → {TargetVersion}";

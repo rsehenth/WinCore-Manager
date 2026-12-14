@@ -1,4 +1,11 @@
+using System.Runtime.ExceptionServices;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 using System.Windows.Controls;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
@@ -88,6 +95,94 @@ public class UpdatesViewModelTests
         Assert.Equal(HistoryStatus.Success, Assert.Single(await history.RecentAsync(5)).Status);
     }
 
+    [Fact]
+    public Task Each_failed_row_opens_its_own_attempt_and_restores_focus() => WpfTestThread.Run(async () =>
+    {
+        var runs = new Queue<ProcessRunResult>([
+            new() { ExitCode = unchecked((int)0x8A150010) },
+            new() { ExitCode = unchecked((int)0x8A150006), Output = ["Installer failed with exit code: 1603"] },
+        ]);
+        var winget = new FakeWinGet { Execute = _ => runs.Dequeue() };
+        var viewModel = new UpdatesViewModel(winget, new HistoryService(new TestSettings()));
+        await viewModel.LoadCommand.ExecuteAsync(null);
+        viewModel.AllSelected = true;
+        await viewModel.UpdateSelectedCommand.ExecuteAsync(null);
+        Assert.Empty(runs);
+        Assert.Equal(2, viewModel.BatchFailed);
+        Assert.All(viewModel.Rows, row => Assert.True(row.LastAttempt?.IsFailure));
+
+        await viewModel.LoadAttemptHistoryCommand.ExecuteAsync(null);
+        Assert.Equal(2, viewModel.AttemptHistory.Count);
+        Assert.Equal(1603, viewModel.AttemptHistory.Single(item => item.Id == "Test.Two").InstallerCode);
+        Assert.Equal(0x8A150010u, (uint)viewModel.AttemptHistory.Single(item => item.Id == "Test.One").ExitCode!.Value);
+
+        var page = new UpdatesPage { DataContext = viewModel };
+        var owner = new Window { Content = page, Width = 1120, Height = 820, ShowInTaskbar = false };
+        try
+        {
+            owner.Show();
+            await owner.Dispatcher.InvokeAsync(() => owner.UpdateLayout(), DispatcherPriority.ApplicationIdle);
+            var grid = Assert.IsType<DataGrid>(page.FindName("PackagesGrid"));
+            foreach (var (id, close) in new[] { ("Test.One", "Escape"), ("Test.Two", "Button"), ("Test.One", "System") })
+            {
+                var row = Assert.Single(viewModel.Rows, row => row.Id == id);
+                grid.ScrollIntoView(row);
+                grid.UpdateLayout();
+                var opener = Assert.Single(Buttons(grid), button => button.Name == "failureButton" && button.IsVisible &&
+                    ReferenceEquals(button.DataContext, row));
+                Assert.True(opener.Focusable && opener.IsTabStop);
+                Exception? failure = null;
+                _ = owner.Dispatcher.InvokeAsync(() =>
+                {
+                    var dialog = Application.Current.Windows.OfType<UpdateFailureWindow>().Single();
+                    try
+                    {
+                        Assert.Same(owner, dialog.Owner);
+                        var model = Assert.IsType<UpdateFailureViewModel>(dialog.DataContext);
+                        Assert.Equal(row.Name, model.Name);
+                        Assert.Equal("1.0", model.Installed);
+                        Assert.Equal("2.0", model.Target);
+                        Assert.Contains(id == "Test.One" ? "0x8A150010" : "1603", model.TechnicalCodes);
+                        var button = Assert.IsType<Button>(dialog.FindName("CloseButton"));
+                        Assert.Same(button, FocusManager.GetFocusedElement(dialog));
+                        switch (close)
+                        {
+                            case "Escape":
+                                AccessKeyManager.ProcessKey(PresentationSource.FromVisual(dialog), "\u001b", false);
+                                break;
+                            case "Button":
+                                var peer = new ButtonAutomationPeer(button);
+                                ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)).Invoke();
+                                break;
+                            default:
+                                SystemCommands.CloseWindow(dialog);
+                                break;
+                        }
+                    }
+                    catch (Exception ex) { failure = ex; dialog.Close(); }
+                    _ = dialog.Dispatcher.InvokeAsync(() =>
+                    {
+                        if (!dialog.IsVisible) return;
+                        failure = new InvalidOperationException($"Dialog did not close via {close}.");
+                        dialog.Close();
+                    }, DispatcherPriority.SystemIdle);
+                }, DispatcherPriority.ApplicationIdle);
+
+                opener.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+                Assert.Same(opener, FocusManager.GetFocusedElement(owner));
+            }
+        }
+        finally { owner.Close(); }
+    });
+
+    private static IEnumerable<Button> Buttons(DependencyObject element)
+    {
+        if (element is Button button) yield return button;
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(element); index++)
+            foreach (var child in Buttons(VisualTreeHelper.GetChild(element, index))) yield return child;
+    }
+
     private sealed class FakeWinGet : IWinGetService
     {
         public bool Available { get; set; } = true;
@@ -108,8 +203,8 @@ public class UpdatesViewModelTests
             {
                 Packages =
                 [
-                    new WinGetPackage { Name = "Um", Id = "Test.One", AvailableVersion = "2.0" },
-                    new WinGetPackage { Name = "Dois", Id = "Test.Two", AvailableVersion = "2.0" },
+                    new WinGetPackage { Name = "Um", Id = "Test.One", InstalledVersion = "1.0", AvailableVersion = "2.0" },
+                    new WinGetPackage { Name = "Dois", Id = "Test.Two", InstalledVersion = "1.0", AvailableVersion = "2.0" },
                 ],
             });
 

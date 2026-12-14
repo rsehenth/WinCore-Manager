@@ -345,7 +345,12 @@ public partial class UpdatesViewModel : ViewModelBase
                     result.StartFailed || !result.HasExitCode ? null : result.ExitCode, DateTimeOffset.Now,
                     LogTruncated: result.Output.Count + result.Errors.Count > 120 ||
                         result.Output.Concat(result.Errors).Append(result.StartError ?? "").Any(line => line.Length > 1024),
-                    Phase: operation.Output.Phase);
+                    Phase: operation.Output.Phase)
+                {
+                    IsFailure = outcome.status == UpdateRowStatus.Failed,
+                    InstallerCode = WinGetFailureDiagnostics.InstallerCode(result),
+                    StartErrorCode = result.StartFailed ? result.StartErrorCode : null,
+                };
                 row.LastAttempt = attempt;
                 Results.Add(attempt);
                 processed++;
@@ -562,7 +567,11 @@ public partial class UpdatesViewModel : ViewModelBase
                 Type = HistoryType.Update,
                 Target = row.Name,
                 Details = $"{row.Id} — origem: {(row.Source.Length > 0 ? row.Source : "—")}" +
-                    $"{Environment.NewLine}TargetVersion: {row.AvailableVersion}",
+                    $"{Environment.NewLine}TargetVersion: {row.AvailableVersion}" +
+                    (WinGetFailureDiagnostics.InstallerCode(result) is { } installer
+                        ? FormattableString.Invariant($"{Environment.NewLine}InstallerCode: {installer}") : "") +
+                    (result.StartFailed && result.StartErrorCode is { } native
+                        ? FormattableString.Invariant($"{Environment.NewLine}Win32StartError: {native}") : ""),
                 Status = status switch
                 {
                     UpdateRowStatus.Success or UpdateRowStatus.SuccessRebootRequired => HistoryStatus.Success,
