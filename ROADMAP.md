@@ -1,10 +1,22 @@
 # WinCore Manager — Public Roadmap
 
-This roadmap describes the current release, the planned `1.0.1` maintenance update, and longer-term goals for users. Priorities may adjust based on testing, technical constraints, and community feedback, and no release dates or third-party approvals are promised.
+This roadmap describes the current release, distribution and community status, and longer-term goals for users. Priorities may adjust based on testing, technical constraints, and community feedback, and no release dates or third-party approvals are promised.
 
-## Current version (`v1.0.0`)
+## Current version (`v1.0.1`)
 
-Available now on the [official Releases page](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.0) as an x64 Windows installer (`setup.exe`), a portable ZIP, and a matching source archive:
+Available now on the [official Releases page](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.1) as an x64 Windows installer (`setup.exe`), a portable ZIP, and a matching source archive. The release keeps the same eight-artifact distribution contract, including `SHA256SUMS.txt`, the signed distribution manifest and detached `.sig` signatures.
+
+### Maintenance improvements in `1.0.1`
+
+- **Updates:** a failed attempt can open diagnostics from the current batch or history; diagnostics identify the source of return codes and let users copy the relevant details.
+- **Disk Health:** Maintenance and Advanced Sensors distinguish SMART condition from remaining life and display the latter when the drive reports a documented value.
+- **Process Monitor:** total RAM usage is shown in real time and the process details expander is easier to find.
+- **App Center:** the complete empty-history message is shown.
+- **Review Selection:** app names, identifiers and current and target versions are presented in a scrollable list before updates are applied.
+- **Documentation and community:** public roadmap, contribution and support guides, issue/PR templates, and download-verification instructions.
+- **Verification:** official `1.0.1` SHA-256 checksums and ECDSA P-256 signatures were verified, and the binary commit matches `12438c2c372f899ee7cf011e13cf9d6421b77c4e`.
+
+### Core capabilities (since `1.0.0`)
 
 - **Dashboard:** live CPU, memory, GPU, and system drive gauges, Windows status, drive health, recent activity, and performance summary.
 - **Updates:** supervised batch application updates via WinGet with queue review, live download/install progress, and interrupted-queue recovery.
@@ -17,20 +29,16 @@ Available now on the [official Releases page](https://github.com/rsehenth/WinCor
 - **Benchmark & App Center:** WinCore Score (WCS-1) benchmarks, thermal-protected CPU/GPU stress tests, and 75 curated apps.
 - **Trilingual & themed UI:** English (United States), Português (Brasil), and Español, in Light, Dark, and Windows High Contrast modes.
 
-## Next update — `1.0.1` (in validation)
+## Distribution, community and trust status
 
-The maintenance update is undergoing validation before release. [Release notes](docs/releases/v1.0.1.md)
-
-- Better failure diagnostics in **Updates** (clearer error explanations and safe detail copying).
-- Better **Disk Health** presentation across Maintenance and Sensors (including explicit indication when a drive does not report remaining life percentage).
-- **Process Monitor** refinements (live total RAM usage indicator and clearer process details toggle).
-- Fix for the **App Center** History empty-state message visibility.
-- Redesigned **Updates** batch review window with clearer visual hierarchy.
-- Repository documentation, issue/PR templates, and community structure improvements.
+- **WinGet catalog:** package identifier `br.WinCoreManager` version `1.0.1` was submitted to [`microsoft/winget-pkgs`](https://github.com/microsoft/winget-pkgs/pull/506295). **Status:** open pull request; the Contributor License Agreement, validation completion and catalog review are pending. WinCore Manager is **not yet available in the official WinGet catalog**.
+- **VirusTotal:** public SHA-256 lookups for the `1.0.1` installer, portable ZIP and relevant binaries performed on 2026-12-14 returned no existing analysis. No files were uploaded; uploads require specific owner authorization. VirusTotal results are not a certification or a guarantee of safety.
+- **Official website:** [`https://wincoremanager.pages.dev/`](https://wincoremanager.pages.dev/) — the content update for `1.0.1` and the production indexation policy correction are prepared in a local commit; publishing and indexing take effect only after an owner-authorized deployment.
+- **Community:** GitHub Discussions is enabled alongside Issues, Support, Contributing, Code of Conduct, issue/PR templates and this public roadmap. Bug reports, ideas and questions use those official channels.
+- **Package signing:** releases use the project's ECDSA P-256 signature on packages and the distribution manifest. Windows Authenticode and SignPath remain future goals with no implementation date, subject to third-party eligibility and approval.
 
 ## Future goals
 
-- **WinGet catalog distribution:** prepare packaging for submission under the intended package identifier `br.WinCoreManager`. **Status:** not yet available in the WinGet catalog; submission and approval occur after preparation and review.
-- **Authenticode code signing:** future goal with no implementation date.
 - **Continuous stability improvements:** strengthen automated test reliability, CI stability, and hardware/Windows edge-case handling.
 - **User-feedback refinements:** prioritize usability, diagnostics, and maintenance improvements informed by real-world community feedback.
+- **Authenticode / SignPath code signing:** future goal with no implementation date.
