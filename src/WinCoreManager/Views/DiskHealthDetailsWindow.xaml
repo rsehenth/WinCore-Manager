@@ -12,7 +12,7 @@
                 <TextBlock Text="{loc:Loc DiskHealth.Overview}" Style="{StaticResource SectionText}" />
                 <TextBlock x:Name="Overview" TextWrapping="Wrap" Margin="0,6,10,14" />
                 <TextBlock Text="{loc:Loc DiskHealth.SmartData}" Style="{StaticResource SectionText}" />
-                <TextBlock x:Name="Origin" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,10,8" />
+                <TextBlock x:Name="ReadingStatus" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,10,8" />
                 <ItemsControl x:Name="Metrics">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>

@@ -8673,4 +8673,13 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="UpdatesDiagnostics.Advice.Start" xml:space="preserve"><value>Check the displayed code or use the app’s official updater.</value></data>
   <data name="UpdatesDiagnostics.Reason.Unknown" xml:space="preserve"><value>The exact cause of the failure could not be determined.</value></data>
   <data name="UpdatesDiagnostics.Advice.Unknown" xml:space="preserve"><value>Check the technical details of the attempt or use the app’s official updater.</value></data>
+  <data name="DiskHealth.LifeNotReported" xml:space="preserve"><value>Remaining life percentage not reported</value></data>
+  <data name="DiskHealth.LifeNotReportedHddTip" xml:space="preserve"><value>Some HDDs do not report a reliable remaining life percentage. SMART status describes the current condition.</value></data>
+  <data name="DiskHealth.AtaExplanation" xml:space="preserve"><value>Remaining life is estimated from the endurance reported by the SSD. It does not predict how long the drive will keep working.</value></data>
+  <data name="DiskHealth.ReadingAvailable" xml:space="preserve"><value>Reading available</value></data>
+  <data name="DiskHealth.Prediction.NoFailure" xml:space="preserve"><value>SMART did not predict failure in this reading.</value></data>
+  <data name="DiskHealth.Prediction.Failure" xml:space="preserve"><value>SMART predicted failure.</value></data>
+  <data name="DiskHealth.Prediction.Unsupported" xml:space="preserve"><value>The device or driver does not support querying for predicted failure.</value></data>
+  <data name="DiskHealth.Prediction.Unavailable" xml:space="preserve"><value>Failure prediction unavailable.</value></data>
+  <data name="DiskHealth.Prediction.Error" xml:space="preserve"><value>Could not query for predicted failure.</value></data>
 </root>

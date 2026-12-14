@@ -28,9 +28,14 @@ public partial class DiskHealthDetailsWindow : Window
             $"{loc["Message.Manufacturer"]} — {Label(row.Field("Message.Manufacturer"))}",
             loc.Format("DiskHealth.HealthLine", Label(row.Health)),
             $"{loc["DiskHealth.Metric.Temperature"]} — {Label(row.Temperature)}",
-            loc.Format("DiskHealth.LifeLine", Label(row.Remaining)),
+            row.HasRemaining ? loc.Format("DiskHealth.LifeLine", Label(row.Remaining)) : Label(row.Remaining),
         }.Concat(partitions));
-        Origin.Text = $"{Label(row.ReadState)} · {loc.Format("DiskHealth.Captured", row.Device.Fields.FirstOrDefault()?.Timestamp.ToLocalTime())}";
+        ReadingStatus.Text = string.Join(Environment.NewLine, new[]
+        {
+            Label(row.ReadState),
+            row.PredictionStatus is { } status ? Label(status) : null,
+            row.Sample.CollectedAt is { } at ? loc.Format("DiskHealth.Captured", at.ToLocalTime()) : null,
+        }.OfType<string>());
         Metrics.ItemsSource = row.Sample.Metrics.Select(metric =>
         {
             var vendorAttribute = metric.Label.StartsWith("Ata.", StringComparison.Ordinal);
@@ -40,7 +45,7 @@ public partial class DiskHealthDetailsWindow : Window
             var condition = metric.Condition == DiskHealthState.Unknown ? "" : $" · {Label(DiskHealthRow.StateLabel(metric.Condition))}";
             return new MetricRow(name, loc.Format("DiskHealth.Raw", metric.Raw) + normal + condition, meaning);
         }).ToArray();
-        Explanation.Text = loc[row.Sample.RemainingLife.HasValue ? "DiskHealth.NvmeExplanation" : "DiskHealth.Limits"] +
+        Explanation.Text = loc[row.LifeExplanationKey] +
             (row.Sample.Health is DiskHealthState.Attention or DiskHealthState.Critical ? "\n\n" + loc["DiskHealth.Backup"] : "");
     }
 

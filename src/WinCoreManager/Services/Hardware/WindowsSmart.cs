@@ -68,9 +68,8 @@ internal sealed unsafe class WindowsSmart : IDiskHealthProbe
         ReadingState predictState;
         fixed (byte* output = data)
             predictState = WindowsDiskTemperatures.Invoke(disk, PredictFailure, null, 0, output, (uint)data.Length, out written);
-        if (predictState == ReadingState.Available && (written < 4 || written > data.Length))
-            predictState = ReadingState.Error;
-        bool? predictsFailure = predictState == ReadingState.Available ? BinaryPrimitives.ReadUInt32LittleEndian(data) != 0 : null;
+        var prediction = DecodePrediction(predictState, data, written);
+        var predictsFailure = prediction.PredictsFailure;
         var ataAttributes = IsAtaBus(bus) || bus == 7; // Some USB bridges expose the legacy ATA SMART sector.
         var attributes = ataAttributes && predictsFailure.HasValue && written == data.Length ? data[4..] : [];
         var sample = ParseAta(attributes, predictsFailure, mechanical, null);
@@ -121,13 +120,23 @@ internal sealed unsafe class WindowsSmart : IDiskHealthProbe
         var source = predictsFailure.HasValue ? AtaSource
             : metrics.FirstOrDefault(metric => metric.Source is not null)?.Source ?? AtaSource;
         var health = sample.Health == DiskHealthState.Healthy && used is >= 100 ? DiskHealthState.Attention : sample.Health;
-        return new(hasData ? ReadingState.Available : predictState, health, source, metrics, celsius, RemainingEndurance(used))
+        return new(hasData ? ReadingState.Available : prediction.State, health, source, metrics, celsius, RemainingEndurance(used))
         {
+            FailurePrediction = prediction,
             TemperatureSource = temperatureSource,
             TemperatureState = celsius.HasValue ? ReadingState.Available : temperatureState,
             WearSource = used.HasValue ? AtaEnduranceSource : null,
             WearState = wearState
         };
+    }
+
+    internal static DiskFailurePrediction DecodePrediction(ReadingState state, ReadOnlySpan<byte> data, uint written)
+    {
+        if (state != ReadingState.Available) return new(state);
+        if (written < sizeof(uint) || written > data.Length) return new(ReadingState.Error);
+        // STORAGE_PREDICT_FAILURE starts with a ULONG. A nonzero value is a warning even
+        // when the separately validated vendor sector is missing or cannot be decoded.
+        return new(ReadingState.Available, BinaryPrimitives.ReadUInt32LittleEndian(data) != 0);
     }
 
     internal static bool IsAtaBus(uint? bus) => bus is 2 or 3 or 11;

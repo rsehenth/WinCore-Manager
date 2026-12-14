@@ -7,9 +7,12 @@ internal enum DiskHealthState { Unknown, Healthy, Attention, Critical }
 internal sealed record SmartMetric(string Label, string Raw, string? Normalized = null,
     DiskHealthState Condition = DiskHealthState.Unknown, ulong? Count = null, string? Source = null);
 
+internal readonly record struct DiskFailurePrediction(ReadingState State, bool? PredictsFailure = null);
+
 internal sealed record DiskHealthSample(ReadingState State, DiskHealthState Health, string Source,
     IReadOnlyList<SmartMetric> Metrics, int? Celsius = null, int? RemainingLife = null)
 {
+    public DiskFailurePrediction? FailurePrediction { get; init; }
     public DateTimeOffset? CollectedAt { get; init; }
     public DiskTemperatureResult? NativeTemperature { get; init; }
     public string? TemperatureSource { get; init; }

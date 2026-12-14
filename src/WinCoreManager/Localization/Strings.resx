@@ -8673,4 +8673,13 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="UpdatesDiagnostics.Advice.Start" xml:space="preserve"><value>Consulte o código exibido ou use o atualizador oficial do aplicativo.</value></data>
   <data name="UpdatesDiagnostics.Reason.Unknown" xml:space="preserve"><value>Não foi possível identificar com precisão a causa da falha.</value></data>
   <data name="UpdatesDiagnostics.Advice.Unknown" xml:space="preserve"><value>Consulte os detalhes técnicos da tentativa ou use o atualizador oficial do aplicativo.</value></data>
+  <data name="DiskHealth.LifeNotReported" xml:space="preserve"><value>Vida útil percentual não informada</value></data>
+  <data name="DiskHealth.LifeNotReportedHddTip" xml:space="preserve"><value>Alguns HDDs não fornecem uma estimativa percentual confiável de vida útil restante. O estado SMART descreve a condição atual.</value></data>
+  <data name="DiskHealth.AtaExplanation" xml:space="preserve"><value>A vida útil restante é estimada a partir da resistência informada pelo SSD. Essa estimativa não prevê quanto tempo o disco continuará funcionando.</value></data>
+  <data name="DiskHealth.ReadingAvailable" xml:space="preserve"><value>Leitura disponível</value></data>
+  <data name="DiskHealth.Prediction.NoFailure" xml:space="preserve"><value>SMART não indicou previsão de falha nesta leitura.</value></data>
+  <data name="DiskHealth.Prediction.Failure" xml:space="preserve"><value>SMART indicou previsão de falha.</value></data>
+  <data name="DiskHealth.Prediction.Unsupported" xml:space="preserve"><value>A consulta de previsão de falhas não é compatível com o dispositivo ou driver.</value></data>
+  <data name="DiskHealth.Prediction.Unavailable" xml:space="preserve"><value>Previsão de falhas indisponível.</value></data>
+  <data name="DiskHealth.Prediction.Error" xml:space="preserve"><value>Não foi possível consultar a previsão de falhas.</value></data>
 </root>

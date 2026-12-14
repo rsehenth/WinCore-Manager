@@ -368,6 +368,71 @@ public sealed class DiskHealthModalTests
         }
     });
 
+    [Theory]
+    [InlineData("pt-BR", "Vida útil percentual não informada", AppTheme.Dark)]
+    [InlineData("en-US", "Remaining life percentage not reported", AppTheme.Light)]
+    [InlineData("es-ES", "Porcentaje de vida útil no informado", AppTheme.Dark)]
+    public Task Maintenance_and_sensors_present_the_same_hdd_without_a_percentage(
+        string language, string missingLife, AppTheme theme) => WpfTestThread.Run(async () =>
+    {
+        LocalizationService.Current.Apply(language);
+        ThemeResources.Install(Application.Current.Resources, theme);
+
+        var device = new HardwareDevice("disk/0", HardwareKind.Disk, "ST8000DM004-2U9188",
+        [
+            HardwareReading.Create("disk/0", LocalizationService.Source("Message.Type"), "HDD", "Fixture", DateTimeOffset.Now),
+            HardwareReading.Create("disk/0", LocalizationService.Source("Message.Capacity"), "8 TB", "Fixture", DateTimeOffset.Now),
+        ]);
+        var sample = new DiskHealthSample(ReadingState.Available, DiskHealthState.Healthy, WindowsSmart.AtaSource,
+        [
+            new("PowerHours", "13,377 h"),
+            new("Reallocated", "0"),
+            new("Pending", "0"),
+            new("Uncorrectable", "0"),
+        ], 34)
+        {
+            FailurePrediction = new(ReadingState.Available, false),
+            CollectedAt = DateTimeOffset.Now,
+        };
+        var (model, reads) = Model(_ => new DiskHealthReport(ReadingState.Available, [new(device, sample)]));
+        await model.LoadAsync(false);
+        var owner = HiddenOwner();
+        try
+        {
+            var page = new MaintenancePage();
+            var mainCard = Assert.IsType<DiskHealthCard>(page.FindName("DiskSection"));
+            mainCard.DataContext = model;
+            owner.Content = page;
+            await owner.Dispatcher.InvokeAsync(() => owner.UpdateLayout(), DispatcherPriority.ApplicationIdle);
+            Inspect(mainCard);
+            OpenAndInspect(owner, model, dialog =>
+            {
+                Inspect(CardOf(dialog));
+                var details = new DiskHealthDetailsWindow(model.Disks[0]);
+                Assert.DoesNotContain(WindowsSmart.AtaSource, Assert.IsType<TextBlock>(details.FindName("ReadingStatus")).Text);
+                Assert.Contains(missingLife, Assert.IsType<TextBlock>(details.FindName("Overview")).Text);
+                details.Close();
+                return Task.CompletedTask;
+            });
+            Assert.Equal(1, reads());
+        }
+        finally
+        {
+            owner.Close();
+            ThemeResources.Install(Application.Current.Resources, AppTheme.Dark);
+        }
+
+        void Inspect(DiskHealthCard card)
+        {
+            var list = Assert.IsType<ItemsControl>(card.FindName("DiskList"));
+            var texts = Visuals<TextBlock>(list).Where(text => text.IsVisible).ToArray();
+            var life = Assert.Single(texts, text => text.Text == missingLife);
+            Assert.Equal(LocalizationService.Current["DiskHealth.LifeNotReportedHddTip"], life.ToolTip);
+            Assert.DoesNotContain(texts, text => text.Text.Contains(WindowsSmart.AtaSource, StringComparison.Ordinal));
+            Assert.DoesNotContain(Visuals<ProgressBar>(list), control => control.IsVisible);
+        }
+    });
+
     [Fact]
     public void Sensors_button_no_longer_routes_through_maintenance_and_the_shortcut_remains_elsewhere()
     {
