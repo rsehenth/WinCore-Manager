@@ -606,9 +606,14 @@
             <TabItem Header="{loc:Loc AppHub.TabHistory}">
                 <Grid Cursor="Arrow">
                     <HeaderedContentControl Style="{StaticResource EmptyPanel}" Tag="{StaticResource Icon.History}"
-                                            Header="{loc:Loc AppHub.HistoryEmpty}" VerticalAlignment="Top"
-                                            Visibility="{Binding IsHistoryEmpty, Converter={StaticResource Show}}" />
-                    <Border Style="{StaticResource CardBorder}" Padding="0" VerticalAlignment="Top">
+                                            VerticalAlignment="Top"
+                                            Visibility="{Binding IsHistoryEmpty, Converter={StaticResource Show}}">
+                        <HeaderedContentControl.Header>
+                            <TextBlock Text="{loc:Loc AppHub.HistoryEmpty}" TextWrapping="Wrap" TextAlignment="Center" />
+                        </HeaderedContentControl.Header>
+                    </HeaderedContentControl>
+                    <Border Style="{StaticResource CardBorder}" Padding="0" VerticalAlignment="Top"
+                            Visibility="{Binding IsHistoryEmpty, Converter={StaticResource Hide}}">
                         <DataGrid ItemsSource="{Binding History}" IsReadOnly="True" AutoGenerateColumns="False" HeadersVisibility="Column"
                                   RowHeight="40" SelectionMode="Single" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="{loc:Loc AppHub.TabHistory}">
