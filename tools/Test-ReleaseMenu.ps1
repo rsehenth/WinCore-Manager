@@ -318,6 +318,18 @@ return $fixtureSha
     $state.GateError = ''
     Write-Host "PASS actual Windows token policy (runner elevated: $runnerElevated)"
 
+    $auditBlocker = Join-Path $tools 'fixture-block-audit'
+    Set-Content -LiteralPath (Join-Path $tools 'distribution_runtime.py') -Encoding ASCII -Value @'
+from pathlib import Path
+import sys
+
+if len(sys.argv) != 5 or sys.argv[1] != "check":
+    raise SystemExit(2)
+if Path(__file__).with_name("fixture-block-audit").exists():
+    raise SystemExit(3)
+Path(sys.argv[4]).write_text("{}", encoding="utf-8")
+'@
+
     # Model both Windows token types in the disposable copy used by the synthetic scenarios.
     $fixtureMenu = Join-Path $fixtureCheckout 'Release-WinCore.ps1'
     $menuText = [IO.File]::ReadAllText($fixtureMenu)
@@ -451,6 +463,10 @@ return $fixtureSha
     $null = Invoke-Scenario ($resume + @('2', '3')) 'Fixture tag rejected.'
     Assert-Condition ($state.Uploads.Count -eq 0 -and $state.PrivatePrompts -eq $privatePromptsAfterBuild) 'Tag refusal or resume bypassed custody isolation.'
     $state.TagAvailable = $true
+    Set-Content -LiteralPath $auditBlocker -Value 'blocked'
+    $null = Invoke-Scenario ($resume + @('2', '3')) 'Final distribution security check failed.'
+    Assert-Condition ($state.Uploads.Count -eq 0) 'A blocked security audit triggered an upload.'
+    Remove-Item -LiteralPath $auditBlocker
     $null = Invoke-Scenario ($resume + @('2', 'cancel', '3')) 'Publication was not authorized.'
     Assert-Condition ($state.Uploads.Count -eq 0) 'Refused confirmation triggered an upload.'
     Write-Host 'PASS resume requires no custody, missing tag and declined publication'

@@ -10,10 +10,13 @@ internal static class PortableSecurityMigration
         var oldRoot = PortableFileSystem.ResolveRoot(source);
         var newPackage = PortableFileSystem.ResolveRoot(template);
         var requested = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination));
+        if (Path.GetPathRoot(requested) is not { Length: 3 } drive ||
+            new DriveInfo(drive).DriveType is not (DriveType.Fixed or DriveType.Removable))
+            throw new IOException("Select a destination on a local drive.");
         var parentPath = Path.GetDirectoryName(requested) ?? throw new IOException("Select a new portable directory.");
         PortablePackage.CheckPath(requested);
         // The parent may be the drive root, which is not an eligible installation root.
-        var parent = Path.GetPathRoot(parentPath) == parentPath ? parentPath : PortableFileSystem.ResolveRoot(parentPath);
+        var parent = parentPath == drive ? drive : PortableFileSystem.ResolveRoot(parentPath);
         var target = Path.Combine(parent, Path.GetFileName(requested));
         if (Contains(oldRoot, target) || Contains(newPackage, target) || Contains(oldRoot, newPackage) ||
             Contains(newPackage, oldRoot) || Path.Exists(target) || SetupInstallation.IsRegistered(oldRoot))
@@ -24,6 +27,7 @@ internal static class PortableSecurityMigration
         paths.PinDirectory(newPackage);
         paths.PinDirectory(parent);
         ensureNoApplicationProcess(oldRoot);
+        ensureNoApplicationProcess(newPackage);
         if (PortableUpdateTransaction.FindPending(oldRoot).Count != 0)
             throw new IOException("Resolve the pending portable transaction before migrating data.");
 

@@ -125,6 +125,16 @@ def has_version(data, version):
     return False
 
 
+def is_native_x64(image):
+    if not image.startswith(b"MZ") or len(image) < 64:
+        return False
+    offset, = struct.unpack_from("<I", image, 0x3c)
+    if offset > len(image) - 264 or image[offset:offset + 6] != b"PE\x00\x00\x64\x86":
+        return False
+    optional = offset + 24
+    return image[optional:optional + 2] == b"\x0b\x02" and image[optional + 224:optional + 232] == bytes(8)
+
+
 def inspect(portable):
     floor = version_parts(minimum_runtime())
     with ZipFile(portable) as zip_file:
@@ -177,7 +187,8 @@ def inspect(portable):
         aot = json.loads(read(AOT_RECORD))
         image = read("WinCore.SensorSetup.exe")
         require(aot["runtime"] == runtime and aot["sha256"] == sha256(image).hexdigest()
-                and "NativeAOT".encode("utf-16le") in image and has_version(image, runtime)
+                and is_native_x64(image)
+                and re.search(re.escape(runtime.encode()) + rb"\+[0-9a-f]{40}(?![0-9a-f])", image)
                 and all(aot["packages"].get(name) == runtime for name in COMPILERS | {AOT, "Microsoft.NET.ILLink.Tasks"}),
                 "SensorSetup NativeAOT binary or toolchain does not match the release runtime")
     return {"app": app_packages, "updater": updater_packages, "sensorHost": host_packages,
