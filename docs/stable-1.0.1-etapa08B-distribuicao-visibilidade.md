@@ -133,7 +133,7 @@ Pendente de autorização: push do commit local, deploy no Cloudflare Pages (a c
 
 ## 6. Limpeza de branches
 
-Inventário atualizado contra `origin/main` `12438c2c372f899ee7cf011e13cf9d6421b77c4e` (equivalente a `8f`/`12438c2` no histórico). **Nenhuma branch foi excluída.** A branch `main` é protegida por ruleset do repositório (`ruleset_id=28602118`: exclusão, non-fast-forward, pull request e check obrigatório `build-test`); não foi encontrada proteção clássica separada. Tags e releases históricas permanecem intactas.
+Inventário atualizado contra `origin/main` `12438c2c372f899ee7cf011e13cf9d6421b77c4e`. **Nenhuma branch foi excluída.** A branch `main` é protegida por ruleset do repositório (`ruleset_id=28602118`: exclusão, non-fast-forward, pull request e check obrigatório `build-test`); não foi encontrada proteção clássica separada. Tags e releases históricas permanecem intactas.
 
 ### Candidatas locais à exclusão (integradas e sem worktree registrada)
 
