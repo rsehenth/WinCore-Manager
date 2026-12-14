@@ -17,13 +17,16 @@ public partial class UpdateFailureWindow : Window
         Loaded += (_, _) => CloseButton.Focus();
     }
 
-    internal static void Open(Window owner, UpdatePackageResult attempt, Button opener)
+    internal static bool Open(Window owner, UpdatePackageResult attempt, Button opener, bool canRetry)
     {
         var dialog = new UpdateFailureWindow(new UpdateFailureViewModel(attempt)) { Owner = owner };
-        try { dialog.ShowDialog(); }
+        dialog.RetryButton.Visibility = canRetry ? Visibility.Visible : Visibility.Collapsed;
+        try { return dialog.ShowDialog() == true; }
         finally
         {
             if (opener.IsVisible) opener.Focus();
         }
     }
+
+    private void RetryClick(object sender, RoutedEventArgs args) => DialogResult = true;
 }

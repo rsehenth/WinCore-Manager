@@ -96,7 +96,7 @@ public class UpdatesViewModelTests
     }
 
     [Fact]
-    public Task Each_failed_row_opens_its_own_attempt_and_restores_focus() => WpfTestThread.Run(async () =>
+    public Task Each_failed_row_opens_its_own_attempt_and_retry_reviews_only_that_row() => WpfTestThread.Run(async () =>
     {
         var runs = new Queue<ProcessRunResult>([
             new() { ExitCode = unchecked((int)0x8A150010) },
@@ -123,7 +123,14 @@ public class UpdatesViewModelTests
             owner.Show();
             await owner.Dispatcher.InvokeAsync(() => owner.UpdateLayout(), DispatcherPriority.ApplicationIdle);
             var grid = Assert.IsType<DataGrid>(page.FindName("PackagesGrid"));
-            foreach (var (id, close) in new[] { ("Test.One", "Escape"), ("Test.Two", "Button"), ("Test.One", "System") })
+            string[]? retrySelection = null;
+            viewModel.ReviewBatch = packages =>
+            {
+                retrySelection = packages.Select(package => package.Id).ToArray();
+                return false;
+            };
+            foreach (var (id, close) in new[]
+                     { ("Test.One", "Escape"), ("Test.Two", "Button"), ("Test.One", "System"), ("Test.Two", "Retry") })
             {
                 var row = Assert.Single(viewModel.Rows, row => row.Id == id);
                 grid.ScrollIntoView(row);
@@ -154,6 +161,11 @@ public class UpdatesViewModelTests
                                 var peer = new ButtonAutomationPeer(button);
                                 ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)).Invoke();
                                 break;
+                            case "Retry":
+                                var retry = Assert.IsType<Button>(dialog.FindName("RetryButton"));
+                                Assert.True(retry.IsVisible && retry.IsEnabled);
+                                retry.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                                break;
                             default:
                                 SystemCommands.CloseWindow(dialog);
                                 break;
@@ -172,6 +184,9 @@ public class UpdatesViewModelTests
                 if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
                 Assert.Same(opener, FocusManager.GetFocusedElement(owner));
             }
+
+            Assert.Equal(new[] { "Test.Two" }, retrySelection);
+            Assert.Empty(runs);
         }
         finally { owner.Close(); }
     });

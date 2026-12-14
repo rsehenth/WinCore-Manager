@@ -13,6 +13,8 @@
             <WrapPanel HorizontalAlignment="Right">
                 <Button x:Name="CopyButton" Content="{loc:Loc UpdatesDiagnostics.CopyDetails}"
                         Command="{Binding CopyDetailsCommand}" Margin="0,0,8,0" />
+                <Button x:Name="RetryButton" Content="{loc:Loc UpdatesDiagnostics.Retry}"
+                        Visibility="Collapsed" Click="RetryClick" Margin="0,0,8,0" />
                 <Button x:Name="CloseButton" Content="{loc:Loc UI.Close}" IsCancel="True"
                         Style="{StaticResource PrimaryButton}" MinWidth="88" />
             </WrapPanel>

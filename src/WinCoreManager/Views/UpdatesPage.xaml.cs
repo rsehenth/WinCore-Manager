@@ -61,17 +61,22 @@ public partial class UpdatesPage : UserControl
         await load;
     }
 
-    private void ShowFailure(object sender, RoutedEventArgs args)
+    private async void ShowFailure(object sender, RoutedEventArgs args)
     {
         if (sender is not Button button || Window.GetWindow(this) is not { } owner) return;
-        var attempt = button.DataContext switch
-        {
-            UpdateItemRow { Status: UpdateRowStatus.Failed } row => row.LastAttempt,
-            UpdatePackageResult result => result,
-            _ => null,
-        };
-        if (attempt is { IsFailure: true })
-            UpdateFailureWindow.Open(owner, attempt, button);
+        var row = button.DataContext as UpdateItemRow;
+        var attempt = row is { Status: UpdateRowStatus.Failed } ? row.LastAttempt : button.DataContext as UpdatePackageResult;
+        if (attempt is not { IsFailure: true }) return;
+
+        var viewModel = _viewModel;
+        bool CanRetry() => viewModel is { IsBusy: false } && ReferenceEquals(viewModel, _viewModel) &&
+            row is { CanSelect: true, Status: UpdateRowStatus.Failed } &&
+            ReferenceEquals(row.LastAttempt, attempt) && viewModel.Rows.Contains(row);
+
+        if (!UpdateFailureWindow.Open(owner, attempt, button, CanRetry()) || !CanRetry() || viewModel is null) return;
+        foreach (var item in viewModel.Rows) item.IsSelected = ReferenceEquals(item, row);
+        if (viewModel.UpdateSelectedCommand.CanExecute(null))
+            await viewModel.UpdateSelectedCommand.ExecuteAsync(null);
     }
 
     private void UpdateSubscription()
