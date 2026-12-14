@@ -77,30 +77,41 @@ Submissão criada:
 - **Commit da submissão:** `46d5e16dc26e44901b749fff0ac1d4b54fb2d9be`
 - **Base:** `master` de `microsoft/winget-pkgs`; somente os cinco arquivos do pacote foram incluídos.
 
-Estado das verificações no fechamento desta etapa: `01. Pull Request Validation`, `02. Manifest Validation`, `03. URLs Validation`, `04. URL Domain Validation`, `05. Manifest Policy Validation`, `06. Catalog Content Verification` e `07. Installers Scan` concluídas com sucesso; `08. Installation Validation` em andamento; `09. Installer Metadata Validation`, `10. Validation Completed` e `license/cla` na fila. Labels atuais: `New-Package`, `Needs-CLA`, `Needs-Author-Feedback`. O bot do Microsoft CLA exige que o proprietário assine/responda ao CLA. **O pacote não está aprovado nem disponível no catálogo WinGet.**
+Estado das verificações no fechamento desta etapa: **CLA assinado pelo proprietário** em `2026-12-14T15:35:19Z` (`@microsoft-github-policy-service agree`); `license/cla` aprovado. As verificações `01` a `07` passaram; `08. Installation Validation`, `09. Installer Metadata Validation` e `10. Validation Completed` permanecem pendentes. Labels atuais: `New-Package` e `Needs-Attention`; PR aberto e `mergeable`. **O pacote não está aprovado nem disponível no catálogo WinGet; nenhuma disponibilidade foi anunciada.**
 
 ## 4. VirusTotal
 
-Consulta realizada em `2026-12-14` por SHA-256 na interface pública do VirusTotal (sem chave de API; a API pública v3 sem chave respondeu 401). Nenhum arquivo foi enviado ou modificado. Todos os hashes consultados retornaram **“Item not found”**, ou seja, sem análise existente no VirusTotal:
+Consulta inicial em `2026-12-14` (15:24–15:25 UTC) por SHA-256 na interface pública do VirusTotal (sem chave de API; a API v3 sem chave respondeu 401): todos os hashes oficiais retornaram **“Item not found”**. A reconsulta direta pela API interna do portal foi limitada por HTTP 429; a reconsulta pela interface pública confirmou ausência de análise antes do envio. Envio autorizado realizado em `2026-12-14`, exclusivamente com os dez arquivos públicos conferidos contra a distribuição oficial (`vt-upload/`, hashes idênticos aos do ZIP/EXE oficiais).
 
-| Arquivo | SHA-256 | Data da consulta | Detecções | URL pública |
+Dois arquivos foram registrados no VirusTotal, mas a análise de ambos falhou porque o serviço exigiu reCAPTCHA (`POST /ui/files/<hash>/analyse` → 429, `RecaptchaRequiredError`; página “File analysis failed”). Não houve análise de fornecedor concluída (`last_analysis_results` vazio; `last_analysis_stats` todos zero), portanto **não há detecções reais a reportar nem a investigar**. O reCAPTCHA não foi contornado e os demais envios foram interrompidos.
+
+| Arquivo | SHA-256 | Data | Situação e detecções | URL pública |
 | --- | --- | --- | --- | --- |
-| `WinCoreManager-1.0.1-win-x64-setup.exe` | `07d1bf5b9f27a9b5ef2520c5dba082b3a4bdbe3f9e18b2dc86ec356b7dfb2f1d` | 2026-12-14 | Sem análise (Item not found) | `https://www.virustotal.com/gui/file/07d1bf5b9f27a9b5ef2520c5dba082b3a4bdbe3f9e18b2dc86ec356b7dfb2f1d` |
-| `WinCoreManager-1.0.1-win-x64-portable.zip` | `707995f24b6b4398fdba800246e6b03038689403936f97a6b37d3b35d8827fcb` | 2026-12-14 | Sem análise (Item not found) | `https://www.virustotal.com/gui/file/707995f24b6b4398fdba800246e6b03038689403936f97a6b37d3b35d8827fcb` |
-| `WinCoreManager.exe` | `48228687f40e2c87a6de71cf6c6a0aaccd5929e2e6f6b3d07cdeba990d677592` | 2026-12-14 | Sem análise (Item not found) | `https://www.virustotal.com/gui/file/48228687f40e2c87a6de71cf6c6a0aaccd5929e2e6f6b3d07cdeba990d677592` |
-| `WinCoreManager.dll` | `bc91aa879af3b1eacae8a5b2e11692f997ae8ff8af85db95d307e8355e067402` | 2026-12-14 | Sem análise (Item not found) | `https://www.virustotal.com/gui/file/bc91aa879af3b1eacae8a5b2e11692f997ae8ff8af85db95d307e8355e067402` |
-| `WinCoreManager.Update.exe` | `0e2a6ee2070e6a8510a0b79f5d7192b2954e77d1583aa8b8001772ebb72a9a71` | 2026-12-14 | Sem análise (Item not found) | `https://www.virustotal.com/gui/file/0e2a6ee2070e6a8510a0b79f5d7192b2954e77d1583aa8b8001772ebb72a9a71` |
-| `WinCore.SensorHost.exe` | `12faabee716fa2dd31484700484ec1737cc8e772d3723feb66fb5f2bd14c394b` | 2026-12-14 | Sem análise (Item not found) | `https://www.virustotal.com/gui/file/12faabee716fa2dd31484700484ec1737cc8e772d3723feb66fb5f2bd14c394b` |
-| `WinCore.SensorSetup.exe` | `bc621e80dbe0c01e7d2fd931a1a01f9650ae27d0b58dbedddc24336f0e1c85b0` | 2026-12-14 | Sem análise (Item not found) | `https://www.virustotal.com/gui/file/bc621e80dbe0c01e7d2fd931a1a01f9650ae27d0b58dbedddc24336f0e1c85b0` |
-| `WinCore.SensorClient.dll` | `a1d8fd570f4d9e2d95f67d2d06ad4733bfb497a6d006a53f15189c7117ea8725` | 2026-12-14 | Sem análise (Item not found) | `https://www.virustotal.com/gui/file/a1d8fd570f4d9e2d95f67d2d06ad4733bfb497a6d006a53f15189c7117ea8725` |
-| `WinCore.SensorContracts.dll` | `62bb9c5d3f5974507542a718e6f8421c8fc726a64dab2528c888d3cb1d7a791e` | 2026-12-14 | Sem análise (Item not found) | `https://www.virustotal.com/gui/file/62bb9c5d3f5974507542a718e6f8421c8fc726a64dab2528c888d3cb1d7a791e` |
-| `Recovery/WinCoreManager.Recover.exe` | `0e2a6ee2070e6a8510a0b79f5d7192b2954e77d1583aa8b8001772ebb72a9a71` (idêntico ao atualizador) | 2026-12-14 | Sem análise (Item not found) | `https://www.virustotal.com/gui/file/0e2a6ee2070e6a8510a0b79f5d7192b2954e77d1583aa8b8001772ebb72a9a71` |
+| `WinCoreManager-1.0.1-win-x64-setup.exe` | `07d1bf5b9f27a9b5ef2520c5dba082b3a4bdbe3f9e18b2dc86ec356b7dfb2f1d` | 2026-12-14 | Não enviado; sem análise (Item not found) | `https://www.virustotal.com/gui/file/07d1bf5b9f27a9b5ef2520c5dba082b3a4bdbe3f9e18b2dc86ec356b7dfb2f1d` |
+| `WinCoreManager-1.0.1-win-x64-portable.zip` | `707995f24b6b4398fdba800246e6b03038689403936f97a6b37d3b35d8827fcb` | 2026-12-14 | Não enviado; sem análise (Item not found) | `https://www.virustotal.com/gui/file/707995f24b6b4398fdba800246e6b03038689403936f97a6b37d3b35d8827fcb` |
+| `WinCoreManager.exe` | `48228687f40e2c87a6de71cf6c6a0aaccd5929e2e6f6b3d07cdeba990d677592` | 2026-12-14T15:35:58Z | Registrado (`times_submitted=1`); análise falhou por reCAPTCHA; `last_analysis_results` vazio (0 resultados) | `https://www.virustotal.com/gui/file/48228687f40e2c87a6de71cf6c6a0aaccd5929e2e6f6b3d07cdeba990d677592` |
+| `WinCoreManager.dll` | `bc91aa879af3b1eacae8a5b2e11692f997ae8ff8af85db95d307e8355e067402` | 2026-12-14T15:37:43Z | Registrado (`times_submitted=1`); análise falhou por reCAPTCHA; `last_analysis_results` vazio (0 resultados) | `https://www.virustotal.com/gui/file/bc91aa879af3b1eacae8a5b2e11692f997ae8ff8af85db95d307e8355e067402` |
+| `WinCoreManager.Update.exe` | `0e2a6ee2070e6a8510a0b79f5d7192b2954e77d1583aa8b8001772ebb72a9a71` | 2026-12-14 | Não enviado; sem análise (Item not found) | `https://www.virustotal.com/gui/file/0e2a6ee2070e6a8510a0b79f5d7192b2954e77d1583aa8b8001772ebb72a9a71` |
+| `WinCore.SensorHost.exe` | `12faabee716fa2dd31484700484ec1737cc8e772d3723feb66fb5f2bd14c394b` | 2026-12-14 | Não enviado; sem análise (Item not found) | `https://www.virustotal.com/gui/file/12faabee716fa2dd31484700484ec1737cc8e772d3723feb66fb5f2bd14c394b` |
+| `WinCore.SensorSetup.exe` | `bc621e80dbe0c01e7d2fd931a1a01f9650ae27d0b58dbedddc24336f0e1c85b0` | 2026-12-14 | Não enviado; sem análise (Item not found) | `https://www.virustotal.com/gui/file/bc621e80dbe0c01e7d2fd931a1a01f9650ae27d0b58dbedddc24336f0e1c85b0` |
+| `WinCore.SensorClient.dll` | `a1d8fd570f4d9e2d95f67d2d06ad4733bfb497a6d006a53f15189c7117ea8725` | 2026-12-14 | Não enviado; sem análise (Item not found) | `https://www.virustotal.com/gui/file/a1d8fd570f4d9e2d95f67d2d06ad4733bfb497a6d006a53f15189c7117ea8725` |
+| `WinCore.SensorContracts.dll` | `62bb9c5d3f5974507542a718e6f8421c8fc726a64dab2528c888d3cb1d7a791e` | 2026-12-14 | Não enviado; sem análise (Item not found) | `https://www.virustotal.com/gui/file/62bb9c5d3f5974507542a718e6f8421c8fc726a64dab2528c888d3cb1d7a791e` |
+| `Recovery/WinCoreManager.Recover.exe` | `0e2a6ee2070e6a8510a0b79f5d7192b2954e77d1583aa8b8001772ebb72a9a71` (idêntico ao atualizador) | 2026-12-14 | Não enviado separadamente; mesmo SHA-256 de `WinCoreManager.Update.exe`; sem análise | `https://www.virustotal.com/gui/file/0e2a6ee2070e6a8510a0b79f5d7192b2954e77d1583aa8b8001772ebb72a9a71` |
 
-Arquivos que precisariam de upload para gerar análise (todos pendentes de autorização específica do proprietário): instalador EXE, ZIP portátil, `WinCoreManager.exe`, `WinCoreManager.dll`, `WinCoreManager.Update.exe`, `WinCore.SensorHost.exe`, `WinCore.SensorSetup.exe`, `WinCore.SensorClient.dll` e `WinCore.SensorContracts.dll` (`WinCoreManager.Recover.exe` tem o mesmo SHA-256 do atualizador). Nenhuma chave, configuração pessoal, log privado ou binário não publicado foi enviado. O VirusTotal não certifica segurança nem garante ausência de detecções.
+### Upload manual / API (pendente de ação do proprietário)
+
+Os dez arquivos públicos estão em `D:\Testes\WinCoreManager-Evidence\stable-1.0.1\etapa08B\vt-upload\` (a cópia temporária usada pelo navegador foi removida). Para concluir as análises:
+
+- **Interface web:** abrir `https://www.virustotal.com/gui/home/upload`, concluir o reCAPTCHA e enviar cada arquivo; para os dois hashes já registrados (`48228687...` e `bc91aa87...`), abrir as URLs acima e repetir/confirmar a análise se o serviço permitir.
+- **API v3 com chave gratuita do proprietário:** exemplo de comando, sem embutir chave em arquivos versionados:
+  `curl.exe -X POST "https://www.virustotal.com/api/v3/files" -H "x-apikey: <SUA_CHAVE>" -F "file=@D:\Testes\WinCoreManager-Evidence\stable-1.0.1\etapa08B\vt-upload\WinCoreManager-1.0.1-win-x64-setup.exe"`
+  (repetir para cada arquivo único; `WinCoreManager.Recover.exe` tem o mesmo SHA-256 de `WinCoreManager.Update.exe`). Respeitar os limites e termos do serviço.
+
+Nenhuma chave, configuração pessoal, log privado ou binário não publicado foi enviado. O VirusTotal não certifica segurança nem garante ausência de detecções; eventuais detecções futuras deverão ser investigadas individualmente, sem presunção de falso positivo.
 
 ## 5. Site institucional
 
-Repositório `rsehenth/site-wincoremanager`, projeto local `D:\Testes\Projects\site-WinCoreManager`, branch `main`. As alterações estão no **commit local `2ffef0f1aa678d134e862818aa2500d1487162b0`** (`feat: update website for WinCore Manager 1.0.1 and fix production indexation`), **sem push e sem deploy**.
+Repositório `rsehenth/site-wincoremanager`, projeto local `D:\Testes\Projects\site-WinCoreManager`, branch `main`. Alterações no **commit `2ffef0f1aa678d134e862818aa2500d1487162b0`** (`feat: update website for WinCore Manager 1.0.1 and fix production indexation`), enviado a `origin/main` e implantado em produção pelo Cloudflare Pages em `2026-12-14T15:33:53Z` (check-run `151772127234`, deployment `5e606b82-fa43-4d26-854a-bc911b737f1c`).
 
 ### Conteúdo 1.0.1
 
@@ -129,7 +140,22 @@ Repositório `rsehenth/site-wincoremanager`, projeto local `D:\Testes\Projects\s
 | `npm run audit:seo` nesse build de produção | 0 críticos, 0 altos, 0 médios, 0 baixos, 1 informativo (`seo-clean`) |
 | `git diff --check` | Limpo |
 
-Pendente de autorização: push do commit local, deploy no Cloudflare Pages (a correção da indexação só passa a valer no domínio após o deploy) e decisão sobre a variável legada `SITE_INDEXABLE=0` no painel (não consultada pelo código atual).
+### Deploy e verificação pública (2026-12-14)
+
+| Verificação | Resultado |
+| --- | --- |
+| Cloudflare Pages | Check-run `151772127234` (`Cloudflare Pages`) concluído com `success` em `2026-12-14T15:33:53Z`; deployment `5e606b82-fa43-4d26-854a-bc911b737f1c` |
+| Produção `https://wincoremanager.pages.dev/` | HTTP 200; ETag `"2fbadfaad34c72f72ad022ccab31d54a"`; sem `X-Robots-Tag`; sem `meta robots noindex`; `softwareVersion=1.0.1` |
+| Downloads | `/download/` HTTP 200 com links oficiais para `WinCoreManager-1.0.1-win-x64-setup.exe`, `WinCoreManager-1.0.1-win-x64-portable.zip` e `SHA256SUMS.txt` da release `v1.0.1`; sem `noindex` |
+| Canonical/hreflang | canonical `https://wincoremanager.pages.dev/`; hreflang `pt-BR`, `en-US`, `es`, `x-default` recíprocos; `og:url` e JSON-LD presentes |
+| `robots.txt` | HTTP 200; `User-agent: *`, `Allow: /`, `Sitemap: https://wincoremanager.pages.dev/sitemap.xml` |
+| `sitemap.xml` | HTTP 200; 24 URLs; domínio de produção e `x-default`; sem 404 |
+| `llms.txt` | HTTP 200; `Base URL: https://wincoremanager.pages.dev/` |
+| Cabeçalhos de segurança | CSP com 24 hashes SHA-256; HSTS `max-age=31536000; includeSubDomains`; `X-Content-Type-Options: nosniff`; `X-Frame-Options: DENY`; `Referrer-Policy`; `Permissions-Policy` |
+| Preview | alias do deployment `https://5e606b82.wincoremanager.pages.dev/` responde HTTP 200 com `X-Robots-Tag: noindex`; previews de branch recebem `noindex` global no build (`tests/discovery.test.mjs`) |
+| `SITE_INDEXABLE` | Código, testes de produção e workflow não leem mais a variável; o deploy de produção funcionou sem `noindex` mesmo com a variável legada ainda potencialmente configurada. Remoção no painel do Cloudflare Pages não executada por ausência de credencial/API Cloudflare (`CLOUDFLARE_API_TOKEN`/`wrangler` ausentes); ação manual pendente. |
+
+Evidências: `site-public-verification.json` e `site-public-verify.ps1`.
 
 ## 6. Limpeza de branches
 
@@ -188,35 +214,36 @@ Inventário atualizado contra `origin/main` `12438c2c372f899ee7cf011e13cf9d6421b
 
 - **Worktree `stable-1.0.1`** (base `origin/main` `12438c2c372f899ee7cf011e13cf9d6421b77c4e`):
   - `bb3b146cad3d11605c20248dce7220edcd4b8f68` — `chore(winget): fill official 1.0.1 metadata in br.WinCoreManager manifests`.
-  - Commit de documentação contendo este relatório, roadmap, backlog e índice (hash não autocitado no relatório).
-- **Site `rsehenth/site-wincoremanager`** (branch `main`, local, não enviado):
-  - `2ffef0f1aa678d134e862818aa2500d1487162b0` — `feat: update website for WinCore Manager 1.0.1 and fix production indexation` (17 arquivos; commit local).
-- **Evidências** em `D:\Testes\WinCoreManager-Evidence\stable-1.0.1\etapa08B`: `release/` (oito artefatos, `public-spki.txt`), `release-view.json`, `binary-hashes.json`, `site-releases-sync.json`, `site-audit-seo/`, `branch-inventory-local.json`, `branch-inventory-remote.json`, `submit-winget-pr.ps1`.
+  - `febfa67688870600ff577787adf5497a0f6dc491`, `5f67cbfd4e5b4d6948b15d45632d6078408aeafc`, `10ca3d002df73f81e30a104babff677c025ae9f1` — documentação da Etapa 08B (roadmap, backlog, índice e relatório).
+  - Branch `feature/stable-1.0.1` enviada ao `origin`; PR **`https://github.com/rsehenth/WinCore-Manager/pull/33`** aberto para integração via merge preservando histórico e checks obrigatórios. O commit final de atualização deste relatório também integra o mesmo PR.
+- **Site `rsehenth/site-wincoremanager`** (branch `main`):
+  - `2ffef0f1aa678d134e862818aa2500d1487162b0` — `feat: update website for WinCore Manager 1.0.1 and fix production indexation` (17 arquivos; commit enviado a `origin/main` e implantado em produção pelo Cloudflare Pages).
+- **Evidências** em `D:\Testes\WinCoreManager-Evidence\stable-1.0.1\etapa08B`: `release/` (oito artefatos, `public-spki.txt`), `release-view.json`, `binary-hashes.json`, `site-releases-sync.json`, `site-audit-seo/`, `site-public-verification.json`, `site-public-verify.ps1`, `vt-upload/` (dez arquivos públicos conferidos), `wcm-pr-body.md`, `branch-inventory-local.json`, `branch-inventory-remote.json`, `submit-winget-pr.ps1`, `commits-locais.txt`, `head.txt`.
 
 ## 9. Pendências, bloqueios e limites
 
 ### Concluído nesta etapa
 - Verificação da release pública, tag, SHA, CI e oito artefatos (hashes e assinaturas).
 - Configuração GitHub de descrição, website, 17 topics e Discussions.
-- Manifestos WinGet 1.0.1 preenchidos, validados e PR `#506295` submetido via fork.
-- Consulta VirusTotal dos hashes oficiais (todos sem análise; nenhum upload).
-- Site atualizado localmente para 1.0.1, política de indexação corrigida, testes/build/check/auditoria SEO aprovados e commit local criado.
-- Inventário atualizado de branches e atualização documental.
+- Manifestos WinGet 1.0.1 preenchidos, validados e PR `#506295` submetido via fork; CLA assinado pelo proprietário.
+- Consultas VirusTotal dos hashes oficiais e envio autorizado dos arquivos públicos; dois arquivos registrados, com análise bloqueada por reCAPTCHA e sem detecções/resultados concluídos.
+- Site atualizado para 1.0.1, política de indexação corrigida, testes/build/check/auditoria SEO aprovados, commit enviado ao `origin/main` e deploy de produção verificado publicamente (indexável, previews com `noindex`).
+- Branch `feature/stable-1.0.1` enviada e PR `#33` aberto para integrar manifestos e documentação no repositório oficial.
+- Inventário atualizado de branches e documentação atualizada.
 
-### Pendências que dependem de autorização do proprietário
-1. Autorizar push dos commits locais do worktree `stable-1.0.1` (manifestos WinGet `bb3b146c...` e documentação `febfa676...`/`5f67cbfd...`) ao repositório oficial; nada foi enviado ao `origin`.
-2. Autorizar push do commit local do site (`2ffef0f1...`) e o deploy no Cloudflare Pages; a indexação do domínio oficial só passa a valer após esse deploy (o domínio ainda está no estado anterior até então).
-3. Decidir sobre a variável legada `SITE_INDEXABLE=0` no painel do Cloudflare Pages (não é mais consultada pelo código; pode ser removida ou mantida sem efeito).
-4. Autorizar a exclusão das branches candidatas listadas na seção 6 (nenhuma exclusão foi executada).
-5. Autorizar upload específico dos arquivos oficiais ao VirusTotal, caso deseje gerar análises; nenhum arquivo foi enviado.
+### Pendências que dependem de autorização ou ação do proprietário
+1. Autorizar a exclusão das branches candidatas listadas na seção 6 (nenhuma exclusão foi executada).
+2. Concluir o upload/análise no VirusTotal (interface com reCAPTCHA ou API v3 com chave pessoal) usando os arquivos em `vt-upload/`; os dois hashes já registrados estão listados na seção 4.
+3. Remover manualmente a variável legada `SITE_INDEXABLE=0` no painel do Cloudflare Pages quando desejado; confirmado que o código e o deploy atual não a utilizam, mas o ambiente não possui credencial/API Cloudflare para alterar o painel.
 
 ### Bloqueadas por terceiros ou ação pessoal
-- **WinGet:** assinatura do CLA pelo proprietário (`@microsoft-github-policy-service agree`), conclusão das verificações `08`–`10` e revisão do PR `#506295` pelo catálogo. O pacote não está aprovado nem disponível; não anunciar instalação pelo WinGet.
+- **WinGet:** CLA assinado em `2026-12-14T15:35:19Z`; verificações `01`–`07` aprovadas; `08. Installation Validation`, `09. Installer Metadata Validation` e `10. Validation Completed` pendentes; labels `New-Package` e `Needs-Attention`; aguardando revisão do catálogo no PR `#506295`. O pacote não está aprovado nem disponível; não anunciar instalação pelo WinGet.
 - **GitHub Discussions:** criação manual da categoria `Feedback` na interface web (API pública sem mutação de categorias). As categorias padrão `Announcements`, `General`, `Ideas`, `Q&A` e `Polls`/`Show and tell` já estão ativas.
+- **VirusTotal:** a conclusão das análises depende de reCAPTCHA na interface web ou de chave de API pessoal; nenhuma detecção foi produzida até o fechamento.
 - **Authenticode/SignPath:** permanecem no backlog futuro; dependem de elegibilidade e aprovação externas e não foram retomados.
 
 ### Limitações e restrições preservadas
 - Nenhuma funcionalidade do WinCore Manager foi modificada; nenhuma nova auditoria de aplicativo ou suíte integral foi executada (alterações restritas a manifestos, documentação e site).
 - Nenhuma chave privada foi acessada; nenhum binário, tag ou assinatura foi substituído; a tag `v1.0.1` e os oito artefatos oficiais permanecem imutáveis.
-- O VirusTotal não foi consultado por API autenticada (sem chave no ambiente); os resultados são da consulta pública por SHA-256 e não constituem certificação.
+- O VirusTotal não foi consultado por API autenticada (sem chave no ambiente); os resultados são da consulta/registro público por SHA-256 e não constituem certificação.
 - O resultado do pipeline do WinGet pode avançar após o fechamento; o estado registrado é o observado durante a execução.
