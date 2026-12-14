@@ -324,13 +324,15 @@ try {
             $data = Get-AccountData $account
             $database = Join-Path $data 'history.db'
             $target = 'WinCore 1.0.0 upgrade fixture'
+            # Startup applies the normal retention policy, so the fixture must represent a recent record.
+            $timestamp = [DateTimeOffset]::UtcNow.ToString('O', [Globalization.CultureInfo]::InvariantCulture)
             $insert = @'
 import sqlite3, sys
 with sqlite3.connect(sys.argv[1]) as db:
     db.execute("INSERT INTO history (timestamp, type, target, status) VALUES (?, ?, ?, ?)",
-               ("2020-01-01T12:00:00.0000000Z", 0, sys.argv[2], 0))
+               (sys.argv[3], 0, sys.argv[2], 0))
 '@
-            $insert | & $Python -X utf8 - $database $target
+            $insert | & $Python -X utf8 - $database $target $timestamp
             if ($LASTEXITCODE -ne 0) { throw 'Could not seed the Stable 1.0.0 history.' }
             $hashes = @{}
             foreach ($relative in 'Backups/recovery.test', 'Quarantine/preserved.test') {
@@ -356,7 +358,8 @@ with sqlite3.connect(pathlib.Path(sys.argv[1]).as_uri() + "?mode=ro", uri=True) 
     print(db.execute("SELECT COUNT(*) FROM history WHERE target = ?", (sys.argv[2],)).fetchone()[0])
 '@
             $rows = $read | & $Python -X utf8 - $database $target
-            if ($LASTEXITCODE -ne 0 -or $rows -cne '1') { throw 'The Stable 1.0.0 history row did not survive the upgrade.' }
+            if ($LASTEXITCODE -ne 0) { throw 'Could not query the upgraded history.' }
+            if ($rows -cne '1') { throw "Expected one Stable 1.0.0 history row after upgrade, found: $rows." }
 
             # Restore the empty machine state for the independent fresh-install scenario.
             $uninstaller = (Get-ItemProperty -LiteralPath $entry).UninstallString.Trim('"')
