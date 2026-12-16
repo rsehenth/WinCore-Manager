@@ -10,6 +10,7 @@ using WinCoreManager.Localization;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Hardware;
+using WinCoreManager.Services.Network;
 
 namespace WinCoreManager.ViewModels;
 
@@ -61,6 +62,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     internal Func<string, string, string?>? PickSavePath { get; set; }
     /// <summary>Teste de rede injetável (endpoint de produção por padrão).</summary>
     internal Func<NetworkBenchmark> NetworkFactory { get; set; } = () => new NetworkBenchmark();
+    internal INetworkOperationGate? NetworkOperations { get; init; }
     /// <summary>Escala de duração dos testes (1 = metodologia WCS-1). Menor só nos testes automatizados.</summary>
     internal double DurationScale { get; set; } = 1;
     internal StressLimits Limits { get; set; } = StressLimits.Default;
@@ -336,6 +338,13 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
                 "Benchmark.Network.Run") == false);
         if (declined)
         {
+            _gate.Release();
+            return;
+        }
+        using var networkLease = kind == BenchmarkKind.Network ? NetworkOperations?.TryAcquire("benchmark") : null;
+        if (kind == BenchmarkKind.Network && NetworkOperations is not null && networkLease is null)
+        {
+            Message = L("Network.Error.Busy");
             _gate.Release();
             return;
         }

@@ -4,6 +4,7 @@
              xmlns:loc="clr-namespace:WinCoreManager.Localization"
              xmlns:hardware="clr-namespace:WinCoreManager.Services.Hardware"
              xmlns:h="clr-namespace:WinCoreManager.Helpers"
+             xmlns:c="clr-namespace:WinCoreManager.Components"
              xmlns:v="clr-namespace:WinCoreManager.Views">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
@@ -81,10 +82,63 @@
                              Margin="0,0,16,4" />
                 <RadioButton x:Name="ListTab" GroupName="HardwareViewMode" Content="{loc:Loc Hardware.FullList}"
                              Command="{Binding ShowListViewCommand}" IsChecked="{Binding ShowListTab, Mode=OneWay}"
-                             Margin="0,0,0,4" />
+                             Margin="0,0,16,4" />
+                <RadioButton x:Name="DriverInfoTab" GroupName="HardwareViewMode" Content="{loc:Loc DriverInfo.Title}"
+                             Command="{Binding ShowDriversViewCommand}" IsChecked="{Binding ShowDriversTab, Mode=OneWay}" Margin="0,0,0,4" />
             </WrapPanel>
             <TextBlock Text="{loc:Localized ViewModeStatus}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap"
                        AutomationProperties.LiveSetting="Polite" />
+
+            <StackPanel DataContext="{Binding Drivers}" TextElement.Foreground="{DynamicResource TextPrimaryBrush}" Visibility="{Binding DataContext.ShowDriversTab, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource VisibleWhenTrue}}">
+                <WrapPanel Margin="0,4,0,8">
+                    <TextBlock Text="{loc:Loc DriverInfo.Total}" Margin="0,0,4,0" /><TextBlock Text="{Binding Total}" Margin="0,0,18,0" />
+                    <TextBlock Text="{loc:Loc DriverInfo.Problems}" Margin="0,0,4,0" /><TextBlock Text="{Binding ProblemCount}" Margin="0,0,18,0" />
+                    <TextBlock Text="{loc:Loc DriverInfo.Missing}" Margin="0,0,4,0" /><TextBlock Text="{Binding MissingCount}" />
+                </WrapPanel>
+                <WrapPanel Margin="0,0,0,8">
+                    <c:SearchField Width="230" Query="{Binding Search, Mode=TwoWay}" Placeholder="{loc:Loc Drivers.SearchDevices}" Margin="0,0,8,4" />
+                    <ComboBox Width="160" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" IsEditable="False" AutomationProperties.Name="{loc:Loc DriverInfo.Category}" Margin="0,0,8,4" />
+                    <ComboBox Width="160" SelectedIndex="{Binding StateFilter}" AutomationProperties.Name="{loc:Loc Common.Status}" Margin="0,0,8,4">
+                        <ComboBoxItem Content="{loc:Loc DriverInfo.All}" /><ComboBoxItem Content="{loc:Loc DriverInfo.Problems}" />
+                        <ComboBoxItem Content="{loc:Loc DriverInfo.Missing}" /><ComboBoxItem Content="{loc:Loc DriverInfo.Absent}" /><ComboBoxItem Content="{loc:Loc DriverInfo.Disabled}" />
+                        <ComboBoxItem Content="{loc:Loc DriverInfo.Signed}" /><ComboBoxItem Content="{loc:Loc DriverInfo.UnsignedOrUnknown}" />
+                    </ComboBox>
+                    <Button Content="{loc:Loc DriverInfo.ClearCategory}" Click="OnClearDriverCategory" Margin="0,0,8,4" />
+                    <Button Content="{loc:Loc DriverInfo.Refresh}" Command="{Binding RefreshCommand}" Margin="0,0,8,4" />
+                    <Button Content="{loc:Loc UI.CancelScan}" Command="{Binding RefreshCancelCommand}" Visibility="{Binding IsReading, Converter={StaticResource VisibleWhenTrue}}" Margin="0,0,8,4" />
+                </WrapPanel>
+                <WrapPanel Margin="0,0,0,8">
+                    <Button Content="{loc:Loc DriverInfo.DeviceManager}" Click="OnDriverDeviceManager" Margin="0,0,8,4" />
+                    <Button Content="{loc:Loc DriverInfo.WindowsUpdate}" Click="OnDriverWindowsUpdate" Margin="0,0,8,4" />
+                    <Button Content="{loc:Loc DriverInfo.Copy}" Click="OnCopyDriver" Margin="0,0,8,4" />
+                    <Button x:Name="ExportDriverCsv" Content="{loc:Loc DriverInfo.ExportCsv}" Click="OnExportDrivers" Margin="0,0,8,4" />
+                    <Button x:Name="ExportDriverTxt" Content="{loc:Loc DriverInfo.ExportTxt}" Click="OnExportDrivers" Margin="0,0,8,4" />
+                </WrapPanel>
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                <DataGrid x:Name="DriverInfoGrid" Height="330" ItemsSource="{Binding Devices}" SelectedItem="{Binding Selected}" IsReadOnly="True"
+                          AutoGenerateColumns="False" EnableRowVirtualization="True" EnableColumnVirtualization="True" VirtualizingPanel.IsVirtualizing="True"
+                          ScrollViewer.CanContentScroll="True" SelectionMode="Single" AutomationProperties.Name="{loc:Loc DriverInfo.Title}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{loc:Loc Drivers.Device}" Binding="{Binding Name}" Width="200" />
+                        <DataGridTextColumn Header="{loc:Loc DriverInfo.Category}" Binding="{Binding Category}" Width="120" />
+                        <DataGridTextColumn Header="{loc:Loc Drivers.Manufacturer}" Binding="{Binding Manufacturer}" Width="150" />
+                        <DataGridTextColumn Header="{loc:Loc DriverInfo.Provider}" Binding="{Binding Provider}" Width="150" />
+                        <DataGridTextColumn Header="{loc:Loc Drivers.Version}" Binding="{Binding Version}" Width="110" />
+                        <DataGridTextColumn Header="{loc:Loc DriverInfo.Date}" Binding="{Binding Date, StringFormat=d}" Width="100" />
+                        <DataGridTextColumn Header="{loc:Loc Functional.Inf}" Binding="{Binding Inf}" Width="100" />
+                        <DataGridTextColumn Header="{loc:Loc Drivers.Signature}" Binding="{Binding SignatureText}" SortMemberPath="IsSigned" Width="120" />
+                        <DataGridTextColumn Header="{loc:Loc Common.Status}" Binding="{Binding StateText}" SortMemberPath="ProblemCode" Width="120" />
+                        <DataGridTextColumn Header="{loc:Loc DriverInfo.WindowsStatus}" Binding="{Binding Status}" Width="120" />
+                        <DataGridTextColumn Header="{loc:Loc DriverInfo.ProblemCode}" Binding="{Binding ProblemCode}" Width="80" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Text="{loc:Loc DriverInfo.Details}" Style="{StaticResource CardTitleText}" Margin="0,12,0,4" />
+                <TextBlock Text="{Binding Selected.Name}" TextWrapping="Wrap" />
+                <WrapPanel><TextBlock Text="{loc:Loc Drivers.Signature}" Margin="0,0,6,0" /><TextBlock Text="{Binding Selected.SignatureText}" /></WrapPanel>
+                <WrapPanel><TextBlock Text="{loc:Loc DriverInfo.Signer}" Margin="0,0,6,0" /><TextBlock Text="{Binding Selected.Signer}" TextWrapping="Wrap" /></WrapPanel>
+                <WrapPanel><TextBlock Text="{loc:Loc DriverInfo.Present}" Margin="0,0,6,0" /><TextBlock Text="{Binding Selected.PresenceText}" /></WrapPanel>
+                <TextBlock Text="{loc:Loc DriverInfo.SignatureNote}" TextWrapping="Wrap" Style="{StaticResource CaptionText}" />
+            </StackPanel>
 
             <ItemsControl x:Name="HardwareOverviewCards" ItemsSource="{Binding Overview}" Margin="0,0,-8,3" Focusable="False"
                           AutomationProperties.Name="{loc:Loc Hardware.Overview.Tab}"

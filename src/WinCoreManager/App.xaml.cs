@@ -374,9 +374,6 @@ public partial class App : Application
             model.ConfigureSession();
             return model;
         });
-        services.AddSingleton(sp => new DriversViewModel(new DriverUpdateService(new WindowsDriverPlatform(),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinCoreManager.DriverBackups"),
-            machineScoped: true), sp.GetRequiredService<ISoundService>()));
         services.AddSingleton(sp => new WindowsAppsViewModel(sp.GetRequiredService<UninstallersViewModel>()));
         services.AddSingleton<IStartupImpactReader, WindowsStartupImpactReader>();
         services.AddSingleton<IStartupInventory, StartupInventory>();
@@ -504,6 +501,7 @@ public partial class App : Application
         {
             ReadMemoryInventory = () => sp.GetRequiredService<IRamProvider>().Read(CancellationToken.None),
             ReadStorageInventory = () => sp.GetRequiredService<IStorageProvider>().Read(CancellationToken.None),
+            NetworkOperations = sp.GetRequiredService<INetworkOperationGate>(),
         });
         services.AddSingleton<INetworkAdapterProvider, SystemNetworkAdapterProvider>();
         services.AddSingleton<NetworkAdapterCatalogService>();
@@ -625,10 +623,6 @@ public partial class App : Application
         }
         DiagnosticTrace.SetStage("startup.show");
         mainWindow.Show();
-        if (handoff?.DriverSelection is { } driverSelection &&
-            ((MainViewModel)mainWindow.DataContext).Drivers is { } driverPage)
-            _ = Dispatcher.InvokeAsync(() => CanContinueStartup ? driverPage.ResumeInstallAsync(driverSelection) : Task.CompletedTask,
-                DispatcherPriority.ApplicationIdle);
         var selfUpdate = ((MainViewModel)mainWindow.DataContext).Settings.SelfUpdate;
         var previousVersion = e.Args switch
         {

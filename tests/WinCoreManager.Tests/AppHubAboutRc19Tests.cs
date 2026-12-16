@@ -166,7 +166,7 @@ public sealed partial class StartupPresentationTests
                 var modules = grid.Children.Cast<HeaderedContentControl>().ToArray();
                 Assert.Equal(19, modules.Length);
                 Assert.Equal(locale["About.FeatureDashboard"], modules[0].Header);
-                Assert.Equal(locale["Functional.Drivers"], modules[2].Header);
+                Assert.Equal(locale["DriverInfo.Title"], modules[2].Header);
                 Assert.Equal(locale["Functional.Privacy"], modules[9].Header);
                 AssertModule("ProcessMonitor.Title", locale["About.FeatureProcessMonitorDetails"]);
                 AssertModule("Widget.Title", locale["About.FeatureWidgetDetails"]);

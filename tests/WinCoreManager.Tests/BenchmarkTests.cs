@@ -7,6 +7,7 @@ using System.Net.Sockets;
 using WinCoreManager.Localization;
 using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Hardware;
+using WinCoreManager.Services.Network;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
@@ -761,6 +762,29 @@ public sealed class BenchmarkViewModelTests : IDisposable
         DurationScale = 0.02,
         Telemetry = new FakeTelemetry(() => null),
     };
+
+    [Fact]
+    public async Task Network_benchmark_respects_shared_gate_and_releases_it_after_failure()
+    {
+        var gate = new NetworkOperationGate();
+        var vm = new BenchmarkViewModel(new BenchmarkHistory(Path.Combine(_dir, "benchmarks.json")))
+        {
+            NetworkOperations = gate,
+        };
+        vm.NetworkFactory = () => throw new ApplicationException("boom");
+        using (gate.TryAcquire("scanner"))
+        {
+            await vm.Run(BenchmarkKind.Network);
+            Assert.Equal(BenchmarkViewModel.L("Network.Error.Busy"), vm.Message);
+            Assert.Empty(vm.Runs);
+            await vm.Run(BenchmarkKind.Gpu);
+            Assert.Equal(BenchmarkViewModel.L("Benchmark.Gpu.HostUnavailable"), vm.Error);
+        }
+
+        await Assert.ThrowsAsync<ApplicationException>(() => vm.Run(BenchmarkKind.Network));
+        using var lease = gate.TryAcquire("dns");
+        Assert.NotNull(lease);
+    }
 
     [Fact]
     public async Task Only_one_test_runs_at_a_time()

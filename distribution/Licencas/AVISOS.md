@@ -11,11 +11,13 @@
 | SQLite (`e_sqlite3.dll`) | 3.53.4 | Domínio público. Texto do pacote em `SQLite-NuGet-LICENSE.txt`. |
 | Microsoft.Web.WebView2 (SDK; o WebView2 Runtime faz parte do Windows e não é redistribuído) | 1.0.4370.26 | Licença do pacote no estilo BSD-3-Clause. Copyright Microsoft Corporation. Textos em `Microsoft-Web-WebView2-LICENSE.txt` e `Microsoft-Web-WebView2-NOTICE.txt`. |
 | YamlDotNet | 18.1.0 | MIT. Copyright Antoine Aubry e colaboradores. Texto em `YamlDotNet.LICENSE.txt`. |
-| Portes de inventário e ofertas de drivers, Central de Apps, ícones e módulo Benchmark (tag `v3.0.0`) do StellarHub | `b06b84b5a55f82d1e78fdf18640dd835d957fe30` | GPLv3. Esteban Arosemena e colaboradores. Texto em `StellarHub.LICENSE.txt`, adaptações em `NOTICE-StellarHub.md`. O produto combinado usa GPLv3. |
+| Portes de inventário de drivers somente leitura, Central de Apps, ícones e módulo Benchmark (tag `v3.0.0`) do StellarHub | `b06b84b5a55f82d1e78fdf18640dd835d957fe30` | GPLv3. Esteban Arosemena e colaboradores. Texto em `StellarHub.LICENSE.txt`, adaptações em `NOTICE-StellarHub.md`. O produto combinado usa GPLv3. |
 | Código adaptado do BCUninstaller | 6.3.0 de referência | Apache-2.0. Marcin Szeniak (Klocman). Licença e aviso de adaptações junto ao executável. |
 | Regras e enumeração da Limpeza adaptadas do BitBroom | v1.2.6, `7117bc6cb4b031289dc5b0f01bf312b4c201ce7f` | MIT. Copyright (c) 2026 BitBroom Contributors. Texto em `BitBroom.LICENSE.txt`. |
 | Diagnóstico de catálogos WinGet adaptado do UniGetUI | `ff61c877c4f8d6052b3910722b430cc10025efe4` | MIT. Copyright (c) 2025 Martí Climent. Texto em `UniGetUI.LICENSE.txt`. |
 | Leitura SMART adaptada do DiskScope | `fc4ac0e15813071625d633969d12a438dc48592c` | MIT. Copyright (c) 2026 Syntaxo. Texto em `DiskScope.LICENSE.txt`. |
+| Adaptações do DNS Hop (transporte, diagnóstico e recomendação DNS) | `v2.4.10`, `edc2ccd6bdf942e2fbddb64b6a1506b219db1e17` | GPLv3. center2055 e colaboradores. Adaptações em `NOTICE-DNSHop.md`; texto GPLv3 em `WinCoreManager-LICENSE.txt`. |
+| DnsClient.NET e atribuição Heijden.Dns | 1.8.0 | Apache-2.0 (DnsClient.NET, Copyright 2024 Michael Conrad) e MIT (Heijden.Dns). Textos em `DnsClient.NET-LICENSE.txt` e `DnsClient.NET-THIRD-PARTY-NOTICES.txt`. |
 
 Integração opcional com NVML por meio do driver NVIDIA instalado no Windows. O pacote portátil distribui somente o código de chamadas à API. Os binários e termos do driver pertencem à instalação NVIDIA. [Documentação NVML](https://docs.nvidia.com/deploy/nvml-api/latest/index.html)
 

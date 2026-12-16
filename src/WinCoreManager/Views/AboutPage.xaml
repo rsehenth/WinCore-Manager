@@ -90,8 +90,8 @@
                         <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Update}" Header="{loc:Loc UI.Updates}">
                             <TextBlock Text="{loc:Loc About.FeatureUpdatesDetails}" Style="{StaticResource ModuleText}" />
                         </HeaderedContentControl>
-                        <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Cpu}" Header="{loc:Loc Functional.Drivers}">
-                            <TextBlock Text="{loc:Loc About.FeatureDriversDetails}" Style="{StaticResource ModuleText}" />
+                        <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Cpu}" Header="{loc:Loc DriverInfo.Title}">
+                            <TextBlock Text="{loc:Loc DriverInfo.About}" Style="{StaticResource ModuleText}" />
                         </HeaderedContentControl>
                         <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Wrench}" Header="{loc:Loc UI.Maintenance}">
                             <TextBlock Text="{loc:Loc About.FeatureMaintenanceDetails}" Style="{StaticResource ModuleText}" />

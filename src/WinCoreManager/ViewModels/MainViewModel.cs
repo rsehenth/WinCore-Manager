@@ -29,7 +29,6 @@ public partial class MainViewModel : ObservableObject
     public ProcessMonitorViewModel ProcessMonitor { get; }
     public EssentialsViewModel Essentials { get; }
     public PrivacyViewModel? Privacy { get; }
-    public DriversViewModel? Drivers { get; }
     public WindowsAppsViewModel? WindowsApps { get; }
     public HistoryViewModel History { get; }
     public BenchmarkViewModel? Benchmark { get; }
@@ -70,7 +69,6 @@ public partial class MainViewModel : ObservableObject
         SettingsViewModel settings,
         AboutViewModel about,
         PrivacyViewModel? privacy = null,
-        DriversViewModel? drivers = null,
         WindowsAppsViewModel? windowsApps = null,
         BenchmarkViewModel? benchmark = null,
         NetworkViewModel? network = null)
@@ -86,7 +84,6 @@ public partial class MainViewModel : ObservableObject
         Sensors = hardware.CreateSensorPanel();
         Essentials = essentials;
         Privacy = privacy;
-        Drivers = drivers;
         WindowsApps = windowsApps;
         History = history;
         ProcessMonitor = new(Sensors, history.Storage);
@@ -111,8 +108,6 @@ public partial class MainViewModel : ObservableObject
             new(LocalizationService.Source("Message.History"), "Art.history", History, false, OnNavSelected),
             new(LocalizationService.Source("Message.Settings"), "Art.settings_main", Settings, false, OnNavSelected),
         };
-        if (drivers is not null)
-            navigation.Insert(2, new(LocalizationService.Source("Functional.Drivers"), "Art.driver_updater", drivers, false, OnNavSelected));
         if (benchmark is not null)
         {
             Benchmark = benchmark;
@@ -252,7 +247,6 @@ public partial class MainViewModel : ObservableObject
         Maintenance.NativeCriticalBusy = () => Startup.ApplyCommand.IsRunning || Cleanup.EmptyCommand.IsRunning ||
             Cleanup.EmptyNativeCommand.IsRunning || Tweaks.IsChanging ||
             Essentials.InstallSelectedAppsCommand.IsRunning || Privacy?.IsChanging == true || WindowsApps?.IsRemoving == true ||
-            Drivers?.BackupCommand.IsRunning == true || Drivers?.InstallCommand.IsRunning == true ||
             Settings.Advanced?.IsBusy == true || Settings.ClearHistoryCommand.IsRunning || Benchmark?.IsBusy == true;
         ServicingGate.Changed += () =>
         {
@@ -340,7 +334,6 @@ public partial class MainViewModel : ObservableObject
     {
         DashboardViewModel => AdministratorPage.Dashboard,
         SensorPanelViewModel => AdministratorPage.Sensors,
-        DriversViewModel => AdministratorPage.Drivers,
         StartupViewModel => AdministratorPage.Startup,
         PrivacyViewModel => AdministratorPage.Privacy,
         TweaksViewModel => AdministratorPage.Tweaks,
@@ -353,7 +346,6 @@ public partial class MainViewModel : ObservableObject
     {
         AdministratorPage.Dashboard => Dashboard,
         AdministratorPage.Sensors => (ViewModelBase?)Sensors,
-        AdministratorPage.Drivers => Drivers,
         AdministratorPage.Startup => Startup,
         AdministratorPage.Privacy => Privacy,
         AdministratorPage.Tweaks => Tweaks,
@@ -414,10 +406,6 @@ public partial class MainViewModel : ObservableObject
         else if (item.ViewModel is PrivacyViewModel privacy)
         {
             privacy.Open();
-        }
-        else if (item.ViewModel is DriversViewModel drivers)
-        {
-            drivers.Open();
         }
         else if (item.ViewModel is TweaksViewModel tweaks)
         {

@@ -58,7 +58,7 @@ public sealed partial class FunctionalRc4OperationsTests
         WpfTestThread.Run(async () =>
         {
             using var http = new HttpClient(new NoIcon());
-            var model = Compose(http, new Apps(), new PrivacyPlatform(), new Drivers(), new FakeUninstallExecutor(), new HistoryService(new TestSettings()));
+            var model = Compose(http, new Apps(), new PrivacyPlatform(), new FakeUninstallExecutor(), new HistoryService(new TestSettings()));
             LocalizationService.Current.Apply(language);
             var previous = ThemeResources.Current;
             ThemeResources.Install(Application.Current.Resources, theme);
@@ -249,20 +249,6 @@ public sealed partial class FunctionalRc4OperationsTests
                 Assert.Contains(Visuals<TextBlock>(hardwareView), text => text.IsVisible && text.Text == "Teste");
                 Render(hardwareView);
 
-                var drivers = model.Drivers!;
-                await Visit(drivers, () => drivers.ReadInventoryCommand.ExecutionTask);
-                var driversView = Assert.Single(Visuals<DriversView>(window));
-                await drivers.Presentation.SearchCommand.ExecuteAsync(null);
-                Render(driversView);
-                Assert.True(drivers.Presentation.IsInstallationLocked);
-                Assert.Contains(Visuals<TextBlock>(driversView), text =>
-                    text.IsVisible && text.Text == LocalizationService.Current["Drivers.InstallLocked"]);
-                Assert.False(drivers.CanInstall);
-                var install = Assert.Single(Visuals<Button>(driversView),
-                    button => ReferenceEquals(button.Command, drivers.Presentation.InstallCommand));
-                Assert.False(install.IsVisible);
-                Assert.False(install.IsEnabled);
-
                 await Visit(model.Uninstallers, () => model.Uninstallers.LoadCommand.ExecutionTask);
                 var uninstallers = Assert.Single(Visuals<UninstallersPage>(window));
                 var open = Visuals<Button>(uninstallers).Single(button => Equals(button.Content, LocalizationService.Current["Optional.Open"]));
@@ -295,10 +281,9 @@ public sealed partial class FunctionalRc4OperationsTests
         using var http = new HttpClient(new NoIcon());
         var apps = new Apps { Installed = { "vscode" } };
         var platform = new PrivacyPlatform();
-        var driver = new Drivers();
         var history = new HistoryService(new TestSettings());
         var executor = new FakeUninstallExecutor();
-        var model = Compose(http, apps, platform, driver, executor, history);
+        var model = Compose(http, apps, platform, executor, history);
         var essentials = model.Essentials;
         var appHub = essentials.AppHub!;
         var store = new WinGetInterruptionStore(Path.Combine(_root, "integration-receipts"));
@@ -366,17 +351,6 @@ public sealed partial class FunctionalRc4OperationsTests
         Assert.Equal(2, privacy.HistoryRows.Count);
         Assert.All(privacy.HistoryRows, row => Assert.Equal(HistoryType.Privacy, row.Type));
 
-        var drivers = model.Drivers!;
-        drivers.ConfirmBackup = inf => Assert.Single(inf) == "oem42.inf";
-        await drivers.Presentation.ReadInventoryCommand.ExecuteAsync(null);
-        await drivers.Presentation.SearchCommand.ExecuteAsync(null);
-        Assert.Single(drivers.Presentation.Updates).IsSelected = true;
-        Assert.True(drivers.Presentation.PrepareCommand.CanExecute(null));
-        drivers.Presentation.PrepareCommand.Execute(null);
-        Assert.False(drivers.Plan!.ExecutorEnabled);
-        await drivers.Presentation.BackupCommand.ExecuteAsync(null);
-        Assert.Equal(["oem42.inf"], Assert.Single(drivers.Presentation.Backups).Backup.Exported);
-
         var appx = model.WindowsApps!;
         model.Uninstallers.TryReservePackageChange = Reserve(new WinGetInterruptionStore(Path.Combine(_root, "appx-receipts")));
         await appx.RefreshCommand.ExecuteAsync(null);
@@ -399,7 +373,7 @@ public sealed partial class FunctionalRc4OperationsTests
         var executor = new FakeUninstallExecutor(UninstallOutcome.Success, UninstallOutcome.Failure);
         var history = new HistoryService(new TestSettings());
         var reads = 0;
-        var main = Compose(http, new Apps(), new PrivacyPlatform(), new Drivers(), executor, history, _ =>
+        var main = Compose(http, new Apps(), new PrivacyPlatform(), executor, history, _ =>
         {
             reads++;
             return Task.FromResult<IReadOnlyList<OptionalPackage>?>(executor.ExecutedPrograms.Count == 0 ? inventory : [inventory[1]]);
@@ -452,7 +426,7 @@ public sealed partial class FunctionalRc4OperationsTests
         var family = definition.Family.Split('_');
         var program = new OptionalPackage(definition.Family, $"{family[0]}_1.0.0.0_x64__{family[1]}",
             "Microsoft", "1.0.0.0", true);
-        var main = Compose(http, new Apps(), new PrivacyPlatform(), new Drivers(), new FakeUninstallExecutor(), new History(), _ =>
+        var main = Compose(http, new Apps(), new PrivacyPlatform(), new FakeUninstallExecutor(), new History(), _ =>
         {
             reads++;
             return fail ? throw new IOException() : Task.FromResult<IReadOnlyList<OptionalPackage>?>([program]);
@@ -489,7 +463,7 @@ public sealed partial class FunctionalRc4OperationsTests
         return Task.CompletedTask;
     });
 
-    private MainViewModel Compose(HttpClient http, Apps apps, PrivacyPlatform privacy, Drivers drivers,
+    private MainViewModel Compose(HttpClient http, Apps apps, PrivacyPlatform privacy,
         IUninstallExecutor executor, IHistoryService history,
         Func<CancellationToken, Task<IReadOnlyList<OptionalPackage>?>>? read = null)
     {
@@ -499,14 +473,13 @@ public sealed partial class FunctionalRc4OperationsTests
         var policy = new PrivacyViewModel(Privacy(privacy), _ => Task.FromResult<IReadOnlyList<ProtectionReading>>(
             [new("defender", ProtectionState.Enabled, "fixture")]), history,
             new PrivacyServiceInventory(new PrivacyServiceManagementTests.FakeServices(), new FunctionalStateStore(Path.Combine(_root, "services"))));
-        var driver = new DriversViewModel(new DriverUpdateService(drivers, Path.Combine(_root, "driver-backups")));
         var definition = OptionalWindowsApps.Catalog[0];
         var family = definition.Family.Split('_');
         var app = new OptionalPackage(definition.Family, $"{family[0]}_1.0.0.0_x64__{family[1]}", "Microsoft", "1.0.0.0", true);
         var component = new OptionalPackage("Microsoft.Framework_abc", "Microsoft.Framework_1.0.0.0_x64__abc",
             "Microsoft", "1.0.0.0", false, false, "Framework");
         var protectedApp = Rc3FunctionalTests.Package("Microsoft.GetHelp", false);
-        return StartupPresentationTests.IntegratedFixture(essentials, policy, driver, uninstallers =>
+        return StartupPresentationTests.IntegratedFixture(essentials, policy, uninstallers =>
             new WindowsAppsViewModel(uninstallers, read ?? (_ => Task.FromResult<IReadOnlyList<OptionalPackage>?>([app, component, protectedApp]))),
             history, executor);
     }

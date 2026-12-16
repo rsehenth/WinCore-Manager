@@ -705,9 +705,9 @@ public sealed partial class StartupPresentationTests
             ready.WaitAsync(cancellationToken);
     }
 
-    internal static MainViewModel IntegratedFixture(EssentialsViewModel essentials, PrivacyViewModel privacy, DriversViewModel drivers,
+    internal static MainViewModel IntegratedFixture(EssentialsViewModel essentials, PrivacyViewModel privacy,
         Func<UninstallersViewModel, WindowsAppsViewModel> windowsApps, IHistoryService history, IUninstallExecutor executor) =>
-        new ScreenFixture().CreateMain(history: history, essentials: essentials, privacy: privacy, drivers: drivers,
+        new ScreenFixture().CreateMain(history: history, essentials: essentials, privacy: privacy,
             windowsApps: windowsApps, executor: executor);
 
     internal static MainViewModel CreateFixtureMain(SettingsViewModel? settings = null, CleanupViewModel? cleanup = null) =>
@@ -796,7 +796,7 @@ public sealed partial class StartupPresentationTests
 
         public MainViewModel CreateMain(IWinGetService? service = null, IHistoryService? history = null,
             IProgramInventoryService? inventory = null, EssentialsViewModel? essentials = null,
-            PrivacyViewModel? privacy = null, DriversViewModel? drivers = null,
+            PrivacyViewModel? privacy = null,
             Func<UninstallersViewModel, WindowsAppsViewModel>? windowsApps = null, IUninstallExecutor? executor = null,
             SettingsViewModel? viewSettings = null, BenchmarkViewModel? benchmark = null, MaintenanceService? maintenanceService = null,
             TweaksViewModel? tweaks = null, CleanupViewModel? cleanup = null,
@@ -822,7 +822,7 @@ public sealed partial class StartupPresentationTests
             viewSettings ??= new SettingsViewModel(Settings, history, winGet, null, null,
                 new SelfUpdateViewModel(Settings, NoReleaseChecks, GitHubReleases.InstalledVersion, Settings.DataDirectory));
             return new(dashboard, updates, maintenance, uninstallers, Startup, cleanup ?? features.CleanupPage, tweaks ?? features.TweaksPage, hardware, essentials ?? new(essentialNavigation), historyPage,
-                viewSettings, About, privacy, drivers, windowsApps?.Invoke(uninstallers), benchmark, network);
+                viewSettings, About, privacy, windowsApps?.Invoke(uninstallers), benchmark, network);
         }
     }
 

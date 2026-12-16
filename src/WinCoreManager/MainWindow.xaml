@@ -77,9 +77,6 @@
         <DataTemplate DataType="{x:Type vm:PrivacyViewModel}">
             <views:PrivacyView DataContext="{Binding Presentation}" />
         </DataTemplate>
-        <DataTemplate DataType="{x:Type vm:DriversViewModel}">
-            <views:DriversView DataContext="{Binding Presentation}" />
-        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:HistoryViewModel}">
             <views:HistoryPage />
         </DataTemplate>

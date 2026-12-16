@@ -28,44 +28,6 @@ public sealed class StableEtapa09eTests
         private sealed class NoopHold : IDisposable { public void Dispose() { } }
     }
 
-    private sealed class BackupPlatform(bool failSecond) : IDriverPlatform
-    {
-        public bool CanExport => true;
-        public IReadOnlyList<InstalledDriver> Inventory(CancellationToken token) =>
-            [new("one", "one", "", "", "", "oem1.inf", "", true, ""),
-             new("two", "two", "", "", "", "oem2.inf", "", true, "")];
-        public DriverSearch Search(CancellationToken token) => new([], false, false);
-        public IReadOnlyList<DriverHistoryEntry> History(CancellationToken token) => [];
-        public Task<bool> ExportAsync(string inf, string directory, CancellationToken token)
-        {
-            if (failSecond && inf == "oem2.inf") return Task.FromResult(false);
-            File.WriteAllText(Path.Combine(directory, inf), "fixture");
-            return Task.FromResult(true);
-        }
-    }
-
-    [Theory]
-    [InlineData(false, true, 1)]
-    [InlineData(true, true, 0)]
-    [InlineData(false, false, 0)]
-    public async Task Driver_backup_command_sounds_only_after_the_entire_confirmed_batch_succeeds(
-        bool failSecond, bool confirm, int expected)
-    {
-        var root = Path.Combine(Path.GetTempPath(), "WinCore09e-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
-        try
-        {
-            var sounds = new CountingSounds();
-            var model = new DriversViewModel(new DriverUpdateService(new BackupPlatform(failSecond), root), sounds)
-                { ConfirmBackup = _ => confirm };
-            await model.BackupCommand.ExecuteAsync(new[] { "oem1.inf", "oem2.inf" });
-            Assert.Equal(expected, sounds.Completions);
-            if (confirm) Assert.Equal(failSecond ? 1 : 0, model.LastBackup!.Failed.Count);
-            else Assert.Null(model.LastBackup);
-        }
-        finally { Directory.Delete(root, recursive: true); }
-    }
-
     [Fact]
     public async Task Event_report_sounds_after_a_successful_write_but_not_after_a_failure()
     {

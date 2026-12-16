@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -6,6 +7,7 @@ using System.Windows.Data;
 using Microsoft.Win32;
 using WinCoreManager.Localization;
 using WinCoreManager.Services.Hardware;
+using WinCoreManager.Services;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Views;
@@ -34,6 +36,51 @@ public sealed class HardwareIconConverter : IValueConverter
 public partial class HardwarePage : UserControl
 {
     public HardwarePage() => InitializeComponent();
+
+    private void OnClearDriverCategory(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is HardwareViewModel vm) vm.Drivers.Category = null;
+    }
+
+    private void OnDriverDeviceManager(object sender, RoutedEventArgs e)
+    {
+        var system = Environment.SystemDirectory;
+        var info = new ProcessStartInfo(Path.Combine(system, "mmc.exe")) { UseShellExecute = false, WorkingDirectory = system };
+        info.ArgumentList.Add(Path.Combine(system, "devmgmt.msc"));
+        if (!WindowsExternalNavigation.Start(info) && DataContext is HardwareViewModel vm)
+            vm.Drivers.Status = LocalizationService.Current["Functional.DriverDeviceManagerFailed"];
+    }
+
+    private void OnDriverWindowsUpdate(object sender, RoutedEventArgs e)
+    {
+        if (!WindowsExternalNavigation.Start(new ProcessStartInfo("ms-settings:windowsupdate") { UseShellExecute = true }) && DataContext is HardwareViewModel vm)
+            vm.Drivers.Status = LocalizationService.Current["DriverInfo.OpenFailed"];
+    }
+
+    private void OnCopyDriver(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not HardwareViewModel { Drivers.Selected: { } item } vm) return;
+        try { Clipboard.SetText(DriverInformationReport.Render([item], false)); vm.Drivers.Status = LocalizationService.Current["Hardware.Copied"]; }
+        catch (System.Runtime.InteropServices.ExternalException) { vm.Drivers.Status = LocalizationService.Current["Hardware.CopyFailed"]; }
+    }
+
+    private async void OnExportDrivers(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not HardwareViewModel vm) return;
+        var extension = ReferenceEquals(sender, ExportDriverCsv) ? "csv" : "txt";
+        var dialog = new SaveFileDialog { FileName = "WinCoreManager-Drivers." + extension, Filter = extension == "csv" ? "CSV (*.csv)|*.csv" : "Text (*.txt)|*.txt", AddExtension = true, OverwritePrompt = true };
+        var overwrite = false;
+        dialog.FileOk += (_, _) => overwrite = File.Exists(dialog.FileName);
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        try
+        {
+            var content = DriverInformationReport.Render(vm.Drivers.Devices.Cast<DriverInformationDevice>().ToArray(), extension == "csv");
+            await HardwareReport.SaveAsync(new(dialog.FileName, overwrite), content);
+            vm.Drivers.Status = LocalizationService.Current["Hardware.ReportSaved"];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException)
+        { vm.Drivers.Status = LocalizationService.Current["Hardware.ReportWriteFailed"]; }
+    }
 
     private void OnHeaderSizeChanged(object sender, SizeChangedEventArgs e)
     {

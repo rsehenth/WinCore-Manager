@@ -83,10 +83,6 @@ public partial class MainWindow
             () => vm.Tweaks.IsChanging);
         Add("privacy.change", "Functional.Privacy", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,
             () => vm.Privacy?.IsChanging == true);
-        Add("drivers.backup", "Functional.Drivers", loc["Shutdown.OpDriverBackup"], ShutdownBehavior.Critical,
-            () => vm.Drivers?.BackupCommand.IsRunning == true);
-        Add("drivers.install", "Functional.Drivers", loc["Shutdown.OpDriverInstall"], ShutdownBehavior.Critical,
-            () => vm.Drivers?.InstallCommand.IsRunning == true);
         Add("appcenter.install", "Message.Essentials", loc["Shutdown.OpAppInstall"], ShutdownBehavior.Critical,
             () => vm.Essentials.InstallSelectedAppsCommand.IsRunning);
         Add("settings.advanced", "Message.Settings", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,

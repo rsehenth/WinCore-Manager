@@ -92,8 +92,7 @@ public sealed class HomologacaoTests
             "Services.Hardware.HardwareSection", "Services.Hardware.SensorNotice",
             "Services.Hardware.HardwareReading", "Services.Hardware.SensorGroup",
             "Models.HistoryRecord", "ViewModels.StartupStatusOption", "ViewModels.AppHubKit",
-            "ViewModels.AppHubCard", "ViewModels.AppHubQueueRow", "ViewModels.AppHubHistoryRow", "ViewModels.DriverPlanRow",
-            "ViewModels.DriverUpdateRow", "ViewModels.DriverDeviceRow", "ViewModels.DriverBackupRow", "ViewModels.DriverHistoryRow",
+            "ViewModels.AppHubCard", "ViewModels.AppHubQueueRow", "ViewModels.AppHubHistoryRow", "Services.Hardware.DriverInformationDevice",
             "ViewModels.PrivacySettingGroup", "ViewModels.PrivacyHistoryRow", "ViewModels.TweakRow", "ViewModels.ResidueItemRow",
             "ViewModels.QuarantineEntryRow", "Services.Uninstaller.WindowsAppRow", "Views.OptionalAppRow"
         ];

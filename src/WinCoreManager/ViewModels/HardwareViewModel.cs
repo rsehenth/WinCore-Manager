@@ -54,9 +54,15 @@ public sealed partial class HardwareViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ShowCategoryTab))]
     [NotifyPropertyChangedFor(nameof(ShowListTab))]
     private bool _showOverview = true;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowDetails))]
+    [NotifyPropertyChangedFor(nameof(ShowCategoryTab))]
+    [NotifyPropertyChangedFor(nameof(ShowListTab))]
+    private bool _showDriversTab;
+    public DriverInformationViewModel Drivers { get; internal init; } = new();
     [ObservableProperty] private string? _viewModeStatus;
     public bool ShowCategories => !ShowFullList;
-    public bool ShowDetails => !ShowOverview;
+    public bool ShowDetails => !ShowOverview && !ShowDriversTab;
     public bool ShowCategoryTab => ShowDetails && ShowCategories;
     public bool ShowListTab => ShowDetails && ShowFullList;
     public bool CanExport => !IsReading && !IsExporting && Sections.Count > 0;
@@ -77,7 +83,15 @@ public sealed partial class HardwareViewModel : ViewModelBase
     private static bool IsFirmware(HardwareDevice device) => device.Id.StartsWith("firmware/", StringComparison.Ordinal);
 
     [RelayCommand]
-    private void ShowOverviewView() => ShowOverview = true;
+    private void ShowOverviewView() { ShowDriversTab = false; ShowOverview = true; }
+
+    [RelayCommand]
+    private async Task ShowDriversViewAsync()
+    {
+        ShowOverview = false;
+        ShowDriversTab = true;
+        await Drivers.OpenAsync();
+    }
 
     [RelayCommand]
     private void ShowCategoryView() => SetViewMode(false);
@@ -87,6 +101,7 @@ public sealed partial class HardwareViewModel : ViewModelBase
 
     private void SetViewMode(bool fullList)
     {
+        ShowDriversTab = false;
         ShowOverview = false;
         ShowFullList = fullList;
         ViewModeStatus = null;

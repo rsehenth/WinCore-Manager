@@ -16240,4 +16240,37 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.Dns.Export.MethodologyBody" xml:space="preserve"><value>Rondas intercaladas y aleatorias con verificación previa, calentamiento y categorías (Caché caliente, Aproximación sin caché por subdominio aleatorio y TLD .com), además de sondas diagnósticas DNSSEC y NXDOMAIN.</value></data>
   <data name="Network.Dns.Export.RecommendationsHeading" xml:space="preserve"><value>Recomendaciones por grupo</value></data>
   <data name="Network.Dns.Export.CandidatesHeading" xml:space="preserve"><value>Resultados detallados por candidato</value></data>
+  <data name="DriverInfo.Title" xml:space="preserve"><value>Información de controladores</value></data>
+  <data name="DriverInfo.Total" xml:space="preserve"><value>Dispositivos:</value></data>
+  <data name="DriverInfo.Problems" xml:space="preserve"><value>Con problemas:</value></data>
+  <data name="DriverInfo.Missing" xml:space="preserve"><value>Sin controlador:</value></data>
+  <data name="DriverInfo.Category" xml:space="preserve"><value>Categoría</value></data>
+  <data name="DriverInfo.Provider" xml:space="preserve"><value>Proveedor del controlador</value></data>
+  <data name="DriverInfo.Date" xml:space="preserve"><value>Fecha del controlador</value></data>
+  <data name="DriverInfo.ProblemCode" xml:space="preserve"><value>Código de problema</value></data>
+  <data name="DriverInfo.All" xml:space="preserve"><value>Todos</value></data>
+  <data name="DriverInfo.Absent" xml:space="preserve"><value>Ausentes</value></data>
+  <data name="DriverInfo.Disabled" xml:space="preserve"><value>Deshabilitados</value></data>
+  <data name="DriverInfo.ClearCategory" xml:space="preserve"><value>Todas las categorías</value></data>
+  <data name="DriverInfo.Refresh" xml:space="preserve"><value>Actualizar lista</value></data>
+  <data name="DriverInfo.DeviceManager" xml:space="preserve"><value>Administrador de dispositivos</value></data>
+  <data name="DriverInfo.WindowsUpdate" xml:space="preserve"><value>Windows Update</value></data>
+  <data name="DriverInfo.Copy" xml:space="preserve"><value>Copiar selección</value></data>
+  <data name="DriverInfo.ExportCsv" xml:space="preserve"><value>Exportar CSV</value></data>
+  <data name="DriverInfo.ExportTxt" xml:space="preserve"><value>Exportar TXT</value></data>
+  <data name="DriverInfo.Details" xml:space="preserve"><value>Detalles del dispositivo</value></data>
+  <data name="DriverInfo.Signer" xml:space="preserve"><value>Firmante:</value></data>
+  <data name="DriverInfo.Present" xml:space="preserve"><value>Presente:</value></data>
+  <data name="DriverInfo.Signed" xml:space="preserve"><value>Firmado</value></data>
+  <data name="DriverInfo.Unsigned" xml:space="preserve"><value>Sin firmar</value></data>
+  <data name="DriverInfo.Unknown" xml:space="preserve"><value>No verificable</value></data>
+  <data name="DriverInfo.Yes" xml:space="preserve"><value>Sí</value></data>
+  <data name="DriverInfo.No" xml:space="preserve"><value>No</value></data>
+  <data name="DriverInfo.Partial" xml:space="preserve"><value>Parte de la información no está disponible.</value></data>
+  <data name="DriverInfo.OpenFailed" xml:space="preserve"><value>No se pudo abrir Windows Update.</value></data>
+  <data name="DriverInfo.Working" xml:space="preserve"><value>Funcionando</value></data>
+  <data name="DriverInfo.SignatureNote" xml:space="preserve"><value>Información de firma indicada por Windows; no es una verificación independiente de todos los archivos.</value></data>
+  <data name="DriverInfo.About" xml:space="preserve"><value>Consulte la información local de dispositivos y controladores en Mi equipo.</value></data>
+  <data name="DriverInfo.UnsignedOrUnknown" xml:space="preserve"><value>Sin firmar o desconocido</value></data>
+  <data name="DriverInfo.WindowsStatus" xml:space="preserve"><value>Estado de Windows</value></data>
 </root>

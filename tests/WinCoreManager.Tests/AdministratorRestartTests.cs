@@ -32,12 +32,14 @@ public sealed class AdministratorRestartTests
     }
 
     [Fact]
-    public void Driver_handoff_accepts_only_unique_update_identities_and_revisions()
+    public void Retired_driver_handoff_is_rejected_and_other_page_values_remain_stable()
     {
         const string update = "6eecd4c34bc347439d1afed85dd5aaea";
-        var valid = Assert.IsType<AdministratorHandoff>(
-            AdministratorHandoff.Parse([AdministratorHandoff.Option, "123", Token, "Drivers", $"{update}:7"]));
-        Assert.Equal(new DriverIdentity(Guid.Parse(update), 7), Assert.Single(valid.DriverSelection!));
+        Assert.Null(AdministratorHandoff.Parse([AdministratorHandoff.Option, "123", Token, "Drivers"]));
+        Assert.Null(AdministratorHandoff.Parse([AdministratorHandoff.Option, "123", Token, "Drivers", $"{update}:7"]));
+        Assert.False(Enum.IsDefined(typeof(AdministratorPage), 2));
+        Assert.Equal(3, (int)AdministratorPage.Startup);
+        Assert.Equal(8, (int)AdministratorPage.ResidueCleanup);
         Assert.Null(AdministratorHandoff.Parse([AdministratorHandoff.Option, "123", Token, "Drivers", $"{update}:0"]));
         Assert.Null(AdministratorHandoff.Parse([AdministratorHandoff.Option, "123", Token, "Drivers", $"{update}:7,{update}:8"]));
         Assert.Null(AdministratorHandoff.Parse([AdministratorHandoff.Option, "123", Token, "Startup", $"{update}:7"]));
@@ -51,7 +53,6 @@ public sealed class AdministratorRestartTests
             [AdministratorHandoff.Option, "123", Token, "ResidueCleanup", payload.Serialize()]));
         Assert.Equal(AdministratorPage.ResidueCleanup, valid.Page);
         Assert.Equal(payload, valid.ResidueSelection);
-        Assert.Null(valid.DriverSelection);
 
         var plain = Assert.IsType<AdministratorHandoff>(
             AdministratorHandoff.Parse([AdministratorHandoff.Option, "123", Token, "ResidueCleanup"]));

@@ -117,7 +117,7 @@ O WinCore Manager inicia com permissões padrão e pede elevação via UAC apena
 | --- | --- |
 | **Painel** | Medidores ao vivo de CPU, memória, GPU e disco do sistema, edição/ativação do Windows, resumo de hardware, saúde dos discos, alertas recentes e desempenho. |
 | **Atualizações** | Atualização em lote via WinGet com revisão da fila, progresso detalhado de download e instalação, isolamento de falhas, recuperação de fila e ocultação de pacotes. |
-| **Atualizador de Drivers** | Lista drivers instalados, consulta o Windows Update apenas sob demanda, separa ofertas de atualizações instaláveis, exporta backups OEM e instala após confirmação. |
+| **Informações de Drivers** (branch de desenvolvimento) | Inventário local de dispositivos e drivers, somente leitura, em Meu Computador. Este recurso não integra a versão pública 1.0.2. |
 | **Manutenção** | Execução supervisionada de `SFC`, `DISM`, `CHKDSK /scan`, Reparo Completo (`DISM` + `SFC`), limpeza de DNS, Saúde dos Discos (ATA/NVMe SMART) e visualizador somente leitura de Eventos do Windows. |
 | **Desinstalador Avançado** | Separa programas principais de componentes técnicos, oferece investigação opcional de resíduos com revisão em lotes, quarentena de arquivos e backups verificáveis do Registro. |
 | **Inicializar** | Gerencia entradas Run do Registro, atalhos da pasta Inicializar, tarefas agendadas e tarefas da Store com aplicação em lote e resolução de ícones locais. |
@@ -182,7 +182,6 @@ As capturas a seguir mostram o **WinCore Manager 1.0.0** (e a captura atualizada
 <table>
   <tr>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/updates.webp"><img src="assets/screenshots/en/updates.webp" alt="WinCore Manager — Atualizações"></a><br><sub>Atualizações</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/drivers.webp"><img src="assets/screenshots/en/drivers.webp" alt="WinCore Manager — Atualizador de Drivers"></a><br><sub>Atualizador de Drivers</sub></td>
   </tr>
   <tr>
     <td colspan="2" align="center" valign="top"><a href="assets/screenshots/en/updates-progress.webp"><img src="assets/screenshots/en/updates-progress.webp" alt="WinCore Manager — Progresso do download de atualização"></a><br><sub>Progresso do download de uma atualização</sub></td>

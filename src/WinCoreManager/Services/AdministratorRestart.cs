@@ -16,7 +16,8 @@ using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.Services;
 
-internal enum AdministratorPage { Settings, Sensors, Drivers, Startup, Privacy, Maintenance, Uninstaller, Dashboard, ResidueCleanup, Tweaks }
+// Value 2 belonged to the retired driver updater and must never be reassigned.
+internal enum AdministratorPage { Settings = 0, Sensors = 1, Startup = 3, Privacy = 4, Maintenance = 5, Uninstaller = 6, Dashboard = 7, ResidueCleanup = 8, Tweaks = 9 }
 internal enum AdministratorRestartResult { Transferred, Cancelled, Failed, DifferentAccount }
 
 /// <summary>
@@ -79,7 +80,6 @@ internal sealed record AdministratorHandoff(int ParentPid, Guid Token, Administr
     internal bool IsStartup { get; init; }
     internal static bool IsOption(string? arg) => arg is Option or StartupOption;
     internal string PipeName => $"WinCore.Manager.Admin.{Token:N}";
-    internal IReadOnlyList<DriverIdentity>? DriverSelection { get; init; }
     internal ResidueRemovalPayload? ResidueSelection { get; init; }
 
     internal static AdministratorHandoff? Parse(string[] args)
@@ -98,17 +98,7 @@ internal sealed record AdministratorHandoff(int ParentPid, Guid Token, Administr
         if (target == AdministratorPage.ResidueCleanup)
             return ResidueRemovalPayload.Parse(args[4]) is { } residue
                 ? new(parent, id, target) { ResidueSelection = residue } : null;
-        if (target != AdministratorPage.Drivers) return null;
-        var selection = new List<DriverIdentity>();
-        foreach (var entry in args[4].Split(','))
-        {
-            if (entry.Split(':') is not [var update, var revision] || !Guid.TryParseExact(update, "N", out var updateId) ||
-                !int.TryParse(revision, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ||
-                updateId == Guid.Empty || number <= 0) return null;
-            selection.Add(new(updateId, number));
-        }
-        return selection.Count is > 0 and <= 100 && selection.Select(item => item.Id).Distinct().Count() == selection.Count
-            ? new(parent, id, target) { DriverSelection = selection.AsReadOnly() } : null;
+        return null;
     }
 }
 
@@ -122,10 +112,9 @@ internal static class AdministratorRestart
         RequestAsync(new(Environment.ProcessId, Guid.NewGuid(), AdministratorPage.Dashboard) { IsStartup = true }, canClose);
 
     internal static Task<AdministratorRestartResult> RequestAsync(AdministratorPage page, Func<bool> canClose,
-        IReadOnlyList<DriverIdentity>? driverSelection = null, ResidueRemovalPayload? residue = null) =>
+        ResidueRemovalPayload? residue = null) =>
         RequestAsync(new(Environment.ProcessId, Guid.NewGuid(), page)
         {
-            DriverSelection = driverSelection,
             ResidueSelection = residue,
         }, canClose);
 
@@ -250,9 +239,6 @@ internal static class AdministratorRestart
         start.ArgumentList.Add(handoff.Token.ToString("N"));
         if (handoff.IsStartup) return start;
         start.ArgumentList.Add(handoff.Page.ToString());
-        if (handoff.DriverSelection is { } selection)
-            start.ArgumentList.Add(string.Join(',', selection.Select(item =>
-                FormattableString.Invariant($"{item.Id:N}:{item.Revision}"))));
         if (handoff.ResidueSelection is { } residue)
             start.ArgumentList.Add(residue.Serialize());
         return start;
@@ -262,10 +248,6 @@ internal static class AdministratorRestart
     // Both endpoints check the peer PID through the kernel. The SID proof rejects alternate UAC credentials.
     internal static byte[] ReadyProof(AdministratorHandoff? handoff = null)
     {
-        // Driver handoff may use alternate UAC credentials. Only the peer PIDs and this one-time token
-        // authorize the restart. Installation still requires a fresh scan and consent in the elevated UI.
-        if (handoff?.DriverSelection is not null)
-            return [Ready, .. SHA256.HashData(handoff.Token.ToByteArray())];
         using var identity = WindowsIdentity.GetCurrent();
         var sid = identity.User?.Value ?? throw new UnauthorizedAccessException();
         return [Ready, .. SHA256.HashData(Encoding.UTF8.GetBytes(sid))];
