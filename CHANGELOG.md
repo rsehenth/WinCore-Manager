@@ -7,6 +7,7 @@
 - Added a complete DNS provider and candidate view with IPv4/IPv6 and filtering-policy filters, recommended-only filtering, search by name or address, comparable sorting, measured protocol/endpoint details and individual address copy.
 - Added short explanations above the Network Scanner adapter selection and the DNS Benchmark card.
 - Added clickable quick filters for Devices, With problems and Missing driver in My Computer → Driver Information.
+- The installed edition now offers available updates on the startup screen with Download and update and Not now. Nothing is downloaded or installed until you choose Download and update, and Windows still asks for administrator approval before installing.
 
 ### Improvements
 

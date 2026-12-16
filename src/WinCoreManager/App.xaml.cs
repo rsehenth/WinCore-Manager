@@ -1038,6 +1038,7 @@ public partial class App : Application
         if (_splash is not null || _cloaked is not null)
         {
             _pendingActivation = true;
+            _splash?.BringToForeground();
             return;
         }
         if (MainWindow is MainWindow window)

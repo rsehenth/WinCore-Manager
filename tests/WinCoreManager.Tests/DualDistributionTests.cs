@@ -232,6 +232,33 @@ public sealed class DualDistributionTests
         }
     });
 
+    [Fact]
+    public Task Installed_splash_relaunch_surfaces_pending_consent_without_deciding() => WpfTestThread.Run(async () =>
+    {
+        using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var host = SplashHost.Start(() => new SplashWindow(AppTheme.Light, "WinCore", Rc.ToString(), ""));
+        var splash = Assert.IsType<SplashWindow>(host.Window);
+        try
+        {
+            var decision = host.ConfirmInstalledUpdateAsync(Stable.ToString(), cancel.Token);
+            await WaitForConsentAsync(splash, cancel.Token);
+            host.BringToForeground();
+            // A queued no-op runs after the posted activation on the Splash dispatcher.
+            Assert.True(await splash.Dispatcher.InvokeAsync(() =>
+                splash.IsVisible && splash.WindowState == WindowState.Normal && splash.UpdateChoices.IsVisible,
+                DispatcherPriority.Normal, cancel.Token));
+            Assert.False(decision.IsCompleted);
+            await splash.Dispatcher.InvokeAsync(() =>
+                splash.DeferUpdate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+            Assert.False(await decision.WaitAsync(cancel.Token));
+        }
+        finally
+        {
+            host.Close();
+            Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
+        }
+    });
+
     private static async Task WaitForConsentAsync(SplashWindow splash, CancellationToken token)
     {
         while (!await splash.Dispatcher.InvokeAsync(() => splash.UpdateChoices.IsVisible,

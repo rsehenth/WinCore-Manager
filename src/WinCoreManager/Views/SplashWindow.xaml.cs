@@ -315,6 +315,8 @@ internal sealed class SplashHost
     }
 
     internal void ReportComponents(WinGetComponentProgress progress) => Post(window => window.ShowComponents(progress));
+    // The Splash has no taskbar button; a relaunch must surface it while it waits for an update decision.
+    internal void BringToForeground() => Post(WindowPlacement.BringToForeground);
 
     internal void Close()
     {
