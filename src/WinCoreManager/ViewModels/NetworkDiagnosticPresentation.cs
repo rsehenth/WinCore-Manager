@@ -1,0 +1,218 @@
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using WinCoreManager.Localization;
+using WinCoreManager.Models.Network;
+using WinCoreManager.Services.Network;
+
+namespace WinCoreManager.ViewModels;
+
+internal static class DiagnosticText
+{
+    public static string ReasonText(string? reason, CultureInfo culture)
+    {
+        if (string.IsNullOrWhiteSpace(reason)) return string.Empty;
+        var key = reason switch
+        {
+            "UserCancelled" => "Network.Diagnostics.Reason.UserCancelled",
+            "NetworkChanged" => "Network.Diagnostics.Reason.NetworkChanged",
+            "TimeLimit" => "Network.Diagnostics.Reason.TimeLimit",
+            "NetworkOperationBusy" => "Network.Diagnostics.Reason.Busy",
+            "UnexpectedError" => "Network.Diagnostics.Reason.UnexpectedError",
+            "Cancelled" => "Network.Diagnostics.Reason.Cancelled",
+            "NoTargets" => "Network.Diagnostics.Reason.NoTargets",
+            "MaxHopsReached" => "Network.Diagnostics.Reason.MaxHopsReached",
+            "DestinationUnreachable" => "Network.Diagnostics.Reason.DestinationUnreachable",
+            "TargetResolutionFailed" => "Network.Diagnostics.Reason.TargetResolutionFailed",
+            "InvalidTarget" => "Network.Diagnostics.Reason.InvalidTarget",
+            _ => null,
+        };
+        if (key is null) return reason;
+        return LocalizationService.Resources.GetString(key, culture) ?? key;
+    }
+
+    public static string FormatMs(double? value, CultureInfo culture) =>
+        value is { } ms && double.IsFinite(ms) ? $"{ms.ToString("0.0", culture)} ms" : "—";
+
+    public static string FormatPercent(double? value, CultureInfo culture) =>
+        value is { } percent && double.IsFinite(percent) ? $"{percent.ToString("0.0", culture)} %" : "—";
+
+    public static string FormatLinkSpeed(long? bitsPerSecond, CultureInfo culture)
+    {
+        if (bitsPerSecond is not { } bps || bps <= 0) return "—";
+        if (bps >= 1_000_000_000) return $"{((double)bps / 1_000_000_000).ToString("0.##", culture)} Gbps";
+        if (bps >= 1_000_000) return $"{((double)bps / 1_000_000).ToString("0.##", culture)} Mbps";
+        if (bps >= 1_000) return $"{((double)bps / 1_000).ToString("0.##", culture)} Kbps";
+        return $"{bps.ToString(culture)} bps";
+    }
+
+    public static string WifiStandardText(WifiStandard standard, CultureInfo culture) => standard switch
+    {
+        WifiStandard.Dot11A => "802.11a",
+        WifiStandard.Dot11B => "802.11b",
+        WifiStandard.Dot11G => "802.11g",
+        WifiStandard.Dot11N => "802.11n",
+        WifiStandard.Dot11Ac => "802.11ac",
+        WifiStandard.Dot11Ad => "802.11ad",
+        WifiStandard.Dot11Ax => "802.11ax",
+        WifiStandard.Dot11Be => "802.11be",
+        WifiStandard.Legacy80211 => LocalizationService.Resources.GetString("Network.Diagnostics.Wifi.Legacy", culture) ?? "802.11",
+        _ => LocalizationService.Resources.GetString("Network.Diagnostics.Unavailable", culture) ?? "—",
+    };
+
+    public static string CheckStateTone(DiagnosticCheckState state) => state switch
+    {
+        DiagnosticCheckState.Passed => "Success",
+        DiagnosticCheckState.Warning => "Warning",
+        DiagnosticCheckState.Failed => "Danger",
+        _ => "Neutral",
+    };
+
+    public static string CheckIcon(DiagnosticCheckState state) => state switch
+    {
+        DiagnosticCheckState.Passed => "\uE73E",
+        DiagnosticCheckState.Warning => "\uE7BA",
+        DiagnosticCheckState.Failed => "\uE711",
+        _ => "\uE946",
+    };
+
+    public static string HopTone(TracerouteHopStatus status) => status switch
+    {
+        TracerouteHopStatus.Reply => "Success",
+        TracerouteHopStatus.Unreachable or TracerouteHopStatus.Error => "Danger",
+        TracerouteHopStatus.TtlExpired => "Info",
+        _ => "Neutral",
+    };
+
+    public static string HopIcon(TracerouteHopStatus status) => status switch
+    {
+        TracerouteHopStatus.Reply => "\uE73E",
+        TracerouteHopStatus.Unreachable or TracerouteHopStatus.Error => "\uE711",
+        TracerouteHopStatus.TtlExpired => "\uE895",
+        _ => "\uE946",
+    };
+
+    public static string FormatLatencySummary(LatencySummary? summary, CultureInfo culture)
+    {
+        if (summary is null || summary.Sent == 0) return "—";
+        return $"min {FormatMs(summary.MinMs, culture)} · med {FormatMs(summary.MedianMs, culture)} · max {FormatMs(summary.MaxMs, culture)}";
+    }
+}
+
+public sealed class DiagnosticCheckRow : ObservableObject
+{
+    private readonly LocalizationService _localization = LocalizationService.Current;
+
+    public DiagnosticCheckRow(DiagnosticCheck check) => Check = check;
+
+    public DiagnosticCheck Check { get; }
+    public DiagnosticCheckState State => Check.State;
+    public string StateTone => DiagnosticText.CheckStateTone(Check.State);
+    public string IconGlyph => DiagnosticText.CheckIcon(Check.State);
+    public string KindText => NetworkReportExporter.CheckKindText(Check.Kind, _localization.Culture);
+    public string StateText => NetworkReportExporter.CheckStateText(Check.State, _localization.Culture);
+    public string MessageText => Localized(Check.MessageKey);
+
+    public string DetailText
+    {
+        get
+        {
+            var latency = Check.LatencyMs is { } ms ? DiagnosticText.FormatMs(ms, _localization.Culture) : string.Empty;
+            if (string.IsNullOrWhiteSpace(Check.Target)) return latency;
+            return latency.Length == 0 ? Check.Target! : $"{Check.Target} · {latency}";
+        }
+    }
+
+    public string AccessibleName => $"{KindText}, {StateText}, {MessageText}, {DetailText}";
+
+    public void RefreshLocalization()
+    {
+        OnPropertyChanged(nameof(KindText));
+        OnPropertyChanged(nameof(StateText));
+        OnPropertyChanged(nameof(MessageText));
+        OnPropertyChanged(nameof(DetailText));
+        OnPropertyChanged(nameof(AccessibleName));
+    }
+
+    private string Localized(string key) => LocalizationService.Resources.GetString(key, _localization.Culture) ?? key;
+}
+
+public sealed class TracerouteHopRow : ObservableObject
+{
+    private readonly LocalizationService _localization = LocalizationService.Current;
+
+    public TracerouteHopRow(TracerouteHopResult hop) => Hop = hop;
+
+    public TracerouteHopResult Hop { get; }
+    public string HopNumberText => Hop.Hop.ToString("00", _localization.Culture);
+    public string AddressText => string.IsNullOrWhiteSpace(Hop.Address) ? "—" : Hop.Address!;
+    public string LatencyText => FormatTracerouteLatency(Hop.Status, Hop.LatencyMs, Hop.IsLatencyApproximate);
+    public string SimpleStateText => Hop.Status == TracerouteHopStatus.TtlExpired
+        ? _localization["Network.Diagnostics.Traceroute.Intermediate"]
+        : StateText;
+
+    private string FormatTracerouteLatency(TracerouteHopStatus status, double? value, bool approximate)
+    {
+        if (value is null || (status == TracerouteHopStatus.TtlExpired && (!approximate || value <= 0)))
+            return _localization["Network.Diagnostics.Unavailable"];
+        var rendered = value is > 0 and < .1 ? "< 0.1 ms".Replace(".", _localization.Culture.NumberFormat.NumberDecimalSeparator)
+            : DiagnosticText.FormatMs(value, _localization.Culture);
+        return approximate ? _localization.Format("Network.Diagnostics.Traceroute.Approximate", rendered) : rendered;
+    }
+    public string StateText => NetworkReportExporter.HopStatusText(Hop.Status, _localization.Culture);
+    public string StateTone => DiagnosticText.HopTone(Hop.Status);
+    public string IconGlyph => DiagnosticText.HopIcon(Hop.Status);
+    public string ProbesText => string.Join(" · ", (Hop.Probes ?? []).Select(probe =>
+        $"{NetworkReportExporter.HopStatusText(probe.Status, _localization.Culture)} {FormatTracerouteLatency(probe.Status, probe.LatencyMs, probe.IsLatencyApproximate)}"));
+    public string AccessibleName => $"{HopNumberText}, {AddressText}, {SimpleStateText}, {LatencyText}";
+
+    public void RefreshLocalization()
+    {
+        OnPropertyChanged(nameof(HopNumberText));
+        OnPropertyChanged(nameof(AddressText));
+        OnPropertyChanged(nameof(LatencyText));
+        OnPropertyChanged(nameof(StateText));
+        OnPropertyChanged(nameof(ProbesText));
+        OnPropertyChanged(nameof(SimpleStateText));
+        OnPropertyChanged(nameof(AccessibleName));
+    }
+}
+
+public sealed class NetworkDiagnosticHistoryRow : ObservableObject
+{
+    private readonly LocalizationService _localization = LocalizationService.Current;
+
+    public NetworkDiagnosticHistoryRow(NetworkDiagnosticSnapshot snapshot) => Snapshot = snapshot;
+
+    public NetworkDiagnosticSnapshot Snapshot { get; }
+    public string DateText => Snapshot.At.ToLocalTime().ToString("g", _localization.Culture);
+    public string AdapterText => string.IsNullOrWhiteSpace(Snapshot.AdapterAddress)
+        ? Snapshot.AdapterName
+        : $"{Snapshot.AdapterName} ({Snapshot.AdapterAddress})";
+
+    public string SummaryText
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (Snapshot.Checks.Count > 0) parts.Add(NetworkReportExporter.EnumText(Snapshot.ConnectivityState, _localization.Culture));
+            if (Snapshot.Monitor is not null) parts.Add(NetworkReportExporter.EnumText(Snapshot.Monitor.Status, _localization.Culture));
+            if (Snapshot.Traceroute is not null) parts.Add(NetworkReportExporter.TracerouteStatusText(Snapshot.Traceroute.Status, _localization.Culture));
+            return parts.Count == 0
+                ? LocalizationService.Resources.GetString("Network.Diagnostics.History.NoResults", _localization.Culture) ?? string.Empty
+                : string.Join(" · ", parts);
+        }
+    }
+
+    public string FindingsText => Snapshot.Findings.Count == 0
+        ? string.Empty
+        : string.Join(" · ", Snapshot.Findings.Select(finding =>
+            NetworkReportExporter.SeverityText(finding.Severity, _localization.Culture)));
+
+    public void RefreshLocalization()
+    {
+        OnPropertyChanged(nameof(DateText));
+        OnPropertyChanged(nameof(AdapterText));
+        OnPropertyChanged(nameof(SummaryText));
+        OnPropertyChanged(nameof(FindingsText));
+    }
+}

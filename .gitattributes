@@ -1,0 +1,4 @@
+# Keep historical work logs with local user-profile paths in Git, outside source distributions.
+/docs/post-rc26-etapa03.md export-ignore
+/docs/post-rc26-etapa07.md export-ignore
+/docs/stable-1.0.0-etapa09e-efeitos-sonoros.md export-ignore

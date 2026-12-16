@@ -45,7 +45,6 @@ internal static partial class Program
             return ProbeTelemetry(Args["out"], Args.ContainsKey("cpu-temperature-readonly"));
         if (Args.ContainsKey("appcenter-readonly")) return ProbeAppCatalog(Args["out"]).GetAwaiter().GetResult();
         if (Args.ContainsKey("uninstall-readonly")) return ProbeUninstallValidation(Args["out"]);
-        if (Args.ContainsKey("drivers-readonly")) return ProbeDriversValidation(Args["out"]);
         if (Args.ContainsKey("appcenter-curated")) return ProbeCuratedAppCenter(Args["out"]);
         if (Args.ContainsKey("rc20-sensors-readonly")) return ProbeRc20Sensors(Args["out"]);
         if (Args.ContainsKey("rc20-temp-probe")) return ProbeUserTemp(Args["out"]);
@@ -58,7 +57,9 @@ internal static partial class Program
         if (Args.ContainsKey("rc22-etapa16-readonly"))
             return ReadEtapa16HostAsync(Args["out"]).GetAwaiter().GetResult();
         if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc22-updates-progress") ||
-            Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("stable-etapa05"))
+            Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("stable-etapa05") || Args.ContainsKey("etapa04-dns") ||
+            Args.ContainsKey("etapa05e-diagnostics") || Args.ContainsKey("etapa06e-design") || Args.ContainsKey("etapa07a") ||
+            Args.ContainsKey("etapa07b"))
             Args["out"] = Path.GetFullPath(Args["out"]);
         if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
         {
@@ -71,8 +72,6 @@ internal static partial class Program
         {
             if (!Args.ContainsKey("functional-nebula"))
                 services.AddSingleton<IWinGetService, FixtureWinGet>();
-            else
-                ConfigureFunctionalCapture(services);
             if (Args.ContainsKey("rc3"))
             {
                 services.AddSingleton(_ => new DiskHealthService(_ => Args.ContainsKey("disks-empty")
@@ -130,6 +129,10 @@ internal static partial class Program
             {
                 services.AddSingleton<IWindowsActivationService, FixtureActivation>();
             }
+            if (Args.ContainsKey("etapa04-dns")) ConfigureEtapa04Dns(services);
+            if (Args.ContainsKey("etapa05e-diagnostics")) ConfigureEtapa05EDiagnostics(services);
+            if (Args.ContainsKey("etapa06e-design") || Args.ContainsKey("etapa07a")) ConfigureEtapa06EDesign(services);
+            if (Args.ContainsKey("etapa07b")) ConfigureEtapa07B(services);
         });
         app.InitializeComponent();
         app.Startup += (_, _) => app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(async () =>
@@ -154,7 +157,14 @@ internal static partial class Program
         var scale = double.Parse(Args.GetValueOrDefault("scale", "1"), System.Globalization.CultureInfo.InvariantCulture);
         var tag = Args.GetValueOrDefault("tag", "shot");
         var wait = int.Parse(Args.GetValueOrDefault("wait", "2500"));
-        var window = (MainWindow)app.MainWindow;
+        if (Args.ContainsKey("etapa07a") || Args.ContainsKey("etapa07b"))
+        {
+            var startup = System.Diagnostics.Stopwatch.StartNew();
+            while (app.MainWindow is not MainWindow && startup.Elapsed < TimeSpan.FromSeconds(20))
+                await Task.Delay(50);
+        }
+        var window = app.MainWindow as MainWindow
+            ?? throw new InvalidOperationException("The application did not open its main window.");
         var vm = (MainViewModel)window.DataContext;
 
         if (Args.ContainsKey("icon-audit"))
@@ -175,6 +185,36 @@ internal static partial class Program
         window.MinWidth = 0; window.MinHeight = 0;
         window.Width = double.Parse(size[0]); window.Height = double.Parse(size[1]);
         await Settle(300);
+
+        if (Args.ContainsKey("etapa04-dns"))
+        {
+            await CaptureEtapa04DnsAsync(window, vm, outDir, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("etapa07b"))
+        {
+            await CaptureEtapa07BAsync(window, vm, outDir, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("etapa07a"))
+        {
+            await CaptureEtapa07AAsync(window, vm, outDir, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("etapa06e-design"))
+        {
+            await CaptureEtapa06EDesignAsync(window, vm, outDir, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("etapa05e-diagnostics"))
+        {
+            await CaptureEtapa05EDiagnosticsAsync(window, vm, outDir, scale);
+            return;
+        }
 
         if (Args.ContainsKey("stable-etapa05"))
         {
@@ -378,12 +418,6 @@ internal static partial class Program
             return;
         }
 
-        if (Args.ContainsKey("driver-download"))
-        {
-            await CaptureDriverDownload(outDir, tag, scale);
-            return;
-        }
-
         var items = vm.NavItems.Append(vm.AboutNavItem).ToList();
         if (Args.ContainsKey("gpu-probe"))
         {
@@ -551,6 +585,12 @@ internal static partial class Program
         var svc = App.Services.GetService(type) ?? throw new InvalidOperationException("ThemeService não registrado");
         var enumType = typeof(MainWindow).Assembly.GetType("WinCoreManager.Models.AppTheme")!;
         type.GetMethod("Apply")!.Invoke(svc, new[] { Enum.Parse(enumType, theme, true) });
+        if (Args.ContainsKey("high-contrast"))
+        {
+            // Visualiza a paleta de Alto Contraste (Tokens.HighContrast) sem alterar o tema do sistema.
+            var resources = typeof(MainWindow).Assembly.GetType("WinCoreManager.Services.ThemeResources")!;
+            resources.GetMethod("Install")!.Invoke(null, new object[] { System.Windows.Application.Current.Resources, Enum.Parse(enumType, theme, true), true });
+        }
     }
 
     private static async Task Settle(int ms)

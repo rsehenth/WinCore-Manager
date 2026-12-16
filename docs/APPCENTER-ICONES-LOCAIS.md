@@ -1,8 +1,8 @@
 # Logos locais da Central de Apps
 
-A RC.22 incorpora 47 arquivos PNG de `src/WinCoreManager/Assets/AppLogos/` para identificar aplicativos na Central de Apps. A Etapa 02 do ciclo Stable levou o conjunto a 48 arquivos com `marktext.png`. A arte de Stirling PDF permanece em um recurso separado, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
+A RC.22 incorporou 47 arquivos PNG de `src/WinCoreManager/Assets/AppLogos/` para identificar aplicativos na Central de Apps. A Etapa 02 do ciclo Stable levou o conjunto a 48 arquivos com `marktext.png`. A Etapa 07C do ciclo 1.1.0 adicionou nove arquivos, totalizando 57; na Etapa 08B, oito deles foram removidos por falta de autorização de redistribuição documentada e passaram a usar o ícone genérico da categoria. O conjunto atual tem 49 arquivos PNG, incluindo `windirstat.png`, mantido sob CC BY 3.0. A arte de Stirling PDF permanece em um recurso separado, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
 
-A tabela e as observações abaixo registram a Etapa 8B. O conjunto atual inclui sete IDs além dos 40 registrados naquela etapa: `framework35`, `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` e `ventoy`. A procedência e o licenciamento das imagens acrescentadas ou substituídas após a Etapa 8B não foram verificados.
+A tabela e as observações abaixo registram a Etapa 8B. O conjunto inclui sete IDs além dos 40 registrados naquela etapa: `framework35`, `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` e `ventoy`. A procedência e o licenciamento das imagens históricas acrescentadas ou substituídas após a Etapa 8B permanecem como registrados anteriormente.
 
 O WinCore Manager é um software gratuito. A Central de Apps usa logos de terceiros apenas para
 identificar visualmente os aplicativos que ela oferece por meio das respectivas fontes de download.
@@ -26,6 +26,45 @@ Vêm da revisão de ícones anterior do projeto e não foram reavaliadas agora.
 | `zen` | O arquivo oficial do ícone foi registrado como CC BY-NC-SA; não se sabe se a imagem fornecida é esse arquivo. |
 | `telegram`, `inkscape`, `peazip` | Registrados como carregáveis pelo próprio editor, sem redistribuição. |
 | `tor-browser` | A [política de marca](https://www.torproject.org/about/trademark/) pede verificação da permissão para uso por terceiros. |
+
+## Etapa 07C (1.1.0) — logos fornecidos pelo proprietário e decisão da Etapa 08B
+
+Em 2026-12-16 o proprietário forneceu nove arquivos na pasta `logo` da área de trabalho. Cada um foi
+convertido para PNG (ou só reduzido, nunca ampliado), com proporção e transparência preservadas. O
+projeto não depende do OneDrive nem do diretório de origem. Na revisão da Etapa 08B, as fontes
+oficiais dos titulares foram consultadas e os oito arquivos sem base de redistribuição documentada
+foram removidos de `Assets/AppLogos/` e de `Themes/Icons.xaml`; esses cartões passaram a exibir o
+ícone genérico da categoria, sem remoção dos aplicativos do catálogo. O `windirstat` foi mantido, com
+atribuição CC BY 3.0. Os SHA-256 abaixo são dos arquivos de origem.
+
+| ID | Arquivo de origem | Situação em 1.1.0 | Base consultada |
+|---|---|---|---|
+| `desktop8` | `net8.png` | Removido; ícone genérico | Arte do proprietário sem origem/licença comprovada; `.NET` é marca dos autores .NET e as diretrizes de marca se aplicam. |
+| `desktop10` | `net10.png` | Removido; ícone genérico | Idem. |
+| `desktop11` | `net11.png` | Removido; ícone genérico | Idem. |
+| `nvidia` | `nvidia.png` | Removido; ícone genérico | NVIDIA: uso do logo somente de forma expressamente autorizada por escrito; uso infere parceria/endosso. |
+| `python` | `Python.webp` | Removido; ícone genérico | PSF permite logo não alterado em uso não comercial, mas exige origem PSF e símbolo TM; procedência do arquivo não comprovada. |
+| `qoder` | `qoder.png` | Removido; ícone genérico | Sem licença ou diretriz oficial de uso de marca encontrada; marca da Alibaba. |
+| `windirstat` | `windirstat.png` | Mantido; CC BY 3.0 | O repositório oficial de WinDirStat declara o logo e derivados sob CC BY 3.0; atribuição registrada em `THIRD-PARTY-NOTICES.md`. |
+| `openbot` | `openbot.webp` | Removido; ícone genérico | A licença PolyForm Noncommercial cobre o código; não concede direitos sobre marca/logo. |
+| `docker` | `docker.webp` | Removido; ícone genérico | Docker exige autorização prévia e expressa para uso do logo; não há exceção para uso não comercial. |
+
+Fontes oficiais consultadas: [NVIDIA Logo and Brand Guidelines](https://www.nvidia.com/en-us/about-nvidia/legal-info/logo-brand-usage/),
+[Docker Trademark Guidelines](https://www.docker.com/legal/trademark-guidelines/),
+[PSF Trademark Usage Policy](https://www.python.org/psf/trademarks/),
+[The Python Logo](https://www.python.org/community/logos/),
+[.NET Brand Guidelines](https://github.com/dotnet/brand),
+[WinDirStat](https://github.com/windirstat/windirstat) e o [site do OpenBot](https://openbot.run/).
+
+O IDs `desktop8`, `desktop10` e `desktop11` são os runtimes .NET Desktop existentes; `aspnet10`
+mantém a arte anterior. Com a remoção dos oito logos, as entradas correspondentes permanecem sem
+fonte remota e usam o fallback genérico de categoria.
+
+Aplicativos novos: `openbot` (WinGet `SynthetifyLabs.OpenBot`, editora Synthetify Labs, página
+openbot.run, licença PolyForm Noncommercial 1.0.0, categoria Produtividade) e `docker` (WinGet
+`Docker.DockerDesktop`, editora Docker Inc., categoria Desenvolvimento, nota de compatibilidade). O
+Docker Desktop exige WSL 2 ou Hyper-V com virtualização ativada na BIOS; o WinCore não habilita esses
+recursos.
 
 ## MarkText — Etapa 02 do Stable 1.0.0
 

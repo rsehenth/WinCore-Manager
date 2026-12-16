@@ -198,50 +198,6 @@ public sealed partial class FunctionalRc4OperationsTests : IDisposable
     }
 
     [Fact]
-    public async Task Drivers_build_plan_and_export_only_whitelisted_registered_inf_to_private_fixture()
-    {
-        var platform = new Drivers();
-        var service = new DriverUpdateService(platform, _root);
-        var updates = await service.SearchAsync(CancellationToken.None);
-        var installed = await service.InventoryAsync(CancellationToken.None);
-        var plan = DriverUpdateService.Prepare(updates, [updates.Candidates[0].Id], installed);
-        Assert.Equal(["oem42.inf"], plan.BackupEligibleInf);
-        Assert.True(plan.MayRequireRestart);
-        Assert.False(plan.ExecutorEnabled);
-        await Assert.ThrowsAsync<ArgumentException>(() => service.BackupAsync(["../oem42.inf"], _ => true, CancellationToken.None));
-        Assert.Null(await service.BackupAsync(["oem11.inf"], _ => true, CancellationToken.None));
-        Assert.Null(await service.BackupAsync(plan.BackupEligibleInf, _ => false, CancellationToken.None));
-        Assert.Empty(platform.Operations);
-
-        var backup = await service.BackupAsync(plan.BackupEligibleInf, _ => true, CancellationToken.None);
-        Assert.NotNull(backup);
-        Assert.Equal(["oem42.inf"], backup.Exported);
-        Assert.True(File.Exists(Path.Combine(backup.Directory, "backup.json")));
-        Assert.Equal(["oem42.inf"], platform.Operations);
-    }
-
-    [Fact]
-    public async Task Driver_search_cancellation_leaves_only_one_native_search_in_flight()
-    {
-        var platform = new Drivers { Finish = new() };
-        var service = new DriverUpdateService(platform, _root);
-        using var cancel = new CancellationTokenSource();
-        var first = service.SearchAsync(cancel.Token);
-        await platform.Entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        try
-        {
-            cancel.Cancel();
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first.WaitAsync(TimeSpan.FromSeconds(3)));
-            var second = service.SearchAsync(CancellationToken.None);
-            Assert.False(second.IsCompleted);
-            platform.Finish.SetResult();
-            await second.WaitAsync(TimeSpan.FromSeconds(3));
-        }
-        finally { platform.Finish.TrySetResult(); }
-        Assert.Equal(2, platform.Searches);
-    }
-
-    [Fact]
     public void Inventory_excludes_frameworks_and_refuses_ambiguous_or_non_catalog_removal()
     {
         var def = OptionalWindowsApps.Catalog[0];
@@ -450,33 +406,5 @@ public sealed partial class FunctionalRc4OperationsTests : IDisposable
         }
     }
 
-    private sealed class Drivers : IDriverPlatform
-    {
-        private readonly Guid _id = Guid.NewGuid();
-        public List<string> Operations { get; } = [];
-        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource? Finish;
-        public int Searches;
-        public bool CanExport => true;
-        public IReadOnlyList<InstalledDriver> Inventory(CancellationToken token) =>
-            [new("device", "Adapter", "Maker", "Provider", "1.2.0", "oem42.inf", "hw-1", true, "Signer")];
 
-        public DriverSearch Search(CancellationToken token)
-        {
-            Interlocked.Increment(ref Searches);
-            Entered.TrySetResult();
-            Finish?.Task.GetAwaiter().GetResult();
-            return new([new(_id, 1, "Adapter 2.1.0", "Maker", "Provider", "hw-1", "2.1.0", null, DriverRebootBehavior.MayRequire)],
-                false, false);
-        }
-
-        public IReadOnlyList<DriverHistoryEntry> History(CancellationToken token) => [];
-
-        public Task<bool> ExportAsync(string inf, string directory, CancellationToken token)
-        {
-            Operations.Add(inf);
-            File.WriteAllText(Path.Combine(directory, inf), "Synthetic driver package");
-            return Task.FromResult(true);
-        }
-    }
 }

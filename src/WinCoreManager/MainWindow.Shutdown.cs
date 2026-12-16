@@ -1,4 +1,6 @@
 using System.Windows;
+using Microsoft.Extensions.DependencyInjection;
+using WinCoreManager.Services.Network.Dns;
 using WinCoreManager.Localization;
 using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
@@ -81,10 +83,6 @@ public partial class MainWindow
             () => vm.Tweaks.IsChanging);
         Add("privacy.change", "Functional.Privacy", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,
             () => vm.Privacy?.IsChanging == true);
-        Add("drivers.backup", "Functional.Drivers", loc["Shutdown.OpDriverBackup"], ShutdownBehavior.Critical,
-            () => vm.Drivers?.BackupCommand.IsRunning == true);
-        Add("drivers.install", "Functional.Drivers", loc["Shutdown.OpDriverInstall"], ShutdownBehavior.Critical,
-            () => vm.Drivers?.InstallCommand.IsRunning == true);
         Add("appcenter.install", "Message.Essentials", loc["Shutdown.OpAppInstall"], ShutdownBehavior.Critical,
             () => vm.Essentials.InstallSelectedAppsCommand.IsRunning);
         Add("settings.advanced", "Message.Settings", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,
@@ -94,6 +92,18 @@ public partial class MainWindow
         if (vm.Benchmark is { } benchmark)
             Add("benchmark.run", "Benchmark.Title", loc["Shutdown.OpBenchmark"], ShutdownBehavior.Cancellable,
                 () => benchmark.IsBusy, () => Run(benchmark.CancelCommand));
+        if (vm.Network is { } network)
+            Add("network.scan", "Navigation.NetworkInternet", loc["Shutdown.OpNetworkScan"], ShutdownBehavior.Cancellable,
+                () => network.Scanner.IsScanning, () => Run(network.Scanner.CancelCommand));
+        if (vm.Network?.DnsBenchmark is { } dnsViewModel)
+            Add("network.dns", "Navigation.NetworkInternet", loc["Shutdown.OpDnsBenchmark"], ShutdownBehavior.Cancellable,
+                () => dnsViewModel.IsRunning, () => Run(dnsViewModel.CancelCommand));
+        else if (App.Services?.GetService<DnsBenchmarkEngine>() is { } dnsBenchmark)
+            Add("network.dns", "Navigation.NetworkInternet", loc["Shutdown.OpDnsBenchmark"], ShutdownBehavior.Cancellable,
+                () => dnsBenchmark.IsRunning, dnsBenchmark.Cancel);
+        if (vm.Network?.Diagnostics is { } diagnostics)
+            Add("network.diagnostics", "Navigation.NetworkInternet", loc["Shutdown.OpNetworkDiagnostics"],
+                ShutdownBehavior.Cancellable, () => diagnostics.IsRunning, () => Run(diagnostics.CancelCommand));
         Add("selfupdate.apply", "Shutdown.ModuleSelfUpdate", loc["Shutdown.OpSelfUpdate"], ShutdownBehavior.Critical,
             () => vm.Settings.SelfUpdate.IsApplying);
         Add("process-monitor.action", "ProcessMonitor.Title", loc["ProcessMonitor.ConfirmingAction"], ShutdownBehavior.Critical,

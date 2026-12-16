@@ -47,8 +47,8 @@ public sealed class Rc21AppCenterCatalogTests
     [Fact]
     public void Catalog_and_legacy_kit_keep_distinct_identities()
     {
-        Assert.Equal(75, EssentialAppCatalog.Apps.Count);
-        Assert.Equal(75, EssentialAppCatalog.Apps.Select(app => app.Id).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(77, EssentialAppCatalog.Apps.Count);
+        Assert.Equal(77, EssentialAppCatalog.Apps.Select(app => app.Id).Distinct(StringComparer.Ordinal).Count());
         foreach (var (id, package) in new[] { ("rufus", "Rufus.Rufus"), ("ventoy", "Ventoy.Ventoy") })
         {
             Assert.Equal(AppCategory.Utilities, Assert.Single(EssentialAppCatalog.Apps, app => app.Id == id).Category);

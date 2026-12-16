@@ -14,19 +14,10 @@ namespace VisualHarness;
 
 internal static partial class Program
 {
-    // --driver-online 1: consulta real ao Windows Update (somente leitura) para validar a seleção
-    // de ofertas em hardware real. Sem a flag, a plataforma fica offline para capturas determinísticas.
-    // machineScoped como no aplicativo real: sem isso a instalação ficaria Unsupported no harness.
-    private static void ConfigureFunctionalCapture(IServiceCollection services) =>
-        services.AddSingleton(_ => new DriversViewModel(new DriverUpdateService(
-            new WindowsDriverPlatform(online: Args.TryGetValue("driver-online", out var enabled) && enabled == "1"),
-            Path.Combine(Args["out"], "unused-driver-backups"), machineScoped: true)));
-
     private static async Task CaptureFunctional(Window shell, MainViewModel model, string output, string tag, double scale)
     {
         var apps = model.Essentials.AppHub ?? throw new InvalidOperationException("Missing functional AppHub.");
         var privacy = model.Privacy ?? throw new InvalidOperationException("Missing functional privacy.");
-        var drivers = model.Drivers ?? throw new InvalidOperationException("Missing functional drivers.");
         var windowsApps = model.WindowsApps ?? throw new InvalidOperationException("Missing functional Windows Apps.");
 
         async Task SettleAndSave(FrameworkElement visual, string suffix)
@@ -74,25 +65,12 @@ internal static partial class Program
         }
         finally { appxWindow.Close(); }
 
-        Navigate(drivers);
-        await Complete(drivers.ReadInventoryCommand.ExecutionTask);
-        _ = Descendant<DriversView>(shell);
-        drivers.Presentation.SelectedTab = 1;
-        await SettleAndSave(surface, "05-drivers");
-        await drivers.Presentation.SearchCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(75));
-        await SettleAndSave(surface, "05b-driver-search");
-        drivers.Presentation.SelectedTab = 2;
-        await SettleAndSave(surface, "05c-driver-backup");
-        drivers.Presentation.SelectedTab = 3;
-        await SettleAndSave(surface, "05d-driver-history");
-
         File.WriteAllLines(Path.Combine(output, tag + "-leituras.txt"),
         [
             $"WinGet suportados: {apps.CatalogCards.Count}; detectados: {apps.CatalogCards.Count(row => row.Installed)}",
             $"Inicializar: {model.Startup.Rows.Count}",
             $"Políticas: {privacy.Options.Count}; leituras de proteção: {privacy.Protections.Count}",
             $"Appx disponível: {windowsApps.InventoryAvailable}; pacotes: {windowsApps.Apps.Count}; elegíveis: {windowsApps.Apps.Count(row => row.CanRemove)}",
-            $"Drivers instalados: {drivers.Installed.Count}; WUA offline: {drivers.Search?.Candidates.Count}; erro: {drivers.Error}",
         ]);
     }
 

@@ -16,16 +16,6 @@ public sealed class FunctionalRc4Tests
     }
 
     [Fact]
-    public async Task Driver_executor_still_requires_an_elevated_machine_scoped_service()
-    {
-        var service = new DriverUpdateService(new WindowsDriverPlatform(false), "");
-        Assert.Equal(OperationAccess.Unsupported, service.InstallationAccess);
-        var plan = new DriverInstallPlan([], [], [], false, true, ImpactVerified: true);
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.InstallAsync(plan, _ => true, CancellationToken.None));
-    }
-
-    [Fact]
     public void Privacy_has_a_fixed_catalog_without_security_setters()
     {
         Assert.Equal(8, PrivacyService.Options.Count);

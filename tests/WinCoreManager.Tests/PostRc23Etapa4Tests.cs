@@ -212,7 +212,8 @@ public sealed class PostRc23Etapa4Tests : IDisposable
         var target = new WindowsStartupShortcutReader().Read(lnkPath);
         Assert.Null(target.Path);
         Assert.Equal($"{iconPath},0", target.IconLocation);
-        Assert.Equal(exePath, target.RawTargetPath);
+        // Windows may return the physical casing of TEMP (D:\temp versus D:\Temp).
+        Assert.Equal(exePath, target.RawTargetPath, ignoreCase: true);
     }
 
     [Fact]

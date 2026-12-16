@@ -79,8 +79,6 @@ internal static partial class Program
         });
         services.AddSingleton(sp => new MaintenanceViewModel(sp.GetRequiredService<MaintenanceService>(),
             new WindowsEventsViewModel(() => Task.FromResult(new WindowsEventsResult(GalleryEvents(), [], false)))));
-        services.AddSingleton(_ => new DriversViewModel(new DriverUpdateService(new DemoDrivers(),
-            Path.Combine(Args["out"], "driver-backups"))));
         services.AddSingleton(sp => new AdvancedSensors(new FunctionalStateStore(Path.GetFullPath(Path.Combine(Args["out"], "preferences"))),
             new DemoEndpoint(), sp.GetRequiredService<IAdvancedSetupProvider>()));
     }
@@ -148,12 +146,6 @@ internal static partial class Program
         }
 
         await Page(model.Updates, "updates", () => { model.Updates.AllSelected = true; return Task.CompletedTask; });
-        await Page(model.Drivers!, "drivers", async () =>
-        {
-            await model.Drivers!.ReadInventoryCommand.ExecuteAsync(null);
-            await model.Drivers.Presentation.SearchCommand.ExecuteAsync(null);
-            model.Drivers.Presentation.SelectedTab = 1;
-        });
         await Page(model.Maintenance, "maintenance", () =>
         {
             // Show the Windows Events card and its View all action in the gallery.
@@ -452,34 +444,5 @@ internal static partial class Program
         public Task<SensorHostResult> InspectAsync(CancellationToken token) =>
             Task.FromResult(new SensorHostResult(SensorConnection.Unavailable));
         public Task<SensorHostResult> ReadAsync(CancellationToken token) => InspectAsync(token);
-    }
-
-    private sealed class DemoDrivers : IDriverPlatform
-    {
-        public bool CanExport => false;
-
-        public IReadOnlyList<InstalledDriver> Inventory(CancellationToken token) =>
-        [
-            Driver("Example Display Adapter", "Contoso Graphics", "32.0.15.100", "oem4.inf"),
-            Driver("Example Audio Device", "Fabrikam Audio", "6.0.9500.1", "oem7.inf"),
-            Driver("Example 2.5 GbE Controller", "Northwind Networks", "10.68.815.2", "oem9.inf"),
-            Driver("Example NVMe Controller", "Contoso Storage", "3.4.0.12", "oem11.inf"),
-            Driver("Example Chipset Interface", "Fabrikam Silicon", "10.1.52.9", "oem13.inf"),
-            Driver("Example Bluetooth Adapter", "Northwind Networks", "23.90.0.4", "oem15.inf"),
-        ];
-
-        private static InstalledDriver Driver(string name, string maker, string version, string inf) =>
-            new("DEMO\\" + inf, name, maker, maker, version, inf, "DEMO\\VEN_0000", true, "Demo signer");
-
-        public DriverSearch Search(CancellationToken token) => new(
-        [
-            new(Guid.Parse("11111111-1111-1111-1111-111111111111"), 200, "Contoso Graphics - Display - 32.0.15.200",
-                "Contoso Graphics", "Contoso Graphics", "DEMO\\VEN_0000", "32.0.15.200", new DateTime(2026, 10, 14), DriverRebootBehavior.MayRequire),
-            new(Guid.Parse("22222222-2222-2222-2222-222222222222"), 101, "Northwind Networks - Net - 10.70.1.0",
-                "Northwind Networks", "Northwind Networks", "DEMO\\VEN_0000", "10.70.1.0", new DateTime(2026, 9, 2), DriverRebootBehavior.Never),
-        ], Partial: false, RestartPending: false);
-
-        public IReadOnlyList<DriverHistoryEntry> History(CancellationToken token) => [];
-        public Task<bool> ExportAsync(string inf, string directory, CancellationToken token) => Task.FromResult(false);
     }
 }

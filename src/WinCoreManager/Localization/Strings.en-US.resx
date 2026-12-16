@@ -3814,6 +3814,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Essentials.App.vc-aio" xml:space="preserve"><value>A bundle of multiple redistributables assembled by TechPowerUp.</value></data>
   <data name="Essentials.App.directx" xml:space="preserve"><value>Legacy DirectX components used by some games.</value></data>
   <data name="Essentials.App.framework35" xml:space="preserve"><value>Runtime for older apps. On Windows 11 through 25H2 it is an optional feature. From 26H1 onward, see Microsoft’s installer for your version.</value></data>
+  <data name="Essentials.App.docker" xml:space="preserve"><value>Builds and runs containers. Requires WSL 2 or Hyper-V with virtualization enabled in the BIOS; WinCore does not enable these features.</value></data>
+  <data name="Essentials.App.openbot" xml:space="preserve"><value>Local desktop workspace for persistent AI agents, with task queues and agent-to-agent collaboration.</value></data>
   <data name="Essentials.App.desktop8" xml:space="preserve"><value>Runs desktop apps that require runtime 8. Use only if the app explicitly requires this version.</value></data>
   <data name="Essentials.App.desktop10" xml:space="preserve"><value>Runtime for running compatible .NET 10 desktop apps.</value></data>
   <data name="Essentials.App.desktop11" xml:space="preserve"><value>Runtime for running compatible .NET 11 desktop apps.</value></data>
@@ -4337,7 +4339,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="About.FeatureUpdater" xml:space="preserve"><value>WinCore updates</value></data>
   <data name="About.FeatureUpdaterDetails" xml:space="preserve"><value>Automatic updates are on by default and can be customized. WinCore checks the official GitHub repository, verifies P-256 signatures on compatible portable packages, and provides safe recovery.</value></data>
   <data name="About.FeatureUpdatesDetails" xml:space="preserve"><value>Finds app updates with WinGet, with queue review, supervised installation, and results.</value></data>
-  <data name="About.FeatureDriversDetails" xml:space="preserve"><value>Checks Windows Update, lets you review and install eligible drivers, and exports driver backups.</value></data>
   <data name="About.FeatureMaintenanceDetails" xml:space="preserve"><value>Brings together Windows diagnostics, repairs and built-in tools, DNS cache flushing, drive health, and event viewing and export.</value></data>
   <data name="About.FeatureUninstallerDetails" xml:space="preserve"><value>Lets you review and remove eligible programs and optional Windows apps, and check for possible leftovers.</value></data>
   <data name="About.FeatureStartupDetails" xml:space="preserve"><value>Shows what starts with Windows and lets you disable and re-enable eligible entries.</value></data>
@@ -5115,7 +5116,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
     <value>Temperature: {0}</value>
   </data>
   <data name="Functional.Privacy" xml:space="preserve"><value>Privacy &amp; Security</value></data>
-  <data name="Functional.Drivers" xml:space="preserve"><value>Driver Updater</value></data>
   <data name="Functional.WindowsApps" xml:space="preserve"><value>Windows Apps</value></data>
   <data name="Functional.AppInstall" xml:space="preserve"><value>App installations</value></data>
   <data name="Startup.StoreTask" xml:space="preserve"><value>Store app task</value></data>
@@ -5236,37 +5236,11 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Optional.CategoryFilter" xml:space="preserve"><value>Filter by category</value></data>
   <data name="Optional.Details" xml:space="preserve"><value>Impact, dependencies and recovery</value></data>
   <data name="Optional.ConfirmNote" xml:space="preserve"><value>Nothing is removed until you confirm the list.</value></data>
-  <data name="Drivers.Title" xml:space="preserve"><value>Driver Updater</value></data>
-  <data name="Drivers.Subtitle" xml:space="preserve"><value>Your drivers, new versions from Windows Update and backups.</value></data>
-  <data name="Drivers.Search" xml:space="preserve"><value>Check for updates</value></data>
-  <data name="Drivers.CardInstalled" xml:space="preserve"><value>Installed drivers</value></data>
-  <data name="Drivers.CardUpdates" xml:space="preserve"><value>Offers found</value></data>
-  <data name="Drivers.CardLastSearch" xml:space="preserve"><value>Last check</value></data>
-  <data name="Drivers.Searching" xml:space="preserve"><value>Querying Windows Update. This can take a few minutes.</value></data>
-  <data name="Drivers.TabUpdates" xml:space="preserve"><value>Updates</value></data>
-  <data name="Drivers.TabDevices" xml:space="preserve"><value>Devices</value></data>
-  <data name="Drivers.TabBackup" xml:space="preserve"><value>Backup</value></data>
-  <data name="Drivers.TabHistory" xml:space="preserve"><value>History</value></data>
-  <data name="Drivers.SourceNote" xml:space="preserve"><value>Source: Windows Update only, the same as Windows Settings. WinCore keeps no driver catalog of its own.</value></data>
-  <data name="Drivers.SelectAll" xml:space="preserve"><value>Select eligible recommended updates</value></data>
   <data name="Drivers.Device" xml:space="preserve"><value>Device</value></data>
-  <data name="Drivers.Versions" xml:space="preserve"><value>Version</value></data>
-  <data name="Drivers.Current" xml:space="preserve"><value>Current:</value></data>
-  <data name="Drivers.New" xml:space="preserve"><value>New:</value></data>
   <data name="Drivers.Signature" xml:space="preserve"><value>Signature</value></data>
-  <data name="Drivers.InstallLocked" xml:space="preserve"><value>Windows Update for drivers is unavailable in this session.</value></data>
-  <data name="Drivers.SelectionNoDevicePresent" xml:space="preserve"><value>This device is not connected. Installation is unavailable.</value></data>
-  <data name="Drivers.SelectionNoDeviceMatch" xml:space="preserve"><value>No device in the inventory matches this offer's hardware identifier.</value></data>
-  <data name="Drivers.OfferRestriction.NotApplicable" xml:space="preserve"><value>Windows Update reports this offer does not currently apply (already installed, hidden, or beta).</value></data>
-  <data name="Drivers.OfferRestriction.UnattendedUnsupported" xml:space="preserve"><value>Installing this offer requires user interaction or additional media; WinCore cannot run it automatically. Use the manufacturer's site or tool.</value></data>
-  <data name="Drivers.UpToDate" xml:space="preserve"><value>Your drivers are up to date</value></data>
-  <data name="Drivers.UpToDateBody" xml:space="preserve"><value>Windows Update currently offers no driver updates.</value></data>
   <data name="Drivers.SearchDevices" xml:space="preserve"><value>Search device or manufacturer</value></data>
   <data name="Drivers.Manufacturer" xml:space="preserve"><value>Manufacturer</value></data>
   <data name="Drivers.Version" xml:space="preserve"><value>Version</value></data>
-  <data name="Drivers.BackupNow" xml:space="preserve"><value>Back up now</value></data>
-  <data name="Drivers.OpenFolder" xml:space="preserve"><value>Open folder</value></data>
-  <data name="Drivers.HistoryEmpty" xml:space="preserve"><value>No driver installs recorded</value></data>
   <data name="Functional.AppCatalog" xml:space="preserve"><value>{0} recommended apps and search across the WinGet catalog.</value></data>
   <data name="Functional.AppFilter.All" xml:space="preserve"><value>All WinGet apps</value></data>
   <data name="Functional.AppFilter.NotInstalled" xml:space="preserve"><value>Not installed</value></data>
@@ -5362,56 +5336,18 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.OpenWindows" xml:space="preserve"><value>Open in Windows</value></data>
   <data name="Functional.Prepare" xml:space="preserve"><value>Review backup plan</value></data>
   <data name="Functional.Reboot" xml:space="preserve"><value>Restart</value></data>
-  <data name="Functional.DriverBackupNote" xml:space="preserve"><value>Exports OEM packages to WinCore’s backup folder in Program Files. Restore is unavailable here.</value></data>
   <data name="Functional.WuaRestart" xml:space="preserve"><value>Windows Update reports a pending restart.</value></data>
   <data name="Functional.ExportableCount" xml:space="preserve"><value>Exportable OEM INFs</value></data>
   <data name="Functional.NoBackupThisSession" xml:space="preserve"><value>No backups in this session.</value></data>
   <data name="Functional.Inf" xml:space="preserve"><value>INF file</value></data>
-  <data name="Functional.DriverExporting" xml:space="preserve"><value>Exporting driver packages…</value></data>
-  <data name="Functional.DriverReading" xml:space="preserve"><value>Reading driver data…</value></data>
-  <data name="Functional.DriverError.InventoryFailed" xml:space="preserve"><value>Could not read driver inventory.</value></data>
-  <data name="Functional.DriverError.SearchFailed" xml:space="preserve"><value>Windows Update search failed.</value></data>
-  <data name="Functional.DriverError.HistoryFailed" xml:space="preserve"><value>The driver history could not be read in full.</value></data>
-  <data name="Functional.DriverError.BackupFailed" xml:space="preserve"><value>Could not export the selected packages.</value></data>
-  <data name="Functional.DriverError.InvalidSelection" xml:space="preserve"><value>Invalid or ambiguous selection. Choose up to 100 unique updates.</value></data>
-  <data name="Functional.DriverError.BackupUnavailable" xml:space="preserve"><value>Backup unavailable. Refresh inventory and check the selected INF files.</value></data>
-  <data name="Functional.DriverError.DriverCancelled" xml:space="preserve"><value>Backup cancelled.</value></data>
-  <data name="Functional.DriverPartial" xml:space="preserve"><value>Partial search. Some updates may be missing.</value></data>
-  <data name="Functional.DriverPlanRestart" xml:space="preserve"><value>The selection may require a restart if installed through Windows.</value></data>
-  <data name="Functional.DriverPlan" xml:space="preserve"><value>Plan with {0} updates and {1} eligible OEM INFs.</value></data>
-  <data name="Drivers.Install" xml:space="preserve"><value>Install selected</value></data>
-  <data name="Functional.DriverInstalling" xml:space="preserve"><value>Installing Windows Update driver updates...</value></data>
   <data name="Functional.DriverInstallNeedsElevation" xml:space="preserve"><value>Open WinCore as administrator to install drivers.</value></data>
-  <data name="Functional.DriverInstallConfirm" xml:space="preserve"><value>Install {0} selected driver update(s) through Windows Update? WinCore will export applicable OEM INFs and request a restore point when available. A restart may be needed.</value></data>
-  <data name="Functional.DriverResultSummary" xml:space="preserve"><value>{0} driver(s) verified, {1} requiring a restart, and {2} without a confirmed installation. See History.</value></data>
-  <data name="Functional.DriverPercent" xml:space="preserve"><value>Progress: {0}%</value></data>
-  <data name="Functional.DriverPhase.Protection" xml:space="preserve"><value>Preparing backup and recovery for {0}…</value></data>
-  <data name="Functional.DriverPhase.Downloading" xml:space="preserve"><value>Downloading {0} through Windows Update…</value></data>
-  <data name="Functional.DriverPhase.Installing" xml:space="preserve"><value>Installing {0}…</value></data>
-  <data name="Functional.DriverPhase.Verifying" xml:space="preserve"><value>Checking the installed version of {0}…</value></data>
-  <data name="Functional.DriverExecutionDetail.BackupFailed" xml:space="preserve"><value>Backup of the selected INFs failed. Installation was stopped.</value></data>
-  <data name="Functional.DriverExecutionDetail.VerificationAfterRestart" xml:space="preserve"><value>Restart Windows and check the version in the inventory.</value></data>
-  <data name="Functional.DriverExecutionDetail.VersionUnconfirmed" xml:space="preserve"><value>Windows Update completed the operation, but the device version is still unconfirmed.</value></data>
-  <data name="Functional.DriverRestoreRequested" xml:space="preserve"><value>Windows accepted the recovery protection request.</value></data>
-  <data name="Functional.DriverRestoreUnavailable" xml:space="preserve"><value>Windows did not confirm recovery protection.</value></data>
-  <data name="Functional.DriverError.SelectionChanged" xml:space="preserve"><value>The selection changed or is no longer eligible. Review the search results.</value></data>
-  <data name="Functional.DriverError.ManagedPolicy" xml:space="preserve"><value>Windows policy restricts direct Windows Update driver searches.</value></data>
   <data name="Functional.DriverInstallResult" xml:space="preserve"><value>Installation finished: {0} installed, {1} not installed. See History.</value></data>
-  <data name="Functional.DriverError.InstallFailed" xml:space="preserve"><value>Could not install the selected updates.</value></data>
-  <data name="Functional.DriverSearchPrompt" xml:space="preserve"><value>No check yet. Use Check for updates to query Windows Update.</value></data>
-  <data name="Functional.DriverSelected" xml:space="preserve"><value>Selected updates · {0}</value></data>
-  <data name="Functional.DriverAdmin" xml:space="preserve"><value>Run WinCore as administrator to export driver packages.</value></data>
   <data name="Functional.BackupPlanCount" xml:space="preserve"><value>OEM INFs matching the plan · {0}</value></data>
   <data name="Functional.BackupPlanEmpty" xml:space="preserve"><value>No eligible OEM INFs match the selected updates.</value></data>
   <data name="Functional.BackupAllCount" xml:space="preserve"><value>No plan selected. Confirmation lists the {0} OEM INFs from inventory.</value></data>
   <data name="Functional.BackupNoInf" xml:space="preserve"><value>Refresh inventory to locate exportable OEM INFs.</value></data>
   <data name="Functional.BackupOpenFailed" xml:space="preserve"><value>Could not open the backup folder.</value></data>
-  <data name="Functional.DriverBackupConfirm" xml:space="preserve"><value>Export the packages for these INFs to WinCore’s backup folder in Program Files?</value></data>
   <data name="Functional.WindowsUpdate" xml:space="preserve"><value>Windows Update</value></data>
-  <data name="Functional.DriverReboot.Always" xml:space="preserve"><value>Requires restart</value></data>
-  <data name="Functional.DriverReboot.Never" xml:space="preserve"><value>No restart required</value></data>
-  <data name="Functional.DriverReboot.MayRequire" xml:space="preserve"><value>May require a restart</value></data>
-  <data name="Functional.DriverReboot.Unknown" xml:space="preserve"><value>Unreported</value></data>
   <data name="Functional.Exportable" xml:space="preserve"><value>Exportable INF</value></data>
   <data name="Functional.NonExportable" xml:space="preserve"><value>No OEM INF</value></data>
   <data name="Functional.Signed" xml:space="preserve"><value>Signature reported</value></data>
@@ -5420,16 +5356,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.WuSignatureCatalog" xml:space="preserve"><value>Cataloged by Windows Update</value></data>
   <data name="Functional.BackupResult" xml:space="preserve"><value>Exported INFs · {0}. Failures · {1}.</value></data>
   <data name="Functional.BackupFailedInf" xml:space="preserve"><value>Failures · {0}</value></data>
-  <data name="Functional.DriverHistoryInstall" xml:space="preserve"><value>Installation</value></data>
-  <data name="Functional.DriverHistoryRemove" xml:space="preserve"><value>Uninstall</value></data>
-  <data name="Functional.DriverHistoryOperation" xml:space="preserve"><value>WUA operation {0}</value></data>
-  <data name="Functional.DriverHistoryResult.0" xml:space="preserve"><value>Not started</value></data>
-  <data name="Functional.DriverHistoryResult.1" xml:space="preserve"><value>In progress</value></data>
-  <data name="Functional.DriverHistoryResult.2" xml:space="preserve"><value>Succeeded</value></data>
-  <data name="Functional.DriverHistoryResult.3" xml:space="preserve"><value>Succeeded with errors</value></data>
-  <data name="Functional.DriverHistoryResult.4" xml:space="preserve"><value>Failed</value></data>
-  <data name="Functional.DriverHistoryResult.5" xml:space="preserve"><value>Aborted</value></data>
-  <data name="Functional.DriverHistoryResult.Unknown" xml:space="preserve"><value>Unknown result</value></data>
   <data name="Functional.AppxDescription" xml:space="preserve"><value>Built-in Windows apps. Removal defaults to the current user.</value></data>
   <data name="Functional.BatchDetails" xml:space="preserve"><value>Results by app</value></data>
   <data name="Functional.AppxProgress" xml:space="preserve"><value>Apps processed · {0} of {1}</value></data>
@@ -5503,7 +5429,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="AppHub.InstalledSummary" xml:space="preserve"><value>{0} of {1} already installed</value></data>
   <data name="AppHub.QueueSummary" xml:space="preserve"><value>{0} of {1} completed</value></data>
   <data name="AppHub.SelectedCount" xml:space="preserve"><value>Selected: {0}</value></data>
-  <data name="Drivers.NothingSelected" xml:space="preserve"><value>No updates selected</value></data>
   <data name="Privacy.ProtectionsOn" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="Functional.AppxOtherApps" xml:space="preserve"><value>Other apps</value></data>
   <data name="Functional.AppxComponents" xml:space="preserve"><value>Windows components</value></data>
@@ -5616,39 +5541,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.AppError.SelectionLimit" xml:space="preserve"><value>Select up to 32 apps per queue or kit.</value></data>
   <data name="AppHub.SearchLinks" xml:space="preserve"><value>Search official links</value></data>
   <data name="AppHub.SearchRecommended" xml:space="preserve"><value>Search recommended apps</value></data>
-  <data name="Functional.DriverPlanHeading" xml:space="preserve"><value>Expected impact</value></data>
-  <data name="Functional.DriverPlanIdentity" xml:space="preserve"><value>{0} · revision {1}</value></data>
-  <data name="Functional.DriverPlanNoMatch" xml:space="preserve"><value>No matching device could be confirmed.</value></data>
-  <data name="Functional.DriverPlanDevice" xml:space="preserve"><value>{0} · {1} · current version {2}</value></data>
-  <data name="Functional.DriverImpactUnverified" xml:space="preserve"><value>Execution requires a complete Windows Update search, matching hardware, and a confirmed restart status.</value></data>
-  <data name="Functional.DriverBackupLimit" xml:space="preserve"><value>Export accepts up to 128 packages. Prepare a plan to narrow the selection.</value></data>
-  <data name="Functional.DriverRecoveryHeading" xml:space="preserve"><value>Windows recovery options</value></data>
-  <data name="Functional.DriverRecoveryInf" xml:space="preserve"><value>INF reinstallation: an administrator can import the exported package. Windows selects the applicable driver by rank. Export preserves the package and does not guarantee rollback.</value></data>
-  <data name="Functional.DriverRecoveryRollback" xml:space="preserve"><value>Roll Back Driver: Windows offers this action in the device properties only when it retained a previous driver for that device.</value></data>
-  <data name="Functional.DriverRecoverySystem" xml:space="preserve"><value>System Restore: requires an existing restore point and affects the system beyond this device.</value></data>
-  <data name="Functional.DriverDeviceManager" xml:space="preserve"><value>Open Device Manager</value></data>
   <data name="Functional.DriverDeviceManagerFailed" xml:space="preserve"><value>Could not open Device Manager.</value></data>
-  <data name="Functional.DriverHistoryAction" xml:space="preserve"><value>Action</value></data>
-  <data name="Functional.DriverExecution.NotStarted" xml:space="preserve"><value>Not started</value></data>
-  <data name="Functional.DriverExecution.Rejected" xml:space="preserve"><value>Ineligible</value></data>
-  <data name="Functional.DriverExecution.Installing" xml:space="preserve"><value>Awaiting Windows confirmation</value></data>
-  <data name="Functional.DriverExecution.Succeeded" xml:space="preserve"><value>Succeeded</value></data>
-  <data name="Functional.DriverExecution.Partial" xml:space="preserve"><value>Succeeded with errors</value></data>
-  <data name="Functional.DriverExecution.Failed" xml:space="preserve"><value>Failed</value></data>
-  <data name="Functional.DriverExecution.Cancelled" xml:space="preserve"><value>Cancelled by Windows</value></data>
-  <data name="Functional.DriverExecution.Indeterminate" xml:space="preserve"><value>Inconclusive result</value></data>
-  <data name="Functional.DriverExecution.TrustRejected" xml:space="preserve"><value>Trust check failed</value></data>
-  <data name="Functional.DriverExecutionDetail.ImpactChanged" xml:space="preserve"><value>The device or its current driver changed.</value></data>
-  <data name="Functional.DriverExecutionDetail.NotApplicable" xml:space="preserve"><value>This revision is no longer eligible.</value></data>
-  <data name="Functional.DriverExecutionDetail.LicenseNotAccepted" xml:space="preserve"><value>The license has not been accepted in Windows Update.</value></data>
-  <data name="Functional.DriverExecutionDetail.UnattendedUnsupported" xml:space="preserve"><value>The package requires user input or additional media.</value></data>
-  <data name="Functional.DriverExecutionDetail.RestartPending" xml:space="preserve"><value>Check the restart status in Windows Update.</value></data>
-  <data name="Functional.DriverExecutionDetail.AgentUnavailable" xml:space="preserve"><value>Windows Update is unavailable for this operation.</value></data>
-  <data name="Functional.DriverExecutionDetail.DownloadFailed" xml:space="preserve"><value>The download could not be confirmed.</value></data>
-  <data name="Functional.DriverExecutionDetail.InstallFailed" xml:space="preserve"><value>Review the attempt in history before retrying.</value></data>
-  <data name="Functional.DriverExecutionDetail.PreviousAttemptUnresolved" xml:space="preserve"><value>An earlier attempt still awaits confirmation.</value></data>
-  <data name="Functional.DriverExecutionDetail.ManagedPolicy" xml:space="preserve"><value>Device policy restricts this driver source.</value></data>
-  <data name="Functional.DriverExecutionDetail.DownloadCancelled" xml:space="preserve"><value>Download interrupted before installation.</value></data>
   <data name="Administrator.Required" xml:space="preserve"><value>Administrator mode required</value></data>
   <data name="Administrator.Explanation" xml:space="preserve"><value>This feature needs administrator permission to make changes to Windows. You can keep using WinCore Manager with limited features or restart it as administrator to enable permitted features.</value></data>
   <data name="Administrator.Restart" xml:space="preserve"><value>Restart as administrator</value></data>
@@ -5711,32 +5604,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.AppError.WinGetUserContextUnavailable" xml:space="preserve"><value>Windows did not provide a verified standard context for this account to run WinGet.</value></data>
   <data name="AppHub.SearchState.WinGetUserContextUnavailable" xml:space="preserve"><value>The standard account context for WinGet could not be verified.</value></data>
   <data name="Functional.AppError.InventoryNotConfirmed" xml:space="preserve"><value>The installer finished, but a fresh inventory did not confirm the installed package.</value></data>
-  <data name="Drivers.BackupUnavailable" xml:space="preserve"><value>Driver export is unavailable in this session.</value></data>
-  <data name="Drivers.VersionHigher" xml:space="preserve"><value>The offered version is numerically higher.</value></data>
-  <data name="Drivers.VersionLower" xml:space="preserve"><value>The offered version is numerically lower. Windows Update considers compatibility when making the offer.</value></data>
-  <data name="Drivers.VersionEqual" xml:space="preserve"><value>The offered version matches the version identified in the inventory.</value></data>
-  <data name="Drivers.CardInstallable" xml:space="preserve"><value>Installable updates</value></data>
-  <data name="Drivers.CheckingDevices" xml:space="preserve"><value>Checking devices</value></data>
-  <data name="Drivers.InventoryUnavailable" xml:space="preserve"><value>Unable to read inventory</value></data>
-  <data name="Drivers.SelectionUnverified" xml:space="preserve"><value>Compatibility has not been verified yet.</value></data>
-  <data name="Drivers.SelectionIncompatible" xml:space="preserve"><value>The offer is incompatible with the device information.</value></data>
-  <data name="Drivers.SelectionOlder" xml:space="preserve"><value>The offered version is older than the installed driver.</value></data>
-  <data name="Drivers.SelectionOptional" xml:space="preserve"><value>Optional update. Select it manually to review the installation.</value></data>
-  <data name="Drivers.OptionalConsent" xml:space="preserve"><value>The selection includes optional updates. A driver change can affect device operation.</value></data>
-  <data name="Drivers.DownloadColumn" xml:space="preserve"><value>Download</value></data>
-  <data name="Drivers.DownloadAction" xml:space="preserve"><value>Download driver</value></data>
-  <data name="Drivers.DownloadHint" xml:space="preserve"><value>Download the package without installing it.</value></data>
-  <data name="Drivers.Downloading" xml:space="preserve"><value>Downloading package…</value></data>
-  <data name="Drivers.DownloadCached" xml:space="preserve"><value>Content downloaded to the cache managed by Windows Update. It is not a standalone portable package.</value></data>
-  <data name="Drivers.DownloadFailed" xml:space="preserve"><value>The driver download failed.</value></data>
-  <data name="Drivers.DownloadFailedCode" xml:space="preserve"><value>{0} Windows code: 0x{1}.</value></data>
-  <data name="Drivers.DownloadCancelled" xml:space="preserve"><value>Download canceled. The attempt can be repeated.</value></data>
-  <data name="Drivers.DownloadChanged" xml:space="preserve"><value>The offer changed since the last search. Search for updates again.</value></data>
-  <data name="Drivers.DownloadRestricted" xml:space="preserve"><value>This offer is unavailable for download through Windows Update.</value></data>
-  <data name="Drivers.DownloadPolicy" xml:space="preserve"><value>Windows policies prevent downloading this driver.</value></data>
-  <data name="Drivers.DownloadAccessDenied" xml:space="preserve"><value>Windows Update requires an account with permission to download drivers. Run WinCore as administrator.</value></data>
-  <data name="Drivers.DownloadEulaRequired" xml:space="preserve"><value>Windows Update requires you to review and accept the license terms for this offer.</value></data>
-  <data name="Functional.DriverError.DownloadFailed" xml:space="preserve"><value>The selected driver could not be downloaded.</value></data>
   <data name="Privacy.Switch.advertising-id" xml:space="preserve"><value>Apply restriction: Block personalized ads</value></data>
   <data name="Privacy.Switch.optional-diagnostics" xml:space="preserve"><value>Apply restriction: Reduce optional diagnostics</value></data>
   <data name="Privacy.Switch.tailored-experiences" xml:space="preserve"><value>Apply restriction: Turn off tailored experiences</value></data>
@@ -6987,8 +6854,6 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Shutdown.OpCleanupAnalysis" xml:space="preserve"><value>analyzing files</value></data>
   <data name="Shutdown.OpSpaceAnalysis" xml:space="preserve"><value>analyzing disk space</value></data>
   <data name="Shutdown.OpApply" xml:space="preserve"><value>applying a change</value></data>
-  <data name="Shutdown.OpDriverBackup" xml:space="preserve"><value>backing up drivers</value></data>
-  <data name="Shutdown.OpDriverInstall" xml:space="preserve"><value>installing drivers</value></data>
   <data name="Shutdown.OpAppInstall" xml:space="preserve"><value>installing apps</value></data>
   <data name="Shutdown.OpClearHistory" xml:space="preserve"><value>clearing history</value></data>
   <data name="Shutdown.OpBenchmark" xml:space="preserve"><value>running a performance test</value></data>
@@ -8683,4 +8548,752 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="DiskHealth.Prediction.Unsupported" xml:space="preserve"><value>The device or driver does not support querying for predicted failure.</value></data>
   <data name="DiskHealth.Prediction.Unavailable" xml:space="preserve"><value>Failure prediction unavailable.</value></data>
   <data name="DiskHealth.Prediction.Error" xml:space="preserve"><value>Could not query for predicted failure.</value></data>
+  <data name="Navigation.NetworkInternet" xml:space="preserve"><value>Network &amp; Internet</value></data>
+  <data name="Network.Title" xml:space="preserve"><value>Network &amp; Internet</value></data>
+  <data name="Network.Subtitle" xml:space="preserve"><value>Read-only local network scanner, DNS benchmark and network diagnostics tools without administrative privileges or system changes.</value></data>
+  <data name="Network.Scanner.Title" xml:space="preserve"><value>Network Scanner</value></data>
+  <data name="Network.Adapter.Label" xml:space="preserve"><value>Adapter</value></data>
+  <data name="Network.Adapter.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Network.Adapter.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Network.Adapter.Ipv4" xml:space="preserve"><value>IPv4</value></data>
+  <data name="Network.Adapter.Ipv6" xml:space="preserve"><value>IPv6</value></data>
+  <data name="Network.Adapter.Gateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Network.Adapter.NoGateway" xml:space="preserve"><value>No gateway</value></data>
+  <data name="Network.Adapter.NoIpv4" xml:space="preserve"><value>No IPv4</value></data>
+  <data name="Network.Adapter.NoIpv6" xml:space="preserve"><value>No IPv6</value></data>
+  <data name="Network.Adapter.NoIpAddress" xml:space="preserve"><value>No IP address</value></data>
+  <data name="Network.Adapter.None" xml:space="preserve"><value>No network adapter available</value></data>
+  <data name="Network.Adapter.NoneHint" xml:space="preserve"><value>Connect to a network or check the network adapters in Windows.</value></data>
+  <data name="Network.Adapter.VpnBadge" xml:space="preserve"><value>VPN</value></data>
+  <data name="Network.Adapter.VirtualBadge" xml:space="preserve"><value>Virtual</value></data>
+  <data name="Network.Adapter.DisconnectedBadge" xml:space="preserve"><value>Disconnected</value></data>
+  <data name="Network.Adapter.DownNotice" xml:space="preserve"><value>The selected adapter is not up. Choose an active adapter to start scanning.</value></data>
+  <data name="Network.Adapter.VpnNotice" xml:space="preserve"><value>VPN or tunnel selected: layer-2 discovery (ARP/NDP) is limited to avoid scanning outside the local network.</value></data>
+  <data name="Network.Adapter.VirtualNotice" xml:space="preserve"><value>Virtual interface selected. Confirm this is the intended local network before starting.</value></data>
+  <data name="Network.Kind.Ethernet" xml:space="preserve"><value>Ethernet</value></data>
+  <data name="Network.Kind.Wireless" xml:space="preserve"><value>Wi-Fi</value></data>
+  <data name="Network.Kind.Vpn" xml:space="preserve"><value>VPN</value></data>
+  <data name="Network.Kind.Virtual" xml:space="preserve"><value>Virtual</value></data>
+  <data name="Network.Kind.Loopback" xml:space="preserve"><value>Loopback</value></data>
+  <data name="Network.Kind.Tunnel" xml:space="preserve"><value>Tunnel</value></data>
+  <data name="Network.Kind.Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Network.Status.Up" xml:space="preserve"><value>Up</value></data>
+  <data name="Network.Status.Down" xml:space="preserve"><value>Down</value></data>
+  <data name="Network.Status.Testing" xml:space="preserve"><value>Testing</value></data>
+  <data name="Network.Status.Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Network.Status.Dormant" xml:space="preserve"><value>Dormant</value></data>
+  <data name="Network.Status.NotPresent" xml:space="preserve"><value>Not present</value></data>
+  <data name="Network.Status.LowerLayerDown" xml:space="preserve"><value>Lower layer down</value></data>
+  <data name="Network.Range.Label" xml:space="preserve"><value>IP range</value></data>
+  <data name="Network.Range.Placeholder" xml:space="preserve"><value>e.g. 192.168.1.1-192.168.1.254</value></data>
+  <data name="Network.Range.Hint" xml:space="preserve"><value>Enter a range, IP, or CIDR contained in the adapter's local network.</value></data>
+  <data name="Network.Range.Effective" xml:space="preserve"><value>Effective range: {0} ({1} hosts)</value></data>
+  <data name="Network.Range.Ipv6Effective" xml:space="preserve"><value>Local IPv6 discovery on the selected adapter (neighbor table, local addresses, and gateways)</value></data>
+  <data name="Network.Action.Start" xml:space="preserve"><value>Start scan</value></data>
+  <data name="Network.Action.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Network.Action.History" xml:space="preserve"><value>History</value></data>
+  <data name="Network.Action.ExportCsv" xml:space="preserve"><value>Export CSV</value></data>
+  <data name="Network.Action.ExportTxt" xml:space="preserve"><value>Export TXT</value></data>
+  <data name="Network.Action.Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Network.Action.OpenWeb" xml:space="preserve"><value>Open in browser</value></data>
+  <data name="Network.Action.CopyIp" xml:space="preserve"><value>Copy IP</value></data>
+  <data name="Network.Action.CopyHostname" xml:space="preserve"><value>Copy hostname</value></data>
+  <data name="Network.Action.CopyMac" xml:space="preserve"><value>Copy MAC</value></data>
+  <data name="Network.Action.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Network.Action.ClearHistory" xml:space="preserve"><value>Clear history</value></data>
+  <data name="Network.Options.CommonPorts" xml:space="preserve"><value>Check common TCP ports</value></data>
+  <data name="Network.Options.CommonPortsHint" xml:space="preserve"><value>Off by default. Checks only a small fixed list of ports (80, 443, 22, 445, and 3389) on the local network, without banners or authentication.</value></data>
+  <data name="Network.Options.LocalOnly" xml:space="preserve"><value>Name and vendor resolution are 100% local. No network data is sent to the internet.</value></data>
+  <data name="Network.Progress.Scanning" xml:space="preserve"><value>Scanning the local network...</value></data>
+  <data name="Network.Progress.Count" xml:space="preserve"><value>{0} of {1} addresses completed</value></data>
+  <data name="Network.Progress.Eta" xml:space="preserve"><value>Time remaining</value></data>
+  <data name="Network.Outcome.Completed" xml:space="preserve"><value>Scan completed.</value></data>
+  <data name="Network.Outcome.Cancelled" xml:space="preserve"><value>Scan cancelled. Partial results preserved.</value></data>
+  <data name="Network.Outcome.NetworkChanged" xml:space="preserve"><value>Scan interrupted by a network change. Partial results preserved.</value></data>
+  <data name="Network.Outcome.PartialFailure" xml:space="preserve"><value>Scan completed with partial failure.</value></data>
+  <data name="Network.Outcome.Failed" xml:space="preserve"><value>Scan failed.</value></data>
+  <data name="Network.Outcome.Idle" xml:space="preserve"><value>Ready to start.</value></data>
+  <data name="Network.Error.TimeLimit" xml:space="preserve"><value>The scan duration limit was reached. Partial results were preserved.</value></data>
+  <data name="Network.OutcomeLabel.Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Network.OutcomeLabel.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Network.OutcomeLabel.NetworkChanged" xml:space="preserve"><value>Interrupted by network change</value></data>
+  <data name="Network.OutcomeLabel.PartialFailure" xml:space="preserve"><value>Completed with partial failure</value></data>
+  <data name="Network.OutcomeLabel.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Network.Counter.Detected" xml:space="preserve"><value>Confirmed devices</value></data>
+  <data name="Network.Counter.Inconclusive" xml:space="preserve"><value>Inconclusive</value></data>
+  <data name="Network.Counter.NoResponse" xml:space="preserve"><value>No response</value></data>
+  <data name="Network.Column.State" xml:space="preserve"><value>Status</value></data>
+  <data name="Network.Column.Ip" xml:space="preserve"><value>IP address</value></data>
+  <data name="Network.Column.Hostname" xml:space="preserve"><value>Hostname</value></data>
+  <data name="Network.Column.Mac" xml:space="preserve"><value>MAC address</value></data>
+  <data name="Network.Column.Vendor" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Network.Column.Latency" xml:space="preserve"><value>Latency (ICMP)</value></data>
+  <data name="Network.Column.Method" xml:space="preserve"><value>Method</value></data>
+  <data name="Network.Column.Services" xml:space="preserve"><value>Services</value></data>
+  <data name="Network.Column.Tags" xml:space="preserve"><value>Identification</value></data>
+  <data name="Network.Column.LatencyHint" xml:space="preserve"><value>Measured only by ICMP; other probes are not shown as latency.</value></data>
+  <data name="Network.State.Detected" xml:space="preserve"><value>Detected</value></data>
+  <data name="Network.State.Inconclusive" xml:space="preserve"><value>Inconclusive</value></data>
+  <data name="Network.State.NoResponse" xml:space="preserve"><value>No response</value></data>
+  <data name="Network.Method.Icmp" xml:space="preserve"><value>ICMP</value></data>
+  <data name="Network.Method.Arp" xml:space="preserve"><value>ARP</value></data>
+  <data name="Network.Method.Ndp" xml:space="preserve"><value>NDP</value></data>
+  <data name="Network.Method.NeighborTable" xml:space="preserve"><value>Neighbor table</value></data>
+  <data name="Network.Method.Tcp" xml:space="preserve"><value>TCP</value></data>
+  <data name="Network.Method.Local" xml:space="preserve"><value>This computer</value></data>
+  <data name="Network.Evidence.Label" xml:space="preserve"><value>Evidence</value></data>
+  <data name="Network.Evidence.Current" xml:space="preserve"><value>Current probe</value></data>
+  <data name="Network.Evidence.Cached" xml:space="preserve"><value>Cached neighbor entry</value></data>
+  <data name="Network.Evidence.None" xml:space="preserve"><value>No evidence</value></data>
+  <data name="Network.Port.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Network.Port.Refused" xml:space="preserve"><value>Connection refused</value></data>
+  <data name="Network.Port.NoResponse" xml:space="preserve"><value>No response</value></data>
+  <data name="Network.Tag.Self" xml:space="preserve"><value>This PC</value></data>
+  <data name="Network.Tag.Gateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Network.Tag.New" xml:space="preserve"><value>New</value></data>
+  <data name="Network.Tag.IpChanged" xml:space="preserve"><value>IP changed</value></data>
+  <data name="Network.Vendor.Unknown" xml:space="preserve"><value>Unknown vendor</value></data>
+  <data name="Network.Hostname.Unavailable" xml:space="preserve"><value>Hostname unavailable</value></data>
+  <data name="Network.Mac.Unavailable" xml:space="preserve"><value>MAC unavailable</value></data>
+  <data name="Network.Mac.LocallyAdministered" xml:space="preserve"><value>Locally administered address</value></data>
+  <data name="Network.Mac.LocallyAdministeredHint" xml:space="preserve"><value>The locally administered bit is set. This does not necessarily mean the address is random.</value></data>
+  <data name="Network.Error.NoAdapter" xml:space="preserve"><value>Select a network adapter.</value></data>
+  <data name="Network.Error.AdapterDown" xml:space="preserve"><value>The selected adapter is not up.</value></data>
+  <data name="Network.Error.NoUsableAddress" xml:space="preserve"><value>The adapter has no usable IP address for discovery.</value></data>
+  <data name="Network.Error.InvalidRange" xml:space="preserve"><value>Invalid IP range.</value></data>
+  <data name="Network.Error.OutsideSubnet" xml:space="preserve"><value>The range must be contained in the selected adapter's local network.</value></data>
+  <data name="Network.Error.RangeLimit" xml:space="preserve"><value>The range exceeds the 4,096-host limit. Select a smaller range.</value></data>
+  <data name="Network.Error.Ipv6Sequential" xml:space="preserve"><value>Sequential IPv6 range scanning is not allowed. Use a single local target or local discovery.</value></data>
+  <data name="Network.Error.Ipv6OutsideSubnet" xml:space="preserve"><value>The IPv6 address must belong to the selected adapter.</value></data>
+  <data name="Network.Error.NetworkChanged" xml:space="preserve"><value>The network changed during the scan. The scan was interrupted and partial results were preserved.</value></data>
+  <data name="Network.Error.Busy" xml:space="preserve"><value>Another network operation is in progress. Wait or cancel before starting.</value></data>
+  <data name="Network.Compare.Summary" xml:space="preserve"><value>Compared with {0}: {1} new, {2} not observed in this scan, {3} with changed IP.</value></data>
+  <data name="Network.Compare.Note" xml:space="preserve"><value>Devices not observed are not considered definitively disconnected.</value></data>
+  <data name="Network.Search.Placeholder" xml:space="preserve"><value>Search by IP, hostname, MAC, or vendor</value></data>
+  <data name="Network.Filter.Label" xml:space="preserve"><value>Filter</value></data>
+  <data name="Network.Filter.All" xml:space="preserve"><value>All</value></data>
+  <data name="Network.Filter.Detected" xml:space="preserve"><value>Detected</value></data>
+  <data name="Network.Filter.Inconclusive" xml:space="preserve"><value>Inconclusive</value></data>
+  <data name="Network.Filter.NoResponse" xml:space="preserve"><value>No response</value></data>
+  <data name="Network.Filter.New" xml:space="preserve"><value>New</value></data>
+  <data name="Network.Empty" xml:space="preserve"><value>No devices listed. Select an adapter and start a scan.</value></data>
+  <data name="Network.Copied" xml:space="preserve"><value>Copied to the clipboard.</value></data>
+  <data name="Network.CopyFailed" xml:space="preserve"><value>Could not copy to the clipboard.</value></data>
+  <data name="Network.Web.ConfirmTitle" xml:space="preserve"><value>Open web interface</value></data>
+  <data name="Network.Web.ConfirmMessage" xml:space="preserve"><value>Open {0} in the default browser? The interface belongs to the local network device.</value></data>
+  <data name="Network.Web.OpenFailed" xml:space="preserve"><value>Could not open the address in the browser.</value></data>
+  <data name="Network.Web.Opened" xml:space="preserve"><value>Address opened in the browser.</value></data>
+  <data name="Network.Export.ReportTitle" xml:space="preserve"><value>Network scan report</value></data>
+  <data name="Network.Export.Date" xml:space="preserve"><value>Date: {0}</value></data>
+  <data name="Network.Export.Adapter" xml:space="preserve"><value>Adapter: {0}</value></data>
+  <data name="Network.Export.LocalAddress" xml:space="preserve"><value>Local address: {0}</value></data>
+  <data name="Network.Export.Range" xml:space="preserve"><value>Range: {0}</value></data>
+  <data name="Network.Export.Outcome" xml:space="preserve"><value>Outcome: {0}</value></data>
+  <data name="Network.Export.Total" xml:space="preserve"><value>Addresses evaluated: {0}</value></data>
+  <data name="Network.Export.DetectedCount" xml:space="preserve"><value>Detected: {0}</value></data>
+  <data name="Network.Export.InconclusiveCount" xml:space="preserve"><value>Inconclusive: {0}</value></data>
+  <data name="Network.Export.NoResponseCount" xml:space="preserve"><value>No response: {0}</value></data>
+  <data name="Network.Export.Privacy" xml:space="preserve"><value>Local report. No data was sent to external services.</value></data>
+  <data name="Network.Export.DevicesHeading" xml:space="preserve"><value>Discovered devices</value></data>
+  <data name="Network.Export.NoDevices" xml:space="preserve"><value>No devices found.</value></data>
+  <data name="Network.Export.DeviceNumber" xml:space="preserve"><value>Device {0}</value></data>
+  <data name="Network.Export.Empty" xml:space="preserve"><value>There are no results to export.</value></data>
+  <data name="Network.Export.Saved" xml:space="preserve"><value>Report saved to {0}</value></data>
+  <data name="Network.Export.Failed" xml:space="preserve"><value>Could not save the report.</value></data>
+  <data name="Network.Export.CsvFilter" xml:space="preserve"><value>CSV file (*.csv)|*.csv</value></data>
+  <data name="Network.Export.TxtFilter" xml:space="preserve"><value>Text file (*.txt)|*.txt</value></data>
+  <data name="Network.History.Title" xml:space="preserve"><value>Scan history</value></data>
+  <data name="Network.History.Subtitle" xml:space="preserve"><value>Scans saved locally on this computer.</value></data>
+  <data name="Network.History.Column.Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Network.History.Column.Adapter" xml:space="preserve"><value>Adapter</value></data>
+  <data name="Network.History.Column.Range" xml:space="preserve"><value>Range</value></data>
+  <data name="Network.History.Column.Outcome" xml:space="preserve"><value>Outcome</value></data>
+  <data name="Network.History.Column.Detected" xml:space="preserve"><value>Detected</value></data>
+  <data name="Network.History.Column.Inconclusive" xml:space="preserve"><value>Inconclusive</value></data>
+  <data name="Network.History.Empty" xml:space="preserve"><value>No saved scans.</value></data>
+  <data name="Network.History.ClearConfirmTitle" xml:space="preserve"><value>Clear history</value></data>
+  <data name="Network.History.ClearConfirmMessage" xml:space="preserve"><value>Permanently remove all saved scans?</value></data>
+  <data name="Network.History.Cleared" xml:space="preserve"><value>History cleared.</value></data>
+  <data name="Network.History.LoadFailed" xml:space="preserve"><value>Could not load the history.</value></data>
+  <data name="Network.History.ClearFailed" xml:space="preserve"><value>Could not clear the history.</value></data>
+  <data name="Network.Accessibility.Progress" xml:space="preserve"><value>Network scan progress</value></data>
+  <data name="Network.Accessibility.Adapters" xml:space="preserve"><value>Network adapters</value></data>
+  <data name="Network.Accessibility.Devices" xml:space="preserve"><value>Discovered devices</value></data>
+  <data name="Network.Accessibility.Filters" xml:space="preserve"><value>Result filters</value></data>
+  <data name="Network.Accessibility.Range" xml:space="preserve"><value>IP address range</value></data>
+  <data name="Shutdown.OpNetworkScan" xml:space="preserve"><value>local network scan</value></data>
+  <data name="Shutdown.OpDnsBenchmark" xml:space="preserve"><value>DNS benchmark</value></data>
+  <data name="Network.Dns.Title" xml:space="preserve"><value>DNS Benchmark</value></data>
+  <data name="Network.Dns.Empty" xml:space="preserve"><value>Choose protocols and candidates and start the benchmark to compare latency, reliability, and DNS diagnostics.</value></data>
+  <data name="Network.Dns.Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Network.Dns.Eta.Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Network.Dns.Adapter.NoDns" xml:space="preserve"><value>No DNS server configured on this adapter</value></data>
+  <data name="Network.Dns.Adapter.RouteNote" xml:space="preserve"><value>The selected adapter is the reference used to identify current DNS servers; queries follow the Windows routing table.</value></data>
+  <data name="Network.Dns.Config.AdapterRef" xml:space="preserve"><value>Reference adapter</value></data>
+  <data name="Network.Dns.Config.Header" xml:space="preserve"><value>Benchmark Configuration</value></data>
+  <data name="Network.Dns.Config.CurrentDns" xml:space="preserve"><value>Current configured DNS</value></data>
+  <data name="Network.Dns.Config.IncludeCurrent" xml:space="preserve"><value>Include current DNS in comparison</value></data>
+  <data name="Network.Dns.Config.Mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="Network.Dns.Config.Protocols" xml:space="preserve"><value>Protocols</value></data>
+  <data name="Network.Dns.Config.Families" xml:space="preserve"><value>IP Families</value></data>
+  <data name="Network.Dns.Mode.Quick" xml:space="preserve"><value>Quick</value></data>
+  <data name="Network.Dns.Mode.Complete" xml:space="preserve"><value>Complete</value></data>
+  <data name="Network.Dns.Mode.Custom" xml:space="preserve"><value>Custom</value></data>
+  <data name="Network.Dns.Mode.QuickHint" xml:space="preserve"><value>Quick preset with major providers and 10 samples per candidate.</value></data>
+  <data name="Network.Dns.Scope.QuickPlan" xml:space="preserve"><value>Quick test providers: {0}.</value></data>
+  <data name="Network.Dns.Scope.QuickResult" xml:space="preserve"><value>Providers measured: {0}.</value></data>
+  <data name="Network.Dns.Mode.CompleteHint" xml:space="preserve"><value>Compares the eligible default catalog with 30 samples per candidate.</value></data>
+  <data name="Network.Dns.Mode.CustomHint" xml:space="preserve"><value>Allows selecting specific candidates, custom IPs, and run parameters.</value></data>
+  <data name="Network.Dns.Protocol.Udp" xml:space="preserve"><value>UDP</value></data>
+  <data name="Network.Dns.Protocol.Tcp" xml:space="preserve"><value>TCP</value></data>
+  <data name="Network.Dns.Protocol.Doh" xml:space="preserve"><value>DoH</value></data>
+  <data name="Network.Dns.Protocol.Dot" xml:space="preserve"><value>DoT</value></data>
+  <data name="Network.Dns.Family.Ipv4" xml:space="preserve"><value>IPv4</value></data>
+  <data name="Network.Dns.Family.Ipv6" xml:space="preserve"><value>IPv6</value></data>
+  <data name="Network.Dns.Filtering.Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Network.Dns.Filtering.Unfiltered" xml:space="preserve"><value>Unfiltered</value></data>
+  <data name="Network.Dns.Filtering.Security" xml:space="preserve"><value>Security</value></data>
+  <data name="Network.Dns.Filtering.AdsAndTracking" xml:space="preserve"><value>Ads &amp; Trackers</value></data>
+  <data name="Network.Dns.Filtering.Family" xml:space="preserve"><value>Family</value></data>
+  <data name="Network.Dns.Source.Current" xml:space="preserve"><value>Current DNS</value></data>
+  <data name="Network.Dns.Source.Catalog" xml:space="preserve"><value>Catalog</value></data>
+  <data name="Network.Dns.Source.Custom" xml:space="preserve"><value>Custom</value></data>
+  <data name="Network.Dns.Source.Control" xml:space="preserve"><value>Control</value></data>
+  <data name="Network.Dns.Status.Idle" xml:space="preserve"><value>Ready to start DNS benchmark.</value></data>
+  <data name="Network.Dns.RunState.Running" xml:space="preserve"><value>DNS benchmark running</value></data>
+  <data name="Network.Dns.RunState.Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Network.Dns.RunState.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Network.Dns.RunState.Interrupted" xml:space="preserve"><value>Interrupted</value></data>
+  <data name="Network.Dns.RunState.Partial" xml:space="preserve"><value>Partial failure</value></data>
+  <data name="Network.Dns.RunState.Failed" xml:space="preserve"><value>Complete failure</value></data>
+  <data name="Network.Dns.CandidateState.Pending" xml:space="preserve"><value>Pending</value></data>
+  <data name="Network.Dns.CandidateState.Measured" xml:space="preserve"><value>Measured</value></data>
+  <data name="Network.Dns.CandidateState.FailFast" xml:space="preserve"><value>Stopped after failures</value></data>
+  <data name="Network.Dns.CandidateState.LocalIpv6Unavailable" xml:space="preserve"><value>Local IPv6 unavailable</value></data>
+  <data name="Network.Dns.CandidateState.ControlOnly" xml:space="preserve"><value>Control only</value></data>
+  <data name="Network.Dns.Diagnosis.NotRun" xml:space="preserve"><value>Not run</value></data>
+  <data name="Network.Dns.Diagnosis.Inconclusive" xml:space="preserve"><value>Inconclusive</value></data>
+  <data name="Network.Dns.Diagnosis.Passed" xml:space="preserve"><value>Passed</value></data>
+  <data name="Network.Dns.Diagnosis.Failed" xml:space="preserve"><value>Divergence observed</value></data>
+  <data name="Network.Dns.Category.Overall" xml:space="preserve"><value>Overall median</value></data>
+  <data name="Network.Dns.Category.Cached" xml:space="preserve"><value>Warm cache</value></data>
+  <data name="Network.Dns.Category.Uncached" xml:space="preserve"><value>Varied names</value></data>
+  <data name="Network.Dns.Category.DotCom" xml:space="preserve"><value>.com TLD query</value></data>
+  <data name="Network.Dns.Category.Precheck" xml:space="preserve"><value>Precheck</value></data>
+  <data name="Network.Dns.Category.Warmup" xml:space="preserve"><value>Warmup</value></data>
+  <data name="Network.Dns.Category.Dnssec" xml:space="preserve"><value>DNSSEC</value></data>
+  <data name="Network.Dns.Category.NxDomain" xml:space="preserve"><value>NXDOMAIN</value></data>
+  <data name="Network.Dns.Issue.InvalidMode" xml:space="preserve"><value>Invalid benchmark mode.</value></data>
+  <data name="Network.Dns.Issue.InvalidOptions" xml:space="preserve"><value>Parameters outside allowed bounds (samples 10–50, concurrency 1–24, timeout 500–5,000 ms).</value></data>
+  <data name="Network.Dns.Issue.InvalidProtocols" xml:space="preserve"><value>Select at least one DNS protocol.</value></data>
+  <data name="Network.Dns.Issue.AdapterUnavailable" xml:space="preserve"><value>Selected adapter ({0}) is unavailable for reading current DNS.</value></data>
+  <data name="Network.Dns.Issue.UnknownProfile" xml:space="preserve"><value>Unknown catalog profile: {0}.</value></data>
+  <data name="Network.Dns.Issue.NoCandidates" xml:space="preserve"><value>No measurable candidate was selected for this plan.</value></data>
+  <data name="Network.Dns.Issue.CandidateLimit" xml:space="preserve"><value>Candidate limit exceeded: {0} of maximum {1}.</value></data>
+  <data name="Network.Dns.Issue.QueryLimit" xml:space="preserve"><value>Query budget exceeded: {0} planned for limit of {1}.</value></data>
+  <data name="Network.Dns.Issue.SamplesAdjusted" xml:space="preserve"><value>Samples adjusted from {0} to {1} to stay within the {2:N0} query cap.</value></data>
+  <data name="Network.Dns.Issue.ExplicitAddressesRequired" xml:space="preserve"><value>Enter a valid name and at least one explicit IP address.</value></data>
+  <data name="Network.Dns.Issue.InvalidEndpoint" xml:space="preserve"><value>Invalid endpoint configuration for {0}. Check IP, port, or TLS identity.</value></data>
+  <data name="Network.Dns.Reason.ApplicationClosing" xml:space="preserve"><value>Interrupted because the application is closing.</value></data>
+  <data name="Network.Dns.Reason.NetworkOperationBusy" xml:space="preserve"><value>Another network operation is already in progress.</value></data>
+  <data name="Network.Dns.Reason.NetworkChanged" xml:space="preserve"><value>Network change detected during execution.</value></data>
+  <data name="Network.Dns.Reason.TimeLimit" xml:space="preserve"><value>Global time limit reached; partial results preserved.</value></data>
+  <data name="Network.Dns.Reason.UserCancelled" xml:space="preserve"><value>Cancelled by user; partial results preserved.</value></data>
+  <data name="Network.Dns.Reason.UnexpectedError" xml:space="preserve"><value>Unexpected error during benchmark execution.</value></data>
+  <data name="Network.Dns.Reason.CandidatesSkipped" xml:space="preserve"><value>Some candidates or queries were omitted after consecutive failures or unavailable IPv6 route.</value></data>
+  <data name="Network.Dns.Error.OperationBusy" xml:space="preserve"><value>Network Scanner or another network operation is currently running. Wait or cancel it before starting the DNS Benchmark.</value></data>
+  <data name="Network.Dns.Plan.Summary" xml:space="preserve"><value>{0} candidates · {1:N0} planned queries · {2} samples/candidate</value></data>
+  <data name="Network.Dns.Plan.InvalidSummary" xml:space="preserve"><value>Invalid plan — adjust your selection before starting.</value></data>
+  <data name="Network.Dns.Progress.QueriesCount" xml:space="preserve"><value>Queries: {0:N0} / {1:N0}</value></data>
+  <data name="Network.Dns.Progress.SkippedDetail" xml:space="preserve"><value>omitted: {0:N0}, interrupted: {1:N0}</value></data>
+  <data name="Network.Dns.Action.SelectCandidates" xml:space="preserve"><value>Select candidates...</value></data>
+  <data name="Network.Dns.Action.Start" xml:space="preserve"><value>Start Benchmark</value></data>
+  <data name="Network.Dns.Action.SaveHistory" xml:space="preserve"><value>Save to history</value></data>
+  <data name="Network.Dns.Action.ExportJson" xml:space="preserve"><value>Export JSON</value></data>
+  <data name="Network.Dns.Action.CopyEndpoint" xml:space="preserve"><value>Copy endpoint/TLS</value></data>
+  <data name="Network.Dns.Action.AdvancedColumns" xml:space="preserve"><value>Advanced columns</value></data>
+  <data name="Network.Dns.Tab.Overview" xml:space="preserve"><value>Recommendations &amp; Chart</value></data>
+  <data name="Network.Dns.Tab.Table" xml:space="preserve"><value>Detailed Table</value></data>
+  <data name="Network.Dns.Group.Label" xml:space="preserve"><value>Comparison group</value></data>
+  <data name="Network.Dns.Group.Hint" xml:space="preserve"><value>Protocols, IP families, and filtering policies are compared separately.</value></data>
+  <data name="Network.Dns.Recommend.Title" xml:space="preserve"><value>DNS Recommendations</value></data>
+  <data name="Network.Dns.Recommend.Primary" xml:space="preserve"><value>Recommended Primary DNS</value></data>
+  <data name="Network.Dns.Recommend.Secondary" xml:space="preserve"><value>Recommended Secondary DNS</value></data>
+  <data name="Network.Dns.Recommend.NoneAvailable" xml:space="preserve"><value>No reliable recommendation could be produced for this group from the observed measurements.</value></data>
+  <data name="Network.Dns.Recommend.NoneShort" xml:space="preserve"><value>No recommendation</value></data>
+  <data name="Network.Dns.Recommend.ReasonLabel" xml:space="preserve"><value>Criteria</value></data>
+  <data name="Network.Dns.Recommend.ReasonReliability" xml:space="preserve"><value>Selected by highest observed reliability, followed by lowest median latency, jitter, and P95 within the group.</value></data>
+  <data name="Network.Dns.Recommend.VsCurrent" xml:space="preserve"><value>Comparison vs. current DNS</value></data>
+  <data name="Network.Dns.Recommend.FasterBy" xml:space="preserve"><value>{0} ms faster</value></data>
+  <data name="Network.Dns.Recommend.SlowerBy" xml:space="preserve"><value>{0} ms slower</value></data>
+  <data name="Network.Dns.Recommend.SameLatency" xml:space="preserve"><value>equivalent latency</value></data>
+  <data name="Network.Dns.Recommend.PolicyComparable" xml:space="preserve"><value>comparable policy</value></data>
+  <data name="Network.Dns.Recommend.PolicyDifferent" xml:space="preserve"><value>different or unverified policy</value></data>
+  <data name="Network.Dns.Recommend.PolicyCaveat" xml:space="preserve"><value>Policies grouped in the same category may still apply different blocklists or rules across providers.</value></data>
+  <data name="Network.Dns.Recommend.ManualOnlyNote" xml:space="preserve"><value>DNS changes must be applied manually by the user in Windows or router settings.</value></data>
+  <data name="Network.Dns.Limit.LocalMeasurements" xml:space="preserve"><value>Limitation: measurements reflect only local network conditions at run time.</value></data>
+  <data name="Network.Dns.Limit.PolicyCategoriesAreApproximate" xml:space="preserve"><value>Limitation: filtering policy categories are approximate.</value></data>
+  <data name="Network.Dns.Limit.RoutingByWindows" xml:space="preserve"><value>Limitation: routing is determined by the Windows routing table.</value></data>
+  <data name="Network.Dns.Limit.LimitedP95Sample" xml:space="preserve"><value>Limitation: P95 estimate has fewer than 30 valid samples.</value></data>
+  <data name="Network.Dns.Limit.DiagnosticsIncompleteOrNegative" xml:space="preserve"><value>Limitation: DNSSEC or NXDOMAIN diagnostics are incomplete or inconclusive.</value></data>
+  <data name="Network.Dns.Limit.NoCurrentBaseline" xml:space="preserve"><value>Limitation: no comparable current DNS for this protocol and IP family.</value></data>
+  <data name="Network.Dns.Limit.NoCompatibleSecondary" xml:space="preserve"><value>Limitation: no eligible compatible secondary DNS in this group.</value></data>
+  <data name="Network.Dns.Chart.Title" xml:space="preserve"><value>Latency comparison in selected group</value></data>
+  <data name="Network.Dns.Chart.CategoryLabel" xml:space="preserve"><value>Metric category</value></data>
+  <data name="Network.Dns.Chart.ScaleRange" xml:space="preserve"><value>Shared group scale: 0.0 to {0} ms (shorter bar = lower latency)</value></data>
+  <data name="Network.Dns.Chart.NoDataScale" xml:space="preserve"><value>No valid measurements in this category</value></data>
+  <data name="Network.Dns.Chart.CurrentRef" xml:space="preserve"><value>Current DNS reference ({0}): {1} · Policy: {2} (vertical tick on bars)</value></data>
+  <data name="Network.Dns.Chart.NoCurrentRef" xml:space="preserve"><value>No comparable current DNS for this protocol and IP family.</value></data>
+  <data name="Network.Dns.Chart.CurrentBadge" xml:space="preserve"><value>Current DNS</value></data>
+  <data name="Network.Dns.Chart.BestBadge" xml:space="preserve"><value>Best</value></data>
+  <data name="Network.Dns.Chart.UncachedNote" xml:space="preserve"><value>Positive queries across varied names. The state of the remote cache is unknown.</value></data>
+  <data name="Network.Dns.Search.Placeholder" xml:space="preserve"><value>Search provider, IP, endpoint, or state</value></data>
+  <data name="Network.Dns.Filter.AllProtocols" xml:space="preserve"><value>All protocols</value></data>
+  <data name="Network.Dns.Filter.AllFamilies" xml:space="preserve"><value>All families</value></data>
+  <data name="Network.Dns.Filter.AllStates" xml:space="preserve"><value>All states</value></data>
+  <data name="Network.Dns.Filter.RankedOnly" xml:space="preserve"><value>Ranked only</value></data>
+  <data name="Network.Dns.Column.Rank" xml:space="preserve"><value>Rank</value></data>
+  <data name="Network.Dns.Column.Provider" xml:space="preserve"><value>Provider</value></data>
+  <data name="Network.Dns.Column.Address" xml:space="preserve"><value>DNS Address</value></data>
+  <data name="Network.Dns.Column.Protocol" xml:space="preserve"><value>Protocol</value></data>
+  <data name="Network.Dns.Column.Family" xml:space="preserve"><value>IP Family</value></data>
+  <data name="Network.Dns.Column.Filtering" xml:space="preserve"><value>Filtering</value></data>
+  <data name="Network.Dns.Column.Endpoint" xml:space="preserve"><value>Endpoint / TLS Identity</value></data>
+  <data name="Network.Dns.Column.Source" xml:space="preserve"><value>Source</value></data>
+  <data name="Network.Dns.Column.State" xml:space="preserve"><value>State</value></data>
+  <data name="Network.Dns.Column.MedianMs" xml:space="preserve"><value>Median</value></data>
+  <data name="Network.Dns.Column.SuccessRate" xml:space="preserve"><value>Success</value></data>
+  <data name="Network.Dns.Column.MinMs" xml:space="preserve"><value>Min</value></data>
+  <data name="Network.Dns.Column.MeanMs" xml:space="preserve"><value>Mean</value></data>
+  <data name="Network.Dns.Column.P95Ms" xml:space="preserve"><value>P95</value></data>
+  <data name="Network.Dns.Column.MaxMs" xml:space="preserve"><value>Max</value></data>
+  <data name="Network.Dns.Column.JitterMs" xml:space="preserve"><value>Jitter</value></data>
+  <data name="Network.Dns.Column.StdDevMs" xml:space="preserve"><value>Std. dev.</value></data>
+  <data name="Network.Dns.Column.ValidSamples" xml:space="preserve"><value>Valid samples</value></data>
+  <data name="Network.Dns.Column.Timeouts" xml:space="preserve"><value>Timeouts</value></data>
+  <data name="Network.Dns.Column.Failures" xml:space="preserve"><value>Failures</value></data>
+  <data name="Network.Dns.Column.Filtered" xml:space="preserve"><value>Suspected filtered</value></data>
+  <data name="Network.Dns.Column.Omitted" xml:space="preserve"><value>Omitted</value></data>
+  <data name="Network.Dns.Column.Dnssec" xml:space="preserve"><value>DNSSEC</value></data>
+  <data name="Network.Dns.Column.NxDomain" xml:space="preserve"><value>NXDOMAIN</value></data>
+  <data name="Network.Dns.Column.Connectivity" xml:space="preserve"><value>Connectivity</value></data>
+  <data name="Network.Dns.Column.HandshakeMs" xml:space="preserve"><value>TLS Handshake</value></data>
+  <data name="Network.Dns.Column.Reconnects" xml:space="preserve"><value>Reconnects</value></data>
+  <data name="Network.Dns.Detail.LimitedTail" xml:space="preserve"><value>* P95 marked with an asterisk has fewer than 30 valid samples (limited tail estimate).</value></data>
+  <data name="Network.Dns.Select.Title" xml:space="preserve"><value>Select DNS Candidates</value></data>
+  <data name="Network.Dns.Select.Subtitle" xml:space="preserve"><value>Search providers, adjust individual or group selections, and add custom endpoints within the 100-candidate cap.</value></data>
+  <data name="Network.Dns.Select.SearchPlaceholder" xml:space="preserve"><value>Search provider, filter, IP, or endpoint</value></data>
+  <data name="Network.Dns.Select.ActionDefault" xml:space="preserve"><value>Default eligible</value></data>
+  <data name="Network.Dns.Select.ActionAllVisible" xml:space="preserve"><value>Select visible</value></data>
+  <data name="Network.Dns.Select.ActionClearVisible" xml:space="preserve"><value>Clear visible</value></data>
+  <data name="Network.Dns.Select.AllFiltering" xml:space="preserve"><value>All policies</value></data>
+  <data name="Network.Dns.Select.ColAvailability" xml:space="preserve"><value>Availability &amp; scope</value></data>
+  <data name="Network.Dns.Select.Standard" xml:space="preserve"><value>Default catalog</value></data>
+  <data name="Network.Dns.Select.StandardDnssec" xml:space="preserve"><value>Default catalog · DNSSEC declared</value></data>
+  <data name="Network.Dns.Select.RegionalNotice" xml:space="preserve"><value>{0} · Explicit opt-in</value></data>
+  <data name="Network.Dns.Select.Dns4EuDetails" xml:space="preserve"><value>Targeted at users in Europe. Excluded from automatic selections; select only if appropriate for your context and applicable terms.</value></data>
+  <data name="Network.Dns.Select.SourceInfo" xml:space="preserve"><value>Official source</value></data>
+  <data name="Network.Dns.Select.TermsInfo" xml:space="preserve"><value>Applicable terms</value></data>
+  <data name="Network.Dns.Select.CounterFormat" xml:space="preserve"><value>Candidates: {0} / {1}</value></data>
+  <data name="Network.Dns.Select.Apply" xml:space="preserve"><value>Apply selection</value></data>
+  <data name="Network.Dns.Custom.Heading" xml:space="preserve"><value>Add custom candidate or control</value></data>
+  <data name="Network.Dns.Custom.NameLabel" xml:space="preserve"><value>Name</value></data>
+  <data name="Network.Dns.Custom.AddressesLabel" xml:space="preserve"><value>Connection IP(s)</value></data>
+  <data name="Network.Dns.Custom.AddressesHint" xml:space="preserve"><value>Enter one or more explicit IPv4/IPv6 addresses separated by comma or space.</value></data>
+  <data name="Network.Dns.Custom.PortLabel" xml:space="preserve"><value>Port (opt.)</value></data>
+  <data name="Network.Dns.Custom.DohUriLabel" xml:space="preserve"><value>DoH URI (TLS identity)</value></data>
+  <data name="Network.Dns.Custom.DotHostLabel" xml:space="preserve"><value>TLS Hostname (DoT SNI)</value></data>
+  <data name="Network.Dns.Custom.IsControl" xml:space="preserve"><value>Control only</value></data>
+  <data name="Network.Dns.Custom.IsControlHint" xml:space="preserve"><value>Runs diagnostic probes only without entering ranking.</value></data>
+  <data name="Network.Dns.Custom.AddButton" xml:space="preserve"><value>Add</value></data>
+  <data name="Network.Dns.Custom.Remove" xml:space="preserve"><value>Remove custom candidate</value></data>
+  <data name="Network.Dns.Custom.TlsExplanation" xml:space="preserve"><value>Connection vs. TLS separation: the entered IP is the direct connection target (without bootstrap DNS lookup), while the DoH URI or TLS Hostname sets SNI and certificate validation.</value></data>
+  <data name="Network.Dns.Custom.InvalidPort" xml:space="preserve"><value>Enter a valid port between 1 and 65535.</value></data>
+  <data name="Network.Dns.Custom.SamplesLabel" xml:space="preserve"><value>Samples (10–50)</value></data>
+  <data name="Network.Dns.Custom.SamplesHint" xml:space="preserve"><value>Measured samples per candidate (10 to 50; automatically adjusted if exceeding 5,500 queries).</value></data>
+  <data name="Network.Dns.Custom.ConcurrencyLabel" xml:space="preserve"><value>Concurrency (1–24)</value></data>
+  <data name="Network.Dns.Custom.ConcurrencyHint" xml:space="preserve"><value>Maximum concurrent queries (1 to 24).</value></data>
+  <data name="Network.Dns.Custom.TimeoutLabel" xml:space="preserve"><value>Timeout ms (500–5000)</value></data>
+  <data name="Network.Dns.Custom.TimeoutHint" xml:space="preserve"><value>Per-attempt timeout in milliseconds (500 to 5,000).</value></data>
+  <data name="Network.Dns.History.Title" xml:space="preserve"><value>DNS Benchmark History</value></data>
+  <data name="Network.Dns.History.Subtitle" xml:space="preserve"><value>Results explicitly saved to local storage. Select one to open or two to compare equivalent runs.</value></data>
+  <data name="Network.Dns.History.Empty" xml:space="preserve"><value>No DNS benchmarks saved in local history.</value></data>
+  <data name="Network.Dns.History.ColSummary" xml:space="preserve"><value>Best candidate / summary</value></data>
+  <data name="Network.Dns.History.CompareTitle" xml:space="preserve"><value>Run Comparison</value></data>
+  <data name="Network.Dns.History.Open" xml:space="preserve"><value>Open result</value></data>
+  <data name="Network.Dns.History.Compare" xml:space="preserve"><value>Compare equivalent</value></data>
+  <data name="Network.Dns.History.NotComparable" xml:space="preserve"><value>Methodological comparison unavailable: runs share no equivalent measured candidates with the same protocol, IP family, and endpoint.</value></data>
+  <data name="Network.Dns.History.CompareSummary" xml:space="preserve"><value>Comparing {0} with {1} ({2} equivalent candidate(s)).</value></data>
+  <data name="Network.Dns.History.CompareDiffMethod" xml:space="preserve"><value>Note: mode or sample count differs between the compared runs.</value></data>
+  <data name="Network.Dns.History.CompareDiffAdapter" xml:space="preserve"><value>Note: reference adapters differ between the compared runs.</value></data>
+  <data name="Network.Dns.History.ColBaseline" xml:space="preserve"><value>Baseline</value></data>
+  <data name="Network.Dns.History.ColTarget" xml:space="preserve"><value>Target</value></data>
+  <data name="Network.Dns.History.ColDelta" xml:space="preserve"><value>Delta</value></data>
+  <data name="Network.Dns.History.Loaded" xml:space="preserve"><value>Saved result loaded ({0}).</value></data>
+  <data name="Network.Dns.History.Saved" xml:space="preserve"><value>Result saved to local history.</value></data>
+  <data name="Network.Dns.History.SaveFailed" xml:space="preserve"><value>Could not save to local history.</value></data>
+  <data name="Network.Dns.Export.ColRecommendation" xml:space="preserve"><value>Recommendation</value></data>
+  <data name="Network.Dns.Export.ColName" xml:space="preserve"><value>Name</value></data>
+  <data name="Network.Dns.Export.ColPort" xml:space="preserve"><value>Port</value></data>
+  <data name="Network.Dns.Export.ColPlannedSamples" xml:space="preserve"><value>Planned Samples</value></data>
+  <data name="Network.Dns.Export.ColInterrupted" xml:space="preserve"><value>Interrupted</value></data>
+  <data name="Network.Dns.Export.ColMode" xml:space="preserve"><value>Mode</value></data>
+  <data name="Network.Dns.Export.ColAdapter" xml:space="preserve"><value>Adapter</value></data>
+  <data name="Network.Dns.Export.ReportTitle" xml:space="preserve"><value>WinCore Manager — DNS Benchmark Report</value></data>
+  <data name="Network.Dns.Export.State" xml:space="preserve"><value>State</value></data>
+  <data name="Network.Dns.Export.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Network.Dns.Export.Families" xml:space="preserve"><value>IP Families</value></data>
+  <data name="Network.Dns.Export.Samples" xml:space="preserve"><value>Samples per candidate</value></data>
+  <data name="Network.Dns.Export.Requested" xml:space="preserve"><value>requested</value></data>
+  <data name="Network.Dns.Export.Queries" xml:space="preserve"><value>Queries</value></data>
+  <data name="Network.Dns.Export.Duration" xml:space="preserve"><value>Duration</value></data>
+  <data name="Network.Dns.Export.MethodologyHeading" xml:space="preserve"><value>Methodology and limitations</value></data>
+  <data name="Network.Dns.Export.MethodologyBody" xml:space="preserve"><value>Each performance round uses the same question for every candidate. It measures warmed positive queries, varied positive names, and .com NS. DNSSEC and negative-response checks run as separate diagnostics.</value></data>
+  <data name="Network.Dns.Export.RecommendationsHeading" xml:space="preserve"><value>Recommendations by group</value></data>
+  <data name="Network.Dns.Export.CandidatesHeading" xml:space="preserve"><value>Detailed candidate results</value></data>
+  <data name="DriverInfo.Title" xml:space="preserve"><value>Driver Information</value></data>
+  <data name="DriverInfo.Total" xml:space="preserve"><value>Devices:</value></data>
+  <data name="DriverInfo.Problems" xml:space="preserve"><value>With problems</value></data>
+  <data name="DriverInfo.Missing" xml:space="preserve"><value>Missing driver</value></data>
+  <data name="DriverInfo.Category" xml:space="preserve"><value>Category</value></data>
+  <data name="DriverInfo.Provider" xml:space="preserve"><value>Driver provider</value></data>
+  <data name="DriverInfo.Date" xml:space="preserve"><value>Driver date</value></data>
+  <data name="DriverInfo.ProblemCode" xml:space="preserve"><value>Problem code</value></data>
+  <data name="DriverInfo.All" xml:space="preserve"><value>All</value></data>
+  <data name="DriverInfo.Absent" xml:space="preserve"><value>Absent</value></data>
+  <data name="DriverInfo.Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="DriverInfo.ClearCategory" xml:space="preserve"><value>All categories</value></data>
+  <data name="DriverInfo.Refresh" xml:space="preserve"><value>Refresh list</value></data>
+  <data name="DriverInfo.DeviceManager" xml:space="preserve"><value>Device Manager</value></data>
+  <data name="DriverInfo.WindowsUpdate" xml:space="preserve"><value>Windows Update</value></data>
+  <data name="DriverInfo.Copy" xml:space="preserve"><value>Copy selection</value></data>
+  <data name="DriverInfo.ExportCsv" xml:space="preserve"><value>Export CSV</value></data>
+  <data name="DriverInfo.ExportTxt" xml:space="preserve"><value>Export TXT</value></data>
+  <data name="DriverInfo.Details" xml:space="preserve"><value>Device details</value></data>
+  <data name="DriverInfo.Signer" xml:space="preserve"><value>Signer:</value></data>
+  <data name="DriverInfo.Present" xml:space="preserve"><value>Present:</value></data>
+  <data name="DriverInfo.Signed" xml:space="preserve"><value>Signed</value></data>
+  <data name="DriverInfo.Unsigned" xml:space="preserve"><value>Unsigned</value></data>
+  <data name="DriverInfo.Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="DriverInfo.Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="DriverInfo.No" xml:space="preserve"><value>No</value></data>
+  <data name="DriverInfo.Partial" xml:space="preserve"><value>Some information is unavailable.</value></data>
+  <data name="DriverInfo.OpenFailed" xml:space="preserve"><value>Could not open Windows Update.</value></data>
+  <data name="DriverInfo.Working" xml:space="preserve"><value>Working</value></data>
+  <data name="DriverInfo.SignatureNote" xml:space="preserve"><value>Signature information reported by Windows; this is not independent verification of every file.</value></data>
+  <data name="DriverInfo.About" xml:space="preserve"><value>View local device and driver information in My Computer.</value></data>
+  <data name="DriverInfo.UnsignedOrUnknown" xml:space="preserve"><value>Unsigned or unknown</value></data>
+  <data name="DriverInfo.WindowsStatus" xml:space="preserve"><value>Windows status</value></data>
+  <data name="Network.Diagnostics.Title" xml:space="preserve"><value>Network Diagnostics</value></data>
+  <data name="Network.Diagnostics.Section.Adapter" xml:space="preserve"><value>Connection information</value></data>
+  <data name="Network.Diagnostics.Section.Connectivity" xml:space="preserve"><value>Connectivity diagnostic</value></data>
+  <data name="Network.Diagnostics.Section.Monitor" xml:space="preserve"><value>Stability monitoring</value></data>
+  <data name="Network.Diagnostics.Section.Traceroute" xml:space="preserve"><value>Traceroute</value></data>
+  <data name="Network.Diagnostics.Section.SpeedTest" xml:space="preserve"><value>Internet speed test</value></data>
+  <data name="Network.Diagnostics.Section.Summary" xml:space="preserve"><value>Interpretive summary</value></data>
+  <data name="Network.Diagnostics.Section.History" xml:space="preserve"><value>History and export</value></data>
+  <data name="Network.Diagnostics.Unavailable" xml:space="preserve"><value>Not available</value></data>
+  <data name="Network.Diagnostics.Action.RunConnectivity" xml:space="preserve"><value>Run diagnostic</value></data>
+  <data name="Network.Diagnostics.Action.StartMonitor" xml:space="preserve"><value>Start monitoring</value></data>
+  <data name="Network.Diagnostics.Action.RunTraceroute" xml:space="preserve"><value>Run traceroute</value></data>
+  <data name="Network.Diagnostics.Adapter.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Network.Diagnostics.Adapter.Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Network.Diagnostics.Adapter.Manufacturer" xml:space="preserve"><value>Manufacturer</value></data>
+  <data name="Network.Diagnostics.Adapter.Dns" xml:space="preserve"><value>Configured DNS</value></data>
+  <data name="Network.Diagnostics.Adapter.Dhcp" xml:space="preserve"><value>IP configuration</value></data>
+  <data name="Network.Diagnostics.Adapter.DhcpEnabled" xml:space="preserve"><value>DHCP enabled</value></data>
+  <data name="Network.Diagnostics.Adapter.DhcpStatic" xml:space="preserve"><value>Static</value></data>
+  <data name="Network.Diagnostics.Adapter.LinkReceive" xml:space="preserve"><value>Negotiated speed (receive)</value></data>
+  <data name="Network.Diagnostics.Adapter.LinkTransmit" xml:space="preserve"><value>Negotiated speed (transmit)</value></data>
+  <data name="Network.Diagnostics.Adapter.Errors" xml:space="preserve"><value>Errors and discards</value></data>
+  <data name="Network.Diagnostics.Adapter.ErrorsDiscards" xml:space="preserve"><value>Errors in/out: {0}/{1} · Discards in/out: {2}/{3}</value></data>
+  <data name="Network.Diagnostics.Adapter.LinkDistinction" xml:space="preserve"><value>Negotiated speed is the local link capacity; to measure internet speed, choose an external service in the Internet speed test section.</value></data>
+  <data name="Network.Diagnostics.Wifi.Signal" xml:space="preserve"><value>Signal quality</value></data>
+  <data name="Network.Diagnostics.Wifi.Frequency" xml:space="preserve"><value>Frequency</value></data>
+  <data name="Network.Diagnostics.Wifi.Channel" xml:space="preserve"><value>Channel</value></data>
+  <data name="Network.Diagnostics.Wifi.Standard" xml:space="preserve"><value>Standard</value></data>
+  <data name="Network.Diagnostics.Wifi.Legacy" xml:space="preserve"><value>Legacy 802.11</value></data>
+  <data name="Network.Diagnostics.Connectivity.Hint" xml:space="preserve"><value>Checks adapter, IP address, gateway, IPv4, IPv6, DNS and HTTPS without changing settings.</value></data>
+  <data name="Network.Diagnostics.Progress.Label" xml:space="preserve"><value>Progress</value></data>
+  <data name="Network.Diagnostics.Progress.Samples" xml:space="preserve"><value>{0} / {1} samples</value></data>
+  <data name="Network.Diagnostics.Progress.Hops" xml:space="preserve"><value>{0} / {1} hops</value></data>
+  <data name="Network.Diagnostics.Status.Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Network.Diagnostics.Status.Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Network.Diagnostics.Status.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Network.Diagnostics.Status.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Network.Diagnostics.Status.Busy" xml:space="preserve"><value>Another network operation is in progress</value></data>
+  <data name="Network.Diagnostics.Status.Idle" xml:space="preserve"><value>Waiting for manual run</value></data>
+  <data name="Network.Diagnostics.Status.Interrupted" xml:space="preserve"><value>Interrupted</value></data>
+  <data name="Network.Diagnostics.Status.Unreachable" xml:space="preserve"><value>Destination unreachable</value></data>
+  <data name="Network.Diagnostics.Status.TimeLimit" xml:space="preserve"><value>Time limit reached</value></data>
+  <data name="Network.Diagnostics.Reason.UserCancelled" xml:space="preserve"><value>cancelled by user</value></data>
+  <data name="Network.Diagnostics.Reason.NetworkChanged" xml:space="preserve"><value>network change detected</value></data>
+  <data name="Network.Diagnostics.Reason.TimeLimit" xml:space="preserve"><value>time limit reached</value></data>
+  <data name="Network.Diagnostics.Reason.Busy" xml:space="preserve"><value>network operation busy</value></data>
+  <data name="Network.Diagnostics.Reason.UnexpectedError" xml:space="preserve"><value>unexpected error</value></data>
+  <data name="Network.Diagnostics.Reason.Cancelled" xml:space="preserve"><value>cancelled</value></data>
+  <data name="Network.Diagnostics.Reason.NoTargets" xml:space="preserve"><value>no target available for the adapter</value></data>
+  <data name="Network.Diagnostics.Reason.MaxHopsReached" xml:space="preserve"><value>maximum hops reached</value></data>
+  <data name="Network.Diagnostics.Reason.DestinationUnreachable" xml:space="preserve"><value>destination unreachable</value></data>
+  <data name="Network.Diagnostics.Reason.TargetResolutionFailed" xml:space="preserve"><value>target resolution failed</value></data>
+  <data name="Network.Diagnostics.Reason.InvalidTarget" xml:space="preserve"><value>invalid target</value></data>
+  <data name="Network.Diagnostics.Error.NoAdapter" xml:space="preserve"><value>Select a network adapter.</value></data>
+  <data name="Network.Diagnostics.Error.TargetRequired" xml:space="preserve"><value>Enter a destination IP address or host.</value></data>
+  <data name="Network.Diagnostics.Limitation.InterfaceAttribution" xml:space="preserve"><value>Probes follow the Windows routing table; when multiple interfaces or a VPN are present, traffic cannot be guaranteed to originate from the selected adapter.</value></data>
+  <data name="Network.Diagnostics.Column.Interruptions" xml:space="preserve"><value>Interruptions</value></data>
+  <data name="Network.Diagnostics.Column.Duration" xml:space="preserve"><value>Duration</value></data>
+  <data name="Network.Diagnostics.Column.Mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="Network.Diagnostics.Column.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Network.Diagnostics.Column.Target" xml:space="preserve"><value>Target</value></data>
+  <data name="Network.Diagnostics.Column.Latency" xml:space="preserve"><value>Latency</value></data>
+  <data name="Network.Diagnostics.Column.Address" xml:space="preserve"><value>Address</value></data>
+  <data name="Network.Diagnostics.Metric.Latency" xml:space="preserve"><value>Latency</value></data>
+  <data name="Network.Diagnostics.Metric.Loss" xml:space="preserve"><value>Packet loss</value></data>
+  <data name="Network.Diagnostics.Metric.Jitter" xml:space="preserve"><value>Jitter</value></data>
+  <data name="Network.Diagnostics.Metric.LatencySummary" xml:space="preserve"><value>Latency summary</value></data>
+  <data name="Network.Diagnostics.Metric.Min" xml:space="preserve"><value>Minimum</value></data>
+  <data name="Network.Diagnostics.Metric.Mean" xml:space="preserve"><value>Mean</value></data>
+  <data name="Network.Diagnostics.Metric.Median" xml:space="preserve"><value>Median</value></data>
+  <data name="Network.Diagnostics.Metric.Max" xml:space="preserve"><value>Maximum</value></data>
+  <data name="Network.Diagnostics.Metric.PacketLoss" xml:space="preserve"><value>Packet loss</value></data>
+  <data name="Network.Diagnostics.Metric.Elapsed" xml:space="preserve"><value>Elapsed</value></data>
+  <data name="Network.Diagnostics.Metric.Remaining" xml:space="preserve"><value>Remaining</value></data>
+  <data name="Network.Diagnostics.Metrics.LatencyStats" xml:space="preserve"><value>Min {0} · Mean {1} · Median {2} · Max {3}</value></data>
+  <data name="Network.Diagnostics.Mode.Quick" xml:space="preserve"><value>Quick</value></data>
+  <data name="Network.Diagnostics.Mode.Complete" xml:space="preserve"><value>Complete</value></data>
+  <data name="Network.Diagnostics.Mode.Extended" xml:space="preserve"><value>Extended</value></data>
+  <data name="Network.Diagnostics.Monitor.QuickHint" xml:space="preserve"><value>30-second monitoring with latency, packet loss, jitter and interruptions.</value></data>
+  <data name="Network.Diagnostics.Monitor.CompleteHint" xml:space="preserve"><value>60-second monitoring with latency, packet loss, jitter and interruptions.</value></data>
+  <data name="Network.Diagnostics.Monitor.ExtendedHint" xml:space="preserve"><value>5-minute monitoring, cancellable, with no permanent background execution.</value></data>
+  <data name="Network.Diagnostics.Traceroute.TargetHint" xml:space="preserve"><value>Destination IP address or host name.</value></data>
+  <data name="Network.Diagnostics.Traceroute.Column.Hop" xml:space="preserve"><value>Hop</value></data>
+  <data name="Network.Diagnostics.Traceroute.Column.Probes" xml:space="preserve"><value>Probes</value></data>
+  <data name="Network.Diagnostics.Traceroute.Conclusive" xml:space="preserve"><value>Conclusive result</value></data>
+  <data name="Network.Diagnostics.Traceroute.Inconclusive" xml:space="preserve"><value>Inconclusive result</value></data>
+  <data name="Network.Diagnostics.Traceroute.Note" xml:space="preserve"><value>The ≈ symbol marks an approximate time measured by the app. Some routers forward probes without replying.</value></data>
+  <data name="Network.Diagnostics.Traceroute.DestinationReached" xml:space="preserve"><value>Destination reached</value></data>
+  <data name="Network.Diagnostics.Traceroute.Unreachable" xml:space="preserve"><value>Destination unreachable</value></data>
+  <data name="Network.Diagnostics.Traceroute.MaxHopsReached" xml:space="preserve"><value>Hop limit reached</value></data>
+  <data name="Network.Diagnostics.Traceroute.TimeLimit" xml:space="preserve"><value>Time limit reached</value></data>
+  <data name="Network.Diagnostics.Traceroute.ResolutionFailed" xml:space="preserve"><value>Failed to resolve target</value></data>
+  <data name="Network.Diagnostics.Traceroute.Hop.Reply" xml:space="preserve"><value>Reply</value></data>
+  <data name="Network.Diagnostics.Traceroute.Hop.TtlExpired" xml:space="preserve"><value>TTL expired</value></data>
+  <data name="Network.Diagnostics.Traceroute.Hop.Timeout" xml:space="preserve"><value>No response</value></data>
+  <data name="Network.Diagnostics.Traceroute.Hop.Unreachable" xml:space="preserve"><value>Unreachable</value></data>
+  <data name="Network.Diagnostics.Traceroute.Hop.Error" xml:space="preserve"><value>Error</value></data>
+  <data name="Network.Diagnostics.Check.Kind.Adapter" xml:space="preserve"><value>Adapter</value></data>
+  <data name="Network.Diagnostics.Check.Kind.IpConfiguration" xml:space="preserve"><value>IP configuration</value></data>
+  <data name="Network.Diagnostics.Check.Kind.Gateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Network.Diagnostics.Check.Kind.Ipv4" xml:space="preserve"><value>IPv4 connectivity</value></data>
+  <data name="Network.Diagnostics.Check.Kind.Ipv6" xml:space="preserve"><value>IPv6 connectivity</value></data>
+  <data name="Network.Diagnostics.Check.Kind.Dns" xml:space="preserve"><value>DNS resolution</value></data>
+  <data name="Network.Diagnostics.Check.Kind.Https" xml:space="preserve"><value>HTTPS connectivity</value></data>
+  <data name="Network.Diagnostics.Check.AdapterUp" xml:space="preserve"><value>Adapter up</value></data>
+  <data name="Network.Diagnostics.Check.AdapterDown" xml:space="preserve"><value>Adapter down</value></data>
+  <data name="Network.Diagnostics.Check.IpValid" xml:space="preserve"><value>Valid IP configuration</value></data>
+  <data name="Network.Diagnostics.Check.IpInvalid" xml:space="preserve"><value>No valid IP configuration</value></data>
+  <data name="Network.Diagnostics.Check.GatewayNotConfigured" xml:space="preserve"><value>Gateway not configured</value></data>
+  <data name="Network.Diagnostics.Check.GatewayReachable" xml:space="preserve"><value>Gateway responded</value></data>
+  <data name="Network.Diagnostics.Check.GatewayNoIcmp" xml:space="preserve"><value>Gateway did not answer ICMP (may be filtered)</value></data>
+  <data name="Network.Diagnostics.Check.Ipv4NotConfigured" xml:space="preserve"><value>IPv4 not configured</value></data>
+  <data name="Network.Diagnostics.Check.Ipv4Reachable" xml:space="preserve"><value>IPv4 reachable</value></data>
+  <data name="Network.Diagnostics.Check.Ipv4ReachableTcpFallback" xml:space="preserve"><value>IPv4 reachable over TCP (ICMP no response)</value></data>
+  <data name="Network.Diagnostics.Check.Ipv4Unreachable" xml:space="preserve"><value>IPv4 no response</value></data>
+  <data name="Network.Diagnostics.Check.Ipv6NotConfigured" xml:space="preserve"><value>IPv6 not configured</value></data>
+  <data name="Network.Diagnostics.Check.Ipv6LocalOnly" xml:space="preserve"><value>IPv6 local only (link-local)</value></data>
+  <data name="Network.Diagnostics.Check.Ipv6Reachable" xml:space="preserve"><value>IPv6 reachable</value></data>
+  <data name="Network.Diagnostics.Check.Ipv6ReachableTcpFallback" xml:space="preserve"><value>IPv6 reachable over TCP (ICMP no response)</value></data>
+  <data name="Network.Diagnostics.Check.Ipv6Unreachable" xml:space="preserve"><value>IPv6 no response</value></data>
+  <data name="Network.Diagnostics.Check.DnsResolved" xml:space="preserve"><value>Name resolved</value></data>
+  <data name="Network.Diagnostics.Check.DnsFailed" xml:space="preserve"><value>DNS resolution failed</value></data>
+  <data name="Network.Diagnostics.Check.HttpsReachable" xml:space="preserve"><value>HTTPS reachable</value></data>
+  <data name="Network.Diagnostics.Check.HttpsFailed" xml:space="preserve"><value>HTTPS connection failed</value></data>
+  <data name="Network.Diagnostics.Check.Skipped" xml:space="preserve"><value>Skipped</value></data>
+  <data name="Network.Diagnostics.Check.Busy" xml:space="preserve"><value>Network operation busy</value></data>
+  <data name="Network.Diagnostics.State.Passed" xml:space="preserve"><value>Passed</value></data>
+  <data name="Network.Diagnostics.State.Warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="Network.Diagnostics.State.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Network.Diagnostics.State.Skipped" xml:space="preserve"><value>Skipped</value></data>
+  <data name="Network.Diagnostics.State.Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Network.Diagnostics.Severity.Info" xml:space="preserve"><value>Information</value></data>
+  <data name="Network.Diagnostics.Severity.Success" xml:space="preserve"><value>Normal</value></data>
+  <data name="Network.Diagnostics.Severity.Warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="Network.Diagnostics.Severity.Danger" xml:space="preserve"><value>Problem</value></data>
+  <data name="Network.Diagnostics.RunState.Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Network.Diagnostics.RunState.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Network.Diagnostics.RunState.Interrupted" xml:space="preserve"><value>Interrupted</value></data>
+  <data name="Network.Diagnostics.RunState.Busy" xml:space="preserve"><value>Busy</value></data>
+  <data name="Network.Diagnostics.RunState.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Network.Diagnostics.Export.Column.Section" xml:space="preserve"><value>Section</value></data>
+  <data name="Network.Diagnostics.Export.Column.Item" xml:space="preserve"><value>Item</value></data>
+  <data name="Network.Diagnostics.Export.Column.State" xml:space="preserve"><value>State</value></data>
+  <data name="Network.Diagnostics.Export.Column.Value" xml:space="preserve"><value>Value</value></data>
+  <data name="Network.Diagnostics.Export.Column.Detail" xml:space="preserve"><value>Detail</value></data>
+  <data name="Network.Diagnostics.Export.Data" xml:space="preserve"><value>Data</value></data>
+  <data name="Network.Diagnostics.Export.ReportTitle" xml:space="preserve"><value>Network Diagnostics — WinCore Manager</value></data>
+  <data name="Network.Diagnostics.Export.Adapter" xml:space="preserve"><value>Adapter: {0}</value></data>
+  <data name="Network.Diagnostics.Export.Empty" xml:space="preserve"><value>No diagnostic available to export.</value></data>
+  <data name="Network.Diagnostics.External.Description" xml:space="preserve"><value>Choose an external service to measure your connection&apos;s speed and quality.</value></data>
+  <data name="Network.Diagnostics.External.Cloudflare" xml:space="preserve"><value>Cloudflare</value></data>
+  <data name="Network.Diagnostics.External.LibreSpeed" xml:space="preserve"><value>LibreSpeed</value></data>
+  <data name="Network.Diagnostics.External.Fast" xml:space="preserve"><value>Fast.com</value></data>
+  <data name="Network.Diagnostics.External.Speedtest" xml:space="preserve"><value>Speedtest by Ookla</value></data>
+  <data name="Network.Diagnostics.External.Privacy" xml:space="preserve"><value>Tests run in your browser and are subject to each service&apos;s privacy policy.</value></data>
+  <data name="Network.Diagnostics.External.Opened" xml:space="preserve"><value>Link opened in the default browser.</value></data>
+  <data name="Network.Diagnostics.External.OpenFailed" xml:space="preserve"><value>Could not open the link.</value></data>
+  <data name="Network.Diagnostics.Summary.Empty" xml:space="preserve"><value>Run a diagnostic to generate objective conclusions.</value></data>
+  <data name="Network.Diagnostics.Summary.Caveat" xml:space="preserve"><value>Conclusions are based on locally collected evidence; inconclusive results and limitations are acknowledged. WinCore Manager does not automatically assign responsibility to the router or internet provider.</value></data>
+  <data name="Network.Diagnostics.Finding.AdapterDown" xml:space="preserve"><value>Adapter {0} is down.</value></data>
+  <data name="Network.Diagnostics.Finding.IpConfigurationIssue" xml:space="preserve"><value>No valid IP configuration was found on the selected adapter.</value></data>
+  <data name="Network.Diagnostics.Finding.GatewayNoIcmp" xml:space="preserve"><value>Gateway {0} did not answer ICMP; this alone does not prove the gateway is down.</value></data>
+  <data name="Network.Diagnostics.Finding.PossibleLocalConnectivityIssue" xml:space="preserve"><value>Possible local connectivity issue: IPv4 and HTTPS failed despite a valid IP configuration.</value></data>
+  <data name="Network.Diagnostics.Finding.Ipv4CheckInconclusive" xml:space="preserve"><value>The IPv4 check failed, but HTTPS worked; the IPv4 result is inconclusive.</value></data>
+  <data name="Network.Diagnostics.Finding.PossibleDnsFailure" xml:space="preserve"><value>Possible DNS resolution failure for {0}.</value></data>
+  <data name="Network.Diagnostics.Finding.PossibleDnsFailureHttpsWorks" xml:space="preserve"><value>DNS resolution failed for {0}, but HTTPS connectivity worked.</value></data>
+  <data name="Network.Diagnostics.Finding.IcmpBlockedHttpsWorks" xml:space="preserve"><value>ICMP no response, but HTTPS is working.</value></data>
+  <data name="Network.Diagnostics.Finding.Ipv6Unavailable" xml:space="preserve"><value>IPv6 unavailable on the selected adapter.</value></data>
+  <data name="Network.Diagnostics.Finding.HighLatency" xml:space="preserve"><value>High latency: {0} ms median.</value></data>
+  <data name="Network.Diagnostics.Finding.HighJitter" xml:space="preserve"><value>High jitter: {0} ms.</value></data>
+  <data name="Network.Diagnostics.Finding.InstabilityDetected" xml:space="preserve"><value>Instability detected during measurement: {0}% loss, {1} ms jitter, {2} interruption(s).</value></data>
+  <data name="Network.Diagnostics.Finding.MonitorPartial" xml:space="preserve"><value>Monitoring was cancelled; results are partial.</value></data>
+  <data name="Network.Diagnostics.Finding.TracerouteInconclusive" xml:space="preserve"><value>Traceroute ended without a conclusive result.</value></data>
+  <data name="Network.Diagnostics.Finding.OperationBusy" xml:space="preserve"><value>Another network operation is in progress.</value></data>
+  <data name="Network.Diagnostics.Finding.ConnectivityInconclusive" xml:space="preserve"><value>The connectivity diagnostic did not complete.</value></data>
+  <data name="Network.Diagnostics.Finding.InterfaceAttributionLimited" xml:space="preserve"><value>Traffic origin cannot be guaranteed through the selected adapter when multiple interfaces or a VPN are present.</value></data>
+  <data name="Network.Diagnostics.History.Title" xml:space="preserve"><value>Network Diagnostics History</value></data>
+  <data name="Network.Diagnostics.History.Subtitle" xml:space="preserve"><value>Runs saved locally by explicit user action.</value></data>
+  <data name="Network.Diagnostics.History.Column.Summary" xml:space="preserve"><value>Summary</value></data>
+  <data name="Network.Diagnostics.History.Column.Findings" xml:space="preserve"><value>Findings</value></data>
+  <data name="Network.Diagnostics.History.Empty" xml:space="preserve"><value>No saved diagnostics.</value></data>
+  <data name="Network.Diagnostics.History.Load" xml:space="preserve"><value>Open</value></data>
+  <data name="Network.Diagnostics.History.NoResults" xml:space="preserve"><value>No results</value></data>
+  <data name="Network.Diagnostics.History.Loaded" xml:space="preserve"><value>Diagnostic from {0} loaded.</value></data>
+  <data name="Network.Diagnostics.History.Save" xml:space="preserve"><value>Save to history</value></data>
+  <data name="Network.Diagnostics.History.Saved" xml:space="preserve"><value>Diagnostic saved to local history.</value></data>
+  <data name="Network.Diagnostics.History.SaveFailed" xml:space="preserve"><value>Could not save history.</value></data>
+  <data name="Shutdown.OpNetworkDiagnostics" xml:space="preserve"><value>Network Diagnostics</value></data>
+  <data name="Network.Counter.Hint" xml:space="preserve"><value>Inconclusive means Windows has a neighbor record without confirmation from this scan. Use No response to see the remaining addresses.</value></data>
+  <data name="Network.Empty.NoMatch" xml:space="preserve">
+    <value>No device matches the search or filter. Clear the search or choose another filter.</value>
+  </data>
+  <data name="Network.Dns.Progress.Candidates" xml:space="preserve">
+    <value>Candidates</value>
+  </data>
+  <data name="Network.Dns.Recommend.NextStep" xml:space="preserve">
+    <value>To get a recommendation, run again on a stable connection, use Complete mode, or select more candidates.</value>
+  </data>
+  <data name="Network.Term.Title" xml:space="preserve">
+    <value>What these terms mean</value>
+  </data>
+  <data name="Network.Term.Latency" xml:space="preserve">
+    <value>Latency: time until the response arrives, in milliseconds. Lower is faster.</value>
+  </data>
+  <data name="Network.Term.Median" xml:space="preserve">
+    <value>Median: the middle value of the measured response times. Isolated spikes affect it less than the average.</value>
+  </data>
+  <data name="Network.Term.P95" xml:space="preserve">
+    <value>P95: 95% of the measured responses arrived within this time. It shows how the slower cases behave.</value>
+  </data>
+  <data name="Network.Term.Jitter" xml:space="preserve">
+    <value>Jitter: how much latency varies from one measurement to the next. Lower is more stable.</value>
+  </data>
+  <data name="Network.Term.QueryLoss" xml:space="preserve">
+    <value>Query loss: queries that got no valid response. They lower the success rate.</value>
+  </data>
+  <data name="Network.Term.PacketLoss" xml:space="preserve">
+    <value>Packet loss: share of probes that got no response. Blocked ICMP can also show up as loss.</value>
+  </data>
+  <data name="Network.Term.Dnssec" xml:space="preserve">
+    <value>DNSSEC: signatures that let the resolver detect tampered DNS answers. It does not encrypt queries.</value>
+  </data>
+  <data name="Network.Term.Doh" xml:space="preserve">
+    <value>DoH (DNS over HTTPS): sends queries encrypted over HTTPS, usually on port 443.</value>
+  </data>
+  <data name="Network.Term.Dot" xml:space="preserve">
+    <value>DoT (DNS over TLS): sends queries encrypted over a dedicated TLS connection, usually on port 853.</value>
+  </data>
+  <data name="Network.Term.Filtering" xml:space="preserve">
+    <value>Filtering policy: some providers block domains (malware, ads, adult content). That is why each policy is compared separately.</value>
+  </data>
+  <data name="Network.Diagnostics.Section.Technical" xml:space="preserve">
+    <value>Adapter technical details</value>
+  </data>
+  <data name="Network.Diagnostics.Traceroute.Placeholder" xml:space="preserve">
+    <value>E.g. 1.1.1.1 or example.com</value>
+  </data>
+  <data name="DriverInfo.NoMatch" xml:space="preserve">
+    <value>No device matches the search or filters.</value>
+  </data>
+  <data name="DriverInfo.SelectHint" xml:space="preserve">
+    <value>Select a device in the list to see its signature and signer.</value>
+  </data>
+  <data name="DriverInfo.DateNote" xml:space="preserve">
+    <value>The date is the one reported by the driver provider. An old date does not mean the driver is out of date.</value>
+  </data>
+  <data name="Network.Filter.Relevant" xml:space="preserve"><value>Devices found</value></data>
+  <data name="Network.Counter.Tested" xml:space="preserve"><value>Addresses checked</value></data>
+  <data name="Network.Dns.Simple.TestHeading" xml:space="preserve"><value>Test your DNS servers</value></data>
+  <data name="Network.Dns.Simple.Intro" xml:space="preserve"><value>Check how your current DNS responds and find addresses you can configure in Windows.</value></data>
+  <data name="Network.Dns.Simple.WindowsDns" xml:space="preserve"><value>Recommended addresses for Windows</value></data>
+  <data name="Network.Dns.Simple.CurrentGood" xml:space="preserve"><value>{0} of {1} current servers responded reliably in this test.</value></data>
+  <data name="Network.Dns.Simple.CurrentIssues" xml:space="preserve"><value>Only {0} of {1} current servers tested responded reliably. Open the details to see which servers had problems.</value></data>
+  <data name="Network.Dns.Simple.CurrentUntested" xml:space="preserve"><value>This run did not collect enough data for your current DNS.</value></data>
+  <data name="Network.Dns.Simple.Pair" xml:space="preserve"><value>{0} · {1} on preferred · At least {2} reliability · {3}. Both addresses tested.</value></data>
+  <data name="Network.Dns.Simple.RunIncomplete" xml:space="preserve"><value>The test was interrupted. Run it again to get a recommendation.</value></data>
+  <data name="Network.Dns.Simple.FamilyUntested" xml:space="preserve"><value>No servers suitable for manual setup were tested for this address family.</value></data>
+  <data name="Network.Dns.Simple.Ipv6Unavailable" xml:space="preserve"><value>Windows could not reach the servers over IPv6 on this connection.</value></data>
+  <data name="Network.Dns.Simple.TooFewResponses" xml:space="preserve"><value>The measurements did not confirm enough reliable responses to recommend a server.</value></data>
+  <data name="Network.Dns.Simple.NoTestedPair" xml:space="preserve"><value>No official pair passed the test on both addresses.</value></data>
+  <data name="Network.Dns.Simple.Documented" xml:space="preserve"><value>Matching address documented by the provider and unmeasured in this run: {0}.</value></data>
+  <data name="Network.Dns.Simple.Preferred" xml:space="preserve"><value>Preferred DNS</value></data>
+  <data name="Network.Dns.Simple.Alternate" xml:space="preserve"><value>Alternate DNS</value></data>
+  <data name="Network.Dns.Simple.CopyPreferred" xml:space="preserve"><value>Copy preferred</value></data>
+  <data name="Network.Dns.Simple.CopyAlternate" xml:space="preserve"><value>Copy alternate</value></data>
+  <data name="Network.Dns.Simple.WindowsHelp" xml:space="preserve"><value>How to configure Windows</value></data>
+  <data name="Network.Dns.Simple.WindowsSteps" xml:space="preserve"><value>In Windows 11, open Settings → Network &amp; internet → Wi-Fi or Ethernet. Open the connection properties and edit DNS server assignment. Choose Manual, then enable IPv4 or IPv6 for the displayed pair. Paste the addresses into Preferred DNS and Alternate DNS and save. WinCore Manager only copies the addresses.</value></data>
+  <data name="Network.Dns.Simple.Advanced" xml:space="preserve"><value>Advanced details</value></data>
+  <data name="Network.Dns.Simple.AllCandidates" xml:space="preserve"><value>All candidates</value></data>
+  <data name="Network.Diagnostics.Adapter.Ipv6Local" xml:space="preserve"><value>Local network only</value></data>
+  <data name="Network.Diagnostics.Adapter.Ipv6Configured" xml:space="preserve"><value>Configured</value></data>
+  <data name="Network.Diagnostics.Adapter.Link" xml:space="preserve"><value>Link speed</value></data>
+  <data name="Network.Diagnostics.Adapter.LinkBoth" xml:space="preserve"><value>{0} receive · {1} send</value></data>
+  <data name="Network.Diagnostics.Adapter.DnsIpv4" xml:space="preserve"><value>IPv4 DNS servers</value></data>
+  <data name="Network.Diagnostics.Adapter.DnsIpv6" xml:space="preserve"><value>IPv6 DNS servers</value></data>
+  <data name="Network.Diagnostics.Traceroute.Reached" xml:space="preserve"><value>Destination reached</value></data>
+  <data name="Network.Diagnostics.Traceroute.NotReached" xml:space="preserve"><value>Destination not reached in this attempt</value></data>
+  <data name="Network.Diagnostics.Traceroute.Intermediate" xml:space="preserve"><value>Router responded</value></data>
+  <data name="Network.Diagnostics.Traceroute.Approximate" xml:space="preserve"><value>≈ {0}</value></data>
+  <data name="Network.Diagnostics.Traceroute.Advanced" xml:space="preserve"><value>Individual probes</value></data>
+  <data name="Network.Dns.Recommended.Heading" xml:space="preserve"><value>Recommended DNS servers</value></data>
+  <data name="Network.Dns.Recommended.Intro" xml:space="preserve"><value>Measured alternatives from this test. Each option uses an official pair from the same provider and filtering policy.</value></data>
+  <data name="Network.Dns.Recommended.CurrentLabel" xml:space="preserve"><value>DNS servers configured in Windows</value></data>
+  <data name="Network.Dns.Recommended.TestProviders" xml:space="preserve"><value>Providers tested</value></data>
+  <data name="Network.Dns.Recommended.EvaluatedCandidates" xml:space="preserve"><value>Candidates evaluated</value></data>
+  <data name="Network.Dns.Recommended.EligibleProviders" xml:space="preserve"><value>Eligible providers for recommendation</value></data>
+  <data name="Network.Dns.Recommended.FamilyLabel" xml:space="preserve"><value>IP family</value></data>
+  <data name="Network.Dns.Recommended.BestInCategory" xml:space="preserve"><value>Best in this category</value></data>
+  <data name="Network.Dns.Recommended.Latency" xml:space="preserve"><value>Measured latency</value></data>
+  <data name="Network.Dns.Recommended.Reliability" xml:space="preserve"><value>Reliability</value></data>
+  <data name="Network.Dns.Recommended.Filtering" xml:space="preserve"><value>Filtering policy</value></data>
+  <data name="Network.Dns.Recommended.Preferred" xml:space="preserve"><value>Preferred DNS</value></data>
+  <data name="Network.Dns.Recommended.Alternate" xml:space="preserve"><value>Alternate DNS</value></data>
+  <data name="Network.Dns.Recommended.Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Network.Dns.Recommended.CopyPreferredName" xml:space="preserve"><value>Copy preferred DNS {0}</value></data>
+  <data name="Network.Dns.Recommended.CopyAlternateName" xml:space="preserve"><value>Copy alternate DNS {0}</value></data>
+  <data name="Network.Dns.Recommended.BothTested" xml:space="preserve"><value>Both addresses were tested and approved.</value></data>
+  <data name="Network.Dns.Recommended.CompareNote" xml:space="preserve"><value>The best option is highlighted only within the same filtering policy; different policies are not treated as equivalent.</value></data>
+  <data name="Network.Dns.Recommended.Fewer" xml:space="preserve"><value>Showing {0} of up to 5 alternatives: the other providers had no official pair with both addresses approved in this test.</value></data>
+  <data name="Network.Dns.Recommended.Capped" xml:space="preserve"><value>Showing the 5 best alternatives among {0} eligible providers.</value></data>
+  <data name="Network.Diagnostics.InternetTest.SharedNote" xml:space="preserve"><value>Uses the same engine as Benchmark → Network → Test internet and shares history and the last measurement.</value></data>
+  <data name="Network.Diagnostics.InternetTest.AuthorizationPending" xml:space="preserve"><value>Triggering this test remains conditioned on the owner's decision about authorization to use Cloudflare's public infrastructure. No connection is made until that decision is recorded.</value></data>
+  <data name="Network.Diagnostics.InternetTest.Action.Start" xml:space="preserve"><value>Test speed</value></data>
+  <data name="Network.Diagnostics.InternetTest.Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Network.Diagnostics.InternetTest.Upload" xml:space="preserve"><value>Upload</value></data>
+  <data name="Network.Diagnostics.InternetTest.Latency" xml:space="preserve"><value>Latency</value></data>
+  <data name="Network.Diagnostics.InternetTest.Server" xml:space="preserve"><value>Server used</value></data>
+  <data name="Network.Diagnostics.InternetTest.Transferred" xml:space="preserve"><value>Data transferred</value></data>
+  <data name="Network.Diagnostics.InternetTest.TransferredValue" xml:space="preserve"><value>{0} MB total (download {1} MB · upload {2} MB)</value></data>
+  <data name="Network.Diagnostics.InternetTest.MeasuredAt" xml:space="preserve"><value>Last measurement: {0}</value></data>
+  <data name="Network.Diagnostics.InternetTest.NoMeasurement" xml:space="preserve"><value>No compatible speed measurement in the shared history.</value></data>
+  <data name="Network.Diagnostics.InternetTest.HistoryFailed" xml:space="preserve"><value>The measurement was displayed but could not be saved to the shared history.</value></data>
 </root>

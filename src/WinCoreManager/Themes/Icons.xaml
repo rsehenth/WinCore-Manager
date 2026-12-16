@@ -47,7 +47,6 @@
     <BitmapImage x:Key="Art.dashboard" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/dashboard.png" />
     <BitmapImage x:Key="Art.dns_refresh" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/dns_refresh.png" />
     <BitmapImage x:Key="Art.drive_check" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/drive_check.png" />
-    <BitmapImage x:Key="Art.driver_updater" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/driver_updater.png" />
     <BitmapImage x:Key="Art.energy" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/energy.png" />
     <BitmapImage x:Key="Art.folder_options" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/folder_options.png" />
     <BitmapImage x:Key="Art.gpu" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/gpu.png" />
@@ -96,6 +95,7 @@
     <BitmapImage x:Key="Art.app.adwcleaner" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/adwcleaner.png" />
     <BitmapImage x:Key="Art.app.amd" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/amd.png" />
     <BitmapImage x:Key="Art.app.aspnet10" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/aspnet10.png" />
+    <BitmapImage x:Key="Art.app.windirstat" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/windirstat.png" />
     <BitmapImage x:Key="Art.app.brave" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/brave.png" />
     <BitmapImage x:Key="Art.app.directx" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/directx.png" />
     <BitmapImage x:Key="Art.app.ea" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/ea.png" />

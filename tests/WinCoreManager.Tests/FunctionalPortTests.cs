@@ -8,68 +8,10 @@ using WinCoreManager.Services.Uninstaller;
 namespace WinCoreManager.Tests;
 
 /// <summary>Testes da lógica portada do StellarHub (commit b06b84b5a55f82d1e78fdf18640dd835d957fe30):
-/// casamento de IDs de hardware do updater de drivers, rota de fallback elevado do WinGet e
+/// rota de fallback elevado do WinGet e
 /// verificação de produtos MSI pelo serviço oficial do Windows Installer.</summary>
 public sealed class FunctionalPortTests
 {
-    // ---------------------------------------------------------------- drivers (port de drivers.py _match/_id_prefix)
-    [Theory]
-    [InlineData("PCI\\VEN_14C3&DEV_0130", "PCI\\VEN_14C3&DEV_0130", true)]
-    [InlineData("PCI\\VEN_14C3&DEV_0130", "PCI\\VEN_14C3&DEV_0130&SUBSYS_1028_0A3C", true)]
-    [InlineData("PCI\\VEN_14C3&DEV_0130", "PCI\\VEN_14C3&DEV_0130&REV_01", true)]
-    [InlineData("PCI\\VEN_14C3&DEV_0130&REV_01", "PCI\\VEN_14C3&DEV_0130", true)]
-    [InlineData("ACPI\\INT340", "ACPI\\INT3400", false)]
-    [InlineData("PCI\\VEN_14C3&DEV_0130", "PCI\\VEN_14C3&DEV_0131", false)]
-    [InlineData("usb\\vid_1234&pid_5678", "USB\\VID_1234&PID_5678", true)]
-    public void Offered_hardware_id_matches_the_device_id_at_separator_boundaries(string offered, string device, bool expected) =>
-        Assert.Equal(expected, DriverUpdateService.SameDevice(offered, device));
-
-    [Fact]
-    public void Windows_Update_multi_string_hardware_ids_are_offered_individually()
-    {
-        var ids = DriverUpdateService.OfferedHardwareIds("USB\\VID_14C3&PID_7902;PCI\\VEN_14C3&DEV_7902&REV_00");
-        Assert.Equal(["USB\\VID_14C3&PID_7902", "PCI\\VEN_14C3&DEV_7902&REV_00"], ids);
-    }
-
-    [Fact]
-    public void Offer_matches_a_present_device_through_any_of_its_pnp_ids()
-    {
-        var candidate = Driver(offer: "PCI\\VEN_14C3&DEV_0130");
-        var driver = new InstalledDriver("PCI\\VEN_14C3&DEV_0130&SUBSYS_1&2", "MediaTek Wi-Fi 7", "MediaTek", "MediaTek",
-            "1.2.3.0", "oem12.inf", "PCI\\VEN_14C3&DEV_0130&REV_01", true, "MediaTek", Present: true,
-            PnpHardwareIds: "PCI\\VEN_14C3&DEV_0130&REV_01\nPCI\\VEN_14C3&DEV_0130&SUBSYS_1028_0A3C");
-        Assert.True(DriverUpdateService.Matches(candidate, driver));
-        Assert.True(DriverUpdateService.IsEligible(candidate, [driver]));
-    }
-
-    [Fact]
-    public void Offer_for_an_absent_device_stays_ineligible()
-    {
-        var candidate = Driver(offer: "PCI\\VEN_14C3&DEV_0130");
-        var ghost = new InstalledDriver("PCI\\VEN_10DE&DEV_0000", "Ghost", "Ghost", "Ghost", "1.0.0.0", "oem1.inf",
-            "PCI\\VEN_10DE&DEV_0000", true, "Ghost", Present: false);
-        Assert.False(DriverUpdateService.Matches(candidate, ghost));
-        Assert.False(DriverUpdateService.IsEligible(candidate, [ghost]));
-    }
-
-    // A leitura de InstallationBehavior que falha não pode mais tornar a oferta inesselecionável:
-    // o plano já trata "not Never" como pode reiniciar.
-    [Fact]
-    public void Offer_with_unknown_restart_behavior_is_selectable_when_the_device_matches()
-    {
-        var candidate = Driver(offer: "PCI\\VEN_14C3&DEV_0130") with { Restart = DriverRebootBehavior.Unknown };
-        var driver = new InstalledDriver("PCI\\VEN_14C3&DEV_0130", "MediaTek Wi-Fi 7", "MediaTek", "MediaTek", "1.2.3.0",
-            "oem12.inf", "PCI\\VEN_14C3&DEV_0130&REV_01", true, "MediaTek",
-            PnpHardwareIds: "PCI\\VEN_14C3&DEV_0130&REV_01");
-        Assert.True(DriverUpdateService.IsEligible(candidate, [driver]));
-        var plan = DriverUpdateService.PrepareExact(new DriverSearch([candidate], false, false, OfficialWindowsUpdate: true),
-            [new DriverIdentity(candidate.Id, candidate.Revision)], [driver]);
-        Assert.True(plan.ExecutorEnabled);
-    }
-
-    private static DriverCandidate Driver(string offer) => new(Guid.NewGuid(), 1, "MediaTek Wi-Fi 7 Driver 1.2.3.0",
-        "MediaTek", "MediaTek", offer, "1.2.3.0", new DateTime(2026, 1, 1), DriverRebootBehavior.MayRequire);
-
     // ---------------------------------------------------------------- winget (rota de fallback elevado)
     private static ProcessRunResult StandardContextUnavailable() => new()
     {

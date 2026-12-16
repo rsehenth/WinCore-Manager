@@ -6,11 +6,11 @@ This index organizes user guides, security/licensing references, technical docum
 
 - [README (English)](../README.md) — Product overview, download, verification, features, requirements, and build guide.
 - [README (Português - Brasil)](README.pt-BR.md) — Apresentação completa em português.
-- [Public Roadmap](../ROADMAP.md) — Current release (`v1.0.1`), distribution/community status, and future goals.
+- [Public Roadmap](../ROADMAP.md) — Current release (`v1.1.0`), distribution/community status, and future goals.
 - [Changelog](../CHANGELOG.md) — Version-by-version summary of changes and limitations.
 - [Support](../SUPPORT.md) — Help channels, bug reporting rules, and privacy checklist.
 - [Recovery Guide (PT / EN / ES)](../tasks/RECUPERACAO-RECOVERY.md) — Portable update rollback and `WinCoreManager.Recover.exe` instructions (bundled in portable distributions).
-- [v1.0.1 Release Notes](releases/v1.0.1.md) and [v1.0.0 Release Notes](releases/v1.0.0.md) — Bilingual release notes for the official stable releases.
+- [v1.1.0 Release Notes](releases/v1.1.0.md), [v1.0.2 Release Notes](releases/v1.0.2.md), [v1.0.1 Release Notes](releases/v1.0.1.md) and [v1.0.0 Release Notes](releases/v1.0.0.md) — Release notes for the official stable releases.
 - [Benchmark Methodology (`WCS-1`)](BENCHMARK.md) — Scoring, stress-test thermal protection, and benchmark design (Portuguese).
 
 ## Security, signing, and licensing
@@ -41,7 +41,7 @@ This index organizes user guides, security/licensing references, technical docum
 
 ## Release notes & historical planning/stage logs
 
-- **Official release notes:** [`releases/`](releases/) (`v1.0.1.md`, `v1.0.0.md` and release candidates `v1.0.0-rc.16.md` – `v1.0.0-rc.27.md`).
+- **Official release notes:** [`releases/`](releases/) (`v1.1.0.md`, `v1.0.2.md`, `v1.0.1.md`, `v1.0.0.md` and release candidates `v1.0.0-rc.16.md` – `v1.0.0-rc.27.md`).
 - **1.0.1 internal planning & stage reports:** [1.0.1 Roadmap](stable-1.0.1-roadmap.md), [1.0.1 Backlog](stable-1.0.1-backlog.md), [Etapas 01–02](stable-1.0.1-etapa01-02-atualizacoes-smart.md), [Etapas 03–04](stable-1.0.1-etapa03-04-processos-historico.md), [Etapa 05](stable-1.0.1-etapa05-revisar-selecao.md), [Etapa 05B](stable-1.0.1-etapa05B-visibilidade-comunidade.md), [Etapa 05C](stable-1.0.1-etapa05C-seguranca-winget-ci.md), [Etapa 06](stable-1.0.1-etapa06-integracao-validacao.md), [Etapa 08B](stable-1.0.1-etapa08B-distribuicao-visibilidade.md).
 - **1.0.0 & Post-RC.26 historical records:** `stable-1.0.0-*.md` and `post-rc26-*.md` files preserved in `docs/` for traceability.
 - **Local verification evidence:** Build logs, `.trx` test runs, and raw capture artifacts are kept strictly outside Git in local evidence folders (`D:\Testes\WinCoreManager-Evidence\...`).

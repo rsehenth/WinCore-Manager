@@ -77,9 +77,6 @@
         <DataTemplate DataType="{x:Type vm:PrivacyViewModel}">
             <views:PrivacyView DataContext="{Binding Presentation}" />
         </DataTemplate>
-        <DataTemplate DataType="{x:Type vm:DriversViewModel}">
-            <views:DriversView DataContext="{Binding Presentation}" />
-        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:HistoryViewModel}">
             <views:HistoryPage />
         </DataTemplate>
@@ -88,6 +85,9 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:AboutViewModel}">
             <views:AboutPage />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:NetworkViewModel}">
+            <views:NetworkPage />
         </DataTemplate>
     </Window.Resources>
 

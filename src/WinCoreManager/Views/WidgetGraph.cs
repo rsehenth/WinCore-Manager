@@ -40,18 +40,18 @@ public sealed class WidgetGraph : FrameworkElement
         if (_line is not null && _grid is not null) return;
         var stroke = StrokeBrush;
         _line = new Pen(stroke, 1.5) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-        _line.Freeze();
+        if (_line.CanFreeze) _line.Freeze();
         // A translucent pen instead of PushOpacity: no offscreen opacity group per graph and frame.
         var gridBrush = GridBrush.CloneCurrentValue();
         gridBrush.Opacity = 0.35;
-        gridBrush.Freeze();
+        if (gridBrush.CanFreeze) gridBrush.Freeze();
         _grid = new Pen(gridBrush, 0.75) { DashStyle = new DashStyle([2, 3], 0) };
-        _grid.Freeze();
+        if (_grid.CanFreeze) _grid.Freeze();
         var color = (stroke as SolidColorBrush)?.Color ?? Colors.Gray;
         _fill = new LinearGradientBrush(Color.FromArgb(56, color.R, color.G, color.B), Color.FromArgb(0, color.R, color.G, color.B), 90);
-        _fill.Freeze();
+        if (_fill.CanFreeze) _fill.Freeze();
         _halo = new SolidColorBrush(Color.FromArgb(70, color.R, color.G, color.B));
-        _halo.Freeze();
+        if (_halo.CanFreeze) _halo.Freeze();
     }
 
     protected override void OnRender(DrawingContext context)
@@ -110,8 +110,8 @@ public sealed class WidgetGraph : FrameworkElement
             }
             Flush();
         }
-        line.Freeze();
-        area.Freeze();
+        if (line.CanFreeze) line.Freeze();
+        if (area.CanFreeze) area.Freeze();
         context.DrawGeometry(_fill, null, area);
         context.DrawGeometry(null, _line, line);
         if (last is { } latest)

@@ -257,12 +257,12 @@ public sealed class StableEtapa02Tests
             }
 
             hub.SearchText = "";
-            Assert.Equal(75, hub.CatalogCards.Count);
+            Assert.Equal(77, hub.CatalogCards.Count);
             Assert.Single(hub.CatalogCards, card => card.Key == "marktext");
-            Assert.Equal(75, Assert.Single(hub.Categories, category => category.Value == AppCategory.All).Count);
-            Assert.Equal(4, Assert.Single(hub.Categories, category => category.Value == AppCategory.Productivity).Count);
-            Assert.Contains("75", hub.Subtitle);
-            Assert.Equal(75, model.Results.Count);
+            Assert.Equal(77, Assert.Single(hub.Categories, category => category.Value == AppCategory.All).Count);
+            Assert.Equal(5, Assert.Single(hub.Categories, category => category.Value == AppCategory.Productivity).Count);
+            Assert.Contains("77", hub.Subtitle);
+            Assert.Equal(77, model.Results.Count);
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
         return Task.CompletedTask;
