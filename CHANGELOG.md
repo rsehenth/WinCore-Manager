@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.0 - Stable
+
+### English (US)
+
+- Added a local network scanner, DNS benchmarks with informational recommendations and network diagnostics.
+- Replaced the driver updater with a read-only driver inventory in My Computer.
+- Added OpenBot, Docker Desktop and nine local logos in App Center.
+- Fixed High Contrast rendering in App Center gauges, Process Monitor and the floating widget.
+
+### Português (Brasil)
+
+- Adicionados scanner de rede local, benchmark DNS com recomendações informativas e diagnóstico de rede.
+- Substituído o atualizador de drivers por um inventário somente leitura em Meu Computador.
+- Adicionados OpenBot, Docker Desktop e nove logos locais à Central de Apps.
+- Corrigida a renderização em Alto Contraste nos medidores da Central de Apps, no Monitor de Processos e no widget.
+
+[Release notes / Notas de release](docs/releases/v1.1.0.md)
+
 ## 1.0.2 - Stable security update
 
 ### English (US)

@@ -117,7 +117,8 @@ O WinCore Manager inicia com permissões padrão e pede elevação via UAC apena
 | --- | --- |
 | **Painel** | Medidores ao vivo de CPU, memória, GPU e disco do sistema, edição/ativação do Windows, resumo de hardware, saúde dos discos, alertas recentes e desempenho. |
 | **Atualizações** | Atualização em lote via WinGet com revisão da fila, progresso detalhado de download e instalação, isolamento de falhas, recuperação de fila e ocultação de pacotes. |
-| **Informações de Drivers** (branch de desenvolvimento) | Inventário local de dispositivos e drivers, somente leitura, em Meu Computador. Este recurso não integra a versão pública 1.0.2. |
+| **Informações de Drivers** | Inventário local de dispositivos e drivers, somente leitura, em Meu Computador. |
+| **Rede e Internet** | Scanner de rede local, benchmark DNS com recomendações informativas e diagnóstico de conexão com monitoramento de estabilidade e traceroute. |
 | **Manutenção** | Execução supervisionada de `SFC`, `DISM`, `CHKDSK /scan`, Reparo Completo (`DISM` + `SFC`), limpeza de DNS, Saúde dos Discos (ATA/NVMe SMART) e visualizador somente leitura de Eventos do Windows. |
 | **Desinstalador Avançado** | Separa programas principais de componentes técnicos, oferece investigação opcional de resíduos com revisão em lotes, quarentena de arquivos e backups verificáveis do Registro. |
 | **Inicializar** | Gerencia entradas Run do Registro, atalhos da pasta Inicializar, tarefas agendadas e tarefas da Store com aplicação em lote e resolução de ícones locais. |
@@ -127,7 +128,7 @@ O WinCore Manager inicia com permissões padrão e pede elevação via UAC apena
 | **Meu Computador e Sensores** | Inventário completo do sistema e hardware (exportação TXT) e telemetria de CPU/memória/discos/NVIDIA (temperatura Intel exige admin + [PawnIO](https://pawnio.eu/) 2.2+). |
 | **Monitor de Processos e Widget** | Visão geral, lista/grupos/árvore de processos, recomendações, encerramento verificado de apps, bandeja, instância única e widget flutuante **WinCore Monitor**. |
 | **Benchmark** | Testes de CPU, GPU, memória, disco e rede (pontuação `WCS-1` em [BENCHMARK.md](BENCHMARK.md)) e testes de estresse de CPU/GPU com proteção térmica. |
-| **Central de Apps** | Catálogo com 75 aplicativos recomendados via `winget`, `msstore` ou fabricante, verificação de instalados, kits salvos e ativação de `.NET Framework 3.5`. |
+| **Central de Apps** | Catálogo com 77 aplicativos recomendados via `winget`, `msstore` ou fabricante, verificação de instalados, kits salvos e ativação de `.NET Framework 3.5`. |
 | **Configurações e Idiomas** | Histórico local pesquisável em SQLite, interface em **Português (Brasil)**, **English (US)** e **Español**, temas Claro, Escuro e Alto Contraste e efeitos sonoros configuráveis. |
 
 <details>

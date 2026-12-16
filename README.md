@@ -117,7 +117,8 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 | --- | --- |
 | **Dashboard** | Live CPU, memory, GPU, and system-drive gauges, Windows edition/activation status, hardware summary, drive health, recent alerts, activity feed, and performance summary. |
 | **Updates** | Supervised Windows application updates via WinGet with queue review, live download/install progress, failure isolation, interrupted-queue recovery, and update hiding. |
-| **Driver Information** (development branch) | Read-only local device and driver inventory in My Computer. This feature is not part of the public 1.0.2 release. |
+| **Driver Information** | Read-only inventory of local devices and drivers in My Computer. |
+| **Network & Internet** | Local network scanner, DNS benchmarks with informational recommendations, and connection diagnostics with stability monitoring and traceroute. |
 | **Maintenance** | Supervised `SFC`, `DISM`, `CHKDSK /scan`, Full Repair (`DISM` + `SFC`), DNS flush, Disk Health (ATA/NVMe condition and SMART attributes), and read-only Windows Events viewer. |
 | **Advanced Uninstaller** | Separates main programs from technical components, optionally investigates leftover files and Registry keys with batch review, quarantines files, and creates verifiable Registry backups. |
 | **Startup** | Manages Registry Run keys, Startup folder shortcuts, scheduled tasks, and Store startup tasks with staged apply/discard and local icon resolution. |
@@ -127,7 +128,7 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 | **My Computer & Sensors** | Full hardware and OS inventory (TXT export) plus CPU/memory/drive/NVIDIA telemetry (Intel CPU temp requires admin + [PawnIO](https://pawnio.eu/) 2.2+). |
 | **Process Monitor & Widget** | Overview, app-grouped/tree process list, recommendations, verified app close/termination actions, tray mode, single-instance focus, and floating **WinCore Monitor** widget. |
 | **Benchmark** | CPU, GPU, memory, disk, and network benchmarks (`WCS-1` score in [docs/BENCHMARK.md](docs/BENCHMARK.md)) plus thermal-protected CPU/GPU stress tests. |
-| **App Center** | 75 curated recommended apps across categories via `winget`, `msstore`, or publisher links, installed-status checks, saved kits, and `.NET Framework 3.5` toggle. |
+| **App Center** | 77 curated recommended apps across categories via `winget`, `msstore`, or publisher links, installed-status checks, saved kits, and `.NET Framework 3.5` toggle. |
 | **Settings & Localization** | Searchable local SQLite operation history, **English (US)**, **Português (Brasil)**, and **Español** UI, Light/Dark/High Contrast themes, and optional sound effects. |
 
 <details>

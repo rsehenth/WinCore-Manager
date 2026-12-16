@@ -2,7 +2,7 @@
 
 | Componente | Versão | Licença e atribuição |
 | --- | --- | --- |
-| Runtime .NET e Windows Desktop/WPF | 10.0.15 | MIT. Microsoft, .NET Foundation e colaboradores. Textos e avisos em `NET-*` e `WPF-*`. |
+| Runtime .NET e Windows Desktop/WPF | 10.0.16 | MIT. Microsoft, .NET Foundation e colaboradores. Textos e avisos em `NET-*` e `WPF-*`. |
 | CommunityToolkit.Mvvm | 8.4.0 | MIT. .NET Foundation e colaboradores. Texto e avisos em `CommunityToolkit-MVVM-*`. |
 | Microsoft.Data.Sqlite e Microsoft.Data.Sqlite.Core | 10.0.15 | MIT. Copyright Microsoft Corporation. Texto MIT em `NET-LICENSE.txt`. |
 | Microsoft.Extensions.DependencyInjection e Abstractions | 10.0.0 | MIT. Copyright Microsoft Corporation. Texto MIT em `NET-LICENSE.txt` e avisos em `Microsoft-Extensions-DI-*`. |
@@ -23,7 +23,7 @@
 | Cloudflare Speedtest (referência histórica da metodologia do teste de velocidade; motor nativo removido da distribuição na Etapa 06D) | `564a2c113a0e2c014dc6377c13375524c252c3ee` | MIT, Copyright (c) 2023 Cloudflare. Texto em `CloudflareSpeedtest-LICENSE.txt`; adaptações históricas em `NOTICE-CloudflareSpeedtest.md`. |
 | LibreSpeed (referência histórica do protocolo e da metodologia do teste de velocidade; motor nativo removido da distribuição na Etapa 06D) | `8ff85efeb8e290101ac9e6959ad09ba03e15b8fe` / `172e15bf45c3fd00b20825c1f084c44701fd7aa0` | LGPL-3.0 (compatível com GPL-3.0). Texto em `LibreSpeed-LICENSE.txt`; adaptações históricas em `NOTICE-LibreSpeed.md`. |
 
-A integração nativa de teste de velocidade Cloudflare/LibreSpeed foi adiada até que existam autorização dos provedores e metodologia de medição suficientemente representativa; os avisos e textos de licença permanecem como referência histórica. A seção Teste de velocidade da Internet oferece apenas links externos abertos no navegador padrão por ação do usuário.
+A integração nativa de teste de velocidade Cloudflare/LibreSpeed foi adiada até que existam autorização dos provedores e metodologia de medição suficientemente representativa; os avisos e textos de licença permanecem como referência histórica. No Diagnóstico de Rede, o teste integrado fica desabilitado enquanto a autorização estiver pendente. Os links externos abrem no navegador padrão por ação do usuário.
 
 Integração opcional com NVML por meio do driver NVIDIA instalado no Windows. O pacote portátil distribui somente o código de chamadas à API. Os binários e termos do driver pertencem à instalação NVIDIA. [Documentação NVML](https://docs.nvidia.com/deploy/nvml-api/latest/index.html)
 

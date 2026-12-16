@@ -90,16 +90,27 @@ jobs:
           [xml] $props = Get-Content ./Directory.Build.props -Raw
           $version = $props.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
           $upgrade = @{}
-          if ($version -ceq '1.0.2') {
-            $baseline = Join-Path $env:RUNNER_TEMP 'WinCoreManager-1.0.1-win-x64-setup.exe'
-            $url = 'https://github.com/rsehenth/WinCore-Manager/releases/download/v1.0.1/WinCoreManager-1.0.1-win-x64-setup.exe'
+          $baselineVersion = ''
+          switch -CaseSensitive ($version) {
+            '1.0.2' {
+              $baselineVersion = '1.0.1'
+              $expected = '07D1BF5B9F27A9B5EF2520C5DBA082B3A4BDBE3F9E18B2DC86EC356B7DFB2F1D'
+            }
+            '1.1.0' {
+              $baselineVersion = '1.0.2'
+              $expected = '706DD11F0A76A698CA42CB391960395D3E35F9F82095881B99E6F396CD73580B'
+            }
+          }
+          if ($baselineVersion) {
+            $name = "WinCoreManager-$baselineVersion-win-x64-setup.exe"
+            $baseline = Join-Path $env:RUNNER_TEMP $name
+            $url = "https://github.com/rsehenth/WinCore-Manager/releases/download/v$baselineVersion/$name"
             Invoke-WebRequest -Uri $url -OutFile $baseline -UseBasicParsing
-            $expected = '07D1BF5B9F27A9B5EF2520C5DBA082B3A4BDBE3F9E18B2DC86EC356B7DFB2F1D'
             if ((Get-FileHash -LiteralPath $baseline -Algorithm SHA256).Hash -cne $expected) {
-              throw 'The published 1.0.1 installer does not match the pinned SHA-256.'
+              throw "The published $baselineVersion installer does not match the pinned SHA-256."
             }
             $upgrade.PreviousStableInstaller = $baseline
-            $upgrade.PreviousStableVersion = '1.0.1'
+            $upgrade.PreviousStableVersion = $baselineVersion
           }
           ./tools/Test-WinCoreInstaller.ps1 -Version $version -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'wincore-candidate') -EvidenceDirectory (Join-Path $env:RUNNER_TEMP 'wincore-install-logs') -DowngradeInstaller (Join-Path $env:RUNNER_TEMP 'wincore-downgrade/WinCoreManager-0.9.0-win-x64-setup.exe') @upgrade
       - name: Save installer lifecycle logs
