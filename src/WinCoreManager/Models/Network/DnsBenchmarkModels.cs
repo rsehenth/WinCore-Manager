@@ -23,7 +23,8 @@ public enum DnsCandidateSource { Current = 1, Custom = 2, Catalog = 4, Control =
 public sealed record DnsCatalogProfile(string Id, string Provider, string Name, DnsFiltering Filtering,
     bool? DeclaredDnssec, IReadOnlyList<string> Addresses, IReadOnlyList<DnsProtocol> Protocols,
     string? DohUri, string? DotHost, string EndpointSource, string PrivacySource, string? DnssecSource,
-    bool Quick = false, IReadOnlyList<string>? DohAddresses = null, IReadOnlyList<string>? DotAddresses = null);
+    bool Quick = false, IReadOnlyList<string>? DohAddresses = null, IReadOnlyList<string>? DotAddresses = null,
+    bool AutoSelect = true, string? RegionScope = null, string? TermsSource = null);
 
 public sealed record DnsCatalogSnapshot(int Version, DateOnly VerifiedOn, IReadOnlyList<DnsCatalogProfile> Profiles);
 

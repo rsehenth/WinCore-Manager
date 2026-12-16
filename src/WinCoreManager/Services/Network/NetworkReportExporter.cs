@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using WinCoreManager.Localization;
 using WinCoreManager.Models.Network;
+using WinCoreManager.Services.Network.Dns;
 
 namespace WinCoreManager.Services.Network;
 
@@ -13,6 +14,8 @@ internal static class NetworkReportExporter
 
     internal static string SuggestedCsvName(DateTime at) => $"WinCore-Rede-{at:yyyy-MM-dd-HHmmss}.csv";
     internal static string SuggestedTxtName(DateTime at) => $"WinCore-Rede-{at:yyyy-MM-dd-HHmmss}.txt";
+    internal static string SuggestedDnsCsvName(DateTime at) => $"WinCore-DNS-{at:yyyy-MM-dd-HHmmss}.csv";
+    internal static string SuggestedDnsTxtName(DateTime at) => $"WinCore-DNS-{at:yyyy-MM-dd-HHmmss}.txt";
 
     internal static Task WriteCsvAsync(string path, IReadOnlyList<HostResult> hosts, CultureInfo culture) =>
         File.WriteAllTextAsync(path, BuildCsv(hosts, culture), Utf8Bom);
@@ -20,6 +23,13 @@ internal static class NetworkReportExporter
     internal static Task WriteTxtAsync(string path, NetworkScanRun run, IReadOnlyList<HostResult> hosts,
         CultureInfo culture, DateTimeOffset exportedAt) =>
         File.WriteAllTextAsync(path, BuildTxt(run, hosts, culture, exportedAt), Utf8Bom);
+
+    internal static Task WriteDnsCsvAsync(string path, DnsBenchmarkResult result, string? adapterName, CultureInfo culture) =>
+        File.WriteAllTextAsync(path, BuildDnsCsv(result, adapterName, culture), Utf8Bom);
+
+    internal static Task WriteDnsTxtAsync(string path, DnsBenchmarkResult result, string? adapterName,
+        CultureInfo culture, DateTimeOffset exportedAt) =>
+        File.WriteAllTextAsync(path, BuildDnsTxt(result, adapterName, culture, exportedAt), Utf8Bom);
 
     internal static string BuildCsv(IReadOnlyList<HostResult> hosts, CultureInfo culture)
     {
@@ -192,4 +202,225 @@ internal static class NetworkReportExporter
 
     internal static string Format(CultureInfo culture, string key, params object?[] arguments) =>
         string.Format(culture, Text(culture, key), arguments);
+
+    internal static string BuildDnsCsv(DnsBenchmarkResult result, string? adapterName, CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        var ranks = BuildRankLookup(result);
+        var roles = BuildRoleLookup(result, culture);
+        string[] headers =
+        [
+            Text(culture, "Network.Dns.Column.Rank"),
+            Text(culture, "Network.Dns.Export.ColRecommendation"),
+            Text(culture, "Network.Dns.Column.Provider"),
+            Text(culture, "Network.Dns.Export.ColName"),
+            Text(culture, "Network.Dns.Column.Address"),
+            Text(culture, "Network.Dns.Export.ColPort"),
+            Text(culture, "Network.Dns.Column.Protocol"),
+            Text(culture, "Network.Dns.Column.Family"),
+            Text(culture, "Network.Dns.Column.Filtering"),
+            Text(culture, "Network.Dns.Column.Endpoint"),
+            Text(culture, "Network.Dns.Column.Source"),
+            Text(culture, "Network.Dns.Column.State"),
+            Text(culture, "Network.Dns.Column.ValidSamples"),
+            Text(culture, "Network.Dns.Export.ColPlannedSamples"),
+            Text(culture, "Network.Dns.Column.SuccessRate"),
+            Text(culture, "Network.Dns.Column.MinMs"),
+            Text(culture, "Network.Dns.Column.MedianMs"),
+            Text(culture, "Network.Dns.Column.MeanMs"),
+            Text(culture, "Network.Dns.Column.P95Ms"),
+            Text(culture, "Network.Dns.Column.MaxMs"),
+            Text(culture, "Network.Dns.Column.JitterMs"),
+            Text(culture, "Network.Dns.Column.StdDevMs"),
+            Text(culture, "Network.Dns.Category.Cached"),
+            Text(culture, "Network.Dns.Category.Uncached"),
+            Text(culture, "Network.Dns.Category.DotCom"),
+            Text(culture, "Network.Dns.Column.Timeouts"),
+            Text(culture, "Network.Dns.Column.Failures"),
+            Text(culture, "Network.Dns.Column.Filtered"),
+            Text(culture, "Network.Dns.Column.Omitted"),
+            Text(culture, "Network.Dns.Export.ColInterrupted"),
+            Text(culture, "Network.Dns.Column.Dnssec"),
+            Text(culture, "Network.Dns.Column.NxDomain"),
+            Text(culture, "Network.Dns.Column.Connectivity"),
+            Text(culture, "Network.Dns.Column.HandshakeMs"),
+            Text(culture, "Network.Dns.Column.Reconnects"),
+            Text(culture, "Network.Dns.Export.ColMode"),
+            Text(culture, "Network.Dns.Export.ColAdapter"),
+        ];
+
+        var builder = new StringBuilder().AppendLine(string.Join(',', headers.Select(CsvCell)));
+        foreach (var item in result.Candidates)
+        {
+            var c = item.Candidate;
+            var s = item.Overall;
+            item.ByCategory.TryGetValue(DnsCategory.Cached, out var cached);
+            item.ByCategory.TryGetValue(DnsCategory.UncachedApproximation, out var uncached);
+            item.ByCategory.TryGetValue(DnsCategory.DotCom, out var dotCom);
+            var rankText = ranks.TryGetValue(c.Key, out var rank) ? rank.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            var roleText = roles.TryGetValue(c.Key, out var role) ? role : string.Empty;
+            var row = new[]
+            {
+                rankText,
+                roleText,
+                TextSanitizer.Clean(c.Provider ?? c.Name, 100),
+                TextSanitizer.Clean(c.Name, 160),
+                c.Address,
+                c.Port.ToString(CultureInfo.InvariantCulture),
+                DnsTextFormatter.ProtocolText(c.Protocol),
+                DnsTextFormatter.FamilyText(c.Family, culture),
+                DnsTextFormatter.FilteringText(c.Filtering, culture),
+                c.DohUri ?? c.DotHost ?? string.Empty,
+                DnsTextFormatter.SourceText(c.Source, culture),
+                DnsTextFormatter.CandidateStateText(item.State, culture),
+                s.ValidSamples.ToString(CultureInfo.InvariantCulture),
+                result.Plan.SamplesPerCandidate.ToString(CultureInfo.InvariantCulture),
+                s.SuccessRate is { } rate ? (rate * 100.0).ToString("0.0", CultureInfo.InvariantCulture) : string.Empty,
+                CsvMs(s.MinMs),
+                CsvMs(s.MedianMs),
+                CsvMs(s.MeanMs),
+                CsvMs(s.P95Ms),
+                CsvMs(s.MaxMs),
+                CsvMs(s.JitterMs),
+                CsvMs(s.StandardDeviationMs),
+                CsvMs(cached?.MedianMs),
+                CsvMs(uncached?.MedianMs),
+                CsvMs(dotCom?.MedianMs),
+                s.Timeouts.ToString(CultureInfo.InvariantCulture),
+                s.Failures.ToString(CultureInfo.InvariantCulture),
+                s.SuspectedFiltered.ToString(CultureInfo.InvariantCulture),
+                item.Queries.Omitted.ToString(CultureInfo.InvariantCulture),
+                item.Queries.Interrupted.ToString(CultureInfo.InvariantCulture),
+                DnsTextFormatter.DiagnosisText(item.Dnssec, culture),
+                DnsTextFormatter.DiagnosisText(item.NxDomain, culture),
+                DnsTextFormatter.DiagnosisText(item.Connectivity, culture),
+                CsvMs(item.Connections.InitialHandshakeMs),
+                item.Connections.Reconnects.ToString(CultureInfo.InvariantCulture),
+                DnsTextFormatter.ModeText(result.Plan.Mode, culture),
+                TextSanitizer.Clean(adapterName ?? result.Plan.AdapterId ?? string.Empty, 200),
+            };
+            builder.AppendLine(string.Join(',', row.Select(CsvCell)));
+        }
+        return builder.ToString();
+    }
+
+    internal static string BuildDnsTxt(DnsBenchmarkResult result, string? adapterName, CultureInfo culture, DateTimeOffset exportedAt)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        var text = new StringBuilder();
+        var plan = result.Plan;
+        var ranks = BuildRankLookup(result);
+
+        text.AppendLine(Text(culture, "Network.Dns.Export.ReportTitle"));
+        text.AppendLine(SeparatorLine);
+        text.AppendLine();
+        text.AppendLine(Format(culture, "Network.Export.Date", exportedAt.ToLocalTime().ToString("g", culture)));
+        text.AppendLine($"{Text(culture, "Network.Dns.Config.Mode")}: {DnsTextFormatter.ModeText(plan.Mode, culture)}");
+        text.AppendLine($"{Text(culture, "Network.Dns.Export.State")}: {DnsTextFormatter.BenchmarkStateText(result.State, culture)}");
+        if (!string.IsNullOrWhiteSpace(result.Reason))
+            text.AppendLine($"{Text(culture, "Network.Dns.Export.Reason")}: {DnsTextFormatter.ResultReasonText(result.Reason, culture)}");
+        if (!string.IsNullOrWhiteSpace(adapterName))
+            text.AppendLine($"{Text(culture, "Network.Dns.Config.AdapterRef")}: {TextSanitizer.Clean(adapterName, 200)}");
+        var protocols = string.Join(", ", plan.Candidates.Select(c => DnsTextFormatter.ProtocolText(c.Protocol)).Distinct());
+        var families = string.Join(", ", plan.Candidates.Select(c => DnsTextFormatter.FamilyText(c.Family, culture)).Distinct());
+        text.AppendLine($"{Text(culture, "Network.Dns.Config.Protocols")}: {protocols}");
+        text.AppendLine($"{Text(culture, "Network.Dns.Export.Families")}: {families}");
+        text.AppendLine($"{Text(culture, "Network.Dns.Export.Samples")}: {plan.SamplesPerCandidate} ({Text(culture, "Network.Dns.Export.Requested")}: {plan.RequestedSamples})");
+        text.AppendLine($"{Text(culture, "Network.Dns.Export.Queries")}: {result.Queries.Finalized}/{result.Queries.Planned} ({Text(culture, "Network.Dns.Column.Omitted")}: {result.Queries.Omitted}, {Text(culture, "Network.Dns.Export.ColInterrupted")}: {result.Queries.Interrupted})");
+        text.AppendLine($"{Text(culture, "Network.Dns.Export.Duration")}: {result.Elapsed.TotalSeconds.ToString("0.0", culture)} s");
+        text.AppendLine();
+
+        text.AppendLine(SeparatorLine);
+        text.AppendLine(Text(culture, "Network.Dns.Export.MethodologyHeading"));
+        text.AppendLine(SeparatorLine);
+        text.AppendLine(Text(culture, "Network.Dns.Export.MethodologyBody"));
+        text.AppendLine(Text(culture, "Network.Dns.Adapter.RouteNote"));
+        text.AppendLine(Text(culture, "Network.Dns.Recommend.ManualOnlyNote"));
+        text.AppendLine();
+
+        text.AppendLine(SeparatorLine);
+        text.AppendLine(Text(culture, "Network.Dns.Export.RecommendationsHeading"));
+        text.AppendLine(SeparatorLine);
+        if (result.Ranking.Count == 0)
+        {
+            text.AppendLine(Text(culture, "Network.Dns.Recommend.NoneAvailable"));
+        }
+        else
+        {
+            foreach (var group in result.Ranking)
+            {
+                text.AppendLine($"[{DnsTextFormatter.FormatGroupTitle(group.Protocol, group.Family, group.Filtering, culture)}]");
+                if (group.Recommendation is not { } rec)
+                {
+                    text.AppendLine($"  {Text(culture, "Network.Dns.Recommend.NoneAvailable")}");
+                    continue;
+                }
+                text.AppendLine($"  {Text(culture, "Network.Dns.Recommend.Primary")}: {rec.Primary.Name} — {DnsTextFormatter.FormatEndpoint(rec.Primary)}");
+                if (rec.Secondary is { } sec)
+                    text.AppendLine($"  {Text(culture, "Network.Dns.Recommend.Secondary")}: {sec.Name} — {DnsTextFormatter.FormatEndpoint(sec)}");
+                text.AppendLine($"  {Text(culture, "Network.Dns.Recommend.ReasonLabel")}: {DnsTextFormatter.RecommendationReasonText(rec.ReasonCode, culture)}");
+                foreach (var comp in rec.CurrentComparisons)
+                {
+                    var delta = comp.DifferenceMs is { } d
+                        ? (d >= 0 ? $"+{d.ToString("0.0", culture)} ms" : $"{d.ToString("0.0", culture)} ms")
+                        : Text(culture, "Network.Dns.Unavailable");
+                    text.AppendLine($"  {Text(culture, "Network.Dns.Recommend.VsCurrent")} ({comp.Current.Address}): {DnsTextFormatter.FormatLatency(comp.CurrentMedianMs, culture)} | Delta: {delta}");
+                }
+                foreach (var limit in rec.Limitations)
+                    text.AppendLine($"  - {DnsTextFormatter.LimitationText(limit, culture)}");
+            }
+        }
+        text.AppendLine();
+
+        text.AppendLine(SeparatorLine);
+        text.AppendLine(Text(culture, "Network.Dns.Export.CandidatesHeading"));
+        text.AppendLine(SeparatorLine);
+        foreach (var item in result.Candidates)
+        {
+            var c = item.Candidate;
+            var s = item.Overall;
+            var rankDisplay = ranks.TryGetValue(c.Key, out var r) ? $"#{r}" : "—";
+            text.AppendLine($"{rankDisplay} | {TextSanitizer.Clean(c.Name, 160)} ({DnsTextFormatter.ProtocolText(c.Protocol)} / {DnsTextFormatter.FamilyText(c.Family, culture)} / {DnsTextFormatter.FilteringText(c.Filtering, culture)})");
+            text.AppendLine($"  {Text(culture, "Network.Dns.Column.Address")}: {DnsTextFormatter.FormatEndpoint(c)} | {Text(culture, "Network.Dns.Column.Source")}: {DnsTextFormatter.SourceText(c.Source, culture)} | {Text(culture, "Network.Dns.Column.State")}: {DnsTextFormatter.CandidateStateText(item.State, culture)}");
+            text.AppendLine($"  {Text(culture, "Network.Dns.Column.MedianMs")}: {DnsTextFormatter.FormatLatency(s.MedianMs, culture)} | {Text(culture, "Network.Dns.Column.MinMs")}: {DnsTextFormatter.FormatLatency(s.MinMs, culture)} | {Text(culture, "Network.Dns.Column.MaxMs")}: {DnsTextFormatter.FormatLatency(s.MaxMs, culture)} | {Text(culture, "Network.Dns.Column.P95Ms")}: {DnsTextFormatter.FormatLatency(s.P95Ms, culture)}");
+            text.AppendLine($"  {Text(culture, "Network.Dns.Column.MeanMs")}: {DnsTextFormatter.FormatLatency(s.MeanMs, culture)} | {Text(culture, "Network.Dns.Column.JitterMs")}: {DnsTextFormatter.FormatLatency(s.JitterMs, culture)} | {Text(culture, "Network.Dns.Column.StdDevMs")}: {DnsTextFormatter.FormatLatency(s.StandardDeviationMs, culture)}");
+            text.AppendLine($"  {Text(culture, "Network.Dns.Column.SuccessRate")}: {DnsTextFormatter.FormatRate(s.SuccessRate, culture)} ({s.ValidSamples}/{plan.SamplesPerCandidate}) | {Text(culture, "Network.Dns.Column.Timeouts")}: {s.Timeouts} | {Text(culture, "Network.Dns.Column.Failures")}: {s.Failures} | {Text(culture, "Network.Dns.Column.Filtered")}: {s.SuspectedFiltered}");
+            text.AppendLine($"  {Text(culture, "Network.Dns.Column.Dnssec")}: {DnsTextFormatter.DiagnosisText(item.Dnssec, culture)} | {Text(culture, "Network.Dns.Column.NxDomain")}: {DnsTextFormatter.DiagnosisText(item.NxDomain, culture)} | {Text(culture, "Network.Dns.Column.Connectivity")}: {DnsTextFormatter.DiagnosisText(item.Connectivity, culture)}");
+            if (item.Connections.InitialHandshakeMs.HasValue || item.Connections.Reconnects > 0)
+                text.AppendLine($"  {Text(culture, "Network.Dns.Column.HandshakeMs")}: {DnsTextFormatter.FormatLatency(item.Connections.InitialHandshakeMs, culture)} | {Text(culture, "Network.Dns.Column.Reconnects")}: {item.Connections.Reconnects}");
+            text.AppendLine();
+        }
+        return text.ToString();
+    }
+
+    private static string CsvMs(double? value) =>
+        value is { } ms && double.IsFinite(ms) ? ms.ToString("0.0", CultureInfo.InvariantCulture) : string.Empty;
+
+    private static Dictionary<string, int> BuildRankLookup(DnsBenchmarkResult result)
+    {
+        var map = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var group in result.Ranking)
+        {
+            for (var i = 0; i < group.Ordered.Count; i++)
+            {
+                var candidate = group.Ordered[i];
+                if (candidate.State == DnsCandidateState.Measured && candidate.Overall.MedianMs.HasValue)
+                    map[candidate.Candidate.Key] = i + 1;
+            }
+        }
+        return map;
+    }
+
+    private static Dictionary<string, string> BuildRoleLookup(DnsBenchmarkResult result, CultureInfo culture)
+    {
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var group in result.Ranking)
+        {
+            if (group.Recommendation is not { } rec) continue;
+            map[rec.Primary.Key] = Text(culture, "Network.Dns.Recommend.Primary");
+            if (rec.Secondary is { } sec && !map.ContainsKey(sec.Key))
+                map[sec.Key] = Text(culture, "Network.Dns.Recommend.Secondary");
+        }
+        return map;
+    }
 }

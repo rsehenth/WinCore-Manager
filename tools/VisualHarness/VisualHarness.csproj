@@ -6,7 +6,7 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <SatelliteResourceLanguages>en;en-US</SatelliteResourceLanguages>
+    <SatelliteResourceLanguages>en;en-US;es;es-ES</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\WinCoreManager\WinCoreManager.csproj" />

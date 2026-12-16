@@ -249,6 +249,8 @@
       "name": "DNS4EU Protective",
       "filtering": "Security",
       "declaredDnssec": true,
+      "autoSelect": false,
+      "regionScope": "Europe",
       "addresses": [
         "86.54.11.201",
         "2a13:1001::86:54:11:201"
@@ -262,26 +264,9 @@
       "endpointSource": "https://joindns4.eu/for-public",
       "privacySource": "https://legal-documents-dns4eu.s3.fr-par.scw.cloud/DNS4EU-Public-DNS-Resolver-policy-2025.pdf",
       "dnssecSource": "https://legal-documents-dns4eu.s3.fr-par.scw.cloud/DNS4EU-Public-Resolver-Terms-of-Use.pdf",
+      "termsSource": "https://legal-documents-dns4eu.s3.fr-par.scw.cloud/DNS4EU-Public-Resolver-Terms-of-Use.pdf",
       "dohUri": "https://protective.joindns4.eu/dns-query",
       "dotHost": "protective.joindns4.eu"
-    },
-    {
-      "id": "dns-sb",
-      "provider": "DNS.SB",
-      "name": "DNS.SB",
-      "filtering": "Unfiltered",
-      "declaredDnssec": true,
-      "addresses": [
-        "185.222.222.222",
-        "2a09::"
-      ],
-      "protocols": [
-        "Dot"
-      ],
-      "endpointSource": "https://dns.sb/dot/",
-      "privacySource": "https://dns.sb/privacy/",
-      "dnssecSource": "https://dns.sb/dot/",
-      "dotHost": "dot.sb"
     }
   ]
 }

@@ -17,7 +17,11 @@ public sealed class DnsPlanningAndRankingTests
         var catalog = new DnsCatalog().GetSnapshot();
         var expanded = DnsBenchmarkPlanner.ExpandCatalog(catalog);
         Assert.Equal(expanded.Count, expanded.Select(entry => entry.Candidate.Key).Distinct().Count());
-        Assert.InRange(expanded.Count, 65, 95);
+        Assert.Equal(88, expanded.Count);
+        Assert.DoesNotContain(catalog.Profiles, profile => profile.Id == "dns-sb");
+        var dns4eu = Assert.Single(catalog.Profiles, profile => profile.Id == "dns4eu-protective");
+        Assert.False(dns4eu.AutoSelect);
+        Assert.Equal("Europe", dns4eu.RegionScope);
         Assert.Equal(4, expanded.Select(entry => entry.Candidate.Protocol).Distinct().Count());
         foreach (var profile in catalog.Profiles)
         {
@@ -29,9 +33,14 @@ public sealed class DnsPlanningAndRankingTests
         var quick = Planner().CreatePlan(new(DnsBenchmarkMode.Quick, IncludeCurrent: false)).Plan!;
         Assert.InRange(quick.Candidates.Count, 12, 20);
         Assert.Equal(quick.Candidates.Count * 16, quick.PlannedQueries);
-        var full = Planner().CreatePlan(new(DnsBenchmarkMode.Complete, IncludeCurrent: false)).Plan!;
-        Assert.Equal(expanded.Count, full.Candidates.Count);
-        Assert.Equal(full.Candidates.Count * 37, full.PlannedQueries);
+        var fullAuto = Planner().CreatePlan(new(DnsBenchmarkMode.Complete, IncludeCurrent: false)).Plan!;
+        Assert.Equal(80, fullAuto.Candidates.Count);
+        Assert.DoesNotContain(fullAuto.Candidates, candidate => candidate.Provider == "DNS4EU");
+        Assert.Equal(fullAuto.Candidates.Count * 37, fullAuto.PlannedQueries);
+        var fullExplicit = Planner().CreatePlan(new(DnsBenchmarkMode.Complete, IncludeCurrent: false,
+            CatalogProfileIds: catalog.Profiles.Select(profile => profile.Id).ToArray())).Plan!;
+        Assert.Equal(expanded.Count, fullExplicit.Candidates.Count);
+        Assert.Contains(fullExplicit.Candidates, candidate => candidate.Provider == "DNS4EU");
     }
 
     [Fact]

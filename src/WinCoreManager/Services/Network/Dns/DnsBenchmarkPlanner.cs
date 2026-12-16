@@ -84,9 +84,14 @@ public sealed class DnsBenchmarkPlanner(DnsCatalog catalog, NetworkAdapterCatalo
         else if (request.Mode == DnsBenchmarkMode.Quick)
         {
             // Default presets only. Explicit profile choices are never trimmed.
-            selected = selected.Where(entry => entry.Profile.Quick)
+            selected = selected.Where(entry => entry.Profile.AutoSelect && entry.Profile.Quick)
                 .GroupBy(entry => (entry.Candidate.Protocol, entry.Candidate.Family))
                 .SelectMany(group => group.DistinctBy(entry => entry.Profile.Provider).Take(2));
+        }
+        else if (request.Mode == DnsBenchmarkMode.Complete)
+        {
+            // Automatic Complete mode excludes regional or opt-in profiles unless explicitly requested.
+            selected = selected.Where(entry => entry.Profile.AutoSelect);
         }
         else if (request.Mode == DnsBenchmarkMode.Custom)
         {

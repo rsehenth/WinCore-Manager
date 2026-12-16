@@ -99,8 +99,11 @@ public partial class MainWindow
         if (vm.Network is { } network)
             Add("network.scan", "Navigation.NetworkInternet", loc["Shutdown.OpNetworkScan"], ShutdownBehavior.Cancellable,
                 () => network.Scanner.IsScanning, () => Run(network.Scanner.CancelCommand));
-        if (App.Services?.GetService<DnsBenchmarkEngine>() is { } dnsBenchmark)
-            Add("network.dns", "Navigation.NetworkInternet", loc["Shutdown.OpBenchmark"], ShutdownBehavior.Cancellable,
+        if (vm.Network?.DnsBenchmark is { } dnsViewModel)
+            Add("network.dns", "Navigation.NetworkInternet", loc["Shutdown.OpDnsBenchmark"], ShutdownBehavior.Cancellable,
+                () => dnsViewModel.IsRunning, () => Run(dnsViewModel.CancelCommand));
+        else if (App.Services?.GetService<DnsBenchmarkEngine>() is { } dnsBenchmark)
+            Add("network.dns", "Navigation.NetworkInternet", loc["Shutdown.OpDnsBenchmark"], ShutdownBehavior.Cancellable,
                 () => dnsBenchmark.IsRunning, dnsBenchmark.Cancel);
         Add("selfupdate.apply", "Shutdown.ModuleSelfUpdate", loc["Shutdown.OpSelfUpdate"], ShutdownBehavior.Critical,
             () => vm.Settings.SelfUpdate.IsApplying);

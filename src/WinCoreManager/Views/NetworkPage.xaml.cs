@@ -14,24 +14,65 @@ public partial class NetworkPage : UserControl
 {
     public NetworkPage() => InitializeComponent();
 
-    private NetworkScannerViewModel? Scanner => (DataContext as NetworkViewModel)?.Scanner;
+    private NetworkViewModel? Network => DataContext as NetworkViewModel;
+    private NetworkScannerViewModel? Scanner => Network?.Scanner;
+    private DnsBenchmarkViewModel? Dns => Network?.DnsBenchmark;
 
     private void OnPageLoaded(object sender, RoutedEventArgs e)
     {
-        if (Scanner is not { } scanner) return;
-        scanner.PickSavePath = PickSavePath;
-        scanner.CopyText = CopyText;
-        scanner.Confirm = ConfirmAction;
-        scanner.LaunchUri = LaunchUri;
+        if (Scanner is { } scanner)
+        {
+            scanner.PickSavePath = PickSavePath;
+            scanner.CopyText = CopyText;
+            scanner.Confirm = ConfirmAction;
+            scanner.LaunchUri = LaunchUri;
+        }
+        if (Dns is { } dns)
+        {
+            dns.PickSavePath = PickSavePath;
+            dns.CopyText = CopyText;
+            dns.Confirm = ConfirmAction;
+            dns.OpenCandidateSelector = OpenCandidateSelector;
+            dns.OpenHistory = OpenDnsHistory;
+            PropertyChangedEventManager.AddHandler(dns, OnDnsPropertyChanged, nameof(DnsBenchmarkViewModel.ShowAdvancedColumns));
+            UpdateDnsAdvancedColumns(dns.ShowAdvancedColumns);
+        }
     }
 
     private void OnPageUnloaded(object sender, RoutedEventArgs e)
     {
-        if (Scanner is not { } scanner) return;
-        if (scanner.PickSavePath == PickSavePath) scanner.PickSavePath = null;
-        if (scanner.CopyText == CopyText) scanner.CopyText = null;
-        if (scanner.Confirm == ConfirmAction) scanner.Confirm = null;
-        if (scanner.LaunchUri == LaunchUri) scanner.LaunchUri = null;
+        if (Scanner is { } scanner)
+        {
+            if (scanner.PickSavePath == PickSavePath) scanner.PickSavePath = null;
+            if (scanner.CopyText == CopyText) scanner.CopyText = null;
+            if (scanner.Confirm == ConfirmAction) scanner.Confirm = null;
+            if (scanner.LaunchUri == LaunchUri) scanner.LaunchUri = null;
+        }
+        if (Dns is { } dns)
+        {
+            if (dns.PickSavePath == PickSavePath) dns.PickSavePath = null;
+            if (dns.CopyText == CopyText) dns.CopyText = null;
+            if (dns.Confirm == ConfirmAction) dns.Confirm = null;
+            if (dns.OpenCandidateSelector == OpenCandidateSelector) dns.OpenCandidateSelector = null;
+            if (dns.OpenHistory == OpenDnsHistory) dns.OpenHistory = null;
+            PropertyChangedEventManager.RemoveHandler(dns, OnDnsPropertyChanged, nameof(DnsBenchmarkViewModel.ShowAdvancedColumns));
+        }
+    }
+
+    private void OnDnsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (Dns is { } dns)
+            UpdateDnsAdvancedColumns(dns.ShowAdvancedColumns);
+    }
+
+    private void UpdateDnsAdvancedColumns(bool show)
+    {
+        var visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        ColFiltering.Visibility = visibility;
+        ColP95.Visibility = visibility;
+        ColJitter.Visibility = visibility;
+        ColDnssec.Visibility = visibility;
+        ColNxDomain.Visibility = visibility;
     }
 
     private string? PickSavePath(string name, string filter)
@@ -70,10 +111,25 @@ public partial class NetworkPage : UserControl
         return WindowsExternalNavigation.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
     }
 
+    private void OpenCandidateSelector()
+    {
+        if (Dns is not { } dns) return;
+        new DnsCandidateSelectionWindow(dns, Window.GetWindow(this)).ShowDialog();
+    }
+
+    private void OpenDnsHistory()
+    {
+        if (Dns is not { } dns) return;
+        new DnsHistoryWindow(dns.HistoryStore, dns, Window.GetWindow(this)).ShowDialog();
+    }
+
     private void OnHistoryClick(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not NetworkViewModel { Scanner: { } scanner }) return;
-        new NetworkHistoryWindow(scanner.HistoryStore, Window.GetWindow(this)).ShowDialog();
+        if (Network is not { } network) return;
+        if (network.SelectedTab == 1 && network.DnsBenchmark is { } dns)
+            new DnsHistoryWindow(dns.HistoryStore, dns, Window.GetWindow(this)).ShowDialog();
+        else
+            new NetworkHistoryWindow(network.Scanner.HistoryStore, Window.GetWindow(this)).ShowDialog();
     }
 
     private void OnDeviceSorting(object sender, DataGridSortingEventArgs e)
@@ -83,6 +139,15 @@ public partial class NetworkPage : UserControl
         e.Handled = true;
         foreach (var column in DeviceGrid.Columns) column.SortDirection = null;
         e.Column.SortDirection = scanner.SortAscending ? ListSortDirection.Ascending : ListSortDirection.Descending;
+    }
+
+    private void OnDnsSorting(object sender, DataGridSortingEventArgs e)
+    {
+        if (Dns is not { } dns || string.IsNullOrEmpty(e.Column.SortMemberPath)) return;
+        dns.SortBy(e.Column.SortMemberPath);
+        e.Handled = true;
+        foreach (var column in DnsResultsGrid.Columns) column.SortDirection = null;
+        e.Column.SortDirection = dns.SortAscending ? ListSortDirection.Ascending : ListSortDirection.Descending;
     }
 
     private void OnDeviceContextMenuOpening(object sender, ContextMenuEventArgs e)
@@ -102,6 +167,21 @@ public partial class NetworkPage : UserControl
         }
     }
 
+    private void OnDnsContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (DnsResultsGrid.ContextMenu is not { } menu) return;
+        var row = DnsResultsGrid.SelectedItem as DnsCandidateRow;
+        foreach (var item in menu.Items.OfType<MenuItem>())
+        {
+            item.IsEnabled = item.Name switch
+            {
+                "DnsCopyIpMenu" => row is not null,
+                "DnsCopyEndpointMenu" => row?.HasEndpoint == true,
+                _ => item.IsEnabled,
+            };
+        }
+    }
+
     private void OnCopyIpClick(object sender, RoutedEventArgs e) =>
         Scanner?.CopyIpCommand.Execute(DeviceGrid.SelectedItem as NetworkHostRow);
 
@@ -113,4 +193,10 @@ public partial class NetworkPage : UserControl
 
     private void OnOpenWebClick(object sender, RoutedEventArgs e) =>
         Scanner?.OpenWeb(DeviceGrid.SelectedItem as NetworkHostRow);
+
+    private void OnDnsCopyIpClick(object sender, RoutedEventArgs e) =>
+        Dns?.CopyRowIpCommand.Execute(DnsResultsGrid.SelectedItem as DnsCandidateRow);
+
+    private void OnDnsCopyEndpointClick(object sender, RoutedEventArgs e) =>
+        Dns?.CopyRowEndpointCommand.Execute(DnsResultsGrid.SelectedItem as DnsCandidateRow);
 }

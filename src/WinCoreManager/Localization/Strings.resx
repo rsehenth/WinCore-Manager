@@ -8685,7 +8685,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="DiskHealth.Prediction.Error" xml:space="preserve"><value>Não foi possível consultar a previsão de falhas.</value></data>
   <data name="Navigation.NetworkInternet" xml:space="preserve"><value>Rede e Internet</value></data>
   <data name="Network.Title" xml:space="preserve"><value>Rede e Internet</value></data>
-  <data name="Network.Subtitle" xml:space="preserve"><value>Scanner de rede local somente leitura, sem privilégios administrativos e sem alterações no sistema.</value></data>
+  <data name="Network.Subtitle" xml:space="preserve"><value>Scanner de rede local e benchmark de DNS somente leitura, sem privilégios administrativos e sem alterações no sistema.</value></data>
   <data name="Network.Scanner.Title" xml:space="preserve"><value>Scanner de Rede</value></data>
   <data name="Network.Scanner.Subtitle" xml:space="preserve"><value>Descubra dispositivos na rede local do adaptador selecionado.</value></data>
   <data name="Network.Adapter.Label" xml:space="preserve"><value>Adaptador</value></data>
@@ -8865,4 +8865,231 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Accessibility.Range" xml:space="preserve"><value>Intervalo de endereços IP</value></data>
   <data name="Network.Accessibility.Search" xml:space="preserve"><value>Pesquisar dispositivos</value></data>
   <data name="Shutdown.OpNetworkScan" xml:space="preserve"><value>varredura de rede local</value></data>
+  <data name="Shutdown.OpDnsBenchmark" xml:space="preserve"><value>benchmark de DNS</value></data>
+  <data name="Network.Dns.Title" xml:space="preserve"><value>Benchmark de DNS</value></data>
+  <data name="Network.Dns.Empty" xml:space="preserve"><value>Escolha os protocolos e candidatos e inicie o benchmark para comparar latência, confiabilidade e diagnósticos de DNS.</value></data>
+  <data name="Network.Dns.Unavailable" xml:space="preserve"><value>Indisponível</value></data>
+  <data name="Network.Dns.Eta.Unavailable" xml:space="preserve"><value>Indisponível</value></data>
+  <data name="Network.Dns.Adapter.NoDns" xml:space="preserve"><value>Nenhum servidor DNS configurado neste adaptador</value></data>
+  <data name="Network.Dns.Adapter.RouteNote" xml:space="preserve"><value>O adaptador selecionado é a referência para identificar os DNS atuais; as consultas utilizam a tabela de rotas do Windows.</value></data>
+  <data name="Network.Dns.Config.AdapterRef" xml:space="preserve"><value>Adaptador de referência</value></data>
+  <data name="Network.Dns.Config.Header" xml:space="preserve"><value>Configuração do Benchmark</value></data>
+  <data name="Network.Dns.Config.CurrentDns" xml:space="preserve"><value>DNS atuais configurados</value></data>
+  <data name="Network.Dns.Config.IncludeCurrent" xml:space="preserve"><value>Incluir DNS atuais na comparação</value></data>
+  <data name="Network.Dns.Config.Mode" xml:space="preserve"><value>Modo</value></data>
+  <data name="Network.Dns.Config.Protocols" xml:space="preserve"><value>Protocolos</value></data>
+  <data name="Network.Dns.Config.Families" xml:space="preserve"><value>Famílias IP</value></data>
+  <data name="Network.Dns.Mode.Quick" xml:space="preserve"><value>Rápido</value></data>
+  <data name="Network.Dns.Mode.Complete" xml:space="preserve"><value>Completo</value></data>
+  <data name="Network.Dns.Mode.Custom" xml:space="preserve"><value>Personalizado</value></data>
+  <data name="Network.Dns.Mode.QuickHint" xml:space="preserve"><value>Perfil rápido com provedores principais e 10 amostras por candidato.</value></data>
+  <data name="Network.Dns.Mode.CompleteHint" xml:space="preserve"><value>Compara o catálogo padrão elegível com 30 amostras por candidato.</value></data>
+  <data name="Network.Dns.Mode.CustomHint" xml:space="preserve"><value>Permite escolher candidatos específicos, IPs personalizados e parâmetros de execução.</value></data>
+  <data name="Network.Dns.Protocol.Udp" xml:space="preserve"><value>UDP</value></data>
+  <data name="Network.Dns.Protocol.Tcp" xml:space="preserve"><value>TCP</value></data>
+  <data name="Network.Dns.Protocol.Doh" xml:space="preserve"><value>DoH</value></data>
+  <data name="Network.Dns.Protocol.Dot" xml:space="preserve"><value>DoT</value></data>
+  <data name="Network.Dns.Family.Ipv4" xml:space="preserve"><value>IPv4</value></data>
+  <data name="Network.Dns.Family.Ipv6" xml:space="preserve"><value>IPv6</value></data>
+  <data name="Network.Dns.Filtering.Unknown" xml:space="preserve"><value>Desconhecida</value></data>
+  <data name="Network.Dns.Filtering.Unfiltered" xml:space="preserve"><value>Sem filtro</value></data>
+  <data name="Network.Dns.Filtering.Security" xml:space="preserve"><value>Segurança</value></data>
+  <data name="Network.Dns.Filtering.AdsAndTracking" xml:space="preserve"><value>Anúncios e rastreadores</value></data>
+  <data name="Network.Dns.Filtering.Family" xml:space="preserve"><value>Família</value></data>
+  <data name="Network.Dns.Source.Current" xml:space="preserve"><value>DNS atual</value></data>
+  <data name="Network.Dns.Source.Catalog" xml:space="preserve"><value>Catálogo</value></data>
+  <data name="Network.Dns.Source.Custom" xml:space="preserve"><value>Personalizado</value></data>
+  <data name="Network.Dns.Source.Control" xml:space="preserve"><value>Controle</value></data>
+  <data name="Network.Dns.Status.Idle" xml:space="preserve"><value>Pronto para iniciar o benchmark de DNS.</value></data>
+  <data name="Network.Dns.RunState.Running" xml:space="preserve"><value>Benchmark de DNS em execução</value></data>
+  <data name="Network.Dns.RunState.Completed" xml:space="preserve"><value>Concluído</value></data>
+  <data name="Network.Dns.RunState.Cancelled" xml:space="preserve"><value>Cancelado</value></data>
+  <data name="Network.Dns.RunState.Interrupted" xml:space="preserve"><value>Interrompido</value></data>
+  <data name="Network.Dns.RunState.Partial" xml:space="preserve"><value>Falha parcial</value></data>
+  <data name="Network.Dns.RunState.Failed" xml:space="preserve"><value>Falha completa</value></data>
+  <data name="Network.Dns.CandidateState.Pending" xml:space="preserve"><value>Pendente</value></data>
+  <data name="Network.Dns.CandidateState.Measured" xml:space="preserve"><value>Medido</value></data>
+  <data name="Network.Dns.CandidateState.FailFast" xml:space="preserve"><value>Interrompido após falhas</value></data>
+  <data name="Network.Dns.CandidateState.LocalIpv6Unavailable" xml:space="preserve"><value>IPv6 local indisponível</value></data>
+  <data name="Network.Dns.CandidateState.ControlOnly" xml:space="preserve"><value>Apenas controle</value></data>
+  <data name="Network.Dns.Diagnosis.NotRun" xml:space="preserve"><value>Não executado</value></data>
+  <data name="Network.Dns.Diagnosis.Inconclusive" xml:space="preserve"><value>Inconclusivo</value></data>
+  <data name="Network.Dns.Diagnosis.Passed" xml:space="preserve"><value>Aprovado</value></data>
+  <data name="Network.Dns.Diagnosis.Failed" xml:space="preserve"><value>Divergência observada</value></data>
+  <data name="Network.Dns.Category.Overall" xml:space="preserve"><value>Mediana geral</value></data>
+  <data name="Network.Dns.Category.Cached" xml:space="preserve"><value>Cache aquecido</value></data>
+  <data name="Network.Dns.Category.Uncached" xml:space="preserve"><value>Aproximação sem cache</value></data>
+  <data name="Network.Dns.Category.DotCom" xml:space="preserve"><value>Consulta TLD .com</value></data>
+  <data name="Network.Dns.Category.Precheck" xml:space="preserve"><value>Pré-verificação</value></data>
+  <data name="Network.Dns.Category.Warmup" xml:space="preserve"><value>Aquecimento</value></data>
+  <data name="Network.Dns.Category.Dnssec" xml:space="preserve"><value>DNSSEC</value></data>
+  <data name="Network.Dns.Category.NxDomain" xml:space="preserve"><value>NXDOMAIN</value></data>
+  <data name="Network.Dns.Issue.InvalidMode" xml:space="preserve"><value>Modo de benchmark inválido.</value></data>
+  <data name="Network.Dns.Issue.InvalidOptions" xml:space="preserve"><value>Parâmetros fora dos limites permitidos (amostras 10–50, concorrência 1–24, timeout 500–5.000 ms).</value></data>
+  <data name="Network.Dns.Issue.InvalidProtocols" xml:space="preserve"><value>Selecione pelo menos um protocolo DNS.</value></data>
+  <data name="Network.Dns.Issue.AdapterUnavailable" xml:space="preserve"><value>O adaptador selecionado ({0}) está indisponível para leitura do DNS atual.</value></data>
+  <data name="Network.Dns.Issue.UnknownProfile" xml:space="preserve"><value>Perfil de catálogo desconhecido: {0}.</value></data>
+  <data name="Network.Dns.Issue.NoCandidates" xml:space="preserve"><value>Nenhum candidato mensurável foi selecionado para este plano.</value></data>
+  <data name="Network.Dns.Issue.CandidateLimit" xml:space="preserve"><value>Limite de candidatos excedido: {0} de no máximo {1}.</value></data>
+  <data name="Network.Dns.Issue.QueryLimit" xml:space="preserve"><value>Orçamento de consultas excedido: {0} planejadas para limite de {1}.</value></data>
+  <data name="Network.Dns.Issue.SamplesAdjusted" xml:space="preserve"><value>Amostras ajustadas de {0} para {1} para respeitar o teto de {2:N0} consultas.</value></data>
+  <data name="Network.Dns.Issue.ExplicitAddressesRequired" xml:space="preserve"><value>Informe um nome válido e pelo menos um endereço IP explícito.</value></data>
+  <data name="Network.Dns.Issue.InvalidEndpoint" xml:space="preserve"><value>Configuração de endpoint inválida para {0}. Verifique IP, porta ou identidade TLS.</value></data>
+  <data name="Network.Dns.Reason.ApplicationClosing" xml:space="preserve"><value>Interrompido pelo fechamento do aplicativo.</value></data>
+  <data name="Network.Dns.Reason.NetworkOperationBusy" xml:space="preserve"><value>Outra operação de rede já está em andamento.</value></data>
+  <data name="Network.Dns.Reason.NetworkChanged" xml:space="preserve"><value>Alteração de rede detectada durante a execução.</value></data>
+  <data name="Network.Dns.Reason.TimeLimit" xml:space="preserve"><value>Prazo global da operação atingido; resultados parciais preservados.</value></data>
+  <data name="Network.Dns.Reason.UserCancelled" xml:space="preserve"><value>Cancelado pelo usuário; resultados parciais preservados.</value></data>
+  <data name="Network.Dns.Reason.UnexpectedError" xml:space="preserve"><value>Erro inesperado durante a execução do benchmark.</value></data>
+  <data name="Network.Dns.Reason.CandidatesSkipped" xml:space="preserve"><value>Alguns candidatos ou consultas foram omitidos por falha consecutiva ou ausência de rota IPv6.</value></data>
+  <data name="Network.Dns.Error.OperationBusy" xml:space="preserve"><value>O Scanner de Rede ou outra operação de rede está em execução. Aguarde ou cancele antes de iniciar o Benchmark de DNS.</value></data>
+  <data name="Network.Dns.Plan.Summary" xml:space="preserve"><value>{0} candidatos · {1:N0} consultas planejadas · {2} amostras/candidato</value></data>
+  <data name="Network.Dns.Plan.InvalidSummary" xml:space="preserve"><value>Plano inválido — ajuste a seleção antes de iniciar.</value></data>
+  <data name="Network.Dns.Progress.QueriesCount" xml:space="preserve"><value>Consultas: {0:N0} / {1:N0}</value></data>
+  <data name="Network.Dns.Progress.SkippedDetail" xml:space="preserve"><value>omitidas: {0:N0}, interrompidas: {1:N0}</value></data>
+  <data name="Network.Dns.Action.SelectCandidates" xml:space="preserve"><value>Selecionar candidatos...</value></data>
+  <data name="Network.Dns.Action.Start" xml:space="preserve"><value>Iniciar Benchmark</value></data>
+  <data name="Network.Dns.Action.SaveHistory" xml:space="preserve"><value>Salvar no histórico</value></data>
+  <data name="Network.Dns.Action.ExportJson" xml:space="preserve"><value>Exportar JSON</value></data>
+  <data name="Network.Dns.Action.CopyEndpoint" xml:space="preserve"><value>Copiar endpoint/TLS</value></data>
+  <data name="Network.Dns.Action.AdvancedColumns" xml:space="preserve"><value>Colunas avançadas</value></data>
+  <data name="Network.Dns.Tab.Overview" xml:space="preserve"><value>Recomendações e Gráfico</value></data>
+  <data name="Network.Dns.Tab.Table" xml:space="preserve"><value>Tabela Detalhada</value></data>
+  <data name="Network.Dns.Group.Label" xml:space="preserve"><value>Grupo de comparação</value></data>
+  <data name="Network.Dns.Group.Hint" xml:space="preserve"><value>Protocolos, famílias IP e políticas de filtragem são comparados separadamente.</value></data>
+  <data name="Network.Dns.Recommend.Title" xml:space="preserve"><value>Recomendações DNS</value></data>
+  <data name="Network.Dns.Recommend.Primary" xml:space="preserve"><value>DNS Primário recomendado</value></data>
+  <data name="Network.Dns.Recommend.Secondary" xml:space="preserve"><value>DNS Secundário recomendado</value></data>
+  <data name="Network.Dns.Recommend.NoneAvailable" xml:space="preserve"><value>Nenhuma recomendação confiável pôde ser produzida para este grupo com as medições obtidas.</value></data>
+  <data name="Network.Dns.Recommend.NoneShort" xml:space="preserve"><value>Sem recomendação</value></data>
+  <data name="Network.Dns.Recommend.ReasonLabel" xml:space="preserve"><value>Critério</value></data>
+  <data name="Network.Dns.Recommend.ReasonReliability" xml:space="preserve"><value>Selecionado pela maior confiabilidade observada, seguida por menor mediana de latência, jitter e P95 dentro do grupo.</value></data>
+  <data name="Network.Dns.Recommend.VsCurrent" xml:space="preserve"><value>Comparação com DNS atual</value></data>
+  <data name="Network.Dns.Recommend.FasterBy" xml:space="preserve"><value>{0} ms mais rápido</value></data>
+  <data name="Network.Dns.Recommend.SlowerBy" xml:space="preserve"><value>{0} ms mais lento</value></data>
+  <data name="Network.Dns.Recommend.SameLatency" xml:space="preserve"><value>latência equivalente</value></data>
+  <data name="Network.Dns.Recommend.PolicyComparable" xml:space="preserve"><value>política comparável</value></data>
+  <data name="Network.Dns.Recommend.PolicyDifferent" xml:space="preserve"><value>política diferente ou não verificada</value></data>
+  <data name="Network.Dns.Recommend.PolicyCaveat" xml:space="preserve"><value>Políticas classificadas na mesma categoria ainda podem aplicar listas ou regras diferentes entre provedores.</value></data>
+  <data name="Network.Dns.Recommend.ManualOnlyNote" xml:space="preserve"><value>As alterações de DNS devem ser aplicadas manualmente pelo usuário nas configurações do Windows ou do roteador.</value></data>
+  <data name="Network.Dns.Limit.LocalMeasurements" xml:space="preserve"><value>Limitação: medições refletem apenas a rede e o momento locais.</value></data>
+  <data name="Network.Dns.Limit.PolicyCategoriesAreApproximate" xml:space="preserve"><value>Limitação: categorias de política de filtragem são aproximadas.</value></data>
+  <data name="Network.Dns.Limit.RoutingByWindows" xml:space="preserve"><value>Limitação: roteamento definido pela tabela de rotas do Windows.</value></data>
+  <data name="Network.Dns.Limit.LimitedP95Sample" xml:space="preserve"><value>Limitação: estimativa de P95 com menos de 30 amostras válidas.</value></data>
+  <data name="Network.Dns.Limit.DiagnosticsIncompleteOrNegative" xml:space="preserve"><value>Limitação: diagnósticos DNSSEC ou NXDOMAIN incompletos ou inconclusivos.</value></data>
+  <data name="Network.Dns.Limit.NoCurrentBaseline" xml:space="preserve"><value>Limitação: nenhum DNS atual comparável neste protocolo e família IP.</value></data>
+  <data name="Network.Dns.Limit.NoCompatibleSecondary" xml:space="preserve"><value>Limitação: nenhum DNS secundário compatível elegível neste grupo.</value></data>
+  <data name="Network.Dns.Chart.Title" xml:space="preserve"><value>Comparação de latência no grupo selecionado</value></data>
+  <data name="Network.Dns.Chart.CategoryLabel" xml:space="preserve"><value>Categoria da métrica</value></data>
+  <data name="Network.Dns.Chart.ScaleRange" xml:space="preserve"><value>Escala compartilhada do grupo: 0,0 a {0} ms (barra menor = menor latência)</value></data>
+  <data name="Network.Dns.Chart.NoDataScale" xml:space="preserve"><value>Sem medições válidas nesta categoria</value></data>
+  <data name="Network.Dns.Chart.CurrentRef" xml:space="preserve"><value>Referência DNS atual ({0}): {1} · Política: {2} (linha vertical nas barras)</value></data>
+  <data name="Network.Dns.Chart.NoCurrentRef" xml:space="preserve"><value>Sem DNS atual comparável neste protocolo e família IP.</value></data>
+  <data name="Network.Dns.Chart.CurrentBadge" xml:space="preserve"><value>DNS Atual</value></data>
+  <data name="Network.Dns.Chart.BestBadge" xml:space="preserve"><value>Melhor</value></data>
+  <data name="Network.Dns.Chart.UncachedNote" xml:space="preserve"><value>Nota: consulta subdomínio aleatório em example.com como aproximação; não garante cache remoto frio.</value></data>
+  <data name="Network.Dns.Search.Placeholder" xml:space="preserve"><value>Buscar provedor, IP, endpoint ou estado</value></data>
+  <data name="Network.Dns.Filter.AllProtocols" xml:space="preserve"><value>Todos os protocolos</value></data>
+  <data name="Network.Dns.Filter.AllFamilies" xml:space="preserve"><value>Todas as famílias</value></data>
+  <data name="Network.Dns.Filter.AllStates" xml:space="preserve"><value>Todos os estados</value></data>
+  <data name="Network.Dns.Filter.RankedOnly" xml:space="preserve"><value>Apenas classificados</value></data>
+  <data name="Network.Dns.Column.Rank" xml:space="preserve"><value>Pos.</value></data>
+  <data name="Network.Dns.Column.Provider" xml:space="preserve"><value>Provedor</value></data>
+  <data name="Network.Dns.Column.Address" xml:space="preserve"><value>Endereço DNS</value></data>
+  <data name="Network.Dns.Column.Protocol" xml:space="preserve"><value>Protocolo</value></data>
+  <data name="Network.Dns.Column.Family" xml:space="preserve"><value>Família IP</value></data>
+  <data name="Network.Dns.Column.Filtering" xml:space="preserve"><value>Filtragem</value></data>
+  <data name="Network.Dns.Column.Endpoint" xml:space="preserve"><value>Endpoint / Identidade TLS</value></data>
+  <data name="Network.Dns.Column.Source" xml:space="preserve"><value>Origem</value></data>
+  <data name="Network.Dns.Column.State" xml:space="preserve"><value>Estado</value></data>
+  <data name="Network.Dns.Column.MedianMs" xml:space="preserve"><value>Mediana</value></data>
+  <data name="Network.Dns.Column.SuccessRate" xml:space="preserve"><value>Sucesso</value></data>
+  <data name="Network.Dns.Column.MinMs" xml:space="preserve"><value>Mínimo</value></data>
+  <data name="Network.Dns.Column.MeanMs" xml:space="preserve"><value>Média</value></data>
+  <data name="Network.Dns.Column.P95Ms" xml:space="preserve"><value>P95</value></data>
+  <data name="Network.Dns.Column.MaxMs" xml:space="preserve"><value>Máximo</value></data>
+  <data name="Network.Dns.Column.JitterMs" xml:space="preserve"><value>Jitter</value></data>
+  <data name="Network.Dns.Column.StdDevMs" xml:space="preserve"><value>Desvio padrão</value></data>
+  <data name="Network.Dns.Column.ValidSamples" xml:space="preserve"><value>Amostras válidas</value></data>
+  <data name="Network.Dns.Column.Timeouts" xml:space="preserve"><value>Timeouts</value></data>
+  <data name="Network.Dns.Column.Failures" xml:space="preserve"><value>Falhas</value></data>
+  <data name="Network.Dns.Column.Filtered" xml:space="preserve"><value>Filtragem suspeita</value></data>
+  <data name="Network.Dns.Column.Omitted" xml:space="preserve"><value>Omitidas</value></data>
+  <data name="Network.Dns.Column.Dnssec" xml:space="preserve"><value>DNSSEC</value></data>
+  <data name="Network.Dns.Column.NxDomain" xml:space="preserve"><value>NXDOMAIN</value></data>
+  <data name="Network.Dns.Column.Connectivity" xml:space="preserve"><value>Conectividade</value></data>
+  <data name="Network.Dns.Column.HandshakeMs" xml:space="preserve"><value>Handshake TLS</value></data>
+  <data name="Network.Dns.Column.Reconnects" xml:space="preserve"><value>Reconexões</value></data>
+  <data name="Network.Dns.Detail.LimitedTail" xml:space="preserve"><value>* P95 marcado com asterisco possui menos de 30 amostras válidas (estimativa de cauda limitada).</value></data>
+  <data name="Network.Dns.Select.Title" xml:space="preserve"><value>Selecionar candidatos DNS</value></data>
+  <data name="Network.Dns.Select.Subtitle" xml:space="preserve"><value>Pesquise provedores, ajuste seleções individuais ou em grupo e adicione endpoints personalizados respeitando o teto de 100 candidatos.</value></data>
+  <data name="Network.Dns.Select.SearchPlaceholder" xml:space="preserve"><value>Pesquisar provedor, filtro, IP ou endpoint</value></data>
+  <data name="Network.Dns.Select.ActionDefault" xml:space="preserve"><value>Padrão elegível</value></data>
+  <data name="Network.Dns.Select.ActionAllVisible" xml:space="preserve"><value>Marcar visíveis</value></data>
+  <data name="Network.Dns.Select.ActionClearVisible" xml:space="preserve"><value>Desmarcar visíveis</value></data>
+  <data name="Network.Dns.Select.AllFiltering" xml:space="preserve"><value>Todas as políticas</value></data>
+  <data name="Network.Dns.Select.ColAvailability" xml:space="preserve"><value>Disponibilidade e escopo</value></data>
+  <data name="Network.Dns.Select.Standard" xml:space="preserve"><value>Catálogo padrão</value></data>
+  <data name="Network.Dns.Select.StandardDnssec" xml:space="preserve"><value>Catálogo padrão · DNSSEC declarado</value></data>
+  <data name="Network.Dns.Select.RegionalNotice" xml:space="preserve"><value>{0} · Seleção explícita</value></data>
+  <data name="Network.Dns.Select.Dns4EuDetails" xml:space="preserve"><value>Direcionado a usuários da Europa. Não incluído em seleções automáticas; selecione apenas se aplicável ao seu contexto e aos termos do serviço.</value></data>
+  <data name="Network.Dns.Select.SourceInfo" xml:space="preserve"><value>Fonte oficial</value></data>
+  <data name="Network.Dns.Select.TermsInfo" xml:space="preserve"><value>Termos aplicáveis</value></data>
+  <data name="Network.Dns.Select.CounterFormat" xml:space="preserve"><value>Candidatos: {0} / {1}</value></data>
+  <data name="Network.Dns.Select.Apply" xml:space="preserve"><value>Aplicar seleção</value></data>
+  <data name="Network.Dns.Custom.Heading" xml:space="preserve"><value>Adicionar candidato ou controle personalizado</value></data>
+  <data name="Network.Dns.Custom.NameLabel" xml:space="preserve"><value>Nome</value></data>
+  <data name="Network.Dns.Custom.AddressesLabel" xml:space="preserve"><value>IP(s) de conexão</value></data>
+  <data name="Network.Dns.Custom.AddressesHint" xml:space="preserve"><value>Informe um ou mais IPs IPv4/IPv6 explícitos separados por vírgula ou espaço.</value></data>
+  <data name="Network.Dns.Custom.PortLabel" xml:space="preserve"><value>Porta (opc.)</value></data>
+  <data name="Network.Dns.Custom.DohUriLabel" xml:space="preserve"><value>URI DoH (identidade TLS)</value></data>
+  <data name="Network.Dns.Custom.DotHostLabel" xml:space="preserve"><value>Hostname TLS (SNI DoT)</value></data>
+  <data name="Network.Dns.Custom.IsControl" xml:space="preserve"><value>Apenas controle</value></data>
+  <data name="Network.Dns.Custom.IsControlHint" xml:space="preserve"><value>Executa somente sondas diagnósticas sem entrar no ranking.</value></data>
+  <data name="Network.Dns.Custom.AddButton" xml:space="preserve"><value>Adicionar</value></data>
+  <data name="Network.Dns.Custom.Remove" xml:space="preserve"><value>Remover candidato personalizado</value></data>
+  <data name="Network.Dns.Custom.TlsExplanation" xml:space="preserve"><value>Separação de conexão e TLS: o IP informado é o destino direto da conexão (sem resolução DNS auxiliar), enquanto a URI DoH ou o Hostname TLS define o SNI e a validação do certificado.</value></data>
+  <data name="Network.Dns.Custom.InvalidPort" xml:space="preserve"><value>Informe uma porta válida entre 1 e 65535.</value></data>
+  <data name="Network.Dns.Custom.SamplesLabel" xml:space="preserve"><value>Amostras (10–50)</value></data>
+  <data name="Network.Dns.Custom.SamplesHint" xml:space="preserve"><value>Quantidade de amostras medidas por candidato (10 a 50; ajustada automaticamente se exceder 5.500 consultas).</value></data>
+  <data name="Network.Dns.Custom.ConcurrencyLabel" xml:space="preserve"><value>Concorrência (1–24)</value></data>
+  <data name="Network.Dns.Custom.ConcurrencyHint" xml:space="preserve"><value>Número máximo de consultas simultâneas (1 a 24).</value></data>
+  <data name="Network.Dns.Custom.TimeoutLabel" xml:space="preserve"><value>Timeout ms (500–5000)</value></data>
+  <data name="Network.Dns.Custom.TimeoutHint" xml:space="preserve"><value>Prazo por tentativa em milissegundos (500 a 5.000).</value></data>
+  <data name="Network.Dns.History.Title" xml:space="preserve"><value>Histórico do Benchmark de DNS</value></data>
+  <data name="Network.Dns.History.Subtitle" xml:space="preserve"><value>Resultados salvos explicitamente no armazenamento local. Selecione um para abrir ou dois para comparar execuções equivalentes.</value></data>
+  <data name="Network.Dns.History.Empty" xml:space="preserve"><value>Nenhum benchmark de DNS salvo no histórico local.</value></data>
+  <data name="Network.Dns.History.ColSummary" xml:space="preserve"><value>Melhor candidato / resumo</value></data>
+  <data name="Network.Dns.History.CompareTitle" xml:space="preserve"><value>Comparação entre execuções</value></data>
+  <data name="Network.Dns.History.Open" xml:space="preserve"><value>Abrir resultado</value></data>
+  <data name="Network.Dns.History.Compare" xml:space="preserve"><value>Comparar equivalentes</value></data>
+  <data name="Network.Dns.History.NotComparable" xml:space="preserve"><value>Comparação metodologicamente indisponível: os resultados não possuem candidatos equivalentes medidos com mesmo protocolo, família IP e endpoint.</value></data>
+  <data name="Network.Dns.History.CompareSummary" xml:space="preserve"><value>Comparando {0} com {1} ({2} candidato(s) equivalente(s)).</value></data>
+  <data name="Network.Dns.History.CompareDiffMethod" xml:space="preserve"><value>Atenção: o modo ou a quantidade de amostras difere entre as execuções.</value></data>
+  <data name="Network.Dns.History.CompareDiffAdapter" xml:space="preserve"><value>Atenção: os adaptadores de referência diferem entre as execuções.</value></data>
+  <data name="Network.Dns.History.ColBaseline" xml:space="preserve"><value>Anterior</value></data>
+  <data name="Network.Dns.History.ColTarget" xml:space="preserve"><value>Comparado</value></data>
+  <data name="Network.Dns.History.ColDelta" xml:space="preserve"><value>Diferença</value></data>
+  <data name="Network.Dns.History.Loaded" xml:space="preserve"><value>Resultado salvo carregado ({0}).</value></data>
+  <data name="Network.Dns.History.Saved" xml:space="preserve"><value>Resultado salvo no histórico local.</value></data>
+  <data name="Network.Dns.History.SaveFailed" xml:space="preserve"><value>Não foi possível salvar no histórico local.</value></data>
+  <data name="Network.Dns.Export.ColRecommendation" xml:space="preserve"><value>Recomendação</value></data>
+  <data name="Network.Dns.Export.ColName" xml:space="preserve"><value>Nome</value></data>
+  <data name="Network.Dns.Export.ColPort" xml:space="preserve"><value>Porta</value></data>
+  <data name="Network.Dns.Export.ColPlannedSamples" xml:space="preserve"><value>Amostras planejadas</value></data>
+  <data name="Network.Dns.Export.ColInterrupted" xml:space="preserve"><value>Interrompidas</value></data>
+  <data name="Network.Dns.Export.ColMode" xml:space="preserve"><value>Modo</value></data>
+  <data name="Network.Dns.Export.ColAdapter" xml:space="preserve"><value>Adaptador</value></data>
+  <data name="Network.Dns.Export.ReportTitle" xml:space="preserve"><value>WinCore Manager — Relatório do Benchmark de DNS</value></data>
+  <data name="Network.Dns.Export.State" xml:space="preserve"><value>Estado</value></data>
+  <data name="Network.Dns.Export.Reason" xml:space="preserve"><value>Motivo</value></data>
+  <data name="Network.Dns.Export.Families" xml:space="preserve"><value>Famílias IP</value></data>
+  <data name="Network.Dns.Export.Samples" xml:space="preserve"><value>Amostras por candidato</value></data>
+  <data name="Network.Dns.Export.Requested" xml:space="preserve"><value>solicitadas</value></data>
+  <data name="Network.Dns.Export.Queries" xml:space="preserve"><value>Consultas</value></data>
+  <data name="Network.Dns.Export.Duration" xml:space="preserve"><value>Duração</value></data>
+  <data name="Network.Dns.Export.MethodologyHeading" xml:space="preserve"><value>Metodologia e limitações</value></data>
+  <data name="Network.Dns.Export.MethodologyBody" xml:space="preserve"><value>Rodadas intercaladas e embaralhadas com pré-verificação, aquecimento e categorias (Cache aquecido, Aproximação sem cache por subdomínio aleatório e TLD .com), além de sondas de diagnóstico DNSSEC e NXDOMAIN.</value></data>
+  <data name="Network.Dns.Export.RecommendationsHeading" xml:space="preserve"><value>Recomendações por grupo</value></data>
+  <data name="Network.Dns.Export.CandidatesHeading" xml:space="preserve"><value>Resultados detalhados por candidato</value></data>
 </root>

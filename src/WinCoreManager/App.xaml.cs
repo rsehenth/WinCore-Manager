@@ -535,13 +535,25 @@ public partial class App : Application
             sp.GetRequiredService<INetworkChangeWatcher>()));
         services.AddSingleton(sp => new NetworkHistoryStore(
             Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "network-scans.json")));
+        services.AddSingleton(sp => new DnsBenchmarkHistoryStore(
+            Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "dns-benchmark-history.json")));
         services.AddSingleton(sp => new NetworkScannerViewModel(
             sp.GetRequiredService<NetworkAdapterCatalogService>(),
             sp.GetRequiredService<NetworkDiscoveryService>(),
             sp.GetRequiredService<INeighborProvider>(),
             sp.GetRequiredService<NetworkOperationGate>(),
             sp.GetRequiredService<NetworkHistoryStore>()));
-        services.AddSingleton<NetworkViewModel>();
+        services.AddSingleton(sp => new DnsBenchmarkViewModel(
+            sp.GetRequiredService<DnsCatalog>(),
+            sp.GetRequiredService<DnsBenchmarkPlanner>(),
+            sp.GetRequiredService<DnsBenchmarkEngine>(),
+            sp.GetRequiredService<NetworkAdapterCatalogService>(),
+            sp.GetRequiredService<INetworkOperationGate>(),
+            sp.GetRequiredService<DnsBenchmarkHistoryStore>(),
+            sp.GetRequiredService<DnsBenchmarkReportStore>()));
+        services.AddSingleton(sp => new NetworkViewModel(
+            sp.GetRequiredService<NetworkScannerViewModel>(),
+            sp.GetRequiredService<DnsBenchmarkViewModel>()));
         services.AddSingleton<MainViewModel>();
 
         services.AddSingleton<MainWindow>();
