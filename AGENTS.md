@@ -18,3 +18,12 @@
 - Os testes `Stage13B_NoAssemblyImportsRegistryKeyRename` e `RegistryRenameGuardTests` aplicam a regra sem chamar o kernel: fontes e scripts de `src`, `tests` e `tools` (comentários ignorados), importações e cadeias dos assemblies e os binários da saída de testes. `tools/Test-ReleaseChecksums.ps1` varre os binários do pacote portátil. Não os remova nem os enfraqueça.
 - Não crie testes que reproduzam uma queda do sistema. Identifique o defeito lendo o código e o dump. Um teste só pode exercitar a rota corrigida.
 - Cargas de E/S real de disco ficam atrás de `WINCORE_REAL_DISK_IO=1` (`[RealDiskIoFact]`). Rode a suíte inteira pelo script com log à prova de queda em `D:\Testes\WinCoreManager-TestRuns\Run-VerifiedTests.ps1`.
+
+## Padrão editorial de releases
+
+- Obrigatório a partir da primeira release posterior à 1.1.0 Stable, inclusive pré-lançamentos. Não altere retrospectivamente o histórico do `CHANGELOG.md` nem a release pública 1.1.0.
+- Escreva novas entradas do `CHANGELOG.md` e notas de releases do GitHub exclusivamente em inglês EN-US, sem repeti-las em português ou espanhol. Preserve o suporte trilíngue do aplicativo, do site e da documentação existente.
+- Use somente as seções pertinentes: `What's New`, `Improvements`, `Bug Fixes`, `Security` e `Downloads`; omita as vazias. Não crie seção `Limitations`, `Known Limitations` ou equivalente nas notas de release.
+- Escreva com clareza, objetividade e linguagem acessível, sem promoção exagerada, repetição ou detalhes técnicos excessivos. Anuncie apenas funcionalidades disponíveis e afirmações comprováveis.
+- Mantenha informações permanentes sobre compatibilidade, requisitos, assinatura digital, permissões e Sensores Avançados na documentação técnica e no FAQ. Inclua nas notas avisos de segurança, incompatibilidades relevantes e instruções essenciais de migração quando necessários para uma instalação ou atualização segura.
+- Use [o template de release](docs/releases/RELEASE-TEMPLATE.md) e siga a revisão editorial em [docs/RELEASE-MENU.md](docs/RELEASE-MENU.md). Não publique notas automáticas sem revisão nem use o fallback `--generate-notes` do publicador direto.
