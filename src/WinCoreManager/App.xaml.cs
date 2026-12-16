@@ -744,7 +744,7 @@ public partial class App : Application
                 {
                     await MaintainWinGetOnStartupAsync(splash, cancel.Token);
                     if (CanContinueStartup && !cancel.IsCancellationRequested && startupUpdate.CheckOnStartup)
-                        await startupUpdate.UpdateOnStartupAsync(splash.ReportUpdate, cancel.Token);
+                        await startupUpdate.UpdateOnStartupAsync(splash.ReportUpdate, cancel.Token, splash.ConfirmInstalledUpdateAsync);
                 }
                 finally { _startupUpdateCancellation = null; }
             }

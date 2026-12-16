@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using WinCoreManager.Localization;
@@ -13,6 +14,7 @@ namespace WinCoreManager.Views;
 public partial class SplashWindow : Window
 {
     private readonly string _installed;
+    private TaskCompletionSource<bool>? _updateDecision;
     internal Action? CancelStartupUpdate { get; init; }
 
     internal SplashWindow(AppTheme theme, string tagline, string version, string status, bool? highContrast = null)
@@ -68,6 +70,8 @@ public partial class SplashWindow : Window
     internal void ShowUpdate(StartupUpdateStatus update)
     {
         var loc = LocalizationService.Current;
+        CancelTransfer.Content = loc["Common.Cancel"];
+        CancelTransfer.Visibility = update.CanCancel ? Visibility.Visible : Visibility.Collapsed;
         StatusText = update.Phase == StartupUpdatePhase.Handoff
             ? loc.Format("Splash.Update.Handoff", update.Version)
             : loc[$"Splash.Update.{update.Phase}"];
@@ -91,6 +95,49 @@ public partial class SplashWindow : Window
         TransferMetrics.Visibility = Visibility.Visible;
         System.Windows.Automation.AutomationProperties.SetName(TransferProgress, loc["Updater.DownloadProgress"]);
         ShowDownload(update.Transfer, loc);
+    }
+
+    internal async Task<bool> ConfirmInstalledUpdateAsync(string version, CancellationToken token)
+    {
+        if (!IsVisible || WindowState == WindowState.Minimized) return false;
+        ShowUpdate(new(StartupUpdatePhase.Available, version));
+        Loader.Visibility = Visibility.Collapsed;
+        var loc = LocalizationService.Current;
+        DeferUpdate.Content = loc["Updater.Later"];
+        AcceptUpdate.Content = loc["Updater.DownloadAndUpdate"];
+        var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _updateDecision = decision;
+        UpdateChoices.Visibility = Visibility.Visible;
+        Activate();
+        DeferUpdate.Focus();
+        try { return await decision.Task.WaitAsync(token); }
+        finally
+        {
+            UpdateChoices.Visibility = Visibility.Collapsed;
+            _updateDecision = null;
+        }
+    }
+
+    private void DeferUpdate_Click(object sender, RoutedEventArgs e) => _updateDecision?.TrySetResult(false);
+    private void AcceptUpdate_Click(object sender, RoutedEventArgs e) => _updateDecision?.TrySetResult(true);
+
+    private void CancelTransfer_Click(object sender, RoutedEventArgs e)
+    {
+        CancelTransfer.IsEnabled = false;
+        CancelStartupUpdate?.Invoke();
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (e.Key == Key.Escape && _updateDecision is { } decision)
+            e.Handled = decision.TrySetResult(false);
+    }
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        if (WindowState == WindowState.Minimized) _updateDecision?.TrySetResult(false);
     }
 
     // Only data reported by the downloader reaches the splash. With no total the bar stays indeterminate,
@@ -173,6 +220,7 @@ public partial class SplashWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _updateDecision?.TrySetResult(false);
         base.OnClosed(e);
         CancelStartupUpdate?.Invoke();
     }
@@ -259,6 +307,13 @@ internal sealed class SplashHost
 
     internal void Report(string status) => Post(window => window.StatusText = status);
     internal void ReportUpdate(StartupUpdateStatus update) => Post(window => window.ShowUpdate(update));
+    internal Task<bool> ConfirmInstalledUpdateAsync(string version, CancellationToken token)
+    {
+        if (!IsAvailable || _window is not { } window) return Task.FromResult(false);
+        return window.Dispatcher.InvokeAsync(() => window.ConfirmInstalledUpdateAsync(version, token),
+            DispatcherPriority.Normal, token).Task.Unwrap().WaitAsync(token);
+    }
+
     internal void ReportComponents(WinGetComponentProgress progress) => Post(window => window.ShowComponents(progress));
 
     internal void Close()

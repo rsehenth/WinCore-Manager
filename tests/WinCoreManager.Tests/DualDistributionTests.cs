@@ -5,9 +5,17 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using WinCoreManager.Localization;
+using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.ViewModels;
+using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
@@ -59,6 +67,191 @@ public sealed class DualDistributionTests
     }
 
     [Fact]
+    public async Task Installed_startup_asks_before_downloading_and_declining_keeps_the_panel_offer()
+    {
+        using var fixture = new ReleaseFixture();
+        using var folder = new Scratch();
+        var executable = Directory.CreateDirectory(Path.Combine(folder.Path, "installed")).FullName;
+        File.WriteAllText(Path.Combine(executable, SetupInstallation.Marker), "");
+        var settings = new SettingsService(executable, Path.Combine(folder.Path, "profile"));
+        settings.Settings.CheckUpdatesOnStartup = true;
+        var vm = new SelfUpdateViewModel(settings, fixture.Releases, Rc, executable, fixture.PublicKey,
+            session: new(elevated: false))
+        {
+            CanCloseApp = () => true,
+            ConfirmUpdate = _ => throw new InvalidOperationException("The Panel dialog cannot be used during startup."),
+            CloseForUpdate = () => throw new InvalidOperationException("Declining cannot close the app."),
+        };
+        var confirmations = 0;
+
+        await vm.UpdateOnStartupAsync(_ => { }, default, (version, _) =>
+        {
+            Assert.Equal(Stable.ToString(), version);
+            Assert.Equal(0, fixture.AssetRequests);
+            confirmations++;
+            return Task.FromResult(false);
+        });
+
+        Assert.Equal(1, confirmations);
+        Assert.Equal(0, fixture.AssetRequests);
+        Assert.True(vm.ShowBanner);
+        Assert.True(vm.ApplyUpdateCommand.CanExecute(null));
+        Assert.True(settings.Settings.CheckUpdatesOnStartup);
+    }
+
+    [Theory]
+    [InlineData("current", nameof(UpdateState.Current))]
+    [InlineData("disabled", nameof(UpdateState.Idle))]
+    [InlineData("offline", nameof(UpdateState.Network))]
+    [InlineData("download-offline", nameof(UpdateState.Network))]
+    [InlineData("bad-signature", nameof(UpdateState.VerificationFailed))]
+    [InlineData("bad-hash", nameof(UpdateState.VerificationFailed))]
+    public async Task Installed_startup_preserves_preferences_and_refuses_failed_updates(string scenario, string expected)
+    {
+        using var fixture = new ReleaseFixture();
+        using var folder = new Scratch();
+        var executable = Directory.CreateDirectory(Path.Combine(folder.Path, "installed")).FullName;
+        File.WriteAllText(Path.Combine(executable, SetupInstallation.Marker), "");
+        var settings = new SettingsService(executable, Path.Combine(folder.Path, "profile"));
+        settings.Settings.CheckUpdatesOnStartup = scenario != "disabled";
+        settings.Settings.UpdateChannel = nameof(UpdateChannel.Stable);
+        var vm = new SelfUpdateViewModel(settings, fixture.Releases, scenario == "current" ? Stable : Rc,
+            executable, fixture.PublicKey, session: new(elevated: false)) { CanCloseApp = () => true };
+        var confirmed = 0;
+        if (scenario == "offline") fixture.FailRequest = "/repos/" + Repository;
+
+        await vm.UpdateOnStartupAsync(status => Assert.NotEqual(StartupUpdatePhase.Handoff, status.Phase), default, (_, _) =>
+        {
+            confirmed++;
+            if (scenario == "download-offline") fixture.FailRequest = Setup;
+            if (scenario == "bad-hash") fixture.Files[Setup][^1] ^= 0xff;
+            if (scenario == "bad-signature") fixture.Files[Setup + ".sig"][^1] ^= 0xff;
+            return Task.FromResult(true);
+        });
+
+        Assert.Equal(expected, vm.State.ToString());
+        Assert.Equal(scenario is "download-offline" or "bad-signature" or "bad-hash" ? 1 : 0, confirmed);
+        Assert.Equal(scenario != "disabled", settings.Settings.CheckUpdatesOnStartup);
+        Assert.Equal(nameof(UpdateChannel.Stable), settings.Settings.UpdateChannel);
+        var updates = Path.Combine(settings.DataDirectory, "Updates");
+        Assert.False(Directory.Exists(updates) && Directory.EnumerateFileSystemEntries(updates).Any());
+    }
+
+    [Fact]
+    public Task Installed_splash_consent_download_progress_and_cancel_use_the_real_window() => WpfTestThread.Run(async () =>
+    {
+        using var fixture = new ReleaseFixture { PauseInstaller = true };
+        using var folder = new Scratch();
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var executable = Directory.CreateDirectory(Path.Combine(folder.Path, "installed")).FullName;
+        File.WriteAllText(Path.Combine(executable, SetupInstallation.Marker), "");
+        var settings = new SettingsService(executable, Path.Combine(folder.Path, "profile"));
+        settings.Settings.CheckUpdatesOnStartup = true;
+        var packageChanges = new WinGetInterruptionStore(settings.DataDirectory);
+        var vm = new SelfUpdateViewModel(settings, fixture.Releases, Rc, executable, fixture.PublicKey,
+            session: new(elevated: false))
+        {
+            CanCloseApp = () => true,
+            PackageChangeStore = packageChanges,
+            ConfirmUpdate = _ => throw new InvalidOperationException("The Panel dialog cannot be used during startup."),
+            CloseForUpdate = () => throw new InvalidOperationException("Canceled download cannot close the app."),
+        };
+        var loc = LocalizationService.Current;
+        var host = SplashHost.Start(() => new SplashWindow(AppTheme.Dark, loc["Shell.Tagline"], Rc.ToString(),
+            loc["Splash.Services"]) { CancelStartupUpdate = cancellation.Cancel });
+        var splash = Assert.IsType<SplashWindow>(host.Window);
+        var partialDownload = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var update = vm.UpdateOnStartupAsync(status =>
+        {
+            host.ReportUpdate(status);
+            if (status.Transfer is { Bytes: > 0, Fraction: < 1 }) partialDownload.TrySetResult();
+        }, cancellation.Token, host.ConfirmInstalledUpdateAsync);
+
+        try
+        {
+            await WaitForConsentAsync(splash, cancellation.Token);
+            Assert.Equal(0, fixture.AssetRequests);
+            Assert.False(vm.ApplyUpdateCommand.CanExecute(null));
+            await vm.UpdateOnStartupAsync(_ => throw new InvalidOperationException("Duplicate boot update."),
+                cancellation.Token, host.ConfirmInstalledUpdateAsync);
+            await splash.Dispatcher.InvokeAsync(() =>
+            {
+                Assert.Equal(loc["Updater.DownloadAndUpdate"], splash.AcceptUpdate.Content);
+                Assert.Equal(loc["Updater.Later"], splash.DeferUpdate.Content);
+                SaveSplashEvidence(splash, "01-consent");
+                splash.AcceptUpdate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            });
+            await partialDownload.Task.WaitAsync(cancellation.Token);
+            Assert.ThrowsAny<IOException>(() => packageChanges.BeginBatch());
+            await splash.Dispatcher.InvokeAsync(() =>
+            {
+                Assert.Equal(Visibility.Collapsed, splash.UpdateChoices.Visibility);
+                Assert.InRange(splash.TransferProgress.Value, 0.01, 0.99);
+                Assert.Equal(Visibility.Visible, splash.CancelTransfer.Visibility);
+                SaveSplashEvidence(splash, "02-download");
+                splash.CancelTransfer.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            });
+            await update;
+            Assert.Equal(UpdateState.Canceled, vm.State);
+            Assert.Empty(Directory.EnumerateFileSystemEntries(Path.Combine(settings.DataDirectory, "Updates")));
+            using var availableLease = packageChanges.BeginBatch();
+            Assert.True(vm.ApplyUpdateCommand.CanExecute(null));
+        }
+        finally
+        {
+            cancellation.Cancel();
+            host.Close();
+            Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
+        }
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Installed_splash_defer_or_minimize_completes_without_consent(bool minimize) => WpfTestThread.Run(async () =>
+    {
+        using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var host = SplashHost.Start(() => new SplashWindow(AppTheme.Light, "WinCore", Rc.ToString(), ""));
+        var splash = Assert.IsType<SplashWindow>(host.Window);
+        try
+        {
+            var decision = host.ConfirmInstalledUpdateAsync(Stable.ToString(), cancel.Token);
+            await WaitForConsentAsync(splash, cancel.Token);
+            await splash.Dispatcher.InvokeAsync(() =>
+            {
+                if (minimize) splash.WindowState = WindowState.Minimized;
+                else splash.DeferUpdate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            });
+            Assert.False(await decision.WaitAsync(cancel.Token));
+            if (minimize) Assert.False(await host.ConfirmInstalledUpdateAsync(Stable.ToString(), cancel.Token));
+        }
+        finally
+        {
+            host.Close();
+            Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
+        }
+    });
+
+    private static async Task WaitForConsentAsync(SplashWindow splash, CancellationToken token)
+    {
+        while (!await splash.Dispatcher.InvokeAsync(() => splash.UpdateChoices.IsVisible,
+            DispatcherPriority.Normal, token))
+            await Task.Delay(20, token);
+    }
+
+    private static void SaveSplashEvidence(SplashWindow splash, string name)
+    {
+        if (Environment.GetEnvironmentVariable("WINCORE_SPLASH_EVIDENCE") is not { Length: > 0 } evidence) return;
+        splash.UpdateLayout();
+        var bitmap = new RenderTargetBitmap((int)splash.ActualWidth, (int)splash.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(splash);
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(bitmap));
+        using var output = File.Create(Path.Combine(evidence, name + ".png"));
+        png.Save(output);
+    }
+
+    [Fact]
     public async Task Installed_update_authenticates_and_cancel_leaves_the_running_copy_untouched()
     {
         using var fixture = new ReleaseFixture();
@@ -87,9 +280,12 @@ public sealed class DualDistributionTests
 
     // Stable Etapa 09B: the owner kept the direct elevation of the verified installer (B-02 reverted).
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Installed_update_elevates_the_pinned_verified_installer_and_a_refused_uac_keeps_the_app_and_data(bool approve)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task Installed_update_elevates_the_pinned_verified_installer_and_a_refused_uac_keeps_the_app_and_data(
+        bool approve, bool startup)
     {
         using var fixture = new ReleaseFixture();
         using var folder = new Scratch();
@@ -122,11 +318,11 @@ public sealed class DualDistributionTests
                 session: new(elevated: false))
             {
                 CanCloseApp = () => true,
-                ConfirmUpdate = _ => true,
+                ConfirmUpdate = _ => startup ? throw new InvalidOperationException("Unexpected Panel dialog.") : true,
                 CloseForUpdate = () => { closes++; return Task.CompletedTask; },
             };
-            await vm.UpdateOnStartupAsync(_ => { }, default);
-            await vm.ApplyUpdateCommand.ExecuteAsync(null);
+            await vm.UpdateOnStartupAsync(_ => { }, default, startup ? (_, _) => Task.FromResult(true) : null);
+            if (!startup) await vm.ApplyUpdateCommand.ExecuteAsync(null);
 
             Assert.NotNull(request);
             Assert.Equal(("runas", true), (request!.Verb, request.UseShellExecute));
@@ -185,6 +381,10 @@ public sealed class DualDistributionTests
     {
         private readonly ECDsa _signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         private readonly HttpClient _client;
+        private int _assetRequests;
+        public int AssetRequests => Volatile.Read(ref _assetRequests);
+        public string? FailRequest { get; set; }
+        public bool PauseInstaller { get; init; }
         public readonly Dictionary<string, byte[]> Files = new()
         {
             [Setup] = "MZ setup fixture"u8.ToArray(),
@@ -213,6 +413,9 @@ public sealed class DualDistributionTests
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var uri = request.RequestUri!;
+            if (uri.Host == "github.com") Interlocked.Increment(ref _assetRequests);
+            if (FailRequest is not null && uri.AbsolutePath.EndsWith(FailRequest, StringComparison.Ordinal))
+                throw new HttpRequestException("Offline fixture");
             HttpContent content = uri.AbsolutePath switch
             {
                 "/repos/" + Repository => new StringContent(JsonSerializer.Serialize(new
@@ -233,6 +436,7 @@ public sealed class DualDistributionTests
                         })
                     }
                 })),
+                _ when PauseInstaller && uri.Segments[^1] == Setup => new StreamContent(new PausedInstaller(Files[Setup])),
                 _ => new ByteArrayContent(Files[uri.Segments[^1]])
             };
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
@@ -245,5 +449,14 @@ public sealed class DualDistributionTests
         }
 
         private static string Hash(byte[] data) => Convert.ToHexStringLower(SHA256.HashData(data));
+    }
+
+    private sealed class PausedInstaller(byte[] bytes) : MemoryStream(bytes, writable: false)
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (Position > 0) await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            return await base.ReadAsync(buffer[..Math.Min(buffer.Length, (int)Length / 2)], cancellationToken);
+        }
     }
 }

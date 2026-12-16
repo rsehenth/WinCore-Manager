@@ -19,7 +19,7 @@ internal enum StartupUpdatePhase
 }
 
 internal readonly record struct StartupUpdateStatus(StartupUpdatePhase Phase, string? Version = null,
-    UpdateTransfer? Transfer = null);
+    UpdateTransfer? Transfer = null, bool CanCancel = false);
 
 public sealed partial class SelfUpdateViewModel : ObservableObject
 {
@@ -125,7 +125,8 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
 
     internal WinGetInterruptionStore? PackageChangeStore { get; init; }
 
-    internal async Task UpdateOnStartupAsync(Action<StartupUpdateStatus> report, CancellationToken token)
+    internal async Task UpdateOnStartupAsync(Action<StartupUpdateStatus> report, CancellationToken token,
+        Func<string, CancellationToken, Task<bool>>? confirmInstalled = null)
     {
         if (_startupAttempted || !CheckOnStartup || HasStartupNotice || !CanCheck() || token.IsCancellationRequested) return;
         _startupAttempted = true;
@@ -146,8 +147,9 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             default:
                 if (HasNewerRelease)
                     report(new(StartupUpdatePhase.Available, AvailableVersion));
-                if (State == UpdateState.Available && _distribution == DistributionKind.Portable)
-                    await ApplyCoreAsync(token, report);
+                if (State == UpdateState.Available &&
+                    (_distribution == DistributionKind.Portable || confirmInstalled is not null))
+                    await ApplyCoreAsync(token, report, confirmInstalled);
                 if (State != UpdateState.Ready && !token.IsCancellationRequested) ShowStartupNotice();
                 break;
         }
@@ -317,7 +319,8 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanApplyUpdate), IncludeCancelCommand = true)]
     private Task ApplyUpdateAsync(CancellationToken token) => ApplyCoreAsync(token, null);
 
-    private async Task ApplyCoreAsync(CancellationToken token, Action<StartupUpdateStatus>? startup)
+    private async Task ApplyCoreAsync(CancellationToken token, Action<StartupUpdateStatus>? startup,
+        Func<string, CancellationToken, Task<bool>>? confirmInstalled = null)
     {
         if (!CanApplyUpdate() || _offer is not { } offer) return;
         if (!CanCloseForUpdateNow())
@@ -325,8 +328,9 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             State = UpdateState.OperationActive;
             return;
         }
+        var installedStartup = startup is not null && _distribution == DistributionKind.Installed;
         IsBusy = true;
-        State = UpdateState.Downloading;
+        if (!installedStartup) State = UpdateState.Downloading;
         Progress = 0;
         string? runner = null;
         var launched = false;
@@ -345,29 +349,42 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
                 { throw new UpdateException(UpdateState.OperationActive, error); }
             }
-            startup?.Invoke(new(StartupUpdatePhase.Preparing, AvailableVersion));
+            if (installedStartup)
+            {
+                // Require explicit consent before requesting any installer or proof bytes.
+                token.ThrowIfCancellationRequested();
+                if (confirmInstalled is null || !await confirmInstalled(AvailableVersion, token)) return;
+                token.ThrowIfCancellationRequested();
+                if (!CanCloseForUpdateNow())
+                {
+                    State = UpdateState.OperationActive;
+                    return;
+                }
+                State = UpdateState.Downloading;
+            }
+            startup?.Invoke(new(StartupUpdatePhase.Preparing, AvailableVersion, CanCancel: installedStartup));
             var reportingTransfer = true;
             var progress = startup is null ? new Progress<double>(value => Progress = value) : null;
             var transfer = startup is null ? null : new Progress<UpdateTransfer>(sample =>
             {
                 if (!reportingTransfer || State != UpdateState.Downloading) return;
                 Progress = sample.Fraction;
-                startup(new(StartupUpdatePhase.Downloading, AvailableVersion, sample));
+                startup(new(StartupUpdatePhase.Downloading, AvailableVersion, sample, installedStartup));
             });
             var phase = new Progress<UpdateState>(state =>
             {
                 if (!reportingTransfer || State != UpdateState.Downloading) return;
                 State = state;
                 startup?.Invoke(new(state == UpdateState.Downloading ? StartupUpdatePhase.Downloading
-                    : StartupUpdatePhase.Verifying, AvailableVersion));
+                    : StartupUpdatePhase.Verifying, AvailableVersion, CanCancel: installedStartup));
             });
-            if (_distribution == DistributionKind.Installed)
-            {
-                await ApplyInstalledAsync(offer, progress, phase, token);
-                return;
-            }
             try
             {
+                if (_distribution == DistributionKind.Installed)
+                {
+                    await ApplyInstalledAsync(offer, progress, phase, transfer, startup, token);
+                    return;
+                }
                 runner = await Task.Run(() => coordinator.PrepareAsync(offer, progress, token, phase, transfer,
                     startup: startup is not null), token);
             }
@@ -431,13 +448,14 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     }
 
     private async Task ApplyInstalledAsync(UpdateOffer offer, IProgress<double>? progress,
-        IProgress<UpdateState> phase, CancellationToken token)
+        IProgress<UpdateState> phase, IProgress<UpdateTransfer>? transfer, Action<StartupUpdateStatus>? startup,
+        CancellationToken token)
     {
         using var prepared = await _session.RunAsync(() => InstalledUpdate.PrepareAsync(_releases, offer,
-            Path.Combine(_settings.DataDirectory, "Updates"), _publisherPublicKey!, progress, phase, token));
+            Path.Combine(_settings.DataDirectory, "Updates"), _publisherPublicKey!, progress, phase, token, transfer));
         State = UpdateState.Ready;
         token.ThrowIfCancellationRequested();
-        if (!(ConfirmUpdate?.Invoke(offer) ?? ConfirmWithDialog(offer)))
+        if (startup is null && !(ConfirmUpdate?.Invoke(offer) ?? ConfirmWithDialog(offer)))
         {
             State = UpdateState.Canceled;
             return;
@@ -449,6 +467,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             return;
         }
 
+        startup?.Invoke(new(StartupUpdatePhase.Handoff, AvailableVersion));
         prepared.Launch();
         IsBusy = false;
         await (CloseForUpdate ?? CloseMainWindowAsync)();
