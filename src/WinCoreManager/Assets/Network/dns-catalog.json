@@ -1,0 +1,287 @@
+{
+  "version": 1,
+  "verifiedOn": "2026-12-15",
+  "profiles": [
+    {
+      "id": "cloudflare-standard",
+      "provider": "Cloudflare",
+      "name": "Cloudflare 1.1.1.1",
+      "filtering": "Unfiltered",
+      "declaredDnssec": true,
+      "addresses": [
+        "1.1.1.1",
+        "1.0.0.1",
+        "2606:4700:4700::1111"
+      ],
+      "protocols": [
+        "Udp",
+        "Tcp",
+        "Doh",
+        "Dot"
+      ],
+      "endpointSource": "https://developers.cloudflare.com/1.1.1.1/infrastructure/network-operators/",
+      "privacySource": "https://developers.cloudflare.com/1.1.1.1/privacy/public-dns-resolver/",
+      "dnssecSource": "https://developers.cloudflare.com/1.1.1.1/faq/",
+      "quick": true,
+      "dohUri": "https://cloudflare-dns.com/dns-query",
+      "dohAddresses": [
+        "104.16.249.249",
+        "2606:4700::6810:f9f9"
+      ],
+      "dotHost": "one.one.one.one"
+    },
+    {
+      "id": "google-public",
+      "provider": "Google",
+      "name": "Google Public DNS",
+      "filtering": "Unfiltered",
+      "declaredDnssec": true,
+      "addresses": [
+        "8.8.8.8",
+        "8.8.4.4",
+        "2001:4860:4860::8888"
+      ],
+      "protocols": [
+        "Udp",
+        "Tcp",
+        "Doh",
+        "Dot"
+      ],
+      "endpointSource": "https://developers.google.com/speed/public-dns/docs/secure-transports",
+      "privacySource": "https://developers.google.com/speed/public-dns/privacy",
+      "dnssecSource": "https://developers.google.com/speed/public-dns/docs/security",
+      "quick": true,
+      "dohUri": "https://dns.google/dns-query",
+      "dotHost": "dns.google"
+    },
+    {
+      "id": "quad9-secure",
+      "provider": "Quad9",
+      "name": "Quad9 Secure",
+      "filtering": "Security",
+      "declaredDnssec": true,
+      "addresses": [
+        "9.9.9.9",
+        "2620:fe::fe"
+      ],
+      "protocols": [
+        "Udp",
+        "Tcp",
+        "Doh",
+        "Dot"
+      ],
+      "endpointSource": "https://quad9.net/service/service-addresses-and-features/",
+      "privacySource": "https://quad9.net/privacy/policy/",
+      "dnssecSource": "https://quad9.net/service/service-addresses-and-features/",
+      "dohUri": "https://dns.quad9.net/dns-query",
+      "dotHost": "dns.quad9.net"
+    },
+    {
+      "id": "quad9-unfiltered",
+      "provider": "Quad9",
+      "name": "Quad9 Unfiltered",
+      "filtering": "Unfiltered",
+      "declaredDnssec": true,
+      "addresses": [
+        "9.9.9.10",
+        "2620:fe::10"
+      ],
+      "protocols": [
+        "Udp",
+        "Tcp",
+        "Doh",
+        "Dot"
+      ],
+      "endpointSource": "https://quad9.net/service/service-addresses-and-features/",
+      "privacySource": "https://quad9.net/privacy/policy/",
+      "dnssecSource": "https://quad9.net/news/blog/quad9-enables-dnssec-on-all-service-endpoints/",
+      "dohUri": "https://dns10.quad9.net/dns-query",
+      "dotHost": "dns10.quad9.net"
+    },
+    {
+      "id": "cloudflare-security",
+      "provider": "Cloudflare",
+      "name": "Cloudflare Families – Malware",
+      "filtering": "Security",
+      "declaredDnssec": true,
+      "addresses": [
+        "1.1.1.2",
+        "2606:4700:4700::1112"
+      ],
+      "protocols": [
+        "Udp",
+        "Tcp",
+        "Doh",
+        "Dot"
+      ],
+      "endpointSource": "https://developers.cloudflare.com/1.1.1.1/infrastructure/network-operators/",
+      "privacySource": "https://developers.cloudflare.com/1.1.1.1/privacy/public-dns-resolver/",
+      "dnssecSource": "https://developers.cloudflare.com/1.1.1.1/faq/",
+      "dohUri": "https://security.cloudflare-dns.com/dns-query",
+      "dotHost": "security.cloudflare-dns.com"
+    },
+    {
+      "id": "cloudflare-family",
+      "provider": "Cloudflare",
+      "name": "Cloudflare Families – Malware and Adult Content",
+      "filtering": "Family",
+      "declaredDnssec": true,
+      "addresses": [
+        "1.1.1.3",
+        "2606:4700:4700::1113"
+      ],
+      "protocols": [
+        "Udp",
+        "Tcp",
+        "Doh",
+        "Dot"
+      ],
+      "dohUri": "https://family.cloudflare-dns.com/dns-query",
+      "dotHost": "family.cloudflare-dns.com",
+      "endpointSource": "https://developers.cloudflare.com/1.1.1.1/infrastructure/network-operators/",
+      "privacySource": "https://developers.cloudflare.com/1.1.1.1/privacy/public-dns-resolver/",
+      "dnssecSource": "https://developers.cloudflare.com/1.1.1.1/faq/"
+    },
+    {
+      "id": "opendns",
+      "provider": "Cisco",
+      "name": "Cisco OpenDNS",
+      "filtering": "Security",
+      "declaredDnssec": null,
+      "addresses": [
+        "208.67.222.222",
+        "2620:119:35::35"
+      ],
+      "protocols": [
+        "Udp",
+        "Tcp"
+      ],
+      "endpointSource": "https://www.cisco.com/c/en/us/td/docs/security/firepower/70/fdm/fptd-fdm-config-guide-700/fptd-fdm-get-started.html",
+      "privacySource": "https://www.cisco.com/site/us/en/about/legal/privacy.html",
+      "dnssecSource": null
+    },
+    {
+      "id": "adguard-default",
+      "provider": "AdGuard",
+      "name": "AdGuard DNS Default",
+      "filtering": "AdsAndTracking",
+      "declaredDnssec": null,
+      "addresses": [
+        "94.140.14.14",
+        "2a10:50c0::ad1:ff"
+      ],
+      "protocols": [
+        "Udp",
+        "Tcp",
+        "Doh",
+        "Dot"
+      ],
+      "endpointSource": "https://adguard-dns.io/en/public-dns.html",
+      "privacySource": "https://adguard-dns.io/en/privacy.html",
+      "dnssecSource": null,
+      "dohUri": "https://dns.adguard-dns.com/dns-query",
+      "dotHost": "dns.adguard-dns.com",
+      "dohAddresses": [
+        "185.113.31.31",
+        "2a10:50c0:5555::ad"
+      ],
+      "dotAddresses": [
+        "185.113.31.31",
+        "2a10:50c0:5555::ad"
+      ]
+    },
+    {
+      "id": "cleanbrowsing-security",
+      "provider": "CleanBrowsing",
+      "name": "CleanBrowsing Security",
+      "filtering": "Security",
+      "declaredDnssec": true,
+      "addresses": [
+        "185.228.168.9",
+        "2a0d:2a00:1::2"
+      ],
+      "protocols": [
+        "Udp",
+        "Tcp",
+        "Dot"
+      ],
+      "endpointSource": "https://cleanbrowsing.org/filters",
+      "privacySource": "https://cleanbrowsing.org/privacy",
+      "dnssecSource": "https://cleanbrowsing.org/how-it-works",
+      "dotHost": "security-filter-dns.cleanbrowsing.org",
+      "dotAddresses": [
+        "185.228.168.9"
+      ]
+    },
+    {
+      "id": "controld-unfiltered",
+      "provider": "Control D",
+      "name": "Control D Unfiltered",
+      "filtering": "Unfiltered",
+      "declaredDnssec": true,
+      "addresses": [
+        "76.76.2.0",
+        "2606:1a40::"
+      ],
+      "protocols": [
+        "Udp",
+        "Tcp",
+        "Doh",
+        "Dot"
+      ],
+      "endpointSource": "https://docs.controld.com/docs/free-dns",
+      "privacySource": "https://docs.controld.com/docs/free-dns",
+      "dnssecSource": "https://controld.com/blog/post-quantum-dnssec/",
+      "dohUri": "https://freedns.controld.com/p0",
+      "dotHost": "p0.freedns.controld.com",
+      "dohAddresses": [
+        "76.76.2.11",
+        "2606:1a40::11"
+      ],
+      "dotAddresses": [
+        "76.76.2.11",
+        "2606:1a40::11"
+      ]
+    },
+    {
+      "id": "dns4eu-protective",
+      "provider": "DNS4EU",
+      "name": "DNS4EU Protective",
+      "filtering": "Security",
+      "declaredDnssec": true,
+      "addresses": [
+        "86.54.11.201",
+        "2a13:1001::86:54:11:201"
+      ],
+      "protocols": [
+        "Udp",
+        "Tcp",
+        "Doh",
+        "Dot"
+      ],
+      "endpointSource": "https://joindns4.eu/for-public",
+      "privacySource": "https://legal-documents-dns4eu.s3.fr-par.scw.cloud/DNS4EU-Public-DNS-Resolver-policy-2025.pdf",
+      "dnssecSource": "https://legal-documents-dns4eu.s3.fr-par.scw.cloud/DNS4EU-Public-Resolver-Terms-of-Use.pdf",
+      "dohUri": "https://protective.joindns4.eu/dns-query",
+      "dotHost": "protective.joindns4.eu"
+    },
+    {
+      "id": "dns-sb",
+      "provider": "DNS.SB",
+      "name": "DNS.SB",
+      "filtering": "Unfiltered",
+      "declaredDnssec": true,
+      "addresses": [
+        "185.222.222.222",
+        "2a09::"
+      ],
+      "protocols": [
+        "Dot"
+      ],
+      "endpointSource": "https://dns.sb/dot/",
+      "privacySource": "https://dns.sb/privacy/",
+      "dnssecSource": "https://dns.sb/dot/",
+      "dotHost": "dot.sb"
+    }
+  ]
+}

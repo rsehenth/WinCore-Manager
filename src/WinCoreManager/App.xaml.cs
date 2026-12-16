@@ -13,6 +13,7 @@ using WinCoreManager.Services.Hardware;
 using WinCoreManager.Models.Network;
 using WinCoreManager.Services.Network;
 using WinCoreManager.Services.Network.Scanner;
+using WinCoreManager.Services.Network.Dns;
 using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Functional;
@@ -515,6 +516,14 @@ public partial class App : Application
         services.AddSingleton<ITcpProbe, SystemTcpProbe>();
         services.AddSingleton<ILocalHostnameResolver>(_ => new LocalHostnameResolver());
         services.AddSingleton<INetworkChangeWatcher, SystemNetworkChangeWatcher>();
+        services.AddSingleton<DnsCatalog>();
+        services.AddSingleton<DnsBenchmarkPlanner>();
+        services.AddSingleton<DnsBenchmarkReportStore>();
+        services.AddSingleton(sp => new DnsBenchmarkEngine(
+            sp.GetRequiredService<INetworkOperationGate>(),
+            sp.GetRequiredService<NetworkSocketGate>(),
+            new DnsTransportFactory(),
+            sp.GetRequiredService<INetworkChangeWatcher>()));
         services.AddSingleton(_ => OuiVendorDatabase.CreateDefault());
         services.AddSingleton(sp => new NetworkDiscoveryService(
             sp.GetRequiredService<INeighborProvider>(),

@@ -34,6 +34,7 @@ public sealed class AdapterInfo
     public IReadOnlyList<AdapterAddress> Ipv4Addresses { get; init; } = [];
     public IReadOnlyList<AdapterAddress> Ipv6Addresses { get; init; } = [];
     public IReadOnlyList<IPAddress> Gateways { get; init; } = [];
+    public IReadOnlyList<IPAddress> DnsServerAddresses { get; init; } = [];
     public string? MacAddress { get; init; }
 
     public bool IsUp => OperationalStatus == OperationalStatus.Up;

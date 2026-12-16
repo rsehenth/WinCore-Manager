@@ -1,4 +1,6 @@
 using System.Windows;
+using Microsoft.Extensions.DependencyInjection;
+using WinCoreManager.Services.Network.Dns;
 using WinCoreManager.Localization;
 using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
@@ -97,6 +99,9 @@ public partial class MainWindow
         if (vm.Network is { } network)
             Add("network.scan", "Navigation.NetworkInternet", loc["Shutdown.OpNetworkScan"], ShutdownBehavior.Cancellable,
                 () => network.Scanner.IsScanning, () => Run(network.Scanner.CancelCommand));
+        if (App.Services?.GetService<DnsBenchmarkEngine>() is { } dnsBenchmark)
+            Add("network.dns", "Navigation.NetworkInternet", loc["Shutdown.OpBenchmark"], ShutdownBehavior.Cancellable,
+                () => dnsBenchmark.IsRunning, dnsBenchmark.Cancel);
         Add("selfupdate.apply", "Shutdown.ModuleSelfUpdate", loc["Shutdown.OpSelfUpdate"], ShutdownBehavior.Critical,
             () => vm.Settings.SelfUpdate.IsApplying);
         Add("process-monitor.action", "ProcessMonitor.Title", loc["ProcessMonitor.ConfirmingAction"], ShutdownBehavior.Critical,

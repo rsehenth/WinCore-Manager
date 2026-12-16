@@ -83,6 +83,13 @@ reader for ATA and NVMe telemetry. Windows storage, WDDM and disk performance co
 come from the installed Windows platform. Advanced Space Analysis uses the
 project scanner and the .NET SHA-256 API. WinDirStat served as a workflow reference.
 
+## DNS benchmark
+
+- [DNS Hop v2.4.10](https://github.com/center2055/DNS-Hop/tree/edc2ccd6bdf942e2fbddb64b6a1506b219db1e17), GPL-3.0, center2055 and contributors. The transport, diagnostics, and recommendation adaptations are listed in [NOTICE-DNSHop.md](distribution/Licencas/NOTICE-DNSHop.md).
+- [DnsClient.NET 1.8.0](https://www.nuget.org/packages/DnsClient/1.8.0), Apache-2.0, Copyright 2024 Michael Conrad. Includes DnsClient.dll and adapted portions of its UDP and TCP handlers. The [license](distribution/Licencas/DnsClient.NET-LICENSE.txt) and [Heijden.Dns attribution](distribution/Licencas/DnsClient.NET-THIRD-PARTY-NOTICES.txt) ship in Licencas.
+- [dnsbench d0e98eb](https://github.com/handsomefox/dnsbench/tree/d0e98eb) and [VeloDNS 19d7b3c](https://github.com/karan-vk/velodns/tree/19d7b3c) informed interleaving, fail-fast, loopback test architecture and statistics. Their code and assets are absent from the WinCore Manager distribution.
+- The embedded DNS catalog lists public service configuration and links to the providers' documentation. Provider marks identify the listed services.
+
 ## Windows installer
 
 The Windows setup EXE and its generated uninstaller use the Inno Setup 7.1.1 x64 engine. The Inno Setup compiler is a build tool. The portable ZIP has no installer runtime. [Inno Setup License](https://jrsoftware.org/files/is/license.txt)

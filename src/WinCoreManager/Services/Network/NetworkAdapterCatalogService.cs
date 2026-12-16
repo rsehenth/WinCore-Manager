@@ -166,6 +166,7 @@ public sealed class SystemNetworkAdapterProvider : INetworkAdapterProvider
                     Ipv4Addresses = ipv4,
                     Ipv6Addresses = ipv6,
                     Gateways = gateways,
+                    DnsServerAddresses = ReadDnsAddresses(properties),
                     MacAddress = MacAddress.Format(nic.GetPhysicalAddress().GetAddressBytes()),
                 });
             }
@@ -175,6 +176,16 @@ public sealed class SystemNetworkAdapterProvider : INetworkAdapterProvider
             }
         }
         return adapters;
+    }
+
+    private static IPAddress[] ReadDnsAddresses(IPInterfaceProperties properties)
+    {
+        try { return properties.DnsAddresses.ToArray(); }
+        catch (Exception ex) when (ex is NetworkInformationException or PlatformNotSupportedException or NotSupportedException)
+        {
+            DiagnosticTrace.Operation("network.adapter.dns", ex, "configured DNS unavailable");
+            return [];
+        }
     }
 
     private static int normalizedPrefix(int prefixLength, IPAddress? mask, int bits)

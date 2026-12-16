@@ -1,0 +1,249 @@
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Text.Json;
+using WinCoreManager.Models.Network;
+using WinCoreManager.Services.Network;
+using WinCoreManager.Services.Network.Dns;
+using Xunit;
+
+namespace WinCoreManager.Tests.Network.Dns;
+
+public sealed class DnsPlanningAndRankingTests
+{
+    [Fact]
+    public void Embedded_catalog_expands_to_unique_candidates_with_public_sources()
+    {
+        var catalog = new DnsCatalog().GetSnapshot();
+        var expanded = DnsBenchmarkPlanner.ExpandCatalog(catalog);
+        Assert.Equal(expanded.Count, expanded.Select(entry => entry.Candidate.Key).Distinct().Count());
+        Assert.InRange(expanded.Count, 65, 95);
+        Assert.Equal(4, expanded.Select(entry => entry.Candidate.Protocol).Distinct().Count());
+        foreach (var profile in catalog.Profiles)
+        {
+            Assert.StartsWith("https://", profile.EndpointSource);
+            Assert.StartsWith("https://", profile.PrivacySource);
+            if (profile.DeclaredDnssec.HasValue)
+                Assert.StartsWith("https://", profile.DnssecSource);
+        }
+        var quick = Planner().CreatePlan(new(DnsBenchmarkMode.Quick, IncludeCurrent: false)).Plan!;
+        Assert.InRange(quick.Candidates.Count, 12, 20);
+        Assert.Equal(quick.Candidates.Count * 16, quick.PlannedQueries);
+        var full = Planner().CreatePlan(new(DnsBenchmarkMode.Complete, IncludeCurrent: false)).Plan!;
+        Assert.Equal(expanded.Count, full.Candidates.Count);
+        Assert.Equal(full.Candidates.Count * 37, full.PlannedQueries);
+    }
+
+    [Fact]
+    public void Current_custom_catalog_and_controls_deduplicate_by_effective_endpoint_and_keep_provenance()
+    {
+        var provider = new FakeAdapterProvider
+        {
+            Items =
+            [
+                new AdapterInfo
+                {
+                    Id = "a", OperationalStatus = OperationalStatus.Up,
+                    DnsServerAddresses = [IPAddress.Parse("8.8.8.8"), IPAddress.Parse("2001:4860:4860::8888")],
+                },
+            ],
+        };
+        var custom = new DnsEndpointSelection("My server", DnsProtocol.Udp, ["::ffff:8.8.8.8", "8.8.8.8", "2001:4860:4860:0::8888"]);
+        var request = new DnsBenchmarkRequest(DnsBenchmarkMode.Custom, "a", CatalogProfileIds: ["google-public"],
+            Protocols: [DnsProtocol.Udp], Custom: [custom], Controls: [custom], Samples: 10);
+        var plan = Planner(provider).CreatePlan(request).Plan!;
+
+        Assert.Equal(3, plan.Candidates.Count);
+        Assert.Equal(1, plan.Candidates.Count(candidate => candidate.Family == AddressFamily.InterNetworkV6));
+        var merged = plan.Candidates.Single(candidate => candidate.Address == "8.8.8.8");
+        Assert.Equal(DnsCandidateSource.Current | DnsCandidateSource.Custom | DnsCandidateSource.Catalog |
+            DnsCandidateSource.Control, merged.Source);
+        Assert.Equal(DnsFiltering.Unfiltered, merged.Filtering);
+        Assert.Equal(51, plan.PlannedQueries);
+    }
+
+    [Fact]
+    public void Mixed_families_and_TLS_identities_expand_explicitly()
+    {
+        var result = Planner().CreatePlan(new(DnsBenchmarkMode.Custom, IncludeCurrent: false, Custom:
+        [
+            new("A", DnsProtocol.Dot, ["192.0.2.100", "2001:db8::1", "2001:db8::0001"], DotHost: "DNS.TEST"),
+            new("B", DnsProtocol.Dot, ["192.0.2.100"], DotHost: "different.test"),
+            new("C", DnsProtocol.Doh, ["192.0.2.100"], DohUri: "https://dns.test/dns-query"),
+        ]));
+        var plan = Assert.IsType<DnsBenchmarkPlan>(result.Plan);
+        Assert.Equal(4, plan.Candidates.Count);
+        Assert.Contains(plan.Candidates, candidate => candidate.Address == "2001:db8::1" && candidate.DotHost == "dns.test");
+        Assert.Equal(0, plan.PlannedBootstrapQueries);
+    }
+
+    [Theory]
+    [InlineData("http://dns.test/dns-query")]
+    [InlineData("https://user:password@dns.test/dns-query")]
+    [InlineData("https://dns.test/dns-query?token=x")]
+    [InlineData("https://dns.test/dns-query#fragment")]
+    [InlineData("https://dns.test\\other.test/dns-query")]
+    public void Unsafe_DoH_inputs_are_rejected_instead_of_partially_run(string uri)
+    {
+        var safe = new DnsEndpointSelection("Safe", DnsProtocol.Udp, ["192.0.2.1"]);
+        var invalid = new DnsEndpointSelection("Invalid", DnsProtocol.Doh, ["192.0.2.2"], DohUri: uri);
+        var result = Planner().CreatePlan(new(DnsBenchmarkMode.Custom, IncludeCurrent: false, Custom: [safe, invalid]));
+
+        Assert.Null(result.Plan);
+        Assert.Contains(result.Issues, issue => issue.Code == "InvalidEndpoint");
+    }
+
+    [Theory]
+    [InlineData("dns.test")]
+    [InlineData("224.0.0.1")]
+    [InlineData("0.0.0.0")]
+    [InlineData("::")]
+    [InlineData("fe80::1")]
+    public void DNS_hosts_and_non_unicast_addresses_cannot_become_implicit_fallbacks(string address)
+    {
+        var result = Planner().CreatePlan(new(DnsBenchmarkMode.Custom, IncludeCurrent: false,
+            Custom: [new("Invalid", DnsProtocol.Udp, [address])]));
+        Assert.Null(result.Plan);
+        Assert.Contains(result.Issues, issue => issue.Code == "InvalidEndpoint");
+    }
+
+    [Fact]
+    public void Limit_applies_after_deduplication_and_includes_controls_and_current()
+    {
+        var custom = Endpoints(98);
+        var provider = new FakeAdapterProvider
+        {
+            Items =
+            [
+                new AdapterInfo
+                {
+                    Id = "a", OperationalStatus = OperationalStatus.Up,
+                    DnsServerAddresses = [IPAddress.Parse("192.0.2.200")],
+                },
+            ],
+        };
+        var control = new DnsEndpointSelection("Control", DnsProtocol.Udp, ["192.0.2.201"]);
+        var request = new DnsBenchmarkRequest(DnsBenchmarkMode.Custom, "a", Custom: [custom], Controls: [control], Samples: 50);
+        var valid = Planner(provider).CreatePlan(request);
+        Assert.Equal(100, valid.Plan!.Candidates.Count);
+        Assert.Equal(48, valid.Plan.SamplesPerCandidate);
+        Assert.Equal(5449, valid.Plan.PlannedQueries);
+        Assert.Contains(valid.Issues, issue => issue.Code == "SamplesAdjusted");
+
+        var excess = Planner(provider).CreatePlan(request with
+        {
+            Controls = [control with { Addresses = [.. control.Addresses, "192.0.2.202"] }],
+        });
+        Assert.Null(excess.Plan);
+        Assert.Contains(excess.Issues, issue => issue is { Code: "CandidateLimitExceeded", Limit: 100, Actual: 101 });
+    }
+
+    [Fact]
+    public void Full_query_budget_is_applied_before_any_network_call()
+    {
+        var result = Planner().CreatePlan(new(DnsBenchmarkMode.Custom, IncludeCurrent: false,
+            Custom: [Endpoints(100)], Samples: 50, Concurrency: 24));
+        var plan = Assert.IsType<DnsBenchmarkPlan>(result.Plan);
+        Assert.Equal(5500, plan.PlannedQueries);
+        Assert.Equal(48, plan.SamplesPerCandidate);
+        Assert.Equal(50, plan.RequestedSamples);
+        Assert.Null(Planner().CreatePlan(new(DnsBenchmarkMode.Custom, IncludeCurrent: false,
+            Custom: [Endpoints(1)], Samples: 51, Concurrency: 25)).Plan);
+    }
+
+    [Fact]
+    public void Statistics_use_linear_percentiles_sample_deviation_and_ordered_jitter()
+    {
+        var attempts = new[] { 1d, 4d, 2d, 3d }
+            .Select(ms => new DnsAttemptResult(DnsCategory.Cached, DnsAttemptStatus.Success, 0, true, false, ms))
+            .ToList();
+        attempts.Add(new(DnsCategory.Cached, DnsAttemptStatus.Success, 0, true, true, 250));
+        attempts.Add(new(DnsCategory.Cached, DnsAttemptStatus.Timeout, null, true, false, 500));
+        attempts.Add(new(DnsCategory.Cached, DnsAttemptStatus.DeclaredFilterSuspected, 3, true, false, 8));
+        var statistics = DnsRanking.Statistics(attempts);
+
+        Assert.Equal(4, statistics.ValidSamples);
+        Assert.Equal(1d, statistics.MinMs);
+        Assert.Equal(4d, statistics.MaxMs);
+        Assert.Equal(2.5, statistics.MedianMs);
+        Assert.Equal(2.5, statistics.MeanMs);
+        Assert.Equal(3.85, statistics.P95Ms!.Value, 8);
+        Assert.Equal(Math.Sqrt(5d / 3), statistics.StandardDeviationMs!.Value, 8);
+        Assert.Equal(2d, statistics.JitterMs);
+        Assert.Equal(5d / 7, statistics.SuccessRate);
+        Assert.Equal(1, statistics.Timeouts);
+        Assert.Equal(1, statistics.Failures);
+        Assert.Equal(1, statistics.SuspectedFiltered);
+        Assert.True(statistics.IsTailEstimateLimited);
+        var empty = DnsRanking.Statistics([]);
+        Assert.Null(empty.P95Ms);
+        Assert.Null(empty.SuccessRate);
+        Assert.Null(DnsRanking.Statistics([attempts[0]]).StandardDeviationMs);
+        Assert.Contains("\"MedianMs\":null", JsonSerializer.Serialize(empty));
+    }
+
+    [Fact]
+    public void Ranking_prioritizes_reliability_and_keeps_policy_transport_and_providers_distinct()
+    {
+        var primary = Ranked("A", "192.0.2.10", 10);
+        var sameProvider = Ranked("A", "192.0.2.11", 11);
+        var current = Ranked("B", "192.0.2.12", 25, source: DnsCandidateSource.Current);
+        var unreliable = Ranked("C", "192.0.2.13", 5, losses: 1);
+        var filtered = Ranked("D", "192.0.2.14", 2, filtering: DnsFiltering.Family);
+        var encrypted = Ranked("E", "192.0.2.15", 1, protocol: DnsProtocol.Dot);
+        var anomaly = Ranked("F", "192.0.2.16", 1) with { NxDomain = DnsDiagnosis.Failed };
+        var insufficient = Ranked("G", "192.0.2.17", 0.1, losses: 4);
+
+        var groups = DnsRanking.Build([unreliable, sameProvider, primary, current, filtered, encrypted, anomaly, insufficient], 10);
+        var standard = groups.Single(group => group is { Protocol: DnsProtocol.Udp, Filtering: DnsFiltering.Unfiltered });
+        var recommendation = standard.Recommendation!;
+        Assert.Equal(primary.Candidate, recommendation.Primary);
+        Assert.Equal(current.Candidate, recommendation.Secondary);
+        Assert.Equal(15, Assert.Single(recommendation.CurrentComparisons).DifferenceMs);
+        Assert.False(recommendation.IsEncrypted);
+        Assert.True(groups.Single(group => group.Protocol == DnsProtocol.Dot).Recommendation!.IsEncrypted);
+        Assert.Null(groups.Single(group => group.Filtering == DnsFiltering.Family).Recommendation!.Secondary);
+        Assert.Null(DnsRanking.Build([insufficient], 10).Single().Recommendation);
+    }
+
+    [Fact]
+    public void Diagnostics_distinguish_negative_inconclusive_unexecuted_and_declared_filtering()
+    {
+        var good = new DnsReply(0, true, null, true, [IPAddress.Parse("192.0.2.10")]);
+        var bad = new DnsReply(2, false, null, false, []);
+        Assert.Equal(DnsDiagnosis.Passed, DnsDiagnostics.EvaluateDnssec(good, bad, true));
+        Assert.Equal(DnsDiagnosis.Failed, DnsDiagnostics.EvaluateDnssec(good, good, true));
+        Assert.Equal(DnsDiagnosis.Inconclusive, DnsDiagnostics.EvaluateDnssec(good, null, true));
+        Assert.Equal(DnsDiagnosis.Inconclusive, DnsDiagnostics.EvaluateDnssec(good with { AuthenticatedData = false }, bad, true));
+        Assert.Equal(DnsDiagnosis.NotRun, DnsDiagnostics.EvaluateDnssec(null, null, false));
+        Assert.Equal(DnsDiagnosis.Passed, DnsDiagnostics.EvaluateNxDomain([DnsAttemptStatus.Success], 1, false));
+        Assert.Equal(DnsDiagnosis.Inconclusive, DnsDiagnostics.EvaluateNxDomain([DnsAttemptStatus.UnexpectedAnswer], 1, false));
+        Assert.Equal(DnsDiagnosis.Failed, DnsDiagnostics.EvaluateNxDomain([DnsAttemptStatus.UnexpectedAnswer], 1, true));
+        var blocked = good with { Addresses = [IPAddress.Any] };
+        Assert.Equal(DnsAttemptStatus.DeclaredFilterSuspected, DnsDiagnostics.Classify(
+            Ranked("F", "192.0.2.16", 1, filtering: DnsFiltering.Family).Candidate, DnsDiagnostics.Precheck,
+            new(blocked, null, true, false, 10, null)));
+    }
+
+    internal static DnsBenchmarkPlanner Planner(FakeAdapterProvider? provider = null) =>
+        new(new DnsCatalog(), new NetworkAdapterCatalogService(provider ?? new FakeAdapterProvider()));
+
+    internal static DnsEndpointSelection Endpoints(int count) =>
+        new("Synthetic", DnsProtocol.Udp, Enumerable.Range(1, count).Select(id => $"192.0.2.{id}").ToArray());
+
+    private static DnsCandidateResult Ranked(string provider, string address, double time, int losses = 0,
+        DnsFiltering filtering = DnsFiltering.Unfiltered, DnsProtocol protocol = DnsProtocol.Udp,
+        DnsCandidateSource source = DnsCandidateSource.Catalog)
+    {
+        var candidate = new DnsCandidate(address, provider, provider, filtering, true, protocol, AddressFamily.InterNetwork,
+            address, 53, null, null, source);
+        var attempts = Enumerable.Range(0, 10).Select(index => new DnsAttemptResult(
+            (DnsCategory)((index % 3) + (int)DnsCategory.Cached),
+            index < losses ? DnsAttemptStatus.Timeout : DnsAttemptStatus.Success, 0, true, false, time)).ToArray();
+        var stats = DnsRanking.Statistics(attempts);
+        return new(candidate, DnsCandidateState.Measured, stats, attempts.GroupBy(attempt => attempt.Category)
+            .ToDictionary(group => group.Key, DnsRanking.Statistics),
+            DnsDiagnosis.Passed, DnsDiagnosis.Passed, DnsDiagnosis.Passed, DnsDiagnosis.Passed,
+            new(null, null, 0, null, null), new(10, 10, 10, losses, 0, 0, 0), attempts);
+    }
+}

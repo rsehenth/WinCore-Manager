@@ -5,6 +5,7 @@ using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Functional;
+using WinCoreManager.Services.Network.Dns;
 using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
@@ -271,6 +272,7 @@ public partial class MainWindow : Window
         try
         {
             await Task.WhenAll(viewModel.Benchmark?.ShutdownAsync() ?? Task.CompletedTask,
+                App.Services?.GetService<DnsBenchmarkEngine>()?.ShutdownAsync() ?? Task.CompletedTask,
                 viewModel.Sensors.CloseAsync(), viewModel.ProcessMonitor.CloseAsync()).WaitAsync(TimeSpan.FromSeconds(15));
         }
         catch (Exception error) when (error is not OutOfMemoryException)
