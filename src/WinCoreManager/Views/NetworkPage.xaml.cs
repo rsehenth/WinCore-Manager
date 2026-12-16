@@ -17,6 +17,7 @@ public partial class NetworkPage : UserControl
     private NetworkViewModel? Network => DataContext as NetworkViewModel;
     private NetworkScannerViewModel? Scanner => Network?.Scanner;
     private DnsBenchmarkViewModel? Dns => Network?.DnsBenchmark;
+    private NetworkDiagnosticViewModel? Diagnostics => Network?.Diagnostics;
 
     private void OnPageLoaded(object sender, RoutedEventArgs e)
     {
@@ -37,6 +38,14 @@ public partial class NetworkPage : UserControl
             PropertyChangedEventManager.AddHandler(dns, OnDnsPropertyChanged, nameof(DnsBenchmarkViewModel.ShowAdvancedColumns));
             UpdateDnsAdvancedColumns(dns.ShowAdvancedColumns);
         }
+        if (Diagnostics is { } diagnostics)
+        {
+            diagnostics.PickSavePath = PickSavePath;
+            diagnostics.CopyText = CopyText;
+            diagnostics.Confirm = ConfirmAction;
+            diagnostics.LaunchUri = LaunchUri;
+            diagnostics.OpenHistory = OpenDiagnosticHistory;
+        }
     }
 
     private void OnPageUnloaded(object sender, RoutedEventArgs e)
@@ -56,6 +65,14 @@ public partial class NetworkPage : UserControl
             if (dns.OpenCandidateSelector == OpenCandidateSelector) dns.OpenCandidateSelector = null;
             if (dns.OpenHistory == OpenDnsHistory) dns.OpenHistory = null;
             PropertyChangedEventManager.RemoveHandler(dns, OnDnsPropertyChanged, nameof(DnsBenchmarkViewModel.ShowAdvancedColumns));
+        }
+        if (Diagnostics is { } diagnostics)
+        {
+            if (diagnostics.PickSavePath == PickSavePath) diagnostics.PickSavePath = null;
+            if (diagnostics.CopyText == CopyText) diagnostics.CopyText = null;
+            if (diagnostics.Confirm == ConfirmAction) diagnostics.Confirm = null;
+            if (diagnostics.LaunchUri == LaunchUri) diagnostics.LaunchUri = null;
+            if (diagnostics.OpenHistory == OpenDiagnosticHistory) diagnostics.OpenHistory = null;
         }
     }
 
@@ -123,11 +140,19 @@ public partial class NetworkPage : UserControl
         new DnsHistoryWindow(dns.HistoryStore, dns, Window.GetWindow(this)).ShowDialog();
     }
 
+    private void OpenDiagnosticHistory()
+    {
+        if (Diagnostics is not { } diagnostics) return;
+        new NetworkDiagnosticHistoryWindow(diagnostics.HistoryStore, diagnostics, Window.GetWindow(this)).ShowDialog();
+    }
+
     private void OnHistoryClick(object sender, RoutedEventArgs e)
     {
         if (Network is not { } network) return;
         if (network.SelectedTab == 1 && network.DnsBenchmark is { } dns)
             new DnsHistoryWindow(dns.HistoryStore, dns, Window.GetWindow(this)).ShowDialog();
+        else if (network.SelectedTab == 2 && network.Diagnostics is { } diagnostics)
+            new NetworkDiagnosticHistoryWindow(diagnostics.HistoryStore, diagnostics, Window.GetWindow(this)).ShowDialog();
         else
             new NetworkHistoryWindow(network.Scanner.HistoryStore, Window.GetWindow(this)).ShowDialog();
     }

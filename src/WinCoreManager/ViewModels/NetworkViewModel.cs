@@ -7,10 +7,12 @@ public sealed partial class NetworkViewModel : ViewModelBase
 {
     [ObservableProperty] private int _selectedTab;
 
-    public NetworkViewModel(NetworkScannerViewModel scanner, DnsBenchmarkViewModel? dnsBenchmark = null)
+    public NetworkViewModel(NetworkScannerViewModel scanner, DnsBenchmarkViewModel? dnsBenchmark = null,
+        NetworkDiagnosticViewModel? diagnostics = null)
     {
         Scanner = scanner;
         DnsBenchmark = dnsBenchmark;
+        Diagnostics = diagnostics;
         Title = LocalizationService.Source("Network.Title");
         LocalizationService.Current.PropertyChanged += (_, e) =>
         {
@@ -21,5 +23,7 @@ public sealed partial class NetworkViewModel : ViewModelBase
 
     public NetworkScannerViewModel Scanner { get; }
     public DnsBenchmarkViewModel? DnsBenchmark { get; }
+    public NetworkDiagnosticViewModel? Diagnostics { get; }
     public bool HasDnsBenchmark => DnsBenchmark is not null;
+    public bool HasDiagnostics => Diagnostics is not null;
 }

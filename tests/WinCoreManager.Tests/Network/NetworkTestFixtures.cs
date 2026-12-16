@@ -27,7 +27,7 @@ internal sealed class FakeNeighborProvider : INeighborProvider
         (_, _) => new(false, NeighborState.Unreachable, null, false);
     public int ReadCalls { get; private set; }
     public int ResolveCalls { get; private set; }
-    public List<(IPAddress Address, uint InterfaceIndex)> Resolved { get; } = [];
+    public List<(IPAddress Address, uint InterfaceIndex, IPAddress? SourceAddress)> Resolved { get; } = [];
 
     public IReadOnlyList<NeighborEntry> ReadTable()
     {
@@ -35,10 +35,10 @@ internal sealed class FakeNeighborProvider : INeighborProvider
         return Table;
     }
 
-    public NeighborLookupResult Resolve(IPAddress address, uint interfaceIndex)
+    public NeighborLookupResult Resolve(IPAddress address, uint interfaceIndex, IPAddress? sourceAddress = null)
     {
         ResolveCalls++;
-        lock (Resolved) Resolved.Add((address, interfaceIndex));
+        lock (Resolved) Resolved.Add((address, interfaceIndex, sourceAddress));
         return Resolver(address, interfaceIndex);
     }
 }

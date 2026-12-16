@@ -7,7 +7,7 @@ using WinCoreManager.Services.Network.Dns;
 
 namespace WinCoreManager.Services.Network;
 
-internal static class NetworkReportExporter
+internal static partial class NetworkReportExporter
 {
     private static readonly UTF8Encoding Utf8Bom = new(encoderShouldEmitUTF8Identifier: true);
     private const string SeparatorLine = "=====================================";
@@ -316,6 +316,18 @@ internal static class NetworkReportExporter
         text.AppendLine();
         text.AppendLine(Format(culture, "Network.Export.Date", exportedAt.ToLocalTime().ToString("g", culture)));
         text.AppendLine($"{Text(culture, "Network.Dns.Config.Mode")}: {DnsTextFormatter.ModeText(plan.Mode, culture)}");
+        if (plan.Mode == DnsBenchmarkMode.Quick)
+        {
+            var quickProviders = plan.Candidates
+                .Where(candidate => candidate.Source.HasFlag(DnsCandidateSource.Catalog))
+                .Select(candidate => candidate.Provider ?? candidate.Name)
+                .Where(provider => !string.IsNullOrWhiteSpace(provider))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(provider => provider, StringComparer.CurrentCultureIgnoreCase)
+                .ToArray();
+            if (quickProviders.Length > 0)
+                text.AppendLine(Format(culture, "Network.Dns.Scope.QuickResult", string.Join(", ", quickProviders)));
+        }
         text.AppendLine($"{Text(culture, "Network.Dns.Export.State")}: {DnsTextFormatter.BenchmarkStateText(result.State, culture)}");
         if (!string.IsNullOrWhiteSpace(result.Reason))
             text.AppendLine($"{Text(culture, "Network.Dns.Export.Reason")}: {DnsTextFormatter.ResultReasonText(result.Reason, culture)}");

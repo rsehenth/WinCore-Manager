@@ -73,10 +73,13 @@ internal sealed class NetworkDiscoveryService
             table = ReadNeighborTableSafe();
 
         var initialNeighbors = new Dictionary<IPAddress, NeighborEntry>(IPAddressComparer.ByBytes);
-        foreach (var entry in table)
+        if (adapter.InterfaceIndex > 0)
         {
-            if (adapter.InterfaceIndex == 0 || entry.InterfaceIndex == (uint)adapter.InterfaceIndex)
-                initialNeighbors[entry.Address] = entry;
+            foreach (var entry in table)
+            {
+                if (entry.InterfaceIndex == (uint)adapter.InterfaceIndex)
+                    initialNeighbors[entry.Address] = entry;
+            }
         }
 
         var allowL2 = !adapter.IsVpn && !adapter.IsLoopback;
@@ -255,10 +258,13 @@ internal sealed class NetworkDiscoveryService
         cancellationToken.ThrowIfCancellationRequested();
 
         NeighborLookupResult? resolved = null;
-        if (allowL2)
+        if (allowL2 && adapter.InterfaceIndex > 0)
         {
+            var source = target.AddressFamily == AddressFamily.InterNetwork
+                ? SelectSourceAddress(adapter, target)
+                : null;
             using (await _sockets.AcquireAsync(cancellationToken).ConfigureAwait(false))
-                resolved = _neighbors.Resolve(target, (uint)adapter.InterfaceIndex);
+                resolved = _neighbors.Resolve(target, (uint)adapter.InterfaceIndex, source);
             cancellationToken.ThrowIfCancellationRequested();
             if (resolved is not null)
             {
@@ -405,6 +411,29 @@ internal sealed class NetworkDiscoveryService
         {
             return null;
         }
+    }
+
+    private static IPAddress? SelectSourceAddress(AdapterInfo adapter, IPAddress target)
+    {
+        var candidates = adapter.Ipv4Addresses
+            .Where(address => address.Address.AddressFamily == AddressFamily.InterNetwork)
+            .ToArray();
+        if (candidates.Length == 0) return null;
+        foreach (var candidate in candidates)
+        {
+            if (SameSubnet(candidate, target)) return candidate.Address;
+        }
+        return candidates[0].Address;
+    }
+
+    private static bool SameSubnet(AdapterAddress local, IPAddress target)
+    {
+        if (target.AddressFamily != AddressFamily.InterNetwork) return false;
+        if (local.PrefixLength is < 0 or > 32) return false;
+        var mask = local.PrefixLength == 0 ? 0u : uint.MaxValue << (32 - local.PrefixLength);
+        var a = BitConverter.ToUInt32(local.Address.GetAddressBytes(), 0);
+        var b = BitConverter.ToUInt32(target.GetAddressBytes(), 0);
+        return (a & mask) == (b & mask);
     }
 
     private static bool IsAdapterAddress(AdapterInfo adapter, IPAddress target) =>

@@ -217,8 +217,11 @@ public sealed class DnsBenchmarkHistoryStore
                 .Take(MaxRuns)
                 .ToArray();
         }
-        catch (Exception ex) when (ex is JsonException or NotSupportedException or ArgumentException or IOException
-            or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return [];
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or ArgumentException)
         {
             try
             {

@@ -259,6 +259,7 @@ public partial class MainWindow : Window
         {
             await Task.WhenAll(viewModel.Benchmark?.ShutdownAsync() ?? Task.CompletedTask,
                 App.Services?.GetService<DnsBenchmarkEngine>()?.ShutdownAsync() ?? Task.CompletedTask,
+                viewModel.Network?.Diagnostics?.ShutdownAsync() ?? Task.CompletedTask,
                 viewModel.Sensors.CloseAsync(), viewModel.ProcessMonitor.CloseAsync()).WaitAsync(TimeSpan.FromSeconds(15));
         }
         catch (Exception error) when (error is not OutOfMemoryException)

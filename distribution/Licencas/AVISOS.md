@@ -18,6 +18,10 @@
 | Leitura SMART adaptada do DiskScope | `fc4ac0e15813071625d633969d12a438dc48592c` | MIT. Copyright (c) 2026 Syntaxo. Texto em `DiskScope.LICENSE.txt`. |
 | Adaptações do DNS Hop (transporte, diagnóstico e recomendação DNS) | `v2.4.10`, `edc2ccd6bdf942e2fbddb64b6a1506b219db1e17` | GPLv3. center2055 e colaboradores. Adaptações em `NOTICE-DNSHop.md`; texto GPLv3 em `WinCoreManager-LICENSE.txt`. |
 | DnsClient.NET e atribuição Heijden.Dns | 1.8.0 | Apache-2.0 (DnsClient.NET, Copyright 2024 Michael Conrad) e MIT (Heijden.Dns). Textos em `DnsClient.NET-LICENSE.txt` e `DnsClient.NET-THIRD-PARTY-NOTICES.txt`. |
+| NETworkManager (conceitos de traceroute, latência e diagnóstico) | `7ce8a82032ee9106399d9c899d0a8113f9b332f0` | GPL-3.0. Código próprio adaptado; aviso em `NOTICE-NETworkManager.md`. |
+| WirePeep (conceitos de monitoramento e agrupamento de interrupções) | `61ae14391151ca9f209223e62c98fae3df5482b8` | MIT, Copyright (c) 2020 Bill Menees. Texto em `WirePeep-LICENSE.txt`; adaptações em `NOTICE-WirePeep.md`. |
+| Cloudflare Speedtest (metodologia do teste de velocidade) | `564a2c113a0e2c014dc6377c13375524c252c3ee` | MIT, Copyright (c) 2023 Cloudflare. Texto em `CloudflareSpeedtest-LICENSE.txt`; adaptações em `NOTICE-CloudflareSpeedtest.md`. |
+| LibreSpeed (protocolo e metodologia do teste de velocidade) | `8ff85efeb8e290101ac9e6959ad09ba03e15b8fe` / `172e15bf45c3fd00b20825c1f084c44701fd7aa0` | LGPL-3.0 (compatível com GPL-3.0). Texto em `LibreSpeed-LICENSE.txt`; adaptações em `NOTICE-LibreSpeed.md`. |
 
 Integração opcional com NVML por meio do driver NVIDIA instalado no Windows. O pacote portátil distribui somente o código de chamadas à API. Os binários e termos do driver pertencem à instalação NVIDIA. [Documentação NVML](https://docs.nvidia.com/deploy/nvml-api/latest/index.html)
 

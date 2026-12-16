@@ -178,8 +178,9 @@ internal static class IpRangePlanner
         foreach (var gateway in adapter.Gateways) Add(gateway);
         foreach (var neighbor in neighbors)
         {
-            if (neighbor.Address.AddressFamily == AddressFamily.InterNetworkV6 &&
-                (adapter.InterfaceIndex == 0 || neighbor.InterfaceIndex == adapter.InterfaceIndex))
+            if (adapter.InterfaceIndex > 0 &&
+                neighbor.Address.AddressFamily == AddressFamily.InterNetworkV6 &&
+                neighbor.InterfaceIndex == (uint)adapter.InterfaceIndex)
             {
                 Add(neighbor.Address);
             }

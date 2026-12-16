@@ -500,6 +500,9 @@
 
                                 <TextBlock Text="{Binding ModeDescriptionText}" Style="{StaticResource CaptionText}"
                                            TextWrapping="Wrap" Margin="0,2,0,0" />
+                                <TextBlock x:Name="DnsPlanScopeText" Text="{Binding PlanScopeNoticeText}" Style="{StaticResource OptionalCaptionText}"
+                                           Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                           Visibility="{Binding PlanScopeNoticeText, Converter={StaticResource HasText}}" />
 
                                 <Border Margin="0,6,0,0" Visibility="{Binding HasPlanBanner, Converter={StaticResource Show}}">
                                     <Border.Style>
@@ -620,6 +623,11 @@
                                                     <TextBlock Text="{loc:Loc Network.Dns.Group.Hint}" Style="{StaticResource CaptionText}"
                                                                VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" />
                                                 </WrapPanel>
+                                            </Border>
+
+                                            <Border Style="{StaticResource InfoBanner}" Margin="0,0,0,10"
+                                                    Visibility="{Binding ResultScopeNoticeText, Converter={StaticResource HasText}}">
+                                                <TextBlock x:Name="DnsResultScopeText" Text="{Binding ResultScopeNoticeText}" TextWrapping="Wrap" />
                                             </Border>
 
                                             <Border Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,10">
@@ -947,6 +955,655 @@
                         </Grid>
                     </Grid>
                 </Grid>
+            </TabItem>
+
+            <!-- Aba 3: Diagnóstico de Rede -->
+            <TabItem x:Name="DiagnosticsTab" Header="{loc:Loc Network.Diagnostics.Title}"
+                     Visibility="{Binding HasDiagnostics, Converter={StaticResource Show}}">
+                <ScrollViewer x:Name="DiagnosticsScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0">
+                    <StackPanel DataContext="{Binding Diagnostics}">
+
+                        <!-- 1. Informações da conexão -->
+                        <Border x:Name="DiagnosticsAdapterSection" Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Section.Adapter}" Style="{StaticResource SectionText}" />
+                                        <ComboBox x:Name="DiagnosticsAdapterSelector" MinWidth="280" MaxWidth="560" HorizontalAlignment="Left"
+                                                  Margin="0,8,0,0" ItemsSource="{Binding Adapters}" SelectedItem="{Binding SelectedAdapter, Mode=TwoWay}"
+                                                  IsEnabled="{Binding CanConfigure}"
+                                                  AutomationProperties.Name="{loc:Loc Network.Accessibility.Adapters}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Summary}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="{loc:Loc Network.Action.Refresh}" Command="{Binding ReloadAdaptersCommand}"
+                                            IsEnabled="{Binding CanConfigure}" VerticalAlignment="Bottom" Margin="10,0,0,0" />
+                                </Grid>
+
+                                <Border Style="{StaticResource WarningBanner}" Margin="0,8,0,0"
+                                        Visibility="{Binding HasAdapterNotice, Converter={StaticResource Show}}">
+                                    <TextBlock Text="{Binding AdapterNoticeText}" TextWrapping="Wrap" />
+                                </Border>
+
+                                <StackPanel Visibility="{Binding HasSelectedAdapter, Converter={StaticResource Show}}" Margin="0,10,0,0">
+                                    <WrapPanel>
+                                        <StackPanel MinWidth="180" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Name}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock x:Name="DiagnosticsAdapterName" Text="{Binding AdapterNameText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="220" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Description}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterDescriptionText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="160" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Manufacturer}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterManufacturerText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="130" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Adapter.Type}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterKindText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="120" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Adapter.Status}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterStatusText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="180" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Adapter.Ipv4}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterIpv4Text}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="180" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Adapter.Ipv6}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterIpv6Text}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="150" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Adapter.Gateway}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterGatewayText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="180" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Dns}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterDnsText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="140" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Dhcp}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterDhcpText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="140" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.LinkReceive}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterReceiveSpeedText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="140" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.LinkTransmit}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterTransmitSpeedText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="260" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Errors}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterErrorsText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                    </WrapPanel>
+
+                                    <WrapPanel Visibility="{Binding HasWifiDetails, Converter={StaticResource Show}}" Margin="0,2,0,0">
+                                        <StackPanel MinWidth="120" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Wifi.Signal}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterWifiSignalText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="120" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Wifi.Frequency}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterWifiFrequencyText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="100" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Wifi.Channel}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterWifiChannelText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="120" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Wifi.Standard}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterWifiStandardText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding LinkDistinctionText}" Style="{StaticResource OptionalCaptionText}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 2. Diagnóstico de conectividade -->
+                        <Border x:Name="DiagnosticsConnectivitySection" Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="ConnectivityStartButton" Style="{StaticResource PrimaryButton}"
+                                                Content="{loc:Loc Network.Diagnostics.Action.RunConnectivity}"
+                                                Command="{Binding StartConnectivityCommand}" IsEnabled="{Binding CanStartConnectivity}" />
+                                        <Button x:Name="ConnectivityCancelButton" Content="{loc:Loc Network.Action.Cancel}"
+                                                Command="{Binding CancelCommand}" IsEnabled="{Binding CanCancel}"
+                                                Visibility="{Binding IsConnectivityRunning, Converter={StaticResource Show}}" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Text="{loc:Loc Network.Diagnostics.Section.Connectivity}" Style="{StaticResource SectionText}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <TextBlock Text="{loc:Loc Network.Diagnostics.Connectivity.Hint}" Style="{StaticResource CaptionText}"
+                                           TextWrapping="Wrap" Margin="0,4,0,6" />
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Progress.Label}" Style="{StaticResource CaptionText}" Margin="0,0,6,0" />
+                                        <TextBlock x:Name="ConnectivityProgressText" Text="{Binding ConnectivityProgressText}" Style="{StaticResource CaptionText}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock x:Name="ConnectivityStatusGlyph" Margin="0,0,8,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+                                                    <Setter Property="FontSize" Value="14" />
+                                                    <Setter Property="Text" Value="&#xE946;" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ConnectivityStatusTone}" Value="Success">
+                                                            <Setter Property="Text" Value="&#xE73E;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding ConnectivityStatusTone}" Value="Warning">
+                                                            <Setter Property="Text" Value="&#xE7BA;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding ConnectivityStatusTone}" Value="Danger">
+                                                            <Setter Property="Text" Value="&#xEA39;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding ConnectivityStatusTone}" Value="Info">
+                                                            <Setter Property="Text" Value="&#xE895;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock x:Name="ConnectivityStatusText" Text="{Binding ConnectivityStatusText}" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <ProgressBar x:Name="ConnectivityProgressBar" Minimum="0" Maximum="100" Value="{Binding ConnectivityProgress, Mode=OneWay}"
+                                             Margin="0,6,0,4" AutomationProperties.Name="{loc:Loc Network.Accessibility.Progress}" />
+
+                                <ItemsControl x:Name="ConnectivityChecksList" ItemsSource="{Binding ConnectivityChecks}" Margin="0,4,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,3">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="170" />
+                                                    <ColumnDefinition Width="120" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding KindText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding IconGlyph}" FontSize="12" Margin="0,0,6,0">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+                                                                <Setter Property="FontSize" Value="12" />
+                                                                <Setter Property="Margin" Value="0,0,6,0" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding StateTone}" Value="Success">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding StateTone}" Value="Warning">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding StateTone}" Value="Danger">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding StateText}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{Binding MessageText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                <TextBlock Grid.Column="3" Text="{Binding DetailText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <WrapPanel Margin="0,8,0,0">
+                                    <StackPanel MinWidth="150" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Latency}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding ConnectivityLatencyText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="180" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Loss}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding ConnectivityLossText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="150" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Jitter}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding ConnectivityJitterText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="150" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Column.Interruptions}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding ConnectivityInterruptionsText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="120" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Column.Duration}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding ConnectivityElapsedText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                </WrapPanel>
+                                <TextBlock Text="{Binding ConnectivityLatencyStatsText}" Style="{StaticResource OptionalCaptionText}" />
+                                <TextBlock Text="{Binding ConnectivityLimitationText}" Style="{StaticResource OptionalCaptionText}"
+                                           Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 3. Monitoramento de estabilidade -->
+                        <Border x:Name="DiagnosticsMonitorSection" Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="MonitorStartButton" Style="{StaticResource PrimaryButton}"
+                                                Content="{loc:Loc Network.Diagnostics.Action.StartMonitor}"
+                                                Command="{Binding StartMonitorCommand}" IsEnabled="{Binding CanStartMonitor}" />
+                                        <Button x:Name="MonitorCancelButton" Content="{loc:Loc Network.Action.Cancel}"
+                                                Command="{Binding CancelCommand}" IsEnabled="{Binding CanCancel}"
+                                                Visibility="{Binding IsMonitorRunning, Converter={StaticResource Show}}" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Text="{loc:Loc Network.Diagnostics.Section.Monitor}" Style="{StaticResource SectionText}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <WrapPanel Margin="0,6,0,0">
+                                    <TextBlock Text="{loc:Loc Network.Diagnostics.Column.Mode}" Style="{StaticResource CaptionText}"
+                                               VerticalAlignment="Center" Margin="0,0,8,4" />
+                                    <RadioButton x:Name="MonitorQuickRadio" GroupName="MonitorMode" Content="{loc:Loc Network.Diagnostics.Mode.Quick}"
+                                                 IsChecked="{Binding IsMonitorQuick, Mode=TwoWay}" IsEnabled="{Binding CanConfigure}" Margin="0,0,10,4" />
+                                    <RadioButton x:Name="MonitorCompleteRadio" GroupName="MonitorMode" Content="{loc:Loc Network.Diagnostics.Mode.Complete}"
+                                                 IsChecked="{Binding IsMonitorComplete, Mode=TwoWay}" IsEnabled="{Binding CanConfigure}" Margin="0,0,10,4" />
+                                    <RadioButton x:Name="MonitorExtendedRadio" GroupName="MonitorMode" Content="{loc:Loc Network.Diagnostics.Mode.Extended}"
+                                                 IsChecked="{Binding IsMonitorExtended, Mode=TwoWay}" IsEnabled="{Binding CanConfigure}" Margin="0,0,10,4" />
+                                </WrapPanel>
+                                <TextBlock Text="{Binding MonitorModeDescriptionText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Elapsed}" Style="{StaticResource CaptionText}" Margin="0,0,6,0" />
+                                        <TextBlock Text="{Binding MonitorElapsedText}" Style="{StaticResource CaptionText}" Margin="0,0,12,0" />
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Remaining}" Style="{StaticResource CaptionText}" Margin="0,0,6,0" />
+                                        <TextBlock Text="{Binding MonitorRemainingText}" Style="{StaticResource CaptionText}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock x:Name="MonitorStatusGlyph" Margin="0,0,8,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+                                                    <Setter Property="FontSize" Value="14" />
+                                                    <Setter Property="Text" Value="&#xE946;" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding MonitorStatusTone}" Value="Success">
+                                                            <Setter Property="Text" Value="&#xE73E;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding MonitorStatusTone}" Value="Warning">
+                                                            <Setter Property="Text" Value="&#xE7BA;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding MonitorStatusTone}" Value="Danger">
+                                                            <Setter Property="Text" Value="&#xEA39;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding MonitorStatusTone}" Value="Info">
+                                                            <Setter Property="Text" Value="&#xE895;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock x:Name="MonitorStatusText" Text="{Binding MonitorStatusText}" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <ProgressBar x:Name="MonitorProgressBar" Minimum="0" Maximum="100" Value="{Binding MonitorProgress, Mode=OneWay}"
+                                             Margin="0,6,0,6" AutomationProperties.Name="{loc:Loc Network.Accessibility.Progress}" />
+                                <Border Style="{StaticResource CardBorder}" Padding="10,8" Margin="0,0,0,6">
+                                    <c:LineChart x:Name="DiagnosticsLatencyChart" Height="120" Values="{Binding MonitorChartValues}"
+                                                 Stroke="{DynamicResource AccentBrush}" Grid="{DynamicResource ProgressTrackBrush}"
+                                                 Label="{DynamicResource TextSecondaryBrush}" />
+                                </Border>
+                                <WrapPanel>
+                                    <StackPanel MinWidth="150" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Loss}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding MonitorLossText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="150" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Jitter}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding MonitorJitterText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="150" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Column.Interruptions}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding MonitorInterruptionsText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="200" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Latency}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding MonitorLatencyText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                </WrapPanel>
+                                <TextBlock Text="{Binding MonitorLimitationText}" Style="{StaticResource OptionalCaptionText}"
+                                           Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 4. Traceroute -->
+                        <Border x:Name="DiagnosticsTracerouteSection" Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="TracerouteStartButton" Style="{StaticResource PrimaryButton}"
+                                                Content="{loc:Loc Network.Diagnostics.Action.RunTraceroute}"
+                                                Command="{Binding StartTracerouteCommand}" IsEnabled="{Binding CanStartTraceroute}" />
+                                        <Button x:Name="TracerouteCancelButton" Content="{loc:Loc Network.Action.Cancel}"
+                                                Command="{Binding CancelCommand}" IsEnabled="{Binding CanCancel}"
+                                                Visibility="{Binding IsTracerouteRunning, Converter={StaticResource Show}}" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Text="{loc:Loc Network.Diagnostics.Section.Traceroute}" Style="{StaticResource SectionText}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <WrapPanel Margin="0,6,0,4">
+                                    <TextBlock Text="{loc:Loc Network.Diagnostics.Column.Target}" Style="{StaticResource CaptionText}"
+                                               VerticalAlignment="Center" Margin="0,0,8,4" />
+                                    <TextBox x:Name="TracerouteTargetBox" Width="260" MinHeight="32" Margin="0,0,8,4"
+                                             Text="{Binding TracerouteTarget, UpdateSourceTrigger=PropertyChanged}"
+                                             IsEnabled="{Binding CanConfigure}" ToolTip="{loc:Loc Network.Diagnostics.Traceroute.TargetHint}"
+                                             AutomationProperties.Name="{loc:Loc Network.Diagnostics.Column.Target}" />
+                                </WrapPanel>
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Column.Duration}" Style="{StaticResource CaptionText}" Margin="0,0,6,0" />
+                                        <TextBlock Text="{Binding TracerouteElapsedText}" Style="{StaticResource CaptionText}" Margin="0,0,12,0" />
+                                        <TextBlock Text="{Binding TracerouteProgressText}" Style="{StaticResource CaptionText}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock x:Name="TracerouteStatusGlyph" Margin="0,0,8,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+                                                    <Setter Property="FontSize" Value="14" />
+                                                    <Setter Property="Text" Value="&#xE946;" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding TracerouteStatusTone}" Value="Success">
+                                                            <Setter Property="Text" Value="&#xE73E;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding TracerouteStatusTone}" Value="Warning">
+                                                            <Setter Property="Text" Value="&#xE7BA;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding TracerouteStatusTone}" Value="Danger">
+                                                            <Setter Property="Text" Value="&#xEA39;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding TracerouteStatusTone}" Value="Info">
+                                                            <Setter Property="Text" Value="&#xE895;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock x:Name="TracerouteStatusText" Text="{Binding TracerouteStatusText}" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding TracerouteProgress, Mode=OneWay}" Margin="0,4,0,4" />
+                                <TextBlock Text="{Binding TracerouteResultText}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" />
+                                <Border Style="{StaticResource CardBorder}" Padding="0" Margin="0,6,0,0">
+                                    <DataGrid x:Name="DiagnosticsTracerouteGrid" ItemsSource="{Binding TracerouteHops}"
+                                              IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" RowHeight="34"
+                                              MinHeight="100" MaxHeight="220" HeadersVisibility="Column"
+                                              AutomationProperties.Name="{loc:Loc Network.Diagnostics.Section.Traceroute}">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="{loc:Loc Network.Diagnostics.Traceroute.Column.Hop}" Binding="{Binding HopNumberText}" Width="70" />
+                                            <DataGridTextColumn Header="{loc:Loc Network.Diagnostics.Column.Address}" Binding="{Binding AddressText}" Width="180" />
+                                            <DataGridTemplateColumn Header="{loc:Loc Network.Diagnostics.Column.Status}" Width="170">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding IconGlyph}" FontSize="12" Margin="0,0,6,0">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+                                                                        <Setter Property="FontSize" Value="12" />
+                                                                        <Setter Property="Margin" Value="0,0,6,0" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding StateTone}" Value="Success">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding StateTone}" Value="Warning">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding StateTone}" Value="Danger">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding StateTone}" Value="Info">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                            <TextBlock Text="{Binding StateText}" VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="{loc:Loc Network.Diagnostics.Column.Latency}" Binding="{Binding LatencyText}" Width="110" />
+                                            <DataGridTextColumn Header="{loc:Loc Network.Diagnostics.Traceroute.Column.Probes}" Binding="{Binding ProbesText}" Width="*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Border>
+                                <TextBlock Text="{Binding TracerouteNoteText}" Style="{StaticResource OptionalCaptionText}"
+                                           Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 5. Teste de velocidade -->
+                        <Border x:Name="DiagnosticsSpeedSection" Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="SpeedTestStartButton" Style="{StaticResource PrimaryButton}"
+                                                Content="{loc:Loc Network.Diagnostics.Action.StartSpeedTest}"
+                                                Command="{Binding StartSpeedTestCommand}" IsEnabled="{Binding CanStartSpeedTest}" />
+                                        <Button x:Name="SpeedTestCancelButton" Content="{loc:Loc Network.Action.Cancel}"
+                                                Command="{Binding CancelCommand}" IsEnabled="{Binding CanCancel}"
+                                                Visibility="{Binding IsSpeedTestRunning, Converter={StaticResource Show}}" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Text="{loc:Loc Network.Diagnostics.Section.SpeedTest}" Style="{StaticResource SectionText}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <WrapPanel Margin="0,6,0,0">
+                                    <TextBlock Text="{loc:Loc Network.Diagnostics.Column.Provider}" Style="{StaticResource CaptionText}"
+                                               VerticalAlignment="Center" Margin="0,0,8,4" />
+                                    <RadioButton x:Name="ProviderCloudflareRadio" GroupName="SpeedProvider" Content="{loc:Loc Network.Diagnostics.Speed.Provider.Cloudflare}"
+                                                 IsChecked="{Binding IsCloudflareSelected, Mode=TwoWay}" IsEnabled="{Binding CanConfigure}" Margin="0,0,10,4" />
+                                    <RadioButton x:Name="ProviderLibreSpeedRadio" GroupName="SpeedProvider" Content="{loc:Loc Network.Diagnostics.Speed.Provider.LibreSpeed}"
+                                                 IsChecked="{Binding IsLibreSpeedSelected, Mode=TwoWay}" IsEnabled="{Binding CanConfigure}" Margin="0,0,10,4" />
+                                </WrapPanel>
+                                <TextBlock Text="{Binding SpeedDataCapText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding SpeedPrivacyText}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" Margin="0,2,0,6" />
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <TextBlock Text="{Binding SpeedPhaseText}" Style="{StaticResource CaptionText}" Margin="0,0,10,0" />
+                                        <TextBlock Text="{Binding SpeedProgress, StringFormat={}{0:0} %}" Style="{StaticResource CaptionText}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock x:Name="SpeedStatusGlyph" Margin="0,0,8,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+                                                    <Setter Property="FontSize" Value="14" />
+                                                    <Setter Property="Text" Value="&#xE946;" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SpeedStatusTone}" Value="Success">
+                                                            <Setter Property="Text" Value="&#xE73E;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding SpeedStatusTone}" Value="Warning">
+                                                            <Setter Property="Text" Value="&#xE7BA;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding SpeedStatusTone}" Value="Danger">
+                                                            <Setter Property="Text" Value="&#xEA39;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding SpeedStatusTone}" Value="Info">
+                                                            <Setter Property="Text" Value="&#xE895;" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock x:Name="SpeedStatusText" Text="{Binding SpeedStatusText}" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <ProgressBar x:Name="SpeedProgressBar" Minimum="0" Maximum="100" Value="{Binding SpeedProgress, Mode=OneWay}"
+                                             Margin="0,6,0,6" AutomationProperties.Name="{loc:Loc Network.Accessibility.Progress}" />
+
+                                <WrapPanel>
+                                    <StackPanel MinWidth="150" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Download}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding SpeedDownloadText}" Style="{StaticResource DetailValue}" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="150" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Upload}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding SpeedUploadText}" Style="{StaticResource DetailValue}" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="140" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.IdleLatency}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding SpeedIdleLatencyText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="170" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.DownloadLoadedLatency}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding SpeedDownloadLoadedLatencyText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="170" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.UploadLoadedLatency}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding SpeedUploadLoadedLatencyText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="120" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Jitter}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding SpeedJitterText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="130" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.PacketLoss}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding SpeedPacketLossText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="140" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Bufferbloat}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding SpeedBufferbloatText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="180" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Column.Server}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding SpeedServerText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="110" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Column.Duration}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding SpeedDurationText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                    <StackPanel MinWidth="220" Margin="0,0,18,6">
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.DataTransferred}" Style="{StaticResource DetailLabel}" />
+                                        <TextBlock Text="{Binding SpeedDataText}" Style="{StaticResource DetailValue}" />
+                                    </StackPanel>
+                                </WrapPanel>
+                                <Border Style="{StaticResource WarningBanner}" Margin="0,4,0,0"
+                                        Visibility="{Binding SpeedLimitedByCap, Converter={StaticResource Show}}">
+                                    <TextBlock Text="{Binding SpeedLimitedNoticeText}" TextWrapping="Wrap" />
+                                </Border>
+                                <TextBlock Text="{Binding SpeedMethodologyText}" Style="{StaticResource OptionalCaptionText}"
+                                           TextWrapping="Wrap" Margin="0,6,0,0" />
+
+                                <Border Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,10,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.External.Title}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{loc:Loc Network.Diagnostics.External.Note}" Style="{StaticResource OptionalCaptionText}"
+                                                   TextWrapping="Wrap" Margin="0,2,0,4" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="ExternalFastButton" Content="{loc:Loc Network.Diagnostics.External.Fast}"
+                                                    Command="{Binding OpenFastCommand}" Margin="0,0,8,0" />
+                                            <Button x:Name="ExternalSpeedtestButton" Content="{loc:Loc Network.Diagnostics.External.Speedtest}"
+                                                    Command="{Binding OpenSpeedtestCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 6. Resumo interpretativo -->
+                        <Border x:Name="DiagnosticsSummarySection" Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="{loc:Loc Network.Diagnostics.Section.Summary}" Style="{StaticResource SectionText}" />
+                                <TextBlock Text="{Binding SummaryEmptyText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                           Visibility="{Binding HasFindings, Converter={StaticResource Hide}}" Margin="0,4,0,0" />
+                                <ItemsControl x:Name="DiagnosticsFindingsList" ItemsSource="{Binding Findings}" Margin="0,4,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="0,3">
+                                                <TextBlock Text="{Binding IconGlyph}" FontSize="13" Margin="0,0,8,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+                                                            <Setter Property="FontSize" Value="13" />
+                                                            <Setter Property="Margin" Value="0,0,8,0" />
+                                                            <Setter Property="VerticalAlignment" Value="Top" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding SeverityTone}" Value="Success">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding SeverityTone}" Value="Warning">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding SeverityTone}" Value="Danger">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding SeverityTone}" Value="Info">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding MessageText}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding SummaryCaveatText}" Style="{StaticResource OptionalCaptionText}"
+                                           TextWrapping="Wrap" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 7. Histórico e exportação -->
+                        <Border x:Name="DiagnosticsHistorySection" Style="{StaticResource CardBorder}" Padding="16,12">
+                            <StackPanel>
+                                <TextBlock Text="{loc:Loc Network.Diagnostics.Section.History}" Style="{StaticResource SectionText}" />
+                                <WrapPanel Margin="0,6,0,0">
+                                    <Button x:Name="SaveDiagnosticsHistoryButton" Content="{loc:Loc Network.Diagnostics.History.Save}"
+                                            Command="{Binding SaveToHistoryCommand}" IsEnabled="{Binding CanSaveOrExport}" Margin="0,0,8,4" />
+                                    <Button x:Name="OpenDiagnosticsHistoryButton" Content="{loc:Loc Network.Action.History}"
+                                            Command="{Binding OpenHistoryWindowCommand}" IsEnabled="{Binding CanConfigure}" Margin="0,0,8,4" />
+                                    <Button x:Name="ExportDiagnosticsCsvButton" Content="{loc:Loc Network.Action.ExportCsv}"
+                                            Command="{Binding ExportCsvCommand}" IsEnabled="{Binding CanSaveOrExport}" Margin="0,0,8,4" />
+                                    <Button x:Name="ExportDiagnosticsTxtButton" Content="{loc:Loc Network.Action.ExportTxt}"
+                                            Command="{Binding ExportTxtCommand}" IsEnabled="{Binding CanSaveOrExport}" Margin="0,0,8,4" />
+                                </WrapPanel>
+                                <TextBlock Text="{Binding ActionFeedbackText}" Style="{StaticResource OptionalCaptionText}"
+                                           AutomationProperties.LiveSetting="Polite" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
         </TabControl>
     </Grid>

@@ -57,7 +57,8 @@ internal static partial class Program
         if (Args.ContainsKey("rc22-etapa16-readonly"))
             return ReadEtapa16HostAsync(Args["out"]).GetAwaiter().GetResult();
         if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc22-updates-progress") ||
-            Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("stable-etapa05") || Args.ContainsKey("etapa04-dns"))
+            Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("stable-etapa05") || Args.ContainsKey("etapa04-dns") ||
+            Args.ContainsKey("etapa05e-diagnostics"))
             Args["out"] = Path.GetFullPath(Args["out"]);
         if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
         {
@@ -128,6 +129,7 @@ internal static partial class Program
                 services.AddSingleton<IWindowsActivationService, FixtureActivation>();
             }
             if (Args.ContainsKey("etapa04-dns")) ConfigureEtapa04Dns(services);
+            if (Args.ContainsKey("etapa05e-diagnostics")) ConfigureEtapa05EDiagnostics(services);
         });
         app.InitializeComponent();
         app.Startup += (_, _) => app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(async () =>
@@ -177,6 +179,12 @@ internal static partial class Program
         if (Args.ContainsKey("etapa04-dns"))
         {
             await CaptureEtapa04DnsAsync(window, vm, outDir, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("etapa05e-diagnostics"))
+        {
+            await CaptureEtapa05EDiagnosticsAsync(window, vm, outDir, scale);
             return;
         }
 

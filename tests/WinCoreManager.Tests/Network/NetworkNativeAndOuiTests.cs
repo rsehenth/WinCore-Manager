@@ -125,16 +125,39 @@ public class NetworkNativeAndOuiTests
         Assert.Equal(0, native.ArpCalls);
 
         var arpMac = new byte[] { 0x00, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE };
+        uint arpSource = 0;
         var fallback = new FakeNativeNeighborApi
         {
             Resolve = row => (1, row),
-            SendArp = (_, _, _, _) => (0, arpMac, 6),
+            SendArp = (_, source, _, _) => { arpSource = source; return (0, arpMac, 6); },
         };
-        var arpResult = new NeighborTableService(fallback).Resolve(IPAddress.Parse("192.168.1.6"), 9);
+        var sourceAddress = IPAddress.Parse("192.168.1.10");
+        var arpResult = new NeighborTableService(fallback).Resolve(IPAddress.Parse("192.168.1.6"), 9, sourceAddress);
         Assert.True(arpResult.Succeeded);
         Assert.True(arpResult.IsActivelyReachable);
         Assert.Equal("00:AA:BB:CC:DD:EE", arpResult.MacAddress);
         Assert.Equal(1, fallback.ArpCalls);
+        Assert.Equal(BitConverter.ToUInt32(sourceAddress.GetAddressBytes(), 0), arpSource);
+
+        var noSource = new FakeNativeNeighborApi
+        {
+            Resolve = row => (1, row),
+            SendArp = (_, _, _, _) => (0, arpMac, 6),
+        };
+        var noSourceResult = new NeighborTableService(noSource).Resolve(IPAddress.Parse("192.168.1.6"), 9);
+        Assert.False(noSourceResult.Succeeded);
+        Assert.Equal(0, noSource.ArpCalls);
+
+        var unknownInterface = new FakeNativeNeighborApi
+        {
+            Resolve = row => (0, row),
+            SendArp = (_, _, _, _) => (0, arpMac, 6),
+        };
+        var unknownResult = new NeighborTableService(unknownInterface)
+            .Resolve(IPAddress.Parse("192.168.1.6"), 0, sourceAddress);
+        Assert.False(unknownResult.Succeeded);
+        Assert.Equal(0, unknownInterface.ResolveCalls);
+        Assert.Equal(0, unknownInterface.ArpCalls);
 
         var ipv6Fallback = new FakeNativeNeighborApi
         {

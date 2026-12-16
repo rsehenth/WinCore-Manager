@@ -549,9 +549,58 @@ public partial class App : Application
             sp.GetRequiredService<INetworkOperationGate>(),
             sp.GetRequiredService<DnsBenchmarkHistoryStore>(),
             sp.GetRequiredService<DnsBenchmarkReportStore>()));
+        services.AddSingleton<WinCoreManager.Services.Network.Diagnostics.INetworkAdapterDetailProvider,
+            WinCoreManager.Services.Network.Diagnostics.SystemNetworkAdapterDetailProvider>();
+        services.AddSingleton<WinCoreManager.Services.Network.Diagnostics.IDiagnosticClock>(
+            _ => WinCoreManager.Services.Network.Diagnostics.SystemDiagnosticClock.Instance);
+        services.AddSingleton<WinCoreManager.Services.Network.Diagnostics.IExternalHttpsProbe,
+            WinCoreManager.Services.Network.Diagnostics.SystemExternalHttpsProbe>();
+        services.AddSingleton<WinCoreManager.Services.Network.Diagnostics.IDnsResolutionProbe,
+            WinCoreManager.Services.Network.Diagnostics.SystemDnsResolutionProbe>();
+        services.AddSingleton<WinCoreManager.Services.Network.Diagnostics.ITracerouteProbe,
+            WinCoreManager.Services.Network.Diagnostics.SystemTracerouteProbe>();
+        services.AddSingleton<WinCoreManager.Services.Network.Diagnostics.ITracerouteTargetResolver,
+            WinCoreManager.Services.Network.Diagnostics.SystemTracerouteTargetResolver>();
+        services.AddSingleton(sp => new WinCoreManager.Services.Network.Diagnostics.ConnectivityDiagnosticEngine(
+            sp.GetRequiredService<INetworkOperationGate>(),
+            sp.GetRequiredService<IHostPingProbe>(),
+            sp.GetRequiredService<ITcpProbe>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.IExternalHttpsProbe>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.IDnsResolutionProbe>(),
+            sp.GetRequiredService<INetworkChangeWatcher>(),
+            sp.GetRequiredService<NetworkSocketGate>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.IDiagnosticClock>()));
+        services.AddSingleton(sp => new WinCoreManager.Services.Network.Diagnostics.StabilityMonitorEngine(
+            sp.GetRequiredService<INetworkOperationGate>(),
+            sp.GetRequiredService<IHostPingProbe>(),
+            sp.GetRequiredService<INetworkChangeWatcher>(),
+            sp.GetRequiredService<NetworkSocketGate>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.IDiagnosticClock>()));
+        services.AddSingleton(sp => new WinCoreManager.Services.Network.Diagnostics.TracerouteEngine(
+            sp.GetRequiredService<INetworkOperationGate>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.ITracerouteProbe>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.ITracerouteTargetResolver>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.IDiagnosticClock>()));
+        services.AddSingleton(_ => new WinCoreManager.Services.Network.Diagnostics.SpeedTest.CloudflareSpeedTestEngine());
+        services.AddSingleton(_ => new WinCoreManager.Services.Network.Diagnostics.SpeedTest.LibreSpeedEngine());
+        services.AddSingleton(sp => new WinCoreManager.Services.Network.Diagnostics.SpeedTest.NetworkSpeedTestService(
+            sp.GetRequiredService<INetworkOperationGate>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.SpeedTest.CloudflareSpeedTestEngine>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.SpeedTest.LibreSpeedEngine>()));
+        services.AddSingleton(sp => new WinCoreManager.Services.Network.Diagnostics.NetworkDiagnosticHistoryStore(
+            Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "network-diagnostics-history.json")));
+        services.AddSingleton(sp => new NetworkDiagnosticViewModel(
+            sp.GetRequiredService<NetworkAdapterCatalogService>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.INetworkAdapterDetailProvider>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.ConnectivityDiagnosticEngine>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.StabilityMonitorEngine>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.TracerouteEngine>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.SpeedTest.NetworkSpeedTestService>(),
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.NetworkDiagnosticHistoryStore>()));
         services.AddSingleton(sp => new NetworkViewModel(
             sp.GetRequiredService<NetworkScannerViewModel>(),
-            sp.GetRequiredService<DnsBenchmarkViewModel>()));
+            sp.GetRequiredService<DnsBenchmarkViewModel>(),
+            sp.GetRequiredService<NetworkDiagnosticViewModel>()));
         services.AddSingleton<MainViewModel>();
 
         services.AddSingleton<MainWindow>();

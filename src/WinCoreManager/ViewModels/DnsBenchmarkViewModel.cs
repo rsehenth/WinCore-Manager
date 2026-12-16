@@ -139,6 +139,8 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
     [ObservableProperty] private int _effectiveSamplesCount;
     [ObservableProperty] private string _candidatesCounterText = "0 / 100";
     [ObservableProperty] private string _planSummaryText = string.Empty;
+    [ObservableProperty] private string _planScopeNoticeText = string.Empty;
+    [ObservableProperty] private string _resultScopeNoticeText = string.Empty;
     [ObservableProperty] private string _planBannerText = string.Empty;
     [ObservableProperty] private string _planBannerTone = "Neutral";
     [ObservableProperty] private bool _hasPlanBanner;
@@ -480,6 +482,7 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
             ? LocalizationService.Current.Format("Network.Dns.Plan.Summary",
                 plan.Candidates.Count, plan.PlannedQueries, plan.SamplesPerCandidate)
             : LocalizationService.Current["Network.Dns.Plan.InvalidSummary"];
+        PlanScopeNoticeText = QuickScopeText(plan, "Network.Dns.Scope.QuickPlan");
 
         if (_latestPlanResult.Issues.Count > 0)
         {
@@ -525,6 +528,7 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
         _resultAdapterName = SelectedAdapter?.Adapter.Name;
         OperationNoticeText = string.Empty;
         ActionFeedbackText = string.Empty;
+        ResultScopeNoticeText = string.Empty;
         HasSavedCurrentToHistory = false;
         CanSaveHistory = false;
 
@@ -702,6 +706,7 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
         OperationNoticeText = result.Reason == "NetworkOperationBusy"
             ? LocalizationService.Current["Network.Dns.Error.OperationBusy"]
             : DnsTextFormatter.ResultReasonText(result.Reason, LocalizationService.Current.Culture);
+        ResultScopeNoticeText = QuickScopeText(result.Plan, "Network.Dns.Scope.QuickResult");
 
         RankGroups.Clear();
         foreach (var group in result.Ranking)
@@ -1118,6 +1123,22 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
     private void UpdateStatusText() =>
         StatusText = LocalizationService.Current[_statusKey];
 
+    private static string QuickScopeText(DnsBenchmarkPlan? plan, string key)
+    {
+        if (plan is not { Mode: DnsBenchmarkMode.Quick }) return string.Empty;
+        var providers = plan.Candidates
+            .Where(candidate => candidate.Source.HasFlag(DnsCandidateSource.Catalog))
+            .Select(candidate => candidate.Provider ?? candidate.Name)
+            .Where(provider => !string.IsNullOrWhiteSpace(provider))
+            .Select(provider => provider.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(provider => provider, StringComparer.CurrentCultureIgnoreCase)
+            .ToArray();
+        return providers.Length == 0
+            ? string.Empty
+            : LocalizationService.Current.Format(key, string.Join(", ", providers));
+    }
+
     private static string FormatRemaining(TimeSpan remaining) =>
         remaining.TotalHours >= 1
             ? remaining.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture)
@@ -1157,6 +1178,7 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
             OperationNoticeText = current.Reason == "NetworkOperationBusy"
                 ? LocalizationService.Current["Network.Dns.Error.OperationBusy"]
                 : DnsTextFormatter.ResultReasonText(current.Reason, LocalizationService.Current.Culture);
+            ResultScopeNoticeText = QuickScopeText(current.Plan, "Network.Dns.Scope.QuickResult");
         }
         if (!IsRunning && HasRunDetails)
             EtaText = LocalizationService.Current["Network.Dns.Eta.Unavailable"];

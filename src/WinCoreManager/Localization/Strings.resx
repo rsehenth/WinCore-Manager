@@ -8738,6 +8738,8 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Dns.Mode.Complete" xml:space="preserve"><value>Completo</value></data>
   <data name="Network.Dns.Mode.Custom" xml:space="preserve"><value>Personalizado</value></data>
   <data name="Network.Dns.Mode.QuickHint" xml:space="preserve"><value>Perfil rápido com provedores principais e 10 amostras por candidato.</value></data>
+  <data name="Network.Dns.Scope.QuickPlan" xml:space="preserve"><value>Modo Rápido: avalia apenas os provedores do preset ({0}). Não compara todo o catálogo.</value></data>
+  <data name="Network.Dns.Scope.QuickResult" xml:space="preserve"><value>Escopo do Modo Rápido: resultados limitados aos provedores medidos ({0}). Não representam uma avaliação de todo o catálogo.</value></data>
   <data name="Network.Dns.Mode.CompleteHint" xml:space="preserve"><value>Compara o catálogo padrão elegível com 30 amostras por candidato.</value></data>
   <data name="Network.Dns.Mode.CustomHint" xml:space="preserve"><value>Permite escolher candidatos específicos, IPs personalizados e parâmetros de execução.</value></data>
   <data name="Network.Dns.Protocol.Udp" xml:space="preserve"><value>UDP</value></data>
@@ -8980,4 +8982,231 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="DriverInfo.About" xml:space="preserve"><value>Consulte informações locais dos dispositivos e seus drivers em Meu Computador.</value></data>
   <data name="DriverInfo.UnsignedOrUnknown" xml:space="preserve"><value>Não assinado ou desconhecido</value></data>
   <data name="DriverInfo.WindowsStatus" xml:space="preserve"><value>Estado do Windows</value></data>
+  <data name="Network.Diagnostics.Title" xml:space="preserve"><value>Diagnóstico de Rede</value></data>
+  <data name="Network.Diagnostics.Section.Adapter" xml:space="preserve"><value>Informações da conexão</value></data>
+  <data name="Network.Diagnostics.Section.Connectivity" xml:space="preserve"><value>Diagnóstico de conectividade</value></data>
+  <data name="Network.Diagnostics.Section.Monitor" xml:space="preserve"><value>Monitoramento de estabilidade</value></data>
+  <data name="Network.Diagnostics.Section.Traceroute" xml:space="preserve"><value>Traceroute</value></data>
+  <data name="Network.Diagnostics.Section.SpeedTest" xml:space="preserve"><value>Teste de velocidade</value></data>
+  <data name="Network.Diagnostics.Section.Summary" xml:space="preserve"><value>Resumo interpretativo</value></data>
+  <data name="Network.Diagnostics.Section.History" xml:space="preserve"><value>Histórico e exportação</value></data>
+  <data name="Network.Diagnostics.Unavailable" xml:space="preserve"><value>Não disponível</value></data>
+  <data name="Network.Diagnostics.Action.RunConnectivity" xml:space="preserve"><value>Executar diagnóstico</value></data>
+  <data name="Network.Diagnostics.Action.StartMonitor" xml:space="preserve"><value>Iniciar monitoramento</value></data>
+  <data name="Network.Diagnostics.Action.RunTraceroute" xml:space="preserve"><value>Executar traceroute</value></data>
+  <data name="Network.Diagnostics.Action.StartSpeedTest" xml:space="preserve"><value>Iniciar teste</value></data>
+  <data name="Network.Diagnostics.Adapter.Name" xml:space="preserve"><value>Nome</value></data>
+  <data name="Network.Diagnostics.Adapter.Description" xml:space="preserve"><value>Descrição</value></data>
+  <data name="Network.Diagnostics.Adapter.Manufacturer" xml:space="preserve"><value>Fabricante</value></data>
+  <data name="Network.Diagnostics.Adapter.Dns" xml:space="preserve"><value>DNS configurado</value></data>
+  <data name="Network.Diagnostics.Adapter.Dhcp" xml:space="preserve"><value>Configuração IP</value></data>
+  <data name="Network.Diagnostics.Adapter.DhcpEnabled" xml:space="preserve"><value>DHCP habilitado</value></data>
+  <data name="Network.Diagnostics.Adapter.DhcpStatic" xml:space="preserve"><value>Estático</value></data>
+  <data name="Network.Diagnostics.Adapter.LinkReceive" xml:space="preserve"><value>Velocidade negociada (recepção)</value></data>
+  <data name="Network.Diagnostics.Adapter.LinkTransmit" xml:space="preserve"><value>Velocidade negociada (transmissão)</value></data>
+  <data name="Network.Diagnostics.Adapter.Errors" xml:space="preserve"><value>Erros e descartes</value></data>
+  <data name="Network.Diagnostics.Adapter.ErrorsDiscards" xml:space="preserve"><value>Erros E/S: {0}/{1} · Descartes E/S: {2}/{3}</value></data>
+  <data name="Network.Diagnostics.Adapter.LinkDistinction" xml:space="preserve"><value>A velocidade negociada é a capacidade do link local; a velocidade medida da internet é informada separadamente no Teste de velocidade.</value></data>
+  <data name="Network.Diagnostics.Wifi.Signal" xml:space="preserve"><value>Qualidade do sinal</value></data>
+  <data name="Network.Diagnostics.Wifi.Frequency" xml:space="preserve"><value>Frequência</value></data>
+  <data name="Network.Diagnostics.Wifi.Channel" xml:space="preserve"><value>Canal</value></data>
+  <data name="Network.Diagnostics.Wifi.Standard" xml:space="preserve"><value>Padrão</value></data>
+  <data name="Network.Diagnostics.Wifi.Legacy" xml:space="preserve"><value>802.11 legado</value></data>
+  <data name="Network.Diagnostics.Connectivity.Hint" xml:space="preserve"><value>Verifica adaptador, endereço IP, gateway, IPv4, IPv6, DNS e HTTPS sem alterar configurações.</value></data>
+  <data name="Network.Diagnostics.Progress.Label" xml:space="preserve"><value>Progresso</value></data>
+  <data name="Network.Diagnostics.Progress.Samples" xml:space="preserve"><value>{0} / {1} amostras</value></data>
+  <data name="Network.Diagnostics.Progress.Hops" xml:space="preserve"><value>{0} / {1} saltos</value></data>
+  <data name="Network.Diagnostics.Status.Running" xml:space="preserve"><value>Em execução</value></data>
+  <data name="Network.Diagnostics.Status.Completed" xml:space="preserve"><value>Concluído</value></data>
+  <data name="Network.Diagnostics.Status.Cancelled" xml:space="preserve"><value>Cancelado</value></data>
+  <data name="Network.Diagnostics.Status.Failed" xml:space="preserve"><value>Falhou</value></data>
+  <data name="Network.Diagnostics.Status.Busy" xml:space="preserve"><value>Outra operação de rede está em andamento</value></data>
+  <data name="Network.Diagnostics.Status.Idle" xml:space="preserve"><value>Aguardando execução manual</value></data>
+  <data name="Network.Diagnostics.Status.Interrupted" xml:space="preserve"><value>Interrompido</value></data>
+  <data name="Network.Diagnostics.Status.Unreachable" xml:space="preserve"><value>Destino inalcançável</value></data>
+  <data name="Network.Diagnostics.Status.TimeLimit" xml:space="preserve"><value>Tempo limite atingido</value></data>
+  <data name="Network.Diagnostics.Reason.UserCancelled" xml:space="preserve"><value>cancelado pelo usuário</value></data>
+  <data name="Network.Diagnostics.Reason.NetworkChanged" xml:space="preserve"><value>alteração de rede detectada</value></data>
+  <data name="Network.Diagnostics.Reason.TimeLimit" xml:space="preserve"><value>tempo limite atingido</value></data>
+  <data name="Network.Diagnostics.Reason.Busy" xml:space="preserve"><value>operação de rede ocupada</value></data>
+  <data name="Network.Diagnostics.Reason.UnexpectedError" xml:space="preserve"><value>erro inesperado</value></data>
+  <data name="Network.Diagnostics.Reason.Cancelled" xml:space="preserve"><value>cancelado</value></data>
+  <data name="Network.Diagnostics.Reason.NoTargets" xml:space="preserve"><value>nenhum destino disponível para o adaptador</value></data>
+  <data name="Network.Diagnostics.Reason.MaxHopsReached" xml:space="preserve"><value>número máximo de saltos atingido</value></data>
+  <data name="Network.Diagnostics.Reason.DestinationUnreachable" xml:space="preserve"><value>destino inalcançável</value></data>
+  <data name="Network.Diagnostics.Reason.TargetResolutionFailed" xml:space="preserve"><value>não foi possível resolver o destino</value></data>
+  <data name="Network.Diagnostics.Reason.InvalidTarget" xml:space="preserve"><value>destino inválido</value></data>
+  <data name="Network.Diagnostics.Error.NoAdapter" xml:space="preserve"><value>Selecione um adaptador de rede.</value></data>
+  <data name="Network.Diagnostics.Error.TargetRequired" xml:space="preserve"><value>Informe um endereço IP ou host de destino.</value></data>
+  <data name="Network.Diagnostics.Limitation.InterfaceAttribution" xml:space="preserve"><value>As sondagens seguem a tabela de rotas do Windows; quando há várias interfaces ou VPN, a origem exata do tráfego não pode ser garantida pelo adaptador selecionado.</value></data>
+  <data name="Network.Diagnostics.Column.Interruptions" xml:space="preserve"><value>Interrupções</value></data>
+  <data name="Network.Diagnostics.Column.Duration" xml:space="preserve"><value>Duração</value></data>
+  <data name="Network.Diagnostics.Column.Mode" xml:space="preserve"><value>Modo</value></data>
+  <data name="Network.Diagnostics.Column.Status" xml:space="preserve"><value>Estado</value></data>
+  <data name="Network.Diagnostics.Column.Target" xml:space="preserve"><value>Destino</value></data>
+  <data name="Network.Diagnostics.Column.Latency" xml:space="preserve"><value>Latência</value></data>
+  <data name="Network.Diagnostics.Column.Provider" xml:space="preserve"><value>Provedor</value></data>
+  <data name="Network.Diagnostics.Column.Server" xml:space="preserve"><value>Servidor</value></data>
+  <data name="Network.Diagnostics.Column.Address" xml:space="preserve"><value>Endereço</value></data>
+  <data name="Network.Diagnostics.Metric.Latency" xml:space="preserve"><value>Latência</value></data>
+  <data name="Network.Diagnostics.Metric.Loss" xml:space="preserve"><value>Perda de pacotes</value></data>
+  <data name="Network.Diagnostics.Metric.Jitter" xml:space="preserve"><value>Jitter</value></data>
+  <data name="Network.Diagnostics.Metric.LatencySummary" xml:space="preserve"><value>Resumo de latência</value></data>
+  <data name="Network.Diagnostics.Metric.Min" xml:space="preserve"><value>Mínimo</value></data>
+  <data name="Network.Diagnostics.Metric.Mean" xml:space="preserve"><value>Média</value></data>
+  <data name="Network.Diagnostics.Metric.Median" xml:space="preserve"><value>Mediana</value></data>
+  <data name="Network.Diagnostics.Metric.Max" xml:space="preserve"><value>Máximo</value></data>
+  <data name="Network.Diagnostics.Metric.Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Network.Diagnostics.Metric.Upload" xml:space="preserve"><value>Upload</value></data>
+  <data name="Network.Diagnostics.Metric.IdleLatency" xml:space="preserve"><value>Latência sem carga</value></data>
+  <data name="Network.Diagnostics.Metric.DownloadLoadedLatency" xml:space="preserve"><value>Latência durante download</value></data>
+  <data name="Network.Diagnostics.Metric.UploadLoadedLatency" xml:space="preserve"><value>Latência durante upload</value></data>
+  <data name="Network.Diagnostics.Metric.PacketLoss" xml:space="preserve"><value>Perda de pacotes</value></data>
+  <data name="Network.Diagnostics.Metric.Bufferbloat" xml:space="preserve"><value>Aumento sob carga (bufferbloat)</value></data>
+  <data name="Network.Diagnostics.Metric.DataTransferred" xml:space="preserve"><value>Dados transferidos</value></data>
+  <data name="Network.Diagnostics.Metric.Duration" xml:space="preserve"><value>Duração</value></data>
+  <data name="Network.Diagnostics.Metric.Elapsed" xml:space="preserve"><value>Decorrido</value></data>
+  <data name="Network.Diagnostics.Metric.Remaining" xml:space="preserve"><value>Restante</value></data>
+  <data name="Network.Diagnostics.Metric.Unavailable" xml:space="preserve"><value>Não disponível</value></data>
+  <data name="Network.Diagnostics.Metrics.LatencyStats" xml:space="preserve"><value>Mín. {0} · Média {1} · Mediana {2} · Máx. {3}</value></data>
+  <data name="Network.Diagnostics.Mode.Quick" xml:space="preserve"><value>Rápido</value></data>
+  <data name="Network.Diagnostics.Mode.Complete" xml:space="preserve"><value>Completo</value></data>
+  <data name="Network.Diagnostics.Mode.Extended" xml:space="preserve"><value>Prolongado</value></data>
+  <data name="Network.Diagnostics.Monitor.QuickHint" xml:space="preserve"><value>Monitoramento de 30 segundos com latência, perda de pacotes, jitter e interrupções.</value></data>
+  <data name="Network.Diagnostics.Monitor.CompleteHint" xml:space="preserve"><value>Monitoramento de 60 segundos com latência, perda de pacotes, jitter e interrupções.</value></data>
+  <data name="Network.Diagnostics.Monitor.ExtendedHint" xml:space="preserve"><value>Monitoramento de 5 minutos, cancelável, sem execução permanente em segundo plano.</value></data>
+  <data name="Network.Diagnostics.Traceroute.TargetHint" xml:space="preserve"><value>Endereço IP ou nome do host de destino.</value></data>
+  <data name="Network.Diagnostics.Traceroute.Column.Hop" xml:space="preserve"><value>Salto</value></data>
+  <data name="Network.Diagnostics.Traceroute.Column.Probes" xml:space="preserve"><value>Sondagens</value></data>
+  <data name="Network.Diagnostics.Traceroute.Conclusive" xml:space="preserve"><value>Resultado conclusivo</value></data>
+  <data name="Network.Diagnostics.Traceroute.Inconclusive" xml:space="preserve"><value>Resultado inconclusivo</value></data>
+  <data name="Network.Diagnostics.Traceroute.Note" xml:space="preserve"><value>Um salto sem resposta não significa perda de conectividade em toda a rota. Não são usados geolocalização, mapas ou resolução reversa de nomes.</value></data>
+  <data name="Network.Diagnostics.Traceroute.DestinationReached" xml:space="preserve"><value>Destino alcançado</value></data>
+  <data name="Network.Diagnostics.Traceroute.Unreachable" xml:space="preserve"><value>Destino inalcançável</value></data>
+  <data name="Network.Diagnostics.Traceroute.MaxHopsReached" xml:space="preserve"><value>Limite de saltos atingido</value></data>
+  <data name="Network.Diagnostics.Traceroute.TimeLimit" xml:space="preserve"><value>Tempo limite atingido</value></data>
+  <data name="Network.Diagnostics.Traceroute.ResolutionFailed" xml:space="preserve"><value>Falha ao resolver o destino</value></data>
+  <data name="Network.Diagnostics.Traceroute.Hop.Reply" xml:space="preserve"><value>Resposta</value></data>
+  <data name="Network.Diagnostics.Traceroute.Hop.TtlExpired" xml:space="preserve"><value>TTL expirado</value></data>
+  <data name="Network.Diagnostics.Traceroute.Hop.Timeout" xml:space="preserve"><value>Sem resposta</value></data>
+  <data name="Network.Diagnostics.Traceroute.Hop.Unreachable" xml:space="preserve"><value>Inalcançável</value></data>
+  <data name="Network.Diagnostics.Traceroute.Hop.Error" xml:space="preserve"><value>Erro</value></data>
+  <data name="Network.Diagnostics.Check.Kind.Adapter" xml:space="preserve"><value>Adaptador</value></data>
+  <data name="Network.Diagnostics.Check.Kind.IpConfiguration" xml:space="preserve"><value>Configuração IP</value></data>
+  <data name="Network.Diagnostics.Check.Kind.Gateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Network.Diagnostics.Check.Kind.Ipv4" xml:space="preserve"><value>Conectividade IPv4</value></data>
+  <data name="Network.Diagnostics.Check.Kind.Ipv6" xml:space="preserve"><value>Conectividade IPv6</value></data>
+  <data name="Network.Diagnostics.Check.Kind.Dns" xml:space="preserve"><value>Resolução DNS</value></data>
+  <data name="Network.Diagnostics.Check.Kind.Https" xml:space="preserve"><value>Conexão HTTPS</value></data>
+  <data name="Network.Diagnostics.Check.AdapterUp" xml:space="preserve"><value>Adaptador ativo</value></data>
+  <data name="Network.Diagnostics.Check.AdapterDown" xml:space="preserve"><value>Adaptador inativo</value></data>
+  <data name="Network.Diagnostics.Check.IpValid" xml:space="preserve"><value>Configuração IP válida</value></data>
+  <data name="Network.Diagnostics.Check.IpInvalid" xml:space="preserve"><value>Sem configuração IP válida</value></data>
+  <data name="Network.Diagnostics.Check.GatewayNotConfigured" xml:space="preserve"><value>Gateway não configurado</value></data>
+  <data name="Network.Diagnostics.Check.GatewayReachable" xml:space="preserve"><value>Gateway respondeu</value></data>
+  <data name="Network.Diagnostics.Check.GatewayNoIcmp" xml:space="preserve"><value>Gateway sem resposta ICMP (pode estar bloqueado)</value></data>
+  <data name="Network.Diagnostics.Check.Ipv4NotConfigured" xml:space="preserve"><value>IPv4 não configurado</value></data>
+  <data name="Network.Diagnostics.Check.Ipv4Reachable" xml:space="preserve"><value>IPv4 alcançável</value></data>
+  <data name="Network.Diagnostics.Check.Ipv4ReachableTcpFallback" xml:space="preserve"><value>IPv4 alcançável por TCP (ICMP sem resposta)</value></data>
+  <data name="Network.Diagnostics.Check.Ipv4Unreachable" xml:space="preserve"><value>IPv4 sem resposta</value></data>
+  <data name="Network.Diagnostics.Check.Ipv6NotConfigured" xml:space="preserve"><value>IPv6 não configurado</value></data>
+  <data name="Network.Diagnostics.Check.Ipv6LocalOnly" xml:space="preserve"><value>IPv6 apenas local (link-local)</value></data>
+  <data name="Network.Diagnostics.Check.Ipv6Reachable" xml:space="preserve"><value>IPv6 alcançável</value></data>
+  <data name="Network.Diagnostics.Check.Ipv6ReachableTcpFallback" xml:space="preserve"><value>IPv6 alcançável por TCP (ICMP sem resposta)</value></data>
+  <data name="Network.Diagnostics.Check.Ipv6Unreachable" xml:space="preserve"><value>IPv6 sem resposta</value></data>
+  <data name="Network.Diagnostics.Check.DnsResolved" xml:space="preserve"><value>Nome resolvido</value></data>
+  <data name="Network.Diagnostics.Check.DnsFailed" xml:space="preserve"><value>Falha na resolução DNS</value></data>
+  <data name="Network.Diagnostics.Check.HttpsReachable" xml:space="preserve"><value>HTTPS funcional</value></data>
+  <data name="Network.Diagnostics.Check.HttpsFailed" xml:space="preserve"><value>Falha na conexão HTTPS</value></data>
+  <data name="Network.Diagnostics.Check.Skipped" xml:space="preserve"><value>Não executado</value></data>
+  <data name="Network.Diagnostics.Check.Busy" xml:space="preserve"><value>Operação de rede ocupada</value></data>
+  <data name="Network.Diagnostics.State.Passed" xml:space="preserve"><value>Aprovado</value></data>
+  <data name="Network.Diagnostics.State.Warning" xml:space="preserve"><value>Atenção</value></data>
+  <data name="Network.Diagnostics.State.Failed" xml:space="preserve"><value>Falhou</value></data>
+  <data name="Network.Diagnostics.State.Skipped" xml:space="preserve"><value>Ignorado</value></data>
+  <data name="Network.Diagnostics.State.Unavailable" xml:space="preserve"><value>Indisponível</value></data>
+  <data name="Network.Diagnostics.Severity.Info" xml:space="preserve"><value>Informação</value></data>
+  <data name="Network.Diagnostics.Severity.Success" xml:space="preserve"><value>Normal</value></data>
+  <data name="Network.Diagnostics.Severity.Warning" xml:space="preserve"><value>Atenção</value></data>
+  <data name="Network.Diagnostics.Severity.Danger" xml:space="preserve"><value>Problema</value></data>
+  <data name="Network.Diagnostics.RunState.Completed" xml:space="preserve"><value>Concluído</value></data>
+  <data name="Network.Diagnostics.RunState.Cancelled" xml:space="preserve"><value>Cancelado</value></data>
+  <data name="Network.Diagnostics.RunState.Interrupted" xml:space="preserve"><value>Interrompido</value></data>
+  <data name="Network.Diagnostics.RunState.Busy" xml:space="preserve"><value>Ocupado</value></data>
+  <data name="Network.Diagnostics.RunState.Failed" xml:space="preserve"><value>Falhou</value></data>
+  <data name="Network.Diagnostics.Speed.Provider.Cloudflare" xml:space="preserve"><value>Cloudflare</value></data>
+  <data name="Network.Diagnostics.Speed.Provider.LibreSpeed" xml:space="preserve"><value>LibreSpeed</value></data>
+  <data name="Network.Diagnostics.Speed.DataCap" xml:space="preserve"><value>Limite de dados por teste: {0} download + {1} upload = {2}.</value></data>
+  <data name="Network.Diagnostics.Speed.Privacy" xml:space="preserve"><value>Os provedores externos de medição podem processar dados da conexão conforme suas políticas de privacidade. O WinCore Manager não envia telemetria própria.</value></data>
+  <data name="Network.Diagnostics.Speed.LimitedByCap" xml:space="preserve"><value>O limite de dados ({0}) foi atingido; o resultado pode não representar a velocidade máxima da conexão.</value></data>
+  <data name="Network.Diagnostics.Speed.Phase.Idle" xml:space="preserve"><value>Aguardando</value></data>
+  <data name="Network.Diagnostics.Speed.Phase.Preparing" xml:space="preserve"><value>Preparando servidor</value></data>
+  <data name="Network.Diagnostics.Speed.Phase.Latency" xml:space="preserve"><value>Medindo latência</value></data>
+  <data name="Network.Diagnostics.Speed.Phase.Download" xml:space="preserve"><value>Medindo download</value></data>
+  <data name="Network.Diagnostics.Speed.Phase.Upload" xml:space="preserve"><value>Medindo upload</value></data>
+  <data name="Network.Diagnostics.Speed.Phase.Completed" xml:space="preserve"><value>Concluído</value></data>
+  <data name="Network.Diagnostics.Speed.Reason.TlsFailure" xml:space="preserve"><value>falha de validação TLS</value></data>
+  <data name="Network.Diagnostics.Speed.Reason.InvalidResponse" xml:space="preserve"><value>resposta HTTP inválida</value></data>
+  <data name="Network.Diagnostics.Speed.Reason.HttpStatus" xml:space="preserve"><value>status HTTP inesperado</value></data>
+  <data name="Network.Diagnostics.Speed.Reason.SizeLimit" xml:space="preserve"><value>resposta excedeu o limite permitido</value></data>
+  <data name="Network.Diagnostics.Speed.Reason.Timeout" xml:space="preserve"><value>tempo limite excedido</value></data>
+  <data name="Network.Diagnostics.Speed.Reason.NoServerAvailable" xml:space="preserve"><value>nenhum servidor disponível</value></data>
+  <data name="Network.Diagnostics.Speed.Reason.EndpointNotAuthorized" xml:space="preserve"><value>destino não autorizado</value></data>
+  <data name="Network.Diagnostics.Speed.Reason.Busy" xml:space="preserve"><value>outra operação de rede está em andamento</value></data>
+  <data name="Network.Diagnostics.Speed.Reason.Cancelled" xml:space="preserve"><value>cancelado pelo usuário</value></data>
+  <data name="Network.Diagnostics.Speed.Reason.UnexpectedError" xml:space="preserve"><value>erro inesperado</value></data>
+  <data name="Network.Diagnostics.Speed.Reason.NetworkError" xml:space="preserve"><value>falha de rede</value></data>
+  <data name="Network.Diagnostics.Export.SpeedMethodology" xml:space="preserve"><value>Metodologia adaptada: medições progressivas por HTTP em fases de latência, download e upload, percentil de banda e latência sob carga concorrente. Diferente dos testes oficiais dos provedores; o limite de dados pode restringir conexões muito rápidas.</value></data>
+  <data name="Network.Diagnostics.Export.SpeedPrivacy" xml:space="preserve"><value>Os provedores podem registrar dados da conexão e do servidor utilizado; o WinCore Manager não envia telemetria própria.</value></data>
+  <data name="Network.Diagnostics.Export.Column.Section" xml:space="preserve"><value>Seção</value></data>
+  <data name="Network.Diagnostics.Export.Column.Item" xml:space="preserve"><value>Item</value></data>
+  <data name="Network.Diagnostics.Export.Column.State" xml:space="preserve"><value>Estado</value></data>
+  <data name="Network.Diagnostics.Export.Column.Value" xml:space="preserve"><value>Valor</value></data>
+  <data name="Network.Diagnostics.Export.Column.Detail" xml:space="preserve"><value>Detalhe</value></data>
+  <data name="Network.Diagnostics.Export.Data" xml:space="preserve"><value>Dados</value></data>
+  <data name="Network.Diagnostics.Export.ReportTitle" xml:space="preserve"><value>Diagnóstico de Rede — WinCore Manager</value></data>
+  <data name="Network.Diagnostics.Export.Adapter" xml:space="preserve"><value>Adaptador: {0}</value></data>
+  <data name="Network.Diagnostics.Export.Empty" xml:space="preserve"><value>Nenhum diagnóstico disponível para exportar.</value></data>
+  <data name="Network.Diagnostics.External.Title" xml:space="preserve"><value>Outros serviços de medição</value></data>
+  <data name="Network.Diagnostics.External.Note" xml:space="preserve"><value>Links abertos manualmente no navegador padrão; o WinCore Manager não integra esses serviços.</value></data>
+  <data name="Network.Diagnostics.External.Fast" xml:space="preserve"><value>Fast.com</value></data>
+  <data name="Network.Diagnostics.External.Speedtest" xml:space="preserve"><value>Speedtest</value></data>
+  <data name="Network.Diagnostics.External.Opened" xml:space="preserve"><value>Link aberto no navegador padrão.</value></data>
+  <data name="Network.Diagnostics.External.OpenFailed" xml:space="preserve"><value>Não foi possível abrir o link.</value></data>
+  <data name="Network.Diagnostics.Summary.Empty" xml:space="preserve"><value>Execute um diagnóstico para gerar conclusões objetivas.</value></data>
+  <data name="Network.Diagnostics.Summary.Caveat" xml:space="preserve"><value>Conclusões baseadas nas evidências locais coletadas; resultados inconclusivos e limitações são reconhecidos. O WinCore Manager não atribui automaticamente a responsabilidade ao roteador ou ao provedor de internet.</value></data>
+  <data name="Network.Diagnostics.Finding.AdapterDown" xml:space="preserve"><value>O adaptador {0} está inativo.</value></data>
+  <data name="Network.Diagnostics.Finding.IpConfigurationIssue" xml:space="preserve"><value>Não foi encontrada configuração IP válida no adaptador selecionado.</value></data>
+  <data name="Network.Diagnostics.Finding.GatewayNoIcmp" xml:space="preserve"><value>O gateway {0} não respondeu a ICMP; isso não prova sozinho que o gateway esteja inativo.</value></data>
+  <data name="Network.Diagnostics.Finding.PossibleLocalConnectivityIssue" xml:space="preserve"><value>Possível problema de conectividade local: IPv4 e HTTPS falharam apesar de configuração IP válida.</value></data>
+  <data name="Network.Diagnostics.Finding.Ipv4CheckInconclusive" xml:space="preserve"><value>A verificação IPv4 falhou, mas HTTPS funcionou; o resultado IPv4 é inconclusivo.</value></data>
+  <data name="Network.Diagnostics.Finding.PossibleDnsFailure" xml:space="preserve"><value>Possível falha na resolução DNS para {0}.</value></data>
+  <data name="Network.Diagnostics.Finding.PossibleDnsFailureHttpsWorks" xml:space="preserve"><value>A resolução DNS falhou para {0}, mas a conexão HTTPS funcionou.</value></data>
+  <data name="Network.Diagnostics.Finding.IcmpBlockedHttpsWorks" xml:space="preserve"><value>ICMP sem resposta, mas HTTPS funcional.</value></data>
+  <data name="Network.Diagnostics.Finding.Ipv6Unavailable" xml:space="preserve"><value>IPv6 indisponível no adaptador selecionado.</value></data>
+  <data name="Network.Diagnostics.Finding.HighLatency" xml:space="preserve"><value>Latência elevada: mediana de {0} ms.</value></data>
+  <data name="Network.Diagnostics.Finding.HighJitter" xml:space="preserve"><value>Jitter elevado: {0} ms.</value></data>
+  <data name="Network.Diagnostics.Finding.InstabilityDetected" xml:space="preserve"><value>Instabilidade detectada durante a medição: perda {0} %, jitter {1} ms, {2} interrupção(ões).</value></data>
+  <data name="Network.Diagnostics.Finding.MonitorPartial" xml:space="preserve"><value>O monitoramento foi cancelado; os resultados são parciais.</value></data>
+  <data name="Network.Diagnostics.Finding.TracerouteInconclusive" xml:space="preserve"><value>O traceroute terminou sem resultado conclusivo.</value></data>
+  <data name="Network.Diagnostics.Finding.SpeedTestFailed" xml:space="preserve"><value>O teste de velocidade falhou: {0}.</value></data>
+  <data name="Network.Diagnostics.Finding.SpeedTestDataLimit" xml:space="preserve"><value>O limite de dados de {0} MB foi atingido; a velocidade máxima pode não ter sido medida.</value></data>
+  <data name="Network.Diagnostics.Finding.BufferbloatDetected" xml:space="preserve"><value>Aumento de latência sob carga (bufferbloat): {0} ms.</value></data>
+  <data name="Network.Diagnostics.Finding.EthernetLinkLimitation" xml:space="preserve"><value>Possível limitação do link Ethernet: velocidade negociada de {0} Mbps e download medido de {1} Mbps.</value></data>
+  <data name="Network.Diagnostics.Finding.SpeedTestPartial" xml:space="preserve"><value>O teste de velocidade foi cancelado; os resultados são parciais.</value></data>
+  <data name="Network.Diagnostics.Finding.OperationBusy" xml:space="preserve"><value>Outra operação de rede está em andamento.</value></data>
+  <data name="Network.Diagnostics.Finding.ConnectivityInconclusive" xml:space="preserve"><value>O diagnóstico de conectividade não foi concluído.</value></data>
+  <data name="Network.Diagnostics.Finding.InterfaceAttributionLimited" xml:space="preserve"><value>A origem do tráfego não pode ser garantida pelo adaptador selecionado quando há múltiplas interfaces ou VPN.</value></data>
+  <data name="Network.Diagnostics.History.Title" xml:space="preserve"><value>Histórico de Diagnóstico de Rede</value></data>
+  <data name="Network.Diagnostics.History.Subtitle" xml:space="preserve"><value>Execuções salvas localmente por ação explícita do usuário.</value></data>
+  <data name="Network.Diagnostics.History.Column.Summary" xml:space="preserve"><value>Resumo</value></data>
+  <data name="Network.Diagnostics.History.Column.Findings" xml:space="preserve"><value>Conclusões</value></data>
+  <data name="Network.Diagnostics.History.Empty" xml:space="preserve"><value>Nenhum diagnóstico salvo.</value></data>
+  <data name="Network.Diagnostics.History.Load" xml:space="preserve"><value>Abrir</value></data>
+  <data name="Network.Diagnostics.History.NoResults" xml:space="preserve"><value>Sem resultados</value></data>
+  <data name="Network.Diagnostics.History.Loaded" xml:space="preserve"><value>Diagnóstico de {0} carregado.</value></data>
+  <data name="Network.Diagnostics.History.Save" xml:space="preserve"><value>Salvar no histórico</value></data>
+  <data name="Network.Diagnostics.History.Saved" xml:space="preserve"><value>Diagnóstico salvo no histórico local.</value></data>
+  <data name="Network.Diagnostics.History.SaveFailed" xml:space="preserve"><value>Não foi possível salvar o histórico.</value></data>
+  <data name="Shutdown.OpNetworkDiagnostics" xml:space="preserve"><value>Diagnóstico de Rede</value></data>
 </root>

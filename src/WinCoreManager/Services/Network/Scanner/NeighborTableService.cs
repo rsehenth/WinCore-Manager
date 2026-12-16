@@ -37,7 +37,7 @@ public sealed record NeighborLookupResult(bool Succeeded, NeighborState State, s
 internal interface INeighborProvider
 {
     IReadOnlyList<NeighborEntry> ReadTable();
-    NeighborLookupResult Resolve(IPAddress address, uint interfaceIndex);
+    NeighborLookupResult Resolve(IPAddress address, uint interfaceIndex, IPAddress? sourceAddress = null);
 }
 
 internal interface INeighborNativeApi
@@ -255,8 +255,10 @@ internal sealed class NeighborTableService : INeighborProvider
         }
     }
 
-    public NeighborLookupResult Resolve(IPAddress address, uint interfaceIndex)
+    public NeighborLookupResult Resolve(IPAddress address, uint interfaceIndex, IPAddress? sourceAddress = null)
     {
+        if (interfaceIndex == 0)
+            return new(false, NeighborState.Unreachable, null, false);
         try
         {
             var row = NativeNeighborRow.Create(address, interfaceIndex, NeighborState.Unreachable);
@@ -269,12 +271,14 @@ internal sealed class NeighborTableService : INeighborProvider
                     return new(true, state, mac, row.GetIsRouter());
             }
 
-            if (address.AddressFamily == AddressFamily.InterNetwork)
+            if (address.AddressFamily == AddressFamily.InterNetwork &&
+                sourceAddress is { AddressFamily: AddressFamily.InterNetwork })
             {
                 var destination = BitConverter.ToUInt32(address.GetAddressBytes(), 0);
+                var source = BitConverter.ToUInt32(sourceAddress.GetAddressBytes(), 0);
                 var macBytes = new byte[6];
                 uint length = (uint)macBytes.Length;
-                var arpResult = _native.SendARP(destination, 0, macBytes, ref length);
+                var arpResult = _native.SendARP(destination, source, macBytes, ref length);
                 if (arpResult == 0 && length is > 0 and <= 6)
                 {
                     var bytes = macBytes.AsSpan(0, (int)length).ToArray();
