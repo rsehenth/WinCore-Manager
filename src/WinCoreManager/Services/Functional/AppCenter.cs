@@ -69,6 +69,8 @@ internal static class AppCenterCatalog
         ["directx"] = "Microsoft.DirectX",
         ["klite"] = "CodecGuide.K-LiteCodecPack.Mega",
         ["winrar"] = "RARLab.WinRAR",
+        ["docker"] = "Docker.DockerDesktop",
+        ["openbot"] = "SynthetifyLabs.OpenBot",
         ["windirstat"] = "WinDirStat.WinDirStat",
         ["marktext"] = "MarkText.MarkText",
         ["nodejs"] = "OpenJS.NodeJS.LTS",

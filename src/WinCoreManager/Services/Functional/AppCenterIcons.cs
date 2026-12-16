@@ -33,19 +33,13 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
         // remoto acontece somente no Atualizar iniciado pelo usuário; abrir e navegar continuam
         // offline (embutidos, cache e ícone da instalação). URLs sem redirecionamento (o cliente
         // não segue 3xx) e sempre PNG/ICO até 192 KB.
-        ["desktop8"] = "https://dotnet.microsoft.com/favicon.ico",
-        ["desktop10"] = "https://dotnet.microsoft.com/favicon.ico",
-        ["desktop11"] = "https://dotnet.microsoft.com/favicon.ico",
         ["framework35"] = "https://dotnet.microsoft.com/favicon.ico",
         ["git"] = "https://git-scm.com/images/logos/downloads/Git-Icon-1788C.png",
         ["nodejs"] = "https://nodejs.org/static/images/favicons/favicon.png",
-        ["windirstat"] = "https://windirstat.net/favicon.ico",
         ["winrar"] = "https://www.win-rar.com/favicon.ico",
-        ["python"] = "https://www.python.org/static/favicon.ico",
         ["java"] = "https://www.java.com/favicon.ico",
         ["kiro"] = "https://kiro.dev/favicon.ico",
         ["opencode"] = "https://opencode.ai/favicon.ico",
-        ["qoder"] = "https://img.alicdn.com/imgextra/i4/O1CN01QkSxiCocd3D0prc8_!!6000000008124-2-tps-412-412.png",
         ["commandcode"] = "https://commandcode.ai/favicon.ico",
         ["stirling"] = "https://raw.githubusercontent.com/Stirling-Tools/Stirling-PDF/v3.5.0/app/core/src/main/resources/static/favicon-32x32.png",
         ["tracedraw"] = "https://raw.githubusercontent.com/tracedraw/tracedraw/v0.54.0/assets/icon/tracedraw.ico",
@@ -54,7 +48,6 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
         ["recordly"] = "https://raw.githubusercontent.com/webadderallorg/Recordly/5c705051908abbf1cd639535421640607afe6cb7/icons/icons/png/128x128.png",
         ["nextgenup"] = "https://raw.githubusercontent.com/riponcm/nextgenUp/a0d370eeab147f065a23e25ca70e644e11564dc0/src-tauri/icons/128x128.png",
         ["arroxy"] = "https://raw.githubusercontent.com/antonio-orionus/Arroxy/6df64a067f063c53a25c8deaca02e1345ffb1f87/flatpak/icons/128x128.png",
-        ["nvidia"] = "https://www.nvidia.com/favicon.ico",
         ["amd"] = "https://avatars.githubusercontent.com/u/430818?v=4&s=64",
         ["orca"] = "https://orca.dev/favicon.ico?favicon.0b_4r1oldigkv.ico",
         ["freebuff"] = "https://freebuff.com/favicon/favicon-32x32.ico?v=2026-11-15",

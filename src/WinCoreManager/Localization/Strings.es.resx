@@ -4024,6 +4024,12 @@ Para proteger la integridad del sistema, la eliminación automática de estos el
   <data name="Essentials.App.framework35" xml:space="preserve">
     <value>Entorno de ejecución para aplicaciones antiguas. En Windows 11 hasta 25H2 es una característica opcional. A partir de 26H1, consulte el instalador de Microsoft para su versión.</value>
   </data>
+  <data name="Essentials.App.docker" xml:space="preserve">
+    <value>Crea y ejecuta contenedores. Requiere WSL 2 o Hyper-V con virtualización activada en la BIOS; WinCore no activa estas funciones.</value>
+  </data>
+  <data name="Essentials.App.openbot" xml:space="preserve">
+    <value>Espacio de trabajo local para agentes de IA persistentes, con colas de tareas y colaboración entre agentes.</value>
+  </data>
   <data name="Essentials.App.desktop8" xml:space="preserve">
     <value>Ejecuta aplicaciones de escritorio que requieren el entorno de ejecución 8. Úselo solo si la aplicación exige explícitamente esta versión.</value>
   </data>

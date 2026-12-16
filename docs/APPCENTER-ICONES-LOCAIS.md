@@ -27,6 +27,37 @@ Vêm da revisão de ícones anterior do projeto e não foram reavaliadas agora.
 | `telegram`, `inkscape`, `peazip` | Registrados como carregáveis pelo próprio editor, sem redistribuição. |
 | `tor-browser` | A [política de marca](https://www.torproject.org/about/trademark/) pede verificação da permissão para uso por terceiros. |
 
+## Etapa 07C (1.1.0) — logos fornecidos pelo proprietário
+
+Em 2026-12-16 o proprietário forneceu nove arquivos na pasta `logo` da área de trabalho. Cada um foi
+convertido para PNG (ou só reduzido, nunca ampliado) e incorporado em `Assets/AppLogos/`, com
+proporção e transparência preservadas. O projeto não depende do OneDrive nem do diretório de origem.
+A página de origem e o texto de licença das imagens não foram informados; a autorização de uso das
+marcas não foi verificada. Os SHA-256 abaixo são dos arquivos de origem.
+
+| ID | Arquivo de origem | Arquivo incorporado | Dimensões (px) | SHA-256 da origem |
+|---|---|---|---|---|
+| `desktop8` | `net8.png` | `desktop8.png` | 256×144 | `9baa166903b8f3c4f602379d4b9c7ca4897a65b37472dfe194be9708d633be3c` |
+| `desktop10` | `net10.png` | `desktop10.png` | 256×145 | `b6aa7116437d618538ab4df6b432a7416db6f04ad2ee651dff598c4f7995c312` |
+| `desktop11` | `net11.png` | `desktop11.png` | 256×144 | `03dc6faaf1250bfaef047725fe15e862dda55a8bc399923b09023c5976c0d92e` |
+| `nvidia` | `nvidia.png` | `nvidia.png` | 256×256 | `800ba5e69dc536567fc3b0dc4e04e4dc51ac39562751d6b24efc3c8cea91dd3c` |
+| `python` | `Python.webp` | `python.png` | 256×256 | `29baf3dcbf5f519b6d7b9f2e2bb9be1ad10b50f516bf6927758bfd39c0bf7ff7` |
+| `qoder` | `qoder.png` | `qoder.png` | 256×256 | `b0a3c6959fca7d07d5e840bd4fb23e5e8c1a9b5a528700d683476e2bfddd3900` |
+| `windirstat` | `windirstat.png` | `windirstat.png` | 102×102 (original, sem ampliação) | `2fc7a94561ddefd9e67bef08e1edbdf30be549e601f66a9a223764d62cb713f7` |
+| `openbot` | `openbot.webp` | `openbot.png` | 240×240 | `b2945b61270c93b681d47ca427a616c8ef710ec46f5d7f5f4ca77e7ecb89b3fd` |
+| `docker` | `docker.webp` | `docker.png` | 256×256 | `798b9fa1de7d653a7eef7463b45c76051077a0583f2220fdcbb48df694d13544` |
+
+Os IDs `desktop8`, `desktop10` e `desktop11` são os runtimes .NET Desktop existentes; `net10.png`
+não foi associado a `aspnet10`, que mantém a arte anterior. `nvidia`, `python`, `qoder` e `windirstat`
+passaram da fonte remota de favicon para a arte incorporada; as entradas remotas correspondentes foram
+removidas de `AppCenterIcons`. `nvidia`, `desktop8`, `desktop10` e `desktop11` são arte opaca de origem.
+
+Aplicativos novos: `openbot` (WinGet `SynthetifyLabs.OpenBot`, editora Synthetify Labs, página
+openbot.run, licença PolyForm Noncommercial 1.0.0, categoria Produtividade) e `docker` (WinGet
+`Docker.DockerDesktop`, editora Docker Inc., categoria Desenvolvimento, nota de compatibilidade). O
+Docker Desktop exige WSL 2 ou Hyper-V com virtualização ativada na BIOS; o WinCore não habilita esses
+recursos.
+
 ## MarkText — Etapa 02 do Stable 1.0.0
 
 O proprietário forneceu `mark-text.png` (1025×1025, RGBA) em 2026-12-12. O arquivo original

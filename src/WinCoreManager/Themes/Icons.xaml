@@ -95,6 +95,15 @@
     <BitmapImage x:Key="Art.app.adwcleaner" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/adwcleaner.png" />
     <BitmapImage x:Key="Art.app.amd" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/amd.png" />
     <BitmapImage x:Key="Art.app.aspnet10" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/aspnet10.png" />
+    <BitmapImage x:Key="Art.app.desktop8" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/desktop8.png" />
+    <BitmapImage x:Key="Art.app.desktop10" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/desktop10.png" />
+    <BitmapImage x:Key="Art.app.desktop11" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/desktop11.png" />
+    <BitmapImage x:Key="Art.app.docker" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/docker.png" />
+    <BitmapImage x:Key="Art.app.nvidia" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/nvidia.png" />
+    <BitmapImage x:Key="Art.app.openbot" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/openbot.png" />
+    <BitmapImage x:Key="Art.app.python" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/python.png" />
+    <BitmapImage x:Key="Art.app.qoder" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/qoder.png" />
+    <BitmapImage x:Key="Art.app.windirstat" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/windirstat.png" />
     <BitmapImage x:Key="Art.app.brave" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/brave.png" />
     <BitmapImage x:Key="Art.app.directx" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/directx.png" />
     <BitmapImage x:Key="Art.app.ea" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/ea.png" />

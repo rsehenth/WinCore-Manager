@@ -3814,6 +3814,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Essentials.App.vc-aio" xml:space="preserve"><value>Pacote de múltiplos redistribuíveis organizado pela TechPowerUp.</value></data>
   <data name="Essentials.App.directx" xml:space="preserve"><value>Componentes legados do DirectX usados por alguns jogos.</value></data>
   <data name="Essentials.App.framework35" xml:space="preserve"><value>Runtime para aplicativos antigos. No Windows 11 até 25H2, é um recurso opcional. A partir de 26H1, consulte o instalador da Microsoft para sua versão.</value></data>
+  <data name="Essentials.App.docker" xml:space="preserve"><value>Cria e executa contêineres. Requer WSL 2 ou Hyper-V com virtualização ativada na BIOS; o WinCore não ativa esses recursos.</value></data>
+  <data name="Essentials.App.openbot" xml:space="preserve"><value>Espaço de trabalho local para agentes de IA persistentes, com filas de tarefas e colaboração entre agentes.</value></data>
   <data name="Essentials.App.desktop8" xml:space="preserve"><value>Executa aplicativos desktop que exigem o runtime 8. Use somente se o aplicativo pedir essa versão.</value></data>
   <data name="Essentials.App.desktop10" xml:space="preserve"><value>Runtime para executar aplicativos desktop compatíveis com .NET 10.</value></data>
   <data name="Essentials.App.desktop11" xml:space="preserve"><value>Runtime para executar aplicativos desktop compatíveis com .NET 11.</value></data>

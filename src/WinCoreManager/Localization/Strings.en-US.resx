@@ -3814,6 +3814,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Essentials.App.vc-aio" xml:space="preserve"><value>A bundle of multiple redistributables assembled by TechPowerUp.</value></data>
   <data name="Essentials.App.directx" xml:space="preserve"><value>Legacy DirectX components used by some games.</value></data>
   <data name="Essentials.App.framework35" xml:space="preserve"><value>Runtime for older apps. On Windows 11 through 25H2 it is an optional feature. From 26H1 onward, see Microsoft’s installer for your version.</value></data>
+  <data name="Essentials.App.docker" xml:space="preserve"><value>Builds and runs containers. Requires WSL 2 or Hyper-V with virtualization enabled in the BIOS; WinCore does not enable these features.</value></data>
+  <data name="Essentials.App.openbot" xml:space="preserve"><value>Local desktop workspace for persistent AI agents, with task queues and agent-to-agent collaboration.</value></data>
   <data name="Essentials.App.desktop8" xml:space="preserve"><value>Runs desktop apps that require runtime 8. Use only if the app explicitly requires this version.</value></data>
   <data name="Essentials.App.desktop10" xml:space="preserve"><value>Runtime for running compatible .NET 10 desktop apps.</value></data>
   <data name="Essentials.App.desktop11" xml:space="preserve"><value>Runtime for running compatible .NET 11 desktop apps.</value></data>
