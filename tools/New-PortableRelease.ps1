@@ -374,15 +374,9 @@ try {
     if ($signPortable) { Protect-PortableContent $manifest }
 
     $draftZip = Join-Path $scratch $zipName
-    $archive = [IO.Compression.ZipFile]::Open($draftZip, [IO.Compression.ZipArchiveMode]::Create)
-    try {
-        $null = $archive.CreateEntry('WinCoreManager/Data/')
-        $allFiles = @(Get-ChildItem -LiteralPath $portable -File -Recurse | Sort-Object FullName)
-        foreach ($item in $allFiles) {
-            $entryName = 'WinCoreManager/' + $item.FullName.Substring($portable.Length + 1).Replace('\', '/')
-            $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $item.FullName, $entryName, [IO.Compression.CompressionLevel]::Optimal)
-        }
-    } finally { $archive.Dispose() }
+    $zipTool = Join-Path $PSScriptRoot 'Compress-PortablePayload.cs'
+    & $Dotnet run --file $zipTool -- $portable $draftZip | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'Could not compress the portable distribution.' }
     if ($signPortable) { Protect-PortableContent $draftZip }
     if (!$LegacyUnsigned) {
         $draftSetup = & (Join-Path $PSScriptRoot 'New-WinCoreInstaller.ps1') -Payload $portable -Destination $scratch -Version $version -Compiler $InnoCompiler
