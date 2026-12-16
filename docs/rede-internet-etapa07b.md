@@ -183,6 +183,6 @@ Detalhes da suíte integral:
 
 ## 9. Estado do Git e preservação
 
-- Commit local: `{{COMMIT_HASH}}` na branch `feature/network-internet`.
+- Commit local de implementação e testes: `9eb56439c2177f2b11a45dc895c39f7a21ca056e` na branch `feature/network-internet`. Este relatório foi atualizado com o hash no commit imediatamente seguinte.
 - Sem push, sem merge na `main`, sem tag, sem release, sem alteração da versão oficial e sem início da versão 1.2.0.
 - `main`, a tag `v1.0.2`, o site oficial e o PR do WinGet não foram alterados.
