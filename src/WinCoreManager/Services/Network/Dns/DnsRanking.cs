@@ -65,6 +65,14 @@ internal static class DnsRanking
             }).ToArray();
     }
 
+    internal static IReadOnlyList<DnsCandidateResult> NumberedCandidates(DnsRankGroup group, int plannedSamples)
+    {
+        if (group.Filtering == DnsFiltering.Unknown)
+            return [];
+        var eligible = group.Ordered.Where(candidate => Eligible(candidate, plannedSamples)).ToArray();
+        return eligible.Length > 1 ? eligible : [];
+    }
+
     internal static bool Eligible(DnsCandidateResult result, int plannedSamples) =>
         result.State == DnsCandidateState.Measured && result.NxDomain != DnsDiagnosis.Failed &&
         result.UnexpectedAnswers != DnsDiagnosis.Failed &&
@@ -75,7 +83,7 @@ internal static class DnsRanking
 
     private static double Reliability(DnsStatistics stats)
     {
-        var denominator = stats.Successful + stats.Failures;
+        var denominator = stats.Successful + stats.Failures + stats.SuspectedFiltered;
         return denominator == 0 ? 0 : (double)stats.Successful / denominator;
     }
 
@@ -88,16 +96,7 @@ internal static class DnsRanking
         var first = eligible[0];
         var primary = first.Candidate;
 
-        // Equivalent declared categories only. Unknown policy can describe a primary on its own.
-        var alternatives = eligible.Skip(1).Where(result => result.Candidate.Address != primary.Address).ToArray();
-        DnsCandidate? secondary = null;
-        if (primary.Filtering != DnsFiltering.Unknown)
-        {
-            secondary = (alternatives.FirstOrDefault(result => primary.Provider is not null &&
-                result.Candidate.Provider is not null &&
-                !string.Equals(result.Candidate.Provider, primary.Provider, StringComparison.OrdinalIgnoreCase))
-                ?? alternatives.FirstOrDefault())?.Candidate;
-        }
+        var secondary = DnsOfficialPairs.FindAlternate(primary, eligible);
 
         var comparisons = measured.Where(result => result.Candidate.Source.HasFlag(DnsCandidateSource.Current) &&
                 result.Candidate.Protocol == primary.Protocol && result.Candidate.Family == primary.Family)
@@ -105,7 +104,7 @@ internal static class DnsRanking
             {
                 var comparable = result.Candidate.Filtering == primary.Filtering && primary.Filtering != DnsFiltering.Unknown;
                 var currentMedian = result.Overall.MedianMs;
-                var difference = Eligible(result, plannedSamples)
+                var difference = comparable && Eligible(result, plannedSamples)
                     ? currentMedian - first.Overall.MedianMs : null;
                 return new DnsCurrentComparison(result.Candidate, currentMedian, difference,
                     result.Overall.SuccessRate, comparable);

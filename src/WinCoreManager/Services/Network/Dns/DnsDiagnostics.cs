@@ -17,8 +17,6 @@ internal static class DnsDiagnostics
         if (exchange.Error is { } error)
             return error;
         var reply = exchange.Reply!;
-        if (reply.Code == 3 && probe.Expectation == DnsExpectation.NxDomain && !reply.HasExpectedAnswer)
-            return DnsAttemptStatus.Success;
         if (reply.ExtendedError == 6 && probe.Expectation == DnsExpectation.BadSignature && reply.Code == 2)
             return DnsAttemptStatus.Success;
 
@@ -26,9 +24,12 @@ internal static class DnsDiagnostics
         if (reply.ExtendedError is >= 15 and <= 18 || declaredFilter && reply.OnlySinkholeAddresses)
             return DnsAttemptStatus.DeclaredFilterSuspected;
 
+        if (reply.Code == 3 && probe.Expectation == DnsExpectation.NxDomain && !reply.HasExpectedAnswer)
+            return DnsAttemptStatus.Success;
+
         if (reply.Code == 0 && reply.HasExpectedAnswer)
         {
-            return probe.Expectation == DnsExpectation.NxDomain || reply.OnlySinkholeAddresses
+            return probe.Expectation is DnsExpectation.NxDomain or DnsExpectation.BadSignature || reply.OnlySinkholeAddresses
                 ? DnsAttemptStatus.UnexpectedAnswer : DnsAttemptStatus.Success;
         }
         if (reply.Code == 0 && probe.Expectation == DnsExpectation.NxDomain ||

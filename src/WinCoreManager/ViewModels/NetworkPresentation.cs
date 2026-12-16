@@ -15,6 +15,7 @@ public enum NetworkFilter
     Inconclusive,
     NoResponse,
     New,
+    Relevant,
 }
 
 public sealed partial class NetworkAdapterChoice : ObservableObject

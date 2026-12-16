@@ -19,6 +19,13 @@ public sealed class DnsBenchmarkEngine
         new("microsoft.com", QueryType.A, DnsExpectation.Positive),
         new("wikipedia.org", QueryType.A, DnsExpectation.Positive),
     ];
+    // Shared positive names keep performance rounds comparable. Cache residency is unknown.
+    private static readonly string[] RotatingQuestions =
+    [
+        "iana.org", "example.net", "kernel.org", "mozilla.org", "ubuntu.com",
+        "www.w3.org", "www.python.org", "www.debian.org", "www.gnu.org", "www.ietf.org",
+        "www.ripe.net", "www.icann.org", "www.rfc-editor.org", "www.apache.org", "www.freebsd.org",
+    ];
     private static readonly DnsProbe DotCom = new("com", QueryType.NS, DnsExpectation.Positive);
     private readonly INetworkOperationGate _operations;
     private readonly NetworkSocketGate _sockets;
@@ -142,16 +149,19 @@ public sealed class DnsBenchmarkEngine
             var categories = Schedule(plan.SamplesPerCandidate);
             Random.Shared.Shuffle(categories.AsSpan());
             var warmIndex = 0;
+            var rotatingIndex = 0;
+            var rotatingQuestions = RotatingQuestions.ToArray();
+            Random.Shared.Shuffle(rotatingQuestions.AsSpan());
             foreach (var category in categories)
             {
                 var fixedProbe = category switch
                 {
                     DnsCategory.Cached => WarmQuestions[warmIndex++ % WarmQuestions.Length],
                     DnsCategory.DotCom => DotCom,
-                    _ => null,
+                    _ => new DnsProbe(rotatingQuestions[rotatingIndex++ % rotatingQuestions.Length],
+                        QueryType.A, DnsExpectation.Positive),
                 };
-                await RoundAsync(measured, category, _ => fixedProbe ?? new DnsProbe(
-                    RandomLabel() + ".example.com", QueryType.A, DnsExpectation.NxDomain)).ConfigureAwait(false);
+                await RoundAsync(measured, category, _ => fixedProbe).ConfigureAwait(false);
             }
 
             await RoundAsync(states, DnsCategory.Dnssec, _ => DnsDiagnostics.GoodSignature, Slot.GoodSignature).ConfigureAwait(false);

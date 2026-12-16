@@ -185,8 +185,11 @@ internal static partial class Program
             InterfaceType = NetworkInterfaceType.Ethernet,
             OperationalStatus = OperationalStatus.Up,
             Ipv4Addresses = [new AdapterAddress(IPAddress.Parse("192.168.1.25"), 24)],
-            Gateways = [IPAddress.Parse("192.168.1.1")],
-            DnsServerAddresses = [IPAddress.Parse("192.168.1.1"), IPAddress.Parse("192.168.1.2")],
+            Ipv6Addresses = [new(IPAddress.Parse("fe80::5%18"), 64), new(IPAddress.Parse("2001:db8::25"), 64),
+                new(IPAddress.Parse("2001:db8::c9"), 64)],
+            Gateways = [IPAddress.Parse("192.168.1.1"), IPAddress.Parse("fe80::1%18")],
+            DnsServerAddresses = [IPAddress.Parse("192.168.1.1"), IPAddress.Parse("192.168.1.2"),
+                IPAddress.Parse("2001:db8::53"), IPAddress.Parse("2001:db8::54"), IPAddress.Parse("2001:db8::53")],
             MacAddress = "00:11:22:AA:BB:CC",
             InterfaceIndex = 18,
         };
@@ -350,11 +353,12 @@ internal static partial class Program
                 Hop = number,
                 Address = address,
                 LatencyMs = latency,
+                IsLatencyApproximate = status == TracerouteHopStatus.TtlExpired && latency is > 0,
                 Status = status,
                 Probes =
                 [
-                    new TracerouteProbeReply(status, address, latency),
-                    new TracerouteProbeReply(status, address, latency),
+                    new TracerouteProbeReply(status, address, latency) { IsLatencyApproximate = status == TracerouteHopStatus.TtlExpired },
+                    new TracerouteProbeReply(status, address, latency) { IsLatencyApproximate = status == TracerouteHopStatus.TtlExpired },
                 ],
             };
     }

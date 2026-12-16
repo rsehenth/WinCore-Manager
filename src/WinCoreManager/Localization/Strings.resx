@@ -8617,7 +8617,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.OutcomeLabel.NetworkChanged" xml:space="preserve"><value>Interrompida por alteração da rede</value></data>
   <data name="Network.OutcomeLabel.PartialFailure" xml:space="preserve"><value>Concluída com falha parcial</value></data>
   <data name="Network.OutcomeLabel.Failed" xml:space="preserve"><value>Falhou</value></data>
-  <data name="Network.Counter.Detected" xml:space="preserve"><value>Detectados</value></data>
+  <data name="Network.Counter.Detected" xml:space="preserve"><value>Dispositivos confirmados</value></data>
   <data name="Network.Counter.Inconclusive" xml:space="preserve"><value>Inconclusivos</value></data>
   <data name="Network.Counter.NoResponse" xml:space="preserve"><value>Sem resposta</value></data>
   <data name="Network.Column.State" xml:space="preserve"><value>Estado</value></data>
@@ -8738,8 +8738,8 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Dns.Mode.Complete" xml:space="preserve"><value>Completo</value></data>
   <data name="Network.Dns.Mode.Custom" xml:space="preserve"><value>Personalizado</value></data>
   <data name="Network.Dns.Mode.QuickHint" xml:space="preserve"><value>Perfil rápido com provedores principais e 10 amostras por candidato.</value></data>
-  <data name="Network.Dns.Scope.QuickPlan" xml:space="preserve"><value>Modo Rápido: avalia apenas os provedores do preset ({0}). Não compara todo o catálogo.</value></data>
-  <data name="Network.Dns.Scope.QuickResult" xml:space="preserve"><value>Escopo do Modo Rápido: resultados limitados aos provedores medidos ({0}). Não representam uma avaliação de todo o catálogo.</value></data>
+  <data name="Network.Dns.Scope.QuickPlan" xml:space="preserve"><value>Provedores do teste rápido: {0}.</value></data>
+  <data name="Network.Dns.Scope.QuickResult" xml:space="preserve"><value>Provedores medidos: {0}.</value></data>
   <data name="Network.Dns.Mode.CompleteHint" xml:space="preserve"><value>Compara o catálogo padrão elegível com 30 amostras por candidato.</value></data>
   <data name="Network.Dns.Mode.CustomHint" xml:space="preserve"><value>Permite escolher candidatos específicos, IPs personalizados e parâmetros de execução.</value></data>
   <data name="Network.Dns.Protocol.Udp" xml:space="preserve"><value>UDP</value></data>
@@ -8775,7 +8775,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Dns.Diagnosis.Failed" xml:space="preserve"><value>Divergência observada</value></data>
   <data name="Network.Dns.Category.Overall" xml:space="preserve"><value>Mediana geral</value></data>
   <data name="Network.Dns.Category.Cached" xml:space="preserve"><value>Cache aquecido</value></data>
-  <data name="Network.Dns.Category.Uncached" xml:space="preserve"><value>Aproximação sem cache</value></data>
+  <data name="Network.Dns.Category.Uncached" xml:space="preserve"><value>Nomes variados</value></data>
   <data name="Network.Dns.Category.DotCom" xml:space="preserve"><value>Consulta TLD .com</value></data>
   <data name="Network.Dns.Category.Precheck" xml:space="preserve"><value>Pré-verificação</value></data>
   <data name="Network.Dns.Category.Warmup" xml:space="preserve"><value>Aquecimento</value></data>
@@ -8844,7 +8844,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Dns.Chart.NoCurrentRef" xml:space="preserve"><value>Sem DNS atual comparável neste protocolo e família IP.</value></data>
   <data name="Network.Dns.Chart.CurrentBadge" xml:space="preserve"><value>DNS Atual</value></data>
   <data name="Network.Dns.Chart.BestBadge" xml:space="preserve"><value>Melhor</value></data>
-  <data name="Network.Dns.Chart.UncachedNote" xml:space="preserve"><value>Nota: consulta subdomínio aleatório em example.com como aproximação; não garante cache remoto frio.</value></data>
+  <data name="Network.Dns.Chart.UncachedNote" xml:space="preserve"><value>Consultas positivas a nomes variados. O estado do cache remoto é desconhecido.</value></data>
   <data name="Network.Dns.Search.Placeholder" xml:space="preserve"><value>Buscar provedor, IP, endpoint ou estado</value></data>
   <data name="Network.Dns.Filter.AllProtocols" xml:space="preserve"><value>Todos os protocolos</value></data>
   <data name="Network.Dns.Filter.AllFamilies" xml:space="preserve"><value>Todas as famílias</value></data>
@@ -8946,7 +8946,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Dns.Export.Queries" xml:space="preserve"><value>Consultas</value></data>
   <data name="Network.Dns.Export.Duration" xml:space="preserve"><value>Duração</value></data>
   <data name="Network.Dns.Export.MethodologyHeading" xml:space="preserve"><value>Metodologia e limitações</value></data>
-  <data name="Network.Dns.Export.MethodologyBody" xml:space="preserve"><value>Rodadas intercaladas e embaralhadas com pré-verificação, aquecimento e categorias (Cache aquecido, Aproximação sem cache por subdomínio aleatório e TLD .com), além de sondas de diagnóstico DNSSEC e NXDOMAIN.</value></data>
+  <data name="Network.Dns.Export.MethodologyBody" xml:space="preserve"><value>Cada rodada de desempenho usa a mesma pergunta para todos os candidatos. São medidas consultas positivas aquecidas, nomes positivos variados e NS de .com. As verificações DNSSEC e de respostas negativas são diagnósticos separados.</value></data>
   <data name="Network.Dns.Export.RecommendationsHeading" xml:space="preserve"><value>Recomendações por grupo</value></data>
   <data name="Network.Dns.Export.CandidatesHeading" xml:space="preserve"><value>Resultados detalhados por candidato</value></data>
   <data name="DriverInfo.Title" xml:space="preserve"><value>Informações de Drivers</value></data>
@@ -9068,7 +9068,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Diagnostics.Traceroute.Column.Probes" xml:space="preserve"><value>Sondagens</value></data>
   <data name="Network.Diagnostics.Traceroute.Conclusive" xml:space="preserve"><value>Resultado conclusivo</value></data>
   <data name="Network.Diagnostics.Traceroute.Inconclusive" xml:space="preserve"><value>Resultado inconclusivo</value></data>
-  <data name="Network.Diagnostics.Traceroute.Note" xml:space="preserve"><value>Um salto sem resposta não significa perda de conectividade em toda a rota. Não são usados geolocalização, mapas ou resolução reversa de nomes.</value></data>
+  <data name="Network.Diagnostics.Traceroute.Note" xml:space="preserve"><value>O símbolo ≈ indica tempo aproximado, medido pelo aplicativo. Alguns roteadores deixam a sondagem passar sem responder.</value></data>
   <data name="Network.Diagnostics.Traceroute.DestinationReached" xml:space="preserve"><value>Destino alcançado</value></data>
   <data name="Network.Diagnostics.Traceroute.Unreachable" xml:space="preserve"><value>Destino inalcançável</value></data>
   <data name="Network.Diagnostics.Traceroute.MaxHopsReached" xml:space="preserve"><value>Limite de saltos atingido</value></data>
@@ -9170,9 +9170,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Diagnostics.History.Saved" xml:space="preserve"><value>Diagnóstico salvo no histórico local.</value></data>
   <data name="Network.Diagnostics.History.SaveFailed" xml:space="preserve"><value>Não foi possível salvar o histórico.</value></data>
   <data name="Shutdown.OpNetworkDiagnostics" xml:space="preserve"><value>Diagnóstico de Rede</value></data>
-  <data name="Network.Counter.Hint" xml:space="preserve">
-    <value>Inconclusivo: há indício do dispositivo, mas ele não foi confirmado agora. Sem resposta não significa que o endereço esteja livre: firewalls podem bloquear as sondagens.</value>
-  </data>
+  <data name="Network.Counter.Hint" xml:space="preserve"><value>Inconclusivo indica um registro recente ou antigo do Windows sem confirmação nesta busca. O filtro Sem resposta mostra os demais endereços.</value></data>
   <data name="Network.Empty.NoMatch" xml:space="preserve">
     <value>Nenhum dispositivo corresponde à pesquisa ou ao filtro. Limpe a pesquisa ou escolha outro filtro.</value>
   </data>
@@ -9230,4 +9228,38 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="DriverInfo.DateNote" xml:space="preserve">
     <value>A data é a informada pelo fornecedor do driver. Uma data antiga não significa que o driver esteja desatualizado.</value>
   </data>
+  <data name="Network.Filter.Relevant" xml:space="preserve"><value>Dispositivos encontrados</value></data>
+  <data name="Network.Counter.Tested" xml:space="preserve"><value>Endereços testados</value></data>
+  <data name="Network.Dns.Simple.TestHeading" xml:space="preserve"><value>Teste seus servidores DNS</value></data>
+  <data name="Network.Dns.Simple.Intro" xml:space="preserve"><value>Descubra se o DNS atual responde bem e veja quais endereços você pode configurar no Windows.</value></data>
+  <data name="Network.Dns.Simple.WindowsDns" xml:space="preserve"><value>Endereços recomendados para o Windows</value></data>
+  <data name="Network.Dns.Simple.CurrentGood" xml:space="preserve"><value>{0} de {1} servidores atuais responderam com confiabilidade neste teste.</value></data>
+  <data name="Network.Dns.Simple.CurrentIssues" xml:space="preserve"><value>Apenas {0} de {1} servidores atuais testados tiveram respostas confiáveis. Veja os detalhes para saber quais tiveram problemas.</value></data>
+  <data name="Network.Dns.Simple.CurrentUntested" xml:space="preserve"><value>O DNS atual não teve medições suficientes nesta execução.</value></data>
+  <data name="Network.Dns.Simple.Pair" xml:space="preserve"><value>{0} · {1} no preferencial · Confiabilidade mínima de {2} · {3}. Par testado.</value></data>
+  <data name="Network.Dns.Simple.RunIncomplete" xml:space="preserve"><value>O teste foi interrompido. Execute novamente para obter uma recomendação.</value></data>
+  <data name="Network.Dns.Simple.FamilyUntested" xml:space="preserve"><value>Nenhum servidor adequado à configuração manual foi testado para esta família.</value></data>
+  <data name="Network.Dns.Simple.Ipv6Unavailable" xml:space="preserve"><value>O Windows não conseguiu acessar os servidores por IPv6 nesta conexão.</value></data>
+  <data name="Network.Dns.Simple.TooFewResponses" xml:space="preserve"><value>As medições não confirmaram respostas suficientes e confiáveis para recomendar um servidor.</value></data>
+  <data name="Network.Dns.Simple.NoTestedPair" xml:space="preserve"><value>Nenhum par oficial teve os dois endereços aprovados no teste.</value></data>
+  <data name="Network.Dns.Simple.Documented" xml:space="preserve"><value>Endereço parceiro documentado pelo provedor e sem medição nesta execução: {0}.</value></data>
+  <data name="Network.Dns.Simple.Preferred" xml:space="preserve"><value>DNS preferencial</value></data>
+  <data name="Network.Dns.Simple.Alternate" xml:space="preserve"><value>DNS alternativo</value></data>
+  <data name="Network.Dns.Simple.CopyPreferred" xml:space="preserve"><value>Copiar preferencial</value></data>
+  <data name="Network.Dns.Simple.CopyAlternate" xml:space="preserve"><value>Copiar alternativo</value></data>
+  <data name="Network.Dns.Simple.WindowsHelp" xml:space="preserve"><value>Como configurar no Windows</value></data>
+  <data name="Network.Dns.Simple.WindowsSteps" xml:space="preserve"><value>No Windows 11, abra Configurações → Rede e Internet → Wi-Fi ou Ethernet. Nas propriedades da conexão, edite a atribuição do servidor DNS. Escolha Manual e ative IPv4 ou IPv6 conforme o par exibido. Cole os endereços nos campos DNS preferencial e DNS alternativo e salve. O WinCore Manager apenas copia os endereços.</value></data>
+  <data name="Network.Dns.Simple.Advanced" xml:space="preserve"><value>Detalhes avançados</value></data>
+  <data name="Network.Dns.Simple.AllCandidates" xml:space="preserve"><value>Todos os candidatos</value></data>
+  <data name="Network.Diagnostics.Adapter.Ipv6Local" xml:space="preserve"><value>Somente na rede local</value></data>
+  <data name="Network.Diagnostics.Adapter.Ipv6Configured" xml:space="preserve"><value>Configurado</value></data>
+  <data name="Network.Diagnostics.Adapter.Link" xml:space="preserve"><value>Velocidade do enlace</value></data>
+  <data name="Network.Diagnostics.Adapter.LinkBoth" xml:space="preserve"><value>{0} recebe · {1} envia</value></data>
+  <data name="Network.Diagnostics.Adapter.DnsIpv4" xml:space="preserve"><value>Servidores DNS IPv4</value></data>
+  <data name="Network.Diagnostics.Adapter.DnsIpv6" xml:space="preserve"><value>Servidores DNS IPv6</value></data>
+  <data name="Network.Diagnostics.Traceroute.Reached" xml:space="preserve"><value>Destino alcançado</value></data>
+  <data name="Network.Diagnostics.Traceroute.NotReached" xml:space="preserve"><value>Destino não alcançado nesta tentativa</value></data>
+  <data name="Network.Diagnostics.Traceroute.Intermediate" xml:space="preserve"><value>Roteador respondeu</value></data>
+  <data name="Network.Diagnostics.Traceroute.Approximate" xml:space="preserve"><value>≈ {0}</value></data>
+  <data name="Network.Diagnostics.Traceroute.Advanced" xml:space="preserve"><value>Sondagens individuais</value></data>
 </root>

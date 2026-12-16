@@ -269,6 +269,7 @@ internal static partial class Program
 
         public SimulationMode Mode { get; set; } = SimulationMode.CompletedMixed;
         public double LatencyOffsetMs { get; set; }
+        public bool EnableIpv6 { get; set; }
 
         public void ResetGate()
         {
@@ -298,7 +299,7 @@ internal static partial class Program
                 }
 
                 await Task.Delay(2, cancellationToken).ConfigureAwait(false);
-                if (candidate.Family == AddressFamily.InterNetworkV6)
+                if (candidate.Family == AddressFamily.InterNetworkV6 && !owner.EnableIpv6)
                     return new(null, DnsAttemptStatus.LocalNetworkUnavailable, false, false, 1.0, null);
 
                 var baseLatency = candidate.Provider switch

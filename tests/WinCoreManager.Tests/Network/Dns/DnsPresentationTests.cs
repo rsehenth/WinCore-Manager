@@ -102,12 +102,17 @@ public sealed class DnsPresentationTests
         {
             var loc = LocalizationService.Current;
             var previousLanguage = loc.CultureName;
-            using var fixture = new WpfDnsFixture();
-            fixture.Dns.SelectedMode = DnsBenchmarkMode.Custom;
+            using var fixture = new WpfDnsFixture((candidate, probe, _) => Task.FromResult(new DnsExchange(
+                probe.Expectation switch
+                {
+                    DnsExpectation.NxDomain => new DnsReply(3, false, null, false, []),
+                    DnsExpectation.BadSignature => new DnsReply(2, false, 6, false, []),
+                    _ => new DnsReply(0, true, null, true, [IPAddress.Parse("192.0.2.1")]),
+                }, null, true, false, candidate.Provider == "Cloudflare" ? 11.2 : 17.0, null)));
             fixture.Dns.IncludeCurrent = false;
-            fixture.Dns.CustomSamples = 10;
-            fixture.Dns.TryAddCustomEndpoint("Primary Sample", DnsProtocol.Udp, "192.0.2.10", null, null, null, false);
-            fixture.Dns.TryAddCustomEndpoint("Secondary Sample", DnsProtocol.Udp, "192.0.2.11", null, null, null, false);
+            fixture.Dns.UseTcp = false;
+            fixture.Dns.UseDoh = false;
+            fixture.Dns.UseDot = false;
             await fixture.Dns.StartBenchmarkCommand.ExecuteAsync(null);
             fixture.Network.SelectedTab = 1;
 
@@ -132,6 +137,12 @@ public sealed class DnsPresentationTests
                 Assert.IsType<Button>(page.FindName("SelectCandidatesButton"));
                 Assert.IsType<ProgressBar>(page.FindName("DnsProgressBar"));
                 Assert.IsType<ItemsControl>(page.FindName("DnsChartList"));
+                var advanced = Assert.IsType<Expander>(page.FindName("DnsAdvancedExpander"));
+                Assert.False(advanced.IsExpanded);
+                var summary = Assert.IsType<Border>(page.FindName("DnsWindowsSummary"));
+                var copyButtons = Descendants<Button>(summary).Where(button => button.CommandParameter is string).ToArray();
+                Assert.Equal(4, copyButtons.Length);
+                Assert.All(copyButtons, button => Assert.True(button.Command!.CanExecute(button.CommandParameter)));
 
                 // Ensure NO Apply DNS or Revert DNS buttons exist anywhere
                 var buttonTexts = Descendants<Button>(page)
@@ -150,15 +161,26 @@ public sealed class DnsPresentationTests
                     {
                         ThemeResources.Install(Application.Current.Resources, theme, highContrast: hc);
                         window.UpdateLayout();
-                        Assert.Contains(loc["Network.Dns.Recommend.Title"], Descendants<TextBlock>(page).Select(t => t.Text));
+                        var text = Descendants<TextBlock>(summary).Select(block => block.Text).ToArray();
+                        Assert.Contains(loc["Network.Dns.Simple.WindowsDns"], text);
+                        Assert.Contains("1.1.1.1", text);
+                        Assert.Contains("1.0.0.1", text);
+                        Assert.Contains("2606:4700:4700::1111", text);
+                        Assert.Contains("2606:4700:4700::1001", text);
                     }
                 }
 
                 // Switch to Detailed Table sub-tab and verify DataGrid + Advanced Columns toggle
+                advanced.IsExpanded = true;
+                fixture.Dns.SelectedRankGroup = fixture.Dns.RankGroups.Single(option =>
+                    option.Group.Family == AddressFamily.InterNetwork && option.Group.Filtering == DnsFiltering.Unfiltered);
                 fixture.Dns.ResultSubTabIndex = 1;
                 window.UpdateLayout();
                 var grid = Assert.IsType<DataGrid>(page.FindName("DnsResultsGrid"));
-                Assert.Equal(2, grid.Items.Count);
+                Assert.Equal(4, grid.Items.Count);
+                Assert.Equal([1, 2, 3, 4], grid.Items.Cast<DnsCandidateRow>().Select(row => row.Rank!.Value).ToArray());
+                fixture.Dns.ShowAllCandidates = true;
+                Assert.All(fixture.Dns.Rows, row => Assert.Null(row.Rank));
                 Assert.Equal(loc["Network.Dns.Tab.Table"], AutomationProperties.GetName(grid));
                 fixture.Dns.ShowAdvancedColumns = true;
                 window.UpdateLayout();
@@ -190,7 +212,7 @@ public sealed class DnsPresentationTests
                 selectWindow.Show();
                 selectWindow.UpdateLayout();
                 var grid = Assert.IsType<DataGrid>(selectWindow.FindName("CandidatesGrid"));
-                Assert.Equal(88, grid.Items.Count);
+                Assert.Equal(96, grid.Items.Count);
                 var search = Assert.IsType<SearchField>(selectWindow.FindName("CandidateSearch"));
                 search.Query = "DNS4EU";
                 selectWindow.UpdateLayout();

@@ -74,6 +74,7 @@ public sealed partial class NetworkScannerViewModel : ViewModelBase
             new(NetworkFilter.Inconclusive, "Network.Filter.Inconclusive"),
             new(NetworkFilter.NoResponse, "Network.Filter.NoResponse"),
             new(NetworkFilter.New, "Network.Filter.New"),
+            new(NetworkFilter.Relevant, "Network.Filter.Relevant"),
         ];
         Title = LocalizationService.Source("Network.Scanner.Title");
         LocalizationService.Current.PropertyChanged += OnLocalizationChanged;
@@ -111,7 +112,7 @@ public sealed partial class NetworkScannerViewModel : ViewModelBase
     [ObservableProperty] private string _statusText = string.Empty;
     [ObservableProperty] private ScanOutcome? _lastOutcome;
     [ObservableProperty] private string _searchQuery = string.Empty;
-    [ObservableProperty] private int _filterIndex;
+    [ObservableProperty] private int _filterIndex = (int)NetworkFilter.Relevant;
     [ObservableProperty] private string _sortColumn = "Ip";
     [ObservableProperty] private bool _sortAscending = true;
     [ObservableProperty] private int _detectedCount;
@@ -655,12 +656,13 @@ public sealed partial class NetworkScannerViewModel : ViewModelBase
                 var text = SearchQuery.Trim();
                 query = query.Where(row => row.Matches(text));
             }
-            query = (NetworkFilter)FilterIndex switch
+            query = FilterOptions.ElementAtOrDefault(FilterIndex)?.Filter switch
             {
                 NetworkFilter.Detected => query.Where(row => row.State == DiscoveryState.Detected),
                 NetworkFilter.Inconclusive => query.Where(row => row.State == DiscoveryState.Inconclusive),
                 NetworkFilter.NoResponse => query.Where(row => row.State == DiscoveryState.NoResponse),
                 NetworkFilter.New => query.Where(row => row.IsNew),
+                NetworkFilter.Relevant => query.Where(row => row.State != DiscoveryState.NoResponse),
                 _ => query,
             };
             var comparer = StringComparer.CurrentCultureIgnoreCase;

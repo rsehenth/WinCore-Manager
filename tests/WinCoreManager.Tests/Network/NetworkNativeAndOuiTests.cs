@@ -128,7 +128,7 @@ public class NetworkNativeAndOuiTests
         uint arpSource = 0;
         var fallback = new FakeNativeNeighborApi
         {
-            Resolve = row => (1, row),
+            Resolve = row => (50, row),
             SendArp = (_, source, _, _) => { arpSource = source; return (0, arpMac, 6); },
         };
         var sourceAddress = IPAddress.Parse("192.168.1.10");
@@ -141,7 +141,7 @@ public class NetworkNativeAndOuiTests
 
         var noSource = new FakeNativeNeighborApi
         {
-            Resolve = row => (1, row),
+            Resolve = row => (50, row),
             SendArp = (_, _, _, _) => (0, arpMac, 6),
         };
         var noSourceResult = new NeighborTableService(noSource).Resolve(IPAddress.Parse("192.168.1.6"), 9);
@@ -161,12 +161,16 @@ public class NetworkNativeAndOuiTests
 
         var ipv6Fallback = new FakeNativeNeighborApi
         {
-            Resolve = row => (1, row),
+            Resolve = row => (50, row),
             SendArp = (_, _, _, _) => (0, arpMac, 6),
         };
         var ipv6Result = new NeighborTableService(ipv6Fallback).Resolve(IPAddress.Parse("fe80::2%7"), 7);
         Assert.False(ipv6Result.Succeeded);
         Assert.Equal(0, ipv6Fallback.ArpCalls);
+
+        var noResponse = new FakeNativeNeighborApi { Resolve = row => (67, row) };
+        Assert.False(new NeighborTableService(noResponse).Resolve(IPAddress.Parse("192.168.1.6"), 9, sourceAddress).Succeeded);
+        Assert.Equal(0, noResponse.ArpCalls);
     }
 
     [Fact]
@@ -196,8 +200,11 @@ public class NetworkNativeAndOuiTests
         Assert.Null(database.Lookup(new byte[] { 0x00, 0x11, 0x23, 0x45, 0x44, 0x55 }));
         Assert.Null(database.Lookup(new byte[] { 0x02, 0x11, 0x22, 0x33, 0x44, 0x55 }));
         Assert.Null(database.Lookup(new byte[] { 0x00, 0x11 }));
-        Assert.Null(OuiVendorDatabase.CreateDefault().Lookup(new byte[] { 0x00, 0x11, 0x22, 0x33, 0x44, 0x55 }));
-        Assert.Equal(0, OuiVendorDatabase.CreateDefault().Count);
+        var published = OuiVendorDatabase.CreateDefault();
+        Assert.Equal(52_480, published.Count);
+        Assert.Contains("Cisco", published.Lookup(new byte[] { 0, 0, 0x0c, 0x33, 0x44, 0x55 }), StringComparison.OrdinalIgnoreCase);
+        Assert.Null(published.Lookup(new byte[] { 0x02, 0, 0x0c, 0x33, 0x44, 0x55 }));
+        Assert.Null(published.Lookup(new byte[] { 0x01, 0, 0x0c, 0x33, 0x44, 0x55 }));
     }
 
     [Theory]

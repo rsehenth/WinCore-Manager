@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -73,13 +74,11 @@ internal sealed class NetworkDiscoveryService
             table = ReadNeighborTableSafe();
 
         var initialNeighbors = new Dictionary<IPAddress, NeighborEntry>(IPAddressComparer.ByBytes);
-        if (adapter.InterfaceIndex > 0)
+        foreach (var entry in table)
         {
-            foreach (var entry in table)
-            {
-                if (entry.InterfaceIndex == (uint)adapter.InterfaceIndex)
-                    initialNeighbors[entry.Address] = entry;
-            }
+            var index = adapter.InterfaceIndexFor(entry.Address.AddressFamily);
+            if (index > 0 && entry.InterfaceIndex == (uint)index)
+                initialNeighbors[entry.Address] = entry;
         }
 
         var allowL2 = !adapter.IsVpn && !adapter.IsLoopback;
@@ -111,7 +110,7 @@ internal sealed class NetworkDiscoveryService
                     {
                         throw;
                     }
-                    catch (Exception ex)
+                    catch (Exception ex) when (ex is not OutOfMemoryException)
                     {
                         Interlocked.Increment(ref failed);
                         DiagnosticTrace.Operation("network.scan.host", ex, "host probe failed");
@@ -240,10 +239,13 @@ internal sealed class NetworkDiscoveryService
         double? latency = null;
         var fresh = false;
         string? mac = null;
+        var source = SelectSourceAddress(adapter, target);
+        var interfaceIndex = adapter.InterfaceIndexFor(target.AddressFamily);
 
+        if (!isSelf)
         using (await _sockets.AcquireAsync(cancellationToken).ConfigureAwait(false))
         {
-            var ping = await _ping.ProbeAsync(target, options.EffectiveIcmpTimeout, cancellationToken)
+            var ping = await _ping.ProbeAsync(target, source, options.EffectiveIcmpTimeout, cancellationToken)
                 .ConfigureAwait(false);
             if (ping.Succeeded)
             {
@@ -258,13 +260,12 @@ internal sealed class NetworkDiscoveryService
         cancellationToken.ThrowIfCancellationRequested();
 
         NeighborLookupResult? resolved = null;
-        if (allowL2 && adapter.InterfaceIndex > 0)
+        if (fresh && cached is { State: NeighborState.Reachable, MacAddress: not null })
+            mac = cached.MacAddress;
+        if (allowL2 && interfaceIndex > 0 && !isSelf && mac is null)
         {
-            var source = target.AddressFamily == AddressFamily.InterNetwork
-                ? SelectSourceAddress(adapter, target)
-                : null;
             using (await _sockets.AcquireAsync(cancellationToken).ConfigureAwait(false))
-                resolved = _neighbors.Resolve(target, (uint)adapter.InterfaceIndex, source);
+                resolved = _neighbors.Resolve(target, (uint)interfaceIndex, source);
             cancellationToken.ThrowIfCancellationRequested();
             if (resolved is not null)
             {
@@ -284,9 +285,18 @@ internal sealed class NetworkDiscoveryService
             }
         }
 
-        if (cached is { IsPositive: true })
+        if (!fresh && resolved is { Succeeded: true, MacAddress: not null, State:
+                NeighborState.Stale or NeighborState.Probe or NeighborState.Delay or NeighborState.Permanent })
         {
-            if (mac is null) mac = cached.MacAddress;
+            state = DiscoveryState.Inconclusive;
+            method = DiscoveryMethod.NeighborTable;
+            evidenceType = DiscoveryEvidenceType.NeighborCache;
+            freshness = DiscoveryEvidenceFreshness.Cached;
+        }
+
+        if (cached is { IsPositive: true, MacAddress: not null })
+        {
+            if (!fresh && mac is null) mac = cached.MacAddress;
             if (!fresh)
             {
                 state = DiscoveryState.Inconclusive;
@@ -304,7 +314,7 @@ internal sealed class NetworkDiscoveryService
             freshness = DiscoveryEvidenceFreshness.CurrentOperation;
             fresh = true;
         }
-        if (isSelf && mac is null) mac = adapter.MacAddress;
+        if (isSelf) mac = adapter.MacAddress;
 
         var services = Array.Empty<ServiceProbeResult>();
         var webPort = (int?)null;
@@ -312,7 +322,7 @@ internal sealed class NetworkDiscoveryService
         if (options.CheckCommonPorts)
         {
             var ports = options.CommonPorts.Where(port => port is > 0 and <= 65535).Distinct().Take(8).ToArray();
-            var tasks = ports.Select(port => ProbePortAsync(target, port, options, cancellationToken)).ToArray();
+            var tasks = ports.Select(port => ProbePortAsync(target, source, port, options, cancellationToken)).ToArray();
             services = await Task.WhenAll(tasks).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             if (!fresh && services.Any(service => service.State is ServicePortState.Open or ServicePortState.Refused))
@@ -338,7 +348,7 @@ internal sealed class NetworkDiscoveryService
         if (hostname is null && state == DiscoveryState.Detected)
         {
             using (await _sockets.AcquireAsync(cancellationToken).ConfigureAwait(false))
-                hostname = await SafeResolveHostnameAsync(target, cancellationToken).ConfigureAwait(false);
+                hostname = await SafeResolveHostnameAsync(target, source, interfaceIndex, cancellationToken).ConfigureAwait(false);
         }
 
         var vendor = (string?)null;
@@ -374,14 +384,14 @@ internal sealed class NetworkDiscoveryService
         };
     }
 
-    private async Task<ServiceProbeResult> ProbePortAsync(IPAddress target, int port, NetworkScanOptions options,
+    private async Task<ServiceProbeResult> ProbePortAsync(IPAddress target, IPAddress? source, int port, NetworkScanOptions options,
         CancellationToken cancellationToken)
     {
         try
         {
             using (await _sockets.AcquireAsync(cancellationToken).ConfigureAwait(false))
             {
-                var state = await _tcp.ProbeAsync(target, port, options.EffectiveProbeTimeout, cancellationToken)
+                var state = await _tcp.ProbeAsync(target, source, port, options.EffectiveProbeTimeout, cancellationToken)
                     .ConfigureAwait(false);
                 return new ServiceProbeResult(port, state);
             }
@@ -396,12 +406,12 @@ internal sealed class NetworkDiscoveryService
         }
     }
 
-    private async Task<string?> SafeResolveHostnameAsync(IPAddress target, CancellationToken cancellationToken)
+    private async Task<string?> SafeResolveHostnameAsync(IPAddress target, IPAddress? source, int interfaceIndex, CancellationToken cancellationToken)
     {
         try
         {
             return LocalHostnameResolver.CleanHostname(
-                await _hostnames.ResolveAsync(target, cancellationToken).ConfigureAwait(false));
+                await _hostnames.ResolveAsync(target, source, interfaceIndex, cancellationToken).ConfigureAwait(false));
         }
         catch (OperationCanceledException)
         {
@@ -415,15 +425,14 @@ internal sealed class NetworkDiscoveryService
 
     private static IPAddress? SelectSourceAddress(AdapterInfo adapter, IPAddress target)
     {
-        var candidates = adapter.Ipv4Addresses
-            .Where(address => address.Address.AddressFamily == AddressFamily.InterNetwork)
-            .ToArray();
-        if (candidates.Length == 0) return null;
-        foreach (var candidate in candidates)
-        {
-            if (SameSubnet(candidate, target)) return candidate.Address;
-        }
-        return candidates[0].Address;
+        if (target.AddressFamily == AddressFamily.InterNetwork)
+            return adapter.Ipv4Addresses.FirstOrDefault(candidate => SameSubnet(candidate, target))?.Address;
+
+        var routeSource = LocalHostnameResolver.LocalSourceFor(target);
+        return routeSource is not null && adapter.Ipv6Addresses.Any(candidate =>
+            SameAddress(candidate.Address, routeSource)) &&
+            (!routeSource.IsIPv6LinkLocal || routeSource.ScopeId == adapter.InterfaceIndexFor(target.AddressFamily))
+            ? routeSource : null;
     }
 
     private static bool SameSubnet(AdapterAddress local, IPAddress target)
@@ -431,8 +440,8 @@ internal sealed class NetworkDiscoveryService
         if (target.AddressFamily != AddressFamily.InterNetwork) return false;
         if (local.PrefixLength is < 0 or > 32) return false;
         var mask = local.PrefixLength == 0 ? 0u : uint.MaxValue << (32 - local.PrefixLength);
-        var a = BitConverter.ToUInt32(local.Address.GetAddressBytes(), 0);
-        var b = BitConverter.ToUInt32(target.GetAddressBytes(), 0);
+        var a = BinaryPrimitives.ReadUInt32BigEndian(local.Address.GetAddressBytes());
+        var b = BinaryPrimitives.ReadUInt32BigEndian(target.GetAddressBytes());
         return (a & mask) == (b & mask);
     }
 

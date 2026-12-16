@@ -248,6 +248,33 @@ public class DiagnosticHistoryAndViewModelTests
     }
 
     [Fact]
+    public void Connection_summary_keeps_one_primary_address_and_groups_unique_dns_addresses()
+    {
+        using var fixture = new VmFixture();
+        var adapter = new AdapterInfo
+        {
+            Id = "multi", Name = "Wi-Fi", Kind = NetworkAdapterKind.Wireless,
+            OperationalStatus = System.Net.NetworkInformation.OperationalStatus.Up,
+            Ipv4Addresses = [new(IPAddress.Parse("192.0.2.5"), 24), new(IPAddress.Parse("192.0.2.6"), 24)],
+            Ipv6Addresses = [new(IPAddress.Parse("fe80::1%7"), 64), new(IPAddress.Parse("2001:db8::12"), 64)],
+            Gateways = [IPAddress.Parse("fe80::ffff%7"), IPAddress.Parse("192.0.2.1")],
+            DnsServerAddresses = [IPAddress.Parse("192.0.2.53"), IPAddress.Parse("192.0.2.53"),
+                IPAddress.Parse("2001:db8::53"), IPAddress.Parse("2001:db8::54"), IPAddress.Parse("fec0:0:0:ffff::1")],
+        };
+        fixture.AdapterProvider.Items = [adapter];
+        var vm = fixture.ViewModel;
+        vm.ReloadAdaptersCommand.Execute(null);
+
+        Assert.Equal("192.0.2.5", vm.AdapterPrimaryIpv4Text);
+        Assert.Equal("192.0.2.1", vm.AdapterPrimaryGatewayText);
+        Assert.Equal("192.0.2.53", vm.AdapterDnsIpv4Text);
+        Assert.Equal("2001:db8::53, 2001:db8::54", vm.AdapterDnsIpv6Text);
+        Assert.Contains("2001:db8::12/64", vm.AdapterIpv6Text);
+        Assert.Contains("fe80::1%7/64", vm.AdapterIpv6Text);
+        Assert.Equal(5, vm.SelectedAdapter!.Adapter.DnsServerAddresses.Count);
+    }
+
+    [Fact]
     public void External_measurement_links_allow_only_the_four_authorized_https_urls()
     {
         Assert.True(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://speed.cloudflare.com/")));

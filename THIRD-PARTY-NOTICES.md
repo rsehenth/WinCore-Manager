@@ -106,3 +106,7 @@ The Network Diagnostics tab uses original WinCore Manager code informed by NETwo
 ## Windows installer
 
 The Windows setup EXE and its generated uninstaller use the Inno Setup 7.1.1 x64 engine. The Inno Setup compiler is a build tool. The portable ZIP has no installer runtime. [Inno Setup License](https://jrsoftware.org/files/is/license.txt)
+
+## Atribuições MAC do IEEE
+
+Listagens públicas MA-L, MA-M e MA-S da IEEE Registration Authority. A base local compacta contém prefixos e organizações registradas. [Proveniência e condições de redistribuição](distribution/Licencas/NOTICE-IEEE-OUI.md).

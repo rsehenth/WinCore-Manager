@@ -86,6 +86,7 @@ internal static partial class Program
         var expander = Find<Expander>("DnsConfigExpander");
         expander.IsExpanded = false;
         await ShotAsync("07-dns-recomendacoes");
+        Find<Expander>("DnsAdvancedExpander").IsExpanded = true;
         Find<FrameworkElement>("DnsChartList").BringIntoView();
         await ShotAsync("08-dns-grafico");
         dns.ResultSubTabIndex = 1;
@@ -205,7 +206,7 @@ internal static partial class Program
             "Nenhuma varredura de rede, consulta DNS pública, teste de velocidade ou leitura de drivers do computador foi executada." + Environment.NewLine);
     }
 
-    private static void FillSimulatedScan(NetworkScannerViewModel scanner)
+    private static void FillSimulatedScan(NetworkScannerViewModel scanner, bool sparse = false)
     {
         HostResult Host(int last, DiscoveryState state, DiscoveryMethod method, string? name, string? mac, string? vendor,
             double? latency, bool gateway = false, bool self = false) => new()
@@ -225,6 +226,21 @@ internal static partial class Program
             Host(80, DiscoveryState.NoResponse, DiscoveryMethod.None, null, null, null, null),
             Host(81, DiscoveryState.NoResponse, DiscoveryMethod.None, null, null, null, null),
         ];
+        if (sparse)
+        {
+            hosts[3] = new HostResult
+            {
+                Address = IPAddress.Parse("192.168.1.31"),
+                State = DiscoveryState.Detected,
+                Method = DiscoveryMethod.Arp,
+                MacAddress = "02:11:22:00:00:1F",
+                IsLocallyAdministered = true,
+            };
+            var occupied = hosts.Select(host => host.Address).ToHashSet();
+            hosts = [.. hosts, .. Enumerable.Range(1, 254)
+                .Where(last => !occupied.Contains(IPAddress.Parse($"192.168.1.{last}")))
+                .Select(last => Host(last, DiscoveryState.NoResponse, DiscoveryMethod.None, null, null, null, null))];
+        }
         var type = typeof(NetworkScannerViewModel);
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
         var rows = (IList)type.GetField("_allRows", flags)!.GetValue(scanner)!;

@@ -55,6 +55,38 @@ public sealed class DnsBenchmarkEngineTests
     }
 
     [Fact]
+    public async Task Quick_run_keeps_negative_diagnostics_out_of_performance_for_a_resolver_with_inconsistent_negatives()
+    {
+        var fake = new FakeFactory((_, probe, _) => Task.FromResult(new DnsExchange(
+            probe.Expectation switch
+            {
+                // A valid empty response where the benchmark previously required NXDOMAIN.
+                DnsExpectation.NxDomain => new DnsReply(0, false, null, false, []),
+                DnsExpectation.BadSignature => new DnsReply(2, false, 6, false, []),
+                _ => new DnsReply(0, true, null, true, [IPAddress.Parse("192.0.2.11")]),
+            }, null, true, false, 6, null)));
+        var engine = new DnsBenchmarkEngine(new NetworkOperationGate(), new NetworkSocketGate(), fake,
+            new FakeNetworkChangeWatcher());
+        var plan = DnsPlanningAndRankingTests.Planner().CreatePlan(new(DnsBenchmarkMode.Quick,
+            IncludeCurrent: false, CatalogProfileIds: [], Custom: [DnsPlanningAndRankingTests.Endpoints(2)])).Plan!;
+        var first = await engine.RunAsync(plan).WaitAsync(Guard);
+        var second = await engine.RunAsync(plan).WaitAsync(Guard);
+
+        foreach (var item in first.Candidates.Concat(second.Candidates))
+        {
+            Assert.Equal(10, item.Overall.Successful);
+            Assert.Equal(1, item.Overall.SuccessRate);
+            Assert.Equal(DnsDiagnosis.Inconclusive, item.NxDomain);
+            Assert.Equal(3, item.ByCategory[DnsCategory.UncachedApproximation].ValidSamples);
+            var previousSchedule = item.Attempts.Where(attempt => DnsRanking.IsMeasurement(attempt.Category))
+                .Select(attempt => attempt.Category == DnsCategory.UncachedApproximation
+                    ? attempt with { Status = DnsAttemptStatus.UnexpectedAnswer }
+                    : attempt);
+            Assert.Equal(.7, DnsRanking.Statistics(previousSchedule).SuccessRate);
+        }
+    }
+
+    [Fact]
     public async Task Fail_fast_accounts_for_attempted_failures_and_unrun_probes()
     {
         var fake = new FakeFactory((_, _, _) => Task.FromResult(

@@ -168,6 +168,14 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
     [ObservableProperty] private string _currentBaselineText = string.Empty;
 
     [ObservableProperty] private bool _hasRecommendation;
+    [ObservableProperty] private bool _showAllCandidates;
+    [ObservableProperty] private string _currentDnsAssessment = string.Empty;
+    [ObservableProperty] private IReadOnlyList<DnsWindowsChoice> _windowsChoices = [];
+
+    public sealed record DnsWindowsChoice(string Family, string Message, string? Preferred = null, string? Alternate = null)
+    {
+        public bool CanCopy => Preferred is not null && Alternate is not null;
+    }
     [ObservableProperty] private string _noRecommendationText = string.Empty;
     [ObservableProperty] private string _recommendedGroupDetails = string.Empty;
     [ObservableProperty] private string _recommendedPrimaryName = string.Empty;
@@ -267,7 +275,13 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
     partial void OnProtocolFilterIndexChanged(int value) => ApplyRowView();
     partial void OnFamilyFilterIndexChanged(int value) => ApplyRowView();
     partial void OnStateFilterIndexChanged(int value) => ApplyRowView();
-    partial void OnSelectedRankGroupChanged(DnsRankGroupOption? value) => RefreshGroupPresentation();
+    partial void OnSelectedRankGroupChanged(DnsRankGroupOption? value)
+    {
+        RefreshGroupPresentation();
+        ApplyRowView();
+    }
+
+    partial void OnShowAllCandidatesChanged(bool value) => ApplyRowView();
     partial void OnChartCategoryIndexChanged(int value) => RefreshChart();
 
     private void OnProtocolOrFamilyChanged()
@@ -313,8 +327,8 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
             CurrentDnsSummaryText = LocalizationService.Current["Network.Adapter.None"];
             return;
         }
-        var servers = adapter.DnsServerAddresses;
-        CurrentDnsSummaryText = servers.Count > 0
+        var servers = adapter.DnsServerAddresses.Where(address => !DnsBenchmarkPlanner.IsLegacyIpv6Placeholder(address)).Distinct().ToArray();
+        CurrentDnsSummaryText = servers.Length > 0
             ? string.Join(", ", servers.Select(address => address.ToString()))
             : LocalizationService.Current["Network.Dns.Adapter.NoDns"];
     }
@@ -328,8 +342,6 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
                 .Where(item => item.Profile.AutoSelect && item.Profile.Quick &&
                     activeProtocols.Contains(item.Candidate.Protocol) &&
                     IsFamilyEnabled(item.Candidate.Family))
-                .GroupBy(item => (item.Candidate.Protocol, item.Candidate.Family))
-                .SelectMany(group => group.DistinctBy(item => item.Profile.Provider).Take(2))
                 .Select(item => item.Candidate.Key)
                 .ToHashSet(StringComparer.Ordinal);
             foreach (var item in CatalogSelections)
@@ -557,6 +569,8 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
         }
         ApplyRowView();
         HasResults = true;
+        CurrentDnsAssessment = string.Empty;
+        WindowsChoices = [];
         RankGroups.Clear();
         ChartBars.Clear();
         SelectedRankGroup = null;
@@ -645,29 +659,17 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
         _activePlan = result.Plan;
         BenchmarkState = result.State;
 
-        var ranks = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var group in result.Ranking)
-        {
-            for (var i = 0; i < group.Ordered.Count; i++)
-            {
-                var candidate = group.Ordered[i];
-                if (candidate.State == DnsCandidateState.Measured && candidate.Overall.MedianMs.HasValue)
-                    ranks[candidate.Candidate.Key] = i + 1;
-            }
-        }
-
         if (result.Candidates.Count > 0)
         {
             foreach (var item in result.Candidates)
             {
-                int? rank = ranks.TryGetValue(item.Candidate.Key, out var r) ? r : null;
                 if (_rowsByKey.TryGetValue(item.Candidate.Key, out var row))
                 {
-                    row.Update(item, rank);
+                    row.Update(item, null);
                 }
                 else
                 {
-                    var created = new DnsCandidateRow(item, rank);
+                    var created = new DnsCandidateRow(item);
                     _rowsByKey[item.Candidate.Key] = created;
                     _allRows.Add(created);
                 }
@@ -706,7 +708,8 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
         OperationNoticeText = result.Reason == "NetworkOperationBusy"
             ? LocalizationService.Current["Network.Dns.Error.OperationBusy"]
             : DnsTextFormatter.ResultReasonText(result.Reason, LocalizationService.Current.Culture);
-        ResultScopeNoticeText = QuickScopeText(result.Plan, "Network.Dns.Scope.QuickResult");
+        ResultScopeNoticeText = QuickScopeText(result.Plan, "Network.Dns.Scope.QuickResult", result.Candidates);
+        RefreshWindowsRecommendations();
 
         RankGroups.Clear();
         foreach (var group in result.Ranking)
@@ -714,7 +717,9 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
 
         SelectedRankGroup = RankGroups
             .Where(g => g.HasRecommendation)
-            .OrderByDescending(g => g.Group.Filtering != DnsFiltering.Unknown)
+            .OrderByDescending(g => g.Group.Recommendation?.Secondary is not null)
+            .ThenByDescending(g => g.Group.Protocol == DnsProtocol.Udp)
+            .ThenByDescending(g => g.Group.Filtering != DnsFiltering.Unknown)
             .ThenByDescending(g => g.Group.Ordered.Count)
             .FirstOrDefault() ?? RankGroups.FirstOrDefault();
         ApplyRowView();
@@ -802,6 +807,61 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
             DiagnosticTrace.Operation("network.dns.export", ex, "DNS report export failed");
             ActionFeedbackText = loc["Network.Export.Failed"];
         }
+    }
+
+    [RelayCommand]
+    private void CopyWindowsAddress(string? address)
+    {
+        if (address is not null && WindowsChoices.Any(choice => choice.CanCopy &&
+                (choice.Preferred == address || choice.Alternate == address)))
+            CopyValue(address);
+    }
+
+    private void RefreshWindowsRecommendations()
+    {
+        if (_currentResult is not { } result)
+            return;
+
+        var loc = LocalizationService.Current;
+        var current = result.Candidates.Where(item => item.Candidate.Protocol == DnsProtocol.Udp &&
+            item.Candidate.Source.HasFlag(DnsCandidateSource.Current) && item.Overall.Executed > 0).ToArray();
+        var healthy = current.Count(item => DnsRanking.Eligible(item, result.Plan.SamplesPerCandidate));
+        var interrupted = result.State is not (DnsBenchmarkState.Completed or DnsBenchmarkState.Partial);
+        CurrentDnsAssessment = interrupted ? loc["Network.Dns.Simple.RunIncomplete"] : current.Length == 0
+            ? loc["Network.Dns.Simple.CurrentUntested"]
+            : loc.Format(healthy == current.Length ? "Network.Dns.Simple.CurrentGood" : "Network.Dns.Simple.CurrentIssues",
+                healthy, current.Length);
+
+        WindowsChoices = new[] { AddressFamily.InterNetwork, AddressFamily.InterNetworkV6 }.Select(family =>
+        {
+            var label = loc[family == AddressFamily.InterNetwork ? "Network.Dns.Family.Ipv4" : "Network.Dns.Family.Ipv6"];
+            if (!interrupted && DnsOfficialPairs.SelectWindowsPair(result, family) is { } pair)
+            {
+                var latency = DnsTextFormatter.FormatLatency(pair.Preferred.Overall.MedianMs, loc.Culture);
+                var reliability = DnsTextFormatter.FormatRate(
+                    Math.Min(pair.Preferred.Overall.SuccessRate ?? 0, pair.Alternate.Overall.SuccessRate ?? 0), loc.Culture);
+                var filtering = DnsTextFormatter.FilteringText(pair.Preferred.Candidate.Filtering, loc.Culture);
+                return new DnsWindowsChoice(label, loc.Format("Network.Dns.Simple.Pair", pair.Preferred.Candidate.Name,
+                    latency, reliability, filtering), pair.Preferred.Candidate.Address, pair.Alternate.Candidate.Address);
+            }
+
+            var candidates = result.Candidates.Where(item => item.Candidate.Family == family &&
+                item.Candidate.Protocol == DnsProtocol.Udp && item.Candidate.Port == 53).ToArray();
+            var key = interrupted ? "RunIncomplete" :
+                candidates.Length == 0 ? "FamilyUntested" :
+                candidates.All(item => item.State == DnsCandidateState.LocalIpv6Unavailable) ? "Ipv6Unavailable" :
+                candidates.All(item => !DnsRanking.Eligible(item, result.Plan.SamplesPerCandidate)) ? "TooFewResponses" :
+                "NoTestedPair";
+            var documented = candidates.FirstOrDefault(item => DnsRanking.Eligible(item, result.Plan.SamplesPerCandidate) &&
+                DnsOfficialPairs.Find(item.Candidate) is { } official &&
+                !candidates.Any(other => other.Candidate.Address == (item.Candidate.Address == official.Preferred ?
+                    official.Alternate : official.Preferred) && other.Overall.Executed > 0));
+            var message = loc["Network.Dns.Simple." + key];
+            if (!interrupted && documented is not null && DnsOfficialPairs.Find(documented.Candidate) is { } pairInfo)
+                message += " " + loc.Format("Network.Dns.Simple.Documented", documented.Candidate.Address == pairInfo.Preferred
+                    ? pairInfo.Alternate : pairInfo.Preferred);
+            return new DnsWindowsChoice(label, message);
+        }).ToArray();
     }
 
     [RelayCommand]
@@ -1064,7 +1124,22 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
 
     internal void ApplyRowView()
     {
-        IEnumerable<DnsCandidateRow> query = _allRows;
+        var group = ShowAllCandidates ? null : SelectedRankGroup?.Group;
+        var members = group?.Ordered.Select(item => item.Candidate.Key).ToHashSet(StringComparer.Ordinal);
+        var comparable = group is not null && _activePlan is { } plan
+            ? DnsRanking.NumberedCandidates(group, plan.SamplesPerCandidate) : [];
+        var ranks = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < comparable.Count; i++)
+            ranks[comparable[i].Candidate.Key] = i + 1;
+
+        foreach (var row in _allRows)
+        {
+            int? rank = ranks.TryGetValue(row.Candidate.Key, out var position) ? position : null;
+            if (row.Rank != rank)
+                row.Update(row.Result, rank);
+        }
+        IEnumerable<DnsCandidateRow> query = members is null ? _allRows :
+            _allRows.Where(row => members.Contains(row.Candidate.Key));
         if (!string.IsNullOrWhiteSpace(SearchQuery))
         {
             var text = SearchQuery.Trim();
@@ -1123,10 +1198,12 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
     private void UpdateStatusText() =>
         StatusText = LocalizationService.Current[_statusKey];
 
-    private static string QuickScopeText(DnsBenchmarkPlan? plan, string key)
+    private static string QuickScopeText(DnsBenchmarkPlan? plan, string key, IReadOnlyList<DnsCandidateResult>? results = null)
     {
         if (plan is not { Mode: DnsBenchmarkMode.Quick }) return string.Empty;
-        var providers = plan.Candidates
+        var candidates = results is null ? plan.Candidates :
+            results.Where(item => item.Overall.Executed > 0).Select(item => item.Candidate);
+        var providers = candidates
             .Where(candidate => candidate.Source.HasFlag(DnsCandidateSource.Catalog))
             .Select(candidate => candidate.Provider ?? candidate.Name)
             .Where(provider => !string.IsNullOrWhiteSpace(provider))
@@ -1178,7 +1255,8 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
             OperationNoticeText = current.Reason == "NetworkOperationBusy"
                 ? LocalizationService.Current["Network.Dns.Error.OperationBusy"]
                 : DnsTextFormatter.ResultReasonText(current.Reason, LocalizationService.Current.Culture);
-            ResultScopeNoticeText = QuickScopeText(current.Plan, "Network.Dns.Scope.QuickResult");
+            ResultScopeNoticeText = QuickScopeText(current.Plan, "Network.Dns.Scope.QuickResult", current.Candidates);
+            RefreshWindowsRecommendations();
         }
         if (!IsRunning && HasRunDetails)
             EtaText = LocalizationService.Current["Network.Dns.Eta.Unavailable"];

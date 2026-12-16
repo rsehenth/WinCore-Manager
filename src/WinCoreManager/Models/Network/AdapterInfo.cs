@@ -28,6 +28,11 @@ public sealed class AdapterInfo
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
     public int InterfaceIndex { get; init; }
+    public int? Ipv4InterfaceIndex { get; init; }
+    public int? Ipv6InterfaceIndex { get; init; }
+
+    internal int InterfaceIndexFor(AddressFamily family) =>
+        family == AddressFamily.InterNetworkV6 ? Ipv6InterfaceIndex ?? InterfaceIndex : Ipv4InterfaceIndex ?? InterfaceIndex;
     public NetworkInterfaceType InterfaceType { get; init; } = NetworkInterfaceType.Unknown;
     public NetworkAdapterKind Kind { get; init; } = NetworkAdapterKind.Other;
     public OperationalStatus OperationalStatus { get; init; } = OperationalStatus.Unknown;
@@ -76,6 +81,8 @@ internal static class AdapterScopeComparer
     {
         if (!string.Equals(expected.Id, current.Id, StringComparison.Ordinal) ||
             expected.InterfaceIndex != current.InterfaceIndex ||
+            expected.InterfaceIndexFor(AddressFamily.InterNetwork) != current.InterfaceIndexFor(AddressFamily.InterNetwork) ||
+            expected.InterfaceIndexFor(AddressFamily.InterNetworkV6) != current.InterfaceIndexFor(AddressFamily.InterNetworkV6) ||
             expected.OperationalStatus != current.OperationalStatus ||
             expected.Kind != current.Kind)
         {

@@ -35,7 +35,12 @@ public sealed partial class DnsCandidateRow : ObservableObject
     public string RankText => Rank is { } r ? $"#{r}" : "—";
     public string ProviderText => Candidate.Provider ?? Candidate.Name;
     public string NameText => Candidate.Name;
-    public string AddressText => $"{Candidate.Address}:{Candidate.Port}";
+    public string AddressText => (Protocol, Candidate.Port, Family) switch
+    {
+        (DnsProtocol.Udp or DnsProtocol.Tcp, 53, _) => Candidate.Address,
+        (_, _, AddressFamily.InterNetworkV6) => $"[{Candidate.Address}]:{Candidate.Port}",
+        _ => $"{Candidate.Address}:{Candidate.Port}",
+    };
     public string EndpointText => Candidate.DohUri ?? Candidate.DotHost ?? "—";
     public bool HasEndpoint => !string.IsNullOrWhiteSpace(Candidate.DohUri) || !string.IsNullOrWhiteSpace(Candidate.DotHost);
     public string CopyEndpointValue => Candidate.DohUri ?? Candidate.DotHost ?? Candidate.Address;

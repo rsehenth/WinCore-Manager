@@ -58,7 +58,7 @@ internal static partial class Program
             return ReadEtapa16HostAsync(Args["out"]).GetAwaiter().GetResult();
         if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc22-updates-progress") ||
             Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("stable-etapa05") || Args.ContainsKey("etapa04-dns") ||
-            Args.ContainsKey("etapa05e-diagnostics") || Args.ContainsKey("etapa06e-design"))
+            Args.ContainsKey("etapa05e-diagnostics") || Args.ContainsKey("etapa06e-design") || Args.ContainsKey("etapa07a"))
             Args["out"] = Path.GetFullPath(Args["out"]);
         if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
         {
@@ -130,7 +130,7 @@ internal static partial class Program
             }
             if (Args.ContainsKey("etapa04-dns")) ConfigureEtapa04Dns(services);
             if (Args.ContainsKey("etapa05e-diagnostics")) ConfigureEtapa05EDiagnostics(services);
-            if (Args.ContainsKey("etapa06e-design")) ConfigureEtapa06EDesign(services);
+            if (Args.ContainsKey("etapa06e-design") || Args.ContainsKey("etapa07a")) ConfigureEtapa06EDesign(services);
         });
         app.InitializeComponent();
         app.Startup += (_, _) => app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(async () =>
@@ -155,7 +155,14 @@ internal static partial class Program
         var scale = double.Parse(Args.GetValueOrDefault("scale", "1"), System.Globalization.CultureInfo.InvariantCulture);
         var tag = Args.GetValueOrDefault("tag", "shot");
         var wait = int.Parse(Args.GetValueOrDefault("wait", "2500"));
-        var window = (MainWindow)app.MainWindow;
+        if (Args.ContainsKey("etapa07a"))
+        {
+            var startup = System.Diagnostics.Stopwatch.StartNew();
+            while (app.MainWindow is not MainWindow && startup.Elapsed < TimeSpan.FromSeconds(20))
+                await Task.Delay(50);
+        }
+        var window = app.MainWindow as MainWindow
+            ?? throw new InvalidOperationException("The application did not open its main window.");
         var vm = (MainViewModel)window.DataContext;
 
         if (Args.ContainsKey("icon-audit"))
@@ -180,6 +187,12 @@ internal static partial class Program
         if (Args.ContainsKey("etapa04-dns"))
         {
             await CaptureEtapa04DnsAsync(window, vm, outDir, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("etapa07a"))
+        {
+            await CaptureEtapa07AAsync(window, vm, outDir, scale);
             return;
         }
 

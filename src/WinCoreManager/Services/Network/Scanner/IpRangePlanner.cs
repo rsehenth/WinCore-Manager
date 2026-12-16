@@ -132,6 +132,7 @@ internal static class IpRangePlanner
     private static IpScanPlan PlanIpv6(AdapterInfo adapter, IReadOnlyList<AdapterAddress> addresses, string? rangeText,
         IReadOnlyList<NeighborEntry> neighbors, int maxHosts)
     {
+        var interfaceIndex = adapter.InterfaceIndexFor(AddressFamily.InterNetworkV6);
         if (!string.IsNullOrWhiteSpace(rangeText))
         {
             var text = rangeText.Trim();
@@ -140,12 +141,12 @@ internal static class IpRangePlanner
             if (!IPAddress.TryParse(text, out var requested) || requested.AddressFamily != AddressFamily.InterNetworkV6)
                 return IpScanPlan.Failure(adapter, IpRangeError.InvalidRange);
 
-            if (requested.IsIPv6LinkLocal && requested.ScopeId != 0 && adapter.InterfaceIndex > 0 &&
-                requested.ScopeId != adapter.InterfaceIndex)
+            if (requested.IsIPv6LinkLocal && requested.ScopeId != 0 && interfaceIndex > 0 &&
+                requested.ScopeId != interfaceIndex)
             {
                 return IpScanPlan.Failure(adapter, IpRangeError.Ipv6OutsideSubnet);
             }
-            var normalized = NormalizeIpv6(requested, adapter.InterfaceIndex);
+            var normalized = NormalizeIpv6(requested, interfaceIndex);
             var allowed = addresses.Any(address => SameIpv6Subnet(normalized, address.Address, address.PrefixLength)) ||
                 adapter.Gateways.Any(gateway => gateway.AddressFamily == AddressFamily.InterNetworkV6 &&
                     SameIpv6Subnet(normalized, gateway, 128)) ||
@@ -169,7 +170,7 @@ internal static class IpRangePlanner
         {
             if (address.AddressFamily != AddressFamily.InterNetworkV6) return;
             if (address.IsIPv6Multicast || address.Equals(IPAddress.IPv6Any) || IPAddress.IsLoopback(address)) return;
-            var value = NormalizeIpv6(address, adapter.InterfaceIndex);
+            var value = NormalizeIpv6(address, interfaceIndex);
             if (seen.Add(AddressKey(value)) && targets.Count < maxHosts)
                 targets.Add(value);
         }
@@ -178,9 +179,9 @@ internal static class IpRangePlanner
         foreach (var gateway in adapter.Gateways) Add(gateway);
         foreach (var neighbor in neighbors)
         {
-            if (adapter.InterfaceIndex > 0 &&
+            if (interfaceIndex > 0 &&
                 neighbor.Address.AddressFamily == AddressFamily.InterNetworkV6 &&
-                neighbor.InterfaceIndex == (uint)adapter.InterfaceIndex)
+                neighbor.InterfaceIndex == (uint)interfaceIndex)
             {
                 Add(neighbor.Address);
             }

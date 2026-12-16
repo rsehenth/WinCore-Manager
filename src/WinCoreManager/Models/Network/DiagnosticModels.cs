@@ -165,7 +165,10 @@ public enum TracerouteHopStatus
 public sealed record TracerouteProbeReply(
     TracerouteHopStatus Status,
     string? Address,
-    double? LatencyMs);
+    double? LatencyMs)
+{
+    public bool IsLatencyApproximate { get; init; }
+}
 
 public enum TracerouteResultStatus
 {
@@ -184,6 +187,7 @@ public sealed class TracerouteHopResult
     public int Hop { get; init; }
     public string? Address { get; init; }
     public double? LatencyMs { get; init; }
+    public bool IsLatencyApproximate { get; init; }
     public TracerouteHopStatus Status { get; init; } = TracerouteHopStatus.Timeout;
     public IReadOnlyList<TracerouteProbeReply> Probes { get; init; } = [];
 }

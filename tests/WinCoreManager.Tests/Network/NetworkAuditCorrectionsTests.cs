@@ -14,6 +14,33 @@ namespace WinCoreManager.Tests;
 public class NetworkAuditCorrectionsTests
 {
     [Fact]
+    public async Task Discovery_uses_the_ipv6_index_for_link_local_targets_and_neighbor_evidence()
+    {
+        var address = IPAddress.Parse("fe80::42%18");
+        var adapter = new AdapterInfo
+        {
+            InterfaceIndex = 7, Ipv4InterfaceIndex = 7, Ipv6InterfaceIndex = 18,
+            OperationalStatus = System.Net.NetworkInformation.OperationalStatus.Up,
+            Ipv6Addresses = [new(IPAddress.Parse("fe80::10%18"), 64)],
+        };
+        var neighbors = new FakeNeighborProvider
+        {
+            Table =
+            [
+                NetworkTestData.Neighbor(address, 7, NeighborState.Reachable, "00:00:00:12:34:56"),
+                NetworkTestData.Neighbor(address, 18, NeighborState.Stale, "00:11:22:12:34:56"),
+            ],
+        };
+        var plan = new IpScanPlan { Adapter = adapter, IsIpv6 = true, Targets = [address] };
+        var service = NetworkTestData.Discovery(neighbors);
+        var result = await service.ScanAsync(plan, new NetworkScanOptions(), null, CancellationToken.None);
+
+        Assert.Equal(18u, Assert.Single(neighbors.Resolved).InterfaceIndex);
+        Assert.Equal("00:11:22:12:34:56", Assert.Single(result.Hosts).MacAddress);
+        Assert.Equal(DiscoveryState.Inconclusive, Assert.Single(result.Hosts).State);
+    }
+
+    [Fact]
     public void Locked_network_history_propagates_io_errors_without_quarantine_or_overwrite()
     {
         var root = Path.Combine(Path.GetTempPath(), "WinCoreManagerTests", Guid.NewGuid().ToString("N"));
@@ -155,27 +182,30 @@ public class NetworkAuditCorrectionsTests
 
         Assert.Contains("Cloudflare", vm.PlanScopeNoticeText);
         Assert.Contains("Google", vm.PlanScopeNoticeText);
+        Assert.Contains("Quad9", vm.PlanScopeNoticeText);
 
         var candidate = new DnsCandidate("Udp|1.1.1.1|53|", "Cloudflare 1.1.1.1", "Cloudflare", DnsFiltering.Unfiltered,
             true, DnsProtocol.Udp, AddressFamily.InterNetwork, "1.1.1.1", 53, null, null, DnsCandidateSource.Catalog);
         var plan = new DnsBenchmarkPlan(DnsBenchmarkMode.Quick, 1, "eth0", [candidate], 10, 10, 12,
             TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(60), 16);
+        var attempt = new DnsAttemptResult(DnsCategory.Cached, DnsAttemptStatus.Success, 0, true, false, 10);
         var result = new DnsBenchmarkResult(plan, DnsBenchmarkState.Completed, TimeSpan.FromSeconds(1),
-            [new DnsCandidateResult(candidate, DnsCandidateState.Measured, DnsRanking.Statistics([]),
+            [new DnsCandidateResult(candidate, DnsCandidateState.Measured, DnsRanking.Statistics([attempt]),
                 new Dictionary<DnsCategory, DnsStatistics>(), DnsDiagnosis.NotRun, DnsDiagnosis.NotRun,
                 DnsDiagnosis.NotRun, DnsDiagnosis.Passed, new(null, null, 0, null, null),
-                new(16, 0, 0, 0, 0, 0, 0), [])],
-            [], new(16, 0, 0, 0, 0, 0, 0), null);
+                new(16, 1, 1, 0, 0, 15, 0), [attempt])],
+            [], new(16, 1, 1, 0, 0, 15, 0), null);
         vm.LoadHistoryRun(DnsHistoryRun.FromResult(result, "Ethernet"));
 
         Assert.Contains("Cloudflare", vm.ResultScopeNoticeText);
-        Assert.Contains("catálogo", vm.ResultScopeNoticeText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Google", vm.ResultScopeNoticeText);
+        Assert.DoesNotContain("Quad9", vm.ResultScopeNoticeText);
 
         var txt = NetworkReportExporter.BuildDnsTxt(result, "Ethernet",
             CultureInfo.GetCultureInfo("pt-BR"), DateTimeOffset.Now);
         Assert.Contains("Cloudflare", txt);
-        Assert.Contains("Modo Rápido", txt);
-        Assert.Contains("catálogo", txt);
+        Assert.Contains(DnsTextFormatter.ModeText(DnsBenchmarkMode.Quick, CultureInfo.GetCultureInfo("pt-BR")), txt);
+        Assert.Contains("Provedores medidos", txt);
     }
 
     private static bool SameBytes(IPAddress address, string expected) =>

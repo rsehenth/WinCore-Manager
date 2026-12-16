@@ -318,7 +318,9 @@ internal static partial class NetworkReportExporter
         text.AppendLine($"{Text(culture, "Network.Dns.Config.Mode")}: {DnsTextFormatter.ModeText(plan.Mode, culture)}");
         if (plan.Mode == DnsBenchmarkMode.Quick)
         {
-            var quickProviders = plan.Candidates
+            var quickProviders = result.Candidates
+                .Where(candidate => candidate.Overall.Executed > 0)
+                .Select(candidate => candidate.Candidate)
                 .Where(candidate => candidate.Source.HasFlag(DnsCandidateSource.Catalog))
                 .Select(candidate => candidate.Provider ?? candidate.Name)
                 .Where(provider => !string.IsNullOrWhiteSpace(provider))
@@ -413,12 +415,9 @@ internal static partial class NetworkReportExporter
         var map = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var group in result.Ranking)
         {
-            for (var i = 0; i < group.Ordered.Count; i++)
-            {
-                var candidate = group.Ordered[i];
-                if (candidate.State == DnsCandidateState.Measured && candidate.Overall.MedianMs.HasValue)
-                    map[candidate.Candidate.Key] = i + 1;
-            }
+            var comparable = DnsRanking.NumberedCandidates(group, result.Plan.SamplesPerCandidate);
+            for (var i = 0; i < comparable.Count; i++)
+                map[comparable[i].Candidate.Key] = i + 1;
         }
         return map;
     }

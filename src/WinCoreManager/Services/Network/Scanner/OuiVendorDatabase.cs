@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 using WinCoreManager.Models.Network;
 
@@ -19,7 +20,16 @@ internal sealed class OuiVendorDatabase
 
     public static OuiVendorDatabase CreateEmpty() => new();
 
-    public static OuiVendorDatabase CreateDefault() => new();
+    private static readonly Lazy<OuiVendorDatabase> Embedded = new(() =>
+    {
+        using var resource = typeof(OuiVendorDatabase).Assembly
+            .GetManifestResourceStream("WinCoreManager.Network.ieee-oui.tsv.gz")
+            ?? throw new InvalidDataException("Embedded IEEE registry missing.");
+        using var compressed = new GZipStream(resource, CompressionMode.Decompress);
+        return Parse(compressed);
+    });
+
+    public static OuiVendorDatabase CreateDefault() => Embedded.Value;
 
     public static OuiVendorDatabase Parse(TextReader reader)
     {
@@ -90,8 +100,7 @@ internal sealed class OuiVendorDatabase
 
     public string? Lookup(ReadOnlySpan<byte> mac)
     {
-        if (mac.Length < 6) return null;
-        if (MacAddress.IsLocallyAdministered(mac)) return null;
+        if (mac.Length != 6 || (mac[0] & 3) != 0) return null;
 
         ulong value = 0;
         for (var index = 0; index < 6; index++) value = (value << 8) | mac[index];

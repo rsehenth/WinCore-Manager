@@ -68,14 +68,21 @@ internal sealed class SystemTracerouteProbe : ITracerouteProbe
         try
         {
             var options = new PingOptions(ttl, dontFragment: true);
+            var started = Stopwatch.GetTimestamp();
             var reply = await ping.SendPingAsync(destination, TimeSpan.FromMilliseconds(timeoutMs), Payload, options,
                 cancellationToken).ConfigureAwait(false);
+            var elapsed = Stopwatch.GetElapsedTime(started);
             var status = MapStatus(reply.Status);
-            double? latency = reply.Status is IPStatus.Success or IPStatus.TtlExpired
-                ? reply.RoundtripTime
-                : null;
-            var address = reply.Address?.ToString();
-            return new TracerouteProbeReply(status, address, latency);
+            var address = reply.Address;
+            var approximate = status == TracerouteHopStatus.TtlExpired &&
+                address is not null && !address.Equals(IPAddress.Any) && !address.Equals(IPAddress.IPv6Any) &&
+                elapsed.TotalMilliseconds > 0 && elapsed.TotalMilliseconds <= timeoutMs;
+            return new TracerouteProbeReply(status, address?.ToString(),
+                status == TracerouteHopStatus.Reply ? reply.RoundtripTime :
+                    approximate ? elapsed.TotalMilliseconds : null)
+            {
+                IsLatencyApproximate = approximate,
+            };
         }
         catch (OperationCanceledException)
         {
@@ -233,17 +240,19 @@ internal sealed class TracerouteEngine
                                 ? TracerouteHopStatus.Error
                                 : TracerouteHopStatus.Timeout;
                 var chosen = replyProbe ?? ttlProbe ?? unreachableProbe;
-                var latencies = probes
-                    .Where(probe => probe.Status is TracerouteHopStatus.Reply or TracerouteHopStatus.TtlExpired)
-                    .Select(probe => probe.LatencyMs)
-                    .Where(latency => latency is { } value && double.IsFinite(value))
-                    .Select(latency => latency!.Value)
-                    .ToArray();
+                var timedReply = chosen is { Address: not null } &&
+                    hopStatus is TracerouteHopStatus.Reply or TracerouteHopStatus.TtlExpired
+                    ? probes.Where(probe => probe.Status == hopStatus && probe.Address == chosen.Address &&
+                            probe.LatencyMs is { } value && double.IsFinite(value) &&
+                            (hopStatus == TracerouteHopStatus.Reply ? value >= 0 : value > 0))
+                        .MinBy(probe => probe.LatencyMs)
+                    : null;
                 var hop = new TracerouteHopResult
                 {
                     Hop = hopNumber,
                     Address = chosen?.Address,
-                    LatencyMs = latencies.Length > 0 ? latencies.Min() : null,
+                    LatencyMs = timedReply?.LatencyMs,
+                    IsLatencyApproximate = timedReply?.IsLatencyApproximate == true,
                     Status = hopStatus,
                     Probes = probes.ToArray(),
                 };

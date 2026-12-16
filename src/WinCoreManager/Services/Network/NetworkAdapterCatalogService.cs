@@ -152,14 +152,17 @@ public sealed class SystemNetworkAdapterProvider : INetworkAdapterProvider
                     .Distinct(IPAddressComparer.ByBytes)
                     .ToArray();
 
-                var interfaceIndex = GetInterfaceIndex(properties);
+                var ipv6InterfaceIndex = GetInterfaceIndex(properties, AddressFamily.InterNetworkV6);
+                var ipv4InterfaceIndex = GetInterfaceIndex(properties, AddressFamily.InterNetwork);
                 var kind = NetworkAdapterClassifier.Classify(nic.NetworkInterfaceType, nic.Name, nic.Description);
                 adapters.Add(new AdapterInfo
                 {
                     Id = nic.Id,
                     Name = nic.Name,
                     Description = nic.Description,
-                    InterfaceIndex = interfaceIndex,
+                    InterfaceIndex = ipv4InterfaceIndex > 0 ? ipv4InterfaceIndex : ipv6InterfaceIndex,
+                    Ipv4InterfaceIndex = ipv4InterfaceIndex,
+                    Ipv6InterfaceIndex = ipv6InterfaceIndex,
                     InterfaceType = nic.NetworkInterfaceType,
                     Kind = kind,
                     OperationalStatus = nic.OperationalStatus,
@@ -199,20 +202,16 @@ public sealed class SystemNetworkAdapterProvider : INetworkAdapterProvider
         return count;
     }
 
-    private static int GetInterfaceIndex(IPInterfaceProperties properties)
+    private static int GetInterfaceIndex(IPInterfaceProperties properties, AddressFamily family)
     {
         try
         {
-            if (properties.GetIPv4Properties() is { } ipv4) return ipv4.Index;
+            return (family == AddressFamily.InterNetworkV6
+                ? properties.GetIPv6Properties()?.Index : properties.GetIPv4Properties()?.Index) ?? 0;
         }
-        catch (NetworkInformationException) { }
-        catch (PlatformNotSupportedException) { }
-        try
+        catch (Exception error) when (error is NetworkInformationException or NotSupportedException)
         {
-            if (properties.GetIPv6Properties() is { } ipv6) return ipv6.Index;
+            return 0;
         }
-        catch (NetworkInformationException) { }
-        catch (PlatformNotSupportedException) { }
-        return 0;
     }
 }

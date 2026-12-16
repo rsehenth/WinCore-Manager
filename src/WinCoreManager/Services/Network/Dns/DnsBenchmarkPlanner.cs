@@ -53,7 +53,7 @@ public sealed class DnsBenchmarkPlanner(DnsCatalog catalog, NetworkAdapterCatalo
             var baseline = request.Protocols is not null && protocols.Contains(DnsProtocol.Tcp)
                 ? protocols.Where(protocol => protocol is DnsProtocol.Udp or DnsProtocol.Tcp).ToArray()
                 : [DnsProtocol.Udp];
-            foreach (var address in adapter?.DnsServerAddresses ?? [])
+            foreach (var address in (adapter?.DnsServerAddresses ?? []).Where(address => !IsLegacyIpv6Placeholder(address)))
             {
                 foreach (var protocol in baseline)
                 {
@@ -84,9 +84,7 @@ public sealed class DnsBenchmarkPlanner(DnsCatalog catalog, NetworkAdapterCatalo
         else if (request.Mode == DnsBenchmarkMode.Quick)
         {
             // Default presets only. Explicit profile choices are never trimmed.
-            selected = selected.Where(entry => entry.Profile.AutoSelect && entry.Profile.Quick)
-                .GroupBy(entry => (entry.Candidate.Protocol, entry.Candidate.Family))
-                .SelectMany(group => group.DistinctBy(entry => entry.Profile.Provider).Take(2));
+            selected = selected.Where(entry => entry.Profile.AutoSelect && entry.Profile.Quick);
         }
         else if (request.Mode == DnsBenchmarkMode.Complete)
         {
@@ -160,6 +158,10 @@ public sealed class DnsBenchmarkPlanner(DnsCatalog catalog, NetworkAdapterCatalo
             candidates[candidate.Key] = candidate;
         }
     }
+
+    internal static bool IsLegacyIpv6Placeholder(IPAddress address) =>
+        address.AddressFamily == AddressFamily.InterNetworkV6 &&
+        address.GetAddressBytes() is [0xfe, 0xc0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 1 or 2 or 3];
 
     internal static bool ShouldMeasure(DnsCandidate candidate) => candidate.Source != DnsCandidateSource.Control;
 

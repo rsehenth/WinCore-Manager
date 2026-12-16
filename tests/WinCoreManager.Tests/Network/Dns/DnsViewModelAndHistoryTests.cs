@@ -103,10 +103,10 @@ public sealed class DnsViewModelAndHistoryTests
         Assert.True(vm.PlanIsValid);
         Assert.Equal(DnsBenchmarkMode.Quick, vm.SelectedMode);
         Assert.Equal("192.0.2.53", vm.CurrentDnsSummaryText);
-        // Quick preset has 16 catalog + 2 current DNS (UDP + TCP) = 18 candidates
-        Assert.Equal(18, vm.SelectedCandidatesCount);
-        Assert.Equal("18 / 100", vm.CandidatesCounterText);
-        Assert.Equal(18 * 16, vm.PlannedQueriesCount);
+        // Quick preset has 39 catalog + 2 current DNS (UDP + TCP) = 41 candidates
+        Assert.Equal(41, vm.SelectedCandidatesCount);
+        Assert.Equal("41 / 100", vm.CandidatesCounterText);
+        Assert.Equal(41 * 16, vm.PlannedQueriesCount);
         Assert.Equal(10, vm.EffectiveSamplesCount);
     }
 
@@ -116,9 +116,9 @@ public sealed class DnsViewModelAndHistoryTests
         using var fixture = new Fixture();
         var vm = fixture.CreateViewModel();
 
-        // Complete mode excludes DNS4EU automatically (80 catalog + 2 current UDP/TCP = 82)
+        // Complete mode excludes DNS4EU automatically (88 catalog + 2 current UDP/TCP = 90)
         vm.SelectedMode = DnsBenchmarkMode.Complete;
-        Assert.Equal(82, vm.SelectedCandidatesCount);
+        Assert.Equal(90, vm.SelectedCandidatesCount);
         Assert.Equal(30, vm.EffectiveSamplesCount);
         Assert.DoesNotContain(vm.CatalogSelections, item => item.Profile.Id == "dns-sb");
         var dns4eu = Assert.Single(vm.CatalogSelections.Where(i => i.Profile.Id == "dns4eu-protective").Take(1));
@@ -298,7 +298,10 @@ public sealed class DnsViewModelAndHistoryTests
         var historyRun = DnsHistoryRun.FromResult(bench, "Ethernet");
         vm.LoadHistoryRun(historyRun);
 
+        Assert.All(vm.Rows, row => Assert.Null(row.Rank)); // A single comparable candidate has no numeric rank.
+        vm.ShowAllCandidates = true;
         Assert.Equal(3, vm.Rows.Count);
+        Assert.All(vm.Rows, row => Assert.Null(row.Rank));
         var failRow = vm.Rows.Single(r => r.Candidate.Key == dohCand.Key);
         Assert.Equal(LocalizationService.Current["Network.Dns.Unavailable"], failRow.MedianText);
         Assert.DoesNotContain("0,0", failRow.MedianText);

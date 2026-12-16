@@ -161,13 +161,25 @@ public sealed class TracerouteHopRow : ObservableObject
     public TracerouteHopResult Hop { get; }
     public string HopNumberText => Hop.Hop.ToString("00", _localization.Culture);
     public string AddressText => string.IsNullOrWhiteSpace(Hop.Address) ? "—" : Hop.Address!;
-    public string LatencyText => DiagnosticText.FormatMs(Hop.LatencyMs, _localization.Culture);
+    public string LatencyText => FormatTracerouteLatency(Hop.Status, Hop.LatencyMs, Hop.IsLatencyApproximate);
+    public string SimpleStateText => Hop.Status == TracerouteHopStatus.TtlExpired
+        ? _localization["Network.Diagnostics.Traceroute.Intermediate"]
+        : StateText;
+
+    private string FormatTracerouteLatency(TracerouteHopStatus status, double? value, bool approximate)
+    {
+        if (value is null || (status == TracerouteHopStatus.TtlExpired && (!approximate || value <= 0)))
+            return _localization["Network.Diagnostics.Unavailable"];
+        var rendered = value is > 0 and < .1 ? "< 0.1 ms".Replace(".", _localization.Culture.NumberFormat.NumberDecimalSeparator)
+            : DiagnosticText.FormatMs(value, _localization.Culture);
+        return approximate ? _localization.Format("Network.Diagnostics.Traceroute.Approximate", rendered) : rendered;
+    }
     public string StateText => NetworkReportExporter.HopStatusText(Hop.Status, _localization.Culture);
     public string StateTone => DiagnosticText.HopTone(Hop.Status);
     public string IconGlyph => DiagnosticText.HopIcon(Hop.Status);
     public string ProbesText => string.Join(" · ", (Hop.Probes ?? []).Select(probe =>
-        $"{NetworkReportExporter.HopStatusText(probe.Status, _localization.Culture)} {DiagnosticText.FormatMs(probe.LatencyMs, _localization.Culture)}"));
-    public string AccessibleName => $"{HopNumberText}, {AddressText}, {StateText}, {LatencyText}";
+        $"{NetworkReportExporter.HopStatusText(probe.Status, _localization.Culture)} {FormatTracerouteLatency(probe.Status, probe.LatencyMs, probe.IsLatencyApproximate)}"));
+    public string AccessibleName => $"{HopNumberText}, {AddressText}, {SimpleStateText}, {LatencyText}";
 
     public void RefreshLocalization()
     {
@@ -176,6 +188,7 @@ public sealed class TracerouteHopRow : ObservableObject
         OnPropertyChanged(nameof(LatencyText));
         OnPropertyChanged(nameof(StateText));
         OnPropertyChanged(nameof(ProbesText));
+        OnPropertyChanged(nameof(SimpleStateText));
         OnPropertyChanged(nameof(AccessibleName));
     }
 }

@@ -122,7 +122,7 @@ public class NetworkViewModelTests
     public async Task Scan_updates_progress_counters_rows_and_saves_history()
     {
         var fixture = CreateFixture();
-        fixture.Vm.RangeText = "192.168.1.1-192.168.1.4";
+        fixture.Vm.RangeText = "192.168.1.1-192.168.1.254";
         fixture.Ping.Handler = (address, _, _) => Task.FromResult(address.ToString() switch
         {
             "192.168.1.1" => new PingProbeResult(true, 4),
@@ -142,14 +142,18 @@ public class NetworkViewModelTests
         Assert.Equal(ScanOutcome.Completed, fixture.Vm.LastOutcome);
         Assert.Equal(LocalizationService.Current["Network.Outcome.Completed"], fixture.Vm.StatusText);
         Assert.Equal(100d, fixture.Vm.Progress, 3);
-        Assert.Equal(LocalizationService.Current.Format("Network.Progress.Count", 4, 4), fixture.Vm.ProgressCountText);
+        Assert.Equal(LocalizationService.Current.Format("Network.Progress.Count", 254, 254), fixture.Vm.ProgressCountText);
         Assert.False(fixture.Vm.ShowEta);
         Assert.Equal(string.Empty, fixture.Vm.EtaText);
-        Assert.Equal(4, fixture.Vm.EvaluatedCount);
-        Assert.Equal(2, fixture.Vm.DetectedCount);
+        Assert.Equal(254, fixture.Vm.EvaluatedCount);
+        Assert.Equal(3, fixture.Vm.DetectedCount); // Includes this machine.
         Assert.Equal(1, fixture.Vm.InconclusiveCount);
-        Assert.Equal(1, fixture.Vm.NoResponseCount);
+        Assert.Equal(250, fixture.Vm.NoResponseCount);
         Assert.Equal(4, fixture.Vm.Rows.Count);
+        Assert.DoesNotContain(fixture.Vm.Rows, row => row.State == DiscoveryState.NoResponse);
+        fixture.Vm.FilterIndex = (int)NetworkFilter.NoResponse;
+        Assert.Equal(250, fixture.Vm.Rows.Count);
+        fixture.Vm.FilterIndex = (int)NetworkFilter.Relevant;
         Assert.False(fixture.Vm.ShowEmpty);
 
         var gateway = fixture.Vm.Rows.Single(row => row.IpText == "192.168.1.1");
@@ -164,12 +168,12 @@ public class NetworkViewModelTests
         var runs = fixture.History.Load();
         var saved = Assert.Single(runs);
         Assert.Equal("adapter-1", saved.AdapterId);
-        Assert.Equal("192.168.1.1-192.168.1.4", saved.RangeText);
-        Assert.Equal(4, saved.TotalEvaluated);
-        Assert.Equal(2, saved.DetectedCount);
+        Assert.Equal("192.168.1.1-192.168.1.254", saved.RangeText);
+        Assert.Equal(254, saved.TotalEvaluated);
+        Assert.Equal(3, saved.DetectedCount);
         Assert.Equal(1, saved.InconclusiveCount);
-        Assert.Equal(1, saved.NoResponseCount);
-        Assert.Equal(3, saved.Devices.Count);
+        Assert.Equal(250, saved.NoResponseCount);
+        Assert.Equal(4, saved.Devices.Count);
     }
 
     [Fact]
@@ -204,7 +208,7 @@ public class NetworkViewModelTests
         Assert.Equal(LocalizationService.Current["Network.Compare.Note"], fixture.Vm.ComparisonNote);
         Assert.True(fixture.Vm.Rows.Single(row => row.IpText == "192.168.1.3").IsNew);
         Assert.Contains(LocalizationService.Current["Network.Tag.New"], fixture.Vm.Rows.Single(row => row.IpText == "192.168.1.3").TagsText);
-        Assert.False(fixture.Vm.Rows.Single(row => row.IpText == "192.168.1.4").IsNew);
+        Assert.DoesNotContain(fixture.Vm.Rows, row => row.IpText == "192.168.1.4");
         Assert.Equal(2, fixture.History.Load().Count);
 
         fixture.Vm.FilterIndex = (int)NetworkFilter.New;
@@ -218,6 +222,7 @@ public class NetworkViewModelTests
         fixture.Vm.FilterIndex = (int)NetworkFilter.NoResponse;
         Assert.Single(fixture.Vm.Rows);
         Assert.Equal("192.168.1.4", fixture.Vm.Rows[0].IpText);
+        Assert.False(fixture.Vm.Rows[0].IsNew);
         fixture.Vm.FilterIndex = (int)NetworkFilter.All;
 
         fixture.Vm.SearchQuery = "192.168.1.3";

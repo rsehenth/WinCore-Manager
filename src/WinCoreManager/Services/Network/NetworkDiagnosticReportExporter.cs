@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using WinCoreManager.Models.Network;
@@ -230,6 +230,15 @@ internal static partial class NetworkReportExporter
         TracerouteResultStatus.Busy => "Network.Diagnostics.RunState.Busy",
         _ => "Network.Diagnostics.RunState.Failed",
     });
+
+    private static string TracerouteLatency(TracerouteHopResult hop, CultureInfo culture)
+    {
+        if (hop.LatencyMs is not { } value || (hop.Status == TracerouteHopStatus.TtlExpired &&
+            (!hop.IsLatencyApproximate || value <= 0)))
+            return "—";
+        var formatted = value.ToString(value is > 0 and < .1 ? "0.###" : "0.0", culture);
+        return $"{(hop.IsLatencyApproximate ? "≈ " : "")}{formatted} ms";
+    }
 
     internal static string HopStatusText(TracerouteHopStatus status, CultureInfo culture) => Text(culture, status switch
     {

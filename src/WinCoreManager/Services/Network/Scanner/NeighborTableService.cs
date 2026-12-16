@@ -31,7 +31,7 @@ public sealed record NeighborEntry(
 
 public sealed record NeighborLookupResult(bool Succeeded, NeighborState State, string? MacAddress, bool IsRouter)
 {
-    public bool IsActivelyReachable => Succeeded && State is NeighborState.Reachable or NeighborState.Permanent;
+    public bool IsActivelyReachable => Succeeded && State == NeighborState.Reachable && MacAddress is not null;
 }
 
 internal interface INeighborProvider
@@ -262,7 +262,7 @@ internal sealed class NeighborTableService : INeighborProvider
         try
         {
             var row = NativeNeighborRow.Create(address, interfaceIndex, NeighborState.Unreachable);
-            var result = _native.ResolveIpNetEntry2(ref row, nint.Zero);
+            var result = TryResolveIpNetEntry(ref row);
             if (result == 0)
             {
                 var state = row.GetState();
@@ -271,7 +271,9 @@ internal sealed class NeighborTableService : INeighborProvider
                     return new(true, state, mac, row.GetIsRouter());
             }
 
-            if (address.AddressFamily == AddressFamily.InterNetwork &&
+            // A failed resolution is already a full ARP/NDP attempt. Use legacy ARP only
+            // if the newer operation is unavailable, and only with an explicit local address.
+            if (result is 50 or 120 && address.AddressFamily == AddressFamily.InterNetwork &&
                 sourceAddress is { AddressFamily: AddressFamily.InterNetwork })
             {
                 var destination = BitConverter.ToUInt32(address.GetAddressBytes(), 0);
@@ -279,7 +281,7 @@ internal sealed class NeighborTableService : INeighborProvider
                 var macBytes = new byte[6];
                 uint length = (uint)macBytes.Length;
                 var arpResult = _native.SendARP(destination, source, macBytes, ref length);
-                if (arpResult == 0 && length is > 0 and <= 6)
+                if (arpResult == 0 && length == 6)
                 {
                     var bytes = macBytes.AsSpan(0, (int)length).ToArray();
                     return new(true, NeighborState.Reachable, MacAddress.Format(bytes), false);
@@ -291,5 +293,11 @@ internal sealed class NeighborTableService : INeighborProvider
             DiagnosticTrace.Operation("network.neighbors.resolve", ex, "neighbor resolution unavailable");
         }
         return new(false, NeighborState.Unreachable, null, false);
+    }
+
+    private uint TryResolveIpNetEntry(ref NativeNeighborRow row)
+    {
+        try { return _native.ResolveIpNetEntry2(ref row, nint.Zero); }
+        catch (EntryPointNotFoundException) { return 120; }
     }
 }

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "verifiedOn": "2026-12-15",
   "profiles": [
     {
@@ -11,7 +11,8 @@
       "addresses": [
         "1.1.1.1",
         "1.0.0.1",
-        "2606:4700:4700::1111"
+        "2606:4700:4700::1111",
+        "2606:4700:4700::1001"
       ],
       "protocols": [
         "Udp",
@@ -28,7 +29,8 @@
         "104.16.249.249",
         "2606:4700::6810:f9f9"
       ],
-      "dotHost": "one.one.one.one"
+      "dotHost": "one.one.one.one",
+      "dotAddresses": ["1.1.1.1", "1.0.0.1", "2606:4700:4700::1111"]
     },
     {
       "id": "google-public",
@@ -39,7 +41,8 @@
       "addresses": [
         "8.8.8.8",
         "8.8.4.4",
-        "2001:4860:4860::8888"
+        "2001:4860:4860::8888",
+        "2001:4860:4860::8844"
       ],
       "protocols": [
         "Udp",
@@ -52,7 +55,9 @@
       "dnssecSource": "https://developers.google.com/speed/public-dns/docs/security",
       "quick": true,
       "dohUri": "https://dns.google/dns-query",
-      "dotHost": "dns.google"
+      "dotHost": "dns.google",
+      "dohAddresses": ["8.8.8.8", "8.8.4.4", "2001:4860:4860::8888"],
+      "dotAddresses": ["8.8.8.8", "8.8.4.4", "2001:4860:4860::8888"]
     },
     {
       "id": "quad9-secure",
@@ -62,7 +67,9 @@
       "declaredDnssec": true,
       "addresses": [
         "9.9.9.9",
-        "2620:fe::fe"
+        "149.112.112.112",
+        "2620:fe::fe",
+        "2620:fe::9"
       ],
       "protocols": [
         "Udp",
@@ -73,8 +80,11 @@
       "endpointSource": "https://quad9.net/service/service-addresses-and-features/",
       "privacySource": "https://quad9.net/privacy/policy/",
       "dnssecSource": "https://quad9.net/service/service-addresses-and-features/",
+      "quick": true,
       "dohUri": "https://dns.quad9.net/dns-query",
-      "dotHost": "dns.quad9.net"
+      "dotHost": "dns.quad9.net",
+      "dohAddresses": ["9.9.9.9", "2620:fe::fe"],
+      "dotAddresses": ["9.9.9.9", "2620:fe::fe"]
     },
     {
       "id": "quad9-unfiltered",

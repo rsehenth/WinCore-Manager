@@ -101,6 +101,13 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     [ObservableProperty] private string _adapterIpv6Text = string.Empty;
     [ObservableProperty] private string _adapterGatewayText = string.Empty;
     [ObservableProperty] private string _adapterDnsText = string.Empty;
+    [ObservableProperty] private string _adapterConnectionText = string.Empty;
+    [ObservableProperty] private string _adapterPrimaryIpv4Text = string.Empty;
+    [ObservableProperty] private string _adapterPrimaryGatewayText = string.Empty;
+    [ObservableProperty] private string _adapterIpv6AvailabilityText = string.Empty;
+    [ObservableProperty] private string _adapterLinkText = string.Empty;
+    [ObservableProperty] private string _adapterDnsIpv4Text = string.Empty;
+    [ObservableProperty] private string _adapterDnsIpv6Text = string.Empty;
     [ObservableProperty] private string _adapterManufacturerText = string.Empty;
     [ObservableProperty] private string _adapterDhcpText = string.Empty;
     [ObservableProperty] private string _adapterReceiveSpeedText = string.Empty;
@@ -332,10 +339,10 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         AdapterKindText = loc[adapter.KindKey];
         AdapterStatusText = loc[adapter.StatusKey];
         AdapterIpv4Text = adapter.Ipv4Addresses.Count > 0
-            ? string.Join(", ", adapter.Ipv4Addresses.Select(address => address.Text))
+            ? string.Join(", ", adapter.Ipv4Addresses.Select(address => address.Text).Distinct())
             : loc["Network.Adapter.NoIpv4"];
         AdapterIpv6Text = adapter.Ipv6Addresses.Count > 0
-            ? string.Join(", ", adapter.Ipv6Addresses.Select(address => address.Text))
+            ? string.Join(", ", adapter.Ipv6Addresses.Select(address => address.Text).Distinct())
             : loc["Network.Adapter.NoIpv6"];
         AdapterGatewayText = adapter.Gateways.Count > 0
             ? string.Join(", ", adapter.Gateways.Select(gateway => gateway.ToString()))
@@ -352,6 +359,26 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         };
         AdapterReceiveSpeedText = DiagnosticText.FormatLinkSpeed(detail?.ReceiveLinkSpeedBps, culture);
         AdapterTransmitSpeedText = DiagnosticText.FormatLinkSpeed(detail?.TransmitLinkSpeedBps, culture);
+        AdapterConnectionText = $"{AdapterKindText} · {AdapterStatusText}";
+        AdapterPrimaryIpv4Text = adapter.Ipv4Addresses.FirstOrDefault()?.Address.ToString() ?? loc["Network.Adapter.NoIpv4"];
+        AdapterPrimaryGatewayText = (adapter.Gateways.FirstOrDefault(address => address.AddressFamily ==
+            System.Net.Sockets.AddressFamily.InterNetwork) ?? adapter.Gateways.FirstOrDefault())?.ToString()
+            ?? loc["Network.Adapter.NoGateway"];
+        AdapterIpv6AvailabilityText = loc[adapter.Ipv6Addresses.Count == 0 ? "Network.Adapter.NoIpv6" :
+            adapter.Ipv6Addresses.All(address => address.Address.IsIPv6LinkLocal) ?
+                "Network.Diagnostics.Adapter.Ipv6Local" : "Network.Diagnostics.Adapter.Ipv6Configured"];
+        AdapterLinkText = AdapterReceiveSpeedText == AdapterTransmitSpeedText ? AdapterReceiveSpeedText :
+            loc.Format("Network.Diagnostics.Adapter.LinkBoth", AdapterReceiveSpeedText, AdapterTransmitSpeedText);
+        AdapterDnsIpv4Text = DnsAddresses(System.Net.Sockets.AddressFamily.InterNetwork);
+        AdapterDnsIpv6Text = DnsAddresses(System.Net.Sockets.AddressFamily.InterNetworkV6);
+
+        string DnsAddresses(System.Net.Sockets.AddressFamily family)
+        {
+            var addresses = adapter.DnsServerAddresses.Where(address => address.AddressFamily == family &&
+                !Services.Network.Dns.DnsBenchmarkPlanner.IsLegacyIpv6Placeholder(address)).Distinct().ToArray();
+            return addresses.Length == 0 ? loc["Network.Dns.Adapter.NoDns"] :
+                string.Join(", ", addresses.Select(address => address.ToString()));
+        }
         AdapterErrorsText = detail is null ||
             (detail.IncomingErrors is null && detail.OutgoingErrors is null &&
              detail.IncomingDiscards is null && detail.OutgoingDiscards is null)
@@ -752,9 +779,9 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
             TracerouteElapsedText = "—";
             return;
         }
-        TracerouteResultText = loc[result.IsConclusive
-            ? "Network.Diagnostics.Traceroute.Conclusive"
-            : "Network.Diagnostics.Traceroute.Inconclusive"];
+        TracerouteResultText = loc[result.Status == TracerouteResultStatus.DestinationReached
+            ? "Network.Diagnostics.Traceroute.Reached"
+            : "Network.Diagnostics.Traceroute.NotReached"];
         TracerouteElapsedText = $"{result.Elapsed.TotalSeconds.ToString("0.0", culture)} s";
         if (result.Status != TracerouteResultStatus.Busy && result.Status != TracerouteResultStatus.Cancelled)
         {

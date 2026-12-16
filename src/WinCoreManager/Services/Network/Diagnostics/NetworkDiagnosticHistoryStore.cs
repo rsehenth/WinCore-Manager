@@ -221,12 +221,14 @@ public sealed class NetworkDiagnosticHistoryStore
         {
             Hop = Math.Clamp(hop.Hop, 1, 64),
             Address = hop.Address is null ? null : TextSanitizer.Clean(hop.Address, 64),
-            LatencyMs = Finite(hop.LatencyMs),
+            LatencyMs = hop.Status == TracerouteHopStatus.TtlExpired && !hop.IsLatencyApproximate ? null : Finite(hop.LatencyMs),
+            IsLatencyApproximate = hop.IsLatencyApproximate,
             Status = Enum.IsDefined(hop.Status) ? hop.Status : TracerouteHopStatus.Timeout,
             Probes = (hop.Probes ?? []).Take(10).Select(probe => probe is null ? new TracerouteProbeReply(TracerouteHopStatus.Error, null, null) : new TracerouteProbeReply(
                 Enum.IsDefined(probe.Status) ? probe.Status : TracerouteHopStatus.Error,
                 probe.Address is null ? null : TextSanitizer.Clean(probe.Address, 64),
-                Finite(probe.LatencyMs))).ToArray(),
+                probe.Status == TracerouteHopStatus.TtlExpired && !probe.IsLatencyApproximate ? null : Finite(probe.LatencyMs))
+                { IsLatencyApproximate = probe.IsLatencyApproximate }).ToArray(),
         }).ToArray();
         return new TracerouteResult
         {

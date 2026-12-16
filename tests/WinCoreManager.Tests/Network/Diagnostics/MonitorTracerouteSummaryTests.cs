@@ -1,3 +1,4 @@
+using WinCoreManager.ViewModels;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
@@ -169,7 +170,7 @@ public class MonitorTracerouteSummaryTests
         {
             Handler = (_, ttl, _, _) => Task.FromResult(ttl switch
             {
-                1 => new TracerouteProbeReply(TracerouteHopStatus.TtlExpired, "192.168.1.1", 1.5),
+                1 => new TracerouteProbeReply(TracerouteHopStatus.TtlExpired, "192.168.1.1", 1.5) { IsLatencyApproximate = true },
                 2 => new TracerouteProbeReply(TracerouteHopStatus.Timeout, null, null),
                 3 => new TracerouteProbeReply(TracerouteHopStatus.Reply, "203.0.113.10", 15.0),
                 _ => new TracerouteProbeReply(TracerouteHopStatus.Timeout, null, null),
@@ -192,6 +193,9 @@ public class MonitorTracerouteSummaryTests
         Assert.Equal(3, result.Hops.Count);
         Assert.Equal(TracerouteHopStatus.TtlExpired, result.Hops[0].Status);
         Assert.Equal("192.168.1.1", result.Hops[0].Address);
+        Assert.Equal(1.5, result.Hops[0].LatencyMs);
+        Assert.True(result.Hops[0].IsLatencyApproximate);
+        Assert.Contains("≈", new TracerouteHopRow(result.Hops[0]).LatencyText);
         Assert.Equal(TracerouteHopStatus.Timeout, result.Hops[1].Status);
         Assert.Null(result.Hops[1].Address);
         Assert.Equal(TracerouteHopStatus.Reply, result.Hops[2].Status);

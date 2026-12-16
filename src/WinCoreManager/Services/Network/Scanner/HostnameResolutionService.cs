@@ -3,17 +3,20 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 
 namespace WinCoreManager.Services.Network.Scanner;
 
 internal interface ILocalHostnameResolver
 {
     Task<string?> ResolveAsync(IPAddress address, CancellationToken cancellationToken);
+    Task<string?> ResolveAsync(IPAddress address, IPAddress? source, int interfaceIndex, CancellationToken cancellationToken) =>
+        ResolveAsync(address, cancellationToken);
 }
 
 internal sealed class LocalHostnameResolver : ILocalHostnameResolver
 {
-    private const ushort NetBiosTransactionId = 0x4E42;
     private readonly string _hostsPath;
     private readonly TimeSpan _timeout;
     private readonly object _hostsLock = new();
@@ -27,20 +30,74 @@ internal sealed class LocalHostnameResolver : ILocalHostnameResolver
         _timeout = timeout ?? TimeSpan.FromMilliseconds(250);
     }
 
-    public async Task<string?> ResolveAsync(IPAddress address, CancellationToken cancellationToken)
+    public Task<string?> ResolveAsync(IPAddress address, CancellationToken cancellationToken) =>
+        ResolveAsync(address, null, 0, cancellationToken);
+
+    public async Task<string?> ResolveAsync(IPAddress address, IPAddress? source, int interfaceIndex,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (TryHostsFile(address) is { } fromHosts) return fromHosts;
 
-        if (address.AddressFamily == AddressFamily.InterNetwork)
-        {
-            if (await ResolveNetBiosAsync(address, cancellationToken).ConfigureAwait(false) is { } netbios)
-                return netbios;
-            if (await ResolveMdnsAsync(address, cancellationToken).ConfigureAwait(false) is { } mdns)
-                return mdns;
-        }
-        return null;
+        // Use only sources that cannot recurse to a configured or public DNS server.
+        var reverse = ReverseLookupName(address);
+        if (reverse is null || source is null || interfaceIndex <= 0) return null;
+        if (TryCachedPtr(reverse) is { } cached) return cached;
+        var mdns = ResolveMdnsAsync(address, source, interfaceIndex, reverse, cancellationToken);
+        if (address.AddressFamily != AddressFamily.InterNetwork)
+            return await mdns.ConfigureAwait(false);
+
+        var netbios = ResolveNetBiosAsync(address, source, cancellationToken);
+        await Task.WhenAll(mdns, netbios).ConfigureAwait(false);
+        return await mdns.ConfigureAwait(false) ?? await netbios.ConfigureAwait(false);
     }
+
+    private static string? TryCachedPtr(string reverse)
+    {
+        const ushort ptr = 12;
+        const uint noWireQuery = 0x10;
+        nint records = 0;
+        try
+        {
+            if (DnsQuery(reverse, ptr, noWireQuery, nint.Zero, out records, nint.Zero) != 0)
+                return null;
+
+            var record = records;
+            for (var index = 0; index < 32 && record != 0; index++)
+            {
+                var header = Marshal.PtrToStructure<DnsPtrRecord>(record);
+                if (header.Type == ptr && header.DataLength >= nint.Size && header.Target != 0 &&
+                    string.Equals(Marshal.PtrToStringUni(header.Name)?.TrimEnd('.'), reverse, StringComparison.OrdinalIgnoreCase) &&
+                    CleanHostname(Marshal.PtrToStringUni(header.Target)) is { } name)
+                    return name;
+                record = header.Next;
+            }
+            return null;
+        }
+        finally
+        {
+            if (records != 0) DnsRecordListFree(records, 1);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DnsPtrRecord
+    {
+        public nint Next;
+        public nint Name;
+        public ushort Type;
+        public ushort DataLength;
+        public uint Flags;
+        public uint Ttl;
+        public uint Reserved;
+        public nint Target;
+    }
+
+    [DllImport("dnsapi.dll", EntryPoint = "DnsQuery_W", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int DnsQuery(string name, ushort type, uint options, nint extra, out nint records, nint reserved);
+
+    [DllImport("dnsapi.dll", ExactSpelling = true)]
+    private static extern void DnsRecordListFree(nint records, int freeType);
 
     private string? TryHostsFile(IPAddress address)
     {
@@ -81,19 +138,20 @@ internal sealed class LocalHostnameResolver : ILocalHostnameResolver
         return map;
     }
 
-    private async Task<string?> ResolveNetBiosAsync(IPAddress address, CancellationToken cancellationToken)
+    private async Task<string?> ResolveNetBiosAsync(IPAddress address, IPAddress source, CancellationToken cancellationToken)
     {
-        var query = BuildNetBiosNodeStatusQuery(NetBiosTransactionId);
+        var id = (ushort)RandomNumberGenerator.GetInt32(ushort.MaxValue + 1);
+        var query = BuildNetBiosNodeStatusQuery(id);
         try
         {
-            using var client = new UdpClient(AddressFamily.InterNetwork);
+            using var client = new UdpClient(new IPEndPoint(source, 0));
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(_timeout);
             // A connected socket drops datagrams from any host other than the queried one.
             client.Connect(new IPEndPoint(address, 137));
             await client.SendAsync(query, timeout.Token).ConfigureAwait(false);
             var response = await client.ReceiveAsync(timeout.Token).ConfigureAwait(false);
-            return ParseNetBiosResponse(response.Buffer, NetBiosTransactionId);
+            return ParseNetBiosResponse(response.Buffer, id);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -105,27 +163,30 @@ internal sealed class LocalHostnameResolver : ILocalHostnameResolver
         }
     }
 
-    private async Task<string?> ResolveMdnsAsync(IPAddress address, CancellationToken cancellationToken)
+    private async Task<string?> ResolveMdnsAsync(IPAddress address, IPAddress source, int interfaceIndex, string reverse, CancellationToken cancellationToken)
     {
         try
         {
-            var reverse = ReverseLookupName(address);
-            if (reverse is null) return null;
-            // Without the interface that routes to the target, the query could leave through another link.
-            if (LocalSourceFor(address) is not { } local) return null;
+            var ipv6 = address.AddressFamily == AddressFamily.InterNetworkV6;
             var query = BuildMdnsPtrQuery(reverse);
-            using var client = new UdpClient(AddressFamily.InterNetwork);
-            client.Client.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, local.GetAddressBytes());
+            using var client = new UdpClient(new IPEndPoint(source, 0));
+            if (ipv6)
+                client.Client.SetSocketOption(SocketOptionLevel.IPv6, SocketOptionName.MulticastInterface, interfaceIndex);
+            else
+                client.Client.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, source.GetAddressBytes());
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(_timeout);
-            var endpoint = new IPEndPoint(IPAddress.Parse("224.0.0.251"), 5353);
+            var destination = ipv6 ? new IPAddress(IPAddress.Parse("ff02::fb").GetAddressBytes(), interfaceIndex)
+                : IPAddress.Parse("224.0.0.251");
+            var endpoint = new IPEndPoint(destination, 5353);
             await client.SendAsync(query, endpoint, timeout.Token).ConfigureAwait(false);
             while (true)
             {
                 var response = await client.ReceiveAsync(timeout.Token).ConfigureAwait(false);
                 // Only the owner of the address may name it; other responders are ignored until the timeout.
-                if (response.RemoteEndPoint.Address.Equals(address))
-                    return ParseMdnsPtrResponse(response.Buffer, reverse);
+                if (response.RemoteEndPoint.Port == 5353 && response.RemoteEndPoint.Address.Equals(address) &&
+                    ParseMdnsPtrResponse(response.Buffer, reverse) is { } hostname)
+                    return hostname;
             }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -143,9 +204,9 @@ internal sealed class LocalHostnameResolver : ILocalHostnameResolver
     {
         try
         {
-            using var probe = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+            using var probe = new Socket(target.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
             probe.Connect(target, 5353);
-            return probe.LocalEndPoint is IPEndPoint { Address: var local } && !local.Equals(IPAddress.Any) ? local : null;
+            return probe.LocalEndPoint is IPEndPoint { Address: var local } && !local.Equals(IPAddress.Any) && !local.Equals(IPAddress.IPv6Any) ? local : null;
         }
         catch (SocketException)
         {

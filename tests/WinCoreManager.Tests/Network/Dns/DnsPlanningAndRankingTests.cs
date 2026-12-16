@@ -17,7 +17,7 @@ public sealed class DnsPlanningAndRankingTests
         var catalog = new DnsCatalog().GetSnapshot();
         var expanded = DnsBenchmarkPlanner.ExpandCatalog(catalog);
         Assert.Equal(expanded.Count, expanded.Select(entry => entry.Candidate.Key).Distinct().Count());
-        Assert.Equal(88, expanded.Count);
+        Assert.Equal(96, expanded.Count);
         Assert.DoesNotContain(catalog.Profiles, profile => profile.Id == "dns-sb");
         var dns4eu = Assert.Single(catalog.Profiles, profile => profile.Id == "dns4eu-protective");
         Assert.False(dns4eu.AutoSelect);
@@ -31,16 +31,45 @@ public sealed class DnsPlanningAndRankingTests
                 Assert.StartsWith("https://", profile.DnssecSource);
         }
         var quick = Planner().CreatePlan(new(DnsBenchmarkMode.Quick, IncludeCurrent: false)).Plan!;
-        Assert.InRange(quick.Candidates.Count, 12, 20);
+        Assert.Equal(39, quick.Candidates.Count);
+        Assert.Equal(["Cloudflare", "Google", "Quad9"], quick.Candidates.Select(x => x.Provider!).Distinct().Order().ToArray());
         Assert.Equal(quick.Candidates.Count * 16, quick.PlannedQueries);
         var fullAuto = Planner().CreatePlan(new(DnsBenchmarkMode.Complete, IncludeCurrent: false)).Plan!;
-        Assert.Equal(80, fullAuto.Candidates.Count);
+        Assert.Equal(88, fullAuto.Candidates.Count);
         Assert.DoesNotContain(fullAuto.Candidates, candidate => candidate.Provider == "DNS4EU");
         Assert.Equal(fullAuto.Candidates.Count * 37, fullAuto.PlannedQueries);
         var fullExplicit = Planner().CreatePlan(new(DnsBenchmarkMode.Complete, IncludeCurrent: false,
             CatalogProfileIds: catalog.Profiles.Select(profile => profile.Id).ToArray())).Plan!;
         Assert.Equal(expanded.Count, fullExplicit.Candidates.Count);
         Assert.Contains(fullExplicit.Candidates, candidate => candidate.Provider == "DNS4EU");
+    }
+
+    [Theory]
+    [InlineData("1.1.1.1", "1.0.0.1", "cloudflare-standard")]
+    [InlineData("2606:4700:4700::1111", "2606:4700:4700::1001", "cloudflare-standard")]
+    [InlineData("9.9.9.9", "149.112.112.112", "quad9-secure")]
+    [InlineData("2620:fe::fe", "2620:fe::9", "quad9-secure")]
+    public void Windows_recommends_both_official_addresses_only_when_both_are_reliable(
+        string primary, string secondary, string profileId)
+    {
+        var plan = Planner().CreatePlan(new(DnsBenchmarkMode.Quick, IncludeCurrent: false,
+            CatalogProfileIds: [profileId], Protocols: [DnsProtocol.Udp])).Plan!;
+        var first = plan.Candidates.Single(item => item.Address == primary);
+        var second = plan.Candidates.Single(item => item.Address == secondary);
+        var fast = Ranked(first.Provider!, primary, 7) with { Candidate = first };
+        var alternate = Ranked(second.Provider!, secondary, 12) with { Candidate = second };
+        var unrelated = Ranked("Other", first.Family == System.Net.Sockets.AddressFamily.InterNetwork ?
+            "192.0.2.7" : "2001:db8::7", 2, filtering: first.Filtering);
+        DnsBenchmarkResult Make(params DnsCandidateResult[] items) => new(plan, DnsBenchmarkState.Completed,
+            TimeSpan.Zero, items, DnsRanking.Build(items, 10), new(0, 0, 0, 0, 0, 0, 0), null);
+
+        var pair = DnsOfficialPairs.SelectWindowsPair(Make(fast, alternate, unrelated), first.Family);
+        Assert.NotNull(pair);
+        Assert.Equal(primary, pair.Value.Preferred.Candidate.Address);
+        Assert.Equal(secondary, pair.Value.Alternate.Candidate.Address);
+        Assert.Null(DnsOfficialPairs.SelectWindowsPair(Make(fast, unrelated), first.Family));
+        var spotty = Ranked(second.Provider!, secondary, 6, losses: 3) with { Candidate = second };
+        Assert.Null(DnsOfficialPairs.SelectWindowsPair(Make(fast, spotty, unrelated), first.Family));
     }
 
     [Fact]
@@ -62,13 +91,13 @@ public sealed class DnsPlanningAndRankingTests
             Protocols: [DnsProtocol.Udp], Custom: [custom], Controls: [custom], Samples: 10);
         var plan = Planner(provider).CreatePlan(request).Plan!;
 
-        Assert.Equal(3, plan.Candidates.Count);
-        Assert.Equal(1, plan.Candidates.Count(candidate => candidate.Family == AddressFamily.InterNetworkV6));
+        Assert.Equal(4, plan.Candidates.Count);
+        Assert.Equal(2, plan.Candidates.Count(candidate => candidate.Family == AddressFamily.InterNetworkV6));
         var merged = plan.Candidates.Single(candidate => candidate.Address == "8.8.8.8");
         Assert.Equal(DnsCandidateSource.Current | DnsCandidateSource.Custom | DnsCandidateSource.Catalog |
             DnsCandidateSource.Control, merged.Source);
         Assert.Equal(DnsFiltering.Unfiltered, merged.Filtering);
-        Assert.Equal(51, plan.PlannedQueries);
+        Assert.Equal(68, plan.PlannedQueries);
     }
 
     [Fact]
@@ -207,7 +236,7 @@ public sealed class DnsPlanningAndRankingTests
         var standard = groups.Single(group => group is { Protocol: DnsProtocol.Udp, Filtering: DnsFiltering.Unfiltered });
         var recommendation = standard.Recommendation!;
         Assert.Equal(primary.Candidate, recommendation.Primary);
-        Assert.Equal(current.Candidate, recommendation.Secondary);
+        Assert.Null(recommendation.Secondary);
         Assert.Equal(15, Assert.Single(recommendation.CurrentComparisons).DifferenceMs);
         Assert.False(recommendation.IsEncrypted);
         Assert.True(groups.Single(group => group.Protocol == DnsProtocol.Dot).Recommendation!.IsEncrypted);

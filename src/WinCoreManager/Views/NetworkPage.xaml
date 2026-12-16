@@ -18,6 +18,7 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
         </Style>
         <Style x:Key="TrimmedCell" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -77,7 +78,7 @@
                                 <StackPanel Margin="0,0,16,8">
                                     <TextBlock Text="{loc:Loc Network.Adapter.Label}" Style="{StaticResource CaptionText}" Margin="0,0,0,3" />
                                     <StackPanel Orientation="Horizontal">
-                                        <ComboBox x:Name="AdapterSelector" Width="272"
+                                        <ComboBox x:Name="AdapterSelector" Width="222"
                                                   ItemsSource="{Binding Adapters}" SelectedItem="{Binding SelectedAdapter, Mode=TwoWay}"
                                                   IsEnabled="{Binding CanConfigure}"
                                                   Tag="{loc:Loc Network.Adapter.NoneHint}"
@@ -99,7 +100,7 @@
                                 <StackPanel Margin="0,0,16,8">
                                     <TextBlock Text="{loc:Loc Network.Range.Label}" Style="{StaticResource CaptionText}" Margin="0,0,0,3"
                                                ToolTip="{loc:Loc Network.Range.Hint}" />
-                                    <Grid Width="226">
+                                    <Grid Width="210">
                                         <TextBox x:Name="RangeBox" Padding="10,0,10,0" MinHeight="36"
                                                  Text="{Binding RangeText, UpdateSourceTrigger=PropertyChanged}"
                                                  IsEnabled="{Binding CanConfigure}"
@@ -207,8 +208,8 @@
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,20,0" ToolTip="{loc:Loc Network.Counter.Hint}">
                                     <TextBlock Text="&#xE711;" Style="{StaticResource IconText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,7,0" />
-                                    <TextBlock Text="{loc:Loc Network.Counter.NoResponse}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,7,0" />
-                                    <TextBlock Text="{Binding NoResponseCount}" Style="{StaticResource ValueText}" FontSize="18" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:Loc Network.Counter.Tested}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                    <TextBlock Text="{Binding EvaluatedCount}" Style="{StaticResource ValueText}" FontSize="18" VerticalAlignment="Center" />
                                 </StackPanel>
                             </WrapPanel>
                             <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,0"
@@ -216,7 +217,7 @@
                             <ProgressBar x:Name="ScanProgressBar" Minimum="0" Maximum="100" Value="{Binding Progress, Mode=OneWay}"
                                          Margin="0,6,0,2" AutomationProperties.Name="{loc:Loc Network.Accessibility.Progress}"
                                          Visibility="{Binding IsScanning, Converter={StaticResource Show}}" />
-                            <DockPanel>
+                            <DockPanel Visibility="{Binding IsScanning, Converter={StaticResource Show}}">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding ShowEta, Converter={StaticResource Show}}">
                                     <TextBlock Text="{loc:Loc Network.Progress.Eta}" Style="{StaticResource CaptionText}" Margin="0,0,6,0" />
                                     <TextBlock Text="{Binding EtaText}" Style="{StaticResource CaptionText}" Typography.NumeralAlignment="Tabular" />
@@ -253,7 +254,7 @@
                                     AutomationProperties.Name="{loc:Loc Network.Action.ExportTxt}" Margin="8,0,0,0" />
                         </StackPanel>
                         <WrapPanel>
-                            <c:SearchField x:Name="NetworkSearch" Width="330" Margin="0,0,8,4"
+                            <c:SearchField x:Name="NetworkSearch" Width="248" Margin="0,0,8,4"
                                            Query="{Binding SearchQuery, Mode=TwoWay}" Placeholder="{loc:Loc Network.Search.Placeholder}" />
                             <ComboBox x:Name="NetworkFilter" MinWidth="148" Margin="0,0,0,4"
                                       ItemsSource="{Binding FilterOptions}" SelectedIndex="{Binding FilterIndex, Mode=TwoWay}"
@@ -268,8 +269,8 @@
                         </WrapPanel>
                     </DockPanel>
 
-                    <Border Style="{StaticResource CardBorder}" Padding="0" MinHeight="230"
-                            MaxHeight="{Binding ViewportHeight, ElementName=ScannerScroll}">
+                    <Border Style="{StaticResource CardBorder}" Padding="0" MinHeight="110"
+                            MaxHeight="{Binding ActualHeight, ElementName=ScannerScroll}">
                         <Grid>
                             <DataGrid x:Name="DeviceGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                                       IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" RowHeight="40"
@@ -373,7 +374,23 @@
 
                     <!-- Configuração -->
                     <Border Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,0,0,8">
-                        <Expander x:Name="DnsConfigExpander" IsExpanded="True">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <WrapPanel DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center">
+                                    <Button x:Name="StartDnsButton" Style="{StaticResource PrimaryButton}"
+                                                Content="{loc:Loc Network.Dns.Action.Start}" Command="{Binding StartBenchmarkCommand}"
+                                                IsEnabled="{Binding CanStart}" AutomationProperties.Name="{loc:Loc Network.Dns.Action.Start}"
+                                                Margin="0,0,0,4" />
+                                        <Button x:Name="CancelDnsButton" Content="{loc:Loc Network.Action.Cancel}"
+                                                Command="{Binding CancelCommand}" IsEnabled="{Binding CanCancel}"
+                                                Visibility="{Binding CanCancel, Converter={StaticResource Show}}" Margin="8,0,0,4" />
+                                    </WrapPanel>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Loc Network.Dns.Simple.TestHeading}" Style="{StaticResource SectionText}" />
+                                    <TextBlock Text="{Binding PlanScopeNoticeText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Expander x:Name="DnsConfigExpander">
                             <Expander.Header>
                                 <WrapPanel VerticalAlignment="Center">
                                     <TextBlock Text="{loc:Loc Network.Dns.Config.Header}" FontWeight="SemiBold" Margin="0,0,10,0" />
@@ -425,14 +442,7 @@
                                     <WrapPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0">
                                         <Button x:Name="SelectCandidatesButton" Content="{loc:Loc Network.Dns.Action.SelectCandidates}"
                                                 Command="{Binding OpenCandidatesCommand}" IsEnabled="{Binding CanConfigure}" Margin="0,0,8,4" />
-                                        <Button x:Name="StartDnsButton" Style="{StaticResource PrimaryButton}"
-                                                Content="{loc:Loc Network.Dns.Action.Start}" Command="{Binding StartBenchmarkCommand}"
-                                                IsEnabled="{Binding CanStart}" AutomationProperties.Name="{loc:Loc Network.Dns.Action.Start}"
-                                                Margin="0,0,0,4" />
-                                        <Button x:Name="CancelDnsButton" Content="{loc:Loc Network.Action.Cancel}"
-                                                Command="{Binding CancelCommand}" IsEnabled="{Binding CanCancel}"
-                                                Visibility="{Binding CanCancel, Converter={StaticResource Show}}" Margin="8,0,0,4" />
-                                    </WrapPanel>
+                                        </WrapPanel>
                                 </Grid>
 
                                 <TextBlock Text="{loc:Loc Network.Dns.Adapter.RouteNote}" Style="{StaticResource CaptionText}"
@@ -529,10 +539,12 @@
                                 </Border>
                             </StackPanel>
                         </Expander>
+                        </StackPanel>
                     </Border>
 
                     <!-- Acompanhamento -->
-                    <Border Style="{StaticResource CardBorder}" Padding="16,10" Margin="0,0,0,10">
+                    <Border Style="{StaticResource CardBorder}" Padding="16,10" Margin="0,0,0,10"
+                            Visibility="{Binding IsRunning, Converter={StaticResource Show}}">
                         <StackPanel>
                             <DockPanel>
                                 <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0"
@@ -588,22 +600,68 @@
 
                     <!-- Resultados -->
                     <Grid>
-                        <Border Style="{StaticResource CardBorder}" Padding="24,36"
-                                Visibility="{Binding ShowEmpty, Converter={StaticResource Show}}">
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
-                                <Path Data="{StaticResource Icon.Chart}" Style="{StaticResource LineIcon}" Width="34" Height="34"
-                                      TextElement.Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10" />
-                                <TextBlock Text="{loc:Loc Network.Dns.Empty}" Style="{StaticResource EmptyStateText}" />
-                            </StackPanel>
-                        </Border>
+                        <TextBlock Text="{loc:Loc Network.Dns.Simple.Intro}" Style="{StaticResource CaptionText}"
+                                   TextWrapping="Wrap" Margin="4,4,4,8"
+                                   Visibility="{Binding ShowEmpty, Converter={StaticResource Show}}" />
 
-                        <Grid Visibility="{Binding HasResults, Converter={StaticResource Show}}">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                        <StackPanel Visibility="{Binding HasResults, Converter={StaticResource Show}}">
+                            <Border x:Name="DnsWindowsSummary" Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,10"
+                                    Visibility="{Binding CurrentDnsAssessment, Converter={StaticResource HasText}}">
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc Network.Dns.Config.CurrentDns}" Style="{StaticResource DetailLabel}" />
+                                    <TextBlock Text="{Binding CurrentDnsAssessment}" FontWeight="SemiBold"
+                                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,3,0,12" />
+                                    <TextBlock Text="{loc:Loc Network.Dns.Simple.WindowsDns}" Style="{StaticResource SectionText}" />
+                                    <ItemsControl ItemsSource="{Binding WindowsChoices}" Margin="0,8,0,0"
+                                                  MaxWidth="1120" HorizontalAlignment="Left">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <c:TileGrid MinColumnWidth="324" MaxColumns="2" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="0,1,0,0"
+                                                        Padding="0,9,12,9" Margin="0,0,12,0">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Family}" Style="{StaticResource DetailLabel}" />
+                                                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                        <StackPanel Margin="0,6,0,0" Visibility="{Binding CanCopy, Converter={StaticResource Show}}">
+                                                            <TextBlock Text="{loc:Loc Network.Dns.Simple.Preferred}" Style="{StaticResource DetailLabel}" />
+                                                            <WrapPanel Margin="0,1,0,6">
+                                                                <TextBlock Text="{Binding Preferred}" FontFamily="{StaticResource FontMono}"
+                                                                           Margin="0,0,10,0" MinWidth="160" VerticalAlignment="Center" />
+                                                                <Button Content="{loc:Loc Network.Dns.Simple.CopyPreferred}"
+                                                                        Command="{Binding DataContext.CopyWindowsAddressCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                        CommandParameter="{Binding Preferred}" MinHeight="28" />
+                                                            </WrapPanel>
+                                                            <TextBlock Text="{loc:Loc Network.Dns.Simple.Alternate}" Style="{StaticResource DetailLabel}" />
+                                                            <WrapPanel Margin="0,1,0,0">
+                                                                <TextBlock Text="{Binding Alternate}" FontFamily="{StaticResource FontMono}"
+                                                                           Margin="0,0,10,0" MinWidth="160" VerticalAlignment="Center" />
+                                                                <Button Content="{loc:Loc Network.Dns.Simple.CopyAlternate}"
+                                                                        Command="{Binding DataContext.CopyWindowsAddressCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                        CommandParameter="{Binding Alternate}" MinHeight="28" />
+                                                            </WrapPanel>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Expander Header="{loc:Loc Network.Dns.Simple.WindowsHelp}">
+                                        <TextBlock Text="{loc:Loc Network.Dns.Simple.WindowsSteps}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                    </Expander>
+                                    <TextBlock Text="{Binding ActionFeedbackText}" Style="{StaticResource OptionalCaptionText}"
+                                               AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="DnsResultScopeText" Text="{Binding ResultScopeNoticeText}" Style="{StaticResource OptionalCaptionText}"
+                                       TextWrapping="Wrap" Margin="4,0,0,6" />
+                            <Expander x:Name="DnsAdvancedExpander" Header="{loc:Loc Network.Dns.Simple.Advanced}">
+                                <StackPanel Margin="0,8,0,0">
+                                    <TextBlock Text="{Binding OperationNoticeText}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" />
+                                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
                                 <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
                                     <Button x:Name="SaveDnsHistoryButton" Content="{loc:Loc Network.Dns.Action.SaveHistory}"
                                             Command="{Binding SaveToHistoryCommand}" IsEnabled="{Binding CanSaveHistory}" Margin="6,0,0,4" />
@@ -620,11 +678,7 @@
                                            VerticalAlignment="Center" Margin="0,0,12,0" AutomationProperties.LiveSetting="Polite" />
                             </DockPanel>
 
-                            <TabControl x:Name="DnsResultTabs" Grid.Row="1" SelectedIndex="{Binding ResultSubTabIndex, Mode=TwoWay}">
-                                <!-- Sub-aba 0: Recomendações e Gráfico Comparativo -->
-                                <TabItem Header="{loc:Loc Network.Dns.Tab.Overview}">
-                                        <StackPanel Margin="0,10,0,0">
-                                                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,10">
+                            <WrapPanel VerticalAlignment="Center" Margin="0,0,0,10">
                                                     <TextBlock Text="{loc:Loc Network.Dns.Group.Label}" Style="{StaticResource CaptionText}"
                                                                VerticalAlignment="Center" Margin="0,0,10,0" />
                                                     <ComboBox x:Name="RankGroupSelector" MinWidth="280"
@@ -633,97 +687,11 @@
                                                     <TextBlock Text="{loc:Loc Network.Dns.Group.Hint}" Style="{StaticResource CaptionText}"
                                                                VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" />
                                                 </WrapPanel>
+                             <TabControl x:Name="DnsResultTabs" SelectedIndex="{Binding ResultSubTabIndex, Mode=TwoWay}">
+                                <!-- Comparações por grupo -->
+                                <TabItem Header="{loc:Loc Network.Dns.Tab.Overview}">
+                                        <StackPanel Margin="0,10,0,0">
 
-                                            <Border Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,10">
-                                                <StackPanel>
-                                                    <DockPanel Margin="0,0,0,8">
-                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding RecommendedGroupDetails}"
-                                                                   Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
-                                                        <TextBlock Text="{loc:Loc Network.Dns.Recommend.Title}" Style="{StaticResource SectionText}" />
-                                                    </DockPanel>
-
-                                                    <StackPanel Visibility="{Binding HasRecommendation, Converter={StaticResource Hide}}">
-                                                        <TextBlock Text="{Binding NoRecommendationText}" TextWrapping="Wrap" />
-                                                        <TextBlock Text="{loc:Loc Network.Dns.Recommend.NextStep}" Style="{StaticResource CaptionText}"
-                                                                   TextWrapping="Wrap" Margin="0,4,0,0"
-                                                                   Visibility="{Binding NoRecommendationText, Converter={StaticResource HasText}}" />
-                                                    </StackPanel>
-
-                                                    <StackPanel Visibility="{Binding HasRecommendation, Converter={StaticResource Show}}">
-                                                        <c:TileGrid MinColumnWidth="320" MaxColumns="2">
-                                                            <Border Padding="14,10" CornerRadius="{StaticResource RadiusMd}" BorderThickness="1"
-                                                                    Background="{DynamicResource InsetBgBrush}" BorderBrush="{DynamicResource AccentBorderBrush}">
-                                                                <StackPanel>
-                                                                    <TextBlock Text="{loc:Loc Network.Dns.Recommend.Primary}" Style="{StaticResource CaptionText}" />
-                                                                    <TextBlock x:Name="PrimaryRecommendName" Text="{Binding RecommendedPrimaryName}"
-                                                                               FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" Margin="0,2,0,2" />
-                                                                    <TextBlock Text="{Binding RecommendedPrimaryAddress}" FontFamily="{StaticResource FontMono}"
-                                                                               FontSize="12" Margin="0,0,0,2" />
-                                                                    <TextBlock Text="{Binding RecommendedPrimaryEndpoint}" FontFamily="{StaticResource FontMono}"
-                                                                               FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                                               Visibility="{Binding HasPrimaryEndpoint, Converter={StaticResource Show}}"
-                                                                               TextWrapping="Wrap" Margin="0,0,0,4" />
-                                                                    <WrapPanel Margin="0,2,0,8">
-                                                                        <TextBlock Text="{loc:Loc Network.Dns.Column.MedianMs}" Style="{StaticResource CaptionText}" Margin="0,0,4,0" />
-                                                                        <TextBlock Text="{Binding RecommendedPrimaryLatency}" FontWeight="SemiBold" Margin="0,0,14,0" />
-                                                                        <TextBlock Text="{loc:Loc Network.Dns.Column.SuccessRate}" Style="{StaticResource CaptionText}" Margin="0,0,4,0" />
-                                                                        <TextBlock Text="{Binding RecommendedPrimaryReliability}" FontWeight="SemiBold" />
-                                                                    </WrapPanel>
-                                                                    <WrapPanel>
-                                                                        <Button Content="{loc:Loc Network.Action.CopyIp}" Command="{Binding CopyPrimaryIpCommand}" Margin="0,0,8,0" />
-                                                                        <Button Content="{loc:Loc Network.Dns.Action.CopyEndpoint}" Command="{Binding CopyPrimaryEndpointCommand}"
-                                                                                Visibility="{Binding HasPrimaryEndpoint, Converter={StaticResource Show}}" />
-                                                                    </WrapPanel>
-                                                                </StackPanel>
-                                                            </Border>
-
-                                                            <Border Padding="14,10" CornerRadius="{StaticResource RadiusMd}"
-                                                                    Background="{DynamicResource InsetBgBrush}"
-                                                                    Visibility="{Binding HasRecommendedSecondary, Converter={StaticResource Show}}">
-                                                                <StackPanel>
-                                                                    <TextBlock Text="{loc:Loc Network.Dns.Recommend.Secondary}" Style="{StaticResource CaptionText}" />
-                                                                    <TextBlock Text="{Binding RecommendedSecondaryName}" FontWeight="SemiBold" FontSize="15"
-                                                                               TextWrapping="Wrap" Margin="0,2,0,2" />
-                                                                    <TextBlock Text="{Binding RecommendedSecondaryAddress}" FontFamily="{StaticResource FontMono}"
-                                                                               FontSize="12" Margin="0,0,0,2" />
-                                                                    <TextBlock Text="{Binding RecommendedSecondaryEndpoint}" FontFamily="{StaticResource FontMono}"
-                                                                               FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                                               Visibility="{Binding HasSecondaryEndpoint, Converter={StaticResource Show}}"
-                                                                               TextWrapping="Wrap" Margin="0,0,0,8" />
-                                                                    <WrapPanel>
-                                                                        <Button Content="{loc:Loc Network.Action.CopyIp}" Command="{Binding CopySecondaryIpCommand}" Margin="0,0,8,0" />
-                                                                        <Button Content="{loc:Loc Network.Dns.Action.CopyEndpoint}" Command="{Binding CopySecondaryEndpointCommand}"
-                                                                                Visibility="{Binding HasSecondaryEndpoint, Converter={StaticResource Show}}" />
-                                                                    </WrapPanel>
-                                                                </StackPanel>
-                                                            </Border>
-                                                        </c:TileGrid>
-
-                                                        <StackPanel Margin="0,10,0,0">
-                                                            <TextBlock Text="{Binding RecommendationReasonText}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                                            <TextBlock Text="{Binding RecommendationComparisonText}" Style="{StaticResource CaptionText}"
-                                                                       TextWrapping="Wrap" Margin="0,0,0,4" />
-                                                            <TextBlock Text="{loc:Loc Network.Dns.Recommend.PolicyCaveat}" Style="{StaticResource CaptionText}"
-                                                                       TextWrapping="Wrap" Margin="0,0,0,4" />
-                                                            <ItemsControl ItemsSource="{Binding RecommendationLimitations}" Margin="0,2,0,4">
-                                                                <ItemsControl.ItemTemplate>
-                                                                    <DataTemplate>
-                                                                        <TextBlock Text="{Binding}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,1" />
-                                                                    </DataTemplate>
-                                                                </ItemsControl.ItemTemplate>
-                                                            </ItemsControl>
-                                                            <Border Style="{StaticResource InfoBanner}" Margin="0,4,0,0">
-                                                                <TextBlock Text="{loc:Loc Network.Dns.Recommend.ManualOnlyNote}" TextWrapping="Wrap" />
-                                                            </Border>
-                                                        </StackPanel>
-                                                    </StackPanel>
-                                                </StackPanel>
-                                            </Border>
-
-                                            <Border Style="{StaticResource InfoBanner}" Margin="0,0,0,10"
-                                                    Visibility="{Binding ResultScopeNoticeText, Converter={StaticResource HasText}}">
-                                                <TextBlock x:Name="DnsResultScopeText" Text="{Binding ResultScopeNoticeText}" TextWrapping="Wrap" />
-                                            </Border>
 
                                             <Border Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,10">
                                                 <StackPanel>
@@ -811,7 +779,10 @@
                                                       IsChecked="{Binding ShowAdvancedColumns, Mode=TwoWay}"
                                                       VerticalAlignment="Center" Margin="8,0,0,4" />
                                             <WrapPanel>
-                                                <c:SearchField x:Name="DnsSearch" Width="250" Margin="0,0,8,4"
+                                                <CheckBox Content="{loc:Loc Network.Dns.Simple.AllCandidates}"
+                                                           IsChecked="{Binding ShowAllCandidates, Mode=TwoWay}"
+                                                           Margin="0,0,12,4" VerticalAlignment="Center" />
+                                                 <c:SearchField x:Name="DnsSearch" Width="250" Margin="0,0,8,4"
                                                                Query="{Binding SearchQuery, Mode=TwoWay}"
                                                                Placeholder="{loc:Loc Network.Dns.Search.Placeholder}" />
                                                 <ComboBox x:Name="DnsProtocolFilter" MinWidth="120" Margin="0,0,8,4"
@@ -838,7 +809,7 @@
                                             </WrapPanel>
                                         </DockPanel>
 
-                                        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="0" MaxHeight="340">
+                                        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="0" MaxHeight="{Binding ActualHeight, ElementName=DnsScroll}">
                                             <DataGrid x:Name="DnsResultsGrid" PreviewMouseWheel="OnNestedGridWheel" ItemsSource="{Binding Rows}"
                                                       SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                                                       IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" RowHeight="38"
@@ -862,9 +833,9 @@
                                                     <DataGridTextColumn Header="{loc:Loc Network.Dns.Column.Rank}" Binding="{Binding RankText}"
                                                                         SortMemberPath="Rank" Width="64" MinWidth="56" ElementStyle="{StaticResource NumberCell}" />
                                                     <DataGridTextColumn Header="{loc:Loc Network.Dns.Column.Provider}" Binding="{Binding NameText}"
-                                                                        SortMemberPath="Provider" Width="1.2*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
+                                                                        SortMemberPath="Provider" Width="1.2*" MinWidth="126" ElementStyle="{StaticResource TrimmedCell}" />
                                                     <DataGridTextColumn Header="{loc:Loc Network.Dns.Column.Address}" Binding="{Binding AddressText}"
-                                                                        SortMemberPath="Address" Width="160" MinWidth="135" ElementStyle="{StaticResource MonoCell}" />
+                                                                        SortMemberPath="Address" Width="1.5*" MinWidth="170" ElementStyle="{StaticResource MonoCell}" />
                                                     <DataGridTextColumn Header="{loc:Loc Network.Dns.Column.Protocol}" Binding="{Binding ProtocolFamilyText}"
                                                                         SortMemberPath="Protocol" Width="105" MinWidth="95" ElementStyle="{StaticResource TrimmedCell}" />
                                                     <DataGridTextColumn Header="{loc:Loc Network.Dns.Column.MedianMs}" Binding="{Binding MedianText}"
@@ -883,7 +854,7 @@
                                                             </Style>
                                                         </DataGridTextColumn.HeaderStyle>
                                                     </DataGridTextColumn>
-                                                    <DataGridTemplateColumn Header="{loc:Loc Network.Dns.Column.State}" SortMemberPath="State" Width="150" MinWidth="130">
+                                                    <DataGridTemplateColumn Header="{loc:Loc Network.Dns.Column.State}" SortMemberPath="State" Width="*" MinWidth="108">
                                                         <DataGridTemplateColumn.CellTemplate>
                                                             <DataTemplate>
                                                                 <DockPanel VerticalAlignment="Center">
@@ -1021,7 +992,9 @@
                                     </Grid>
                                 </TabItem>
                             </TabControl>
-                        </Grid>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
                     </Grid>
                 </StackPanel>
                 </ScrollViewer>
@@ -1068,35 +1041,73 @@
 
                                 <StackPanel Visibility="{Binding HasSelectedAdapter, Converter={StaticResource Show}}" Margin="0,12,0,0">
                                     <WrapPanel>
-                                        <StackPanel MinWidth="90" Margin="0,0,18,8">
-                                            <TextBlock Text="{loc:Loc Network.Adapter.Status}" Style="{StaticResource DetailLabel}" />
-                                            <TextBlock Text="{Binding AdapterStatusText}" Style="{StaticResource DetailValue}" />
-                                        </StackPanel>
-                                        <StackPanel MinWidth="140" Margin="0,0,18,8">
-                                            <TextBlock Text="{loc:Loc Network.Adapter.Ipv4}" Style="{StaticResource DetailLabel}" />
-                                            <TextBlock Text="{Binding AdapterIpv4Text}" Style="{StaticResource DetailValue}" />
-                                        </StackPanel>
-                                        <StackPanel MinWidth="110" Margin="0,0,18,8">
-                                            <TextBlock Text="{loc:Loc Network.Adapter.Ipv6}" Style="{StaticResource DetailLabel}" />
-                                            <TextBlock Text="{Binding AdapterIpv6Text}" Style="{StaticResource DetailValue}" />
+                                        <StackPanel MinWidth="154" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Adapter.Type}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterConnectionText}" Style="{StaticResource DetailValue}" TextWrapping="Wrap" />
                                         </StackPanel>
                                         <StackPanel MinWidth="120" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Adapter.Ipv4}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterPrimaryIpv4Text}" Style="{StaticResource DetailValue}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="118" Margin="0,0,18,8">
                                             <TextBlock Text="{loc:Loc Network.Adapter.Gateway}" Style="{StaticResource DetailLabel}" />
-                                            <TextBlock Text="{Binding AdapterGatewayText}" Style="{StaticResource DetailValue}" />
+                                            <TextBlock Text="{Binding AdapterPrimaryGatewayText}" Style="{StaticResource DetailValue}" TextWrapping="Wrap" />
                                         </StackPanel>
-                                        <StackPanel MinWidth="160" Margin="0,0,18,8">
-                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Dns}" Style="{StaticResource DetailLabel}" />
-                                            <TextBlock Text="{Binding AdapterDnsText}" Style="{StaticResource DetailValue}" />
+                                        <StackPanel MinWidth="126" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Link}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterLinkText}" Style="{StaticResource DetailValue}" TextWrapping="Wrap" />
                                         </StackPanel>
-                                        <StackPanel MinWidth="140" Margin="0,0,18,8">
-                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.LinkReceive}" Style="{StaticResource DetailLabel}" />
-                                            <TextBlock Text="{Binding AdapterReceiveSpeedText}" Style="{StaticResource DetailValue}" />
-                                        </StackPanel>
-                                        <StackPanel MinWidth="140" Margin="0,0,18,8">
-                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.LinkTransmit}" Style="{StaticResource DetailLabel}" />
-                                            <TextBlock Text="{Binding AdapterTransmitSpeedText}" Style="{StaticResource DetailValue}" />
+                                        <StackPanel MinWidth="120" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Dns.Family.Ipv6}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterIpv6AvailabilityText}" Style="{StaticResource DetailValue}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </WrapPanel>
+                                    <Separator Margin="0,0,0,6" />
+                                        <StackPanel MinWidth="0" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.DnsIpv4}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterDnsIpv4Text}" Style="{StaticResource DetailValue}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="0" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.DnsIpv6}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterDnsIpv6Text}" Style="{StaticResource DetailValue}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    <Expander Header="{loc:Loc Network.Diagnostics.Section.Technical}">
+                                <StackPanel Margin="0,10,0,0">
+                                    <WrapPanel>
+                                        <StackPanel MinWidth="180" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Name}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock x:Name="DiagnosticsAdapterName" Text="{Binding AdapterNameText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="220" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Description}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterDescriptionText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="160" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Manufacturer}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterManufacturerText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+
+                                        <StackPanel MinWidth="140" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Dhcp}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterDhcpText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="260" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Errors}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterErrorsText}" Style="{StaticResource DetailValue}" />
+                                        </StackPanel>
+                                </WrapPanel>
+                                        <StackPanel MinWidth="0" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Adapter.Ipv4}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterIpv4Text}" Style="{StaticResource DetailValue}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="0" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Adapter.Ipv6}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterIpv6Text}" Style="{StaticResource DetailValue}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <StackPanel MinWidth="0" Margin="0,0,18,8">
+                                            <TextBlock Text="{loc:Loc Network.Adapter.Gateway}" Style="{StaticResource DetailLabel}" />
+                                            <TextBlock Text="{Binding AdapterGatewayText}" Style="{StaticResource DetailValue}" TextWrapping="Wrap" />
+                                        </StackPanel>
                                     <WrapPanel Visibility="{Binding HasWifiDetails, Converter={StaticResource Show}}">
                                         <StackPanel MinWidth="110" Margin="0,0,18,8">
                                             <TextBlock Text="{loc:Loc Network.Diagnostics.Wifi.Signal}" Style="{StaticResource DetailLabel}" />
@@ -1118,6 +1129,8 @@
                                     <TextBlock Text="{Binding LinkDistinctionText}" Style="{StaticResource OptionalCaptionText}"
                                                TextWrapping="Wrap" />
                                 </StackPanel>
+                            </Expander>
+                                                        </StackPanel>
                             </StackPanel>
                         </Border>
 
@@ -1517,12 +1530,13 @@
                                     </Border.Style>
                                     <DataGrid x:Name="DiagnosticsTracerouteGrid" PreviewMouseWheel="OnNestedGridWheel" ItemsSource="{Binding TracerouteHops}"
                                               IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" RowHeight="34"
-                                              MinHeight="100" MaxHeight="220" HeadersVisibility="Column"
+                                              MinHeight="100" MaxHeight="260" HeadersVisibility="Column"
                                               AutomationProperties.Name="{loc:Loc Network.Diagnostics.Section.Traceroute}">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="{loc:Loc Network.Diagnostics.Traceroute.Column.Hop}" Binding="{Binding HopNumberText}" Width="70" />
-                                            <DataGridTextColumn Header="{loc:Loc Network.Diagnostics.Column.Address}" Binding="{Binding AddressText}" Width="180" />
-                                            <DataGridTemplateColumn Header="{loc:Loc Network.Diagnostics.Column.Status}" Width="170">
+                                            <DataGridTextColumn Header="{loc:Loc Network.Diagnostics.Column.Address}" Binding="{Binding AddressText}" Width="2*" MinWidth="140" />
+                                            <DataGridTextColumn Header="{loc:Loc Network.Diagnostics.Column.Latency}" Binding="{Binding LatencyText}" Width="Auto" MinWidth="110" />
+                                            <DataGridTemplateColumn Header="{loc:Loc Network.Diagnostics.Column.Status}" Width="*" MinWidth="136">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -1549,54 +1563,43 @@
                                                                     </Style>
                                                                 </TextBlock.Style>
                                                             </TextBlock>
-                                                            <TextBlock Text="{Binding StateText}" VerticalAlignment="Center" />
+                                                            <TextBlock Text="{Binding SimpleStateText}" VerticalAlignment="Center" />
                                                         </StackPanel>
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTextColumn Header="{loc:Loc Network.Diagnostics.Column.Latency}" Binding="{Binding LatencyText}" Width="110" />
-                                            <DataGridTextColumn Header="{loc:Loc Network.Diagnostics.Traceroute.Column.Probes}" Binding="{Binding ProbesText}" Width="*" MinWidth="160"
-                                                                ElementStyle="{StaticResource TrimmedCell}" />
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </Border>
+                                <Expander Header="{loc:Loc Network.Diagnostics.Traceroute.Advanced}" Margin="0,6,0,0">
+                                    <Expander.Style>
+                                        <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding TracerouteHops.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Expander.Style>
+                                    <DataGrid ItemsSource="{Binding TracerouteHops}" AutoGenerateColumns="False" IsReadOnly="True"
+                                              RowHeight="32" MaxHeight="220" PreviewMouseWheel="OnNestedGridWheel"
+                                              AutomationProperties.Name="{loc:Loc Network.Diagnostics.Traceroute.Advanced}">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="{loc:Loc Network.Diagnostics.Traceroute.Column.Hop}"
+                                                                Binding="{Binding HopNumberText}" Width="70" />
+                                            <DataGridTextColumn Header="{loc:Loc Network.Diagnostics.Column.Status}"
+                                                                Binding="{Binding StateText}" Width="Auto" MinWidth="140" />
+                                            <DataGridTextColumn Header="{loc:Loc Network.Diagnostics.Traceroute.Column.Probes}"
+                                                                Binding="{Binding ProbesText}" Width="*" MinWidth="160"
+                                                                ElementStyle="{StaticResource TrimmedCell}" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Expander>
                                 <TextBlock Text="{Binding TracerouteNoteText}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
                             </StackPanel>
                         </Border>
 
                         <!-- Informações técnicas complementares, sob demanda -->
-                        <Border x:Name="DiagnosticsTechnicalSection" Style="{StaticResource CardBorder}" Padding="16,10" Margin="0,0,0,10"
-                                Visibility="{Binding HasSelectedAdapter, Converter={StaticResource Show}}">
-                            <Expander Header="{loc:Loc Network.Diagnostics.Section.Technical}">
-                                <WrapPanel Margin="0,10,0,0">
-                                        <StackPanel MinWidth="180" Margin="0,0,18,8">
-                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Name}" Style="{StaticResource DetailLabel}" />
-                                            <TextBlock x:Name="DiagnosticsAdapterName" Text="{Binding AdapterNameText}" Style="{StaticResource DetailValue}" />
-                                        </StackPanel>
-                                        <StackPanel MinWidth="220" Margin="0,0,18,8">
-                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Description}" Style="{StaticResource DetailLabel}" />
-                                            <TextBlock Text="{Binding AdapterDescriptionText}" Style="{StaticResource DetailValue}" />
-                                        </StackPanel>
-                                        <StackPanel MinWidth="160" Margin="0,0,18,8">
-                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Manufacturer}" Style="{StaticResource DetailLabel}" />
-                                            <TextBlock Text="{Binding AdapterManufacturerText}" Style="{StaticResource DetailValue}" />
-                                        </StackPanel>
-                                        <StackPanel MinWidth="130" Margin="0,0,18,8">
-                                            <TextBlock Text="{loc:Loc Network.Adapter.Type}" Style="{StaticResource DetailLabel}" />
-                                            <TextBlock Text="{Binding AdapterKindText}" Style="{StaticResource DetailValue}" />
-                                        </StackPanel>
-                                        <StackPanel MinWidth="140" Margin="0,0,18,8">
-                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Dhcp}" Style="{StaticResource DetailLabel}" />
-                                            <TextBlock Text="{Binding AdapterDhcpText}" Style="{StaticResource DetailValue}" />
-                                        </StackPanel>
-                                        <StackPanel MinWidth="260" Margin="0,0,18,8">
-                                            <TextBlock Text="{loc:Loc Network.Diagnostics.Adapter.Errors}" Style="{StaticResource DetailLabel}" />
-                                            <TextBlock Text="{Binding AdapterErrorsText}" Style="{StaticResource DetailValue}" />
-                                        </StackPanel>
-                                </WrapPanel>
-                            </Expander>
-                        </Border>
-
                         <!-- 6. Teste de velocidade da Internet (serviços externos) -->
                         <Border x:Name="DiagnosticsExternalSpeedSection" Padding="17,8" Margin="0,0,0,10">
                             <StackPanel>
