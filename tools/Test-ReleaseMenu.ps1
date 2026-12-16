@@ -182,7 +182,7 @@ Assert-Condition ($Version -ceq $fixtureVersion -and (Test-Path -LiteralPath $Po
     Assert-Condition ($LASTEXITCODE -eq 0) 'Could not isolate fixture hooks.'
     $null = New-Item -ItemType Directory -Path (Join-Path $fixtureCheckout 'docs/releases')
     $relativeNotes = "docs/releases/v$fixtureVersion.md"
-    $validNotes = "# WinCore Manager v$fixtureVersion" + [char]10 + [char]10 + '- Correção de recuperação: ação concluída.'
+    $validNotes = "# WinCore Manager v$fixtureVersion`n`n## Bug Fixes`n`n- Completes recovery after an interrupted update."
     $shaWithoutNotes = New-NotesFixtureCommit 'docs/releases/v9.0.0-rc.15.md' ("# WinCore Manager v9.0.0-rc.15" + [char]10 + 'Fixture')
     $shaWithWrongNotes = New-NotesFixtureCommit $relativeNotes ("# WinCore Manager v9.0.0-rc.15" + [char]10 + 'Fixture')
     $shaWithEmptyNotes = New-NotesFixtureCommit $relativeNotes "# WinCore Manager v$fixtureVersion"
