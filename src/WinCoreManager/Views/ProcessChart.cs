@@ -118,17 +118,17 @@ public sealed class ProcessChart : FrameworkElement
         if (_line is not null && _grid is not null) return;
         var stroke = (Brush)GetValue(LineBrushProperty);
         _line = new Pen(stroke, 1.5) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-        _line.Freeze();
+        if (_line.CanFreeze) _line.Freeze();
         var gridBrush = ((Brush)GetValue(GridBrushProperty)).CloneCurrentValue();
         gridBrush.Opacity = 0.3;
-        gridBrush.Freeze();
+        if (gridBrush.CanFreeze) gridBrush.Freeze();
         _grid = new Pen(gridBrush, 0.75) { DashStyle = new DashStyle([2, 3], 0) };
-        _grid.Freeze();
+        if (_grid.CanFreeze) _grid.Freeze();
         var color = (stroke as SolidColorBrush)?.Color ?? Colors.Gray;
         _fill = new LinearGradientBrush(Color.FromArgb(52, color.R, color.G, color.B), Color.FromArgb(0, color.R, color.G, color.B), 90);
-        _fill.Freeze();
+        if (_fill.CanFreeze) _fill.Freeze();
         _halo = new SolidColorBrush(Color.FromArgb(70, color.R, color.G, color.B));
-        _halo.Freeze();
+        if (_halo.CanFreeze) _halo.Freeze();
     }
 
     protected override void OnRender(DrawingContext context)
@@ -192,8 +192,8 @@ public sealed class ProcessChart : FrameworkElement
                 }
             }
         }
-        line.Freeze();
-        area.Freeze();
+        if (line.CanFreeze) line.Freeze();
+        if (area.CanFreeze) area.Freeze();
         context.DrawGeometry(_fill, null, area);
         context.DrawGeometry(null, _line, line);
         var marker = Hover >= 0 && Hover < values.Count && values[Hover] is not null ? Hover : values.Count - 1;

@@ -40,15 +40,16 @@ public sealed class ArcGauge : FrameworkElement
             _strokePen = CreatePen(stroke, Thickness);
             var haloBrush = stroke.CloneCurrentValue();
             haloBrush.Opacity = 0.16;
-            haloBrush.Freeze();
+            // Pincéis da paleta de Alto Contraste usam recursos dinâmicos (cores do sistema) e não podem ser congelados.
+            if (haloBrush.CanFreeze) haloBrush.Freeze();
             _haloPen = CreatePen(haloBrush, Halo);
         }
     }
 
-    private static Pen CreatePen(Brush brush, double thickness)
+    internal static Pen CreatePen(Brush brush, double thickness)
     {
         var pen = new Pen(brush, thickness) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-        pen.Freeze();
+        if (pen.CanFreeze) pen.Freeze();
         return pen;
     }
 

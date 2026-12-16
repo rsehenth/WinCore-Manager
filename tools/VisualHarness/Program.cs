@@ -585,6 +585,12 @@ internal static partial class Program
         var svc = App.Services.GetService(type) ?? throw new InvalidOperationException("ThemeService não registrado");
         var enumType = typeof(MainWindow).Assembly.GetType("WinCoreManager.Models.AppTheme")!;
         type.GetMethod("Apply")!.Invoke(svc, new[] { Enum.Parse(enumType, theme, true) });
+        if (Args.ContainsKey("high-contrast"))
+        {
+            // Visualiza a paleta de Alto Contraste (Tokens.HighContrast) sem alterar o tema do sistema.
+            var resources = typeof(MainWindow).Assembly.GetType("WinCoreManager.Services.ThemeResources")!;
+            resources.GetMethod("Install")!.Invoke(null, new object[] { System.Windows.Application.Current.Resources, Enum.Parse(enumType, theme, true), true });
+        }
     }
 
     private static async Task Settle(int ms)
