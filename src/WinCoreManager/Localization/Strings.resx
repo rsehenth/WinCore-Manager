@@ -8683,4 +8683,186 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="DiskHealth.Prediction.Unsupported" xml:space="preserve"><value>A consulta de previsão de falhas não é compatível com o dispositivo ou driver.</value></data>
   <data name="DiskHealth.Prediction.Unavailable" xml:space="preserve"><value>Previsão de falhas indisponível.</value></data>
   <data name="DiskHealth.Prediction.Error" xml:space="preserve"><value>Não foi possível consultar a previsão de falhas.</value></data>
+  <data name="Navigation.NetworkInternet" xml:space="preserve"><value>Rede e Internet</value></data>
+  <data name="Network.Title" xml:space="preserve"><value>Rede e Internet</value></data>
+  <data name="Network.Subtitle" xml:space="preserve"><value>Scanner de rede local somente leitura, sem privilégios administrativos e sem alterações no sistema.</value></data>
+  <data name="Network.Scanner.Title" xml:space="preserve"><value>Scanner de Rede</value></data>
+  <data name="Network.Scanner.Subtitle" xml:space="preserve"><value>Descubra dispositivos na rede local do adaptador selecionado.</value></data>
+  <data name="Network.Adapter.Label" xml:space="preserve"><value>Adaptador</value></data>
+  <data name="Network.Adapter.Details" xml:space="preserve"><value>Detalhes do adaptador</value></data>
+  <data name="Network.Adapter.Type" xml:space="preserve"><value>Tipo</value></data>
+  <data name="Network.Adapter.Status" xml:space="preserve"><value>Estado</value></data>
+  <data name="Network.Adapter.Ipv4" xml:space="preserve"><value>IPv4</value></data>
+  <data name="Network.Adapter.Ipv6" xml:space="preserve"><value>IPv6</value></data>
+  <data name="Network.Adapter.Gateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Network.Adapter.NoGateway" xml:space="preserve"><value>Sem gateway</value></data>
+  <data name="Network.Adapter.NoIpv4" xml:space="preserve"><value>Sem IPv4</value></data>
+  <data name="Network.Adapter.NoIpv6" xml:space="preserve"><value>Sem IPv6</value></data>
+  <data name="Network.Adapter.NoIpAddress" xml:space="preserve"><value>Sem endereço IP</value></data>
+  <data name="Network.Adapter.None" xml:space="preserve"><value>Nenhum adaptador de rede disponível</value></data>
+  <data name="Network.Adapter.NoneHint" xml:space="preserve"><value>Conecte-se a uma rede ou verifique os adaptadores de rede no Windows.</value></data>
+  <data name="Network.Adapter.Refresh" xml:space="preserve"><value>Atualizar adaptadores</value></data>
+  <data name="Network.Adapter.VpnBadge" xml:space="preserve"><value>VPN</value></data>
+  <data name="Network.Adapter.VirtualBadge" xml:space="preserve"><value>Virtual</value></data>
+  <data name="Network.Adapter.DisconnectedBadge" xml:space="preserve"><value>Desconectado</value></data>
+  <data name="Network.Adapter.DownNotice" xml:space="preserve"><value>O adaptador selecionado não está ativo. Escolha um adaptador ativo para iniciar a varredura.</value></data>
+  <data name="Network.Adapter.VpnNotice" xml:space="preserve"><value>VPN ou túnel selecionado: a descoberta de camada 2 (ARP/NDP) fica limitada para evitar varreduras fora da rede local.</value></data>
+  <data name="Network.Adapter.VirtualNotice" xml:space="preserve"><value>Interface virtual selecionada. Confirme se esta é a rede local desejada antes de iniciar.</value></data>
+  <data name="Network.Kind.Ethernet" xml:space="preserve"><value>Ethernet</value></data>
+  <data name="Network.Kind.Wireless" xml:space="preserve"><value>Wi-Fi</value></data>
+  <data name="Network.Kind.Vpn" xml:space="preserve"><value>VPN</value></data>
+  <data name="Network.Kind.Virtual" xml:space="preserve"><value>Virtual</value></data>
+  <data name="Network.Kind.Loopback" xml:space="preserve"><value>Loopback</value></data>
+  <data name="Network.Kind.Tunnel" xml:space="preserve"><value>Túnel</value></data>
+  <data name="Network.Kind.Other" xml:space="preserve"><value>Outro</value></data>
+  <data name="Network.Status.Up" xml:space="preserve"><value>Ativo</value></data>
+  <data name="Network.Status.Down" xml:space="preserve"><value>Desconectado</value></data>
+  <data name="Network.Status.Testing" xml:space="preserve"><value>Testando</value></data>
+  <data name="Network.Status.Unknown" xml:space="preserve"><value>Desconhecido</value></data>
+  <data name="Network.Status.Dormant" xml:space="preserve"><value>Inativo</value></data>
+  <data name="Network.Status.NotPresent" xml:space="preserve"><value>Ausente</value></data>
+  <data name="Network.Status.LowerLayerDown" xml:space="preserve"><value>Camada inferior inativa</value></data>
+  <data name="Network.Range.Label" xml:space="preserve"><value>Intervalo de IPs</value></data>
+  <data name="Network.Range.Placeholder" xml:space="preserve"><value>Ex.: 192.168.1.1-192.168.1.254</value></data>
+  <data name="Network.Range.Default" xml:space="preserve"><value>Faixa padrão</value></data>
+  <data name="Network.Range.Hint" xml:space="preserve"><value>Informe um intervalo, um IP ou um CIDR contido na rede local do adaptador.</value></data>
+  <data name="Network.Range.Effective" xml:space="preserve"><value>Faixa efetiva: {0} ({1} hosts)</value></data>
+  <data name="Network.Range.Ipv6Effective" xml:space="preserve"><value>Descoberta local IPv6 no adaptador selecionado (tabela de vizinhos, endereços locais e gateways)</value></data>
+  <data name="Network.Action.Start" xml:space="preserve"><value>Iniciar varredura</value></data>
+  <data name="Network.Action.Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Network.Action.History" xml:space="preserve"><value>Histórico</value></data>
+  <data name="Network.Action.ExportCsv" xml:space="preserve"><value>Exportar CSV</value></data>
+  <data name="Network.Action.ExportTxt" xml:space="preserve"><value>Exportar TXT</value></data>
+  <data name="Network.Action.Refresh" xml:space="preserve"><value>Atualizar</value></data>
+  <data name="Network.Action.OpenWeb" xml:space="preserve"><value>Abrir no navegador</value></data>
+  <data name="Network.Action.CopyIp" xml:space="preserve"><value>Copiar IP</value></data>
+  <data name="Network.Action.CopyHostname" xml:space="preserve"><value>Copiar hostname</value></data>
+  <data name="Network.Action.CopyMac" xml:space="preserve"><value>Copiar MAC</value></data>
+  <data name="Network.Action.Close" xml:space="preserve"><value>Fechar</value></data>
+  <data name="Network.Action.ClearHistory" xml:space="preserve"><value>Limpar histórico</value></data>
+  <data name="Network.Action.Compare" xml:space="preserve"><value>Comparar</value></data>
+  <data name="Network.Options.CommonPorts" xml:space="preserve"><value>Verificar portas TCP comuns</value></data>
+  <data name="Network.Options.CommonPortsHint" xml:space="preserve"><value>Desativado por padrão. Verifica apenas uma lista fixa e limitada de portas (80, 443, 22, 445 e 3389) na rede local, sem banners nem autenticação.</value></data>
+  <data name="Network.Options.LocalOnly" xml:space="preserve"><value>Resolução de nomes e fabricante 100% locais. Nenhum dado da rede é enviado à internet.</value></data>
+  <data name="Network.Progress.Label" xml:space="preserve"><value>Progresso da varredura</value></data>
+  <data name="Network.Progress.Scanning" xml:space="preserve"><value>Varrendo a rede local...</value></data>
+  <data name="Network.Progress.Count" xml:space="preserve"><value>{0} de {1} endereços concluídos</value></data>
+  <data name="Network.Progress.Eta" xml:space="preserve"><value>Tempo restante</value></data>
+  <data name="Network.Outcome.Completed" xml:space="preserve"><value>Varredura concluída.</value></data>
+  <data name="Network.Outcome.Cancelled" xml:space="preserve"><value>Varredura cancelada. Resultados parciais preservados.</value></data>
+  <data name="Network.Outcome.NetworkChanged" xml:space="preserve"><value>Varredura interrompida por alteração da rede. Resultados parciais preservados.</value></data>
+  <data name="Network.Outcome.PartialFailure" xml:space="preserve"><value>Varredura concluída com falha parcial.</value></data>
+  <data name="Network.Outcome.Failed" xml:space="preserve"><value>Falha na varredura.</value></data>
+  <data name="Network.Outcome.Idle" xml:space="preserve"><value>Pronto para iniciar.</value></data>
+  <data name="Network.Error.TimeLimit" xml:space="preserve"><value>O limite de duração da varredura foi atingido. Os resultados parciais foram preservados.</value></data>
+  <data name="Network.OutcomeLabel.Completed" xml:space="preserve"><value>Concluída</value></data>
+  <data name="Network.OutcomeLabel.Cancelled" xml:space="preserve"><value>Cancelada</value></data>
+  <data name="Network.OutcomeLabel.NetworkChanged" xml:space="preserve"><value>Interrompida por alteração da rede</value></data>
+  <data name="Network.OutcomeLabel.PartialFailure" xml:space="preserve"><value>Concluída com falha parcial</value></data>
+  <data name="Network.OutcomeLabel.Failed" xml:space="preserve"><value>Falhou</value></data>
+  <data name="Network.Counter.Detected" xml:space="preserve"><value>Detectados</value></data>
+  <data name="Network.Counter.Inconclusive" xml:space="preserve"><value>Inconclusivos</value></data>
+  <data name="Network.Counter.NoResponse" xml:space="preserve"><value>Sem resposta</value></data>
+  <data name="Network.Counter.Total" xml:space="preserve"><value>Avaliados</value></data>
+  <data name="Network.Column.State" xml:space="preserve"><value>Estado</value></data>
+  <data name="Network.Column.Ip" xml:space="preserve"><value>Endereço IP</value></data>
+  <data name="Network.Column.Hostname" xml:space="preserve"><value>Hostname</value></data>
+  <data name="Network.Column.Mac" xml:space="preserve"><value>Endereço MAC</value></data>
+  <data name="Network.Column.Vendor" xml:space="preserve"><value>Fabricante</value></data>
+  <data name="Network.Column.Latency" xml:space="preserve"><value>Latência (ICMP)</value></data>
+  <data name="Network.Column.Method" xml:space="preserve"><value>Método</value></data>
+  <data name="Network.Column.Services" xml:space="preserve"><value>Serviços</value></data>
+  <data name="Network.Column.Tags" xml:space="preserve"><value>Identificação</value></data>
+  <data name="Network.Column.LatencyHint" xml:space="preserve"><value>Medida apenas por ICMP; outras sondagens não são exibidas como latência.</value></data>
+  <data name="Network.State.Detected" xml:space="preserve"><value>Detectado</value></data>
+  <data name="Network.State.Inconclusive" xml:space="preserve"><value>Inconclusivo</value></data>
+  <data name="Network.State.NoResponse" xml:space="preserve"><value>Sem resposta</value></data>
+  <data name="Network.Method.Icmp" xml:space="preserve"><value>ICMP</value></data>
+  <data name="Network.Method.Arp" xml:space="preserve"><value>ARP</value></data>
+  <data name="Network.Method.Ndp" xml:space="preserve"><value>NDP</value></data>
+  <data name="Network.Method.NeighborTable" xml:space="preserve"><value>Tabela de vizinhos</value></data>
+  <data name="Network.Method.Tcp" xml:space="preserve"><value>TCP</value></data>
+  <data name="Network.Method.Local" xml:space="preserve"><value>Este computador</value></data>
+  <data name="Network.Evidence.Label" xml:space="preserve"><value>Evidência</value></data>
+  <data name="Network.Evidence.Current" xml:space="preserve"><value>Sondagem atual</value></data>
+  <data name="Network.Evidence.Cached" xml:space="preserve"><value>Entrada de vizinho em cache</value></data>
+  <data name="Network.Evidence.None" xml:space="preserve"><value>Sem evidência</value></data>
+  <data name="Network.Port.Open" xml:space="preserve"><value>Aberta</value></data>
+  <data name="Network.Port.Refused" xml:space="preserve"><value>Conexão recusada</value></data>
+  <data name="Network.Port.NoResponse" xml:space="preserve"><value>Sem resposta</value></data>
+  <data name="Network.Tag.Self" xml:space="preserve"><value>Este PC</value></data>
+  <data name="Network.Tag.Gateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Network.Tag.New" xml:space="preserve"><value>Novo</value></data>
+  <data name="Network.Tag.IpChanged" xml:space="preserve"><value>IP alterado</value></data>
+  <data name="Network.Vendor.Unknown" xml:space="preserve"><value>Fabricante desconhecido</value></data>
+  <data name="Network.Hostname.Unavailable" xml:space="preserve"><value>Hostname indisponível</value></data>
+  <data name="Network.Mac.Unavailable" xml:space="preserve"><value>MAC indisponível</value></data>
+  <data name="Network.Mac.LocallyAdministered" xml:space="preserve"><value>Endereço localmente administrado</value></data>
+  <data name="Network.Mac.LocallyAdministeredHint" xml:space="preserve"><value>O bit localmente administrado está definido. Isso não significa necessariamente que o endereço seja aleatório.</value></data>
+  <data name="Network.Error.NoAdapter" xml:space="preserve"><value>Selecione um adaptador de rede.</value></data>
+  <data name="Network.Error.AdapterDown" xml:space="preserve"><value>O adaptador selecionado não está ativo.</value></data>
+  <data name="Network.Error.NoUsableAddress" xml:space="preserve"><value>O adaptador não possui endereço IP utilizável para descoberta.</value></data>
+  <data name="Network.Error.InvalidRange" xml:space="preserve"><value>Intervalo de IP inválido.</value></data>
+  <data name="Network.Error.OutsideSubnet" xml:space="preserve"><value>O intervalo precisa estar contido na rede local do adaptador selecionado.</value></data>
+  <data name="Network.Error.RangeLimit" xml:space="preserve"><value>O intervalo excede o limite de 4.096 hosts. Selecione uma faixa menor.</value></data>
+  <data name="Network.Error.Ipv6Sequential" xml:space="preserve"><value>Não é permitido escanear intervalos IPv6 sequencialmente. Use apenas um alvo local ou a descoberta local.</value></data>
+  <data name="Network.Error.Ipv6OutsideSubnet" xml:space="preserve"><value>O endereço IPv6 precisa pertencer ao adaptador selecionado.</value></data>
+  <data name="Network.Error.NetworkChanged" xml:space="preserve"><value>A rede mudou durante a varredura. A varredura foi interrompida e os resultados parciais foram preservados.</value></data>
+  <data name="Network.Error.Busy" xml:space="preserve"><value>Outra operação de rede está em andamento. Aguarde ou cancele antes de iniciar.</value></data>
+  <data name="Network.Compare.Title" xml:space="preserve"><value>Comparação com varredura anterior</value></data>
+  <data name="Network.Compare.Summary" xml:space="preserve"><value>Comparado com {0}: {1} novo(s), {2} não observado(s) nesta varredura, {3} com IP alterado.</value></data>
+  <data name="Network.Compare.Note" xml:space="preserve"><value>Dispositivos não observados não são considerados definitivamente desconectados.</value></data>
+  <data name="Network.Search.Placeholder" xml:space="preserve"><value>Pesquisar por IP, hostname, MAC ou fabricante</value></data>
+  <data name="Network.Filter.Label" xml:space="preserve"><value>Filtrar</value></data>
+  <data name="Network.Filter.All" xml:space="preserve"><value>Todos</value></data>
+  <data name="Network.Filter.Detected" xml:space="preserve"><value>Detectados</value></data>
+  <data name="Network.Filter.Inconclusive" xml:space="preserve"><value>Inconclusivos</value></data>
+  <data name="Network.Filter.NoResponse" xml:space="preserve"><value>Sem resposta</value></data>
+  <data name="Network.Filter.New" xml:space="preserve"><value>Novos</value></data>
+  <data name="Network.Empty" xml:space="preserve"><value>Nenhum dispositivo listado. Selecione um adaptador e inicie uma varredura.</value></data>
+  <data name="Network.Copied" xml:space="preserve"><value>Copiado para a área de transferência.</value></data>
+  <data name="Network.CopyFailed" xml:space="preserve"><value>Não foi possível copiar para a área de transferência.</value></data>
+  <data name="Network.Web.ConfirmTitle" xml:space="preserve"><value>Abrir interface web</value></data>
+  <data name="Network.Web.ConfirmMessage" xml:space="preserve"><value>Abrir {0} no navegador padrão? A interface pertence ao dispositivo de rede local.</value></data>
+  <data name="Network.Web.OpenFailed" xml:space="preserve"><value>Não foi possível abrir o endereço no navegador.</value></data>
+  <data name="Network.Web.Opened" xml:space="preserve"><value>Endereço aberto no navegador.</value></data>
+  <data name="Network.Export.ReportTitle" xml:space="preserve"><value>Relatório da varredura de rede</value></data>
+  <data name="Network.Export.Date" xml:space="preserve"><value>Data: {0}</value></data>
+  <data name="Network.Export.Adapter" xml:space="preserve"><value>Adaptador: {0}</value></data>
+  <data name="Network.Export.LocalAddress" xml:space="preserve"><value>Endereço local: {0}</value></data>
+  <data name="Network.Export.Range" xml:space="preserve"><value>Faixa: {0}</value></data>
+  <data name="Network.Export.Outcome" xml:space="preserve"><value>Resultado: {0}</value></data>
+  <data name="Network.Export.Total" xml:space="preserve"><value>Endereços avaliados: {0}</value></data>
+  <data name="Network.Export.DetectedCount" xml:space="preserve"><value>Detectados: {0}</value></data>
+  <data name="Network.Export.InconclusiveCount" xml:space="preserve"><value>Inconclusivos: {0}</value></data>
+  <data name="Network.Export.NoResponseCount" xml:space="preserve"><value>Sem resposta: {0}</value></data>
+  <data name="Network.Export.Privacy" xml:space="preserve"><value>Relatório local. Nenhum dado foi enviado para serviços externos.</value></data>
+  <data name="Network.Export.DevicesHeading" xml:space="preserve"><value>Dispositivos encontrados</value></data>
+  <data name="Network.Export.NoDevices" xml:space="preserve"><value>Nenhum dispositivo encontrado.</value></data>
+  <data name="Network.Export.DeviceNumber" xml:space="preserve"><value>Dispositivo {0}</value></data>
+  <data name="Network.Export.Empty" xml:space="preserve"><value>Não há resultados para exportar.</value></data>
+  <data name="Network.Export.Saved" xml:space="preserve"><value>Relatório salvo em {0}</value></data>
+  <data name="Network.Export.Failed" xml:space="preserve"><value>Não foi possível salvar o relatório.</value></data>
+  <data name="Network.Export.CsvFilter" xml:space="preserve"><value>Arquivo CSV (*.csv)|*.csv</value></data>
+  <data name="Network.Export.TxtFilter" xml:space="preserve"><value>Arquivo de texto (*.txt)|*.txt</value></data>
+  <data name="Network.History.Title" xml:space="preserve"><value>Histórico de varreduras</value></data>
+  <data name="Network.History.Subtitle" xml:space="preserve"><value>Varreduras salvas localmente neste computador.</value></data>
+  <data name="Network.History.Column.Date" xml:space="preserve"><value>Data</value></data>
+  <data name="Network.History.Column.Adapter" xml:space="preserve"><value>Adaptador</value></data>
+  <data name="Network.History.Column.Range" xml:space="preserve"><value>Faixa</value></data>
+  <data name="Network.History.Column.Outcome" xml:space="preserve"><value>Resultado</value></data>
+  <data name="Network.History.Column.Detected" xml:space="preserve"><value>Detectados</value></data>
+  <data name="Network.History.Column.Inconclusive" xml:space="preserve"><value>Inconclusivos</value></data>
+  <data name="Network.History.Empty" xml:space="preserve"><value>Nenhuma varredura salva.</value></data>
+  <data name="Network.History.ClearConfirmTitle" xml:space="preserve"><value>Limpar histórico</value></data>
+  <data name="Network.History.ClearConfirmMessage" xml:space="preserve"><value>Remover permanentemente todas as varreduras salvas?</value></data>
+  <data name="Network.History.Cleared" xml:space="preserve"><value>Histórico limpo.</value></data>
+  <data name="Network.History.LoadFailed" xml:space="preserve"><value>Não foi possível carregar o histórico.</value></data>
+  <data name="Network.Accessibility.Progress" xml:space="preserve"><value>Progresso da varredura de rede</value></data>
+  <data name="Network.Accessibility.Adapters" xml:space="preserve"><value>Adaptadores de rede</value></data>
+  <data name="Network.Accessibility.Devices" xml:space="preserve"><value>Dispositivos encontrados</value></data>
+  <data name="Network.Accessibility.Filters" xml:space="preserve"><value>Filtros de resultados</value></data>
+  <data name="Network.Accessibility.Range" xml:space="preserve"><value>Intervalo de endereços IP</value></data>
+  <data name="Network.Accessibility.Search" xml:space="preserve"><value>Pesquisar dispositivos</value></data>
+  <data name="Shutdown.OpNetworkScan" xml:space="preserve"><value>varredura de rede local</value></data>
 </root>

@@ -10,6 +10,9 @@ using WinCoreManager.Localization;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Hardware;
+using WinCoreManager.Models.Network;
+using WinCoreManager.Services.Network;
+using WinCoreManager.Services.Network.Scanner;
 using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Functional;
@@ -501,6 +504,35 @@ public partial class App : Application
             ReadMemoryInventory = () => sp.GetRequiredService<IRamProvider>().Read(CancellationToken.None),
             ReadStorageInventory = () => sp.GetRequiredService<IStorageProvider>().Read(CancellationToken.None),
         });
+        services.AddSingleton<INetworkAdapterProvider, SystemNetworkAdapterProvider>();
+        services.AddSingleton<NetworkAdapterCatalogService>();
+        services.AddSingleton<NetworkOperationGate>();
+        services.AddSingleton<INetworkOperationGate>(sp => sp.GetRequiredService<NetworkOperationGate>());
+        services.AddSingleton(_ => new NetworkSocketGate(NetworkScanOptions.MaxSocketOperations));
+        services.AddSingleton<INeighborNativeApi, WindowsNeighborNativeApi>();
+        services.AddSingleton<INeighborProvider, NeighborTableService>();
+        services.AddSingleton<IHostPingProbe, SystemHostPingProbe>();
+        services.AddSingleton<ITcpProbe, SystemTcpProbe>();
+        services.AddSingleton<ILocalHostnameResolver>(_ => new LocalHostnameResolver());
+        services.AddSingleton<INetworkChangeWatcher, SystemNetworkChangeWatcher>();
+        services.AddSingleton(_ => OuiVendorDatabase.CreateDefault());
+        services.AddSingleton(sp => new NetworkDiscoveryService(
+            sp.GetRequiredService<INeighborProvider>(),
+            sp.GetRequiredService<IHostPingProbe>(),
+            sp.GetRequiredService<ITcpProbe>(),
+            sp.GetRequiredService<ILocalHostnameResolver>(),
+            sp.GetRequiredService<OuiVendorDatabase>(),
+            sp.GetRequiredService<NetworkSocketGate>(),
+            sp.GetRequiredService<INetworkChangeWatcher>()));
+        services.AddSingleton(sp => new NetworkHistoryStore(
+            Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "network-scans.json")));
+        services.AddSingleton(sp => new NetworkScannerViewModel(
+            sp.GetRequiredService<NetworkAdapterCatalogService>(),
+            sp.GetRequiredService<NetworkDiscoveryService>(),
+            sp.GetRequiredService<INeighborProvider>(),
+            sp.GetRequiredService<NetworkOperationGate>(),
+            sp.GetRequiredService<NetworkHistoryStore>()));
+        services.AddSingleton<NetworkViewModel>();
         services.AddSingleton<MainViewModel>();
 
         services.AddSingleton<MainWindow>();

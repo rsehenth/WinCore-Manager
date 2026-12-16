@@ -800,7 +800,7 @@ public sealed partial class StartupPresentationTests
             Func<UninstallersViewModel, WindowsAppsViewModel>? windowsApps = null, IUninstallExecutor? executor = null,
             SettingsViewModel? viewSettings = null, BenchmarkViewModel? benchmark = null, MaintenanceService? maintenanceService = null,
             TweaksViewModel? tweaks = null, CleanupViewModel? cleanup = null,
-            Services.Sounds.ISoundService? sounds = null)
+            Services.Sounds.ISoundService? sounds = null, NetworkViewModel? network = null)
         {
             history ??= new FakeHistoryService();
             var winGet = service ?? new OfflineWinGet();
@@ -822,7 +822,7 @@ public sealed partial class StartupPresentationTests
             viewSettings ??= new SettingsViewModel(Settings, history, winGet, null, null,
                 new SelfUpdateViewModel(Settings, NoReleaseChecks, GitHubReleases.InstalledVersion, Settings.DataDirectory));
             return new(dashboard, updates, maintenance, uninstallers, Startup, cleanup ?? features.CleanupPage, tweaks ?? features.TweaksPage, hardware, essentials ?? new(essentialNavigation), historyPage,
-                viewSettings, About, privacy, drivers, windowsApps?.Invoke(uninstallers), benchmark);
+                viewSettings, About, privacy, drivers, windowsApps?.Invoke(uninstallers), benchmark, network);
         }
     }
 

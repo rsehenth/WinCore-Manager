@@ -33,6 +33,7 @@ public partial class MainViewModel : ObservableObject
     public WindowsAppsViewModel? WindowsApps { get; }
     public HistoryViewModel History { get; }
     public BenchmarkViewModel? Benchmark { get; }
+    public NetworkViewModel? Network { get; }
     public SettingsViewModel Settings { get; }
 
     public AboutViewModel About { get; }
@@ -71,7 +72,8 @@ public partial class MainViewModel : ObservableObject
         PrivacyViewModel? privacy = null,
         DriversViewModel? drivers = null,
         WindowsAppsViewModel? windowsApps = null,
-        BenchmarkViewModel? benchmark = null)
+        BenchmarkViewModel? benchmark = null,
+        NetworkViewModel? network = null)
     {
         Dashboard = dashboard;
         Updates = updates;
@@ -91,6 +93,7 @@ public partial class MainViewModel : ObservableObject
         Settings = settings;
         Sensors.Advanced = settings.Advanced;
         About = about;
+        Network = network;
 
         var navigation = new List<NavItem>
         {
@@ -120,6 +123,8 @@ public partial class MainViewModel : ObservableObject
         if (privacy is not null)
             navigation.Insert(navigation.FindIndex(item => item.ViewModel == Tweaks) + 1,
                 new(LocalizationService.Source("Functional.Privacy"), "Art.privacy_security", privacy, false, OnNavSelected));
+        if (network is not null)
+            navigation.Add(new(LocalizationService.Source("Navigation.NetworkInternet"), "Art.network", network, false, OnNavSelected));
         NavItems = navigation;
         AboutNavItem = new(LocalizationService.Source("Message.About"), "Art.about", About, false, OnNavSelected);
 
