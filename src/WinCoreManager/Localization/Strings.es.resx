@@ -16174,4 +16174,57 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.Diagnostics.InternetTest.MeasuredAt" xml:space="preserve"><value>Última medición: {0}</value></data>
   <data name="Network.Diagnostics.InternetTest.NoMeasurement" xml:space="preserve"><value>No hay ninguna medición de velocidad compatible en el historial compartido.</value></data>
   <data name="Network.Diagnostics.InternetTest.HistoryFailed" xml:space="preserve"><value>La medición se mostró, pero no se pudo guardar en el historial compartido.</value></data>
+  <data name="Network.Scanner.Description" xml:space="preserve"><value>Descubra los dispositivos conectados a su red local. El escáner busca direcciones IP activas y, cuando es posible, identifica computadoras, teléfonos, routers, impresoras y otros equipos, mostrando sus nombres, fabricantes y direcciones MAC. La identificación depende de la respuesta de cada dispositivo, por lo que no todos pueden reconocerse.</value></data>
+  <data name="Network.Dns.Simple.Description" xml:space="preserve"><value>El DNS ayuda a su equipo a encontrar los sitios web que visita. Esta prueba compara el rendimiento y la fiabilidad de distintos servidores DNS en su conexión e indica opciones que puede configurar manualmente en Windows. La prueba es solo informativa y no cambia la configuración.</value></data>
+  <data name="Network.Dns.AllProviders.Open" xml:space="preserve"><value>Ver todos</value></data>
+  <data name="Network.Dns.AllProviders.Title" xml:space="preserve"><value>Todos los proveedores y candidatos DNS</value></data>
+  <data name="Network.Dns.AllProviders.Subtitle" xml:space="preserve"><value>Resultados de la ejecución actual, sin iniciar una nueva prueba ni cambiar la configuración de Windows.</value></data>
+  <data name="Network.Dns.AllProviders.Tab.Providers" xml:space="preserve"><value>Proveedores y candidatos</value></data>
+  <data name="Network.Dns.AllProviders.Tab.Measurements" xml:space="preserve"><value>Combinaciones medidas</value></data>
+  <data name="Network.Dns.AllProviders.SearchPlaceholder" xml:space="preserve"><value>Buscar por nombre o dirección</value></data>
+  <data name="Network.Dns.AllProviders.AllEvaluated" xml:space="preserve"><value>Todos los evaluados</value></data>
+  <data name="Network.Dns.AllProviders.OnlyRecommended" xml:space="preserve"><value>Solo recomendados</value></data>
+  <data name="Network.Dns.AllProviders.Column.ProviderProfile" xml:space="preserve"><value>Proveedor y perfil</value></data>
+  <data name="Network.Dns.AllProviders.Column.Type" xml:space="preserve"><value>Protocolo · Familia</value></data>
+  <data name="Network.Dns.AllProviders.Column.Status" xml:space="preserve"><value>Situación de la recomendación</value></data>
+  <data name="Network.Dns.AllProviders.NotMeasured" xml:space="preserve"><value>No medido</value></data>
+  <data name="Network.Dns.AllProviders.NotApplicable" xml:space="preserve"><value>No aplicable</value></data>
+  <data name="Network.Dns.AllProviders.NotApplicableDoh" xml:space="preserve"><value>No aplicable (DoH)</value></data>
+  <data name="Network.Dns.AllProviders.NotApplicableDot" xml:space="preserve"><value>No aplicable (DoT)</value></data>
+  <data name="Network.Dns.AllProviders.Recommended" xml:space="preserve"><value>Recomendado</value></data>
+  <data name="Network.Dns.AllProviders.NotRecommended" xml:space="preserve"><value>No recomendado</value></data>
+  <data name="Network.Dns.AllProviders.NotEvaluated" xml:space="preserve"><value>No evaluado</value></data>
+  <data name="Network.Dns.AllProviders.Eligible" xml:space="preserve"><value>Elegible</value></data>
+  <data name="Network.Dns.AllProviders.CopyPreferred" xml:space="preserve"><value>Copiar DNS preferido {0}</value></data>
+  <data name="Network.Dns.AllProviders.CopyAlternate" xml:space="preserve"><value>Copiar DNS alternativo {0}</value></data>
+  <data name="Network.Dns.AllProviders.CopyAddress" xml:space="preserve"><value>Copiar dirección {0}</value></data>
+  <data name="Network.Dns.AllProviders.Count" xml:space="preserve"><value>Mostrando {0} de {1}</value></data>
+  <data name="Network.Dns.AllProviders.ProvidersNote" xml:space="preserve"><value>Las direcciones alternativas se muestran solo cuando se midieron. La recomendación sigue las mismas reglas y límites de la pantalla principal.</value></data>
+  <data name="Network.Dns.AllProviders.MeasurementsNote" xml:space="preserve"><value>Cada fila representa una combinación de protocolo y endpoint medida o intentada. DoH y DoT no se convierten en direcciones convencionales de Windows.</value></data>
+  <data name="Network.Dns.AllProviders.Empty" xml:space="preserve"><value>Ningún proveedor o candidato coincide con los filtros.</value></data>
+  <data name="Network.Dns.AllProviders.MeasurementsEmpty" xml:space="preserve"><value>Ninguna combinación medida coincide con los filtros.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.Eligible" xml:space="preserve"><value>Par oficial medido con ambas direcciones aprobadas.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.Pending" xml:space="preserve"><value>Aún no medido en esta ejecución.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.ControlOnly" xml:space="preserve"><value>Control: no se evalúa para recomendación.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.LocalIpv6Unavailable" xml:space="preserve"><value>IPv6 local no disponible en esta conexión.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.FailFast" xml:space="preserve"><value>Medición interrumpida tras fallos.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.NxDomainFailed" xml:space="preserve"><value>Falló la comprobación NXDOMAIN.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.UnexpectedAnswersFailed" xml:space="preserve"><value>Recibió respuestas inesperadas.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.InsufficientValidSamples" xml:space="preserve"><value>Muestras válidas insuficientes ({0} de al menos {1}).</value></data>
+  <data name="Network.Dns.AllProviders.Reason.LowReliability" xml:space="preserve"><value>Fiabilidad por debajo del 90 % ({0}).</value></data>
+  <data name="Network.Dns.AllProviders.Reason.InsufficientCompleted" xml:space="preserve"><value>Pocas respuestas completadas para el total planificado.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.MissingCategoryMeasurements" xml:space="preserve"><value>Faltan mediciones en una o más categorías obligatorias.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.NoOfficialPair" xml:space="preserve"><value>Sin par oficial verificado para la configuración manual en Windows.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.EncryptedProtocol" xml:space="preserve"><value>Protocolo cifrado: no es una dirección convencional para la configuración manual en Windows.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.ProtocolNotRecommended" xml:space="preserve"><value>La recomendación automática considera solo UDP.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.UnknownPolicy" xml:space="preserve"><value>Política de filtrado desconocida.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.PreferredNotMeasured" xml:space="preserve"><value>Dirección preferida no medida en esta ejecución.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.AlternateNotMeasured" xml:space="preserve"><value>Dirección alternativa no medida en esta ejecución.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.AlternateNotEligible" xml:space="preserve"><value>Dirección alternativa no elegible: {0}</value></data>
+  <data name="Network.Dns.AllProviders.Reason.PairNotRecommended" xml:space="preserve"><value>El par oficial no cumple los criterios de recomendación.</value></data>
+  <data name="Benchmark.Network.SharedStatus" xml:space="preserve"><value>La ejecución compartida de la prueba de velocidad en Diagnóstico de Red sigue deshabilitada mientras esté pendiente la autorización para usar la infraestructura pública de Cloudflare. Esta prueba de Benchmark sigue disponible solo mediante acción explícita.</value></data>
+  <data name="DriverInfo.Filter.All" xml:space="preserve"><value>Dispositivos</value></data>
+  <data name="DriverInfo.Filter.AllHint" xml:space="preserve"><value>Mostrar todos los dispositivos y borrar búsqueda, categoría y estado.</value></data>
+  <data name="DriverInfo.Filter.ProblemsHint" xml:space="preserve"><value>Mostrar solo dispositivos presentes con un problema distinto de deshabilitado.</value></data>
+  <data name="DriverInfo.Filter.MissingHint" xml:space="preserve"><value>Mostrar solo dispositivos presentes con controlador ausente (código 28).</value></data>
 </root>

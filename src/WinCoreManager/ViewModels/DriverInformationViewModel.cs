@@ -35,6 +35,12 @@ public sealed partial class DriverInformationViewModel : ObservableObject
     public int Total => _devices.Count;
     public int ProblemCount => _devices.Count(item => item.HasProblem);
     public int MissingCount => _devices.Count(item => item.MissingDriver);
+    public bool IsAllFilter => StateFilter == 0;
+    public bool IsProblemFilter => StateFilter == 1;
+    public bool IsMissingFilter => StateFilter == 2;
+    public bool CanSelectAll => Total > 0;
+    public bool CanSelectProblems => ProblemCount > 0;
+    public bool CanSelectMissing => MissingCount > 0;
     [ObservableProperty] private bool _isReading;
     [ObservableProperty] private bool _partial;
     [ObservableProperty] private string _status = "";
@@ -45,7 +51,40 @@ public sealed partial class DriverInformationViewModel : ObservableObject
 
     partial void OnSearchChanged(string value) => Devices.Refresh();
     partial void OnCategoryChanged(string? value) => Devices.Refresh();
-    partial void OnStateFilterChanged(int value) => Devices.Refresh();
+    partial void OnStateFilterChanged(int value)
+    {
+        Devices.Refresh();
+        OnPropertyChanged(nameof(IsAllFilter));
+        OnPropertyChanged(nameof(IsProblemFilter));
+        OnPropertyChanged(nameof(IsMissingFilter));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSelectAll))]
+    private void SelectAllDevices()
+    {
+        if (!CanSelectAll) return;
+        Search = string.Empty;
+        Category = null;
+        StateFilter = 0;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSelectProblems))]
+    private void SelectProblemDevices()
+    {
+        if (!CanSelectProblems) return;
+        Search = string.Empty;
+        Category = null;
+        StateFilter = 1;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSelectMissing))]
+    private void SelectMissingDevices()
+    {
+        if (!CanSelectMissing) return;
+        Search = string.Empty;
+        Category = null;
+        StateFilter = 2;
+    }
 
     internal async Task OpenAsync()
     {
@@ -75,6 +114,14 @@ public sealed partial class DriverInformationViewModel : ObservableObject
             OnPropertyChanged(nameof(Total));
             OnPropertyChanged(nameof(ProblemCount));
             OnPropertyChanged(nameof(MissingCount));
+            OnPropertyChanged(nameof(CanSelectAll));
+            OnPropertyChanged(nameof(CanSelectProblems));
+            OnPropertyChanged(nameof(CanSelectMissing));
+            SelectAllDevicesCommand.NotifyCanExecuteChanged();
+            SelectProblemDevicesCommand.NotifyCanExecuteChanged();
+            SelectMissingDevicesCommand.NotifyCanExecuteChanged();
+            if (StateFilter == 1 && ProblemCount == 0 || StateFilter == 2 && MissingCount == 0)
+                StateFilter = 0;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { Status = LocalizationService.Current["Message.ScanCanceled"]; }
         catch (Exception ex) when (ex is not OutOfMemoryException)

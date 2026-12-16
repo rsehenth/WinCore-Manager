@@ -255,6 +255,7 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="CaretBrush" Value="{DynamicResource AccentTextBrush}" />
+        <Setter Property="Cursor" Value="IBeam" />
         <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}" />
         <Setter Property="SelectionOpacity" Value="0.45" />
         <Setter Property="Padding" Value="10,0" />

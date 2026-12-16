@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.1 - Unreleased
+
+### What's New
+
+- Added a complete DNS provider and candidate view with IPv4/IPv6 and filtering-policy filters, recommended-only filtering, search by name or address, comparable sorting, measured protocol/endpoint details and individual address copy.
+- Added short explanations above the Network Scanner adapter selection and the DNS Benchmark card.
+- Added clickable quick filters for Devices, With problems and Missing driver in My Computer → Driver Information.
+
+### Improvements
+
+- Made DNS candidate eligibility and recommendation status explicit, including clear ineligibility reasons and explicit unmeasured alternate addresses.
+- Removed the disabled integrated speed-test panel and internal authorization notice from Network Diagnostics; external speed-test links remain available on explicit user action.
+- Recorded the shared speed-test engine status in Benchmark → Network.
+
+### Bug Fixes
+
+- Fixed the hand cursor appearing over non-interactive content in Network & Internet.
+
 ## 1.1.0 - Stable
 
 ### English (US)

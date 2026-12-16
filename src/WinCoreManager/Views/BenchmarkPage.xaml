@@ -849,6 +849,8 @@
                                                Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding NetworkCap}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                                     <TextBlock Text="{loc:Loc Benchmark.Network.NotScored}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                                    <TextBlock Text="{loc:Loc Benchmark.Network.SharedStatus}" Style="{StaticResource Caption}"
+                                               TextWrapping="Wrap" Margin="0,6,0,0" />
                                 </StackPanel>
                             </DockPanel>
                         </Border>

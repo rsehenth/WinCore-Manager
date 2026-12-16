@@ -35,6 +35,7 @@ public partial class NetworkPage : UserControl
             dns.Confirm = ConfirmAction;
             dns.OpenCandidateSelector = OpenCandidateSelector;
             dns.OpenHistory = OpenDnsHistory;
+            dns.ShowAllProviders = OpenDnsAllProviders;
             PropertyChangedEventManager.AddHandler(dns, OnDnsPropertyChanged, nameof(DnsBenchmarkViewModel.ShowAdvancedColumns));
             UpdateDnsAdvancedColumns(dns.ShowAdvancedColumns);
         }
@@ -67,6 +68,7 @@ public partial class NetworkPage : UserControl
             if (dns.Confirm == ConfirmAction) dns.Confirm = null;
             if (dns.OpenCandidateSelector == OpenCandidateSelector) dns.OpenCandidateSelector = null;
             if (dns.OpenHistory == OpenDnsHistory) dns.OpenHistory = null;
+            if (dns.ShowAllProviders == OpenDnsAllProviders) dns.ShowAllProviders = null;
             PropertyChangedEventManager.RemoveHandler(dns, OnDnsPropertyChanged, nameof(DnsBenchmarkViewModel.ShowAdvancedColumns));
         }
         if (Diagnostics is { } diagnostics)
@@ -149,6 +151,12 @@ public partial class NetworkPage : UserControl
     {
         if (Dns is not { } dns) return;
         new DnsHistoryWindow(dns.HistoryStore, dns, Window.GetWindow(this)).ShowDialog();
+    }
+
+    private void OpenDnsAllProviders()
+    {
+        if (Dns is not { CurrentResult: not null } dns) return;
+        new DnsAllProvidersWindow(dns, Window.GetWindow(this)).ShowDialog();
     }
 
     private void OpenDiagnosticHistory()

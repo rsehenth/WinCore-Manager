@@ -73,15 +73,19 @@ internal static class DnsRanking
         return eligible.Length > 1 ? eligible : [];
     }
 
+    internal const double MinimumReliability = .9;
+
+    internal static int RequiredValidSamples(int plannedSamples) => Math.Max(8, (int)Math.Ceiling(plannedSamples * .7));
+
     internal static bool Eligible(DnsCandidateResult result, int plannedSamples) =>
         result.State == DnsCandidateState.Measured && result.NxDomain != DnsDiagnosis.Failed &&
         result.UnexpectedAnswers != DnsDiagnosis.Failed &&
-        result.Overall.ValidSamples >= Math.Max(8, (int)Math.Ceiling(plannedSamples * .7)) &&
-        Reliability(result.Overall) >= .9 &&
+        result.Overall.ValidSamples >= RequiredValidSamples(plannedSamples) &&
+        Reliability(result.Overall) >= MinimumReliability &&
         result.Overall.Successful + result.Overall.Failures + result.Overall.SuspectedFiltered >= plannedSamples &&
         result.ByCategory.Where(entry => IsMeasurement(entry.Key)).All(entry => entry.Value.ValidSamples > 0);
 
-    private static double Reliability(DnsStatistics stats)
+    internal static double Reliability(DnsStatistics stats)
     {
         var denominator = stats.Successful + stats.Failures + stats.SuspectedFiltered;
         return denominator == 0 ? 0 : (double)stats.Successful / denominator;

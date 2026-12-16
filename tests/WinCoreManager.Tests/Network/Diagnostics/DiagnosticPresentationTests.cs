@@ -180,9 +180,12 @@ public sealed class DiagnosticPresentationTests
                 Assert.IsType<Button>(page.FindName("ExternalSpeedtestButton"));
                 Assert.Null(page.FindName("DiagnosticsSummarySection"));
                 Assert.Null(page.FindName("DiagnosticsFindingsList"));
-                Assert.IsType<Border>(page.FindName("DiagnosticsInternetTestPanel"));
-                var internetStart = Assert.IsType<Button>(page.FindName("InternetTestStartButton"));
-                Assert.False(internetStart.IsEnabled);
+                Assert.Null(page.FindName("DiagnosticsInternetTestPanel"));
+                Assert.Null(page.FindName("InternetTestStartButton"));
+                Assert.DoesNotContain(Descendants<TextBlock>(page), text =>
+                    text.Text == loc["Network.Diagnostics.InternetTest.AuthorizationPending"]);
+                Assert.DoesNotContain(Descendants<TextBlock>(page), text =>
+                    text.Text == loc["Network.Diagnostics.InternetTest.SharedNote"]);
                 Assert.IsType<Button>(page.FindName("SaveDiagnosticsHistoryButton"));
                 var grid = Assert.IsType<DataGrid>(page.FindName("DiagnosticsTracerouteGrid"));
                 Assert.Equal(2, grid.Items.Count);

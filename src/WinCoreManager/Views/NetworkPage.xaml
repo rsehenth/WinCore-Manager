@@ -43,7 +43,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="{StaticResource PagePadding}">
+    <Grid Margin="{StaticResource PagePadding}" Cursor="Arrow">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -61,7 +61,7 @@
                     AutomationProperties.Name="{loc:Loc Network.Action.History}" />
         </HeaderedContentControl>
 
-        <TabControl x:Name="NetworkTabs" Grid.Row="1" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
+        <TabControl x:Name="NetworkTabs" Grid.Row="1" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}" Cursor="Arrow">
             <TabControl.ItemContainerStyle>
                 <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
                     <Setter Property="Padding" Value="14,9" />
@@ -71,10 +71,12 @@
             <!-- Aba 1: Scanner de Rede (preservado) -->
             <TabItem Header="{loc:Loc Network.Scanner.Title}">
                 <ScrollViewer x:Name="ScannerScroll" DataContext="{Binding Scanner}" Margin="0,6,0,0" Focusable="False"
-                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                              Cursor="Arrow" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <Border Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,10">
                         <StackPanel>
+                            <TextBlock x:Name="ScannerDescriptionText" Text="{loc:Loc Network.Scanner.Description}" Style="{StaticResource CaptionText}"
+                                       TextWrapping="Wrap" Margin="0,0,0,10" />
                             <WrapPanel>
                                 <StackPanel Margin="0,0,16,8">
                                     <TextBlock Text="{loc:Loc Network.Adapter.Label}" Style="{StaticResource CaptionText}" Margin="0,0,0,3" />
@@ -376,8 +378,10 @@
             <TabItem x:Name="DnsBenchmarkTab" Header="{loc:Loc Network.Dns.Title}"
                      Visibility="{Binding HasDnsBenchmark, Converter={StaticResource Show}}">
                 <ScrollViewer x:Name="DnsScroll" DataContext="{Binding DnsBenchmark}" Margin="0,6,0,0" Focusable="False"
-                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                              Cursor="Arrow" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
+                    <TextBlock x:Name="DnsDescriptionText" Text="{loc:Loc Network.Dns.Simple.Description}" Style="{StaticResource CaptionText}"
+                               TextWrapping="Wrap" Margin="4,2,4,8" />
 
                     <!-- Configuração -->
                     <Border Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,0,0,8">
@@ -607,10 +611,6 @@
 
                     <!-- Resultados -->
                     <Grid>
-                        <TextBlock Text="{loc:Loc Network.Dns.Simple.Intro}" Style="{StaticResource CaptionText}"
-                                   TextWrapping="Wrap" Margin="4,4,4,8"
-                                   Visibility="{Binding ShowEmpty, Converter={StaticResource Show}}" />
-
                         <StackPanel Visibility="{Binding HasResults, Converter={StaticResource Show}}">
                             <Border x:Name="DnsRecommendationsSection" Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,10">
                                 <StackPanel>
@@ -649,6 +649,11 @@
                                             <TextBlock x:Name="DnsEligibleProvidersCount" Text="{Binding EligibleProviderCount}"
                                                        Style="{StaticResource ValueText}" FontSize="16" VerticalAlignment="Center" />
                                         </StackPanel>
+                                        <Button x:Name="DnsAllProvidersButton" Content="{loc:Loc Network.Dns.AllProviders.Open}"
+                                                Command="{Binding OpenAllProvidersCommand}"
+                                                IsEnabled="{Binding CanOpenAllProviders}"
+                                                AutomationProperties.Name="{loc:Loc Network.Dns.AllProviders.Open}"
+                                                VerticalAlignment="Center" Margin="0,0,0,4" />
                                     </WrapPanel>
 
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
@@ -1096,7 +1101,7 @@
             <!-- Aba 3: Diagnóstico de Rede -->
             <TabItem x:Name="DiagnosticsTab" Header="{loc:Loc Network.Diagnostics.Title}"
                      Visibility="{Binding HasDiagnostics, Converter={StaticResource Show}}">
-                <ScrollViewer x:Name="DiagnosticsScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0">
+                <ScrollViewer x:Name="DiagnosticsScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0" Cursor="Arrow">
                     <StackPanel DataContext="{Binding Diagnostics}">
 
                         <!-- 1. Informações da conexão -->
@@ -1661,108 +1666,12 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Informações técnicas complementares, sob demanda -->
-                        <!-- 4. Teste de velocidade da Internet (integrado compartilhado e serviços externos) -->
+                        <!-- 4. Teste de velocidade da Internet (serviços externos) -->
                         <Border x:Name="DiagnosticsExternalSpeedSection" Padding="17,8" Margin="0,0,0,10">
                             <StackPanel>
                                 <TextBlock Text="{loc:Loc Network.Diagnostics.Section.SpeedTest}" Style="{StaticResource SectionText}" />
-                                <TextBlock Text="{loc:Loc Network.Diagnostics.InternetTest.SharedNote}" Style="{StaticResource CaptionText}"
-                                           TextWrapping="Wrap" Margin="0,4,0,8" />
-
-                                <Border x:Name="DiagnosticsInternetTestPanel" Background="{DynamicResource SubtleBgBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                        CornerRadius="{StaticResource RadiusMd}" Padding="12,10" Margin="0,0,0,10">
-                                    <StackPanel>
-                                        <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,8"
-                                                Visibility="{Binding ShowInternetTestAuthorizationNotice, Converter={StaticResource Show}}">
-                                            <TextBlock Text="{loc:Loc Network.Diagnostics.InternetTest.AuthorizationPending}" TextWrapping="Wrap" />
-                                        </Border>
-                                        <DockPanel Margin="0,0,0,6">
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Button x:Name="InternetTestStartButton" Style="{StaticResource PrimaryButton}"
-                                                        Content="{loc:Loc Network.Diagnostics.InternetTest.Action.Start}"
-                                                        Command="{Binding StartInternetTestCommand}"
-                                                        IsEnabled="{Binding CanStartInternetTest}"
-                                                        ToolTip="{loc:Loc Network.Diagnostics.InternetTest.AuthorizationPending}"
-                                                        ToolTipService.ShowOnDisabled="True" />
-                                                <Button x:Name="InternetTestCancelButton" Content="{loc:Loc Network.Action.Cancel}"
-                                                        Command="{Binding CancelCommand}" IsEnabled="{Binding CanCancel}"
-                                                        Visibility="{Binding IsInternetTestRunning, Converter={StaticResource Show}}" Margin="8,0,0,0" />
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Margin="0,0,8,0">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
-                                                            <Setter Property="FontSize" Value="14" />
-                                                            <Setter Property="Text" Value="&#xE946;" />
-                                                            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding InternetTestStatusTone}" Value="Success">
-                                                                    <Setter Property="Text" Value="&#xE73E;" />
-                                                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding InternetTestStatusTone}" Value="Warning">
-                                                                    <Setter Property="Text" Value="&#xE7BA;" />
-                                                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding InternetTestStatusTone}" Value="Danger">
-                                                                    <Setter Property="Text" Value="&#xEA39;" />
-                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding InternetTestStatusTone}" Value="Info">
-                                                                    <Setter Property="Text" Value="&#xE895;" />
-                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                                <TextBlock x:Name="InternetTestStatusText" Text="{Binding InternetTestStatusText}" FontWeight="SemiBold"
-                                                           TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                                                <TextBlock Text="{Binding InternetTestPhaseText}" Style="{StaticResource CaptionText}"
-                                                           Margin="8,0,0,0" VerticalAlignment="Center" />
-                                            </StackPanel>
-                                        </DockPanel>
-                                        <ProgressBar x:Name="InternetTestProgressBar" Minimum="0" Maximum="100"
-                                                     Value="{Binding InternetTestProgress, Mode=OneWay}" Margin="0,0,0,8"
-                                                     AutomationProperties.Name="{loc:Loc Network.Accessibility.Progress}"
-                                                     Visibility="{Binding IsInternetTestRunning, Converter={StaticResource Show}}" />
-                                        <WrapPanel Margin="0,0,0,4">
-                                            <StackPanel MinWidth="150" Margin="0,0,18,6">
-                                                <TextBlock Text="{loc:Loc Network.Diagnostics.InternetTest.Download}" Style="{StaticResource DetailLabel}" />
-                                                <TextBlock x:Name="InternetTestDownloadValue" Text="{Binding InternetTestDownloadText}"
-                                                           Style="{StaticResource ValueText}" FontSize="18" />
-                                            </StackPanel>
-                                            <StackPanel MinWidth="150" Margin="0,0,18,6">
-                                                <TextBlock Text="{loc:Loc Network.Diagnostics.InternetTest.Upload}" Style="{StaticResource DetailLabel}" />
-                                                <TextBlock x:Name="InternetTestUploadValue" Text="{Binding InternetTestUploadText}"
-                                                           Style="{StaticResource ValueText}" FontSize="18" />
-                                            </StackPanel>
-                                            <StackPanel MinWidth="190" Margin="0,0,18,6">
-                                                <TextBlock Text="{loc:Loc Network.Diagnostics.InternetTest.Latency}" Style="{StaticResource DetailLabel}" />
-                                                <TextBlock x:Name="InternetTestLatencyValue" Text="{Binding InternetTestLatencyText}"
-                                                           Style="{StaticResource ValueText}" FontSize="18" />
-                                                <TextBlock Text="{Binding InternetTestJitterText}" Style="{StaticResource OptionalCaptionText}"
-                                                           TextWrapping="Wrap" />
-                                            </StackPanel>
-                                        </WrapPanel>
-                                        <WrapPanel Margin="0,0,0,4">
-                                            <StackPanel MinWidth="210" Margin="0,0,18,4">
-                                                <TextBlock Text="{loc:Loc Network.Diagnostics.InternetTest.Server}" Style="{StaticResource DetailLabel}" />
-                                                <TextBlock Text="{Binding InternetTestServerText}" Style="{StaticResource DetailValue}" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                            <StackPanel MinWidth="230" Margin="0,0,18,4">
-                                                <TextBlock Text="{loc:Loc Network.Diagnostics.InternetTest.Transferred}" Style="{StaticResource DetailLabel}" />
-                                                <TextBlock Text="{Binding InternetTestDataText}" Style="{StaticResource DetailValue}" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                        </WrapPanel>
-                                        <TextBlock Text="{Binding InternetTestMeasuredAtText}" Style="{StaticResource OptionalCaptionText}"
-                                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                                    </StackPanel>
-                                </Border>
-
                                 <TextBlock Text="{loc:Loc Network.Diagnostics.External.Description}" Style="{StaticResource CaptionText}"
-                                           TextWrapping="Wrap" Margin="0,0,0,8" />
+                                           TextWrapping="Wrap" Margin="0,4,0,8" />
                                 <WrapPanel>
                                     <Button x:Name="ExternalCloudflareButton" Content="{loc:Loc Network.Diagnostics.External.Cloudflare}"
                                             Command="{Binding OpenCloudflareCommand}" Margin="0,0,8,4" />
