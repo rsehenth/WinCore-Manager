@@ -9313,16 +9313,18 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Dns.AllProviders.NotApplicable" xml:space="preserve"><value>Not applicable</value></data>
   <data name="Network.Dns.AllProviders.NotApplicableDoh" xml:space="preserve"><value>Not applicable (DoH)</value></data>
   <data name="Network.Dns.AllProviders.NotApplicableDot" xml:space="preserve"><value>Not applicable (DoT)</value></data>
-  <data name="Network.Dns.AllProviders.Recommended" xml:space="preserve"><value>Recommended</value></data>
+  <data name="Network.Dns.AllProviders.Recommended" xml:space="preserve"><value>Recommended for manual setup</value></data>
   <data name="Network.Dns.AllProviders.NotRecommended" xml:space="preserve"><value>Not recommended</value></data>
   <data name="Network.Dns.AllProviders.NotEvaluated" xml:space="preserve"><value>Not evaluated</value></data>
-  <data name="Network.Dns.AllProviders.Eligible" xml:space="preserve"><value>Eligible</value></data>
+  <data name="Network.Dns.AllProviders.Eligible" xml:space="preserve"><value>Technically eligible</value></data>
+  <data name="Network.Dns.AllProviders.Column.MeasurementStatus" xml:space="preserve"><value>Technical measurement result</value></data>
+  <data name="Network.Dns.AllProviders.InRecommendedPair" xml:space="preserve"><value>Technically eligible · part of a recommended pair</value></data>
   <data name="Network.Dns.AllProviders.CopyPreferred" xml:space="preserve"><value>Copy preferred DNS {0}</value></data>
   <data name="Network.Dns.AllProviders.CopyAlternate" xml:space="preserve"><value>Copy alternate DNS {0}</value></data>
   <data name="Network.Dns.AllProviders.CopyAddress" xml:space="preserve"><value>Copy address {0}</value></data>
   <data name="Network.Dns.AllProviders.Count" xml:space="preserve"><value>Showing {0} of {1}</value></data>
   <data name="Network.Dns.AllProviders.ProvidersNote" xml:space="preserve"><value>Alternate addresses are shown only when measured. Recommendations follow the same rules and limits as the main view.</value></data>
-  <data name="Network.Dns.AllProviders.MeasurementsNote" xml:space="preserve"><value>Each row represents a protocol and endpoint combination measured or attempted. DoH and DoT are not converted into conventional Windows addresses.</value></data>
+  <data name="Network.Dns.AllProviders.MeasurementsNote" xml:space="preserve"><value>Each row represents a protocol and endpoint combination measured or attempted. DoH and DoT are not converted into conventional Windows addresses. “Technically eligible” means the measurement met the sample and reliability criteria; recommendations for manual Windows configuration are made per pair in the Providers and candidates tab.</value></data>
   <data name="Network.Dns.AllProviders.Empty" xml:space="preserve"><value>No provider or candidate matches the filters.</value></data>
   <data name="Network.Dns.AllProviders.MeasurementsEmpty" xml:space="preserve"><value>No measured combination matches the filters.</value></data>
   <data name="Network.Dns.AllProviders.Reason.Eligible" xml:space="preserve"><value>Official pair measured with both addresses approved.</value></data>
@@ -9344,7 +9346,7 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Dns.AllProviders.Reason.AlternateNotMeasured" xml:space="preserve"><value>Alternate address not measured in this run.</value></data>
   <data name="Network.Dns.AllProviders.Reason.AlternateNotEligible" xml:space="preserve"><value>Alternate address not eligible: {0}</value></data>
   <data name="Network.Dns.AllProviders.Reason.PairNotRecommended" xml:space="preserve"><value>Official pair does not meet the recommendation criteria.</value></data>
-  <data name="Benchmark.Network.SharedStatus" xml:space="preserve"><value>The shared speed-test trigger in Network Diagnostics remains disabled while authorization to use Cloudflare&apos;s public infrastructure is pending. This Benchmark test remains available on explicit action only.</value></data>
+  <data name="Benchmark.Network.UseExternal" xml:space="preserve"><value>The built-in internet test is not available in this version. To measure your connection speed, use the external services in Network &amp; Internet → Network Diagnostics.</value></data>
   <data name="DriverInfo.Filter.All" xml:space="preserve"><value>Devices</value></data>
   <data name="DriverInfo.Filter.AllHint" xml:space="preserve"><value>Show all devices and clear search, category, and state.</value></data>
   <data name="DriverInfo.Filter.ProblemsHint" xml:space="preserve"><value>Show only present devices with a problem other than disabled.</value></data>

@@ -267,7 +267,7 @@
                                         <DataGridTextColumn Header="{loc:Loc Network.Dns.Column.State}" Binding="{Binding StateText}"
                                                             SortMemberPath="State" Width="156" MinWidth="136"
                                                             ElementStyle="{StaticResource TrimmedCell}" />
-                                        <DataGridTextColumn Header="{loc:Loc Network.Dns.AllProviders.Column.Status}" Binding="{Binding StatusText}"
+                                        <DataGridTextColumn Header="{loc:Loc Network.Dns.AllProviders.Column.MeasurementStatus}" Binding="{Binding StatusText}"
                                                             Width="1.9*" MinWidth="250" CanUserSort="False"
                                                             ElementStyle="{StaticResource TrimmedCell}" />
                                     </DataGrid.Columns>

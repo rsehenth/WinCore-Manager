@@ -828,7 +828,8 @@
             <TabItem Header="{loc:Loc Benchmark.Tab.Network}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
                     <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
-                        <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,12">
+                        <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,12"
+                                Visibility="{Binding IsNetworkTestAvailable, Converter={StaticResource Show}}">
                             <DockPanel>
                                 <TextBlock Text="&#xE7BA;" Style="{StaticResource IconText}" Margin="0,2,10,0" VerticalAlignment="Top"
                                            Foreground="{DynamicResource WarningBrush}" />
@@ -838,7 +839,7 @@
                                 </StackPanel>
                             </DockPanel>
                         </Border>
-                        <Border Style="{StaticResource Panel}">
+                        <Border Style="{StaticResource Panel}" Visibility="{Binding IsNetworkTestAvailable, Converter={StaticResource Show}}">
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{loc:Loc Benchmark.Network.Run}"
                                         Command="{Binding RunNetworkCommand}" IsEnabled="{Binding IsIdle}" VerticalAlignment="Center" Margin="16,0,0,0" />
@@ -849,8 +850,6 @@
                                                Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding NetworkCap}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                                     <TextBlock Text="{loc:Loc Benchmark.Network.NotScored}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
-                                    <TextBlock Text="{loc:Loc Benchmark.Network.SharedStatus}" Style="{StaticResource Caption}"
-                                               TextWrapping="Wrap" Margin="0,6,0,0" />
                                 </StackPanel>
                             </DockPanel>
                         </Border>

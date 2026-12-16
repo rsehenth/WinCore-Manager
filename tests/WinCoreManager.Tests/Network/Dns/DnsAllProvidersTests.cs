@@ -224,6 +224,15 @@ public sealed class DnsAllProvidersTests
         Assert.Equal("https://cloudflare-dns.com/dns-query", dohMeasurement.EndpointText);
         Assert.True(dohMeasurement.IsEncrypted);
         Assert.Null(dohMeasurement.CopyAddress);
+        // A measurement is technically eligible; only a pair is recommended for manual Windows configuration.
+        var loc = LocalizationService.Current;
+        var cloudflareMeasurement = Assert.Single(vm.MeasurementRows, row => row.Protocol == DnsProtocol.Udp &&
+            row.AddressText == "1.1.1.1");
+        Assert.True(cloudflareMeasurement.IsRecommended);
+        Assert.Equal(loc["Network.Dns.AllProviders.InRecommendedPair"], cloudflareMeasurement.StatusText);
+        Assert.StartsWith(loc["Network.Dns.AllProviders.Eligible"], cloudflareMeasurement.StatusText);
+        Assert.DoesNotContain(loc["Network.Dns.AllProviders.Recommended"], cloudflareMeasurement.StatusText);
+        Assert.StartsWith(loc["Network.Dns.AllProviders.Recommended"], cloudflare.StatusText);
 
         var customRow = Assert.Single(vm.ProviderRows, row => row.ProviderName == "Custom DNS");
         Assert.False(customRow.IsRecommended);

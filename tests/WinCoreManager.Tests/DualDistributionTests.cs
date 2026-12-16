@@ -233,6 +233,97 @@ public sealed class DualDistributionTests
     });
 
     [Fact]
+    public async Task Windows_logon_launch_keeps_the_installed_offer_in_the_panel_without_asking()
+    {
+        Assert.False(App.AsksInstalledUpdateOnSplash([SingleInstanceChannel.WindowsStartupArgument]));
+        Assert.True(App.AsksInstalledUpdateOnSplash([]));
+        Assert.True(App.AsksInstalledUpdateOnSplash([AdministratorHandoff.StartupOption, "1", Guid.NewGuid().ToString()]));
+
+        using var fixture = new ReleaseFixture();
+        using var folder = new Scratch();
+        var executable = Directory.CreateDirectory(Path.Combine(folder.Path, "installed")).FullName;
+        File.WriteAllText(Path.Combine(executable, SetupInstallation.Marker), "");
+        var settings = new SettingsService(executable, Path.Combine(folder.Path, "profile"));
+        settings.Settings.CheckUpdatesOnStartup = true;
+        var vm = new SelfUpdateViewModel(settings, fixture.Releases, Rc, executable, fixture.PublicKey,
+            session: new(elevated: false))
+        {
+            CanCloseApp = () => true,
+            ConfirmUpdate = _ => throw new InvalidOperationException("The Panel dialog cannot be used during startup."),
+            CloseForUpdate = () => throw new InvalidOperationException("A logon launch cannot close the app."),
+        };
+
+        await vm.UpdateOnStartupAsync(_ => { }, default, App.AsksInstalledUpdateOnSplash(
+            [SingleInstanceChannel.WindowsStartupArgument]) ? (_, _) => Task.FromResult(true) : null);
+
+        Assert.Equal(0, fixture.AssetRequests);
+        Assert.Equal(UpdateState.Available, vm.State);
+        Assert.True(vm.ShowBanner);
+        Assert.True(vm.ApplyUpdateCommand.CanExecute(null));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Installed_splash_deadline_means_not_now_and_never_stops_an_approved_download(bool approve) =>
+        WpfTestThread.Run(async () =>
+    {
+        // Long enough for the approval click to win, short enough to elapse during the paused download.
+        var deadline = TimeSpan.FromMilliseconds(approve ? 1500 : 400);
+        using var fixture = new ReleaseFixture { PauseInstaller = approve };
+        using var folder = new Scratch();
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var executable = Directory.CreateDirectory(Path.Combine(folder.Path, "installed")).FullName;
+        File.WriteAllText(Path.Combine(executable, SetupInstallation.Marker), "");
+        var settings = new SettingsService(executable, Path.Combine(folder.Path, "profile"));
+        settings.Settings.CheckUpdatesOnStartup = true;
+        var vm = new SelfUpdateViewModel(settings, fixture.Releases, Rc, executable, fixture.PublicKey,
+            session: new(elevated: false))
+        {
+            CanCloseApp = () => true,
+            ConfirmUpdate = _ => throw new InvalidOperationException("The Panel dialog cannot be used during startup."),
+            CloseForUpdate = () => throw new InvalidOperationException("This test never reaches the handoff."),
+        };
+        var host = SplashHost.Start(() => new SplashWindow(AppTheme.Light, "WinCore", Rc.ToString(), "")
+            { CancelStartupUpdate = cancellation.Cancel, UpdateDecisionTimeout = deadline });
+        var splash = Assert.IsType<SplashWindow>(host.Window);
+        var partialDownload = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var update = vm.UpdateOnStartupAsync(status =>
+        {
+            host.ReportUpdate(status);
+            if (status.Transfer is { Bytes: > 0, Fraction: < 1 }) partialDownload.TrySetResult();
+        }, cancellation.Token, host.ConfirmInstalledUpdateAsync);
+        try
+        {
+            await WaitForConsentAsync(splash, cancellation.Token);
+            if (!approve)
+            {
+                await update.WaitAsync(cancellation.Token);
+                Assert.Equal(0, fixture.AssetRequests);
+                Assert.Equal(UpdateState.Available, vm.State);
+                Assert.True(vm.ShowBanner);
+                Assert.False(await splash.Dispatcher.InvokeAsync(() => splash.UpdateChoices.IsVisible));
+                return;
+            }
+
+            await splash.Dispatcher.InvokeAsync(() => splash.AcceptUpdate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+            await partialDownload.Task.WaitAsync(cancellation.Token);
+            await Task.Delay(deadline * 3, cancellation.Token);
+            Assert.False(update.IsCompleted);
+            Assert.Equal(UpdateState.Downloading, vm.State);
+            await splash.Dispatcher.InvokeAsync(() => splash.CancelTransfer.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
+            await update;
+            Assert.Equal(UpdateState.Canceled, vm.State);
+        }
+        finally
+        {
+            cancellation.Cancel();
+            host.Close();
+            Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
+        }
+    });
+
+    [Fact]
     public Task Installed_splash_relaunch_surfaces_pending_consent_without_deciding() => WpfTestThread.Run(async () =>
     {
         using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(10));

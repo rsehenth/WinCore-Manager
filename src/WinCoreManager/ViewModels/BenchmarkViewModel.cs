@@ -62,6 +62,9 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     internal Func<string, string, string?>? PickSavePath { get; set; }
     /// <summary>Teste de rede injetável (endpoint de produção por padrão).</summary>
     internal Func<NetworkBenchmark> NetworkFactory { get; set; } = () => new NetworkBenchmark();
+    // The built-in speed test stays unreachable until the provider's authorization is documented.
+    internal bool NetworkTestAuthorized { get; init; } = InternetTestAuthorization.ProviderUseAuthorized;
+    public bool IsNetworkTestAvailable => NetworkTestAuthorized;
     internal INetworkOperationGate? NetworkOperations { get; init; }
     /// <summary>Escala de duração dos testes (1 = metodologia WCS-1). Menor só nos testes automatizados.</summary>
     internal double DurationScale { get; set; } = 1;
@@ -323,7 +326,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     /// <summary>Executa um teste com exclusão mútua, cancelamento e tempo máximo; salva o resultado (inclusive falha e cancelamento).</summary>
     internal async Task Run(BenchmarkKind kind)
     {
-        if (IsLoading) return;
+        if (IsLoading || kind == BenchmarkKind.Network && !NetworkTestAuthorized) return;
         if (!await _gate.WaitAsync(0))
         {
             Message = L("Benchmark.Busy");
@@ -335,7 +338,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         var declined = (kind == BenchmarkKind.Full && ConfirmFull?.Invoke() != true) ||
             (kind == BenchmarkKind.Network && Confirm?.Invoke(L("Benchmark.Network.Title"),
                 L("Benchmark.Network.Confirm", NetworkBenchmark.DefaultEndpoint.Host, N(NetworkBenchmark.DefaultCapBytes * 2 / 1e6)),
-                "Benchmark.Network.Run") == false);
+                "Benchmark.Network.Run") != true);
         if (declined)
         {
             _gate.Release();
@@ -910,7 +913,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     private void RenderNetwork()
     {
         var run = InternetTestResults.LatestCompatible(_runs);
-        NetworkEmpty = run is null ? L("Benchmark.Network.Empty") : "";
+        NetworkEmpty = run is not null ? "" : L(NetworkTestAuthorized ? "Benchmark.Network.Empty" : "Benchmark.Network.UseExternal");
         NetworkCap = L("Benchmark.Network.Cap", N(NetworkBenchmark.DefaultCapBytes * 2 / 1e6));
         var n = run?.Network;
         NetworkTiles =

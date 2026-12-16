@@ -9313,16 +9313,18 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Dns.AllProviders.NotApplicable" xml:space="preserve"><value>Não aplicável</value></data>
   <data name="Network.Dns.AllProviders.NotApplicableDoh" xml:space="preserve"><value>Não aplicável (DoH)</value></data>
   <data name="Network.Dns.AllProviders.NotApplicableDot" xml:space="preserve"><value>Não aplicável (DoT)</value></data>
-  <data name="Network.Dns.AllProviders.Recommended" xml:space="preserve"><value>Recomendado</value></data>
+  <data name="Network.Dns.AllProviders.Recommended" xml:space="preserve"><value>Recomendado para configuração manual</value></data>
   <data name="Network.Dns.AllProviders.NotRecommended" xml:space="preserve"><value>Não recomendado</value></data>
   <data name="Network.Dns.AllProviders.NotEvaluated" xml:space="preserve"><value>Não avaliado</value></data>
-  <data name="Network.Dns.AllProviders.Eligible" xml:space="preserve"><value>Elegível</value></data>
+  <data name="Network.Dns.AllProviders.Eligible" xml:space="preserve"><value>Tecnicamente elegível</value></data>
+  <data name="Network.Dns.AllProviders.Column.MeasurementStatus" xml:space="preserve"><value>Resultado técnico da medição</value></data>
+  <data name="Network.Dns.AllProviders.InRecommendedPair" xml:space="preserve"><value>Tecnicamente elegível · integra um par recomendado</value></data>
   <data name="Network.Dns.AllProviders.CopyPreferred" xml:space="preserve"><value>Copiar DNS preferencial {0}</value></data>
   <data name="Network.Dns.AllProviders.CopyAlternate" xml:space="preserve"><value>Copiar DNS alternativo {0}</value></data>
   <data name="Network.Dns.AllProviders.CopyAddress" xml:space="preserve"><value>Copiar endereço {0}</value></data>
   <data name="Network.Dns.AllProviders.Count" xml:space="preserve"><value>Exibindo {0} de {1}</value></data>
   <data name="Network.Dns.AllProviders.ProvidersNote" xml:space="preserve"><value>Endereços alternativos são exibidos somente quando medidos. A recomendação segue as mesmas regras e limites da tela principal.</value></data>
-  <data name="Network.Dns.AllProviders.MeasurementsNote" xml:space="preserve"><value>Cada linha representa uma combinação de protocolo e endpoint medida ou tentada. DoH e DoT não são convertidos em endereços convencionais do Windows.</value></data>
+  <data name="Network.Dns.AllProviders.MeasurementsNote" xml:space="preserve"><value>Cada linha representa uma combinação de protocolo e endpoint medida ou tentada. DoH e DoT não são convertidos em endereços convencionais do Windows. “Tecnicamente elegível” indica que a medição atendeu aos critérios de amostras e confiabilidade; a recomendação para configuração manual no Windows é feita por par, na aba Provedores e candidatos.</value></data>
   <data name="Network.Dns.AllProviders.Empty" xml:space="preserve"><value>Nenhum provedor ou candidato corresponde aos filtros.</value></data>
   <data name="Network.Dns.AllProviders.MeasurementsEmpty" xml:space="preserve"><value>Nenhuma combinação medida corresponde aos filtros.</value></data>
   <data name="Network.Dns.AllProviders.Reason.Eligible" xml:space="preserve"><value>Par oficial medido com ambos os endereços aprovados.</value></data>
@@ -9344,7 +9346,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Dns.AllProviders.Reason.AlternateNotMeasured" xml:space="preserve"><value>Endereço alternativo não medido nesta execução.</value></data>
   <data name="Network.Dns.AllProviders.Reason.AlternateNotEligible" xml:space="preserve"><value>Endereço alternativo não elegível: {0}</value></data>
   <data name="Network.Dns.AllProviders.Reason.PairNotRecommended" xml:space="preserve"><value>Par oficial não atende aos critérios de recomendação.</value></data>
-  <data name="Benchmark.Network.SharedStatus" xml:space="preserve"><value>O acionamento compartilhado do teste de velocidade no Diagnóstico de Rede permanece desabilitado enquanto a autorização de uso da infraestrutura pública da Cloudflare estiver pendente. Este teste do Benchmark continua disponível apenas por ação explícita.</value></data>
+  <data name="Benchmark.Network.UseExternal" xml:space="preserve"><value>O teste de internet integrado não está disponível nesta versão. Para medir a velocidade da conexão, use os serviços externos em Rede e Internet → Diagnóstico de Rede.</value></data>
   <data name="DriverInfo.Filter.All" xml:space="preserve"><value>Dispositivos</value></data>
   <data name="DriverInfo.Filter.AllHint" xml:space="preserve"><value>Mostrar todos os dispositivos e limpar pesquisa, categoria e estado.</value></data>
   <data name="DriverInfo.Filter.ProblemsHint" xml:space="preserve"><value>Mostrar somente dispositivos presentes com problema diferente de desativado.</value></data>

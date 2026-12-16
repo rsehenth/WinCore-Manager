@@ -324,9 +324,9 @@ public sealed class DriverInformationInventoryTests
             window.Show();
             await vm.ShowDriversViewCommand.ExecuteAsync(null);
             window.UpdateLayout();
-            var all = Assert.IsType<Button>(page.FindName("DriverAllFilterButton"));
-            var problems = Assert.IsType<Button>(page.FindName("DriverProblemFilterButton"));
-            var missing = Assert.IsType<Button>(page.FindName("DriverMissingFilterButton"));
+            var all = Assert.IsType<FilterButton>(page.FindName("DriverAllFilterButton"));
+            var problems = Assert.IsType<FilterButton>(page.FindName("DriverProblemFilterButton"));
+            var missing = Assert.IsType<FilterButton>(page.FindName("DriverMissingFilterButton"));
             var grid = Assert.IsType<DataGrid>(page.FindName("DriverInfoGrid"));
             Assert.Equal(5, grid.Items.Count);
             Assert.True(problems.Command!.CanExecute(null));
@@ -337,6 +337,21 @@ public sealed class DriverInformationInventoryTests
             Assert.Equal(1, drivers.StateFilter);
             Assert.True(drivers.IsProblemFilter);
             Assert.Equal(2, grid.Items.Count);
+            var loc = LocalizationService.Current;
+            var problemsPeer = Peer(problems);
+            Assert.Equal(System.Windows.Automation.Peers.AutomationControlType.RadioButton, problemsPeer.GetAutomationControlType());
+            Assert.True(Selection(problemsPeer).IsSelected);
+            Assert.False(Selection(Peer(all)).IsSelected);
+            Assert.Null(problemsPeer.GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke));
+            Assert.Equal($"{loc["DriverInfo.Problems"]}, {drivers.ProblemCount}", problemsPeer.GetName());
+            Assert.Equal($"{loc["DriverInfo.Filter.All"]}, {drivers.Total}", Peer(all).GetName());
+            Assert.True(problemsPeer.IsEnabled());
+            Selection(Peer(all)).Select();
+            await page.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+            Assert.Equal(0, drivers.StateFilter);
+            Assert.True(Selection(Peer(all)).IsSelected);
+            problems.Command.Execute(null);
+            window.UpdateLayout();
 
             missing.Command.Execute(null);
             window.UpdateLayout();
@@ -368,10 +383,21 @@ public sealed class DriverInformationInventoryTests
             okWindow.Show();
             await okVm.ShowDriversViewCommand.ExecuteAsync(null);
             okWindow.UpdateLayout();
-            Assert.False(Assert.IsType<Button>(okPage.FindName("DriverProblemFilterButton")).IsEnabled);
-            Assert.False(Assert.IsType<Button>(okPage.FindName("DriverMissingFilterButton")).IsEnabled);
-            Assert.True(Assert.IsType<Button>(okPage.FindName("DriverAllFilterButton")).IsEnabled);
+            Assert.False(Assert.IsType<FilterButton>(okPage.FindName("DriverProblemFilterButton")).IsEnabled);
+            Assert.False(Peer(Assert.IsType<FilterButton>(okPage.FindName("DriverProblemFilterButton"))).IsEnabled());
+            Assert.Throws<System.Windows.Automation.ElementNotEnabledException>(() =>
+                Selection(Peer(Assert.IsType<FilterButton>(okPage.FindName("DriverMissingFilterButton")))).Select());
+            Assert.False(Assert.IsType<FilterButton>(okPage.FindName("DriverMissingFilterButton")).IsEnabled);
+            Assert.True(Assert.IsType<FilterButton>(okPage.FindName("DriverAllFilterButton")).IsEnabled);
         }
         finally { okWindow.Close(); }
     });
+
+    private static System.Windows.Automation.Peers.AutomationPeer Peer(FilterButton button) =>
+        System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(button);
+
+    private static System.Windows.Automation.Provider.ISelectionItemProvider Selection(
+        System.Windows.Automation.Peers.AutomationPeer peer) =>
+        Assert.IsAssignableFrom<System.Windows.Automation.Provider.ISelectionItemProvider>(
+            peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.SelectionItem));
 }

@@ -12,8 +12,8 @@
 ### Improvements
 
 - Made DNS candidate eligibility and recommendation status explicit, including clear ineligibility reasons and explicit unmeasured alternate addresses.
-- Removed the disabled integrated speed-test panel and internal authorization notice from Network Diagnostics; external speed-test links remain available on explicit user action.
-- Recorded the shared speed-test engine status in Benchmark → Network.
+- Removed the disabled integrated speed-test panel from Network Diagnostics; external speed-test links remain available on explicit user action.
+- Disabled the built-in internet test in Benchmark → Network; the external speed-test services in Network Diagnostics remain available.
 
 ### Bug Fixes
 

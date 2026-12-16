@@ -456,10 +456,11 @@ public sealed partial class DnsAllProvidersViewModel : ObservableObject
         string statusText;
         if (!assessment.IsEligible)
             statusText = ReasonText(assessment, loc, culture);
+        // A measurement is only technically eligible; recommendations are made per pair in the Providers tab.
         else if (encrypted)
-            statusText = loc["Network.Dns.AllProviders.Reason.EncryptedProtocol"];
+            statusText = $"{loc["Network.Dns.AllProviders.Eligible"]} · {loc["Network.Dns.AllProviders.Reason.EncryptedProtocol"]}";
         else if (isRecommended)
-            statusText = loc["Network.Dns.AllProviders.Recommended"];
+            statusText = loc["Network.Dns.AllProviders.InRecommendedPair"];
         else
             statusText = loc["Network.Dns.AllProviders.Eligible"];
 

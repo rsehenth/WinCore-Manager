@@ -16,6 +16,7 @@ public partial class SplashWindow : Window
     private readonly string _installed;
     private TaskCompletionSource<bool>? _updateDecision;
     internal Action? CancelStartupUpdate { get; init; }
+    internal TimeSpan UpdateDecisionTimeout { get; init; } = TimeSpan.FromSeconds(60);
 
     internal SplashWindow(AppTheme theme, string tagline, string version, string status, bool? highContrast = null)
     {
@@ -110,7 +111,9 @@ public partial class SplashWindow : Window
         UpdateChoices.Visibility = Visibility.Visible;
         Activate();
         DeferUpdate.Focus();
-        try { return await decision.Task.WaitAsync(token); }
+        // The deadline covers only the question; an unanswered offer is "Not now", never consent.
+        try { return await decision.Task.WaitAsync(UpdateDecisionTimeout, token); }
+        catch (TimeoutException) { return false; }
         finally
         {
             UpdateChoices.Visibility = Visibility.Collapsed;

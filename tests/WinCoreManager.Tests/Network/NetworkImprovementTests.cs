@@ -66,13 +66,14 @@ public sealed class NetworkImprovementTests
     }
 
     [Fact]
-    public void Benchmark_network_section_records_shared_engine_status_in_all_languages()
+    public void Benchmark_network_section_points_to_external_services_without_internal_status()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "WinCoreManager.sln")))
             directory = directory.Parent;
         var xaml = File.ReadAllText(Path.Combine(directory!.FullName, "src", "WinCoreManager", "Views", "BenchmarkPage.xaml"));
-        Assert.Contains("Benchmark.Network.SharedStatus", xaml);
+        Assert.DoesNotContain("Benchmark.Network.SharedStatus", xaml);
+        Assert.Contains("IsNetworkTestAvailable", xaml);
         foreach (var culture in new[]
                  {
                      System.Globalization.CultureInfo.GetCultureInfo("pt-BR"),
@@ -80,9 +81,11 @@ public sealed class NetworkImprovementTests
                      System.Globalization.CultureInfo.GetCultureInfo("es-ES"),
                  })
         {
-            var text = LocalizationService.Resources.GetString("Benchmark.Network.SharedStatus", culture);
+            Assert.Null(LocalizationService.Resources.GetString("Benchmark.Network.SharedStatus", culture));
+            var text = LocalizationService.Resources.GetString("Benchmark.Network.UseExternal", culture);
             Assert.False(string.IsNullOrWhiteSpace(text));
-            Assert.NotEqual("Benchmark.Network.SharedStatus", text);
+            Assert.DoesNotContain("autoriza", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("authoriz", text, StringComparison.OrdinalIgnoreCase);
         }
     }
 

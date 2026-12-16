@@ -771,6 +771,8 @@ public sealed class BenchmarkViewModelTests : IDisposable
         var vm = new BenchmarkViewModel(new BenchmarkHistory(Path.Combine(_dir, "benchmarks.json")))
         {
             NetworkOperations = gate,
+            NetworkTestAuthorized = true,
+            Confirm = (_, _, _) => true,
         };
         vm.NetworkFactory = () => throw new ApplicationException("boom");
         using (gate.TryAcquire("scanner"))
@@ -785,6 +787,38 @@ public sealed class BenchmarkViewModelTests : IDisposable
         await Assert.ThrowsAsync<ApplicationException>(() => vm.Run(BenchmarkKind.Network));
         using var lease = gate.TryAcquire("dns");
         Assert.NotNull(lease);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task Network_benchmark_needs_provider_authorization_and_an_explicit_yes(bool authorized, bool hasConfirm)
+    {
+        var started = 0;
+        var asked = 0;
+        var vm = new BenchmarkViewModel(new BenchmarkHistory(Path.Combine(_dir, "benchmarks.json")))
+        {
+            NetworkTestAuthorized = authorized,
+            Confirm = hasConfirm ? (_, _, _) => { asked++; return true; } : null,
+        };
+        vm.NetworkFactory = () => { started++; throw new ApplicationException("The engine must stay unreachable."); };
+
+        await vm.Run(BenchmarkKind.Network);
+        vm.RunNetworkCommand.Execute(null);
+
+        Assert.Equal(0, started);
+        Assert.Equal(0, asked);
+        Assert.Empty(vm.Runs);
+        Assert.False(vm.IsBusy);
+        Assert.Equal(authorized, vm.IsNetworkTestAvailable);
+    }
+
+    [Fact]
+    public void Default_build_keeps_the_built_in_speed_test_unavailable_and_points_to_external_services()
+    {
+        var vm = Create();
+        Assert.False(vm.IsNetworkTestAvailable);
+        Assert.Equal(BenchmarkViewModel.L("Benchmark.Network.UseExternal"), vm.NetworkEmpty);
     }
 
     [Fact]
@@ -831,7 +865,13 @@ public sealed class BenchmarkViewModelTests : IDisposable
     [Fact]
     public async Task Unexpected_exception_still_releases_gate_and_clears_busy_state()
     {
-        var vm = Create();
+        var vm = new BenchmarkViewModel(new BenchmarkHistory(Path.Combine(_dir, "benchmarks.json")))
+        {
+            DurationScale = 0.02,
+            Telemetry = new FakeTelemetry(() => null),
+            NetworkTestAuthorized = true,
+            Confirm = (_, _, _) => true,
+        };
         vm.NetworkFactory = () => throw new ApplicationException("boom");
         await Assert.ThrowsAsync<ApplicationException>(() => vm.Run(BenchmarkKind.Network));
         Assert.False(vm.IsBusy);

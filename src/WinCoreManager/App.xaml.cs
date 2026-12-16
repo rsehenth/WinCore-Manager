@@ -44,6 +44,7 @@ public partial class App : Application
     private bool _startupReady;
     // A abertura manual também pode terminar numa instância administrativa após transferência validada.
     private bool _startupSoundAllowed;
+    private bool _asksInstalledUpdate;
     private CancellationTokenSource? _startupUpdateCancellation;
     private bool CanContinueStartup => !_shuttingDown && !Dispatcher.HasShutdownStarted;
     // F2: set only for the instance the update helper launched; cleared once it confirms or abandons the session.
@@ -133,6 +134,7 @@ public partial class App : Application
             return;
         }
         _startupSoundAllowed = SoundStartupPolicy.IsManualLaunch(e.Args, handoff is { IsStartup: true });
+        _asksInstalledUpdate = AsksInstalledUpdateOnSplash(e.Args);
         WinCoreInstanceLease? transition = null;
         if (_configureServices is null)
         {
@@ -728,6 +730,9 @@ public partial class App : Application
         (UpdateReadiness.Option or UpdateReadiness.ResumePreviousOption or "--updated-from" or
             AdministratorHandoff.Option or ElevatedMaintenanceRunner.WorkerOption);
 
+    // A Windows logon launch keeps an installed-edition offer in the Panel; only a manual launch asks on the Splash.
+    internal static bool AsksInstalledUpdateOnSplash(string[] args) => args is not [SingleInstanceChannel.WindowsStartupArgument];
+
     private async Task FinishStartupAsync(SelfUpdateViewModel? startupUpdate, SelfUpdateViewModel selfUpdate, UpdateVersion? updatedFrom)
     {
         if (!CanContinueStartup) return;
@@ -744,7 +749,8 @@ public partial class App : Application
                 {
                     await MaintainWinGetOnStartupAsync(splash, cancel.Token);
                     if (CanContinueStartup && !cancel.IsCancellationRequested && startupUpdate.CheckOnStartup)
-                        await startupUpdate.UpdateOnStartupAsync(splash.ReportUpdate, cancel.Token, splash.ConfirmInstalledUpdateAsync);
+                        await startupUpdate.UpdateOnStartupAsync(splash.ReportUpdate, cancel.Token,
+                            _asksInstalledUpdate ? splash.ConfirmInstalledUpdateAsync : null);
                 }
                 finally { _startupUpdateCancellation = null; }
             }

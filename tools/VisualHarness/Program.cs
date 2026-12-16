@@ -37,6 +37,7 @@ internal static partial class Program
                 Args[key] = "";
             }
         }
+        if (Args.ContainsKey("update-lab")) return RunUpdateLab();
         if (Args.TryGetValue("disk-benchmark", out var count))
             return MeasureDiskScan(int.Parse(count), Args["out"]);
         if (Args.TryGetValue("host-readonly", out var drive))

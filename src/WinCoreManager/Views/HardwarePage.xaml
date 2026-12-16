@@ -134,36 +134,33 @@
                     </Style>
                 </StackPanel.Resources>
                 <WrapPanel Margin="0,4,0,10">
-                    <Button x:Name="DriverAllFilterButton" Style="{StaticResource DriverAllFilterStyle}"
+                    <v:FilterButton x:Name="DriverAllFilterButton" IsSelected="{Binding IsAllFilter, Mode=OneWay}" Style="{StaticResource DriverAllFilterStyle}"
                             Command="{Binding SelectAllDevicesCommand}"
-                            ToolTip="{loc:Loc DriverInfo.Filter.AllHint}"
-                            AutomationProperties.Name="{loc:Loc DriverInfo.Filter.All}">
+                            ToolTip="{loc:Loc DriverInfo.Filter.AllHint}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{loc:Loc DriverInfo.Filter.All}" />
                             <TextBlock Text="{Binding Total}" FontWeight="SemiBold" Margin="6,0,0,0"
                                        Typography.NumeralAlignment="Tabular" />
                         </StackPanel>
-                    </Button>
-                    <Button x:Name="DriverProblemFilterButton" Style="{StaticResource DriverProblemFilterStyle}"
+                    </v:FilterButton>
+                    <v:FilterButton x:Name="DriverProblemFilterButton" IsSelected="{Binding IsProblemFilter, Mode=OneWay}" Style="{StaticResource DriverProblemFilterStyle}"
                             Command="{Binding SelectProblemDevicesCommand}"
-                            ToolTip="{loc:Loc DriverInfo.Filter.ProblemsHint}"
-                            AutomationProperties.Name="{loc:Loc DriverInfo.Problems}">
+                            ToolTip="{loc:Loc DriverInfo.Filter.ProblemsHint}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{loc:Loc DriverInfo.Problems}" />
                             <TextBlock Text="{Binding ProblemCount}" FontWeight="SemiBold" Margin="6,0,0,0"
                                        Typography.NumeralAlignment="Tabular" />
                         </StackPanel>
-                    </Button>
-                    <Button x:Name="DriverMissingFilterButton" Style="{StaticResource DriverMissingFilterStyle}"
+                    </v:FilterButton>
+                    <v:FilterButton x:Name="DriverMissingFilterButton" IsSelected="{Binding IsMissingFilter, Mode=OneWay}" Style="{StaticResource DriverMissingFilterStyle}"
                             Command="{Binding SelectMissingDevicesCommand}"
-                            ToolTip="{loc:Loc DriverInfo.Filter.MissingHint}"
-                            AutomationProperties.Name="{loc:Loc DriverInfo.Missing}">
+                            ToolTip="{loc:Loc DriverInfo.Filter.MissingHint}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{loc:Loc DriverInfo.Missing}" />
                             <TextBlock Text="{Binding MissingCount}" FontWeight="SemiBold" Margin="6,0,0,0"
                                        Typography.NumeralAlignment="Tabular" />
                         </StackPanel>
-                    </Button>
+                    </v:FilterButton>
                 </WrapPanel>
                 <WrapPanel Margin="0,0,0,4">
                     <c:SearchField Width="280" Query="{Binding Search, Mode=TwoWay}" Placeholder="{loc:Loc Drivers.SearchDevices}" Margin="0,0,8,4" />

@@ -362,6 +362,17 @@ O helper passa à sondagem o contrato de dados (`PortableUpdateTransaction.DataC
 - `PortableReleaseVerifier` e `--verify-wincore-release` exigem a declaração válida no ZIP.
 - Limite: com o app e o helper também comprometidos na mesma pasta, não há âncora local. A âncora independente é o bootstrap manual: SHA-256 do ZIP e impressão digital do SPKI por canal autenticado, extração em pasta nova e cópia de `Data/` e `settings.json`. Sem Authenticode de produção, o Windows não confere o recuperador antes de executá-lo.
 
+## Laboratório da edição instalada (Splash e UAC real)
+
+O modo `--update-lab` do [VisualHarness](../tools/VisualHarness/UpdateLab.cs) executa a Splash e o `SelfUpdateViewModel` reais da edição instalada. A release vem da memória do processo, e o cliente do GitHub não acessa a rede. As assinaturas usam uma chave P-256 gerada a cada execução e descartada no fim, então a chave oficial e o aplicativo distribuído não mudam. O harness fica fora da solução e dos pacotes, e o app publicado não tem parâmetro equivalente.
+
+- Por padrão, o modo `--uac dry-run` registra o pedido de elevação, responde como uma recusa do UAC e não executa nada.
+- O modo `--uac real` abre o instalador verificado com `runas`. Ele só funciona no Windows Sandbox ou com `--confirm-disposable-machine <nome do computador>`. O harness recusa a execução a partir de um processo elevado, e no modo real a escolha na Splash é sempre feita por uma pessoa.
+- `--decision-timeout`, `--simulate-logon`, `--tamper` e `--lang` reproduzem o prazo de 60 segundos, a abertura pelo logon do Windows, o instalador adulterado e o idioma.
+- Cada execução grava um log em `--out`, com as fases, o pedido de elevação, o SHA-256 do arquivo em staging e o estado final.
+
+Nunca use o modo real em um computador com uma instalação do WinCore que precise ser mantida. O roteiro de homologação acompanha cada candidata.
+
 ## Critérios para o primeiro candidato de produção
 
 - Provisionamento executado pessoalmente pelo proprietário. O proprietário confirma a impressão digital do SPKI, a prova de restauração e a custódia, e autoriza expressamente a montagem do candidato.
