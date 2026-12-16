@@ -1,6 +1,6 @@
 # Atribuições MAC do IEEE
 
-A base `ieee-oui.tsv.gz` contém prefixos e nomes de organizações da **IEEE Registration Authority**. Os registros MA-L, MA-M e MA-S são publicados em [IEEE SA Registration Authority](https://standards.ieee.org/products-programs/regauth/).
+A base `ieee-oui.tsv.br` contém prefixos e nomes de organizações da **IEEE Registration Authority**. Os registros MA-L, MA-M e MA-S são publicados em [IEEE SA Registration Authority](https://standards.ieee.org/products-programs/regauth/).
 
 O aviso de licença do pacote `ieee-data` registra que o IEEE não reivindica copyright nem restringe a redistribuição das listagens públicas de OUI. O IEEE incentiva a obtenção direta dos dados e atualizações regulares. A atribuição identifica o responsável pela listagem e a origem do snapshot. [Aviso de licença do Debian](https://sources.debian.org/src/ieee-data/20240722/debian/copyright).
 
@@ -14,6 +14,6 @@ Os CSVs foram obtidos no [arquivo-fonte `ieee-data_20260625.tar.xz`](https://deb
 | `mam.csv` (MA-M) | 6.376 | `dccd3319d7c750837a3480debf7d30035eb30189684a80a701200acd81485355` |
 | `oui36.csv` (MA-S) | 7.030 | `66e633ec84c7043d88abaf0c4426976cfc9b70d794ee5629c996c95b57029b02` |
 
-SHA-256 do arquivo-fonte Debian `f466a4faf4eacba71340196d1ee7063c37b8ea574d5b9b75d247b8b4b1af8a35`. SHA-256 do recurso gzip `b3cdcbed8a28bb2395cf63109bb5d64be8ab021f97ad63c9d02666c4f6f1114f`.
+SHA-256 do arquivo-fonte Debian `f466a4faf4eacba71340196d1ee7063c37b8ea574d5b9b75d247b8b4b1af8a35`. SHA-256 do recurso Brotli `98e4e197e4527fce868eab7bb88717b010c04ae6ca392bc5ce8b70bf76d4d87d`. SHA-256 do TSV descompactado `ac33d120d4b57647b5458e0f0ed37c12ad74081091485d8c1e2c5d04524738e7`.
 
 A organização indicada é a titular do prefixo registrado. A marca do equipamento pode ser diferente.

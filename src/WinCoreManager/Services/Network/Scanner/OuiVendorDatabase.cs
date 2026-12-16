@@ -8,7 +8,7 @@ namespace WinCoreManager.Services.Network.Scanner;
 
 /// <summary>
 /// Base OUI local e substituível. Aceita prefixos MA-L (24 bits), MA-M (28 bits) e MA-S (36 bits)
-/// no formato TSV "prefixo&lt;TAB&gt;fabricante". Nenhuma base real é incorporada nesta etapa.
+/// no formato TSV "prefixo&lt;TAB&gt;fabricante". A versão distribuída inclui a base pública do IEEE.
 /// </summary>
 internal sealed class OuiVendorDatabase
 {
@@ -23,9 +23,9 @@ internal sealed class OuiVendorDatabase
     private static readonly Lazy<OuiVendorDatabase> Embedded = new(() =>
     {
         using var resource = typeof(OuiVendorDatabase).Assembly
-            .GetManifestResourceStream("WinCoreManager.Network.ieee-oui.tsv.gz")
+            .GetManifestResourceStream("WinCoreManager.Network.ieee-oui.tsv.br")
             ?? throw new InvalidDataException("Embedded IEEE registry missing.");
-        using var compressed = new GZipStream(resource, CompressionMode.Decompress);
+        using var compressed = new BrotliStream(resource, CompressionMode.Decompress);
         return Parse(compressed);
     });
 
