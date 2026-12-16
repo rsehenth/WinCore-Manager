@@ -19,7 +19,9 @@ internal sealed class ConnectivityDiagnosticOptions
     public IPAddress Ipv4Anchor { get; init; } = IPAddress.Parse("1.1.1.1");
     public IPAddress Ipv6Anchor { get; init; } = IPAddress.Parse("2606:4700:4700::1111");
     public string DnsHost { get; init; } = "www.msftconnecttest.com";
-    public Uri HttpsUri { get; init; } = new("https://www.msftconnecttest.com/connecttest.txt");
+    // www.msftconnecttest.com serves only an Akamai certificate over HTTPS (SEC_E_WRONG_PRINCIPAL), so it always failed.
+    // This endpoint has a valid certificate, returns an empty 204 and is independent of the 1.1.1.1 ICMP/TCP anchor.
+    public Uri HttpsUri { get; init; } = new("https://www.google.com/generate_204");
     public int TcpPort { get; init; } = 443;
     public int InterruptionThreshold { get; init; } = 2;
 }

@@ -155,6 +155,10 @@ internal static class SpeedTestHttp
         {
             throw Classify(error);
         }
+        catch (IOException)
+        {
+            throw new SpeedTestException(SpeedTestErrorKind.NetworkError);
+        }
     }
 
     public static double Percentile(IReadOnlyList<double> values, double percentile)
@@ -352,6 +356,7 @@ internal static class SpeedTestRunner
                 var samples = new List<double>();
                 var allSamples = new List<double>();
                 var round = 0;
+                double? bytesPerMs = null;
                 long[] sizes = [256 * 1024, 1024 * 1024, 4 * 1024 * 1024, 8 * 1024 * 1024];
                 while (downloaded < maxDownload && phase.Elapsed < options.PhaseDuration)
                 {
@@ -359,7 +364,9 @@ internal static class SpeedTestRunner
                     var remainingCap = maxDownload - downloaded;
                     var alignment = Math.Max(1, target.DownloadAlignmentBytes);
                     var maxRequest = Math.Max(alignment, options.MaxDownloadRequestBytes);
-                    var desired = Math.Max(alignment, Math.Min(sizes[Math.Min(round, sizes.Length - 1)], maxRequest));
+                    var desired = FitToRequestTimeout(
+                        Math.Max(alignment, Math.Min(sizes[Math.Min(round, sizes.Length - 1)], maxRequest)),
+                        bytesPerMs, options, alignment);
                     var aligned = Math.Min(desired, remainingCap) / alignment * alignment;
                     if (aligned < alignment || aligned <= 0)
                     {
@@ -367,9 +374,9 @@ internal static class SpeedTestRunner
                         break;
                     }
                     round++;
-                    var (bytes, elapsedMs, truncated) = await DownloadOnceAsync(target, client, aligned, options, token)
+                    var (bytes, elapsedMs, truncated) = await DownloadOnceAsync(target, client, aligned, options,
+                            count => downloaded += count, token)
                         .ConfigureAwait(false);
-                    downloaded += bytes;
                     if (downloaded >= maxDownload) downloadLimited = true;
                     if (truncated)
                     {
@@ -378,6 +385,7 @@ internal static class SpeedTestRunner
                     }
                     if (elapsedMs > 0 && bytes > 0)
                     {
+                        bytesPerMs = bytes / elapsedMs;
                         var mbps = bytes * 8.0 / (elapsedMs / 1000.0) / 1_000_000.0;
                         allSamples.Add(mbps);
                         if (elapsedMs >= options.MinSampleDurationMs) samples.Add(mbps);
@@ -406,12 +414,15 @@ internal static class SpeedTestRunner
                 var samples = new List<double>();
                 var allSamples = new List<double>();
                 var round = 0;
+                double? bytesPerMs = null;
                 long[] sizes = [128 * 1024, 512 * 1024, 2 * 1024 * 1024, 4 * 1024 * 1024];
                 while (uploaded < maxUpload && phase.Elapsed < options.PhaseDuration)
                 {
                     token.ThrowIfCancellationRequested();
                     var remainingCap = maxUpload - uploaded;
-                    var desired = Math.Min(sizes[Math.Min(round, sizes.Length - 1)], options.MaxUploadRequestBytes);
+                    var desired = FitToRequestTimeout(
+                        Math.Min(sizes[Math.Min(round, sizes.Length - 1)], options.MaxUploadRequestBytes),
+                        bytesPerMs, options, 1);
                     var requestBytes = Math.Min(desired, remainingCap);
                     if (requestBytes <= 0)
                     {
@@ -419,12 +430,13 @@ internal static class SpeedTestRunner
                         break;
                     }
                     round++;
-                    var (written, elapsedMs, completed) = await UploadOnceAsync(target, client, requestBytes, options, token)
+                    var (written, elapsedMs, completed) = await UploadOnceAsync(target, client, requestBytes, options,
+                            count => uploaded += count, token)
                         .ConfigureAwait(false);
-                    uploaded += written;
                     if (uploaded >= maxUpload) uploadLimited = true;
                     if (completed && elapsedMs > 0 && written > 0)
                     {
+                        bytesPerMs = written / elapsedMs;
                         var mbps = written * 8.0 / (elapsedMs / 1000.0) / 1_000_000.0;
                         allSamples.Add(mbps);
                         if (elapsedMs >= options.MinSampleDurationMs) samples.Add(mbps);
@@ -466,6 +478,17 @@ internal static class SpeedTestRunner
             DiagnosticTrace.Operation("network.speedtest", ex, "speed test failed");
             return Build(SpeedTestStatus.Failed, "UnexpectedError");
         }
+    }
+
+    // Caps a request at half the per-request timeout for the last measured rate, so the size ramp cannot
+    // time out by construction on slow links (a timed-out request fails the whole test).
+    internal static long FitToRequestTimeout(long desired, double? bytesPerMs, SpeedTestRunOptions options, long alignment)
+    {
+        alignment = Math.Max(1, alignment);
+        if (bytesPerMs is not { } rate || !double.IsFinite(rate) || rate <= 0) return desired;
+        var budget = rate * Math.Clamp(options.RequestTimeoutMs, 100, 60000) / 2.0;
+        if (budget >= desired) return desired;
+        return Math.Max(alignment, (long)budget / alignment * alignment);
     }
 
     private static string ReasonText(SpeedTestErrorKind kind) => kind switch
@@ -530,7 +553,7 @@ internal static class SpeedTestRunner
 
     private static async Task<(long Bytes, double ElapsedMs, bool Truncated)> DownloadOnceAsync(
         SpeedTestTarget target, HttpClient client, long requestedBytes, SpeedTestRunOptions options,
-        CancellationToken cancellationToken)
+        Action<long> onBytes, CancellationToken cancellationToken)
     {
         var uri = target.DownloadUri(requestedBytes);
         SpeedTestHttp.ValidateEndpoint(uri);
@@ -559,11 +582,13 @@ internal static class SpeedTestRunner
                     if (read == 0) break;
                     if (total + read > maxRead)
                     {
+                        onBytes(maxRead - total);
                         total = maxRead;
                         truncated = true;
                         break;
                     }
                     total += read;
+                    onBytes(read);
                 }
             }
             finally
@@ -586,11 +611,15 @@ internal static class SpeedTestRunner
         {
             throw SpeedTestHttp.Classify(error);
         }
+        catch (IOException)
+        {
+            throw new SpeedTestException(SpeedTestErrorKind.NetworkError);
+        }
     }
 
     private static async Task<(long Written, double ElapsedMs, bool Completed)> UploadOnceAsync(
         SpeedTestTarget target, HttpClient client, long requestedBytes, SpeedTestRunOptions options,
-        CancellationToken cancellationToken)
+        Action<long> onBytes, CancellationToken cancellationToken)
     {
         var uri = target.UploadUri(requestedBytes);
         SpeedTestHttp.ValidateEndpoint(uri);
@@ -621,6 +650,15 @@ internal static class SpeedTestRunner
         catch (HttpRequestException error)
         {
             throw SpeedTestHttp.Classify(error);
+        }
+        catch (IOException)
+        {
+            throw new SpeedTestException(SpeedTestErrorKind.NetworkError);
+        }
+        finally
+        {
+            // Counted once, including bytes already sent when the request fails or is cancelled.
+            onBytes(content.BytesWritten);
         }
     }
 }
