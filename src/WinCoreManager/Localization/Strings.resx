@@ -8548,7 +8548,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="DiskHealth.Prediction.Error" xml:space="preserve"><value>Não foi possível consultar a previsão de falhas.</value></data>
   <data name="Navigation.NetworkInternet" xml:space="preserve"><value>Rede e Internet</value></data>
   <data name="Network.Title" xml:space="preserve"><value>Rede e Internet</value></data>
-  <data name="Network.Subtitle" xml:space="preserve"><value>Scanner de rede local e benchmark de DNS somente leitura, sem privilégios administrativos e sem alterações no sistema.</value></data>
+  <data name="Network.Subtitle" xml:space="preserve"><value>Scanner de rede local, benchmark de DNS e diagnóstico de rede somente leitura, sem privilégios administrativos e sem alterações no sistema.</value></data>
   <data name="Network.Scanner.Title" xml:space="preserve"><value>Scanner de Rede</value></data>
   <data name="Network.Adapter.Label" xml:space="preserve"><value>Adaptador</value></data>
   <data name="Network.Adapter.Type" xml:space="preserve"><value>Tipo</value></data>
@@ -8987,14 +8987,13 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Diagnostics.Section.Connectivity" xml:space="preserve"><value>Diagnóstico de conectividade</value></data>
   <data name="Network.Diagnostics.Section.Monitor" xml:space="preserve"><value>Monitoramento de estabilidade</value></data>
   <data name="Network.Diagnostics.Section.Traceroute" xml:space="preserve"><value>Traceroute</value></data>
-  <data name="Network.Diagnostics.Section.SpeedTest" xml:space="preserve"><value>Teste de velocidade</value></data>
+  <data name="Network.Diagnostics.Section.SpeedTest" xml:space="preserve"><value>Teste de velocidade da Internet</value></data>
   <data name="Network.Diagnostics.Section.Summary" xml:space="preserve"><value>Resumo interpretativo</value></data>
   <data name="Network.Diagnostics.Section.History" xml:space="preserve"><value>Histórico e exportação</value></data>
   <data name="Network.Diagnostics.Unavailable" xml:space="preserve"><value>Não disponível</value></data>
   <data name="Network.Diagnostics.Action.RunConnectivity" xml:space="preserve"><value>Executar diagnóstico</value></data>
   <data name="Network.Diagnostics.Action.StartMonitor" xml:space="preserve"><value>Iniciar monitoramento</value></data>
   <data name="Network.Diagnostics.Action.RunTraceroute" xml:space="preserve"><value>Executar traceroute</value></data>
-  <data name="Network.Diagnostics.Action.StartSpeedTest" xml:space="preserve"><value>Iniciar teste</value></data>
   <data name="Network.Diagnostics.Adapter.Name" xml:space="preserve"><value>Nome</value></data>
   <data name="Network.Diagnostics.Adapter.Description" xml:space="preserve"><value>Descrição</value></data>
   <data name="Network.Diagnostics.Adapter.Manufacturer" xml:space="preserve"><value>Fabricante</value></data>
@@ -9006,7 +9005,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Diagnostics.Adapter.LinkTransmit" xml:space="preserve"><value>Velocidade negociada (transmissão)</value></data>
   <data name="Network.Diagnostics.Adapter.Errors" xml:space="preserve"><value>Erros e descartes</value></data>
   <data name="Network.Diagnostics.Adapter.ErrorsDiscards" xml:space="preserve"><value>Erros E/S: {0}/{1} · Descartes E/S: {2}/{3}</value></data>
-  <data name="Network.Diagnostics.Adapter.LinkDistinction" xml:space="preserve"><value>A velocidade negociada é a capacidade do link local; a velocidade medida da internet é informada separadamente no Teste de velocidade.</value></data>
+  <data name="Network.Diagnostics.Adapter.LinkDistinction" xml:space="preserve"><value>A velocidade negociada é a capacidade do link local; para medir a velocidade da internet, escolha um serviço externo na seção Teste de velocidade da Internet.</value></data>
   <data name="Network.Diagnostics.Wifi.Signal" xml:space="preserve"><value>Qualidade do sinal</value></data>
   <data name="Network.Diagnostics.Wifi.Frequency" xml:space="preserve"><value>Frequência</value></data>
   <data name="Network.Diagnostics.Wifi.Channel" xml:space="preserve"><value>Canal</value></data>
@@ -9045,8 +9044,6 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Diagnostics.Column.Status" xml:space="preserve"><value>Estado</value></data>
   <data name="Network.Diagnostics.Column.Target" xml:space="preserve"><value>Destino</value></data>
   <data name="Network.Diagnostics.Column.Latency" xml:space="preserve"><value>Latência</value></data>
-  <data name="Network.Diagnostics.Column.Provider" xml:space="preserve"><value>Provedor</value></data>
-  <data name="Network.Diagnostics.Column.Server" xml:space="preserve"><value>Servidor</value></data>
   <data name="Network.Diagnostics.Column.Address" xml:space="preserve"><value>Endereço</value></data>
   <data name="Network.Diagnostics.Metric.Latency" xml:space="preserve"><value>Latência</value></data>
   <data name="Network.Diagnostics.Metric.Loss" xml:space="preserve"><value>Perda de pacotes</value></data>
@@ -9056,18 +9053,9 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Diagnostics.Metric.Mean" xml:space="preserve"><value>Média</value></data>
   <data name="Network.Diagnostics.Metric.Median" xml:space="preserve"><value>Mediana</value></data>
   <data name="Network.Diagnostics.Metric.Max" xml:space="preserve"><value>Máximo</value></data>
-  <data name="Network.Diagnostics.Metric.Download" xml:space="preserve"><value>Download</value></data>
-  <data name="Network.Diagnostics.Metric.Upload" xml:space="preserve"><value>Upload</value></data>
-  <data name="Network.Diagnostics.Metric.IdleLatency" xml:space="preserve"><value>Latência sem carga</value></data>
-  <data name="Network.Diagnostics.Metric.DownloadLoadedLatency" xml:space="preserve"><value>Latência durante download</value></data>
-  <data name="Network.Diagnostics.Metric.UploadLoadedLatency" xml:space="preserve"><value>Latência durante upload</value></data>
   <data name="Network.Diagnostics.Metric.PacketLoss" xml:space="preserve"><value>Perda de pacotes</value></data>
-  <data name="Network.Diagnostics.Metric.Bufferbloat" xml:space="preserve"><value>Aumento sob carga (bufferbloat)</value></data>
-  <data name="Network.Diagnostics.Metric.DataTransferred" xml:space="preserve"><value>Dados transferidos</value></data>
-  <data name="Network.Diagnostics.Metric.Duration" xml:space="preserve"><value>Duração</value></data>
   <data name="Network.Diagnostics.Metric.Elapsed" xml:space="preserve"><value>Decorrido</value></data>
   <data name="Network.Diagnostics.Metric.Remaining" xml:space="preserve"><value>Restante</value></data>
-  <data name="Network.Diagnostics.Metric.Unavailable" xml:space="preserve"><value>Não disponível</value></data>
   <data name="Network.Diagnostics.Metrics.LatencyStats" xml:space="preserve"><value>Mín. {0} · Média {1} · Mediana {2} · Máx. {3}</value></data>
   <data name="Network.Diagnostics.Mode.Quick" xml:space="preserve"><value>Rápido</value></data>
   <data name="Network.Diagnostics.Mode.Complete" xml:space="preserve"><value>Completo</value></data>
@@ -9134,30 +9122,6 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Diagnostics.RunState.Interrupted" xml:space="preserve"><value>Interrompido</value></data>
   <data name="Network.Diagnostics.RunState.Busy" xml:space="preserve"><value>Ocupado</value></data>
   <data name="Network.Diagnostics.RunState.Failed" xml:space="preserve"><value>Falhou</value></data>
-  <data name="Network.Diagnostics.Speed.Provider.Cloudflare" xml:space="preserve"><value>Cloudflare</value></data>
-  <data name="Network.Diagnostics.Speed.Provider.LibreSpeed" xml:space="preserve"><value>LibreSpeed</value></data>
-  <data name="Network.Diagnostics.Speed.DataCap" xml:space="preserve"><value>Limite de dados por teste: {0} download + {1} upload = {2}.</value></data>
-  <data name="Network.Diagnostics.Speed.Privacy" xml:space="preserve"><value>Os provedores externos de medição podem processar dados da conexão conforme suas políticas de privacidade. O WinCore Manager não envia telemetria própria.</value></data>
-  <data name="Network.Diagnostics.Speed.LimitedByCap" xml:space="preserve"><value>O limite de dados ({0}) foi atingido; o resultado pode não representar a velocidade máxima da conexão.</value></data>
-  <data name="Network.Diagnostics.Speed.Phase.Idle" xml:space="preserve"><value>Aguardando</value></data>
-  <data name="Network.Diagnostics.Speed.Phase.Preparing" xml:space="preserve"><value>Preparando servidor</value></data>
-  <data name="Network.Diagnostics.Speed.Phase.Latency" xml:space="preserve"><value>Medindo latência</value></data>
-  <data name="Network.Diagnostics.Speed.Phase.Download" xml:space="preserve"><value>Medindo download</value></data>
-  <data name="Network.Diagnostics.Speed.Phase.Upload" xml:space="preserve"><value>Medindo upload</value></data>
-  <data name="Network.Diagnostics.Speed.Phase.Completed" xml:space="preserve"><value>Concluído</value></data>
-  <data name="Network.Diagnostics.Speed.Reason.TlsFailure" xml:space="preserve"><value>falha de validação TLS</value></data>
-  <data name="Network.Diagnostics.Speed.Reason.InvalidResponse" xml:space="preserve"><value>resposta HTTP inválida</value></data>
-  <data name="Network.Diagnostics.Speed.Reason.HttpStatus" xml:space="preserve"><value>status HTTP inesperado</value></data>
-  <data name="Network.Diagnostics.Speed.Reason.SizeLimit" xml:space="preserve"><value>resposta excedeu o limite permitido</value></data>
-  <data name="Network.Diagnostics.Speed.Reason.Timeout" xml:space="preserve"><value>tempo limite excedido</value></data>
-  <data name="Network.Diagnostics.Speed.Reason.NoServerAvailable" xml:space="preserve"><value>nenhum servidor disponível</value></data>
-  <data name="Network.Diagnostics.Speed.Reason.EndpointNotAuthorized" xml:space="preserve"><value>destino não autorizado</value></data>
-  <data name="Network.Diagnostics.Speed.Reason.Busy" xml:space="preserve"><value>outra operação de rede está em andamento</value></data>
-  <data name="Network.Diagnostics.Speed.Reason.Cancelled" xml:space="preserve"><value>cancelado pelo usuário</value></data>
-  <data name="Network.Diagnostics.Speed.Reason.UnexpectedError" xml:space="preserve"><value>erro inesperado</value></data>
-  <data name="Network.Diagnostics.Speed.Reason.NetworkError" xml:space="preserve"><value>falha de rede</value></data>
-  <data name="Network.Diagnostics.Export.SpeedMethodology" xml:space="preserve"><value>Metodologia adaptada: medições progressivas por HTTP em fases de latência, download e upload, percentil de banda e latência sob carga concorrente. Diferente dos testes oficiais dos provedores; o limite de dados pode restringir conexões muito rápidas.</value></data>
-  <data name="Network.Diagnostics.Export.SpeedPrivacy" xml:space="preserve"><value>Os provedores podem registrar dados da conexão e do servidor utilizado; o WinCore Manager não envia telemetria própria.</value></data>
   <data name="Network.Diagnostics.Export.Column.Section" xml:space="preserve"><value>Seção</value></data>
   <data name="Network.Diagnostics.Export.Column.Item" xml:space="preserve"><value>Item</value></data>
   <data name="Network.Diagnostics.Export.Column.State" xml:space="preserve"><value>Estado</value></data>
@@ -9167,10 +9131,12 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Diagnostics.Export.ReportTitle" xml:space="preserve"><value>Diagnóstico de Rede — WinCore Manager</value></data>
   <data name="Network.Diagnostics.Export.Adapter" xml:space="preserve"><value>Adaptador: {0}</value></data>
   <data name="Network.Diagnostics.Export.Empty" xml:space="preserve"><value>Nenhum diagnóstico disponível para exportar.</value></data>
-  <data name="Network.Diagnostics.External.Title" xml:space="preserve"><value>Outros serviços de medição</value></data>
-  <data name="Network.Diagnostics.External.Note" xml:space="preserve"><value>Links abertos manualmente no navegador padrão; o WinCore Manager não integra esses serviços.</value></data>
+  <data name="Network.Diagnostics.External.Description" xml:space="preserve"><value>Escolha um serviço externo para medir a velocidade e a qualidade da sua conexão.</value></data>
+  <data name="Network.Diagnostics.External.Cloudflare" xml:space="preserve"><value>Cloudflare</value></data>
+  <data name="Network.Diagnostics.External.LibreSpeed" xml:space="preserve"><value>LibreSpeed</value></data>
   <data name="Network.Diagnostics.External.Fast" xml:space="preserve"><value>Fast.com</value></data>
-  <data name="Network.Diagnostics.External.Speedtest" xml:space="preserve"><value>Speedtest</value></data>
+  <data name="Network.Diagnostics.External.Speedtest" xml:space="preserve"><value>Speedtest by Ookla</value></data>
+  <data name="Network.Diagnostics.External.Privacy" xml:space="preserve"><value>Os testes são realizados no navegador e estão sujeitos às políticas de privacidade dos respectivos serviços.</value></data>
   <data name="Network.Diagnostics.External.Opened" xml:space="preserve"><value>Link aberto no navegador padrão.</value></data>
   <data name="Network.Diagnostics.External.OpenFailed" xml:space="preserve"><value>Não foi possível abrir o link.</value></data>
   <data name="Network.Diagnostics.Summary.Empty" xml:space="preserve"><value>Execute um diagnóstico para gerar conclusões objetivas.</value></data>
@@ -9189,11 +9155,6 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Diagnostics.Finding.InstabilityDetected" xml:space="preserve"><value>Instabilidade detectada durante a medição: perda {0} %, jitter {1} ms, {2} interrupção(ões).</value></data>
   <data name="Network.Diagnostics.Finding.MonitorPartial" xml:space="preserve"><value>O monitoramento foi cancelado; os resultados são parciais.</value></data>
   <data name="Network.Diagnostics.Finding.TracerouteInconclusive" xml:space="preserve"><value>O traceroute terminou sem resultado conclusivo.</value></data>
-  <data name="Network.Diagnostics.Finding.SpeedTestFailed" xml:space="preserve"><value>O teste de velocidade falhou: {0}.</value></data>
-  <data name="Network.Diagnostics.Finding.SpeedTestDataLimit" xml:space="preserve"><value>O limite de dados de {0} MB foi atingido; a velocidade máxima pode não ter sido medida.</value></data>
-  <data name="Network.Diagnostics.Finding.BufferbloatDetected" xml:space="preserve"><value>Aumento de latência sob carga (bufferbloat): {0} ms.</value></data>
-  <data name="Network.Diagnostics.Finding.EthernetLinkLimitation" xml:space="preserve"><value>Possível limitação do link Ethernet: velocidade negociada de {0} Mbps e download medido de {1} Mbps.</value></data>
-  <data name="Network.Diagnostics.Finding.SpeedTestPartial" xml:space="preserve"><value>O teste de velocidade foi cancelado; os resultados são parciais.</value></data>
   <data name="Network.Diagnostics.Finding.OperationBusy" xml:space="preserve"><value>Outra operação de rede está em andamento.</value></data>
   <data name="Network.Diagnostics.Finding.ConnectivityInconclusive" xml:space="preserve"><value>O diagnóstico de conectividade não foi concluído.</value></data>
   <data name="Network.Diagnostics.Finding.InterfaceAttributionLimited" xml:space="preserve"><value>A origem do tráfego não pode ser garantida pelo adaptador selecionado quando há múltiplas interfaces ou VPN.</value></data>

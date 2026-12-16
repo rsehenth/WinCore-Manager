@@ -9,14 +9,12 @@ internal static class DiagnosticSummaryBuilder
     internal const double HighLatencyThresholdMs = 100.0;
     internal const double HighJitterThresholdMs = 30.0;
     internal const double InstabilityLossThresholdPercent = 5.0;
-    internal const double BufferbloatThresholdMs = 50.0;
 
     public static IReadOnlyList<DiagnosticFinding> Build(
         AdapterDetailInfo? adapterDetail,
         ConnectivityDiagnosticResult? connectivity,
         StabilityMonitorResult? monitor,
         TracerouteResult? traceroute,
-        SpeedTestResult? speedTest,
         CultureInfo culture)
     {
         var findings = new List<DiagnosticFinding>();
@@ -185,50 +183,6 @@ internal static class DiagnosticSummaryBuilder
             }
         }
 
-        if (speedTest is not null)
-        {
-            if (speedTest.Status == SpeedTestStatus.Busy)
-            {
-                Add("SpeedTestBusy", DiagnosticFindingSeverity.Info, "Network.Diagnostics.Finding.OperationBusy");
-            }
-            else if (speedTest.Status == SpeedTestStatus.Failed)
-            {
-                Add("SpeedTestFailed", DiagnosticFindingSeverity.Warning,
-                    "Network.Diagnostics.Finding.SpeedTestFailed",
-                    SpeedTestReasonText(speedTest.Reason, culture));
-            }
-            if (speedTest.LimitedByCap)
-            {
-                Add("SpeedTestDataLimit", DiagnosticFindingSeverity.Warning,
-                    "Network.Diagnostics.Finding.SpeedTestDataLimit",
-                    (speedTest.DataCapBytes / (1024.0 * 1024.0)).ToString("0", culture));
-            }
-            if (speedTest.BufferbloatMs is { } bloat && bloat >= BufferbloatThresholdMs)
-            {
-                Add("BufferbloatDetected", DiagnosticFindingSeverity.Warning,
-                    "Network.Diagnostics.Finding.BufferbloatDetected",
-                    bloat.ToString("0.0", culture));
-            }
-            if (adapterDetail is { Adapter.Kind: NetworkAdapterKind.Ethernet } &&
-                speedTest.DownloadMbps is { } download &&
-                adapterDetail.ReceiveLinkSpeedBps is > 0)
-            {
-                var linkMbps = adapterDetail.ReceiveLinkSpeedBps!.Value / 1_000_000.0;
-                if (linkMbps >= 1 && download >= linkMbps * 0.8)
-                {
-                    Add("EthernetLinkLimitation", DiagnosticFindingSeverity.Warning,
-                        "Network.Diagnostics.Finding.EthernetLinkLimitation",
-                        linkMbps.ToString("0", culture),
-                        download.ToString("0.0", culture));
-                }
-            }
-            if (speedTest.IsPartial)
-            {
-                Add("SpeedTestPartial", DiagnosticFindingSeverity.Info,
-                    "Network.Diagnostics.Finding.SpeedTestPartial");
-            }
-        }
-
         if (connectivity is { InterfaceAttributionLimited: true } ||
             monitor is { InterfaceAttributionLimited: true } ||
             traceroute is { InterfaceAttributionLimited: true })
@@ -241,23 +195,5 @@ internal static class DiagnosticSummaryBuilder
             .GroupBy(finding => finding.Code, StringComparer.Ordinal)
             .Select(group => group.First())
             .ToArray();
-    }
-
-    private static string SpeedTestReasonText(string? reason, CultureInfo culture)
-    {
-        var key = reason switch
-        {
-            "TlsFailure" => "Network.Diagnostics.Speed.Reason.TlsFailure",
-            "InvalidResponse" => "Network.Diagnostics.Speed.Reason.InvalidResponse",
-            "HttpStatus" => "Network.Diagnostics.Speed.Reason.HttpStatus",
-            "SizeLimit" => "Network.Diagnostics.Speed.Reason.SizeLimit",
-            "Timeout" => "Network.Diagnostics.Speed.Reason.Timeout",
-            "NoServerAvailable" => "Network.Diagnostics.Speed.Reason.NoServerAvailable",
-            "EndpointNotAuthorized" => "Network.Diagnostics.Speed.Reason.EndpointNotAuthorized",
-            "NetworkOperationBusy" => "Network.Diagnostics.Speed.Reason.Busy",
-            "UserCancelled" => "Network.Diagnostics.Speed.Reason.Cancelled",
-            _ => "Network.Diagnostics.Speed.Reason.NetworkError",
-        };
-        return Localization.LocalizationService.Resources.GetString(key, culture) ?? key;
     }
 }

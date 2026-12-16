@@ -222,7 +222,7 @@ public class MonitorTracerouteSummaryTests
         Assert.Equal(TracerouteResultStatus.MaxHopsReached, maxHopsResult.Status);
         Assert.False(maxHopsResult.IsConclusive);
         Assert.Equal(2, maxHopsResult.Hops.Count);
-        var findings = DiagnosticSummaryBuilder.Build(null, null, null, maxHopsResult, null,
+        var findings = DiagnosticSummaryBuilder.Build(null, null, null, maxHopsResult,
             CultureInfo.GetCultureInfo("en-US"));
         Assert.Contains(findings, finding => finding.Code == "TracerouteInconclusive");
 
@@ -282,7 +282,7 @@ public class MonitorTracerouteSummaryTests
     }
 
     [Fact]
-    public void Summary_builder_reports_required_evidence_without_blame_and_speed_link_limits()
+    public void Summary_builder_reports_required_evidence_without_blame()
     {
         var culture = CultureInfo.GetCultureInfo("pt-BR");
         var adapter = NetworkTestData.Adapter(kind: NetworkAdapterKind.Ethernet, ipv4: "192.168.1.10");
@@ -326,19 +326,8 @@ public class MonitorTracerouteSummaryTests
             Samples = [new StabilitySample(DateTimeOffset.Now, 30, true)],
         };
         var traceroute = new TracerouteResult { Status = TracerouteResultStatus.MaxHopsReached };
-        var speed = new SpeedTestResult
-        {
-            Provider = SpeedTestProvider.Cloudflare,
-            Status = SpeedTestStatus.Completed,
-            DownloadMbps = 92,
-            UploadMbps = 20,
-            IdleLatencyMs = 15,
-            BufferbloatMs = 80,
-            LimitedByCap = true,
-            DataCapBytes = 50L * 1024 * 1024,
-        };
 
-        var findings = DiagnosticSummaryBuilder.Build(detail, connectivity, monitor, traceroute, speed, culture);
+        var findings = DiagnosticSummaryBuilder.Build(detail, connectivity, monitor, traceroute, culture);
         var codes = findings.Select(finding => finding.Code).ToHashSet();
 
         Assert.Contains("GatewayNoIcmp", codes);
@@ -350,11 +339,10 @@ public class MonitorTracerouteSummaryTests
         Assert.Contains("InstabilityDetected", codes);
         Assert.Contains("MonitorPartial", codes);
         Assert.Contains("TracerouteInconclusive", codes);
-        Assert.Contains("SpeedTestDataLimit", codes);
-        Assert.Contains("BufferbloatDetected", codes);
-        Assert.Contains("EthernetLinkLimitation", codes);
         Assert.Contains("InterfaceAttributionLimited", codes);
         Assert.DoesNotContain("PossibleLocalConnectivityIssue", codes);
+        Assert.DoesNotContain("SpeedTestFailed", codes);
+        Assert.DoesNotContain("SpeedTestDataLimit", codes);
 
         var localIssue = connectivity with
         {
@@ -363,7 +351,7 @@ public class MonitorTracerouteSummaryTests
                     ? check with { State = DiagnosticCheckState.Failed }
                     : check).ToArray(),
         };
-        var localFindings = DiagnosticSummaryBuilder.Build(detail, localIssue, null, null, null, culture);
+        var localFindings = DiagnosticSummaryBuilder.Build(detail, localIssue, null, null, culture);
         Assert.Contains(localFindings, finding => finding.Code == "PossibleLocalConnectivityIssue");
 
         var ipv6Findings = DiagnosticSummaryBuilder.Build(null, connectivity with
@@ -381,16 +369,8 @@ public class MonitorTracerouteSummaryTests
                 new DiagnosticCheck(DiagnosticCheckKind.HttpsConnectivity, DiagnosticCheckState.Passed,
                     "Network.Diagnostics.Check.HttpsReachable"),
             ],
-        }, null, null, null, culture);
+        }, null, null, culture);
         Assert.Contains(ipv6Findings, finding => finding.Code == "Ipv6Unavailable");
-
-        var failedSpeed = DiagnosticSummaryBuilder.Build(null, null, null, null, new SpeedTestResult
-        {
-            Provider = SpeedTestProvider.LibreSpeed,
-            Status = SpeedTestStatus.Failed,
-            Reason = "TlsFailure",
-        }, culture);
-        Assert.Contains(failedSpeed, finding => finding.Code == "SpeedTestFailed");
     }
 
     private sealed class InlineProgress<T>(Action<T> handler) : IProgress<T>

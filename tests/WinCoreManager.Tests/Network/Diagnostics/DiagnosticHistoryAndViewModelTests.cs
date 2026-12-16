@@ -6,7 +6,6 @@ using WinCoreManager.Localization;
 using WinCoreManager.Models.Network;
 using WinCoreManager.Services.Network;
 using WinCoreManager.Services.Network.Diagnostics;
-using WinCoreManager.Services.Network.Diagnostics.SpeedTest;
 using WinCoreManager.Services.Network.Scanner;
 using WinCoreManager.ViewModels;
 
@@ -58,26 +57,6 @@ public class DiagnosticHistoryAndViewModelTests
                     Probes = [new TracerouteProbeReply(TracerouteHopStatus.TtlExpired, "192.168.1.1", 1.2)],
                 },
             ],
-        },
-        SpeedTest = new SpeedTestResult
-        {
-            Provider = SpeedTestProvider.Cloudflare,
-            Status = SpeedTestStatus.Completed,
-            ServerName = "Cloudflare (GRU)",
-            ServerEndpoint = "speed.cloudflare.com",
-            DownloadMbps = 50.5,
-            UploadMbps = 20.2,
-            IdleLatencyMs = 11,
-            DownloadLoadedLatencyMs = 22,
-            UploadLoadedLatencyMs = 18,
-            JitterMs = 2.2,
-            BufferbloatMs = 11,
-            Duration = TimeSpan.FromSeconds(8),
-            DownloadedBytes = 1024 * 1024,
-            UploadedBytes = 512 * 1024,
-            DataCapBytes = SpeedTestLimits.DefaultDataCapBytes,
-            LimitedByCap = false,
-            LatencySamples = 8,
         },
         Findings =
         [
@@ -162,21 +141,6 @@ public class DiagnosticHistoryAndViewModelTests
             Latency = snapshot.Latency,
             Monitor = snapshot.Monitor,
             Traceroute = snapshot.Traceroute,
-            SpeedTest = new SpeedTestResult
-            {
-                Provider = SpeedTestProvider.Cloudflare,
-                Status = SpeedTestStatus.Completed,
-                ServerName = "=Cloudflare",
-                ServerEndpoint = "speed.cloudflare.com",
-                DownloadMbps = null,
-                UploadMbps = 12.5,
-                IdleLatencyMs = 10,
-                LimitedByCap = true,
-                DataCapBytes = 50L * 1024 * 1024,
-                Duration = TimeSpan.FromSeconds(5),
-                DownloadedBytes = 1024,
-                UploadedBytes = 2048,
-            },
             Findings =
             [
                 new DiagnosticFinding("HighLatency", DiagnosticFindingSeverity.Warning,
@@ -206,13 +170,9 @@ public class DiagnosticHistoryAndViewModelTests
         Assert.Contains("'=1+1", csv);
         Assert.Contains("'=HYPERLINK", csv);
         Assert.Contains("'=150", csv);
-        Assert.Contains("'=Cloudflare", csv);
-        var downloadRow = csv.Split('\n').First(line => line.StartsWith("SpeedTest,") && line.Contains("Download"));
-        Assert.Contains("—", downloadRow);
         Assert.Contains("Network Diagnostics — WinCore Manager", txt);
         Assert.Contains("ICMP no response, but HTTPS is working.", txt);
         Assert.Contains("traffic cannot be guaranteed to originate", txt);
-        Assert.Contains("Adapted methodology", txt);
         Assert.Contains("not automatically assign responsibility", txt);
         Assert.Contains("—", txt);
 
@@ -242,20 +202,8 @@ public class DiagnosticHistoryAndViewModelTests
             var opened = new List<Uri>();
             vm.LaunchUri = uri => { opened.Add(uri); return true; };
 
-            var loadedSnapshot = Snapshot();
-            var noMetricsSpeed = new SpeedTestResult
-            {
-                Provider = SpeedTestProvider.LibreSpeed,
-                Status = SpeedTestStatus.Failed,
-                Reason = "Timeout",
-                DataCapBytes = SpeedTestLimits.DefaultDataCapBytes,
-            };
-            loadedSnapshot = WithSpeed(loadedSnapshot, noMetricsSpeed);
-            vm.LoadHistoryRun(loadedSnapshot);
-            Assert.True(vm.HasSpeedResult);
-            Assert.Equal("—", vm.SpeedDownloadText);
-            Assert.Equal("—", vm.SpeedUploadText);
-            Assert.Equal("—", vm.SpeedIdleLatencyText);
+            vm.LoadHistoryRun(Snapshot());
+            Assert.True(vm.HasAnyResults);
             Assert.False(string.IsNullOrWhiteSpace(vm.ActionFeedbackText));
 
             using var root = new TempDirectory();
@@ -276,11 +224,22 @@ public class DiagnosticHistoryAndViewModelTests
             Assert.Equal("Diagnóstico de Red", LocalizationService.Current["Network.Diagnostics.Title"]);
             LocalizationService.Current.Apply(LocalizationService.Portuguese);
 
+            vm.OpenCloudflareCommand.Execute(null);
+            Assert.Equal(new Uri("https://speed.cloudflare.com/"), opened[^1]);
+            vm.OpenLibreSpeedCommand.Execute(null);
+            Assert.Equal(new Uri("https://librespeed.org/"), opened[^1]);
             vm.OpenFastCommand.Execute(null);
             Assert.Equal(new Uri("https://fast.com/"), opened[^1]);
             vm.OpenSpeedtestCommand.Execute(null);
             Assert.Equal(new Uri("https://www.speedtest.net/pt"), opened[^1]);
             Assert.Equal(LocalizationService.Current["Network.Diagnostics.External.Opened"], vm.ActionFeedbackText);
+
+            LocalizationService.Current.Apply(LocalizationService.English);
+            vm.OpenSpeedtestCommand.Execute(null);
+            Assert.Equal(new Uri("https://www.speedtest.net/"), opened[^1]);
+            LocalizationService.Current.Apply(LocalizationService.Spanish);
+            vm.OpenSpeedtestCommand.Execute(null);
+            Assert.Equal(new Uri("https://www.speedtest.net/"), opened[^1]);
         }
         finally
         {
@@ -289,17 +248,32 @@ public class DiagnosticHistoryAndViewModelTests
     }
 
     [Fact]
-    public void External_measurement_links_allow_only_the_two_authorized_https_urls()
+    public void External_measurement_links_allow_only_the_four_authorized_https_urls()
     {
+        Assert.True(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://speed.cloudflare.com/")));
+        Assert.True(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://librespeed.org/")));
         Assert.True(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://fast.com/")));
+        Assert.True(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://www.speedtest.net/")));
         Assert.True(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://www.speedtest.net/pt")));
         Assert.False(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("http://fast.com/")));
         Assert.False(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://fast.com/?x=1")));
         Assert.False(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://fast.com/#x")));
         Assert.False(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://user@fast.com/")));
-        Assert.False(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://www.speedtest.net/")));
+        Assert.False(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://fast.com:8443/")));
+        Assert.False(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://speed.cloudflare.com/__down")));
+        Assert.False(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://librespeed.org/backend-servers/servers.php")));
+        Assert.False(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://www.speedtest.net/en")));
         Assert.False(NetworkDiagnosticViewModel.IsAllowedExternalUri(new Uri("https://example.com/")));
         Assert.False(NetworkDiagnosticViewModel.IsAllowedExternalUri(null));
+    }
+
+    [Theory]
+    [InlineData("pt-BR", "https://www.speedtest.net/pt")]
+    [InlineData("en-US", "https://www.speedtest.net/")]
+    [InlineData("es-ES", "https://www.speedtest.net/")]
+    public void Speedtest_link_uses_the_official_localized_path_only_for_portuguese(string culture, string expected)
+    {
+        Assert.Equal(new Uri(expected), NetworkDiagnosticViewModel.SpeedtestUri(CultureInfo.GetCultureInfo(culture)));
     }
 
     [Fact]
@@ -373,22 +347,6 @@ public class DiagnosticHistoryAndViewModelTests
             fixture.ViewModel.ConnectivityStatusText);
     }
 
-    private static NetworkDiagnosticSnapshot WithSpeed(NetworkDiagnosticSnapshot snapshot, SpeedTestResult speed) => new()
-    {
-        Id = snapshot.Id,
-        At = snapshot.At,
-        AdapterId = snapshot.AdapterId,
-        AdapterName = snapshot.AdapterName,
-        AdapterAddress = snapshot.AdapterAddress,
-        Checks = snapshot.Checks,
-        Latency = snapshot.Latency,
-        Interruptions = snapshot.Interruptions,
-        Monitor = snapshot.Monitor,
-        Traceroute = snapshot.Traceroute,
-        SpeedTest = speed,
-        Findings = snapshot.Findings,
-    };
-
     private static void AssertIoError(Action action)
     {
         var error = Record.Exception(action);
@@ -456,10 +414,8 @@ public class DiagnosticHistoryAndViewModelTests
             var connectivity = new ConnectivityDiagnosticEngine(Gate, Ping, Tcp, Https, Dns, Watcher, Sockets, Clock);
             var monitor = new StabilityMonitorEngine(Gate, Ping, Watcher, Sockets, Clock);
             var traceroute = new TracerouteEngine(Gate, TracerouteProbe, TracerouteResolver, Clock);
-            var speedService = new NetworkSpeedTestService(Gate,
-                new CloudflareSpeedTestEngine(), new LibreSpeedEngine());
             ViewModel = new NetworkDiagnosticViewModel(adapters, DetailProvider, connectivity, monitor,
-                traceroute, speedService, HistoryStore);
+                traceroute, HistoryStore);
         }
 
         public FakeAdapterProvider AdapterProvider { get; }

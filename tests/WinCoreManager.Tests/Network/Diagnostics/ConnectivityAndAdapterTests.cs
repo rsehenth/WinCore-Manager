@@ -91,7 +91,7 @@ public class ConnectivityAndAdapterTests
         Assert.Equal(100, result.Latency.LossPercent);
         Assert.Equal(1, result.Interruptions);
 
-        var findings = DiagnosticSummaryBuilder.Build(null, result, null, null, null,
+        var findings = DiagnosticSummaryBuilder.Build(null, result, null, null,
             System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
         Assert.Contains(findings, finding => finding.Code == "PossibleLocalConnectivityIssue");
         Assert.Contains(findings, finding => finding.Code == "PossibleDnsFailure");
@@ -130,7 +130,7 @@ public class ConnectivityAndAdapterTests
         Assert.Equal(DiagnosticCheckState.Passed,
             result.Checks.Single(check => check.Kind == DiagnosticCheckKind.HttpsConnectivity).State);
 
-        var findings = DiagnosticSummaryBuilder.Build(null, result, null, null, null,
+        var findings = DiagnosticSummaryBuilder.Build(null, result, null, null,
             System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
         Assert.Contains(findings, finding => finding.Code == "IcmpBlockedHttpsWorks");
         Assert.DoesNotContain(findings, finding => finding.Code == "PossibleLocalConnectivityIssue");
@@ -188,7 +188,7 @@ public class ConnectivityAndAdapterTests
         Assert.Equal(10, result.Latency.JitterMs!.Value, 3);
         Assert.Equal(0, result.Interruptions);
 
-        var findings = DiagnosticSummaryBuilder.Build(null, result, null, null, null,
+        var findings = DiagnosticSummaryBuilder.Build(null, result, null, null,
             System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
         Assert.Contains(findings, finding => finding.Code == "Ipv6Unavailable");
     }
@@ -307,6 +307,12 @@ public class ConnectivityAndAdapterTests
         Assert.Equal(2437, NativeWifi.FrequencyMHz(6, 7));
         Assert.Equal(2484, NativeWifi.FrequencyMHz(14, 6));
         Assert.Equal(5180, NativeWifi.FrequencyMHz(36, 8));
+        Assert.Equal(5180, NativeWifi.FrequencyMHz(36, 7));
+        Assert.Equal(2437, NativeWifi.FrequencyMHz(6, 5));
+        Assert.Null(NativeWifi.FrequencyMHz(36, 6));
+        Assert.Null(NativeWifi.FrequencyMHz(6, 4));
+        Assert.Null(NativeWifi.FrequencyMHz(6, 8));
+        Assert.Null(NativeWifi.FrequencyMHz(6, 10));
         Assert.Null(NativeWifi.FrequencyMHz(36, 10));
         Assert.Null(NativeWifi.FrequencyMHz(null, 8));
         Assert.Null(NativeWifi.FrequencyMHz(200, 8));

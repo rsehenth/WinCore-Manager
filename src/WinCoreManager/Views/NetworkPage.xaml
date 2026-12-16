@@ -1407,136 +1407,24 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- 5. Teste de velocidade -->
-                        <Border x:Name="DiagnosticsSpeedSection" Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,10">
+                        <!-- 5. Teste de velocidade da Internet (serviços externos) -->
+                        <Border x:Name="DiagnosticsExternalSpeedSection" Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,10">
                             <StackPanel>
-                                <DockPanel>
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button x:Name="SpeedTestStartButton" Style="{StaticResource PrimaryButton}"
-                                                Content="{loc:Loc Network.Diagnostics.Action.StartSpeedTest}"
-                                                Command="{Binding StartSpeedTestCommand}" IsEnabled="{Binding CanStartSpeedTest}" />
-                                        <Button x:Name="SpeedTestCancelButton" Content="{loc:Loc Network.Action.Cancel}"
-                                                Command="{Binding CancelCommand}" IsEnabled="{Binding CanCancel}"
-                                                Visibility="{Binding IsSpeedTestRunning, Converter={StaticResource Show}}" Margin="8,0,0,0" />
-                                    </StackPanel>
-                                    <TextBlock Text="{loc:Loc Network.Diagnostics.Section.SpeedTest}" Style="{StaticResource SectionText}" VerticalAlignment="Center" />
-                                </DockPanel>
-                                <WrapPanel Margin="0,6,0,0">
-                                    <TextBlock Text="{loc:Loc Network.Diagnostics.Column.Provider}" Style="{StaticResource CaptionText}"
-                                               VerticalAlignment="Center" Margin="0,0,8,4" />
-                                    <RadioButton x:Name="ProviderCloudflareRadio" GroupName="SpeedProvider" Content="{loc:Loc Network.Diagnostics.Speed.Provider.Cloudflare}"
-                                                 IsChecked="{Binding IsCloudflareSelected, Mode=TwoWay}" IsEnabled="{Binding CanConfigure}" Margin="0,0,10,4" />
-                                    <RadioButton x:Name="ProviderLibreSpeedRadio" GroupName="SpeedProvider" Content="{loc:Loc Network.Diagnostics.Speed.Provider.LibreSpeed}"
-                                                 IsChecked="{Binding IsLibreSpeedSelected, Mode=TwoWay}" IsEnabled="{Binding CanConfigure}" Margin="0,0,10,4" />
-                                </WrapPanel>
-                                <TextBlock Text="{Binding SpeedDataCapText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding SpeedPrivacyText}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" Margin="0,2,0,6" />
-                                <DockPanel>
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                        <TextBlock Text="{Binding SpeedPhaseText}" Style="{StaticResource CaptionText}" Margin="0,0,10,0" />
-                                        <TextBlock Text="{Binding SpeedProgress, StringFormat={}{0:0} %}" Style="{StaticResource CaptionText}" />
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock x:Name="SpeedStatusGlyph" Margin="0,0,8,0">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
-                                                    <Setter Property="FontSize" Value="14" />
-                                                    <Setter Property="Text" Value="&#xE946;" />
-                                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding SpeedStatusTone}" Value="Success">
-                                                            <Setter Property="Text" Value="&#xE73E;" />
-                                                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding SpeedStatusTone}" Value="Warning">
-                                                            <Setter Property="Text" Value="&#xE7BA;" />
-                                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding SpeedStatusTone}" Value="Danger">
-                                                            <Setter Property="Text" Value="&#xEA39;" />
-                                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding SpeedStatusTone}" Value="Info">
-                                                            <Setter Property="Text" Value="&#xE895;" />
-                                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                        <TextBlock x:Name="SpeedStatusText" Text="{Binding SpeedStatusText}" FontWeight="SemiBold"
-                                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                                    </StackPanel>
-                                </DockPanel>
-                                <ProgressBar x:Name="SpeedProgressBar" Minimum="0" Maximum="100" Value="{Binding SpeedProgress, Mode=OneWay}"
-                                             Margin="0,6,0,6" AutomationProperties.Name="{loc:Loc Network.Accessibility.Progress}" />
-
+                                <TextBlock Text="{loc:Loc Network.Diagnostics.Section.SpeedTest}" Style="{StaticResource SectionText}" />
+                                <TextBlock Text="{loc:Loc Network.Diagnostics.External.Description}" Style="{StaticResource CaptionText}"
+                                           TextWrapping="Wrap" Margin="0,4,0,8" />
                                 <WrapPanel>
-                                    <StackPanel MinWidth="150" Margin="0,0,18,6">
-                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Download}" Style="{StaticResource DetailLabel}" />
-                                        <TextBlock Text="{Binding SpeedDownloadText}" Style="{StaticResource DetailValue}" FontWeight="SemiBold" />
-                                    </StackPanel>
-                                    <StackPanel MinWidth="150" Margin="0,0,18,6">
-                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Upload}" Style="{StaticResource DetailLabel}" />
-                                        <TextBlock Text="{Binding SpeedUploadText}" Style="{StaticResource DetailValue}" FontWeight="SemiBold" />
-                                    </StackPanel>
-                                    <StackPanel MinWidth="140" Margin="0,0,18,6">
-                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.IdleLatency}" Style="{StaticResource DetailLabel}" />
-                                        <TextBlock Text="{Binding SpeedIdleLatencyText}" Style="{StaticResource DetailValue}" />
-                                    </StackPanel>
-                                    <StackPanel MinWidth="170" Margin="0,0,18,6">
-                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.DownloadLoadedLatency}" Style="{StaticResource DetailLabel}" />
-                                        <TextBlock Text="{Binding SpeedDownloadLoadedLatencyText}" Style="{StaticResource DetailValue}" />
-                                    </StackPanel>
-                                    <StackPanel MinWidth="170" Margin="0,0,18,6">
-                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.UploadLoadedLatency}" Style="{StaticResource DetailLabel}" />
-                                        <TextBlock Text="{Binding SpeedUploadLoadedLatencyText}" Style="{StaticResource DetailValue}" />
-                                    </StackPanel>
-                                    <StackPanel MinWidth="120" Margin="0,0,18,6">
-                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Jitter}" Style="{StaticResource DetailLabel}" />
-                                        <TextBlock Text="{Binding SpeedJitterText}" Style="{StaticResource DetailValue}" />
-                                    </StackPanel>
-                                    <StackPanel MinWidth="130" Margin="0,0,18,6">
-                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.PacketLoss}" Style="{StaticResource DetailLabel}" />
-                                        <TextBlock Text="{Binding SpeedPacketLossText}" Style="{StaticResource DetailValue}" />
-                                    </StackPanel>
-                                    <StackPanel MinWidth="140" Margin="0,0,18,6">
-                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.Bufferbloat}" Style="{StaticResource DetailLabel}" />
-                                        <TextBlock Text="{Binding SpeedBufferbloatText}" Style="{StaticResource DetailValue}" />
-                                    </StackPanel>
-                                    <StackPanel MinWidth="180" Margin="0,0,18,6">
-                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Column.Server}" Style="{StaticResource DetailLabel}" />
-                                        <TextBlock Text="{Binding SpeedServerText}" Style="{StaticResource DetailValue}" />
-                                    </StackPanel>
-                                    <StackPanel MinWidth="110" Margin="0,0,18,6">
-                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Column.Duration}" Style="{StaticResource DetailLabel}" />
-                                        <TextBlock Text="{Binding SpeedDurationText}" Style="{StaticResource DetailValue}" />
-                                    </StackPanel>
-                                    <StackPanel MinWidth="220" Margin="0,0,18,6">
-                                        <TextBlock Text="{loc:Loc Network.Diagnostics.Metric.DataTransferred}" Style="{StaticResource DetailLabel}" />
-                                        <TextBlock Text="{Binding SpeedDataText}" Style="{StaticResource DetailValue}" />
-                                    </StackPanel>
+                                    <Button x:Name="ExternalCloudflareButton" Content="{loc:Loc Network.Diagnostics.External.Cloudflare}"
+                                            Command="{Binding OpenCloudflareCommand}" Margin="0,0,8,4" />
+                                    <Button x:Name="ExternalLibreSpeedButton" Content="{loc:Loc Network.Diagnostics.External.LibreSpeed}"
+                                            Command="{Binding OpenLibreSpeedCommand}" Margin="0,0,8,4" />
+                                    <Button x:Name="ExternalFastButton" Content="{loc:Loc Network.Diagnostics.External.Fast}"
+                                            Command="{Binding OpenFastCommand}" Margin="0,0,8,4" />
+                                    <Button x:Name="ExternalSpeedtestButton" Content="{loc:Loc Network.Diagnostics.External.Speedtest}"
+                                            Command="{Binding OpenSpeedtestCommand}" Margin="0,0,0,4" />
                                 </WrapPanel>
-                                <Border Style="{StaticResource WarningBanner}" Margin="0,4,0,0"
-                                        Visibility="{Binding SpeedLimitedByCap, Converter={StaticResource Show}}">
-                                    <TextBlock Text="{Binding SpeedLimitedNoticeText}" TextWrapping="Wrap" />
-                                </Border>
-                                <TextBlock Text="{Binding SpeedMethodologyText}" Style="{StaticResource OptionalCaptionText}"
+                                <TextBlock Text="{loc:Loc Network.Diagnostics.External.Privacy}" Style="{StaticResource OptionalCaptionText}"
                                            TextWrapping="Wrap" Margin="0,6,0,0" />
-
-                                <Border Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,10,0,0">
-                                    <StackPanel>
-                                        <TextBlock Text="{loc:Loc Network.Diagnostics.External.Title}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" />
-                                        <TextBlock Text="{loc:Loc Network.Diagnostics.External.Note}" Style="{StaticResource OptionalCaptionText}"
-                                                   TextWrapping="Wrap" Margin="0,2,0,4" />
-                                        <StackPanel Orientation="Horizontal">
-                                            <Button x:Name="ExternalFastButton" Content="{loc:Loc Network.Diagnostics.External.Fast}"
-                                                    Command="{Binding OpenFastCommand}" Margin="0,0,8,0" />
-                                            <Button x:Name="ExternalSpeedtestButton" Content="{loc:Loc Network.Diagnostics.External.Speedtest}"
-                                                    Command="{Binding OpenSpeedtestCommand}" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Border>
                             </StackPanel>
                         </Border>
 

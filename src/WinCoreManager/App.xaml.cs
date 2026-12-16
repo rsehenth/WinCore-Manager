@@ -581,12 +581,6 @@ public partial class App : Application
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.ITracerouteProbe>(),
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.ITracerouteTargetResolver>(),
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.IDiagnosticClock>()));
-        services.AddSingleton(_ => new WinCoreManager.Services.Network.Diagnostics.SpeedTest.CloudflareSpeedTestEngine());
-        services.AddSingleton(_ => new WinCoreManager.Services.Network.Diagnostics.SpeedTest.LibreSpeedEngine());
-        services.AddSingleton(sp => new WinCoreManager.Services.Network.Diagnostics.SpeedTest.NetworkSpeedTestService(
-            sp.GetRequiredService<INetworkOperationGate>(),
-            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.SpeedTest.CloudflareSpeedTestEngine>(),
-            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.SpeedTest.LibreSpeedEngine>()));
         services.AddSingleton(sp => new WinCoreManager.Services.Network.Diagnostics.NetworkDiagnosticHistoryStore(
             Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "network-diagnostics-history.json")));
         services.AddSingleton(sp => new NetworkDiagnosticViewModel(
@@ -595,7 +589,6 @@ public partial class App : Application
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.ConnectivityDiagnosticEngine>(),
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.StabilityMonitorEngine>(),
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.TracerouteEngine>(),
-            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.SpeedTest.NetworkSpeedTestService>(),
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.NetworkDiagnosticHistoryStore>()));
         services.AddSingleton(sp => new NetworkViewModel(
             sp.GetRequiredService<NetworkScannerViewModel>(),

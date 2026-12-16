@@ -82,15 +82,15 @@ internal static partial class Program
         await BringAsync("DiagnosticsTracerouteSection");
         await ShotAsync("04-traceroute-simulado.png");
 
-        await BringAsync("DiagnosticsSpeedSection");
-        await ShotAsync("05-teste-velocidade-simulado.png");
+        await BringAsync("DiagnosticsExternalSpeedSection");
+        await ShotAsync("05-testes-velocidade-externos-simulado.png");
 
         await BringAsync("DiagnosticsSummarySection");
         await ShotAsync("06-resumo-historico-simulado.png");
 
         Load(Stage05ESnapshot.Build(Stage05ESimulatedData.Ethernet(), true, loc.Culture));
-        await BringAsync("DiagnosticsSpeedSection");
-        await ShotAsync("07-parcial-limite-dados-simulado.png");
+        await BringAsync("MonitorStatusText");
+        await ShotAsync("07-parcial-monitoramento-simulado.png");
 
         diagnostics.SelectedAdapter = diagnostics.Adapters.FirstOrDefault(choice => choice.Adapter.Id == "sim-wifi");
         await Settle(200);
@@ -155,7 +155,7 @@ internal static partial class Program
         File.WriteAllText(Path.Combine(directory, "README-EVIDENCIAS.txt"),
             "Screenshots renderizados a partir do XAML real do WinCore Manager (WPF) usando dados simulados deterministicamente (VisualHarness --etapa05e-diagnostics)." +
             Environment.NewLine +
-            "Nenhuma sondagem de rede física, teste de velocidade real ou alteração de configuração do Windows foi executada." +
+            "Nenhuma sondagem de rede física, teste de velocidade real, serviço externo ou alteração de configuração do Windows foi acionado." +
             Environment.NewLine);
     }
 
@@ -272,10 +272,10 @@ internal static partial class Program
                     new DiagnosticCheck(DiagnosticCheckKind.Ipv6Connectivity, DiagnosticCheckState.Skipped,
                         "Network.Diagnostics.Check.Ipv6NotConfigured"),
                     new DiagnosticCheck(DiagnosticCheckKind.DnsResolution, DiagnosticCheckState.Passed,
-                        "Network.Diagnostics.Check.DnsResolved", "www.msftconnecttest.com (203.0.113.10)", 18.2,
+                        "Network.Diagnostics.Check.DnsResolved", "www.google.com (203.0.113.10)", 18.2,
                         DiagnosticCheckEvidence.Dns),
                     new DiagnosticCheck(DiagnosticCheckKind.HttpsConnectivity, DiagnosticCheckState.Passed,
-                        "Network.Diagnostics.Check.HttpsReachable", "www.msftconnecttest.com", 42.1,
+                        "Network.Diagnostics.Check.HttpsReachable", "www.google.com", 42.1,
                         DiagnosticCheckEvidence.Https),
                 ],
                 Latency = latency,
@@ -324,31 +324,7 @@ internal static partial class Program
                 Elapsed = TimeSpan.FromSeconds(12.4),
                 InterfaceAttributionLimited = true,
             };
-            var speed = new SpeedTestResult
-            {
-                Provider = SpeedTestProvider.Cloudflare,
-                Status = partial ? SpeedTestStatus.Cancelled : SpeedTestStatus.Completed,
-                Reason = partial ? "UserCancelled" : null,
-                At = now.AddSeconds(-30),
-                ServerName = "Cloudflare (GRU · São Paulo)",
-                ServerEndpoint = "speed.cloudflare.com",
-                DownloadMbps = partial ? 412.6 : 523.4,
-                UploadMbps = partial ? null : 247.8,
-                IdleLatencyMs = 11.2,
-                DownloadLoadedLatencyMs = partial ? 26.4 : 24.1,
-                UploadLoadedLatencyMs = partial ? null : 19.3,
-                JitterMs = 2.4,
-                PacketLossPercent = null,
-                BufferbloatMs = partial ? 15.2 : 12.9,
-                Duration = partial ? TimeSpan.FromSeconds(6.4) : TimeSpan.FromSeconds(18.7),
-                DownloadedBytes = partial ? 12L * 1024 * 1024 : 30L * 1024 * 1024,
-                UploadedBytes = partial ? 0 : 20L * 1024 * 1024,
-                DataCapBytes = SpeedTestLimits.DefaultDataCapBytes,
-                LimitedByCap = partial,
-                LatencySamples = 8,
-                Limitations = partial ? ["ShortSamples"] : [],
-            };
-            var findings = DiagnosticSummaryBuilder.Build(detail, connectivity, monitor, traceroute, speed, culture);
+            var findings = DiagnosticSummaryBuilder.Build(detail, connectivity, monitor, traceroute, culture);
             return new NetworkDiagnosticSnapshot
             {
                 At = now,
@@ -364,7 +340,6 @@ internal static partial class Program
                 ConnectivityReason = connectivity.Reason,
                 Monitor = monitor,
                 Traceroute = traceroute,
-                SpeedTest = speed,
                 Findings = findings,
             };
         }

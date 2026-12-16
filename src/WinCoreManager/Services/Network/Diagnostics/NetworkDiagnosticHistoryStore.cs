@@ -155,7 +155,6 @@ public sealed class NetworkDiagnosticHistoryStore
             ConnectivityReason = run.ConnectivityReason is null ? null : TextSanitizer.Clean(run.ConnectivityReason, 64),
             Monitor = SanitizeMonitor(run.Monitor),
             Traceroute = SanitizeTraceroute(run.Traceroute),
-            SpeedTest = SanitizeSpeedTest(run.SpeedTest),
             Findings = (run.Findings ?? [])
                 .Where(finding => finding is not null)
                 .Take(32)
@@ -239,35 +238,6 @@ public sealed class NetworkDiagnosticHistoryStore
             Hops = hops,
             Elapsed = ClampDuration(result.Elapsed, TimeSpan.FromMinutes(2)),
             InterfaceAttributionLimited = result.InterfaceAttributionLimited,
-        };
-    }
-
-    private static SpeedTestResult? SanitizeSpeedTest(SpeedTestResult? result)
-    {
-        if (result is null) return null;
-        return new SpeedTestResult
-        {
-            Provider = Enum.IsDefined(result.Provider) ? result.Provider : SpeedTestProvider.Cloudflare,
-            Status = Enum.IsDefined(result.Status) ? result.Status : SpeedTestStatus.Failed,
-            Reason = result.Reason is null ? null : TextSanitizer.Clean(result.Reason, 64),
-            At = result.At,
-            ServerName = result.ServerName is null ? null : TextSanitizer.Clean(result.ServerName, 200),
-            ServerEndpoint = result.ServerEndpoint is null ? null : TextSanitizer.Clean(result.ServerEndpoint, 255),
-            DownloadMbps = Finite(result.DownloadMbps),
-            UploadMbps = Finite(result.UploadMbps),
-            IdleLatencyMs = Finite(result.IdleLatencyMs),
-            DownloadLoadedLatencyMs = Finite(result.DownloadLoadedLatencyMs),
-            UploadLoadedLatencyMs = Finite(result.UploadLoadedLatencyMs),
-            JitterMs = Finite(result.JitterMs),
-            PacketLossPercent = Finite(result.PacketLossPercent),
-            BufferbloatMs = Finite(result.BufferbloatMs),
-            Duration = ClampDuration(result.Duration, TimeSpan.FromMinutes(3)),
-            DownloadedBytes = Math.Clamp(result.DownloadedBytes, 0, SpeedTestLimits.DefaultDataCapBytes * 4),
-            UploadedBytes = Math.Clamp(result.UploadedBytes, 0, SpeedTestLimits.DefaultDataCapBytes * 4),
-            DataCapBytes = Math.Clamp(result.DataCapBytes, 0, SpeedTestLimits.DefaultDataCapBytes * 4),
-            LimitedByCap = result.LimitedByCap,
-            LatencySamples = Math.Clamp(result.LatencySamples, 0, 1000),
-            Limitations = (result.Limitations ?? []).Take(16).Select(limitation => TextSanitizer.Clean(limitation, 80)).ToArray(),
         };
     }
 

@@ -180,11 +180,11 @@ Capturas reais WPF geradas por `VisualHarness --etapa05e-diagnostics` com dados 
 
 ![Traceroute simulado](rede-internet-etapa05e/04-traceroute-simulado.png)
 
-![Teste de velocidade simulado](rede-internet-etapa05e/05-teste-velocidade-simulado.png)
+![Serviços externos de teste de velocidade simulados](rede-internet-etapa05e/05-testes-velocidade-externos-simulado.png)
 
 ![Resumo interpretativo e histórico simulado](rede-internet-etapa05e/06-resumo-historico-simulado.png)
 
-![Estado parcial com limite de dados simulado](rede-internet-etapa05e/07-parcial-limite-dados-simulado.png)
+![Estado parcial do monitoramento simulado](rede-internet-etapa05e/07-parcial-monitoramento-simulado.png)
 
 ![Detalhes Wi-Fi simulados](rede-internet-etapa05e/08-wifi-detalhes-simulado.png)
 

@@ -10,7 +10,6 @@ internal static class DiagnosticOperations
     public const string Connectivity = "network.diagnostic.connectivity";
     public const string Monitor = "network.diagnostic.monitor";
     public const string Traceroute = "network.diagnostic.traceroute";
-    public const string SpeedTest = "network.speedtest";
 }
 
 internal interface IDiagnosticClock

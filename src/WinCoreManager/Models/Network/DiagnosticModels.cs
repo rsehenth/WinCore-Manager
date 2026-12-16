@@ -267,6 +267,5 @@ public sealed class NetworkDiagnosticSnapshot
     public string? ConnectivityReason { get; set; }
     public StabilityMonitorResult? Monitor { get; set; }
     public TracerouteResult? Traceroute { get; set; }
-    public SpeedTestResult? SpeedTest { get; set; }
     public IReadOnlyList<DiagnosticFinding> Findings { get; set; } = [];
 }

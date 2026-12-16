@@ -10,7 +10,6 @@ using WinCoreManager.Models.Network;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Network;
 using WinCoreManager.Services.Network.Diagnostics;
-using WinCoreManager.Services.Network.Diagnostics.SpeedTest;
 
 namespace WinCoreManager.ViewModels;
 
@@ -28,7 +27,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     private readonly ConnectivityDiagnosticEngine _connectivity;
     private readonly StabilityMonitorEngine _monitor;
     private readonly TracerouteEngine _traceroute;
-    private readonly NetworkSpeedTestService _speedTest;
     private readonly NetworkDiagnosticHistoryStore _history;
     private readonly Dispatcher? _uiDispatcher;
 
@@ -40,7 +38,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     private ConnectivityDiagnosticResult? _connectivityResult;
     private StabilityMonitorResult? _monitorResult;
     private TracerouteResult? _tracerouteResult;
-    private SpeedTestResult? _speedResult;
     private readonly List<double?> _monitorLiveSeries = [];
     private int _monitorLiveCount;
     private string _connectivityStatusKey = IdleStatusKey;
@@ -49,8 +46,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     private string _monitorReasonCode = string.Empty;
     private string _tracerouteStatusKey = IdleStatusKey;
     private string _tracerouteReasonCode = string.Empty;
-    private string _speedStatusKey = IdleStatusKey;
-    private string _speedReasonCode = string.Empty;
     private string _actionFeedbackKey = string.Empty;
     private object?[] _actionFeedbackArgs = [];
 
@@ -60,7 +55,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         ConnectivityDiagnosticEngine connectivity,
         StabilityMonitorEngine monitor,
         TracerouteEngine traceroute,
-        NetworkSpeedTestService speedTest,
         NetworkDiagnosticHistoryStore history)
     {
         _adapters = adapters;
@@ -68,7 +62,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         _connectivity = connectivity;
         _monitor = monitor;
         _traceroute = traceroute;
-        _speedTest = speedTest;
         _history = history;
         if (Application.Current is { Dispatcher: var dispatcher } && dispatcher.CheckAccess())
             _uiDispatcher = dispatcher;
@@ -81,7 +74,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         UpdateConnectivityResultPresentation();
         UpdateMonitorResultPresentation();
         UpdateTracerouteResultPresentation();
-        UpdateSpeedResultPresentation();
         UpdateAllStatusTexts();
         RebuildFindings();
         ActionFeedbackText = string.Empty;
@@ -127,7 +119,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     [ObservableProperty] private bool _isConnectivityRunning;
     [ObservableProperty] private bool _isMonitorRunning;
     [ObservableProperty] private bool _isTracerouteRunning;
-    [ObservableProperty] private bool _isSpeedTestRunning;
     [ObservableProperty] private string _actionFeedbackText = string.Empty;
 
     [ObservableProperty] private string _connectivityStatusText = string.Empty;
@@ -165,29 +156,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     [ObservableProperty] private string _tracerouteElapsedText = "—";
     [ObservableProperty] private bool _hasTracerouteResult;
 
-    [ObservableProperty] private SpeedTestProvider _selectedProvider = SpeedTestProvider.Cloudflare;
-    [ObservableProperty] private string _speedStatusText = string.Empty;
-    [ObservableProperty] private string _speedStatusTone = "Neutral";
-    [ObservableProperty] private double _speedProgress;
-    [ObservableProperty] private string _speedPhaseText = string.Empty;
-    [ObservableProperty] private string _speedServerText = "—";
-    [ObservableProperty] private string _speedDownloadText = "—";
-    [ObservableProperty] private string _speedUploadText = "—";
-    [ObservableProperty] private string _speedIdleLatencyText = "—";
-    [ObservableProperty] private string _speedDownloadLoadedLatencyText = "—";
-    [ObservableProperty] private string _speedUploadLoadedLatencyText = "—";
-    [ObservableProperty] private string _speedJitterText = "—";
-    [ObservableProperty] private string _speedPacketLossText = "—";
-    [ObservableProperty] private string _speedBufferbloatText = "—";
-    [ObservableProperty] private string _speedDurationText = "—";
-    [ObservableProperty] private string _speedDataText = "—";
-    [ObservableProperty] private bool _hasSpeedResult;
-    [ObservableProperty] private bool _speedLimitedByCap;
-    [ObservableProperty] private string _speedLimitedNoticeText = string.Empty;
-
-    [ObservableProperty] private string _speedDataCapText = string.Empty;
-    [ObservableProperty] private string _speedPrivacyText = string.Empty;
-    [ObservableProperty] private string _speedMethodologyText = string.Empty;
     [ObservableProperty] private string _connectivityLimitationText = string.Empty;
     [ObservableProperty] private string _monitorLimitationText = string.Empty;
     [ObservableProperty] private string _tracerouteNoteText = string.Empty;
@@ -201,9 +169,8 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     public bool CanStartConnectivity => !IsRunning && SelectedAdapter is not null;
     public bool CanStartMonitor => !IsRunning && SelectedAdapter is not null;
     public bool CanStartTraceroute => !IsRunning && !string.IsNullOrWhiteSpace(TracerouteTarget);
-    public bool CanStartSpeedTest => !IsRunning;
     public bool HasAnyResults => _connectivityResult is not null || _monitorResult is not null ||
-        _tracerouteResult is not null || _speedResult is not null;
+        _tracerouteResult is not null;
     public bool CanSaveOrExport => !IsRunning && HasAnyResults;
 
     public bool IsMonitorQuick
@@ -220,16 +187,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     {
         get => SelectedMonitoringMode == MonitoringMode.Extended;
         set { if (value) SelectedMonitoringMode = MonitoringMode.Extended; }
-    }
-    public bool IsCloudflareSelected
-    {
-        get => SelectedProvider == SpeedTestProvider.Cloudflare;
-        set { if (value) SelectedProvider = SpeedTestProvider.Cloudflare; }
-    }
-    public bool IsLibreSpeedSelected
-    {
-        get => SelectedProvider == SpeedTestProvider.LibreSpeed;
-        set { if (value) SelectedProvider = SpeedTestProvider.LibreSpeed; }
     }
 
     partial void OnSelectedAdapterChanged(NetworkAdapterChoice? value)
@@ -254,7 +211,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanStartConnectivity));
         OnPropertyChanged(nameof(CanStartMonitor));
         OnPropertyChanged(nameof(CanStartTraceroute));
-        OnPropertyChanged(nameof(CanStartSpeedTest));
         OnPropertyChanged(nameof(CanSaveOrExport));
     }
 
@@ -264,12 +220,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsMonitorComplete));
         OnPropertyChanged(nameof(IsMonitorExtended));
         UpdateMonitorModeText();
-    }
-
-    partial void OnSelectedProviderChanged(SpeedTestProvider value)
-    {
-        OnPropertyChanged(nameof(IsCloudflareSelected));
-        OnPropertyChanged(nameof(IsLibreSpeedSelected));
     }
 
     private void LoadAdapters(IReadOnlyList<AdapterInfo>? source = null, string? preserveId = null)
@@ -815,152 +765,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private async Task StartSpeedTestAsync()
-    {
-        if (IsRunning) return;
-        var provider = SelectedProvider;
-        var cts = BeginOperation();
-        IsSpeedTestRunning = true;
-        _speedResult = null;
-        HasSpeedResult = false;
-        SpeedLimitedByCap = false;
-        SpeedProgress = 0;
-        SpeedPhaseText = string.Empty;
-        SetSpeedStatus(RunningStatusKey, "Info", null);
-        try
-        {
-            _activeTask = ExecuteSpeedTestAsync(provider, cts.Token);
-            await _activeTask.ConfigureAwait(true);
-        }
-        finally
-        {
-            IsSpeedTestRunning = false;
-            EndOperation();
-            _activeTask = null;
-        }
-    }
-
-    private async Task ExecuteSpeedTestAsync(SpeedTestProvider provider, CancellationToken token)
-    {
-        try
-        {
-            var progress = new InlineProgress<SpeedTestProgress>(update =>
-                Dispatch(() => OnSpeedProgress(update)));
-            var result = await _speedTest.RunAsync(provider, progress, token).ConfigureAwait(true);
-            ApplySpeedResult(result);
-        }
-        catch (OperationCanceledException)
-        {
-            SetSpeedStatus(CancelledStatusKey, "Warning", "UserCancelled");
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            DiagnosticTrace.Operation("network.diagnostics.speed.ui", ex, "speed test failed");
-            SetSpeedStatus(FailedStatusKey, "Danger", "UnexpectedError");
-        }
-    }
-
-    private void OnSpeedProgress(SpeedTestProgress update)
-    {
-        if (!IsSpeedTestRunning) return;
-        var loc = LocalizationService.Current;
-        SpeedProgress = update.Fraction * 100;
-        SpeedPhaseText = loc[update.Phase switch
-        {
-            SpeedTestPhase.Preparing => "Network.Diagnostics.Speed.Phase.Preparing",
-            SpeedTestPhase.Latency => "Network.Diagnostics.Speed.Phase.Latency",
-            SpeedTestPhase.Download => "Network.Diagnostics.Speed.Phase.Download",
-            SpeedTestPhase.Upload => "Network.Diagnostics.Speed.Phase.Upload",
-            SpeedTestPhase.Completed => "Network.Diagnostics.Speed.Phase.Completed",
-            _ => "Network.Diagnostics.Speed.Phase.Idle",
-        }];
-        if (update.DownloadMbps is not null)
-            SpeedDownloadText = DiagnosticText.FormatMbps(update.DownloadMbps, loc.Culture);
-        if (update.UploadMbps is not null)
-            SpeedUploadText = DiagnosticText.FormatMbps(update.UploadMbps, loc.Culture);
-        if (update.IdleLatencyMs is not null)
-            SpeedIdleLatencyText = DiagnosticText.FormatMs(update.IdleLatencyMs, loc.Culture);
-    }
-
-    private void ApplySpeedResult(SpeedTestResult result)
-    {
-        _speedResult = result;
-        var (key, tone) = result.Status switch
-        {
-            SpeedTestStatus.Completed => (CompletedStatusKey, "Success"),
-            SpeedTestStatus.Cancelled => (CancelledStatusKey, "Warning"),
-            SpeedTestStatus.Busy => (BusyStatusKey, "Warning"),
-            _ => (FailedStatusKey, "Danger"),
-        };
-        SetSpeedStatus(key, tone, result.Reason);
-        UpdateSpeedResultPresentation();
-        RebuildFindings();
-        OnPropertyChanged(nameof(HasAnyResults));
-        OnPropertyChanged(nameof(CanSaveOrExport));
-        if (result.Status != SpeedTestStatus.Busy)
-            UpdateSpeedPhasePresentation(result.Status);
-    }
-
-    private void UpdateSpeedPhasePresentation(SpeedTestStatus status)
-    {
-        if (IsSpeedTestRunning) return;
-        SpeedProgress = status == SpeedTestStatus.Completed ? 100 : 0;
-        SpeedPhaseText = LocalizationService.Current[status switch
-        {
-            SpeedTestStatus.Completed => "Network.Diagnostics.Speed.Phase.Completed",
-            SpeedTestStatus.Cancelled => "Network.Diagnostics.Status.Cancelled",
-            SpeedTestStatus.Failed => "Network.Diagnostics.Status.Failed",
-            _ => "Network.Diagnostics.Speed.Phase.Idle",
-        }];
-    }
-
-    private void UpdateSpeedResultPresentation()
-    {
-        var loc = LocalizationService.Current;
-        var culture = loc.Culture;
-        var result = _speedResult;
-        if (result is null)
-        {
-            SpeedServerText = "—";
-            SpeedDownloadText = "—";
-            SpeedUploadText = "—";
-            SpeedIdleLatencyText = "—";
-            SpeedDownloadLoadedLatencyText = "—";
-            SpeedUploadLoadedLatencyText = "—";
-            SpeedJitterText = "—";
-            SpeedPacketLossText = "—";
-            SpeedBufferbloatText = "—";
-            SpeedDurationText = "—";
-            SpeedDataText = "—";
-            SpeedLimitedByCap = false;
-            SpeedLimitedNoticeText = string.Empty;
-            return;
-        }
-        SpeedServerText = string.IsNullOrWhiteSpace(result.ServerName)
-            ? result.ServerEndpoint ?? "—"
-            : result.ServerEndpoint is { Length: > 0 } endpoint
-                ? $"{result.ServerName} ({endpoint})"
-                : result.ServerName!;
-        SpeedDownloadText = DiagnosticText.FormatMbps(result.DownloadMbps, culture);
-        SpeedUploadText = DiagnosticText.FormatMbps(result.UploadMbps, culture);
-        SpeedIdleLatencyText = DiagnosticText.FormatMs(result.IdleLatencyMs, culture);
-        SpeedDownloadLoadedLatencyText = DiagnosticText.FormatMs(result.DownloadLoadedLatencyMs, culture);
-        SpeedUploadLoadedLatencyText = DiagnosticText.FormatMs(result.UploadLoadedLatencyMs, culture);
-        SpeedJitterText = DiagnosticText.FormatMs(result.JitterMs, culture);
-        SpeedPacketLossText = result.PacketLossPercent is { } loss
-            ? DiagnosticText.FormatPercent(loss, culture)
-            : loc["Network.Diagnostics.Metric.Unavailable"];
-        SpeedBufferbloatText = DiagnosticText.FormatMs(result.BufferbloatMs, culture);
-        SpeedDurationText = $"{result.Duration.TotalSeconds.ToString("0.0", culture)} s";
-        SpeedDataText = $"{DiagnosticText.FormatBytesSummary(result.DownloadedBytes, result.UploadedBytes, culture)} · {DiagnosticText.FormatBytes(result.DataCapBytes, culture)}";
-        SpeedLimitedByCap = result.LimitedByCap;
-        SpeedLimitedNoticeText = result.LimitedByCap
-            ? loc.Format("Network.Diagnostics.Speed.LimitedByCap", DiagnosticText.FormatBytes(result.DataCapBytes, culture))
-            : string.Empty;
-        HasSpeedResult = result.Status != SpeedTestStatus.Busy || HasAnyResults;
-    }
-
-    [RelayCommand]
     private void Cancel()
     {
         try { _cts?.Cancel(); }
@@ -1032,20 +836,33 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void OpenCloudflare() => OpenExternalUri(new Uri("https://speed.cloudflare.com/"));
+
+    [RelayCommand]
+    private void OpenLibreSpeed() => OpenExternalUri(new Uri("https://librespeed.org/"));
+
+    [RelayCommand]
     private void OpenFast() => OpenExternalUri(new Uri("https://fast.com/"));
 
     [RelayCommand]
-    private void OpenSpeedtest() => OpenExternalUri(new Uri("https://www.speedtest.net/pt"));
+    private void OpenSpeedtest() => OpenExternalUri(SpeedtestUri(LocalizationService.Current.Culture));
+
+    internal static Uri SpeedtestUri(CultureInfo culture) =>
+        new(culture.TwoLetterISOLanguageName.Equals("pt", StringComparison.OrdinalIgnoreCase)
+            ? "https://www.speedtest.net/pt"
+            : "https://www.speedtest.net/");
 
     internal static bool IsAllowedExternalUri(Uri? uri)
     {
-        if (uri is not { IsAbsoluteUri: true } || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo) ||
-            uri.Query.Length > 0 || uri.Fragment.Length > 0)
+        if (uri is not { IsAbsoluteUri: true } || uri.Scheme != Uri.UriSchemeHttps || !uri.IsDefaultPort ||
+            !string.IsNullOrEmpty(uri.UserInfo) || uri.Query.Length > 0 || uri.Fragment.Length > 0)
             return false;
-        return (string.Equals(uri.Host, "fast.com", StringComparison.OrdinalIgnoreCase) &&
-                uri.AbsolutePath == "/") ||
-               (string.Equals(uri.Host, "www.speedtest.net", StringComparison.OrdinalIgnoreCase) &&
-                uri.AbsolutePath == "/pt");
+        if (string.Equals(uri.Host, "www.speedtest.net", StringComparison.OrdinalIgnoreCase))
+            return uri.AbsolutePath is "/" or "/pt";
+        return uri.AbsolutePath == "/" &&
+               (string.Equals(uri.Host, "speed.cloudflare.com", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(uri.Host, "librespeed.org", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(uri.Host, "fast.com", StringComparison.OrdinalIgnoreCase));
     }
 
     private void OpenExternalUri(Uri uri)
@@ -1080,7 +897,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
             : null;
         _monitorResult = snapshot.Monitor;
         _tracerouteResult = snapshot.Traceroute;
-        _speedResult = snapshot.SpeedTest;
         ConnectivityChecks.Clear();
         foreach (var check in snapshot.Checks) ConnectivityChecks.Add(new DiagnosticCheckRow(check));
         HasConnectivityResult = ConnectivityChecks.Count > 0;
@@ -1105,13 +921,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
             HasTracerouteResult = true;
             SetTracerouteStatus(StatusKey(trace.Status), Tone(trace.Status), trace.Reason);
         }
-        UpdateSpeedResultPresentation();
-        if (_speedResult is { } speed)
-        {
-            SetSpeedStatus(StatusKey(speed.Status), Tone(speed.Status), speed.Reason);
-            HasSpeedResult = true;
-            UpdateSpeedPhasePresentation(speed.Status);
-        }
         if (snapshot.Findings.Count > 0)
         {
             Findings.Clear();
@@ -1134,10 +943,10 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         var adapter = SelectedAdapter?.Adapter;
         var now = DateTimeOffset.Now;
         var findings = DiagnosticSummaryBuilder.Build(_adapterDetail, _connectivityResult, _monitorResult,
-            _tracerouteResult, _speedResult, LocalizationService.Current.Culture);
+            _tracerouteResult, LocalizationService.Current.Culture);
         return new NetworkDiagnosticSnapshot
         {
-            At = _connectivityResult?.At ?? _monitorResult?.At ?? _tracerouteResult?.At ?? _speedResult?.At ?? now,
+            At = _connectivityResult?.At ?? _monitorResult?.At ?? _tracerouteResult?.At ?? now,
             AdapterId = adapter?.Id ?? _connectivityResult?.AdapterId ?? _monitorResult?.AdapterId ?? string.Empty,
             AdapterName = adapter?.Name ?? _connectivityResult?.AdapterName ?? _monitorResult?.AdapterName ?? string.Empty,
             AdapterKind = adapter?.Kind.ToString() ?? string.Empty,
@@ -1151,7 +960,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
             ConnectivityReason = _connectivityResult?.Reason,
             Monitor = _monitorResult,
             Traceroute = _tracerouteResult,
-            SpeedTest = _speedResult,
             Findings = findings,
         };
     }
@@ -1159,7 +967,7 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     private void RebuildFindings()
     {
         var findings = DiagnosticSummaryBuilder.Build(_adapterDetail, _connectivityResult, _monitorResult,
-            _tracerouteResult, _speedResult, LocalizationService.Current.Culture);
+            _tracerouteResult, LocalizationService.Current.Culture);
         Findings.Clear();
         foreach (var finding in findings) Findings.Add(new DiagnosticFindingRow(finding));
         HasFindings = Findings.Count > 0;
@@ -1170,7 +978,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         _connectivityResult = null;
         _monitorResult = null;
         _tracerouteResult = null;
-        _speedResult = null;
         ConnectivityChecks.Clear();
         TracerouteHops.Clear();
         Findings.Clear();
@@ -1180,18 +987,13 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         HasConnectivityResult = false;
         HasMonitorResult = false;
         HasTracerouteResult = false;
-        HasSpeedResult = false;
         HasFindings = false;
-        SpeedLimitedByCap = false;
-        SpeedLimitedNoticeText = string.Empty;
         UpdateConnectivityResultPresentation();
         UpdateMonitorResultPresentation();
         UpdateTracerouteResultPresentation();
-        UpdateSpeedResultPresentation();
         SetConnectivityStatus(IdleStatusKey, "Neutral", null);
         SetMonitorStatus(IdleStatusKey, "Neutral", null);
         SetTracerouteStatus(IdleStatusKey, "Neutral", null);
-        SetSpeedStatus(IdleStatusKey, "Neutral", null);
         OnPropertyChanged(nameof(HasAnyResults));
         OnPropertyChanged(nameof(CanSaveOrExport));
     }
@@ -1250,20 +1052,11 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         UpdateTracerouteStatusText();
     }
 
-    private void SetSpeedStatus(string key, string tone, string? reason)
-    {
-        _speedStatusKey = key;
-        _speedReasonCode = reason ?? string.Empty;
-        SpeedStatusTone = tone;
-        UpdateSpeedStatusText();
-    }
-
     private void UpdateAllStatusTexts()
     {
         UpdateConnectivityStatusText();
         UpdateMonitorStatusText();
         UpdateTracerouteStatusText();
-        UpdateSpeedStatusText();
         if (_actionFeedbackKey.Length > 0)
             ActionFeedbackText = _actionFeedbackArgs.Length == 0
                 ? LocalizationService.Current[_actionFeedbackKey]
@@ -1271,25 +1064,20 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     }
 
     private void UpdateConnectivityStatusText() =>
-        ConnectivityStatusText = ComposeStatus(_connectivityStatusKey, _connectivityReasonCode, speedReason: false);
+        ConnectivityStatusText = ComposeStatus(_connectivityStatusKey, _connectivityReasonCode);
 
     private void UpdateMonitorStatusText() =>
-        MonitorStatusText = ComposeStatus(_monitorStatusKey, _monitorReasonCode, speedReason: false);
+        MonitorStatusText = ComposeStatus(_monitorStatusKey, _monitorReasonCode);
 
     private void UpdateTracerouteStatusText() =>
-        TracerouteStatusText = ComposeStatus(_tracerouteStatusKey, _tracerouteReasonCode, speedReason: false);
+        TracerouteStatusText = ComposeStatus(_tracerouteStatusKey, _tracerouteReasonCode);
 
-    private void UpdateSpeedStatusText() =>
-        SpeedStatusText = ComposeStatus(_speedStatusKey, _speedReasonCode, speedReason: true);
-
-    private static string ComposeStatus(string key, string reason, bool speedReason)
+    private static string ComposeStatus(string key, string reason)
     {
         var loc = LocalizationService.Current;
         var text = loc[key];
         if (string.IsNullOrEmpty(reason)) return text;
-        var reasonText = speedReason
-            ? DiagnosticText.SpeedReasonText(reason, loc.Culture)
-            : DiagnosticText.ReasonText(reason, loc.Culture);
+        var reasonText = DiagnosticText.ReasonText(reason, loc.Culture);
         return string.IsNullOrEmpty(reasonText) ? text : $"{text} — {reasonText}";
     }
 
@@ -1305,13 +1093,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     private void ApplyStaticTexts()
     {
         var loc = LocalizationService.Current;
-        var culture = loc.Culture;
-        SpeedDataCapText = loc.Format("Network.Diagnostics.Speed.DataCap",
-            DiagnosticText.FormatBytes(SpeedTestLimits.MaxDownloadBytes, culture),
-            DiagnosticText.FormatBytes(SpeedTestLimits.MaxUploadBytes, culture),
-            DiagnosticText.FormatBytes(SpeedTestLimits.DefaultDataCapBytes, culture));
-        SpeedPrivacyText = loc["Network.Diagnostics.Speed.Privacy"];
-        SpeedMethodologyText = loc["Network.Diagnostics.Export.SpeedMethodology"];
         ConnectivityLimitationText = loc["Network.Diagnostics.Limitation.InterfaceAttribution"];
         MonitorLimitationText = loc["Network.Diagnostics.Limitation.InterfaceAttribution"];
         TracerouteNoteText = loc["Network.Diagnostics.Traceroute.Note"];
@@ -1319,7 +1100,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         SummaryCaveatText = loc["Network.Diagnostics.Summary.Caveat"];
         SummaryEmptyText = loc["Network.Diagnostics.Summary.Empty"];
         UpdateMonitorModeText();
-        UpdateSpeedPhaseText();
     }
 
     private void UpdateMonitorModeText()
@@ -1334,12 +1114,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         if (!IsMonitorRunning && _monitorResult is null)
             MonitorRemainingText = FormatDuration(StabilityMonitorOptions.ForMode(SelectedMonitoringMode,
                 SelectedAdapter?.Adapter ?? new AdapterInfo()).Duration);
-    }
-
-    private void UpdateSpeedPhaseText()
-    {
-        if (IsSpeedTestRunning) return;
-        SpeedPhaseText = LocalizationService.Current["Network.Diagnostics.Speed.Phase.Idle"];
     }
 
     private static string FormatDuration(TimeSpan duration)
@@ -1374,14 +1148,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         _ => FailedStatusKey,
     };
 
-    private static string StatusKey(SpeedTestStatus status) => status switch
-    {
-        SpeedTestStatus.Completed => CompletedStatusKey,
-        SpeedTestStatus.Cancelled => CancelledStatusKey,
-        SpeedTestStatus.Busy => BusyStatusKey,
-        _ => FailedStatusKey,
-    };
-
     private static string StatusKey(TracerouteResultStatus status) => status switch
     {
         TracerouteResultStatus.DestinationReached => CompletedStatusKey,
@@ -1396,13 +1162,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     {
         StabilityMonitorStatus.Completed => "Success",
         StabilityMonitorStatus.Failed or StabilityMonitorStatus.Busy => status == StabilityMonitorStatus.Busy ? "Warning" : "Danger",
-        _ => "Warning",
-    };
-
-    private static string Tone(SpeedTestStatus status) => status switch
-    {
-        SpeedTestStatus.Completed => "Success",
-        SpeedTestStatus.Failed => "Danger",
         _ => "Warning",
     };
 
@@ -1435,7 +1194,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         UpdateConnectivityResultPresentation();
         UpdateMonitorResultPresentation();
         UpdateTracerouteResultPresentation();
-        UpdateSpeedResultPresentation();
         UpdateAllStatusTexts();
         RebuildFindings();
     }

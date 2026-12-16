@@ -12,7 +12,6 @@ using WinCoreManager.Models.Network;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Network;
 using WinCoreManager.Services.Network.Diagnostics;
-using WinCoreManager.Services.Network.Diagnostics.SpeedTest;
 using WinCoreManager.Services.Network.Scanner;
 using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
@@ -58,9 +57,8 @@ public sealed class DiagnosticPresentationTests
                 new FakeExternalHttpsProbe(), new FakeDnsResolutionProbe(), watcher, sockets, clock);
             var monitor = new StabilityMonitorEngine(gate, new FakePingProbe(), watcher, sockets, clock);
             var traceroute = new TracerouteEngine(gate, new FakeTracerouteProbe(), new FakeTracerouteResolver(), clock);
-            var speed = new NetworkSpeedTestService(gate, new CloudflareSpeedTestEngine(), new LibreSpeedEngine());
             History = new NetworkDiagnosticHistoryStore(Path.Combine(TempDir.FullName, "diagnostics.json"));
-            Diagnostics = new NetworkDiagnosticViewModel(adapters, details, connectivity, monitor, traceroute, speed, History);
+            Diagnostics = new NetworkDiagnosticViewModel(adapters, details, connectivity, monitor, traceroute, History);
             var scanner = new NetworkScannerViewModel(adapters, NetworkTestData.Discovery(new FakeNeighborProvider()),
                 new FakeNeighborProvider(), gate, new NetworkHistoryStore(Path.Combine(TempDir.FullName, "scans.json")));
             Network = new NetworkViewModel(scanner, null, Diagnostics);
@@ -127,26 +125,6 @@ public sealed class DiagnosticPresentationTests
                     },
                 ],
             },
-            SpeedTest = new SpeedTestResult
-            {
-                Provider = SpeedTestProvider.Cloudflare,
-                Status = SpeedTestStatus.Completed,
-                ServerName = "Cloudflare (GRU)",
-                ServerEndpoint = "speed.cloudflare.com",
-                DownloadMbps = 500.5,
-                UploadMbps = 240.2,
-                IdleLatencyMs = 11,
-                DownloadLoadedLatencyMs = 20,
-                UploadLoadedLatencyMs = 18,
-                JitterMs = 1.5,
-                BufferbloatMs = 9,
-                Duration = TimeSpan.FromSeconds(8),
-                DownloadedBytes = 30L * 1024 * 1024,
-                UploadedBytes = 20L * 1024 * 1024,
-                DataCapBytes = SpeedTestLimits.DefaultDataCapBytes,
-                LimitedByCap = true,
-                LatencySamples = 8,
-            },
             Findings =
             [
                 new DiagnosticFinding("HighLatency", DiagnosticFindingSeverity.Warning,
@@ -188,7 +166,18 @@ public sealed class DiagnosticPresentationTests
                 Assert.IsType<Button>(page.FindName("MonitorStartButton"));
                 Assert.IsType<LineChart>(page.FindName("DiagnosticsLatencyChart"));
                 Assert.IsType<DataGrid>(page.FindName("DiagnosticsTracerouteGrid"));
-                Assert.IsType<Button>(page.FindName("SpeedTestStartButton"));
+                Assert.Null(page.FindName("DiagnosticsSpeedSection"));
+                Assert.Null(page.FindName("SpeedTestStartButton"));
+                Assert.Null(page.FindName("SpeedTestCancelButton"));
+                Assert.Null(page.FindName("ProviderCloudflareRadio"));
+                Assert.Null(page.FindName("ProviderLibreSpeedRadio"));
+                Assert.Null(page.FindName("SpeedStatusText"));
+                Assert.Null(page.FindName("SpeedProgressBar"));
+                Assert.IsType<Border>(page.FindName("DiagnosticsExternalSpeedSection"));
+                Assert.IsType<Button>(page.FindName("ExternalCloudflareButton"));
+                Assert.IsType<Button>(page.FindName("ExternalLibreSpeedButton"));
+                Assert.IsType<Button>(page.FindName("ExternalFastButton"));
+                Assert.IsType<Button>(page.FindName("ExternalSpeedtestButton"));
                 Assert.IsType<ItemsControl>(page.FindName("DiagnosticsFindingsList"));
                 Assert.IsType<Button>(page.FindName("SaveDiagnosticsHistoryButton"));
                 var grid = Assert.IsType<DataGrid>(page.FindName("DiagnosticsTracerouteGrid"));
@@ -210,6 +199,20 @@ public sealed class DiagnosticPresentationTests
                         window.UpdateLayout();
                         Assert.Contains(loc["Network.Diagnostics.Section.Adapter"],
                             Descendants<TextBlock>(page).Select(text => text.Text));
+                        var externalTexts = Descendants<TextBlock>(page).Select(text => text.Text).ToArray();
+                        Assert.Contains(loc["Network.Diagnostics.Section.SpeedTest"], externalTexts);
+                        Assert.Contains(loc["Network.Diagnostics.External.Description"], externalTexts);
+                        Assert.Contains(loc["Network.Diagnostics.External.Privacy"], externalTexts);
+                        var externalButtons = Descendants<Button>(page)
+                            .Where(button => button.Name is "ExternalCloudflareButton" or "ExternalLibreSpeedButton" or
+                                "ExternalFastButton" or "ExternalSpeedtestButton")
+                            .Select(button => button.Content?.ToString() ?? string.Empty)
+                            .ToArray();
+                        Assert.Equal(4, externalButtons.Length);
+                        Assert.Contains(loc["Network.Diagnostics.External.Cloudflare"], externalButtons);
+                        Assert.Contains(loc["Network.Diagnostics.External.LibreSpeed"], externalButtons);
+                        Assert.Contains(loc["Network.Diagnostics.External.Fast"], externalButtons);
+                        Assert.Contains(loc["Network.Diagnostics.External.Speedtest"], externalButtons);
                     }
                 }
 

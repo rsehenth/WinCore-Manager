@@ -30,42 +30,11 @@ internal static class DiagnosticText
         return LocalizationService.Resources.GetString(key, culture) ?? key;
     }
 
-    public static string SpeedReasonText(string? reason, CultureInfo culture)
-    {
-        if (string.IsNullOrWhiteSpace(reason)) return string.Empty;
-        var key = reason switch
-        {
-            "TlsFailure" => "Network.Diagnostics.Speed.Reason.TlsFailure",
-            "InvalidResponse" => "Network.Diagnostics.Speed.Reason.InvalidResponse",
-            "HttpStatus" => "Network.Diagnostics.Speed.Reason.HttpStatus",
-            "SizeLimit" => "Network.Diagnostics.Speed.Reason.SizeLimit",
-            "Timeout" => "Network.Diagnostics.Speed.Reason.Timeout",
-            "NoServerAvailable" => "Network.Diagnostics.Speed.Reason.NoServerAvailable",
-            "EndpointNotAuthorized" => "Network.Diagnostics.Speed.Reason.EndpointNotAuthorized",
-            "NetworkOperationBusy" => "Network.Diagnostics.Speed.Reason.Busy",
-            "UserCancelled" => "Network.Diagnostics.Speed.Reason.Cancelled",
-            "UnexpectedError" => "Network.Diagnostics.Speed.Reason.UnexpectedError",
-            _ => "Network.Diagnostics.Speed.Reason.NetworkError",
-        };
-        return LocalizationService.Resources.GetString(key, culture) ?? key;
-    }
-
     public static string FormatMs(double? value, CultureInfo culture) =>
         value is { } ms && double.IsFinite(ms) ? $"{ms.ToString("0.0", culture)} ms" : "—";
 
-    public static string FormatMbps(double? value, CultureInfo culture) =>
-        value is { } mbps && double.IsFinite(mbps) ? $"{mbps.ToString("0.0", culture)} Mbps" : "—";
-
     public static string FormatPercent(double? value, CultureInfo culture) =>
         value is { } percent && double.IsFinite(percent) ? $"{percent.ToString("0.0", culture)} %" : "—";
-
-    public static string FormatBytes(long bytes, CultureInfo culture)
-    {
-        if (bytes >= 1024L * 1024 * 1024) return $"{((double)bytes / (1024 * 1024 * 1024)).ToString("0.00", culture)} GB";
-        if (bytes >= 1024L * 1024) return $"{((double)bytes / (1024 * 1024)).ToString("0.0", culture)} MB";
-        if (bytes >= 1024) return $"{((double)bytes / 1024).ToString("0.0", culture)} KB";
-        return $"{bytes.ToString(culture)} B";
-    }
 
     public static string FormatLinkSpeed(long? bitsPerSecond, CultureInfo culture)
     {
@@ -143,9 +112,6 @@ internal static class DiagnosticText
         if (summary is null || summary.Sent == 0) return "—";
         return $"min {FormatMs(summary.MinMs, culture)} · med {FormatMs(summary.MedianMs, culture)} · max {FormatMs(summary.MaxMs, culture)}";
     }
-
-    public static string FormatBytesSummary(long downloaded, long uploaded, CultureInfo culture) =>
-        $"{FormatBytes(downloaded, culture)} ↓ · {FormatBytes(uploaded, culture)} ↑";
 }
 
 public sealed class DiagnosticCheckRow : ObservableObject
@@ -270,8 +236,6 @@ public sealed class NetworkDiagnosticHistoryRow : ObservableObject
             if (Snapshot.Checks.Count > 0) parts.Add(NetworkReportExporter.EnumText(Snapshot.ConnectivityState, _localization.Culture));
             if (Snapshot.Monitor is not null) parts.Add(NetworkReportExporter.EnumText(Snapshot.Monitor.Status, _localization.Culture));
             if (Snapshot.Traceroute is not null) parts.Add(NetworkReportExporter.TracerouteStatusText(Snapshot.Traceroute.Status, _localization.Culture));
-            if (Snapshot.SpeedTest is not null)
-                parts.Add($"{NetworkReportExporter.SpeedProviderText(Snapshot.SpeedTest.Provider)}: {NetworkReportExporter.SpeedStatusText(Snapshot.SpeedTest.Status, _localization.Culture)}");
             return parts.Count == 0
                 ? LocalizationService.Resources.GetString("Network.Diagnostics.History.NoResults", _localization.Culture) ?? string.Empty
                 : string.Join(" · ", parts);

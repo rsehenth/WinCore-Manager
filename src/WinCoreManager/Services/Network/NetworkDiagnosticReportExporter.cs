@@ -68,32 +68,6 @@ internal static partial class NetworkReportExporter
                     hop.Address ?? "—", hop.LatencyMs is { } latency ? $"{latency.ToString("0.0", Invariant)} ms" : "—");
             }
         }
-        if (snapshot.SpeedTest is { } speed)
-        {
-            Row("SpeedTest", SpeedProviderText(speed.Provider), SpeedStatusText(speed.Status, culture),
-                speed.ServerName ?? "—", speed.ServerEndpoint ?? string.Empty);
-            Row("SpeedTest", Text(culture, "Network.Diagnostics.Metric.Download"),
-                SpeedStatusText(speed.Status, culture), DiagMbps(speed.DownloadMbps), string.Empty);
-            Row("SpeedTest", Text(culture, "Network.Diagnostics.Metric.Upload"),
-                SpeedStatusText(speed.Status, culture), DiagMbps(speed.UploadMbps), string.Empty);
-            Row("SpeedTest", Text(culture, "Network.Diagnostics.Metric.IdleLatency"),
-                SpeedStatusText(speed.Status, culture), DiagMs(speed.IdleLatencyMs), string.Empty);
-            Row("SpeedTest", Text(culture, "Network.Diagnostics.Metric.DownloadLoadedLatency"),
-                SpeedStatusText(speed.Status, culture), DiagMs(speed.DownloadLoadedLatencyMs), string.Empty);
-            Row("SpeedTest", Text(culture, "Network.Diagnostics.Metric.UploadLoadedLatency"),
-                SpeedStatusText(speed.Status, culture), DiagMs(speed.UploadLoadedLatencyMs), string.Empty);
-            Row("SpeedTest", Text(culture, "Network.Diagnostics.Metric.Jitter"),
-                SpeedStatusText(speed.Status, culture), DiagMs(speed.JitterMs), string.Empty);
-            Row("SpeedTest", Text(culture, "Network.Diagnostics.Metric.Bufferbloat"),
-                SpeedStatusText(speed.Status, culture), DiagMs(speed.BufferbloatMs), string.Empty);
-            Row("SpeedTest", Text(culture, "Network.Diagnostics.Metric.DataTransferred"),
-                SpeedStatusText(speed.Status, culture),
-                $"{speed.TotalBytes.ToString(culture)} bytes",
-                speed.LimitedByCap ? Text(culture, "Network.Diagnostics.Speed.LimitedByCap") : string.Empty);
-            Row("SpeedTest", Text(culture, "Network.Diagnostics.Metric.Duration"),
-                SpeedStatusText(speed.Status, culture), $"{speed.Duration.TotalSeconds.ToString("0.0", culture)} s",
-                speed.Reason ?? string.Empty);
-        }
         foreach (var finding in snapshot.Findings ?? [])
         {
             Row("Finding", Text(culture, finding.MessageKey), SeverityText(finding.Severity, culture),
@@ -160,32 +134,6 @@ internal static partial class NetworkReportExporter
                 text.AppendLine($"  {hop.Hop.ToString("00", culture)} | {address} | {HopStatusText(hop.Status, culture)} | {latency}");
             }
             text.AppendLine(Text(culture, "Network.Diagnostics.Traceroute.Note"));
-            text.AppendLine();
-        }
-
-        if (snapshot.SpeedTest is { } speed)
-        {
-            text.AppendLine(SeparatorLine);
-            text.AppendLine(Text(culture, "Network.Diagnostics.Section.SpeedTest"));
-            text.AppendLine(SeparatorLine);
-            text.AppendLine($"{Text(culture, "Network.Diagnostics.Column.Provider")}: {SpeedProviderText(speed.Provider)}");
-            text.AppendLine($"{Text(culture, "Network.Diagnostics.Column.Server")}: {speed.ServerName ?? "—"} ({speed.ServerEndpoint ?? "—"})");
-            text.AppendLine($"{Text(culture, "Network.Diagnostics.Column.Status")}: {SpeedStatusText(speed.Status, culture)}");
-            text.AppendLine($"{Text(culture, "Network.Diagnostics.Metric.Download")}: {DiagMbps(speed.DownloadMbps)} Mbps");
-            text.AppendLine($"{Text(culture, "Network.Diagnostics.Metric.Upload")}: {DiagMbps(speed.UploadMbps)} Mbps");
-            text.AppendLine($"{Text(culture, "Network.Diagnostics.Metric.IdleLatency")}: {DiagMs(speed.IdleLatencyMs)} ms");
-            text.AppendLine($"{Text(culture, "Network.Diagnostics.Metric.DownloadLoadedLatency")}: {DiagMs(speed.DownloadLoadedLatencyMs)} ms");
-            text.AppendLine($"{Text(culture, "Network.Diagnostics.Metric.UploadLoadedLatency")}: {DiagMs(speed.UploadLoadedLatencyMs)} ms");
-            text.AppendLine($"{Text(culture, "Network.Diagnostics.Metric.Jitter")}: {DiagMs(speed.JitterMs)} ms");
-            text.AppendLine($"{Text(culture, "Network.Diagnostics.Metric.PacketLoss")}: {Text(culture, "Network.Diagnostics.Metric.Unavailable")}");
-            text.AppendLine($"{Text(culture, "Network.Diagnostics.Metric.Bufferbloat")}: {DiagMs(speed.BufferbloatMs)} ms");
-            text.AppendLine($"{Text(culture, "Network.Diagnostics.Metric.DataTransferred")}: {speed.DownloadedBytes} + {speed.UploadedBytes} bytes / {speed.DataCapBytes} bytes");
-            text.AppendLine($"{Text(culture, "Network.Diagnostics.Metric.Duration")}: {speed.Duration.TotalSeconds.ToString("0.0", culture)} s");
-            if (speed.LimitedByCap)
-                text.AppendLine(Format(culture, "Network.Diagnostics.Finding.SpeedTestDataLimit",
-                    (speed.DataCapBytes / (1024.0 * 1024.0)).ToString("0", culture)));
-            text.AppendLine(Text(culture, "Network.Diagnostics.Export.SpeedMethodology"));
-            text.AppendLine(Text(culture, "Network.Diagnostics.Export.SpeedPrivacy"));
             text.AppendLine();
         }
 
@@ -292,17 +240,6 @@ internal static partial class NetworkReportExporter
         _ => "Network.Diagnostics.Traceroute.Hop.Timeout",
     });
 
-    internal static string SpeedProviderText(SpeedTestProvider provider) =>
-        provider == SpeedTestProvider.Cloudflare ? "Cloudflare" : "LibreSpeed";
-
-    internal static string SpeedStatusText(SpeedTestStatus status, CultureInfo culture) => Text(culture, status switch
-    {
-        SpeedTestStatus.Completed => "Network.Diagnostics.RunState.Completed",
-        SpeedTestStatus.Cancelled => "Network.Diagnostics.RunState.Cancelled",
-        SpeedTestStatus.Busy => "Network.Diagnostics.RunState.Busy",
-        _ => "Network.Diagnostics.RunState.Failed",
-    });
-
     internal static string JoinTargetLatency(string? target, double? latencyMs, CultureInfo culture)
     {
         var latency = latencyMs is { } value ? $"{value.ToString("0.0", culture)} ms" : string.Empty;
@@ -312,9 +249,6 @@ internal static partial class NetworkReportExporter
 
     private static string DiagMs(double? value) =>
         value is { } ms && double.IsFinite(ms) ? ms.ToString("0.0", Invariant) : "—";
-
-    private static string DiagMbps(double? value) =>
-        value is { } mbps && double.IsFinite(mbps) ? mbps.ToString("0.0", Invariant) : "—";
 
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 }

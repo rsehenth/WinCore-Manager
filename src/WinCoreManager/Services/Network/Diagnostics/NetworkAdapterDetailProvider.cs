@@ -134,8 +134,8 @@ internal sealed class SystemNetworkAdapterDetailProvider : INetworkAdapterDetail
         {
             var row = new NativeMibIfRow2 { InterfaceIndex = (uint)interfaceIndex };
             if (NativeIfEntry.GetIfEntry2(ref row) != 0) return null;
-            long? tx = row.TransmitLinkSpeed is > 0 and < ulong.MaxValue ? (long)row.TransmitLinkSpeed : null;
-            long? rx = row.ReceiveLinkSpeed is > 0 and < ulong.MaxValue ? (long)row.ReceiveLinkSpeed : null;
+            long? tx = row.TransmitLinkSpeed is > 0 and <= long.MaxValue ? (long)row.TransmitLinkSpeed : null;
+            long? rx = row.ReceiveLinkSpeed is > 0 and <= long.MaxValue ? (long)row.ReceiveLinkSpeed : null;
             return tx is null && rx is null ? null : (tx, rx);
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
@@ -271,10 +271,24 @@ internal static class NativeWifi
     internal static int? FrequencyMHz(int? channel, int phyType)
     {
         if (channel is not { } value) return null;
-        if (value is >= 1 and <= 13) return 2407 + 5 * value;
-        if (value == 14) return 2484;
-        if (phyType is 4 or 6 && value >= 32) return 5000 + 5 * value;
-        if (phyType is 7 or 8 && value is >= 32 and <= 177) return 5000 + 5 * value;
+        var standard = MapStandard(phyType);
+        if (standard is WifiStandard.Dot11A or WifiStandard.Dot11Ac)
+            return value is >= 32 and <= 177 ? 5000 + 5 * value : null;
+        if (standard is WifiStandard.Dot11B or WifiStandard.Dot11G or WifiStandard.Legacy80211)
+            return value switch
+            {
+                >= 1 and <= 13 => 2407 + 5 * value,
+                14 => 2484,
+                _ => null,
+            };
+        if (standard == WifiStandard.Dot11N)
+            return value switch
+            {
+                >= 1 and <= 13 => 2407 + 5 * value,
+                14 => 2484,
+                >= 32 and <= 177 => 5000 + 5 * value,
+                _ => null,
+            };
         return null;
     }
 
