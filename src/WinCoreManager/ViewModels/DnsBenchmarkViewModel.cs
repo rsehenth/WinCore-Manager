@@ -100,6 +100,7 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
     public ObservableCollection<NetworkAdapterChoice> Adapters { get; } = [];
     public ObservableCollection<DnsCustomSelectionItem> CustomEndpoints { get; } = [];
     public ObservableCollection<DnsRankGroupOption> RankGroups { get; } = [];
+    public ObservableCollection<DnsRecommendedServerOption> RecommendedServers { get; } = [];
     public ObservableCollection<DnsChartBarItem> ChartBars { get; } = [];
     public ObservableCollection<string> RecommendationLimitations { get; } = [];
     public BulkObservableCollection<DnsCandidateRow> Rows { get; } = [];
@@ -171,6 +172,24 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
     [ObservableProperty] private bool _showAllCandidates;
     [ObservableProperty] private string _currentDnsAssessment = string.Empty;
     [ObservableProperty] private IReadOnlyList<DnsWindowsChoice> _windowsChoices = [];
+    [ObservableProperty] private AddressFamily _recommendedFamily = AddressFamily.InterNetwork;
+    [ObservableProperty] private bool _hasRecommendedServers;
+    [ObservableProperty] private int _testedProviderCount;
+    [ObservableProperty] private int _evaluatedCandidateCount;
+    [ObservableProperty] private int _eligibleProviderCount;
+    [ObservableProperty] private string _recommendedListNoteText = string.Empty;
+
+    public bool IsRecommendedIpv4
+    {
+        get => RecommendedFamily == AddressFamily.InterNetwork;
+        set { if (value) RecommendedFamily = AddressFamily.InterNetwork; }
+    }
+
+    public bool IsRecommendedIpv6
+    {
+        get => RecommendedFamily == AddressFamily.InterNetworkV6;
+        set { if (value) RecommendedFamily = AddressFamily.InterNetworkV6; }
+    }
 
     public sealed record DnsWindowsChoice(string Family, string Message, string? Preferred = null, string? Alternate = null)
     {
@@ -283,6 +302,12 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
 
     partial void OnShowAllCandidatesChanged(bool value) => ApplyRowView();
     partial void OnChartCategoryIndexChanged(int value) => RefreshChart();
+    partial void OnRecommendedFamilyChanged(AddressFamily value)
+    {
+        OnPropertyChanged(nameof(IsRecommendedIpv4));
+        OnPropertyChanged(nameof(IsRecommendedIpv6));
+        RefreshRecommendedServers();
+    }
 
     private void OnProtocolOrFamilyChanged()
     {
@@ -571,6 +596,12 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
         HasResults = true;
         CurrentDnsAssessment = string.Empty;
         WindowsChoices = [];
+        RecommendedServers.Clear();
+        HasRecommendedServers = false;
+        TestedProviderCount = 0;
+        EvaluatedCandidateCount = 0;
+        EligibleProviderCount = 0;
+        RecommendedListNoteText = string.Empty;
         RankGroups.Clear();
         ChartBars.Clear();
         SelectedRankGroup = null;
@@ -710,6 +741,7 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
             : DnsTextFormatter.ResultReasonText(result.Reason, LocalizationService.Current.Culture);
         ResultScopeNoticeText = QuickScopeText(result.Plan, "Network.Dns.Scope.QuickResult", result.Candidates);
         RefreshWindowsRecommendations();
+        RefreshRecommendedServers();
 
         RankGroups.Clear();
         foreach (var group in result.Ranking)
@@ -862,6 +894,74 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
                     ? pairInfo.Alternate : pairInfo.Preferred);
             return new DnsWindowsChoice(label, message);
         }).ToArray();
+    }
+
+    private void RefreshRecommendedServers()
+    {
+        RecommendedServers.Clear();
+        if (_currentResult is not { } result)
+        {
+            HasRecommendedServers = false;
+            TestedProviderCount = 0;
+            EvaluatedCandidateCount = 0;
+            EligibleProviderCount = 0;
+            RecommendedListNoteText = string.Empty;
+            return;
+        }
+
+        var loc = LocalizationService.Current;
+        var measured = result.Candidates.Where(candidate => candidate.Overall.Executed > 0).ToArray();
+        EvaluatedCandidateCount = measured.Length;
+        TestedProviderCount = measured
+            .Where(candidate => candidate.Candidate.Source.HasFlag(DnsCandidateSource.Catalog) ||
+                candidate.Candidate.Source.HasFlag(DnsCandidateSource.Custom) ||
+                candidate.Candidate.Source.HasFlag(DnsCandidateSource.Control))
+            .Select(candidate => candidate.Candidate.Provider ?? candidate.Candidate.Name)
+            .Where(provider => !string.IsNullOrWhiteSpace(provider))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+
+        var eligible = DnsOfficialPairs.SelectRecommendations(result, RecommendedFamily, int.MaxValue);
+        EligibleProviderCount = eligible.Select(pair => pair.ProfileName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        var shown = DnsOfficialPairs.SelectRecommendations(result, RecommendedFamily, 5);
+        foreach (var pair in shown)
+            RecommendedServers.Add(new DnsRecommendedServerOption(pair));
+        HasRecommendedServers = RecommendedServers.Count > 0;
+
+        var interrupted = result.State is not (DnsBenchmarkState.Completed or DnsBenchmarkState.Partial);
+        if (shown.Count == 0)
+            RecommendedListNoteText = RecommendationUnavailableReason(result, RecommendedFamily, interrupted);
+        else if (shown.Count < 5)
+            RecommendedListNoteText = loc.Format("Network.Dns.Recommended.Fewer", shown.Count);
+        else if (eligible.Count > shown.Count)
+            RecommendedListNoteText = loc.Format("Network.Dns.Recommended.Capped", shown.Count, EligibleProviderCount);
+        else
+            RecommendedListNoteText = string.Empty;
+    }
+
+    private static string RecommendationUnavailableReason(DnsBenchmarkResult result, AddressFamily family, bool interrupted)
+    {
+        var loc = LocalizationService.Current;
+        if (interrupted) return loc["Network.Dns.Simple.RunIncomplete"];
+        var candidates = result.Candidates.Where(item => item.Candidate.Family == family &&
+            item.Candidate.Protocol == DnsProtocol.Udp && item.Candidate.Port == 53).ToArray();
+        var key = candidates.Length == 0 ? "FamilyUntested" :
+            candidates.All(item => item.State == DnsCandidateState.LocalIpv6Unavailable) ? "Ipv6Unavailable" :
+            candidates.All(item => !DnsRanking.Eligible(item, result.Plan.SamplesPerCandidate)) ? "TooFewResponses" :
+            "NoTestedPair";
+        return loc["Network.Dns.Simple." + key];
+    }
+
+    [RelayCommand]
+    private void CopyRecommendedPreferred(DnsRecommendedServerOption? item)
+    {
+        if (item is not null && RecommendedServers.Contains(item)) CopyValue(item.PreferredAddress);
+    }
+
+    [RelayCommand]
+    private void CopyRecommendedAlternate(DnsRecommendedServerOption? item)
+    {
+        if (item is not null && RecommendedServers.Contains(item)) CopyValue(item.AlternateAddress);
     }
 
     [RelayCommand]
@@ -1257,6 +1357,7 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
                 : DnsTextFormatter.ResultReasonText(current.Reason, LocalizationService.Current.Culture);
             ResultScopeNoticeText = QuickScopeText(current.Plan, "Network.Dns.Scope.QuickResult", current.Candidates);
             RefreshWindowsRecommendations();
+            RefreshRecommendedServers();
         }
         if (!IsRunning && HasRunDetails)
             EtaText = LocalizationService.Current["Network.Dns.Eta.Unavailable"];

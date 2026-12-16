@@ -306,6 +306,11 @@ internal static partial class Program
                 {
                     "Cloudflare" => 11.4,
                     "Google" => 16.8,
+                    "Control D" => 18.9,
+                    "AdGuard" => 21.6,
+                    "Quad9" => 22.4,
+                    "Cisco" => 27.1,
+                    "CleanBrowsing" => 31.8,
                     _ => 24.5,
                 };
                 if (candidate.Protocol == DnsProtocol.Tcp) baseLatency += 4.2;

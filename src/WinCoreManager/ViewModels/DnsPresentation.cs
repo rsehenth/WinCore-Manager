@@ -197,6 +197,42 @@ public sealed partial class DnsRankGroupOption : ObservableObject
     public override string ToString() => Title;
 }
 
+public sealed class DnsRecommendedServerOption
+{
+    internal DnsRecommendedServerOption(DnsOfficialPairs.RecommendedPair pair)
+    {
+        var loc = LocalizationService.Current;
+        var culture = loc.Culture;
+        ProviderName = pair.ProfileName;
+        PreferredAddress = pair.Preferred.Candidate.Address;
+        AlternateAddress = pair.Alternate.Candidate.Address;
+        LatencyText = DnsTextFormatter.FormatLatency(pair.Preferred.Overall.MedianMs, culture);
+        ReliabilityText = DnsTextFormatter.FormatRate(
+            Math.Min(pair.Preferred.Overall.SuccessRate ?? 0, pair.Alternate.Overall.SuccessRate ?? 0), culture);
+        FilteringText = DnsTextFormatter.FilteringText(pair.Filtering, culture);
+        IsBestInCategory = pair.IsBestInCategory;
+        BestBadgeText = IsBestInCategory ? loc["Network.Dns.Recommended.BestInCategory"] : string.Empty;
+        PreferredCopyName = loc.Format("Network.Dns.Recommended.CopyPreferredName", PreferredAddress);
+        AlternateCopyName = loc.Format("Network.Dns.Recommended.CopyAlternateName", AlternateAddress);
+        AccessibleName = $"{ProviderName}, {LatencyText}, {ReliabilityText}, {FilteringText}, " +
+            $"{PreferredAddress}, {AlternateAddress}";
+    }
+
+    public string ProviderName { get; }
+    public string PreferredAddress { get; }
+    public string AlternateAddress { get; }
+    public string PreferredCopyName { get; }
+    public string AlternateCopyName { get; }
+    public string LatencyText { get; }
+    public string ReliabilityText { get; }
+    public string FilteringText { get; }
+    public bool IsBestInCategory { get; }
+    public string BestBadgeText { get; }
+    public bool HasBestBadge => IsBestInCategory;
+    public string BothTestedText => LocalizationService.Current["Network.Dns.Recommended.BothTested"];
+    public string AccessibleName { get; }
+}
+
 public sealed class DnsChartBarItem
 {
     public required string CandidateKey { get; init; }

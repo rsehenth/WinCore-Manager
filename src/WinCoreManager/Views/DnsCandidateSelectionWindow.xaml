@@ -4,6 +4,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:WinCoreManager.Localization"
         xmlns:c="clr-namespace:WinCoreManager.Components"
+        xmlns:views="clr-namespace:WinCoreManager.Views"
         Language="{Binding Language, Source={x:Static loc:LocalizationService.Current}}"
         Title="{loc:Loc Network.Dns.Select.Title}"
         Width="1040" Height="720" MinWidth="760" MinHeight="500"
@@ -21,6 +22,7 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
         </Style>
     </Window.Resources>
 
@@ -67,6 +69,7 @@
             <DataGrid x:Name="CandidatesGrid" IsReadOnly="False" AutoGenerateColumns="False" SelectionMode="Single"
                       RowHeight="38" EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling"
                       VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True"
+                      views:TableColumnUsability.Enable="True" CanUserResizeColumns="True"
                       ScrollViewer.HorizontalScrollBarVisibility="Auto" HeadersVisibility="Column"
                       AutomationProperties.Name="{loc:Loc Network.Dns.Select.Title}">
                 <DataGrid.Columns>

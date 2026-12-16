@@ -219,7 +219,6 @@ public class DiagnosticHistoryAndViewModelTests
 
             LocalizationService.Current.Apply(LocalizationService.English);
             Assert.Equal("Network Diagnostics", LocalizationService.Current["Network.Diagnostics.Title"]);
-            Assert.Equal(LocalizationService.Current["Network.Diagnostics.Summary.Caveat"], vm.SummaryCaveatText);
             LocalizationService.Current.Apply(LocalizationService.Spanish);
             Assert.Equal("Diagnóstico de Red", LocalizationService.Current["Network.Diagnostics.Title"]);
             LocalizationService.Current.Apply(LocalizationService.Portuguese);
@@ -341,8 +340,6 @@ public class DiagnosticHistoryAndViewModelTests
             Assert.True(vm.HasConnectivityResult);
             Assert.Equal(7, vm.ConnectivityChecks.Count);
             Assert.Equal(LocalizationService.Current["Network.Diagnostics.Status.Completed"], vm.ConnectivityStatusText);
-            Assert.Contains(vm.Findings, row => row.Finding.Code == "IcmpBlockedHttpsWorks");
-            Assert.True(vm.HasFindings);
             await vm.ShutdownAsync();
         }
         finally

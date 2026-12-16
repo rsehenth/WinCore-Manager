@@ -75,22 +75,6 @@ internal static class DiagnosticText
         _ => "\uE946",
     };
 
-    public static string SeverityTone(DiagnosticFindingSeverity severity) => severity switch
-    {
-        DiagnosticFindingSeverity.Success => "Success",
-        DiagnosticFindingSeverity.Warning => "Warning",
-        DiagnosticFindingSeverity.Danger => "Danger",
-        _ => "Info",
-    };
-
-    public static string SeverityIcon(DiagnosticFindingSeverity severity) => severity switch
-    {
-        DiagnosticFindingSeverity.Success => "\uE73E",
-        DiagnosticFindingSeverity.Warning => "\uE7BA",
-        DiagnosticFindingSeverity.Danger => "\uEA39",
-        _ => "\uE946",
-    };
-
     public static string HopTone(TracerouteHopStatus status) => status switch
     {
         TracerouteHopStatus.Reply => "Success",
@@ -190,42 +174,6 @@ public sealed class TracerouteHopRow : ObservableObject
         OnPropertyChanged(nameof(ProbesText));
         OnPropertyChanged(nameof(SimpleStateText));
         OnPropertyChanged(nameof(AccessibleName));
-    }
-}
-
-public sealed class DiagnosticFindingRow : ObservableObject
-{
-    private readonly LocalizationService _localization = LocalizationService.Current;
-
-    public DiagnosticFindingRow(DiagnosticFinding finding) => Finding = finding;
-
-    public DiagnosticFinding Finding { get; }
-    public DiagnosticFindingSeverity Severity => Finding.Severity;
-    public string SeverityTone => DiagnosticText.SeverityTone(Finding.Severity);
-    public string IconGlyph => DiagnosticText.SeverityIcon(Finding.Severity);
-    public string SeverityText => NetworkReportExporter.SeverityText(Finding.Severity, _localization.Culture);
-
-    public string MessageText
-    {
-        get
-        {
-            var template = LocalizationService.Resources.GetString(Finding.MessageKey, _localization.Culture) ?? Finding.MessageKey;
-            try
-            {
-                return string.Format(_localization.Culture, template,
-                    Finding.Arguments?.Cast<object?>().ToArray() ?? []);
-            }
-            catch (FormatException)
-            {
-                return template;
-            }
-        }
-    }
-
-    public void RefreshLocalization()
-    {
-        OnPropertyChanged(nameof(SeverityText));
-        OnPropertyChanged(nameof(MessageText));
     }
 }
 

@@ -513,6 +513,7 @@ public sealed class BenchmarkNetworkTests
             Assert.Equal("TST", result.Colo);
             Assert.InRange(result.DownBytes, 1, cap);
             Assert.InRange(result.UpBytes, 1, cap);
+            Assert.InRange(result.DownBytes + result.UpBytes, 1, cap * 2);
         }
     }
 }

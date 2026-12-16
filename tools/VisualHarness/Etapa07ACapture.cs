@@ -62,9 +62,9 @@ internal static partial class Program
         if (dns.WindowsChoices.Count(choice => choice.CanCopy) != 2)
             throw new InvalidOperationException("Both address families must produce an official pair in the fixture.");
         await SaveAsync("dns");
-        var copy = Find<FrameworkElement>("DnsWindowsSummary");
-        var buttons = VisualChildren<Button>(copy).Where(button => button.CommandParameter is string).ToArray();
-        if (buttons.Length != 4 || buttons.Any(button => button.Command?.CanExecute(button.CommandParameter) != true))
+        var copy = Find<FrameworkElement>("DnsRecommendationsSection");
+        var buttons = VisualChildren<Button>(copy).Where(button => button.CommandParameter is DnsRecommendedServerOption).ToArray();
+        if (buttons.Length != 10 || buttons.Any(button => button.Command?.CanExecute(button.CommandParameter) != true))
             throw new InvalidOperationException("Manual DNS copy buttons are not bound.");
         Find<Expander>("DnsAdvancedExpander").IsExpanded = true;
         dns.ResultSubTabIndex = 1;

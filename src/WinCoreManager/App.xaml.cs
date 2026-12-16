@@ -457,7 +457,15 @@ public partial class App : Application
             return new SensorScheduler(sp.GetRequiredService<ISensorProviderFactory>(), TimeProvider.System,
                 TimeSpan.FromSeconds(2), () => TimeSpan.FromMilliseconds(advanced.Preference.PollInterval));
         });
-        services.AddSingleton<HardwareViewModel>();
+        services.AddSingleton(sp => new HardwareViewModel(
+            sp.GetRequiredService<IHardwareInventory>(),
+            sp.GetRequiredService<ISensorScheduler>(),
+            sp.GetService<ISettingsService>(),
+            sp.GetRequiredService<ThermalSession>(),
+            sp.GetRequiredService<ISoundService>())
+        {
+            WindowsTools = sp.GetRequiredService<IWindowsTools>(),
+        });
         services.AddSingleton<AboutViewModel>();
 
         services.AddSingleton<DashboardViewModel>();
@@ -493,8 +501,10 @@ public partial class App : Application
                 PackageChangeStore = sp.GetRequiredService<WinGetInterruptionStore>(),
             },
             sp.GetRequiredService<IWindowsStartupRegistration>()));
+        services.AddSingleton(sp => new BenchmarkHistory(
+            Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "benchmarks.json")));
         services.AddSingleton(sp => new BenchmarkViewModel(
-            new BenchmarkHistory(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "benchmarks.json")),
+            sp.GetRequiredService<BenchmarkHistory>(),
             () => sp.GetRequiredService<IGraphicsAdapters>().Read(CancellationToken.None)
                 .Select(adapter => (adapter.Name ?? "", adapter.DedicatedBytes)).ToArray(),
             sounds: sp.GetRequiredService<ISoundService>())
@@ -589,7 +599,11 @@ public partial class App : Application
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.ConnectivityDiagnosticEngine>(),
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.StabilityMonitorEngine>(),
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.TracerouteEngine>(),
-            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.NetworkDiagnosticHistoryStore>()));
+            sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.NetworkDiagnosticHistoryStore>(),
+            sp.GetRequiredService<WinCoreManager.Services.Benchmark.BenchmarkHistory>(),
+            sp.GetRequiredService<INetworkOperationGate>(),
+            () => new WinCoreManager.Services.Benchmark.NetworkBenchmark(),
+            () => WinCoreManager.Services.Benchmark.InternetTestAuthorization.ProviderUseAuthorized));
         services.AddSingleton(sp => new NetworkViewModel(
             sp.GetRequiredService<NetworkScannerViewModel>(),
             sp.GetRequiredService<DnsBenchmarkViewModel>(),

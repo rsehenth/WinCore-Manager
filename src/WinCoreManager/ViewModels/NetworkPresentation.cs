@@ -103,8 +103,9 @@ public sealed class NetworkHostRow : ObservableObject
     public string MacText => Result.MacAddress ?? LocalizationService.Current["Network.Mac.Unavailable"];
     public string VendorText => NetworkReportExporter.VendorText(Result, LocalizationService.Current.Culture);
     public string VendorTooltip => Result.IsLocallyAdministered
-        ? LocalizationService.Current["Network.Mac.LocallyAdministeredHint"]
+        ? $"{VendorText} — {LocalizationService.Current["Network.Mac.LocallyAdministeredHint"]}"
         : VendorText;
+    public string StateTooltip => $"{StateText} — {EvidenceTooltip}";
     public string LatencyText => Result.LatencyMs is { } latency
         ? $"{latency.ToString("N0", LocalizationService.Current.Culture)} ms"
         : "—";
@@ -133,6 +134,7 @@ public sealed class NetworkHostRow : ObservableObject
         OnPropertyChanged(nameof(VendorTooltip));
         OnPropertyChanged(nameof(LatencyText));
         OnPropertyChanged(nameof(StateText));
+        OnPropertyChanged(nameof(StateTooltip));
         OnPropertyChanged(nameof(MethodText));
         OnPropertyChanged(nameof(EvidenceTooltip));
         OnPropertyChanged(nameof(ServicesText));

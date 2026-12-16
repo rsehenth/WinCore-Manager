@@ -103,10 +103,10 @@ public sealed class DnsViewModelAndHistoryTests
         Assert.True(vm.PlanIsValid);
         Assert.Equal(DnsBenchmarkMode.Quick, vm.SelectedMode);
         Assert.Equal("192.0.2.53", vm.CurrentDnsSummaryText);
-        // Quick preset has 39 catalog + 2 current DNS (UDP + TCP) = 41 candidates
-        Assert.Equal(41, vm.SelectedCandidatesCount);
-        Assert.Equal("41 / 100", vm.CandidatesCounterText);
-        Assert.Equal(41 * 16, vm.PlannedQueriesCount);
+        // Quick preset has 80 catalog + 2 current DNS (UDP + TCP) = 82 candidates
+        Assert.Equal(82, vm.SelectedCandidatesCount);
+        Assert.Equal("82 / 100", vm.CandidatesCounterText);
+        Assert.Equal(82 * 16, vm.PlannedQueriesCount);
         Assert.Equal(10, vm.EffectiveSamplesCount);
     }
 
@@ -116,9 +116,9 @@ public sealed class DnsViewModelAndHistoryTests
         using var fixture = new Fixture();
         var vm = fixture.CreateViewModel();
 
-        // Complete mode excludes DNS4EU automatically (88 catalog + 2 current UDP/TCP = 90)
+        // Complete mode excludes DNS4EU and trims the automatic preset to the 100-candidate budget.
         vm.SelectedMode = DnsBenchmarkMode.Complete;
-        Assert.Equal(90, vm.SelectedCandidatesCount);
+        Assert.Equal(100, vm.SelectedCandidatesCount);
         Assert.Equal(30, vm.EffectiveSamplesCount);
         Assert.DoesNotContain(vm.CatalogSelections, item => item.Profile.Id == "dns-sb");
         var dns4eu = Assert.Single(vm.CatalogSelections.Where(i => i.Profile.Id == "dns4eu-protective").Take(1));
@@ -333,6 +333,92 @@ public sealed class DnsViewModelAndHistoryTests
 
         // Protocol separation in RankGroups
         Assert.Equal(3, vm.RankGroups.Count);
+    }
+
+    [Fact]
+    public void Recommended_servers_show_multiple_providers_insufficient_results_and_distinct_policies()
+    {
+        using var fixture = new Fixture();
+        var vm = fixture.CreateViewModel();
+        var catalog = new DnsCatalog();
+        var planner = new DnsBenchmarkPlanner(catalog, new NetworkAdapterCatalogService(fixture.AdapterProvider));
+        var profileIds = new[]
+        {
+            "cloudflare-standard", "google-public", "quad9-secure", "opendns",
+            "adguard-default", "cleanbrowsing-security", "controld-unfiltered",
+        };
+        var plan = planner.CreatePlan(new(DnsBenchmarkMode.Quick, IncludeCurrent: false,
+            CatalogProfileIds: profileIds, Protocols: [DnsProtocol.Udp])).Plan!;
+
+        static double ProviderLatency(string? provider) => provider switch
+        {
+            "Cloudflare" => 10,
+            "Google" => 20,
+            "Quad9" => 12,
+            "Cisco" => 25,
+            "AdGuard" => 8,
+            "CleanBrowsing" => 40,
+            "Control D" => 30,
+            _ => 50,
+        };
+
+        static DnsCandidateResult Measured(DnsCandidate candidate, double median, int losses = 0)
+        {
+            var attempts = Enumerable.Range(0, 10).Select(index => new DnsAttemptResult(
+                (DnsCategory)((index % 3) + (int)DnsCategory.Cached),
+                index < losses ? DnsAttemptStatus.Timeout : DnsAttemptStatus.Success, 0, true, false,
+                index < losses ? null : median)).ToArray();
+            var statistics = DnsRanking.Statistics(attempts);
+            return new(candidate, DnsCandidateState.Measured, statistics,
+                attempts.GroupBy(attempt => attempt.Category).ToDictionary(group => group.Key, DnsRanking.Statistics),
+                DnsDiagnosis.Passed, DnsDiagnosis.Passed, DnsDiagnosis.Passed, DnsDiagnosis.Passed,
+                new(null, null, 0, null, null), new(10, 10, 10, losses, 0, 0, 0), attempts);
+        }
+
+        DnsBenchmarkResult Result(Func<DnsCandidate, int> losses)
+        {
+            var results = plan.Candidates.Select(candidate =>
+                Measured(candidate, ProviderLatency(candidate.Provider), Math.Max(0, losses(candidate)))).ToArray();
+            return new(plan, DnsBenchmarkState.Completed, TimeSpan.FromSeconds(1), results,
+                DnsRanking.Build(results, plan.SamplesPerCandidate), new(28, 28, 28, 0, 0, 0, 0), null);
+        }
+
+        vm.LoadHistoryRun(DnsHistoryRun.FromResult(Result(_ => 0), "Ethernet"));
+        Assert.Equal(7, vm.TestedProviderCount);
+        Assert.Equal(28, vm.EvaluatedCandidateCount);
+        Assert.Equal(7, vm.EligibleProviderCount);
+        Assert.Equal(5, vm.RecommendedServers.Count);
+        Assert.Equal(3, vm.RecommendedServers.Count(option => option.IsBestInCategory));
+        foreach (var group in vm.RecommendedServers.GroupBy(option => option.FilteringText))
+            Assert.Single(group, option => option.IsBestInCategory);
+        Assert.Contains("1.1.1.1", vm.RecommendedServers[0].PreferredAddress);
+        Assert.Contains("1.0.0.1", vm.RecommendedServers[0].AlternateAddress);
+        Assert.Equal(LocalizationService.Current.Format("Network.Dns.Recommended.Capped", 5, 7), vm.RecommendedListNoteText);
+
+        var copied = new List<string>();
+        vm.CopyText = value => { copied.Add(value); return true; };
+        vm.CopyRecommendedPreferredCommand.Execute(vm.RecommendedServers[0]);
+        vm.CopyRecommendedAlternateCommand.Execute(vm.RecommendedServers[0]);
+        Assert.Equal([vm.RecommendedServers[0].PreferredAddress, vm.RecommendedServers[0].AlternateAddress], copied);
+
+        vm.RecommendedFamily = AddressFamily.InterNetworkV6;
+        Assert.Equal(5, vm.RecommendedServers.Count);
+        Assert.All(vm.RecommendedServers, option => Assert.Contains(':', option.PreferredAddress));
+
+        // Only two official pairs keep both addresses reliable.
+        vm.LoadHistoryRun(DnsHistoryRun.FromResult(Result(candidate =>
+            candidate.Provider is "Cloudflare" or "AdGuard" ? 0 : 3), "Ethernet"));
+        Assert.Equal(2, vm.EligibleProviderCount);
+        Assert.Equal(2, vm.RecommendedServers.Count);
+        Assert.Equal(LocalizationService.Current.Format("Network.Dns.Recommended.Fewer", 2), vm.RecommendedListNoteText);
+        Assert.True(vm.HasRecommendedServers);
+
+        // Insufficient measurements explain why no pair can be shown.
+        vm.LoadHistoryRun(DnsHistoryRun.FromResult(Result(_ => 3), "Ethernet"));
+        Assert.Equal(0, vm.EligibleProviderCount);
+        Assert.Empty(vm.RecommendedServers);
+        Assert.False(vm.HasRecommendedServers);
+        Assert.Equal(LocalizationService.Current["Network.Dns.Simple.TooFewResponses"], vm.RecommendedListNoteText);
     }
 
     [Fact]

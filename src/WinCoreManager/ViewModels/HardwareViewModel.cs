@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using System.IO;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Hardware;
+using WinCoreManager.Services.WindowsFeatures;
 
 namespace WinCoreManager.ViewModels;
 
@@ -60,6 +61,7 @@ public sealed partial class HardwareViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ShowListTab))]
     private bool _showDriversTab;
     public DriverInformationViewModel Drivers { get; internal init; } = new();
+    internal IWindowsTools WindowsTools { get; set; } = new WindowsTools();
     [ObservableProperty] private string? _viewModeStatus;
     public bool ShowCategories => !ShowFullList;
     public bool ShowDetails => !ShowOverview && !ShowDriversTab;

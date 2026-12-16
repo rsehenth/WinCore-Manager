@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -8,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
 using WinCoreManager.Models.Network;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Network;
 using WinCoreManager.Services.Network.Diagnostics;
 
@@ -28,6 +30,10 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     private readonly StabilityMonitorEngine _monitor;
     private readonly TracerouteEngine _traceroute;
     private readonly NetworkDiagnosticHistoryStore _history;
+    private readonly BenchmarkHistory? _benchmarkHistory;
+    private readonly INetworkOperationGate? _networkGate;
+    private readonly Func<NetworkBenchmark> _networkFactory;
+    private readonly bool _internetTestAuthorized;
     private readonly Dispatcher? _uiDispatcher;
 
     private CancellationTokenSource? _cts;
@@ -46,8 +52,12 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     private string _monitorReasonCode = string.Empty;
     private string _tracerouteStatusKey = IdleStatusKey;
     private string _tracerouteReasonCode = string.Empty;
+    private string _internetTestStatusKey = IdleStatusKey;
+    private object?[] _internetTestStatusArgs = [];
     private string _actionFeedbackKey = string.Empty;
     private object?[] _actionFeedbackArgs = [];
+    private NetworkResult? _internetTestResult;
+    private DateTimeOffset? _internetTestAt;
 
     internal NetworkDiagnosticViewModel(
         NetworkAdapterCatalogService adapters,
@@ -55,7 +65,11 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         ConnectivityDiagnosticEngine connectivity,
         StabilityMonitorEngine monitor,
         TracerouteEngine traceroute,
-        NetworkDiagnosticHistoryStore history)
+        NetworkDiagnosticHistoryStore history,
+        BenchmarkHistory? benchmarkHistory = null,
+        INetworkOperationGate? networkGate = null,
+        Func<NetworkBenchmark>? networkFactory = null,
+        Func<bool>? internetTestAuthorized = null)
     {
         _adapters = adapters;
         _details = details;
@@ -63,6 +77,10 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         _monitor = monitor;
         _traceroute = traceroute;
         _history = history;
+        _benchmarkHistory = benchmarkHistory;
+        _networkGate = networkGate;
+        _networkFactory = networkFactory ?? (() => new NetworkBenchmark());
+        _internetTestAuthorized = internetTestAuthorized?.Invoke() ?? InternetTestAuthorization.ProviderUseAuthorized;
         if (Application.Current is { Dispatcher: var dispatcher } && dispatcher.CheckAccess())
             _uiDispatcher = dispatcher;
 
@@ -75,17 +93,17 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         UpdateMonitorResultPresentation();
         UpdateTracerouteResultPresentation();
         UpdateAllStatusTexts();
-        RebuildFindings();
+        RefreshInternetTestHistory();
         ActionFeedbackText = string.Empty;
     }
 
     public ObservableCollection<NetworkAdapterChoice> Adapters { get; } = [];
     public ObservableCollection<DiagnosticCheckRow> ConnectivityChecks { get; } = [];
     public ObservableCollection<TracerouteHopRow> TracerouteHops { get; } = [];
-    public ObservableCollection<DiagnosticFindingRow> Findings { get; } = [];
 
     internal NetworkDiagnosticHistoryStore HistoryStore => _history;
 
+    internal double NetworkTestDurationScale { get; set; } = 1;
     internal Func<string, string, string?>? PickSavePath { get; set; }
     internal Func<string, bool>? CopyText { get; set; }
     internal Func<string, string, bool>? Confirm { get; set; }
@@ -164,18 +182,31 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     [ObservableProperty] private bool _hasTracerouteResult;
 
     [ObservableProperty] private string _connectivityLimitationText = string.Empty;
-    [ObservableProperty] private string _monitorLimitationText = string.Empty;
     [ObservableProperty] private string _tracerouteNoteText = string.Empty;
     [ObservableProperty] private string _linkDistinctionText = string.Empty;
-    [ObservableProperty] private string _summaryCaveatText = string.Empty;
-    [ObservableProperty] private string _summaryEmptyText = string.Empty;
-    [ObservableProperty] private bool _hasFindings;
+
+    [ObservableProperty] private bool _isInternetTestRunning;
+    [ObservableProperty] private double _internetTestProgress;
+    [ObservableProperty] private string _internetTestStatusText = string.Empty;
+    [ObservableProperty] private string _internetTestStatusTone = "Neutral";
+    [ObservableProperty] private string _internetTestPhaseText = string.Empty;
+    [ObservableProperty] private string _internetTestDownloadText = "—";
+    [ObservableProperty] private string _internetTestUploadText = "—";
+    [ObservableProperty] private string _internetTestLatencyText = "—";
+    [ObservableProperty] private string _internetTestJitterText = string.Empty;
+    [ObservableProperty] private string _internetTestServerText = string.Empty;
+    [ObservableProperty] private string _internetTestDataText = string.Empty;
+    [ObservableProperty] private string _internetTestMeasuredAtText = string.Empty;
+    [ObservableProperty] private bool _hasInternetTestResult;
 
     public bool CanConfigure => !IsRunning;
     public bool CanCancel => IsRunning;
     public bool CanStartConnectivity => !IsRunning && SelectedAdapter is not null;
     public bool CanStartMonitor => !IsRunning && SelectedAdapter is not null;
     public bool CanStartTraceroute => !IsRunning && !string.IsNullOrWhiteSpace(TracerouteTarget);
+    public bool CanStartInternetTest => !IsRunning && _internetTestAuthorized;
+    public bool IsInternetTestAuthorized => _internetTestAuthorized;
+    public bool ShowInternetTestAuthorizationNotice => !_internetTestAuthorized;
     public bool HasAnyResults => _connectivityResult is not null || _monitorResult is not null ||
         _tracerouteResult is not null;
     public bool CanSaveOrExport => !IsRunning && HasAnyResults;
@@ -218,6 +249,7 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanStartConnectivity));
         OnPropertyChanged(nameof(CanStartMonitor));
         OnPropertyChanged(nameof(CanStartTraceroute));
+        OnPropertyChanged(nameof(CanStartInternetTest));
         OnPropertyChanged(nameof(CanSaveOrExport));
     }
 
@@ -266,7 +298,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         {
             _adapterDetail = null;
             UpdateAdapterDetailPresentation();
-            RebuildFindings();
             return;
         }
         var cts = new CancellationTokenSource();
@@ -278,7 +309,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
             {
                 _adapterDetail = detail;
                 UpdateAdapterDetailPresentation();
-                RebuildFindings();
             }
         }
         catch (OperationCanceledException)
@@ -490,7 +520,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         };
         SetConnectivityStatus(key, tone, result.Reason);
         UpdateConnectivityResultPresentation();
-        RebuildFindings();
         OnPropertyChanged(nameof(HasAnyResults));
         OnPropertyChanged(nameof(CanSaveOrExport));
     }
@@ -635,7 +664,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         };
         SetMonitorStatus(key, tone, result.Reason);
         UpdateMonitorResultPresentation();
-        RebuildFindings();
         OnPropertyChanged(nameof(HasAnyResults));
         OnPropertyChanged(nameof(CanSaveOrExport));
     }
@@ -763,7 +791,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         };
         SetTracerouteStatus(key, tone, result.Reason);
         UpdateTracerouteResultPresentation();
-        RebuildFindings();
         OnPropertyChanged(nameof(HasAnyResults));
         OnPropertyChanged(nameof(CanSaveOrExport));
     }
@@ -903,6 +930,194 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         SetActionFeedback(opened ? "Network.Diagnostics.External.Opened" : "Network.Diagnostics.External.OpenFailed");
     }
 
+    [RelayCommand]
+    private async Task StartInternetTestAsync()
+    {
+        if (IsRunning) return;
+        if (!_internetTestAuthorized)
+        {
+            SetInternetTestStatus(IdleStatusKey, "Neutral");
+            return;
+        }
+        if (_networkGate?.IsBusy == true)
+        {
+            SetInternetTestStatus(BusyStatusKey, "Warning");
+            return;
+        }
+        var loc = LocalizationService.Current;
+        var confirmed = Confirm?.Invoke(loc["Benchmark.Network.Title"], loc.Format("Benchmark.Network.Confirm",
+            NetworkBenchmark.DefaultEndpoint.Host,
+            BenchmarkViewModel.N(NetworkBenchmark.DefaultCapBytes * 2 / 1e6))) == true;
+        if (!confirmed) return;
+
+        IDisposable? lease = null;
+        if (_networkGate is not null)
+        {
+            lease = _networkGate.TryAcquire("internet-test");
+            if (lease is null)
+            {
+                SetInternetTestStatus(BusyStatusKey, "Warning");
+                return;
+            }
+        }
+
+        var cts = BeginOperation();
+        IsInternetTestRunning = true;
+        InternetTestProgress = 0;
+        InternetTestPhaseText = loc["Benchmark.Phase.Network.connect"];
+        SetInternetTestStatus(RunningStatusKey, "Info");
+        try
+        {
+            _activeTask = ExecuteInternetTestAsync(cts.Token);
+            await _activeTask.ConfigureAwait(true);
+        }
+        finally
+        {
+            IsInternetTestRunning = false;
+            InternetTestPhaseText = string.Empty;
+            EndOperation();
+            _activeTask = null;
+            lease?.Dispose();
+        }
+    }
+
+    private async Task ExecuteInternetTestAsync(CancellationToken token)
+    {
+        var clock = Stopwatch.StartNew();
+        using var timeout = new CancellationTokenSource(BenchmarkViewModel.TimeoutFor(BenchmarkKind.Network));
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, timeout.Token);
+        try
+        {
+            var progress = new InlineProgress<BenchmarkProgress>(update => Dispatch(() => OnInternetTestProgress(update)));
+            var result = await _networkFactory().RunAsync(progress, linked.Token, NetworkTestDurationScale).ConfigureAwait(true);
+            var run = new BenchmarkRun
+            {
+                Kind = BenchmarkKind.Network,
+                At = DateTimeOffset.Now,
+                Outcome = BenchmarkOutcome.Completed,
+                Seconds = Math.Round(clock.Elapsed.TotalSeconds, 1),
+                Network = result,
+            };
+            if (_benchmarkHistory is not null)
+            {
+                try { run = _benchmarkHistory.Save(run); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    DiagnosticTrace.Operation("network.diagnostics.internet.history", ex, "failed to save shared internet test");
+                    SetActionFeedback("Network.Diagnostics.InternetTest.HistoryFailed");
+                }
+            }
+            ApplyInternetTestResult(run.Network ?? result, run.At);
+            InternetTestProgress = 100;
+            SetInternetTestStatus(CompletedStatusKey, "Success");
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            SetInternetTestStatus(CancelledStatusKey, "Warning");
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+        {
+            SetInternetTestStatus("Network.Diagnostics.Status.TimeLimit", "Warning");
+        }
+        catch (BenchmarkUnavailableException ex)
+        {
+            SetInternetTestStatus(ex.Key, "Danger", ex.Arguments);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            DiagnosticTrace.Operation("network.diagnostics.internet.ui", ex, "shared internet test failed");
+            SetInternetTestStatus(FailedStatusKey, "Danger", ["UnexpectedError"]);
+        }
+        finally
+        {
+            InternetTestPhaseText = string.Empty;
+        }
+    }
+
+    private void OnInternetTestProgress(BenchmarkProgress update)
+    {
+        if (!IsInternetTestRunning) return;
+        InternetTestProgress = Math.Clamp(update.Fraction * 100.0, 0, 100);
+        var phase = BenchmarkViewModel.PhaseName(update.Phase);
+        var value = update.Value ?? update.Rate;
+        var live = value is { } measured && update.Unit is { } unit
+            ? $" · {BenchmarkViewModel.N(measured, measured < 100 ? 1 : 0)} {unit}"
+            : string.Empty;
+        InternetTestPhaseText = phase + live;
+    }
+
+    private void SetInternetTestStatus(string key, string tone, object?[]? arguments = null)
+    {
+        _internetTestStatusKey = key;
+        _internetTestStatusArgs = arguments ?? [];
+        InternetTestStatusTone = tone;
+        UpdateInternetTestStatusText();
+    }
+
+    private void UpdateInternetTestStatusText()
+    {
+        var loc = LocalizationService.Current;
+        InternetTestStatusText = _internetTestStatusArgs.Length == 0
+            ? loc[_internetTestStatusKey]
+            : loc.Format(_internetTestStatusKey, _internetTestStatusArgs);
+    }
+
+    internal void RefreshInternetTestHistory()
+    {
+        if (_benchmarkHistory is null)
+        {
+            ApplyInternetTestResult(null, null);
+            return;
+        }
+        IReadOnlyList<BenchmarkRun> runs;
+        try { runs = _benchmarkHistory.Load(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            DiagnosticTrace.Operation("network.diagnostics.internet.history.load", ex, "failed to load shared internet test");
+            return;
+        }
+        var latest = InternetTestResults.LatestCompatible(runs);
+        ApplyInternetTestResult(latest?.Network, latest?.At);
+    }
+
+    private void ApplyInternetTestResult(NetworkResult? result, DateTimeOffset? at)
+    {
+        _internetTestResult = result;
+        _internetTestAt = at;
+        var loc = LocalizationService.Current;
+        var culture = loc.Culture;
+        HasInternetTestResult = result is not null;
+        if (result is null)
+        {
+            InternetTestDownloadText = "—";
+            InternetTestUploadText = "—";
+            InternetTestLatencyText = "—";
+            InternetTestJitterText = string.Empty;
+            InternetTestServerText = string.Empty;
+            InternetTestDataText = string.Empty;
+            InternetTestMeasuredAtText = loc["Network.Diagnostics.InternetTest.NoMeasurement"];
+            return;
+        }
+
+        InternetTestDownloadText = $"{BenchmarkViewModel.R(result.Down)} Mbps";
+        InternetTestUploadText = $"{BenchmarkViewModel.R(result.Up)} Mbps";
+        InternetTestLatencyText = result.Latency is { } latency
+            ? $"{latency.ToString("0.0", culture)} ms"
+            : "—";
+        InternetTestJitterText = result.Jitter is { } jitter
+            ? loc.Format("Benchmark.Network.Jitter", jitter.ToString("0.0", culture))
+            : string.Empty;
+        InternetTestServerText = result.Colo is null ? result.Host : $"{result.Host} ({result.Colo})";
+        InternetTestDataText = loc.Format("Network.Diagnostics.InternetTest.TransferredValue",
+            BenchmarkViewModel.N((result.DownBytes + result.UpBytes) / 1e6),
+            BenchmarkViewModel.N(result.DownBytes / 1e6),
+            BenchmarkViewModel.N(result.UpBytes / 1e6));
+        InternetTestMeasuredAtText = at is { } measured
+            ? loc.Format("Network.Diagnostics.InternetTest.MeasuredAt",
+                measured.ToLocalTime().ToString("g", culture))
+            : string.Empty;
+    }
+
     internal void LoadHistoryRun(NetworkDiagnosticSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -948,16 +1163,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
             HasTracerouteResult = true;
             SetTracerouteStatus(StatusKey(trace.Status), Tone(trace.Status), trace.Reason);
         }
-        if (snapshot.Findings.Count > 0)
-        {
-            Findings.Clear();
-            foreach (var finding in snapshot.Findings) Findings.Add(new DiagnosticFindingRow(finding));
-            HasFindings = Findings.Count > 0;
-        }
-        else
-        {
-            RebuildFindings();
-        }
         SetActionFeedback("Network.Diagnostics.History.Loaded",
             snapshot.At.ToLocalTime().ToString("g", LocalizationService.Current.Culture));
         OnPropertyChanged(nameof(HasAnyResults));
@@ -991,15 +1196,6 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         };
     }
 
-    private void RebuildFindings()
-    {
-        var findings = DiagnosticSummaryBuilder.Build(_adapterDetail, _connectivityResult, _monitorResult,
-            _tracerouteResult, LocalizationService.Current.Culture);
-        Findings.Clear();
-        foreach (var finding in findings) Findings.Add(new DiagnosticFindingRow(finding));
-        HasFindings = Findings.Count > 0;
-    }
-
     private void ClearAllResults()
     {
         _connectivityResult = null;
@@ -1007,14 +1203,12 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         _tracerouteResult = null;
         ConnectivityChecks.Clear();
         TracerouteHops.Clear();
-        Findings.Clear();
         _monitorLiveSeries.Clear();
         _monitorLiveCount = 0;
         MonitorChartValues = [];
         HasConnectivityResult = false;
         HasMonitorResult = false;
         HasTracerouteResult = false;
-        HasFindings = false;
         UpdateConnectivityResultPresentation();
         UpdateMonitorResultPresentation();
         UpdateTracerouteResultPresentation();
@@ -1084,6 +1278,7 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         UpdateConnectivityStatusText();
         UpdateMonitorStatusText();
         UpdateTracerouteStatusText();
+        UpdateInternetTestStatusText();
         if (_actionFeedbackKey.Length > 0)
             ActionFeedbackText = _actionFeedbackArgs.Length == 0
                 ? LocalizationService.Current[_actionFeedbackKey]
@@ -1121,11 +1316,8 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     {
         var loc = LocalizationService.Current;
         ConnectivityLimitationText = loc["Network.Diagnostics.Limitation.InterfaceAttribution"];
-        MonitorLimitationText = loc["Network.Diagnostics.Limitation.InterfaceAttribution"];
         TracerouteNoteText = loc["Network.Diagnostics.Traceroute.Note"];
         LinkDistinctionText = loc["Network.Diagnostics.Adapter.LinkDistinction"];
-        SummaryCaveatText = loc["Network.Diagnostics.Summary.Caveat"];
-        SummaryEmptyText = loc["Network.Diagnostics.Summary.Empty"];
         UpdateMonitorModeText();
     }
 
@@ -1215,14 +1407,14 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         foreach (var adapter in Adapters) adapter.RefreshLocalization();
         foreach (var row in ConnectivityChecks) row.RefreshLocalization();
         foreach (var row in TracerouteHops) row.RefreshLocalization();
-        foreach (var row in Findings) row.RefreshLocalization();
         ApplyStaticTexts();
         UpdateAdapterDetailPresentation();
         UpdateConnectivityResultPresentation();
         UpdateMonitorResultPresentation();
         UpdateTracerouteResultPresentation();
         UpdateAllStatusTexts();
-        RebuildFindings();
+        UpdateInternetTestStatusText();
+        ApplyInternetTestResult(_internetTestResult, _internetTestAt);
     }
 
     private void Dispatch(Action action)

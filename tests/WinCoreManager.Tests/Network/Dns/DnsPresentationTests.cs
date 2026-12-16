@@ -139,9 +139,13 @@ public sealed class DnsPresentationTests
                 Assert.IsType<ItemsControl>(page.FindName("DnsChartList"));
                 var advanced = Assert.IsType<Expander>(page.FindName("DnsAdvancedExpander"));
                 Assert.False(advanced.IsExpanded);
-                var summary = Assert.IsType<Border>(page.FindName("DnsWindowsSummary"));
-                var copyButtons = Descendants<Button>(summary).Where(button => button.CommandParameter is string).ToArray();
-                Assert.Equal(4, copyButtons.Length);
+                var summary = Assert.IsType<Border>(page.FindName("DnsRecommendationsSection"));
+                Assert.NotNull(page.FindName("DnsRecommendedServersList"));
+                Assert.Equal(5, fixture.Dns.RecommendedServers.Count);
+                Assert.Equal(7, fixture.Dns.TestedProviderCount);
+                Assert.Equal(7, fixture.Dns.EligibleProviderCount);
+                var copyButtons = Descendants<Button>(summary).Where(button => button.CommandParameter is DnsRecommendedServerOption).ToArray();
+                Assert.Equal(10, copyButtons.Length);
                 Assert.All(copyButtons, button => Assert.True(button.Command!.CanExecute(button.CommandParameter)));
 
                 // Ensure NO Apply DNS or Revert DNS buttons exist anywhere
@@ -162,13 +166,18 @@ public sealed class DnsPresentationTests
                         ThemeResources.Install(Application.Current.Resources, theme, highContrast: hc);
                         window.UpdateLayout();
                         var text = Descendants<TextBlock>(summary).Select(block => block.Text).ToArray();
-                        Assert.Contains(loc["Network.Dns.Simple.WindowsDns"], text);
+                        Assert.Contains(loc["Network.Dns.Recommended.Heading"], text);
                         Assert.Contains("1.1.1.1", text);
                         Assert.Contains("1.0.0.1", text);
-                        Assert.Contains("2606:4700:4700::1111", text);
-                        Assert.Contains("2606:4700:4700::1001", text);
                     }
                 }
+                fixture.Dns.RecommendedFamily = AddressFamily.InterNetworkV6;
+                window.UpdateLayout();
+                var ipv6Text = Descendants<TextBlock>(summary).Select(block => block.Text).ToArray();
+                Assert.Contains("2606:4700:4700::1111", ipv6Text);
+                Assert.Contains("2606:4700:4700::1001", ipv6Text);
+                fixture.Dns.RecommendedFamily = AddressFamily.InterNetwork;
+                window.UpdateLayout();
 
                 // Switch to Detailed Table sub-tab and verify DataGrid + Advanced Columns toggle
                 advanced.IsExpanded = true;
@@ -177,8 +186,8 @@ public sealed class DnsPresentationTests
                 fixture.Dns.ResultSubTabIndex = 1;
                 window.UpdateLayout();
                 var grid = Assert.IsType<DataGrid>(page.FindName("DnsResultsGrid"));
-                Assert.Equal(4, grid.Items.Count);
-                Assert.Equal([1, 2, 3, 4], grid.Items.Cast<DnsCandidateRow>().Select(row => row.Rank!.Value).ToArray());
+                Assert.Equal(6, grid.Items.Count);
+                Assert.Equal([1, 2, 3, 4, 5, 6], grid.Items.Cast<DnsCandidateRow>().Select(row => row.Rank!.Value).ToArray());
                 fixture.Dns.ShowAllCandidates = true;
                 Assert.All(fixture.Dns.Rows, row => Assert.Null(row.Rank));
                 Assert.Equal(loc["Network.Dns.Tab.Table"], AutomationProperties.GetName(grid));
@@ -212,7 +221,7 @@ public sealed class DnsPresentationTests
                 selectWindow.Show();
                 selectWindow.UpdateLayout();
                 var grid = Assert.IsType<DataGrid>(selectWindow.FindName("CandidatesGrid"));
-                Assert.Equal(96, grid.Items.Count);
+                Assert.Equal(112, grid.Items.Count);
                 var search = Assert.IsType<SearchField>(selectWindow.FindName("CandidateSearch"));
                 search.Query = "DNS4EU";
                 selectWindow.UpdateLayout();

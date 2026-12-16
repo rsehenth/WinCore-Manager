@@ -128,7 +128,7 @@
                     <Button Content="{loc:Loc UI.CancelScan}" Command="{Binding RefreshCancelCommand}" Visibility="{Binding IsReading, Converter={StaticResource VisibleWhenTrue}}" Margin="0,0,8,4" />
                     <Button x:Name="ExportDriverCsv" Content="{loc:Loc DriverInfo.ExportCsv}" Click="OnExportDrivers" Margin="0,0,8,4" />
                     <Button x:Name="ExportDriverTxt" Content="{loc:Loc DriverInfo.ExportTxt}" Click="OnExportDrivers" Margin="0,0,24,4" />
-                    <Button Content="{loc:Loc DriverInfo.DeviceManager}" Click="OnDriverDeviceManager" Margin="0,0,8,4" />
+                    <Button x:Name="DriverDeviceManagerButton" Content="{loc:Loc DriverInfo.DeviceManager}" Click="OnDriverDeviceManager" Margin="0,0,8,4" />
                     <Button Content="{loc:Loc DriverInfo.WindowsUpdate}" Click="OnDriverWindowsUpdate" Margin="0,0,0,4" />
                 </WrapPanel>
                 <TextBlock Text="{Binding Status}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.LiveSetting="Polite" />
@@ -136,10 +136,12 @@
                     <Grid>
                         <DataGrid x:Name="DriverInfoGrid" MinHeight="180" MaxHeight="420" RowHeight="36" HeadersVisibility="Column" ItemsSource="{Binding Devices}" SelectedItem="{Binding Selected}" IsReadOnly="True"
                                   AutoGenerateColumns="False" EnableRowVirtualization="True" EnableColumnVirtualization="True" VirtualizingPanel.IsVirtualizing="True"
-                                  ScrollViewer.CanContentScroll="True" SelectionMode="Single" AutomationProperties.Name="{loc:Loc DriverInfo.Title}">
+                                  VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Auto" CanUserResizeColumns="True"
+                                  v:TableColumnUsability.Enable="True" SelectionMode="Single" AutomationProperties.Name="{loc:Loc DriverInfo.Title}">
                             <DataGrid.Columns>
-                            <DataGridTextColumn Header="{loc:Loc Drivers.Device}" Binding="{Binding Name}" Width="230" ElementStyle="{StaticResource DriverCell}" />
-                                <DataGridTemplateColumn Header="{loc:Loc Common.Status}" SortMemberPath="ProblemCode" Width="150">
+                            <DataGridTextColumn Header="{loc:Loc Drivers.Device}" Binding="{Binding Name}" Width="1.5*" MinWidth="180" ElementStyle="{StaticResource DriverCell}" />
+                                <DataGridTemplateColumn Header="{loc:Loc Common.Status}" SortMemberPath="ProblemCode" Width="140" MinWidth="120">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <DockPanel VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="{Binding StateText}">
@@ -167,21 +169,21 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="{loc:Loc Drivers.Version}" Binding="{Binding Version}" Width="120" ElementStyle="{StaticResource DriverCell}" />
-                            <DataGridTextColumn Header="{loc:Loc DriverInfo.Provider}" Binding="{Binding Provider}" Width="150" ElementStyle="{StaticResource DriverCell}" />
-                            <DataGridTextColumn Header="{loc:Loc Drivers.Signature}" Binding="{Binding SignatureText}" Width="120" SortMemberPath="IsSigned" ElementStyle="{StaticResource DriverCell}" />
-                            <DataGridTextColumn Header="{loc:Loc DriverInfo.Category}" Binding="{Binding Category}" Width="110" ElementStyle="{StaticResource DriverCell}" />
-                            <DataGridTextColumn Header="{loc:Loc Drivers.Manufacturer}" Binding="{Binding Manufacturer}" Width="140" ElementStyle="{StaticResource DriverCell}" />
-                                <DataGridTextColumn Header="{loc:Loc DriverInfo.Date}" Binding="{Binding Date, StringFormat=d}" Width="120" ElementStyle="{StaticResource DriverCell}">
+                            <DataGridTextColumn Header="{loc:Loc Drivers.Version}" Binding="{Binding Version}" Width="100" MinWidth="90" ElementStyle="{StaticResource DriverCell}" />
+                            <DataGridTextColumn Header="{loc:Loc DriverInfo.Provider}" Binding="{Binding Provider}" Width="1.1*" MinWidth="120" ElementStyle="{StaticResource DriverCell}" />
+                            <DataGridTextColumn Header="{loc:Loc Drivers.Signature}" Binding="{Binding SignatureText}" Width="105" MinWidth="95" SortMemberPath="IsSigned" ElementStyle="{StaticResource DriverCell}" />
+                            <DataGridTextColumn Header="{loc:Loc DriverInfo.Category}" Binding="{Binding Category}" Width="1.1*" MinWidth="110" ElementStyle="{StaticResource DriverCell}" />
+                            <DataGridTextColumn Header="{loc:Loc Drivers.Manufacturer}" Binding="{Binding Manufacturer}" Width="1.1*" MinWidth="120" ElementStyle="{StaticResource DriverCell}" />
+                                <DataGridTextColumn Header="{loc:Loc DriverInfo.Date}" Binding="{Binding Date, StringFormat=d}" Width="100" MinWidth="90" ElementStyle="{StaticResource DriverCell}">
                                     <DataGridTextColumn.HeaderStyle>
                                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
                                             <Setter Property="ToolTip" Value="{loc:Loc DriverInfo.DateNote}" />
                                         </Style>
                                     </DataGridTextColumn.HeaderStyle>
                                 </DataGridTextColumn>
-                            <DataGridTextColumn Header="{loc:Loc Functional.Inf}" Binding="{Binding Inf}" Width="100" ElementStyle="{StaticResource DriverCell}" />
-                            <DataGridTextColumn Header="{loc:Loc DriverInfo.WindowsStatus}" Binding="{Binding Status}" Width="130" ElementStyle="{StaticResource DriverCell}" />
-                            <DataGridTextColumn Header="{loc:Loc DriverInfo.ProblemCode}" Binding="{Binding ProblemCode}" Width="130" ElementStyle="{StaticResource DriverCell}" />
+                            <DataGridTextColumn Header="{loc:Loc Functional.Inf}" Binding="{Binding Inf}" Width="85" MinWidth="75" ElementStyle="{StaticResource DriverCell}" />
+                            <DataGridTextColumn Header="{loc:Loc DriverInfo.WindowsStatus}" Binding="{Binding Status}" Width="120" MinWidth="105" ElementStyle="{StaticResource DriverCell}" />
+                            <DataGridTextColumn Header="{loc:Loc DriverInfo.ProblemCode}" Binding="{Binding ProblemCode}" Width="110" MinWidth="95" ElementStyle="{StaticResource DriverCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
                         <TextBlock Text="{loc:Loc DriverInfo.NoMatch}" Margin="24,48,24,24"

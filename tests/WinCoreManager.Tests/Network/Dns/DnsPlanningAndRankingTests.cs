@@ -17,7 +17,7 @@ public sealed class DnsPlanningAndRankingTests
         var catalog = new DnsCatalog().GetSnapshot();
         var expanded = DnsBenchmarkPlanner.ExpandCatalog(catalog);
         Assert.Equal(expanded.Count, expanded.Select(entry => entry.Candidate.Key).Distinct().Count());
-        Assert.Equal(96, expanded.Count);
+        Assert.Equal(112, expanded.Count);
         Assert.DoesNotContain(catalog.Profiles, profile => profile.Id == "dns-sb");
         var dns4eu = Assert.Single(catalog.Profiles, profile => profile.Id == "dns4eu-protective");
         Assert.False(dns4eu.AutoSelect);
@@ -31,17 +31,23 @@ public sealed class DnsPlanningAndRankingTests
                 Assert.StartsWith("https://", profile.DnssecSource);
         }
         var quick = Planner().CreatePlan(new(DnsBenchmarkMode.Quick, IncludeCurrent: false)).Plan!;
-        Assert.Equal(39, quick.Candidates.Count);
-        Assert.Equal(["Cloudflare", "Google", "Quad9"], quick.Candidates.Select(x => x.Provider!).Distinct().Order().ToArray());
+        Assert.Equal(80, quick.Candidates.Count);
+        Assert.Equal(["AdGuard", "Cisco", "CleanBrowsing", "Cloudflare", "Control D", "Google", "Quad9"],
+            quick.Candidates.Select(x => x.Provider!).Distinct().OrderBy(x => x, StringComparer.Ordinal).ToArray());
         Assert.Equal(quick.Candidates.Count * 16, quick.PlannedQueries);
         var fullAuto = Planner().CreatePlan(new(DnsBenchmarkMode.Complete, IncludeCurrent: false)).Plan!;
-        Assert.Equal(88, fullAuto.Candidates.Count);
+        Assert.Equal(100, fullAuto.Candidates.Count);
+        Assert.Contains(fullAuto.Candidates, candidate => candidate.Protocol == DnsProtocol.Udp && candidate.Port == 53);
         Assert.DoesNotContain(fullAuto.Candidates, candidate => candidate.Provider == "DNS4EU");
         Assert.Equal(fullAuto.Candidates.Count * 37, fullAuto.PlannedQueries);
-        var fullExplicit = Planner().CreatePlan(new(DnsBenchmarkMode.Complete, IncludeCurrent: false,
-            CatalogProfileIds: catalog.Profiles.Select(profile => profile.Id).ToArray())).Plan!;
-        Assert.Equal(expanded.Count, fullExplicit.Candidates.Count);
-        Assert.Contains(fullExplicit.Candidates, candidate => candidate.Provider == "DNS4EU");
+        var explicitOverflow = Planner().CreatePlan(new(DnsBenchmarkMode.Complete, IncludeCurrent: false,
+            CatalogProfileIds: catalog.Profiles.Select(profile => profile.Id).ToArray()));
+        Assert.Null(explicitOverflow.Plan);
+        Assert.Contains(explicitOverflow.Issues, issue => issue is { Code: "CandidateLimitExceeded", Limit: 100 });
+        var explicitQuick = Planner().CreatePlan(new(DnsBenchmarkMode.Complete, IncludeCurrent: false,
+            CatalogProfileIds: ["cloudflare-standard", "google-public", "quad9-secure", "opendns",
+                "adguard-default", "cleanbrowsing-security", "controld-unfiltered"]));
+        Assert.Equal(80, explicitQuick.Plan!.Candidates.Count);
     }
 
     [Theory]
@@ -49,6 +55,14 @@ public sealed class DnsPlanningAndRankingTests
     [InlineData("2606:4700:4700::1111", "2606:4700:4700::1001", "cloudflare-standard")]
     [InlineData("9.9.9.9", "149.112.112.112", "quad9-secure")]
     [InlineData("2620:fe::fe", "2620:fe::9", "quad9-secure")]
+    [InlineData("208.67.222.222", "208.67.220.220", "opendns")]
+    [InlineData("2620:119:35::35", "2620:119:53::53", "opendns")]
+    [InlineData("94.140.14.14", "94.140.15.15", "adguard-default")]
+    [InlineData("2a10:50c0::ad1:ff", "2a10:50c0::ad2:ff", "adguard-default")]
+    [InlineData("185.228.168.9", "185.228.169.9", "cleanbrowsing-security")]
+    [InlineData("2a0d:2a00:1::2", "2a0d:2a00:2::2", "cleanbrowsing-security")]
+    [InlineData("76.76.2.0", "76.76.10.0", "controld-unfiltered")]
+    [InlineData("2606:1a40::", "2606:1a40:1::", "controld-unfiltered")]
     public void Windows_recommends_both_official_addresses_only_when_both_are_reliable(
         string primary, string secondary, string profileId)
     {

@@ -909,7 +909,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
 
     private void RenderNetwork()
     {
-        var run = _runs.FirstOrDefault(r => r.Network is not null);
+        var run = InternetTestResults.LatestCompatible(_runs);
         NetworkEmpty = run is null ? L("Benchmark.Network.Empty") : "";
         NetworkCap = L("Benchmark.Network.Cap", N(NetworkBenchmark.DefaultCapBytes * 2 / 1e6));
         var n = run?.Network;

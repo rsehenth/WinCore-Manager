@@ -9262,4 +9262,36 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Diagnostics.Traceroute.Intermediate" xml:space="preserve"><value>Roteador respondeu</value></data>
   <data name="Network.Diagnostics.Traceroute.Approximate" xml:space="preserve"><value>≈ {0}</value></data>
   <data name="Network.Diagnostics.Traceroute.Advanced" xml:space="preserve"><value>Sondagens individuais</value></data>
+  <data name="Network.Dns.Recommended.Heading" xml:space="preserve"><value>Servidores DNS recomendados</value></data>
+  <data name="Network.Dns.Recommended.Intro" xml:space="preserve"><value>Alternativas medidas neste teste. Cada opção usa um par oficial do mesmo provedor e política de filtragem.</value></data>
+  <data name="Network.Dns.Recommended.CurrentLabel" xml:space="preserve"><value>Servidores DNS configurados no Windows</value></data>
+  <data name="Network.Dns.Recommended.TestProviders" xml:space="preserve"><value>Provedores testados</value></data>
+  <data name="Network.Dns.Recommended.EvaluatedCandidates" xml:space="preserve"><value>Candidatos avaliados</value></data>
+  <data name="Network.Dns.Recommended.EligibleProviders" xml:space="preserve"><value>Provedores elegíveis para recomendação</value></data>
+  <data name="Network.Dns.Recommended.FamilyLabel" xml:space="preserve"><value>Família IP</value></data>
+  <data name="Network.Dns.Recommended.BestInCategory" xml:space="preserve"><value>Melhor nesta categoria</value></data>
+  <data name="Network.Dns.Recommended.Latency" xml:space="preserve"><value>Latência medida</value></data>
+  <data name="Network.Dns.Recommended.Reliability" xml:space="preserve"><value>Confiabilidade</value></data>
+  <data name="Network.Dns.Recommended.Filtering" xml:space="preserve"><value>Política de filtragem</value></data>
+  <data name="Network.Dns.Recommended.Preferred" xml:space="preserve"><value>DNS preferencial</value></data>
+  <data name="Network.Dns.Recommended.Alternate" xml:space="preserve"><value>DNS alternativo</value></data>
+  <data name="Network.Dns.Recommended.Copy" xml:space="preserve"><value>Copiar</value></data>
+  <data name="Network.Dns.Recommended.CopyPreferredName" xml:space="preserve"><value>Copiar DNS preferencial {0}</value></data>
+  <data name="Network.Dns.Recommended.CopyAlternateName" xml:space="preserve"><value>Copiar DNS alternativo {0}</value></data>
+  <data name="Network.Dns.Recommended.BothTested" xml:space="preserve"><value>Ambos os endereços foram testados e aprovados.</value></data>
+  <data name="Network.Dns.Recommended.CompareNote" xml:space="preserve"><value>A melhor opção é destacada somente dentro da mesma política de filtragem; políticas diferentes não são tratadas como equivalentes.</value></data>
+  <data name="Network.Dns.Recommended.Fewer" xml:space="preserve"><value>Exibindo {0} de até 5 alternativas: os demais provedores não tinham um par oficial com os dois endereços aprovados neste teste.</value></data>
+  <data name="Network.Dns.Recommended.Capped" xml:space="preserve"><value>Exibindo as 5 melhores alternativas entre {0} provedores elegíveis.</value></data>
+  <data name="Network.Diagnostics.InternetTest.SharedNote" xml:space="preserve"><value>Usa o mesmo motor de Benchmark → Rede → Testar internet e compartilha o histórico e a última medição.</value></data>
+  <data name="Network.Diagnostics.InternetTest.AuthorizationPending" xml:space="preserve"><value>O acionamento deste teste permanece condicionado à decisão do proprietário sobre a autorização de uso da infraestrutura pública da Cloudflare. Nenhuma conexão é feita enquanto essa decisão não for registrada.</value></data>
+  <data name="Network.Diagnostics.InternetTest.Action.Start" xml:space="preserve"><value>Testar velocidade</value></data>
+  <data name="Network.Diagnostics.InternetTest.Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Network.Diagnostics.InternetTest.Upload" xml:space="preserve"><value>Upload</value></data>
+  <data name="Network.Diagnostics.InternetTest.Latency" xml:space="preserve"><value>Latência</value></data>
+  <data name="Network.Diagnostics.InternetTest.Server" xml:space="preserve"><value>Servidor utilizado</value></data>
+  <data name="Network.Diagnostics.InternetTest.Transferred" xml:space="preserve"><value>Dados transferidos</value></data>
+  <data name="Network.Diagnostics.InternetTest.TransferredValue" xml:space="preserve"><value>{0} MB no total (download {1} MB · upload {2} MB)</value></data>
+  <data name="Network.Diagnostics.InternetTest.MeasuredAt" xml:space="preserve"><value>Última medição: {0}</value></data>
+  <data name="Network.Diagnostics.InternetTest.NoMeasurement" xml:space="preserve"><value>Nenhuma medição de velocidade compatível no histórico compartilhado.</value></data>
+  <data name="Network.Diagnostics.InternetTest.HistoryFailed" xml:space="preserve"><value>A medição foi exibida, mas não pôde ser salva no histórico compartilhado.</value></data>
 </root>

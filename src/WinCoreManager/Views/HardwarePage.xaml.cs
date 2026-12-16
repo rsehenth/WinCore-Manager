@@ -8,6 +8,7 @@ using Microsoft.Win32;
 using WinCoreManager.Localization;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.Services;
+using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Views;
@@ -44,11 +45,10 @@ public partial class HardwarePage : UserControl
 
     private void OnDriverDeviceManager(object sender, RoutedEventArgs e)
     {
-        var system = Environment.SystemDirectory;
-        var info = new ProcessStartInfo(Path.Combine(system, "mmc.exe")) { UseShellExecute = false, WorkingDirectory = system };
-        info.ArgumentList.Add(Path.Combine(system, "devmgmt.msc"));
-        if (!WindowsExternalNavigation.Start(info) && DataContext is HardwareViewModel vm)
-            vm.Drivers.Status = LocalizationService.Current["Functional.DriverDeviceManagerFailed"];
+        if (DataContext is not HardwareViewModel vm) return;
+        var result = vm.WindowsTools.Open(WindowsTool.DeviceManager);
+        if (!result.Success)
+            vm.Drivers.Status = result.Message;
     }
 
     private void OnDriverWindowsUpdate(object sender, RoutedEventArgs e)

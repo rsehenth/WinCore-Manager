@@ -96,8 +96,21 @@ public sealed class DnsBenchmarkPlanner(DnsCatalog catalog, NetworkAdapterCatalo
             selected = [];
         }
 
-        foreach (var (_, candidate) in selected)
-            Add(candidate);
+        var automaticPreset = selectedIds is null && request.Mode is DnsBenchmarkMode.Quick or DnsBenchmarkMode.Complete;
+        if (automaticPreset)
+        {
+            // Automatic presets prioritize plain DNS pairs usable in Windows, then encrypted transports.
+            foreach (var (_, candidate) in selected.OrderBy(entry => ProtocolPriority(entry.Candidate.Protocol)))
+            {
+                if (!candidates.ContainsKey(candidate.Key) && candidates.Count >= MaxCandidates) continue;
+                Add(candidate);
+            }
+        }
+        else
+        {
+            foreach (var (_, candidate) in selected)
+                Add(candidate);
+        }
 
         var benchmarked = candidates.Values.Count(ShouldMeasure);
         if (benchmarked == 0)
@@ -158,6 +171,14 @@ public sealed class DnsBenchmarkPlanner(DnsCatalog catalog, NetworkAdapterCatalo
             candidates[candidate.Key] = candidate;
         }
     }
+
+    private static int ProtocolPriority(DnsProtocol protocol) => protocol switch
+    {
+        DnsProtocol.Udp => 0,
+        DnsProtocol.Tcp => 1,
+        DnsProtocol.Doh => 2,
+        _ => 3,
+    };
 
     internal static bool IsLegacyIpv6Placeholder(IPAddress address) =>
         address.AddressFamily == AddressFamily.InterNetworkV6 &&

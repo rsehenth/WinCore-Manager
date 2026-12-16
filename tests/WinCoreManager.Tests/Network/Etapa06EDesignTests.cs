@@ -25,7 +25,7 @@ public sealed class Etapa06EDesignTests
             .OfType<string>()
             .ToArray();
         Assert.Equal(
-            ["DiagnosticsAdapterSection", "DiagnosticsConnectivitySection", "DiagnosticsSummarySection",
+            ["DiagnosticsAdapterSection", "DiagnosticsConnectivitySection",
              "DiagnosticsMonitorSection", "DiagnosticsTracerouteSection",
              "DiagnosticsExternalSpeedSection", "DiagnosticsHistorySection"], order);
     }

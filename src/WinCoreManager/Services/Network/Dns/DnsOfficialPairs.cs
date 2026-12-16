@@ -9,8 +9,85 @@ internal static class DnsOfficialPairs
     // The catalog lists the official preferred address first within each family.
     private static readonly HashSet<string> VerifiedProfiles = new(StringComparer.Ordinal)
     {
-        "cloudflare-standard", "google-public", "quad9-secure",
+        "cloudflare-standard", "google-public", "quad9-secure", "opendns",
+        "adguard-default", "cleanbrowsing-security", "controld-unfiltered",
     };
+
+    internal sealed record RecommendedPair(string ProfileId, string ProfileName, DnsFiltering Filtering,
+        DnsCandidateResult Preferred, DnsCandidateResult Alternate, bool IsBestInCategory);
+
+    internal static IReadOnlyList<RecommendedPair> SelectRecommendations(DnsBenchmarkResult result,
+        AddressFamily family, int max = 5)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (max <= 0) return [];
+        var pairs = new List<(RecommendedPair Pair, double Reliability, double MedianMs, double JitterMs, double P95Ms)>();
+        foreach (var group in result.Ranking.Where(group => group.Protocol == DnsProtocol.Udp &&
+                     group.Family == family && group.Filtering != DnsFiltering.Unknown))
+        {
+            var eligible = group.Ordered.Where(item => DnsRanking.Eligible(item, result.Plan.SamplesPerCandidate)).ToArray();
+            foreach (var preferred in eligible)
+            {
+                if (Find(preferred.Candidate) is not { } official || preferred.Candidate.Address != official.Preferred)
+                    continue;
+                var alternate = eligible.FirstOrDefault(item => item.Candidate.Address == official.Alternate &&
+                    item.Candidate.Protocol == preferred.Candidate.Protocol && item.Candidate.Port == preferred.Candidate.Port &&
+                    item.Candidate.Family == preferred.Candidate.Family && item.Candidate.Provider == preferred.Candidate.Provider &&
+                    item.Candidate.Filtering == preferred.Candidate.Filtering);
+                if (alternate is null)
+                    continue;
+                var profile = new DnsCatalog().GetSnapshot().Profiles.FirstOrDefault(item =>
+                    item.Provider == preferred.Candidate.Provider && item.Filtering == preferred.Candidate.Filtering &&
+                    item.Addresses.Any(address => IPAddress.Parse(address).AddressFamily == family));
+                var id = profile?.Id ?? preferred.Candidate.Provider ?? preferred.Candidate.Name;
+                var name = profile?.Name ?? preferred.Candidate.Name;
+                var reliability = Math.Min(preferred.Overall.SuccessRate ?? 0, alternate.Overall.SuccessRate ?? 0);
+                pairs.Add((new RecommendedPair(id, name, preferred.Candidate.Filtering, preferred, alternate, false),
+                    reliability, preferred.Overall.MedianMs ?? double.MaxValue,
+                    Math.Max(preferred.Overall.JitterMs ?? 0, alternate.Overall.JitterMs ?? 0),
+                    Math.Max(preferred.Overall.P95Ms ?? double.MaxValue, alternate.Overall.P95Ms ?? double.MaxValue)));
+            }
+        }
+
+        static int PolicyOrder(DnsFiltering filtering) => filtering switch
+        {
+            DnsFiltering.Unfiltered => 0,
+            DnsFiltering.Security => 1,
+            DnsFiltering.AdsAndTracking => 2,
+            DnsFiltering.Family => 3,
+            _ => 4,
+        };
+
+        var grouped = pairs.GroupBy(item => item.Pair.Filtering)
+            .OrderBy(group => PolicyOrder(group.Key))
+            .Select(group => group
+                .OrderByDescending(item => item.Reliability)
+                .ThenBy(item => item.MedianMs)
+                .ThenBy(item => item.JitterMs)
+                .ThenBy(item => item.P95Ms)
+                .ThenBy(item => item.Pair.ProfileName, StringComparer.CurrentCultureIgnoreCase)
+                .ToArray())
+            .ToArray();
+
+        var chosen = new List<(RecommendedPair Pair, double Reliability, double MedianMs, double JitterMs, double P95Ms, int Rank)>();
+        for (var rank = 0; chosen.Count < max; rank++)
+        {
+            var added = false;
+            foreach (var group in grouped)
+            {
+                if (rank >= group.Length) continue;
+                var item = group[rank];
+                chosen.Add((item.Pair with { IsBestInCategory = rank == 0 }, item.Reliability, item.MedianMs,
+                    item.JitterMs, item.P95Ms, rank));
+                added = true;
+                if (chosen.Count == max) break;
+            }
+            if (!added) break;
+        }
+
+        return chosen.OrderBy(item => PolicyOrder(item.Pair.Filtering)).ThenBy(item => item.Rank)
+            .Select(item => item.Pair).ToArray();
+    }
 
     internal static (string Preferred, string Alternate)? Find(DnsCandidate candidate)
     {

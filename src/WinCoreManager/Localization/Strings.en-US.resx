@@ -9262,4 +9262,36 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Diagnostics.Traceroute.Intermediate" xml:space="preserve"><value>Router responded</value></data>
   <data name="Network.Diagnostics.Traceroute.Approximate" xml:space="preserve"><value>≈ {0}</value></data>
   <data name="Network.Diagnostics.Traceroute.Advanced" xml:space="preserve"><value>Individual probes</value></data>
+  <data name="Network.Dns.Recommended.Heading" xml:space="preserve"><value>Recommended DNS servers</value></data>
+  <data name="Network.Dns.Recommended.Intro" xml:space="preserve"><value>Measured alternatives from this test. Each option uses an official pair from the same provider and filtering policy.</value></data>
+  <data name="Network.Dns.Recommended.CurrentLabel" xml:space="preserve"><value>DNS servers configured in Windows</value></data>
+  <data name="Network.Dns.Recommended.TestProviders" xml:space="preserve"><value>Providers tested</value></data>
+  <data name="Network.Dns.Recommended.EvaluatedCandidates" xml:space="preserve"><value>Candidates evaluated</value></data>
+  <data name="Network.Dns.Recommended.EligibleProviders" xml:space="preserve"><value>Eligible providers for recommendation</value></data>
+  <data name="Network.Dns.Recommended.FamilyLabel" xml:space="preserve"><value>IP family</value></data>
+  <data name="Network.Dns.Recommended.BestInCategory" xml:space="preserve"><value>Best in this category</value></data>
+  <data name="Network.Dns.Recommended.Latency" xml:space="preserve"><value>Measured latency</value></data>
+  <data name="Network.Dns.Recommended.Reliability" xml:space="preserve"><value>Reliability</value></data>
+  <data name="Network.Dns.Recommended.Filtering" xml:space="preserve"><value>Filtering policy</value></data>
+  <data name="Network.Dns.Recommended.Preferred" xml:space="preserve"><value>Preferred DNS</value></data>
+  <data name="Network.Dns.Recommended.Alternate" xml:space="preserve"><value>Alternate DNS</value></data>
+  <data name="Network.Dns.Recommended.Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Network.Dns.Recommended.CopyPreferredName" xml:space="preserve"><value>Copy preferred DNS {0}</value></data>
+  <data name="Network.Dns.Recommended.CopyAlternateName" xml:space="preserve"><value>Copy alternate DNS {0}</value></data>
+  <data name="Network.Dns.Recommended.BothTested" xml:space="preserve"><value>Both addresses were tested and approved.</value></data>
+  <data name="Network.Dns.Recommended.CompareNote" xml:space="preserve"><value>The best option is highlighted only within the same filtering policy; different policies are not treated as equivalent.</value></data>
+  <data name="Network.Dns.Recommended.Fewer" xml:space="preserve"><value>Showing {0} of up to 5 alternatives: the other providers had no official pair with both addresses approved in this test.</value></data>
+  <data name="Network.Dns.Recommended.Capped" xml:space="preserve"><value>Showing the 5 best alternatives among {0} eligible providers.</value></data>
+  <data name="Network.Diagnostics.InternetTest.SharedNote" xml:space="preserve"><value>Uses the same engine as Benchmark → Network → Test internet and shares history and the last measurement.</value></data>
+  <data name="Network.Diagnostics.InternetTest.AuthorizationPending" xml:space="preserve"><value>Triggering this test remains conditioned on the owner's decision about authorization to use Cloudflare's public infrastructure. No connection is made until that decision is recorded.</value></data>
+  <data name="Network.Diagnostics.InternetTest.Action.Start" xml:space="preserve"><value>Test speed</value></data>
+  <data name="Network.Diagnostics.InternetTest.Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Network.Diagnostics.InternetTest.Upload" xml:space="preserve"><value>Upload</value></data>
+  <data name="Network.Diagnostics.InternetTest.Latency" xml:space="preserve"><value>Latency</value></data>
+  <data name="Network.Diagnostics.InternetTest.Server" xml:space="preserve"><value>Server used</value></data>
+  <data name="Network.Diagnostics.InternetTest.Transferred" xml:space="preserve"><value>Data transferred</value></data>
+  <data name="Network.Diagnostics.InternetTest.TransferredValue" xml:space="preserve"><value>{0} MB total (download {1} MB · upload {2} MB)</value></data>
+  <data name="Network.Diagnostics.InternetTest.MeasuredAt" xml:space="preserve"><value>Last measurement: {0}</value></data>
+  <data name="Network.Diagnostics.InternetTest.NoMeasurement" xml:space="preserve"><value>No compatible speed measurement in the shared history.</value></data>
+  <data name="Network.Diagnostics.InternetTest.HistoryFailed" xml:space="preserve"><value>The measurement was displayed but could not be saved to the shared history.</value></data>
 </root>
