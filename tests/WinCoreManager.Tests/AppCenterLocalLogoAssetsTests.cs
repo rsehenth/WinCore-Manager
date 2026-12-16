@@ -20,7 +20,7 @@ public sealed class AppCenterLocalLogoAssetsTests
         "peazip", "postman", "signal", "slack", "teams", "teamspeak", "telegram", "thunderbird", "tor-browser",
         "tracedraw", "ubisoft", "uv", "viber", "virtualbox", "vivaldi", "vscode", "whatsapp",
         "xbox", "xna", "zen", "zoom", "framework35", "klite", "vc-aio", "soulseek", "opera-gx", "rufus", "ventoy",
-        "desktop8", "desktop10", "desktop11", "docker", "nvidia", "openbot", "python", "qoder", "windirstat",
+        "windirstat",
     ];
 
     // Dependem só da fonte remota oficial: em instalação limpa sem rede continuam no fallback vetorial.
@@ -31,8 +31,11 @@ public sealed class AppCenterLocalLogoAssetsTests
         "recordly", "steam", "webview2", "winrar",
     ];
 
-    // IDs sem arte incorporada e sem fonte remota.
-    private static readonly string[] WithoutArtIds = [];
+    // IDs sem arte incorporada e sem fonte remota: usam o ícone genérico da categoria.
+    internal static readonly string[] WithoutArtIds =
+    [
+        "desktop8", "desktop10", "desktop11", "docker", "nvidia", "openbot", "python", "qoder",
+    ];
 
     private const string ResourceRoot = "pack://application:,,,/WinCoreManager;component/Assets/";
 
@@ -70,8 +73,8 @@ public sealed class AppCenterLocalLogoAssetsTests
             var frame = new PngBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
             Assert.True(frame.PixelWidth <= (id == "opera-gx" ? 1280 : id is "rufus" or "ventoy" ? 512 : 256) && frame.PixelHeight <= (id == "opera-gx" ? 1280 : id is "rufus" or "ventoy" ? 512 : 256) && frame.PixelWidth > 0 && frame.PixelHeight > 0, id);
             var pixelsFrame = frame.Format == PixelFormats.Bgra32 ? (BitmapSource)frame : new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
-                // Arte opaca de origem (banners .NET e quadrado NVIDIA): transparência não se aplica.
-            if (id is not ("opera" or "uv" or "vc-aio" or "klite" or "framework35" or "soulseek" or "desktop8" or "desktop10" or "desktop11" or "nvidia"))
+            // Arte opaca de origem: transparência não se aplica.
+            if (id is not ("opera" or "uv" or "vc-aio" or "klite" or "framework35" or "soulseek"))
             {
                 var pixels = new byte[frame.PixelWidth * frame.PixelHeight * 4];
                 pixelsFrame.CopyPixels(pixels, frame.PixelWidth * 4, 0);
@@ -88,13 +91,13 @@ public sealed class AppCenterLocalLogoAssetsTests
     {
         var catalog = EssentialAppCatalog.Apps.Select(app => app.Id).ToHashSet(StringComparer.Ordinal);
         var embedded = LocalLogoIds.Concat(["stirling", "vscodium"]).ToArray();
-        Assert.Equal(57, LocalLogoIds.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(49, LocalLogoIds.Distinct(StringComparer.Ordinal).Count());
         Assert.Subset(catalog, LocalLogoIds.ToHashSet(StringComparer.Ordinal));
-        Assert.Equal(59, embedded.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(51, embedded.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(RemoteOnlyIds.Concat(WithoutArtIds).Order(StringComparer.Ordinal),
             catalog.Except(embedded).Order(StringComparer.Ordinal));
         Assert.Subset(AppCenterIcons.OfficialSources.Keys.ToHashSet(StringComparer.Ordinal), RemoteOnlyIds.ToHashSet(StringComparer.Ordinal));
-        Assert.Equal(77, AppCenterIcons.OfficialSources.Keys.Concat(LocalLogoIds).Append("vscodium")
+        Assert.Equal(77, AppCenterIcons.OfficialSources.Keys.Concat(LocalLogoIds).Concat(WithoutArtIds).Append("vscodium")
             .Distinct(StringComparer.Ordinal).Count());
     }
 

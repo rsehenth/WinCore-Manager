@@ -58,15 +58,17 @@ As publicações oficiais são precedidas por testes automatizados, verificaçõ
 
 ## Download e instalação
 
-A última release oficial publicada (**WinCore Manager 1.0.0**) está disponível na [página oficial de Releases](https://github.com/rsehenth/WinCore-Manager/releases/latest) em duas distribuições x64 geradas a partir do mesmo commit:
+A última release oficial publicada (**WinCore Manager 1.1.0**) está disponível na [página oficial de Releases](https://github.com/rsehenth/WinCore-Manager/releases/latest) em duas distribuições x64 geradas a partir do mesmo commit:
 
 - **Instalador (`WinCoreManager-<versão>-win-x64-setup.exe`):** Instala para todos os usuários mediante consentimento administrativo, cria atalho no menu Iniciar e integra reparo/desinstalação do Windows. Cada conta Windows mantém configurações e dados separados.
 - **ZIP portátil (`WinCoreManager-<versão>-win-x64-portable.zip`):** Edição autocontida sem instalação, ideal para pasta controlada pelo usuário ou mídia removível.
 
 > **Avisos importantes antes de instalar:**
-> - **Binários sem assinatura Authenticode:** Os executáveis publicados ainda **não possuem assinatura Authenticode**, portanto o Microsoft Defender SmartScreen pode exibir aviso de editor desconhecido. Consulte [SIGNING.md](SIGNING.md).
+> - **Binários sem assinatura Authenticode:** Os executáveis publicados ainda **não possuem assinatura Authenticode**, portanto o Microsoft Defender SmartScreen pode exibir aviso de editor desconhecido. As assinaturas ECDSA P-256 de distribuição são independentes do Authenticode. Consulte [SIGNING.md](SIGNING.md).
 > - **Situação no catálogo WinGet:** A futura distribuição com o identificador pretendido `br.WinCoreManager` está planejada em [ROADMAP.md](../ROADMAP.md), mas **o WinCore Manager ainda não está disponível no catálogo oficial do WinGet**.
-> - **Notas da versão:** Consulte as [notas da versão v1.0.0](releases/v1.0.0.md) e o [CHANGELOG.md](../CHANGELOG.md).
+> - **Diagnóstico de Rede:** O teste integrado de velocidade permanece desabilitado enquanto a autorização estiver pendente. As recomendações DNS são somente informativas, nenhuma configuração de rede do Windows é alterada automaticamente e os links externos de teste de velocidade abrem no navegador padrão apenas por ação explícita do usuário.
+> - **Sensores Avançados:** A instalação e o reparo administrativos exigem uma build homologada com assinatura Authenticode e o Microsoft .NET Runtime x64 10.0.16 ou um patch posterior da família 10.0. Builds sem Authenticode mantêm esse caminho indisponível por segurança.
+> - **Notas da versão:** Consulte as [notas da versão v1.1.0](releases/v1.1.0.md) e o [CHANGELOG.md](../CHANGELOG.md).
 
 ### Verificar integridade do download (SHA-256)
 
@@ -109,7 +111,7 @@ O WinCore Manager inicia com permissões padrão e pede elevação via UAC apena
 
 ### Atualização do WinCore Manager
 
-**Atualizar automaticamente ao iniciar** vem ativada por padrão e consulta as releases oficiais no GitHub ao abrir. A edição portátil valida tamanho, SHA-256, assinatura ECDSA P-256, versão e canal antes de aplicar a atualização e mantém reversão automática com o [Guia de recuperação](../tasks/RECUPERACAO-RECOVERY.md). A edição instalada solicita confirmação antes de executar o instalador verificado. A verificação automática pode ser desativada em **Configurações**.
+**Atualizar automaticamente ao iniciar** vem ativada por padrão e consulta as releases oficiais no GitHub ao abrir. A edição portátil valida tamanho, SHA-256, assinatura ECDSA P-256, versão e canal antes de aplicar a atualização e mantém reversão automática com o [Guia de recuperação](../tasks/RECUPERACAO-RECOVERY.md). A edição instalada solicita confirmação antes de executar o instalador verificado. Quem usa a edição portátil 1.0.1 ou anterior deve extrair o ZIP verificado em uma pasta nova e seguir `MIGRACAO-PORTATIL.md` no ZIP para preservar `Data` e `settings.json` e receber o recuperador atualizado. A verificação automática pode ser desativada em **Configurações**.
 
 ## Funcionalidades
 
@@ -137,6 +139,8 @@ O WinCore Manager inicia com permissões padrão e pede elevação via UAC apena
 - **Atualizações e App Installer:** Uma falha individual não interrompe o restante válido da fila quando não há conflito. No máximo uma vez a cada 24 horas na abertura, o aplicativo verifica o App Installer do WinGet e o atualiza pela Microsoft Store apenas se for inferior à versão mínima suportada (`1.12.470`), sem elevação.
 - **Fallback sem KTM no Desinstalador:** Quando o Kernel Transaction Manager (KTM) do Windows está indisponível, o aplicativo preserva as chaves do Registro e gera backups verificáveis para os itens elegíveis.
 - **Escopo do Monitor de Processos:** Não há medição de rede por processo (apenas totais dos adaptadores físicos). Memory Compression fica oculto das listas e recomendações sem alterar os totais globais de RAM.
+- **Escopo de Rede e Internet:** A identificação de dispositivos locais depende dos dados e permissões disponíveis no Windows (ARP, mDNS/DNS, Registro e consulta OUI); alguns dispositivos podem aparecer sem nome, fabricante ou endereço MAC. Scanner, benchmark DNS e diagnóstico executam somente por ação explícita do usuário e não alteram configurações de rede do Windows automaticamente. As recomendações DNS são informativas. O teste integrado de velocidade do Diagnóstico de Rede permanece desabilitado enquanto a autorização estiver pendente.
+- **Sensores Avançados:** A instalação/reparo administrativos exigem build homologada com Authenticode e o runtime compartilhado .NET x64 10.0.16+; builds sem Authenticode mantêm esse caminho indisponível. As telas somente leitura de sensores continuam sujeitas ao runtime e ao hardware disponíveis.
 - **Escopo do Benchmark:** Não existe teste de estresse de memória RAM ou disco; o teste de internet só executa quando solicitado e transfere até 200 MB em cada direção.
 
 </details>

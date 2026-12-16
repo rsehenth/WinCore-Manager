@@ -1,8 +1,8 @@
 # Logos locais da Central de Apps
 
-A RC.22 incorpora 47 arquivos PNG de `src/WinCoreManager/Assets/AppLogos/` para identificar aplicativos na Central de Apps. A Etapa 02 do ciclo Stable levou o conjunto a 48 arquivos com `marktext.png`. A arte de Stirling PDF permanece em um recurso separado, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
+A RC.22 incorporou 47 arquivos PNG de `src/WinCoreManager/Assets/AppLogos/` para identificar aplicativos na Central de Apps. A Etapa 02 do ciclo Stable levou o conjunto a 48 arquivos com `marktext.png`. A Etapa 07C do ciclo 1.1.0 adicionou nove arquivos, totalizando 57; na Etapa 08B, oito deles foram removidos por falta de autorização de redistribuição documentada e passaram a usar o ícone genérico da categoria. O conjunto atual tem 49 arquivos PNG, incluindo `windirstat.png`, mantido sob CC BY 3.0. A arte de Stirling PDF permanece em um recurso separado, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
 
-A tabela e as observações abaixo registram a Etapa 8B. O conjunto atual inclui sete IDs além dos 40 registrados naquela etapa: `framework35`, `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` e `ventoy`. A procedência e o licenciamento das imagens acrescentadas ou substituídas após a Etapa 8B não foram verificados.
+A tabela e as observações abaixo registram a Etapa 8B. O conjunto inclui sete IDs além dos 40 registrados naquela etapa: `framework35`, `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` e `ventoy`. A procedência e o licenciamento das imagens históricas acrescentadas ou substituídas após a Etapa 8B permanecem como registrados anteriormente.
 
 O WinCore Manager é um software gratuito. A Central de Apps usa logos de terceiros apenas para
 identificar visualmente os aplicativos que ela oferece por meio das respectivas fontes de download.
@@ -27,30 +27,38 @@ Vêm da revisão de ícones anterior do projeto e não foram reavaliadas agora.
 | `telegram`, `inkscape`, `peazip` | Registrados como carregáveis pelo próprio editor, sem redistribuição. |
 | `tor-browser` | A [política de marca](https://www.torproject.org/about/trademark/) pede verificação da permissão para uso por terceiros. |
 
-## Etapa 07C (1.1.0) — logos fornecidos pelo proprietário
+## Etapa 07C (1.1.0) — logos fornecidos pelo proprietário e decisão da Etapa 08B
 
 Em 2026-12-16 o proprietário forneceu nove arquivos na pasta `logo` da área de trabalho. Cada um foi
-convertido para PNG (ou só reduzido, nunca ampliado) e incorporado em `Assets/AppLogos/`, com
-proporção e transparência preservadas. O projeto não depende do OneDrive nem do diretório de origem.
-A página de origem e o texto de licença das imagens não foram informados; a autorização de uso das
-marcas não foi verificada. Os SHA-256 abaixo são dos arquivos de origem.
+convertido para PNG (ou só reduzido, nunca ampliado), com proporção e transparência preservadas. O
+projeto não depende do OneDrive nem do diretório de origem. Na revisão da Etapa 08B, as fontes
+oficiais dos titulares foram consultadas e os oito arquivos sem base de redistribuição documentada
+foram removidos de `Assets/AppLogos/` e de `Themes/Icons.xaml`; esses cartões passaram a exibir o
+ícone genérico da categoria, sem remoção dos aplicativos do catálogo. O `windirstat` foi mantido, com
+atribuição CC BY 3.0. Os SHA-256 abaixo são dos arquivos de origem.
 
-| ID | Arquivo de origem | Arquivo incorporado | Dimensões (px) | SHA-256 da origem |
-|---|---|---|---|---|
-| `desktop8` | `net8.png` | `desktop8.png` | 256×144 | `9baa166903b8f3c4f602379d4b9c7ca4897a65b37472dfe194be9708d633be3c` |
-| `desktop10` | `net10.png` | `desktop10.png` | 256×145 | `b6aa7116437d618538ab4df6b432a7416db6f04ad2ee651dff598c4f7995c312` |
-| `desktop11` | `net11.png` | `desktop11.png` | 256×144 | `03dc6faaf1250bfaef047725fe15e862dda55a8bc399923b09023c5976c0d92e` |
-| `nvidia` | `nvidia.png` | `nvidia.png` | 256×256 | `800ba5e69dc536567fc3b0dc4e04e4dc51ac39562751d6b24efc3c8cea91dd3c` |
-| `python` | `Python.webp` | `python.png` | 256×256 | `29baf3dcbf5f519b6d7b9f2e2bb9be1ad10b50f516bf6927758bfd39c0bf7ff7` |
-| `qoder` | `qoder.png` | `qoder.png` | 256×256 | `b0a3c6959fca7d07d5e840bd4fb23e5e8c1a9b5a528700d683476e2bfddd3900` |
-| `windirstat` | `windirstat.png` | `windirstat.png` | 102×102 (original, sem ampliação) | `2fc7a94561ddefd9e67bef08e1edbdf30be549e601f66a9a223764d62cb713f7` |
-| `openbot` | `openbot.webp` | `openbot.png` | 240×240 | `b2945b61270c93b681d47ca427a616c8ef710ec46f5d7f5f4ca77e7ecb89b3fd` |
-| `docker` | `docker.webp` | `docker.png` | 256×256 | `798b9fa1de7d653a7eef7463b45c76051077a0583f2220fdcbb48df694d13544` |
+| ID | Arquivo de origem | Situação em 1.1.0 | Base consultada |
+|---|---|---|---|
+| `desktop8` | `net8.png` | Removido; ícone genérico | Arte do proprietário sem origem/licença comprovada; `.NET` é marca dos autores .NET e as diretrizes de marca se aplicam. |
+| `desktop10` | `net10.png` | Removido; ícone genérico | Idem. |
+| `desktop11` | `net11.png` | Removido; ícone genérico | Idem. |
+| `nvidia` | `nvidia.png` | Removido; ícone genérico | NVIDIA: uso do logo somente de forma expressamente autorizada por escrito; uso infere parceria/endosso. |
+| `python` | `Python.webp` | Removido; ícone genérico | PSF permite logo não alterado em uso não comercial, mas exige origem PSF e símbolo TM; procedência do arquivo não comprovada. |
+| `qoder` | `qoder.png` | Removido; ícone genérico | Sem licença ou diretriz oficial de uso de marca encontrada; marca da Alibaba. |
+| `windirstat` | `windirstat.png` | Mantido; CC BY 3.0 | O repositório oficial de WinDirStat declara o logo e derivados sob CC BY 3.0; atribuição registrada em `THIRD-PARTY-NOTICES.md`. |
+| `openbot` | `openbot.webp` | Removido; ícone genérico | A licença PolyForm Noncommercial cobre o código; não concede direitos sobre marca/logo. |
+| `docker` | `docker.webp` | Removido; ícone genérico | Docker exige autorização prévia e expressa para uso do logo; não há exceção para uso não comercial. |
 
-Os IDs `desktop8`, `desktop10` e `desktop11` são os runtimes .NET Desktop existentes; `net10.png`
-não foi associado a `aspnet10`, que mantém a arte anterior. `nvidia`, `python`, `qoder` e `windirstat`
-passaram da fonte remota de favicon para a arte incorporada; as entradas remotas correspondentes foram
-removidas de `AppCenterIcons`. `nvidia`, `desktop8`, `desktop10` e `desktop11` são arte opaca de origem.
+Fontes oficiais consultadas: [NVIDIA Logo and Brand Guidelines](https://www.nvidia.com/en-us/about-nvidia/legal-info/logo-brand-usage/),
+[Docker Trademark Guidelines](https://www.docker.com/legal/trademark-guidelines/),
+[PSF Trademark Usage Policy](https://www.python.org/psf/trademarks/),
+[The Python Logo](https://www.python.org/community/logos/),
+[.NET Brand Guidelines](https://github.com/dotnet/brand),
+[WinDirStat](https://github.com/windirstat/windirstat) e o [site do OpenBot](https://openbot.run/).
+
+O IDs `desktop8`, `desktop10` e `desktop11` são os runtimes .NET Desktop existentes; `aspnet10`
+mantém a arte anterior. Com a remoção dos oito logos, as entradas correspondentes permanecem sem
+fonte remota e usam o fallback genérico de categoria.
 
 Aplicativos novos: `openbot` (WinGet `SynthetifyLabs.OpenBot`, editora Synthetify Labs, página
 openbot.run, licença PolyForm Noncommercial 1.0.0, categoria Produtividade) e `docker` (WinGet

@@ -56,12 +56,12 @@ public class NebulaPresentationTests
             var art = icons.Keys.OfType<string>().Where(key => key.StartsWith("Art.", StringComparison.Ordinal)).ToList();
             // The retired driver updater no longer contributes an icon.
             Assert.Equal(53 + AppCenterLocalLogoAssetsTests.LocalLogoIds.Length + 1, art.Count);
-            // Logos retangulares (framework35, uv e os banners .NET) preservam a proporção na decodificação.
+            // Logos retangulares (framework35 e uv) preservam a proporção na decodificação.
             Assert.All(art, key =>
             {
                 var bitmap = Assert.IsAssignableFrom<BitmapSource>(Application.Current.FindResource(key));
                 Assert.True(bitmap.PixelWidth == 128, key);
-                if (key is "Art.app.framework35" or "Art.app.uv" or "Art.app.desktop8" or "Art.app.desktop10" or "Art.app.desktop11")
+                if (key is "Art.app.framework35" or "Art.app.uv")
                     Assert.InRange(bitmap.PixelHeight, 1, 127);
                 else
                     Assert.True(bitmap.PixelHeight == 128, key);

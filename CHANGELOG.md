@@ -4,17 +4,21 @@
 
 ### English (US)
 
-- Added a local network scanner, DNS benchmarks with informational recommendations and network diagnostics.
-- Replaced the driver updater with a read-only driver inventory in My Computer.
-- Added OpenBot, Docker Desktop and nine local logos in App Center.
-- Fixed High Contrast rendering in App Center gauges, Process Monitor and the floating widget.
+- Added the **Network & Internet** module: local network scanner with device, manufacturer and MAC identification; DNS benchmark with preferred/alternate informational recommendations; connectivity diagnostics with latency, packet-loss and stability monitoring; traceroute; and links to external speed-test services.
+- Added read-only device and driver information in My Computer and removed the old driver updater.
+- Added OpenBot and Docker Desktop to App Center, added the WinDirStat local logo under CC BY 3.0, and replaced third-party logos without documented redistribution permission with generic category icons after the official brand-policy review.
+- Improved accessibility and usability with resizable tables, complete tooltips and High Contrast fixes in App Center gauges, Process Monitor and the floating widget.
+- Improved history and diagnostics export.
+- Preserved update and recovery protections. Network diagnostics never change Windows network settings automatically; DNS recommendations are informational; the integrated speed test in Network Diagnostics remains disabled pending authorization.
 
 ### Português (Brasil)
 
-- Adicionados scanner de rede local, benchmark DNS com recomendações informativas e diagnóstico de rede.
-- Substituído o atualizador de drivers por um inventário somente leitura em Meu Computador.
-- Adicionados OpenBot, Docker Desktop e nove logos locais à Central de Apps.
-- Corrigida a renderização em Alto Contraste nos medidores da Central de Apps, no Monitor de Processos e no widget.
+- Adicionado o módulo **Rede e Internet**: scanner de rede local com identificação de dispositivos, fabricantes e endereços MAC; benchmark DNS com recomendações informativas de servidores preferenciais e alternativos; diagnóstico de conectividade com monitoramento de latência, perda de pacotes e estabilidade; traceroute; e links para serviços externos de teste de velocidade.
+- Adicionadas informações de dispositivos e drivers, somente leitura, em Meu Computador, e removido o antigo Atualizador de Drivers.
+- Adicionados OpenBot e Docker Desktop à Central de Apps, incluído o logo local do WinDirStat sob CC BY 3.0 e substituídos por ícones genéricos de categoria os logos de terceiros com restrição de marca após a revisão das políticas oficiais.
+- Melhorados acessibilidade e usabilidade com tabelas redimensionáveis, tooltips completos e correções de Alto Contraste nos medidores da Central de Apps, no Monitor de Processos e no widget.
+- Melhorados o histórico e a exportação de diagnósticos.
+- Preservadas as proteções de atualização e recuperação. O diagnóstico de rede não altera configurações do Windows automaticamente; as recomendações DNS são informativas; o teste integrado de velocidade do Diagnóstico de Rede permanece desabilitado enquanto a autorização estiver pendente.
 
 [Release notes / Notas de release](docs/releases/v1.1.0.md)
 
