@@ -8951,8 +8951,8 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Dns.Export.CandidatesHeading" xml:space="preserve"><value>Detailed candidate results</value></data>
   <data name="DriverInfo.Title" xml:space="preserve"><value>Driver Information</value></data>
   <data name="DriverInfo.Total" xml:space="preserve"><value>Devices:</value></data>
-  <data name="DriverInfo.Problems" xml:space="preserve"><value>With problems:</value></data>
-  <data name="DriverInfo.Missing" xml:space="preserve"><value>Missing driver:</value></data>
+  <data name="DriverInfo.Problems" xml:space="preserve"><value>With problems</value></data>
+  <data name="DriverInfo.Missing" xml:space="preserve"><value>Missing driver</value></data>
   <data name="DriverInfo.Category" xml:space="preserve"><value>Category</value></data>
   <data name="DriverInfo.Provider" xml:space="preserve"><value>Driver provider</value></data>
   <data name="DriverInfo.Date" xml:space="preserve"><value>Driver date</value></data>
@@ -9170,4 +9170,64 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Diagnostics.History.Saved" xml:space="preserve"><value>Diagnostic saved to local history.</value></data>
   <data name="Network.Diagnostics.History.SaveFailed" xml:space="preserve"><value>Could not save history.</value></data>
   <data name="Shutdown.OpNetworkDiagnostics" xml:space="preserve"><value>Network Diagnostics</value></data>
+  <data name="Network.Counter.Hint" xml:space="preserve">
+    <value>Inconclusive: there are signs of the device, but it was not confirmed now. No response does not mean the address is free: firewalls can block the probes.</value>
+  </data>
+  <data name="Network.Empty.NoMatch" xml:space="preserve">
+    <value>No device matches the search or filter. Clear the search or choose another filter.</value>
+  </data>
+  <data name="Network.Dns.Progress.Candidates" xml:space="preserve">
+    <value>Candidates</value>
+  </data>
+  <data name="Network.Dns.Recommend.NextStep" xml:space="preserve">
+    <value>To get a recommendation, run again on a stable connection, use Complete mode, or select more candidates.</value>
+  </data>
+  <data name="Network.Term.Title" xml:space="preserve">
+    <value>What these terms mean</value>
+  </data>
+  <data name="Network.Term.Latency" xml:space="preserve">
+    <value>Latency: time until the response arrives, in milliseconds. Lower is faster.</value>
+  </data>
+  <data name="Network.Term.Median" xml:space="preserve">
+    <value>Median: the middle value of the measured response times. Isolated spikes affect it less than the average.</value>
+  </data>
+  <data name="Network.Term.P95" xml:space="preserve">
+    <value>P95: 95% of the measured responses arrived within this time. It shows how the slower cases behave.</value>
+  </data>
+  <data name="Network.Term.Jitter" xml:space="preserve">
+    <value>Jitter: how much latency varies from one measurement to the next. Lower is more stable.</value>
+  </data>
+  <data name="Network.Term.QueryLoss" xml:space="preserve">
+    <value>Query loss: queries that got no valid response. They lower the success rate.</value>
+  </data>
+  <data name="Network.Term.PacketLoss" xml:space="preserve">
+    <value>Packet loss: share of probes that got no response. Blocked ICMP can also show up as loss.</value>
+  </data>
+  <data name="Network.Term.Dnssec" xml:space="preserve">
+    <value>DNSSEC: signatures that let the resolver detect tampered DNS answers. It does not encrypt queries.</value>
+  </data>
+  <data name="Network.Term.Doh" xml:space="preserve">
+    <value>DoH (DNS over HTTPS): sends queries encrypted over HTTPS, usually on port 443.</value>
+  </data>
+  <data name="Network.Term.Dot" xml:space="preserve">
+    <value>DoT (DNS over TLS): sends queries encrypted over a dedicated TLS connection, usually on port 853.</value>
+  </data>
+  <data name="Network.Term.Filtering" xml:space="preserve">
+    <value>Filtering policy: some providers block domains (malware, ads, adult content). That is why each policy is compared separately.</value>
+  </data>
+  <data name="Network.Diagnostics.Section.Technical" xml:space="preserve">
+    <value>Adapter technical details</value>
+  </data>
+  <data name="Network.Diagnostics.Traceroute.Placeholder" xml:space="preserve">
+    <value>E.g. 1.1.1.1 or example.com</value>
+  </data>
+  <data name="DriverInfo.NoMatch" xml:space="preserve">
+    <value>No device matches the search or filters.</value>
+  </data>
+  <data name="DriverInfo.SelectHint" xml:space="preserve">
+    <value>Select a device in the list to see its signature and signer.</value>
+  </data>
+  <data name="DriverInfo.DateNote" xml:space="preserve">
+    <value>The date is the one reported by the driver provider. An old date does not mean the driver is out of date.</value>
+  </data>
 </root>

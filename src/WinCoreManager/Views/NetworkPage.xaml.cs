@@ -157,6 +157,27 @@ public partial class NetworkPage : UserControl
             new NetworkHistoryWindow(network.Scanner.HistoryStore, Window.GetWindow(this)).ShowDialog();
     }
 
+    // A tabela fica dentro de uma página rolável: no fim do próprio curso, a roda volta para a página.
+    private void OnNestedGridWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+    {
+        var grid = (DataGrid)sender;
+        if (FindScrollViewer(grid) is { } inner &&
+            (e.Delta > 0 ? inner.VerticalOffset > 0 : inner.VerticalOffset < inner.ScrollableHeight)) return;
+        e.Handled = true;
+        (System.Windows.Media.VisualTreeHelper.GetParent(grid) as UIElement)?.RaiseEvent(
+            new System.Windows.Input.MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent });
+    }
+
+    private static ScrollViewer? FindScrollViewer(DependencyObject root)
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is ScrollViewer viewer || (viewer = FindScrollViewer(child)!) is not null) return viewer;
+        }
+        return null;
+    }
+
     private void OnDeviceSorting(object sender, DataGridSortingEventArgs e)
     {
         if (Scanner is not { } scanner || string.IsNullOrEmpty(e.Column.SortMemberPath)) return;

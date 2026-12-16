@@ -8951,8 +8951,8 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Dns.Export.CandidatesHeading" xml:space="preserve"><value>Resultados detalhados por candidato</value></data>
   <data name="DriverInfo.Title" xml:space="preserve"><value>Informações de Drivers</value></data>
   <data name="DriverInfo.Total" xml:space="preserve"><value>Dispositivos:</value></data>
-  <data name="DriverInfo.Problems" xml:space="preserve"><value>Com problemas:</value></data>
-  <data name="DriverInfo.Missing" xml:space="preserve"><value>Sem driver:</value></data>
+  <data name="DriverInfo.Problems" xml:space="preserve"><value>Com problemas</value></data>
+  <data name="DriverInfo.Missing" xml:space="preserve"><value>Sem driver</value></data>
   <data name="DriverInfo.Category" xml:space="preserve"><value>Categoria</value></data>
   <data name="DriverInfo.Provider" xml:space="preserve"><value>Provedor do driver</value></data>
   <data name="DriverInfo.Date" xml:space="preserve"><value>Data do driver</value></data>
@@ -9170,4 +9170,64 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Diagnostics.History.Saved" xml:space="preserve"><value>Diagnóstico salvo no histórico local.</value></data>
   <data name="Network.Diagnostics.History.SaveFailed" xml:space="preserve"><value>Não foi possível salvar o histórico.</value></data>
   <data name="Shutdown.OpNetworkDiagnostics" xml:space="preserve"><value>Diagnóstico de Rede</value></data>
+  <data name="Network.Counter.Hint" xml:space="preserve">
+    <value>Inconclusivo: há indício do dispositivo, mas ele não foi confirmado agora. Sem resposta não significa que o endereço esteja livre: firewalls podem bloquear as sondagens.</value>
+  </data>
+  <data name="Network.Empty.NoMatch" xml:space="preserve">
+    <value>Nenhum dispositivo corresponde à pesquisa ou ao filtro. Limpe a pesquisa ou escolha outro filtro.</value>
+  </data>
+  <data name="Network.Dns.Progress.Candidates" xml:space="preserve">
+    <value>Candidatos</value>
+  </data>
+  <data name="Network.Dns.Recommend.NextStep" xml:space="preserve">
+    <value>Para obter uma recomendação, repita com a conexão estável, use o modo Completo ou selecione mais candidatos.</value>
+  </data>
+  <data name="Network.Term.Title" xml:space="preserve">
+    <value>Entenda os termos</value>
+  </data>
+  <data name="Network.Term.Latency" xml:space="preserve">
+    <value>Latência: tempo até a resposta chegar, em milissegundos. Quanto menor, mais rápido.</value>
+  </data>
+  <data name="Network.Term.Median" xml:space="preserve">
+    <value>Mediana: o tempo do meio entre as respostas medidas. É menos afetada por picos isolados do que a média.</value>
+  </data>
+  <data name="Network.Term.P95" xml:space="preserve">
+    <value>P95: 95% das respostas medidas chegaram em até esse tempo. Mostra como ficam os casos mais lentos.</value>
+  </data>
+  <data name="Network.Term.Jitter" xml:space="preserve">
+    <value>Jitter: o quanto a latência varia entre uma medição e outra. Quanto menor, mais estável.</value>
+  </data>
+  <data name="Network.Term.QueryLoss" xml:space="preserve">
+    <value>Perda de consultas: consultas que não tiveram resposta válida. Elas reduzem a taxa de sucesso.</value>
+  </data>
+  <data name="Network.Term.PacketLoss" xml:space="preserve">
+    <value>Perda de pacotes: parte das sondagens que não teve resposta. ICMP bloqueado também pode aparecer como perda.</value>
+  </data>
+  <data name="Network.Term.Dnssec" xml:space="preserve">
+    <value>DNSSEC: assinaturas que permitem ao resolvedor detectar respostas DNS adulteradas. Não criptografa as consultas.</value>
+  </data>
+  <data name="Network.Term.Doh" xml:space="preserve">
+    <value>DoH (DNS sobre HTTPS): envia as consultas criptografadas por HTTPS, normalmente na porta 443.</value>
+  </data>
+  <data name="Network.Term.Dot" xml:space="preserve">
+    <value>DoT (DNS sobre TLS): envia as consultas criptografadas em uma conexão TLS própria, normalmente na porta 853.</value>
+  </data>
+  <data name="Network.Term.Filtering" xml:space="preserve">
+    <value>Política de filtragem: alguns provedores bloqueiam domínios (malware, anúncios, conteúdo adulto). Por isso cada política é comparada separadamente.</value>
+  </data>
+  <data name="Network.Diagnostics.Section.Technical" xml:space="preserve">
+    <value>Informações técnicas do adaptador</value>
+  </data>
+  <data name="Network.Diagnostics.Traceroute.Placeholder" xml:space="preserve">
+    <value>Ex.: 1.1.1.1 ou example.com</value>
+  </data>
+  <data name="DriverInfo.NoMatch" xml:space="preserve">
+    <value>Nenhum dispositivo corresponde à pesquisa ou aos filtros.</value>
+  </data>
+  <data name="DriverInfo.SelectHint" xml:space="preserve">
+    <value>Selecione um dispositivo na lista para ver a assinatura e o assinante.</value>
+  </data>
+  <data name="DriverInfo.DateNote" xml:space="preserve">
+    <value>A data é a informada pelo fornecedor do driver. Uma data antiga não significa que o driver esteja desatualizado.</value>
+  </data>
 </root>
