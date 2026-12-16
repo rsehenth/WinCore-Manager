@@ -49,7 +49,8 @@ public sealed partial class DriverInformationViewModel : ObservableObject
 
     internal async Task OpenAsync()
     {
-        if (!_loaded && !IsReading) await RefreshAsync(CancellationToken.None);
+        // Through the command, so the Cancel button can stop the first read as well.
+        if (!_loaded && !IsReading) await RefreshCommand.ExecuteAsync(null);
     }
 
     [RelayCommand(IncludeCancelCommand = true)]

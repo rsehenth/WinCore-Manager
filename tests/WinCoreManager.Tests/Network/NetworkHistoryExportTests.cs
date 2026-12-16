@@ -23,6 +23,29 @@ public class NetworkHistoryExportTests
         LatencyMs = 1.5,
     };
 
+    [Fact]
+    public void Clearing_a_locked_history_reports_an_io_error_that_the_window_must_handle()
+    {
+        // Contract handled by NetworkHistoryWindow/DnsHistoryWindow.OnClearClick (Network.History.ClearFailed).
+        var root = Path.Combine(Path.GetTempPath(), "WinCoreManagerTests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new NetworkHistoryStore(Path.Combine(root, "network-scans.json"));
+            store.Save(new NetworkScanRun { AdapterName = "Ethernet", RangeText = "192.168.1.1-192.168.1.2" });
+            using (new FileStream(store.Path, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                var error = Record.Exception(() => store.Clear());
+                Assert.True(error is IOException or UnauthorizedAccessException, error?.GetType().FullName);
+            }
+            Assert.Single(store.Load());
+            Assert.Empty(Directory.GetFiles(root, "*.tmp"));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static NetworkScanRun Run(string adapterId = "eth", string range = "192.168.1.1-192.168.1.254",
         DateTimeOffset? at = null, params NetworkScanDevice[] devices) => new()
     {

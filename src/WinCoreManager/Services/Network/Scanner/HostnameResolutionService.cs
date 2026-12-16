@@ -13,6 +13,7 @@ internal interface ILocalHostnameResolver
 
 internal sealed class LocalHostnameResolver : ILocalHostnameResolver
 {
+    private const ushort NetBiosTransactionId = 0x4E42;
     private readonly string _hostsPath;
     private readonly TimeSpan _timeout;
     private readonly object _hostsLock = new();
@@ -82,16 +83,17 @@ internal sealed class LocalHostnameResolver : ILocalHostnameResolver
 
     private async Task<string?> ResolveNetBiosAsync(IPAddress address, CancellationToken cancellationToken)
     {
-        var query = BuildNetBiosNodeStatusQuery(0x4E42);
+        var query = BuildNetBiosNodeStatusQuery(NetBiosTransactionId);
         try
         {
             using var client = new UdpClient(AddressFamily.InterNetwork);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(_timeout);
-            var endpoint = new IPEndPoint(address, 137);
-            await client.SendAsync(query, endpoint, timeout.Token).ConfigureAwait(false);
+            // A connected socket drops datagrams from any host other than the queried one.
+            client.Connect(new IPEndPoint(address, 137));
+            await client.SendAsync(query, timeout.Token).ConfigureAwait(false);
             var response = await client.ReceiveAsync(timeout.Token).ConfigureAwait(false);
-            return ParseNetBiosResponse(response.Buffer);
+            return ParseNetBiosResponse(response.Buffer, NetBiosTransactionId);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -109,20 +111,43 @@ internal sealed class LocalHostnameResolver : ILocalHostnameResolver
         {
             var reverse = ReverseLookupName(address);
             if (reverse is null) return null;
+            // Without the interface that routes to the target, the query could leave through another link.
+            if (LocalSourceFor(address) is not { } local) return null;
             var query = BuildMdnsPtrQuery(reverse);
             using var client = new UdpClient(AddressFamily.InterNetwork);
+            client.Client.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, local.GetAddressBytes());
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(_timeout);
             var endpoint = new IPEndPoint(IPAddress.Parse("224.0.0.251"), 5353);
             await client.SendAsync(query, endpoint, timeout.Token).ConfigureAwait(false);
-            var response = await client.ReceiveAsync(timeout.Token).ConfigureAwait(false);
-            return ParseMdnsPtrResponse(response.Buffer, reverse);
+            while (true)
+            {
+                var response = await client.ReceiveAsync(timeout.Token).ConfigureAwait(false);
+                // Only the owner of the address may name it; other responders are ignored until the timeout.
+                if (response.RemoteEndPoint.Address.Equals(address))
+                    return ParseMdnsPtrResponse(response.Buffer, reverse);
+            }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             return null;
         }
         catch (Exception ex) when (ex is SocketException or IOException or ObjectDisposedException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    // Route lookup only: connecting a UDP socket sends no packet.
+    internal static IPAddress? LocalSourceFor(IPAddress target)
+    {
+        try
+        {
+            using var probe = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+            probe.Connect(target, 5353);
+            return probe.LocalEndPoint is IPEndPoint { Address: var local } && !local.Equals(IPAddress.Any) ? local : null;
+        }
+        catch (SocketException)
         {
             return null;
         }
@@ -167,9 +192,10 @@ internal sealed class LocalHostnameResolver : ILocalHostnameResolver
         return packet;
     }
 
-    internal static string? ParseNetBiosResponse(ReadOnlySpan<byte> message)
+    internal static string? ParseNetBiosResponse(ReadOnlySpan<byte> message, ushort? expectedTransactionId = null)
     {
         if (message.Length < 12) return null;
+        if (expectedTransactionId is { } id && BinaryPrimitives.ReadUInt16BigEndian(message) != id) return null;
         var flags = BinaryPrimitives.ReadUInt16BigEndian(message.Slice(2, 2));
         if ((flags & 0x8000) == 0) return null;
         var answerCount = BinaryPrimitives.ReadUInt16BigEndian(message.Slice(6, 2));

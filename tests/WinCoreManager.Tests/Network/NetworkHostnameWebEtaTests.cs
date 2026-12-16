@@ -63,6 +63,16 @@ public class NetworkHostnameWebEtaTests
     }
 
     [Fact]
+    public void Netbios_reply_with_another_transaction_id_is_rejected_and_mdns_uses_the_route_to_the_target()
+    {
+        var response = BuildNetBiosResponse("WORKSTATION");
+        Assert.Equal("WORKSTATION", LocalHostnameResolver.ParseNetBiosResponse(response, 0x4E42));
+        Assert.Null(LocalHostnameResolver.ParseNetBiosResponse(response, 0x1234));
+
+        Assert.Equal(IPAddress.Loopback, LocalHostnameResolver.LocalSourceFor(IPAddress.Loopback));
+    }
+
+    [Fact]
     public void Mdns_query_and_ptr_response_parser_extract_hostname_and_reject_pointer_loops()
     {
         var reverse = LocalHostnameResolver.ReverseLookupName(IPAddress.Parse("192.168.1.20"));

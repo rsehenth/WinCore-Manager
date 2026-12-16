@@ -1,6 +1,8 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using WinCoreManager.Localization;
+using WinCoreManager.Services;
 using WinCoreManager.Models.Network;
 using WinCoreManager.Services.Network;
 using WinCoreManager.ViewModels;
@@ -57,7 +59,14 @@ public partial class NetworkHistoryWindow : Window
         var loc = LocalizationService.Current;
         if (!LocalizedDialog.Confirm(this, loc["Network.History.ClearConfirmTitle"], loc["Network.History.ClearConfirmMessage"]))
             return;
-        _store.Clear();
+        try { _store.Clear(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A locked or read-only file must not reach the fatal dispatcher handler.
+            DiagnosticTrace.Operation("network.history.clear", ex, "failed to clear network history");
+            StatusText.Text = loc["Network.History.ClearFailed"];
+            return;
+        }
         HistoryGrid.ItemsSource = Array.Empty<NetworkHistoryRow>();
         EmptyText.Visibility = Visibility.Visible;
         StatusText.Text = loc["Network.History.Cleared"];

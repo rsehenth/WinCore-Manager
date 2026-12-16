@@ -5398,9 +5398,6 @@ Carpeta sugerida
   <data name="About.FeatureUpdatesDetails" xml:space="preserve">
     <value>Busca actualizaciones de aplicaciones con WinGet, con revisión de la cola, instalación supervisada y resultados.</value>
   </data>
-  <data name="About.FeatureDriversDetails" xml:space="preserve">
-    <value>Comprueba Windows Update, permite revisar e instalar controladores aptos y exporta copias de seguridad de controladores.</value>
-  </data>
   <data name="About.FeatureMaintenanceDetails" xml:space="preserve">
     <value>Reúne diagnósticos, reparaciones y herramientas integradas de Windows, vaciado de la caché DNS, estado de las unidades y visualización y exportación de eventos.</value>
   </data>
@@ -6481,9 +6478,6 @@ Carpeta sugerida
   <data name="Functional.Privacy" xml:space="preserve">
     <value>Privacidad y seguridad</value>
   </data>
-  <data name="Functional.Drivers" xml:space="preserve">
-    <value>Actualizador de controladores</value>
-  </data>
   <data name="Functional.WindowsApps" xml:space="preserve">
     <value>Aplicaciones de Windows</value>
   </data>
@@ -6844,80 +6838,11 @@ Carpeta sugerida
   <data name="Optional.ConfirmNote" xml:space="preserve">
     <value>No se quita nada hasta que confirme la lista.</value>
   </data>
-  <data name="Drivers.Title" xml:space="preserve">
-    <value>Actualizador de controladores</value>
-  </data>
-  <data name="Drivers.Subtitle" xml:space="preserve">
-    <value>Sus controladores, nuevas versiones de Windows Update y copias de seguridad.</value>
-  </data>
-  <data name="Drivers.Search" xml:space="preserve">
-    <value>Buscar actualizaciones</value>
-  </data>
-  <data name="Drivers.CardInstalled" xml:space="preserve">
-    <value>Controladores instalados</value>
-  </data>
-  <data name="Drivers.CardUpdates" xml:space="preserve">
-    <value>Ofertas encontradas</value>
-  </data>
-  <data name="Drivers.CardLastSearch" xml:space="preserve">
-    <value>Última comprobación</value>
-  </data>
-  <data name="Drivers.Searching" xml:space="preserve">
-    <value>Consultando Windows Update. Esto puede tardar unos minutos.</value>
-  </data>
-  <data name="Drivers.TabUpdates" xml:space="preserve">
-    <value>Actualizaciones</value>
-  </data>
-  <data name="Drivers.TabDevices" xml:space="preserve">
-    <value>Dispositivos</value>
-  </data>
-  <data name="Drivers.TabBackup" xml:space="preserve">
-    <value>Copia de seguridad</value>
-  </data>
-  <data name="Drivers.TabHistory" xml:space="preserve">
-    <value>Historial</value>
-  </data>
-  <data name="Drivers.SourceNote" xml:space="preserve">
-    <value>Origen: solo Windows Update, igual que Configuración de Windows. WinCore no mantiene un catálogo propio de controladores.</value>
-  </data>
-  <data name="Drivers.SelectAll" xml:space="preserve">
-    <value>Seleccionar actualizaciones recomendadas aptas</value>
-  </data>
   <data name="Drivers.Device" xml:space="preserve">
     <value>Dispositivo</value>
   </data>
-  <data name="Drivers.Versions" xml:space="preserve">
-    <value>Versión</value>
-  </data>
-  <data name="Drivers.Current" xml:space="preserve">
-    <value>Actual:</value>
-  </data>
-  <data name="Drivers.New" xml:space="preserve">
-    <value>Nueva:</value>
-  </data>
   <data name="Drivers.Signature" xml:space="preserve">
     <value>Firma</value>
-  </data>
-  <data name="Drivers.InstallLocked" xml:space="preserve">
-    <value>Windows Update para controladores no está disponible en esta sesión.</value>
-  </data>
-  <data name="Drivers.SelectionNoDevicePresent" xml:space="preserve">
-    <value>Este dispositivo no está conectado. La instalación no está disponible.</value>
-  </data>
-  <data name="Drivers.SelectionNoDeviceMatch" xml:space="preserve">
-    <value>Ningún dispositivo del inventario coincide con el identificador de hardware de esta oferta.</value>
-  </data>
-  <data name="Drivers.OfferRestriction.NotApplicable" xml:space="preserve">
-    <value>Windows Update indica que esta oferta no se aplica actualmente (ya instalada, oculta o beta).</value>
-  </data>
-  <data name="Drivers.OfferRestriction.UnattendedUnsupported" xml:space="preserve">
-    <value>La instalación de esta oferta requiere interacción del usuario o medios adicionales; WinCore no puede ejecutarla automáticamente. Use el sitio o la herramienta del fabricante.</value>
-  </data>
-  <data name="Drivers.UpToDate" xml:space="preserve">
-    <value>Sus controladores están actualizados</value>
-  </data>
-  <data name="Drivers.UpToDateBody" xml:space="preserve">
-    <value>Windows Update no ofrece actualmente ninguna actualización de controladores.</value>
   </data>
   <data name="Drivers.SearchDevices" xml:space="preserve">
     <value>Buscar dispositivo o fabricante</value>
@@ -6927,15 +6852,6 @@ Carpeta sugerida
   </data>
   <data name="Drivers.Version" xml:space="preserve">
     <value>Versión</value>
-  </data>
-  <data name="Drivers.BackupNow" xml:space="preserve">
-    <value>Copiar ahora</value>
-  </data>
-  <data name="Drivers.OpenFolder" xml:space="preserve">
-    <value>Abrir carpeta</value>
-  </data>
-  <data name="Drivers.HistoryEmpty" xml:space="preserve">
-    <value>No hay instalaciones de controladores registradas</value>
   </data>
   <data name="Functional.AppCatalog" xml:space="preserve">
     <value>{0} aplicaciones recomendadas y búsqueda en el catálogo de WinGet.</value>
@@ -7222,9 +7138,6 @@ Carpeta sugerida
   <data name="Functional.Reboot" xml:space="preserve">
     <value>Reiniciar</value>
   </data>
-  <data name="Functional.DriverBackupNote" xml:space="preserve">
-    <value>Exporta paquetes OEM a la carpeta de copia de seguridad de WinCore en Archivos de programa. La restauración no está disponible aquí.</value>
-  </data>
   <data name="Functional.WuaRestart" xml:space="preserve">
     <value>Windows Update notifica un reinicio pendiente.</value>
   </data>
@@ -7237,107 +7150,11 @@ Carpeta sugerida
   <data name="Functional.Inf" xml:space="preserve">
     <value>Archivo INF</value>
   </data>
-  <data name="Functional.DriverExporting" xml:space="preserve">
-    <value>Exportando paquetes de controladores…</value>
-  </data>
-  <data name="Functional.DriverReading" xml:space="preserve">
-    <value>Leyendo los datos de los controladores…</value>
-  </data>
-  <data name="Functional.DriverError.InventoryFailed" xml:space="preserve">
-    <value>No se pudo leer el inventario de controladores.</value>
-  </data>
-  <data name="Functional.DriverError.SearchFailed" xml:space="preserve">
-    <value>Error en la búsqueda de Windows Update.</value>
-  </data>
-  <data name="Functional.DriverError.HistoryFailed" xml:space="preserve">
-    <value>No se pudo leer el historial de controladores por completo.</value>
-  </data>
-  <data name="Functional.DriverError.BackupFailed" xml:space="preserve">
-    <value>No se pudieron exportar los paquetes seleccionados.</value>
-  </data>
-  <data name="Functional.DriverError.InvalidSelection" xml:space="preserve">
-    <value>Selección no válida o ambigua. Elija hasta 100 actualizaciones únicas.</value>
-  </data>
-  <data name="Functional.DriverError.BackupUnavailable" xml:space="preserve">
-    <value>Copia de seguridad no disponible. Actualice el inventario y compruebe los archivos INF seleccionados.</value>
-  </data>
-  <data name="Functional.DriverError.DriverCancelled" xml:space="preserve">
-    <value>Copia de seguridad cancelada.</value>
-  </data>
-  <data name="Functional.DriverPartial" xml:space="preserve">
-    <value>Búsqueda parcial. Es posible que falten algunas actualizaciones.</value>
-  </data>
-  <data name="Functional.DriverPlanRestart" xml:space="preserve">
-    <value>La selección podría requerir un reinicio si se instala mediante Windows.</value>
-  </data>
-  <data name="Functional.DriverPlan" xml:space="preserve">
-    <value>Plan con {0} actualizaciones y {1} INF OEM aptos.</value>
-  </data>
-  <data name="Drivers.Install" xml:space="preserve">
-    <value>Instalar seleccionadas</value>
-  </data>
-  <data name="Functional.DriverInstalling" xml:space="preserve">
-    <value>Instalando actualizaciones de controladores de Windows Update...</value>
-  </data>
   <data name="Functional.DriverInstallNeedsElevation" xml:space="preserve">
     <value>Abra WinCore como administrador para instalar controladores.</value>
   </data>
-  <data name="Functional.DriverInstallConfirm" xml:space="preserve">
-    <value>¿Instalar {0} actualización(es) de controladores seleccionada(s) mediante Windows Update? WinCore exportará los INF OEM aplicables y solicitará un punto de restauración cuando esté disponible. Es posible que se requiera un reinicio.</value>
-  </data>
-  <data name="Functional.DriverResultSummary" xml:space="preserve">
-    <value>{0} controlador(es) verificado(s), {1} que requieren reinicio y {2} sin instalación confirmada. Consulte el Historial.</value>
-  </data>
-  <data name="Functional.DriverPercent" xml:space="preserve">
-    <value>Progreso: {0}%</value>
-  </data>
-  <data name="Functional.DriverPhase.Protection" xml:space="preserve">
-    <value>Preparando la copia de seguridad y la recuperación de {0}…</value>
-  </data>
-  <data name="Functional.DriverPhase.Downloading" xml:space="preserve">
-    <value>Descargando {0} mediante Windows Update…</value>
-  </data>
-  <data name="Functional.DriverPhase.Installing" xml:space="preserve">
-    <value>Instalando {0}…</value>
-  </data>
-  <data name="Functional.DriverPhase.Verifying" xml:space="preserve">
-    <value>Comprobando la versión instalada de {0}…</value>
-  </data>
-  <data name="Functional.DriverExecutionDetail.BackupFailed" xml:space="preserve">
-    <value>Error en la copia de seguridad de los INF seleccionados. Se detuvo la instalación.</value>
-  </data>
-  <data name="Functional.DriverExecutionDetail.VerificationAfterRestart" xml:space="preserve">
-    <value>Reinicie Windows y compruebe la versión en el inventario.</value>
-  </data>
-  <data name="Functional.DriverExecutionDetail.VersionUnconfirmed" xml:space="preserve">
-    <value>Windows Update completó la operación, pero la versión del dispositivo sigue sin confirmarse.</value>
-  </data>
-  <data name="Functional.DriverRestoreRequested" xml:space="preserve">
-    <value>Windows aceptó la solicitud de protección de recuperación.</value>
-  </data>
-  <data name="Functional.DriverRestoreUnavailable" xml:space="preserve">
-    <value>Windows no confirmó la protección de recuperación.</value>
-  </data>
-  <data name="Functional.DriverError.SelectionChanged" xml:space="preserve">
-    <value>La selección cambió o ya no es apta. Revise los resultados de la búsqueda.</value>
-  </data>
-  <data name="Functional.DriverError.ManagedPolicy" xml:space="preserve">
-    <value>Una directiva de Windows restringe las búsquedas directas de controladores en Windows Update.</value>
-  </data>
   <data name="Functional.DriverInstallResult" xml:space="preserve">
     <value>Instalación finalizada: {0} instalados, {1} no instalados. Consulte el Historial.</value>
-  </data>
-  <data name="Functional.DriverError.InstallFailed" xml:space="preserve">
-    <value>No se pudieron instalar las actualizaciones seleccionadas.</value>
-  </data>
-  <data name="Functional.DriverSearchPrompt" xml:space="preserve">
-    <value>Aún no se ha realizado ninguna comprobación. Use Buscar actualizaciones para consultar Windows Update.</value>
-  </data>
-  <data name="Functional.DriverSelected" xml:space="preserve">
-    <value>Actualizaciones seleccionadas · {0}</value>
-  </data>
-  <data name="Functional.DriverAdmin" xml:space="preserve">
-    <value>Ejecute WinCore como administrador para exportar paquetes de controladores.</value>
   </data>
   <data name="Functional.BackupPlanCount" xml:space="preserve">
     <value>INF OEM que coinciden con el plan · {0}</value>
@@ -7354,23 +7171,8 @@ Carpeta sugerida
   <data name="Functional.BackupOpenFailed" xml:space="preserve">
     <value>No se pudo abrir la carpeta de copia de seguridad.</value>
   </data>
-  <data name="Functional.DriverBackupConfirm" xml:space="preserve">
-    <value>¿Exportar los paquetes de estos INF a la carpeta de copia de seguridad de WinCore en Archivos de programa?</value>
-  </data>
   <data name="Functional.WindowsUpdate" xml:space="preserve">
     <value>Windows Update</value>
-  </data>
-  <data name="Functional.DriverReboot.Always" xml:space="preserve">
-    <value>Requiere reinicio</value>
-  </data>
-  <data name="Functional.DriverReboot.Never" xml:space="preserve">
-    <value>No requiere reinicio</value>
-  </data>
-  <data name="Functional.DriverReboot.MayRequire" xml:space="preserve">
-    <value>Puede requerir reinicio</value>
-  </data>
-  <data name="Functional.DriverReboot.Unknown" xml:space="preserve">
-    <value>No notificado</value>
   </data>
   <data name="Functional.Exportable" xml:space="preserve">
     <value>INF exportable</value>
@@ -7395,36 +7197,6 @@ Carpeta sugerida
   </data>
   <data name="Functional.BackupFailedInf" xml:space="preserve">
     <value>Errores · {0}</value>
-  </data>
-  <data name="Functional.DriverHistoryInstall" xml:space="preserve">
-    <value>Instalación</value>
-  </data>
-  <data name="Functional.DriverHistoryRemove" xml:space="preserve">
-    <value>Desinstalación</value>
-  </data>
-  <data name="Functional.DriverHistoryOperation" xml:space="preserve">
-    <value>Operación WUA {0}</value>
-  </data>
-  <data name="Functional.DriverHistoryResult.0" xml:space="preserve">
-    <value>No iniciada</value>
-  </data>
-  <data name="Functional.DriverHistoryResult.1" xml:space="preserve">
-    <value>En curso</value>
-  </data>
-  <data name="Functional.DriverHistoryResult.2" xml:space="preserve">
-    <value>Correcta</value>
-  </data>
-  <data name="Functional.DriverHistoryResult.3" xml:space="preserve">
-    <value>Correcta con errores</value>
-  </data>
-  <data name="Functional.DriverHistoryResult.4" xml:space="preserve">
-    <value>Con error</value>
-  </data>
-  <data name="Functional.DriverHistoryResult.5" xml:space="preserve">
-    <value>Anulada</value>
-  </data>
-  <data name="Functional.DriverHistoryResult.Unknown" xml:space="preserve">
-    <value>Resultado desconocido</value>
   </data>
   <data name="Functional.AppxDescription" xml:space="preserve">
     <value>Aplicaciones integradas de Windows. La eliminación se aplica al usuario actual de forma predeterminada.</value>
@@ -7644,9 +7416,6 @@ Carpeta sugerida
   </data>
   <data name="AppHub.SelectedCount" xml:space="preserve">
     <value>Seleccionadas: {0}</value>
-  </data>
-  <data name="Drivers.NothingSelected" xml:space="preserve">
-    <value>No hay actualizaciones seleccionadas</value>
   </data>
   <data name="Privacy.ProtectionsOn" xml:space="preserve">
     <value>{0} de {1}</value>
@@ -7984,104 +7753,8 @@ Carpeta sugerida
   <data name="AppHub.SearchRecommended" xml:space="preserve">
     <value>Buscar aplicaciones recomendadas</value>
   </data>
-  <data name="Functional.DriverPlanHeading" xml:space="preserve">
-    <value>Impacto esperado</value>
-  </data>
-  <data name="Functional.DriverPlanIdentity" xml:space="preserve">
-    <value>{0} · revisión {1}</value>
-  </data>
-  <data name="Functional.DriverPlanNoMatch" xml:space="preserve">
-    <value>No se pudo confirmar ningún dispositivo coincidente.</value>
-  </data>
-  <data name="Functional.DriverPlanDevice" xml:space="preserve">
-    <value>{0} · {1} · versión actual {2}</value>
-  </data>
-  <data name="Functional.DriverImpactUnverified" xml:space="preserve">
-    <value>La ejecución requiere una búsqueda completa en Windows Update, hardware coincidente y un estado de reinicio confirmado.</value>
-  </data>
-  <data name="Functional.DriverBackupLimit" xml:space="preserve">
-    <value>La exportación admite hasta 128 paquetes. Prepare un plan para reducir la selección.</value>
-  </data>
-  <data name="Functional.DriverRecoveryHeading" xml:space="preserve">
-    <value>Opciones de recuperación de Windows</value>
-  </data>
-  <data name="Functional.DriverRecoveryInf" xml:space="preserve">
-    <value>Reinstalación de INF: un administrador puede importar el paquete exportado. Windows selecciona el controlador aplicable por rango. La exportación conserva el paquete y no garantiza la reversión.</value>
-  </data>
-  <data name="Functional.DriverRecoveryRollback" xml:space="preserve">
-    <value>Revertir el controlador: Windows ofrece esta acción en las propiedades del dispositivo solo cuando conservó un controlador anterior para ese dispositivo.</value>
-  </data>
-  <data name="Functional.DriverRecoverySystem" xml:space="preserve">
-    <value>Restaurar sistema: requiere un punto de restauración existente y afecta al sistema más allá de este dispositivo.</value>
-  </data>
-  <data name="Functional.DriverDeviceManager" xml:space="preserve">
-    <value>Abrir Administrador de dispositivos</value>
-  </data>
   <data name="Functional.DriverDeviceManagerFailed" xml:space="preserve">
     <value>No se pudo abrir el Administrador de dispositivos.</value>
-  </data>
-  <data name="Functional.DriverHistoryAction" xml:space="preserve">
-    <value>Acción</value>
-  </data>
-  <data name="Functional.DriverExecution.NotStarted" xml:space="preserve">
-    <value>No iniciada</value>
-  </data>
-  <data name="Functional.DriverExecution.Rejected" xml:space="preserve">
-    <value>No apta</value>
-  </data>
-  <data name="Functional.DriverExecution.Installing" xml:space="preserve">
-    <value>Esperando confirmación de Windows</value>
-  </data>
-  <data name="Functional.DriverExecution.Succeeded" xml:space="preserve">
-    <value>Correcta</value>
-  </data>
-  <data name="Functional.DriverExecution.Partial" xml:space="preserve">
-    <value>Correcta con errores</value>
-  </data>
-  <data name="Functional.DriverExecution.Failed" xml:space="preserve">
-    <value>Con error</value>
-  </data>
-  <data name="Functional.DriverExecution.Cancelled" xml:space="preserve">
-    <value>Cancelada por Windows</value>
-  </data>
-  <data name="Functional.DriverExecution.Indeterminate" xml:space="preserve">
-    <value>Resultado no concluyente</value>
-  </data>
-  <data name="Functional.DriverExecution.TrustRejected" xml:space="preserve">
-    <value>Error en la comprobación de confianza</value>
-  </data>
-  <data name="Functional.DriverExecutionDetail.ImpactChanged" xml:space="preserve">
-    <value>El dispositivo o su controlador actual cambiaron.</value>
-  </data>
-  <data name="Functional.DriverExecutionDetail.NotApplicable" xml:space="preserve">
-    <value>Esta revisión ya no es apta.</value>
-  </data>
-  <data name="Functional.DriverExecutionDetail.LicenseNotAccepted" xml:space="preserve">
-    <value>La licencia no se ha aceptado en Windows Update.</value>
-  </data>
-  <data name="Functional.DriverExecutionDetail.UnattendedUnsupported" xml:space="preserve">
-    <value>El paquete requiere intervención del usuario o medios adicionales.</value>
-  </data>
-  <data name="Functional.DriverExecutionDetail.RestartPending" xml:space="preserve">
-    <value>Compruebe el estado de reinicio en Windows Update.</value>
-  </data>
-  <data name="Functional.DriverExecutionDetail.AgentUnavailable" xml:space="preserve">
-    <value>Windows Update no está disponible para esta operación.</value>
-  </data>
-  <data name="Functional.DriverExecutionDetail.DownloadFailed" xml:space="preserve">
-    <value>No se pudo confirmar la descarga.</value>
-  </data>
-  <data name="Functional.DriverExecutionDetail.InstallFailed" xml:space="preserve">
-    <value>Revise el intento en el historial antes de volver a intentarlo.</value>
-  </data>
-  <data name="Functional.DriverExecutionDetail.PreviousAttemptUnresolved" xml:space="preserve">
-    <value>Un intento anterior aún espera confirmación.</value>
-  </data>
-  <data name="Functional.DriverExecutionDetail.ManagedPolicy" xml:space="preserve">
-    <value>Una directiva de dispositivo restringe este origen de controladores.</value>
-  </data>
-  <data name="Functional.DriverExecutionDetail.DownloadCancelled" xml:space="preserve">
-    <value>Descarga interrumpida antes de la instalación.</value>
   </data>
   <data name="Administrator.Required" xml:space="preserve">
     <value>Se requiere el modo Administrador</value>
@@ -8268,84 +7941,6 @@ Carpeta sugerida
   </data>
   <data name="Functional.AppError.InventoryNotConfirmed" xml:space="preserve">
     <value>El instalador finalizó, pero un nuevo inventario no confirmó el paquete instalado.</value>
-  </data>
-  <data name="Drivers.BackupUnavailable" xml:space="preserve">
-    <value>La exportación de controladores no está disponible en esta sesión.</value>
-  </data>
-  <data name="Drivers.VersionHigher" xml:space="preserve">
-    <value>La versión ofrecida es numéricamente superior.</value>
-  </data>
-  <data name="Drivers.VersionLower" xml:space="preserve">
-    <value>La versión ofrecida es numéricamente inferior. Windows Update tiene en cuenta la compatibilidad al realizar la oferta.</value>
-  </data>
-  <data name="Drivers.VersionEqual" xml:space="preserve">
-    <value>La versión ofrecida coincide con la versión identificada en el inventario.</value>
-  </data>
-  <data name="Drivers.CardInstallable" xml:space="preserve">
-    <value>Actualizaciones instalables</value>
-  </data>
-  <data name="Drivers.CheckingDevices" xml:space="preserve">
-    <value>Comprobando dispositivos</value>
-  </data>
-  <data name="Drivers.InventoryUnavailable" xml:space="preserve">
-    <value>No se puede leer el inventario</value>
-  </data>
-  <data name="Drivers.SelectionUnverified" xml:space="preserve">
-    <value>Aún no se ha verificado la compatibilidad.</value>
-  </data>
-  <data name="Drivers.SelectionIncompatible" xml:space="preserve">
-    <value>La oferta es incompatible con la información del dispositivo.</value>
-  </data>
-  <data name="Drivers.SelectionOlder" xml:space="preserve">
-    <value>La versión ofrecida es anterior al controlador instalado.</value>
-  </data>
-  <data name="Drivers.SelectionOptional" xml:space="preserve">
-    <value>Actualización opcional. Selecciónela manualmente para revisar la instalación.</value>
-  </data>
-  <data name="Drivers.OptionalConsent" xml:space="preserve">
-    <value>La selección incluye actualizaciones opcionales. Un cambio de controlador puede afectar al funcionamiento del dispositivo.</value>
-  </data>
-  <data name="Drivers.DownloadColumn" xml:space="preserve">
-    <value>Descargar</value>
-  </data>
-  <data name="Drivers.DownloadAction" xml:space="preserve">
-    <value>Descargar controlador</value>
-  </data>
-  <data name="Drivers.DownloadHint" xml:space="preserve">
-    <value>Descarga el paquete sin instalarlo.</value>
-  </data>
-  <data name="Drivers.Downloading" xml:space="preserve">
-    <value>Descargando el paquete…</value>
-  </data>
-  <data name="Drivers.DownloadCached" xml:space="preserve">
-    <value>Contenido descargado en la caché administrada por Windows Update. No es un paquete portátil independiente.</value>
-  </data>
-  <data name="Drivers.DownloadFailed" xml:space="preserve">
-    <value>Error en la descarga del controlador.</value>
-  </data>
-  <data name="Drivers.DownloadFailedCode" xml:space="preserve">
-    <value>{0} Código de Windows: 0x{1}.</value>
-  </data>
-  <data name="Drivers.DownloadCancelled" xml:space="preserve">
-    <value>Descarga cancelada. El intento se puede repetir.</value>
-  </data>
-  <data name="Drivers.DownloadChanged" xml:space="preserve">
-    <value>La oferta cambió desde la última búsqueda. Busque actualizaciones de nuevo.</value>
-  </data>
-  <data name="Drivers.DownloadRestricted" xml:space="preserve">
-    <value>Esta oferta no está disponible para descargar mediante Windows Update.</value>
-  </data>
-  <data name="Drivers.DownloadPolicy" xml:space="preserve">
-    <value>Las directivas de Windows impiden descargar este controlador.</value>
-  </data>
-  <data name="Drivers.DownloadAccessDenied" xml:space="preserve">
-    <value>Windows Update requiere una cuenta con permiso para descargar controladores. Ejecute WinCore como administrador.</value>
-  </data>
-  <data name="Drivers.DownloadEulaRequired" xml:space="preserve">
-    <value>Windows Update requiere que revise y acepte los términos de licencia de esta oferta.</value>
-  </data>
-  <data name="Functional.DriverError.DownloadFailed" xml:space="preserve">
-    <value>No se pudo descargar el controlador seleccionado.</value>
   </data>
   <data name="Privacy.Switch.advertising-id" xml:space="preserve">
     <value>Aplicar restricción: Bloquear anuncios personalizados</value>
@@ -12076,12 +11671,6 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   </data>
   <data name="Shutdown.OpApply" xml:space="preserve">
     <value>aplicando un cambio</value>
-  </data>
-  <data name="Shutdown.OpDriverBackup" xml:space="preserve">
-    <value>copiando controladores</value>
-  </data>
-  <data name="Shutdown.OpDriverInstall" xml:space="preserve">
-    <value>instalando controladores</value>
   </data>
   <data name="Shutdown.OpAppInstall" xml:space="preserve">
     <value>instalando aplicaciones</value>
@@ -15835,9 +15424,7 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.Title" xml:space="preserve"><value>Red e Internet</value></data>
   <data name="Network.Subtitle" xml:space="preserve"><value>Herramientas de solo lectura para escaneo de red local y benchmark de DNS sin privilegios administrativos ni cambios en el sistema.</value></data>
   <data name="Network.Scanner.Title" xml:space="preserve"><value>Escáner de red</value></data>
-  <data name="Network.Scanner.Subtitle" xml:space="preserve"><value>Descubra dispositivos en la red local del adaptador seleccionado.</value></data>
   <data name="Network.Adapter.Label" xml:space="preserve"><value>Adaptador</value></data>
-  <data name="Network.Adapter.Details" xml:space="preserve"><value>Detalles del adaptador</value></data>
   <data name="Network.Adapter.Type" xml:space="preserve"><value>Tipo</value></data>
   <data name="Network.Adapter.Status" xml:space="preserve"><value>Estado</value></data>
   <data name="Network.Adapter.Ipv4" xml:space="preserve"><value>IPv4</value></data>
@@ -15849,7 +15436,6 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.Adapter.NoIpAddress" xml:space="preserve"><value>Sin dirección IP</value></data>
   <data name="Network.Adapter.None" xml:space="preserve"><value>No hay adaptadores de red disponibles</value></data>
   <data name="Network.Adapter.NoneHint" xml:space="preserve"><value>Conéctese a una red o compruebe los adaptadores de red en Windows.</value></data>
-  <data name="Network.Adapter.Refresh" xml:space="preserve"><value>Actualizar adaptadores</value></data>
   <data name="Network.Adapter.VpnBadge" xml:space="preserve"><value>VPN</value></data>
   <data name="Network.Adapter.VirtualBadge" xml:space="preserve"><value>Virtual</value></data>
   <data name="Network.Adapter.DisconnectedBadge" xml:space="preserve"><value>Desconectado</value></data>
@@ -15872,7 +15458,6 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.Status.LowerLayerDown" xml:space="preserve"><value>Capa inferior inactiva</value></data>
   <data name="Network.Range.Label" xml:space="preserve"><value>Intervalo de IP</value></data>
   <data name="Network.Range.Placeholder" xml:space="preserve"><value>Ej.: 192.168.1.1-192.168.1.254</value></data>
-  <data name="Network.Range.Default" xml:space="preserve"><value>Rango predeterminado</value></data>
   <data name="Network.Range.Hint" xml:space="preserve"><value>Introduzca un intervalo, IP o CIDR contenido en la red local del adaptador.</value></data>
   <data name="Network.Range.Effective" xml:space="preserve"><value>Rango efectivo: {0} ({1} hosts)</value></data>
   <data name="Network.Range.Ipv6Effective" xml:space="preserve"><value>Descubrimiento local de IPv6 en el adaptador seleccionado (tabla de vecinos, direcciones locales y puertas de enlace)</value></data>
@@ -15888,11 +15473,9 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.Action.CopyMac" xml:space="preserve"><value>Copiar MAC</value></data>
   <data name="Network.Action.Close" xml:space="preserve"><value>Cerrar</value></data>
   <data name="Network.Action.ClearHistory" xml:space="preserve"><value>Borrar historial</value></data>
-  <data name="Network.Action.Compare" xml:space="preserve"><value>Comparar</value></data>
   <data name="Network.Options.CommonPorts" xml:space="preserve"><value>Comprobar puertos TCP comunes</value></data>
   <data name="Network.Options.CommonPortsHint" xml:space="preserve"><value>Desactivado por defecto. Comprueba solo una lista fija y limitada de puertos (80, 443, 22, 445 y 3389) en la red local, sin banners ni autenticación.</value></data>
   <data name="Network.Options.LocalOnly" xml:space="preserve"><value>La resolución de nombres y fabricante es 100 % local. No se envían datos de la red a internet.</value></data>
-  <data name="Network.Progress.Label" xml:space="preserve"><value>Progreso del escaneo</value></data>
   <data name="Network.Progress.Scanning" xml:space="preserve"><value>Escaneando la red local...</value></data>
   <data name="Network.Progress.Count" xml:space="preserve"><value>{0} de {1} direcciones completadas</value></data>
   <data name="Network.Progress.Eta" xml:space="preserve"><value>Tiempo restante</value></data>
@@ -15911,7 +15494,6 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.Counter.Detected" xml:space="preserve"><value>Detectados</value></data>
   <data name="Network.Counter.Inconclusive" xml:space="preserve"><value>Inconclusivos</value></data>
   <data name="Network.Counter.NoResponse" xml:space="preserve"><value>Sin respuesta</value></data>
-  <data name="Network.Counter.Total" xml:space="preserve"><value>Evaluados</value></data>
   <data name="Network.Column.State" xml:space="preserve"><value>Estado</value></data>
   <data name="Network.Column.Ip" xml:space="preserve"><value>Dirección IP</value></data>
   <data name="Network.Column.Hostname" xml:space="preserve"><value>Nombre de host</value></data>
@@ -15957,7 +15539,6 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.Error.Ipv6OutsideSubnet" xml:space="preserve"><value>La dirección IPv6 debe pertenecer al adaptador seleccionado.</value></data>
   <data name="Network.Error.NetworkChanged" xml:space="preserve"><value>La red cambió durante el escaneo. Se interrumpió el escaneo y se conservaron los resultados parciales.</value></data>
   <data name="Network.Error.Busy" xml:space="preserve"><value>Hay otra operación de red en curso. Espere o cancele antes de iniciar.</value></data>
-  <data name="Network.Compare.Title" xml:space="preserve"><value>Comparación con el escaneo anterior</value></data>
   <data name="Network.Compare.Summary" xml:space="preserve"><value>Comparado con {0}: {1} nuevo(s), {2} no observado(s) en este escaneo, {3} con IP cambiado.</value></data>
   <data name="Network.Compare.Note" xml:space="preserve"><value>Los dispositivos no observados no se consideran definitivamente desconectados.</value></data>
   <data name="Network.Search.Placeholder" xml:space="preserve"><value>Buscar por IP, hostname, MAC o fabricante</value></data>
@@ -16006,12 +15587,12 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.History.ClearConfirmMessage" xml:space="preserve"><value>¿Eliminar permanentemente todos los escaneos guardados?</value></data>
   <data name="Network.History.Cleared" xml:space="preserve"><value>Historial borrado.</value></data>
   <data name="Network.History.LoadFailed" xml:space="preserve"><value>No se pudo cargar el historial.</value></data>
+  <data name="Network.History.ClearFailed" xml:space="preserve"><value>No se pudo borrar el historial.</value></data>
   <data name="Network.Accessibility.Progress" xml:space="preserve"><value>Progreso del escaneo de red</value></data>
   <data name="Network.Accessibility.Adapters" xml:space="preserve"><value>Adaptadores de red</value></data>
   <data name="Network.Accessibility.Devices" xml:space="preserve"><value>Dispositivos encontrados</value></data>
   <data name="Network.Accessibility.Filters" xml:space="preserve"><value>Filtros de resultados</value></data>
   <data name="Network.Accessibility.Range" xml:space="preserve"><value>Intervalo de direcciones IP</value></data>
-  <data name="Network.Accessibility.Search" xml:space="preserve"><value>Buscar dispositivos</value></data>
   <data name="Shutdown.OpNetworkScan" xml:space="preserve"><value>escaneo de red local</value></data>
   <data name="Shutdown.OpDnsBenchmark" xml:space="preserve"><value>benchmark de DNS</value></data>
   <data name="Network.Dns.Title" xml:space="preserve"><value>Benchmark de DNS</value></data>

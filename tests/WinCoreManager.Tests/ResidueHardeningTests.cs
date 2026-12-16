@@ -906,7 +906,8 @@ public class ResidueHardeningTests : IDisposable
         var parentAlias = Path.Combine(_env.Root, "alias-portable");
         CreateJunction(parentAlias, physical);
         var package = Directory.CreateDirectory(Path.Combine(physical, "package")).FullName;
-        Assert.Equal(package, ResidueFileGuard.ResolveLocalDirectory(Path.Combine(parentAlias, "package")));
+        // The resolver returns the physical casing of TEMP; NTFS paths compare case-insensitively.
+        Assert.Equal(package, ResidueFileGuard.ResolveLocalDirectory(Path.Combine(parentAlias, "package")), ignoreCase: true);
         Assert.False(WinCoreManager.Services.SelfUpdate.PortableUpdateCoordinator.RequiresRecovery(package, includeRootAncestors: false));
         Assert.Throws<WinCoreManager.Services.SelfUpdate.UpdateException>(() =>
             WinCoreManager.Services.SelfUpdate.PortablePackage.ResolveRoot(Path.Combine(parentAlias, "package")));

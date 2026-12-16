@@ -4337,7 +4337,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="About.FeatureUpdater" xml:space="preserve"><value>WinCore updates</value></data>
   <data name="About.FeatureUpdaterDetails" xml:space="preserve"><value>Automatic updates are on by default and can be customized. WinCore checks the official GitHub repository, verifies P-256 signatures on compatible portable packages, and provides safe recovery.</value></data>
   <data name="About.FeatureUpdatesDetails" xml:space="preserve"><value>Finds app updates with WinGet, with queue review, supervised installation, and results.</value></data>
-  <data name="About.FeatureDriversDetails" xml:space="preserve"><value>Checks Windows Update, lets you review and install eligible drivers, and exports driver backups.</value></data>
   <data name="About.FeatureMaintenanceDetails" xml:space="preserve"><value>Brings together Windows diagnostics, repairs and built-in tools, DNS cache flushing, drive health, and event viewing and export.</value></data>
   <data name="About.FeatureUninstallerDetails" xml:space="preserve"><value>Lets you review and remove eligible programs and optional Windows apps, and check for possible leftovers.</value></data>
   <data name="About.FeatureStartupDetails" xml:space="preserve"><value>Shows what starts with Windows and lets you disable and re-enable eligible entries.</value></data>
@@ -5115,7 +5114,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
     <value>Temperature: {0}</value>
   </data>
   <data name="Functional.Privacy" xml:space="preserve"><value>Privacy &amp; Security</value></data>
-  <data name="Functional.Drivers" xml:space="preserve"><value>Driver Updater</value></data>
   <data name="Functional.WindowsApps" xml:space="preserve"><value>Windows Apps</value></data>
   <data name="Functional.AppInstall" xml:space="preserve"><value>App installations</value></data>
   <data name="Startup.StoreTask" xml:space="preserve"><value>Store app task</value></data>
@@ -5236,37 +5234,11 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Optional.CategoryFilter" xml:space="preserve"><value>Filter by category</value></data>
   <data name="Optional.Details" xml:space="preserve"><value>Impact, dependencies and recovery</value></data>
   <data name="Optional.ConfirmNote" xml:space="preserve"><value>Nothing is removed until you confirm the list.</value></data>
-  <data name="Drivers.Title" xml:space="preserve"><value>Driver Updater</value></data>
-  <data name="Drivers.Subtitle" xml:space="preserve"><value>Your drivers, new versions from Windows Update and backups.</value></data>
-  <data name="Drivers.Search" xml:space="preserve"><value>Check for updates</value></data>
-  <data name="Drivers.CardInstalled" xml:space="preserve"><value>Installed drivers</value></data>
-  <data name="Drivers.CardUpdates" xml:space="preserve"><value>Offers found</value></data>
-  <data name="Drivers.CardLastSearch" xml:space="preserve"><value>Last check</value></data>
-  <data name="Drivers.Searching" xml:space="preserve"><value>Querying Windows Update. This can take a few minutes.</value></data>
-  <data name="Drivers.TabUpdates" xml:space="preserve"><value>Updates</value></data>
-  <data name="Drivers.TabDevices" xml:space="preserve"><value>Devices</value></data>
-  <data name="Drivers.TabBackup" xml:space="preserve"><value>Backup</value></data>
-  <data name="Drivers.TabHistory" xml:space="preserve"><value>History</value></data>
-  <data name="Drivers.SourceNote" xml:space="preserve"><value>Source: Windows Update only, the same as Windows Settings. WinCore keeps no driver catalog of its own.</value></data>
-  <data name="Drivers.SelectAll" xml:space="preserve"><value>Select eligible recommended updates</value></data>
   <data name="Drivers.Device" xml:space="preserve"><value>Device</value></data>
-  <data name="Drivers.Versions" xml:space="preserve"><value>Version</value></data>
-  <data name="Drivers.Current" xml:space="preserve"><value>Current:</value></data>
-  <data name="Drivers.New" xml:space="preserve"><value>New:</value></data>
   <data name="Drivers.Signature" xml:space="preserve"><value>Signature</value></data>
-  <data name="Drivers.InstallLocked" xml:space="preserve"><value>Windows Update for drivers is unavailable in this session.</value></data>
-  <data name="Drivers.SelectionNoDevicePresent" xml:space="preserve"><value>This device is not connected. Installation is unavailable.</value></data>
-  <data name="Drivers.SelectionNoDeviceMatch" xml:space="preserve"><value>No device in the inventory matches this offer's hardware identifier.</value></data>
-  <data name="Drivers.OfferRestriction.NotApplicable" xml:space="preserve"><value>Windows Update reports this offer does not currently apply (already installed, hidden, or beta).</value></data>
-  <data name="Drivers.OfferRestriction.UnattendedUnsupported" xml:space="preserve"><value>Installing this offer requires user interaction or additional media; WinCore cannot run it automatically. Use the manufacturer's site or tool.</value></data>
-  <data name="Drivers.UpToDate" xml:space="preserve"><value>Your drivers are up to date</value></data>
-  <data name="Drivers.UpToDateBody" xml:space="preserve"><value>Windows Update currently offers no driver updates.</value></data>
   <data name="Drivers.SearchDevices" xml:space="preserve"><value>Search device or manufacturer</value></data>
   <data name="Drivers.Manufacturer" xml:space="preserve"><value>Manufacturer</value></data>
   <data name="Drivers.Version" xml:space="preserve"><value>Version</value></data>
-  <data name="Drivers.BackupNow" xml:space="preserve"><value>Back up now</value></data>
-  <data name="Drivers.OpenFolder" xml:space="preserve"><value>Open folder</value></data>
-  <data name="Drivers.HistoryEmpty" xml:space="preserve"><value>No driver installs recorded</value></data>
   <data name="Functional.AppCatalog" xml:space="preserve"><value>{0} recommended apps and search across the WinGet catalog.</value></data>
   <data name="Functional.AppFilter.All" xml:space="preserve"><value>All WinGet apps</value></data>
   <data name="Functional.AppFilter.NotInstalled" xml:space="preserve"><value>Not installed</value></data>
@@ -5362,56 +5334,18 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.OpenWindows" xml:space="preserve"><value>Open in Windows</value></data>
   <data name="Functional.Prepare" xml:space="preserve"><value>Review backup plan</value></data>
   <data name="Functional.Reboot" xml:space="preserve"><value>Restart</value></data>
-  <data name="Functional.DriverBackupNote" xml:space="preserve"><value>Exports OEM packages to WinCore’s backup folder in Program Files. Restore is unavailable here.</value></data>
   <data name="Functional.WuaRestart" xml:space="preserve"><value>Windows Update reports a pending restart.</value></data>
   <data name="Functional.ExportableCount" xml:space="preserve"><value>Exportable OEM INFs</value></data>
   <data name="Functional.NoBackupThisSession" xml:space="preserve"><value>No backups in this session.</value></data>
   <data name="Functional.Inf" xml:space="preserve"><value>INF file</value></data>
-  <data name="Functional.DriverExporting" xml:space="preserve"><value>Exporting driver packages…</value></data>
-  <data name="Functional.DriverReading" xml:space="preserve"><value>Reading driver data…</value></data>
-  <data name="Functional.DriverError.InventoryFailed" xml:space="preserve"><value>Could not read driver inventory.</value></data>
-  <data name="Functional.DriverError.SearchFailed" xml:space="preserve"><value>Windows Update search failed.</value></data>
-  <data name="Functional.DriverError.HistoryFailed" xml:space="preserve"><value>The driver history could not be read in full.</value></data>
-  <data name="Functional.DriverError.BackupFailed" xml:space="preserve"><value>Could not export the selected packages.</value></data>
-  <data name="Functional.DriverError.InvalidSelection" xml:space="preserve"><value>Invalid or ambiguous selection. Choose up to 100 unique updates.</value></data>
-  <data name="Functional.DriverError.BackupUnavailable" xml:space="preserve"><value>Backup unavailable. Refresh inventory and check the selected INF files.</value></data>
-  <data name="Functional.DriverError.DriverCancelled" xml:space="preserve"><value>Backup cancelled.</value></data>
-  <data name="Functional.DriverPartial" xml:space="preserve"><value>Partial search. Some updates may be missing.</value></data>
-  <data name="Functional.DriverPlanRestart" xml:space="preserve"><value>The selection may require a restart if installed through Windows.</value></data>
-  <data name="Functional.DriverPlan" xml:space="preserve"><value>Plan with {0} updates and {1} eligible OEM INFs.</value></data>
-  <data name="Drivers.Install" xml:space="preserve"><value>Install selected</value></data>
-  <data name="Functional.DriverInstalling" xml:space="preserve"><value>Installing Windows Update driver updates...</value></data>
   <data name="Functional.DriverInstallNeedsElevation" xml:space="preserve"><value>Open WinCore as administrator to install drivers.</value></data>
-  <data name="Functional.DriverInstallConfirm" xml:space="preserve"><value>Install {0} selected driver update(s) through Windows Update? WinCore will export applicable OEM INFs and request a restore point when available. A restart may be needed.</value></data>
-  <data name="Functional.DriverResultSummary" xml:space="preserve"><value>{0} driver(s) verified, {1} requiring a restart, and {2} without a confirmed installation. See History.</value></data>
-  <data name="Functional.DriverPercent" xml:space="preserve"><value>Progress: {0}%</value></data>
-  <data name="Functional.DriverPhase.Protection" xml:space="preserve"><value>Preparing backup and recovery for {0}…</value></data>
-  <data name="Functional.DriverPhase.Downloading" xml:space="preserve"><value>Downloading {0} through Windows Update…</value></data>
-  <data name="Functional.DriverPhase.Installing" xml:space="preserve"><value>Installing {0}…</value></data>
-  <data name="Functional.DriverPhase.Verifying" xml:space="preserve"><value>Checking the installed version of {0}…</value></data>
-  <data name="Functional.DriverExecutionDetail.BackupFailed" xml:space="preserve"><value>Backup of the selected INFs failed. Installation was stopped.</value></data>
-  <data name="Functional.DriverExecutionDetail.VerificationAfterRestart" xml:space="preserve"><value>Restart Windows and check the version in the inventory.</value></data>
-  <data name="Functional.DriverExecutionDetail.VersionUnconfirmed" xml:space="preserve"><value>Windows Update completed the operation, but the device version is still unconfirmed.</value></data>
-  <data name="Functional.DriverRestoreRequested" xml:space="preserve"><value>Windows accepted the recovery protection request.</value></data>
-  <data name="Functional.DriverRestoreUnavailable" xml:space="preserve"><value>Windows did not confirm recovery protection.</value></data>
-  <data name="Functional.DriverError.SelectionChanged" xml:space="preserve"><value>The selection changed or is no longer eligible. Review the search results.</value></data>
-  <data name="Functional.DriverError.ManagedPolicy" xml:space="preserve"><value>Windows policy restricts direct Windows Update driver searches.</value></data>
   <data name="Functional.DriverInstallResult" xml:space="preserve"><value>Installation finished: {0} installed, {1} not installed. See History.</value></data>
-  <data name="Functional.DriverError.InstallFailed" xml:space="preserve"><value>Could not install the selected updates.</value></data>
-  <data name="Functional.DriverSearchPrompt" xml:space="preserve"><value>No check yet. Use Check for updates to query Windows Update.</value></data>
-  <data name="Functional.DriverSelected" xml:space="preserve"><value>Selected updates · {0}</value></data>
-  <data name="Functional.DriverAdmin" xml:space="preserve"><value>Run WinCore as administrator to export driver packages.</value></data>
   <data name="Functional.BackupPlanCount" xml:space="preserve"><value>OEM INFs matching the plan · {0}</value></data>
   <data name="Functional.BackupPlanEmpty" xml:space="preserve"><value>No eligible OEM INFs match the selected updates.</value></data>
   <data name="Functional.BackupAllCount" xml:space="preserve"><value>No plan selected. Confirmation lists the {0} OEM INFs from inventory.</value></data>
   <data name="Functional.BackupNoInf" xml:space="preserve"><value>Refresh inventory to locate exportable OEM INFs.</value></data>
   <data name="Functional.BackupOpenFailed" xml:space="preserve"><value>Could not open the backup folder.</value></data>
-  <data name="Functional.DriverBackupConfirm" xml:space="preserve"><value>Export the packages for these INFs to WinCore’s backup folder in Program Files?</value></data>
   <data name="Functional.WindowsUpdate" xml:space="preserve"><value>Windows Update</value></data>
-  <data name="Functional.DriverReboot.Always" xml:space="preserve"><value>Requires restart</value></data>
-  <data name="Functional.DriverReboot.Never" xml:space="preserve"><value>No restart required</value></data>
-  <data name="Functional.DriverReboot.MayRequire" xml:space="preserve"><value>May require a restart</value></data>
-  <data name="Functional.DriverReboot.Unknown" xml:space="preserve"><value>Unreported</value></data>
   <data name="Functional.Exportable" xml:space="preserve"><value>Exportable INF</value></data>
   <data name="Functional.NonExportable" xml:space="preserve"><value>No OEM INF</value></data>
   <data name="Functional.Signed" xml:space="preserve"><value>Signature reported</value></data>
@@ -5420,16 +5354,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.WuSignatureCatalog" xml:space="preserve"><value>Cataloged by Windows Update</value></data>
   <data name="Functional.BackupResult" xml:space="preserve"><value>Exported INFs · {0}. Failures · {1}.</value></data>
   <data name="Functional.BackupFailedInf" xml:space="preserve"><value>Failures · {0}</value></data>
-  <data name="Functional.DriverHistoryInstall" xml:space="preserve"><value>Installation</value></data>
-  <data name="Functional.DriverHistoryRemove" xml:space="preserve"><value>Uninstall</value></data>
-  <data name="Functional.DriverHistoryOperation" xml:space="preserve"><value>WUA operation {0}</value></data>
-  <data name="Functional.DriverHistoryResult.0" xml:space="preserve"><value>Not started</value></data>
-  <data name="Functional.DriverHistoryResult.1" xml:space="preserve"><value>In progress</value></data>
-  <data name="Functional.DriverHistoryResult.2" xml:space="preserve"><value>Succeeded</value></data>
-  <data name="Functional.DriverHistoryResult.3" xml:space="preserve"><value>Succeeded with errors</value></data>
-  <data name="Functional.DriverHistoryResult.4" xml:space="preserve"><value>Failed</value></data>
-  <data name="Functional.DriverHistoryResult.5" xml:space="preserve"><value>Aborted</value></data>
-  <data name="Functional.DriverHistoryResult.Unknown" xml:space="preserve"><value>Unknown result</value></data>
   <data name="Functional.AppxDescription" xml:space="preserve"><value>Built-in Windows apps. Removal defaults to the current user.</value></data>
   <data name="Functional.BatchDetails" xml:space="preserve"><value>Results by app</value></data>
   <data name="Functional.AppxProgress" xml:space="preserve"><value>Apps processed · {0} of {1}</value></data>
@@ -5503,7 +5427,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="AppHub.InstalledSummary" xml:space="preserve"><value>{0} of {1} already installed</value></data>
   <data name="AppHub.QueueSummary" xml:space="preserve"><value>{0} of {1} completed</value></data>
   <data name="AppHub.SelectedCount" xml:space="preserve"><value>Selected: {0}</value></data>
-  <data name="Drivers.NothingSelected" xml:space="preserve"><value>No updates selected</value></data>
   <data name="Privacy.ProtectionsOn" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="Functional.AppxOtherApps" xml:space="preserve"><value>Other apps</value></data>
   <data name="Functional.AppxComponents" xml:space="preserve"><value>Windows components</value></data>
@@ -5616,39 +5539,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.AppError.SelectionLimit" xml:space="preserve"><value>Select up to 32 apps per queue or kit.</value></data>
   <data name="AppHub.SearchLinks" xml:space="preserve"><value>Search official links</value></data>
   <data name="AppHub.SearchRecommended" xml:space="preserve"><value>Search recommended apps</value></data>
-  <data name="Functional.DriverPlanHeading" xml:space="preserve"><value>Expected impact</value></data>
-  <data name="Functional.DriverPlanIdentity" xml:space="preserve"><value>{0} · revision {1}</value></data>
-  <data name="Functional.DriverPlanNoMatch" xml:space="preserve"><value>No matching device could be confirmed.</value></data>
-  <data name="Functional.DriverPlanDevice" xml:space="preserve"><value>{0} · {1} · current version {2}</value></data>
-  <data name="Functional.DriverImpactUnverified" xml:space="preserve"><value>Execution requires a complete Windows Update search, matching hardware, and a confirmed restart status.</value></data>
-  <data name="Functional.DriverBackupLimit" xml:space="preserve"><value>Export accepts up to 128 packages. Prepare a plan to narrow the selection.</value></data>
-  <data name="Functional.DriverRecoveryHeading" xml:space="preserve"><value>Windows recovery options</value></data>
-  <data name="Functional.DriverRecoveryInf" xml:space="preserve"><value>INF reinstallation: an administrator can import the exported package. Windows selects the applicable driver by rank. Export preserves the package and does not guarantee rollback.</value></data>
-  <data name="Functional.DriverRecoveryRollback" xml:space="preserve"><value>Roll Back Driver: Windows offers this action in the device properties only when it retained a previous driver for that device.</value></data>
-  <data name="Functional.DriverRecoverySystem" xml:space="preserve"><value>System Restore: requires an existing restore point and affects the system beyond this device.</value></data>
-  <data name="Functional.DriverDeviceManager" xml:space="preserve"><value>Open Device Manager</value></data>
   <data name="Functional.DriverDeviceManagerFailed" xml:space="preserve"><value>Could not open Device Manager.</value></data>
-  <data name="Functional.DriverHistoryAction" xml:space="preserve"><value>Action</value></data>
-  <data name="Functional.DriverExecution.NotStarted" xml:space="preserve"><value>Not started</value></data>
-  <data name="Functional.DriverExecution.Rejected" xml:space="preserve"><value>Ineligible</value></data>
-  <data name="Functional.DriverExecution.Installing" xml:space="preserve"><value>Awaiting Windows confirmation</value></data>
-  <data name="Functional.DriverExecution.Succeeded" xml:space="preserve"><value>Succeeded</value></data>
-  <data name="Functional.DriverExecution.Partial" xml:space="preserve"><value>Succeeded with errors</value></data>
-  <data name="Functional.DriverExecution.Failed" xml:space="preserve"><value>Failed</value></data>
-  <data name="Functional.DriverExecution.Cancelled" xml:space="preserve"><value>Cancelled by Windows</value></data>
-  <data name="Functional.DriverExecution.Indeterminate" xml:space="preserve"><value>Inconclusive result</value></data>
-  <data name="Functional.DriverExecution.TrustRejected" xml:space="preserve"><value>Trust check failed</value></data>
-  <data name="Functional.DriverExecutionDetail.ImpactChanged" xml:space="preserve"><value>The device or its current driver changed.</value></data>
-  <data name="Functional.DriverExecutionDetail.NotApplicable" xml:space="preserve"><value>This revision is no longer eligible.</value></data>
-  <data name="Functional.DriverExecutionDetail.LicenseNotAccepted" xml:space="preserve"><value>The license has not been accepted in Windows Update.</value></data>
-  <data name="Functional.DriverExecutionDetail.UnattendedUnsupported" xml:space="preserve"><value>The package requires user input or additional media.</value></data>
-  <data name="Functional.DriverExecutionDetail.RestartPending" xml:space="preserve"><value>Check the restart status in Windows Update.</value></data>
-  <data name="Functional.DriverExecutionDetail.AgentUnavailable" xml:space="preserve"><value>Windows Update is unavailable for this operation.</value></data>
-  <data name="Functional.DriverExecutionDetail.DownloadFailed" xml:space="preserve"><value>The download could not be confirmed.</value></data>
-  <data name="Functional.DriverExecutionDetail.InstallFailed" xml:space="preserve"><value>Review the attempt in history before retrying.</value></data>
-  <data name="Functional.DriverExecutionDetail.PreviousAttemptUnresolved" xml:space="preserve"><value>An earlier attempt still awaits confirmation.</value></data>
-  <data name="Functional.DriverExecutionDetail.ManagedPolicy" xml:space="preserve"><value>Device policy restricts this driver source.</value></data>
-  <data name="Functional.DriverExecutionDetail.DownloadCancelled" xml:space="preserve"><value>Download interrupted before installation.</value></data>
   <data name="Administrator.Required" xml:space="preserve"><value>Administrator mode required</value></data>
   <data name="Administrator.Explanation" xml:space="preserve"><value>This feature needs administrator permission to make changes to Windows. You can keep using WinCore Manager with limited features or restart it as administrator to enable permitted features.</value></data>
   <data name="Administrator.Restart" xml:space="preserve"><value>Restart as administrator</value></data>
@@ -5711,32 +5602,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.AppError.WinGetUserContextUnavailable" xml:space="preserve"><value>Windows did not provide a verified standard context for this account to run WinGet.</value></data>
   <data name="AppHub.SearchState.WinGetUserContextUnavailable" xml:space="preserve"><value>The standard account context for WinGet could not be verified.</value></data>
   <data name="Functional.AppError.InventoryNotConfirmed" xml:space="preserve"><value>The installer finished, but a fresh inventory did not confirm the installed package.</value></data>
-  <data name="Drivers.BackupUnavailable" xml:space="preserve"><value>Driver export is unavailable in this session.</value></data>
-  <data name="Drivers.VersionHigher" xml:space="preserve"><value>The offered version is numerically higher.</value></data>
-  <data name="Drivers.VersionLower" xml:space="preserve"><value>The offered version is numerically lower. Windows Update considers compatibility when making the offer.</value></data>
-  <data name="Drivers.VersionEqual" xml:space="preserve"><value>The offered version matches the version identified in the inventory.</value></data>
-  <data name="Drivers.CardInstallable" xml:space="preserve"><value>Installable updates</value></data>
-  <data name="Drivers.CheckingDevices" xml:space="preserve"><value>Checking devices</value></data>
-  <data name="Drivers.InventoryUnavailable" xml:space="preserve"><value>Unable to read inventory</value></data>
-  <data name="Drivers.SelectionUnverified" xml:space="preserve"><value>Compatibility has not been verified yet.</value></data>
-  <data name="Drivers.SelectionIncompatible" xml:space="preserve"><value>The offer is incompatible with the device information.</value></data>
-  <data name="Drivers.SelectionOlder" xml:space="preserve"><value>The offered version is older than the installed driver.</value></data>
-  <data name="Drivers.SelectionOptional" xml:space="preserve"><value>Optional update. Select it manually to review the installation.</value></data>
-  <data name="Drivers.OptionalConsent" xml:space="preserve"><value>The selection includes optional updates. A driver change can affect device operation.</value></data>
-  <data name="Drivers.DownloadColumn" xml:space="preserve"><value>Download</value></data>
-  <data name="Drivers.DownloadAction" xml:space="preserve"><value>Download driver</value></data>
-  <data name="Drivers.DownloadHint" xml:space="preserve"><value>Download the package without installing it.</value></data>
-  <data name="Drivers.Downloading" xml:space="preserve"><value>Downloading package…</value></data>
-  <data name="Drivers.DownloadCached" xml:space="preserve"><value>Content downloaded to the cache managed by Windows Update. It is not a standalone portable package.</value></data>
-  <data name="Drivers.DownloadFailed" xml:space="preserve"><value>The driver download failed.</value></data>
-  <data name="Drivers.DownloadFailedCode" xml:space="preserve"><value>{0} Windows code: 0x{1}.</value></data>
-  <data name="Drivers.DownloadCancelled" xml:space="preserve"><value>Download canceled. The attempt can be repeated.</value></data>
-  <data name="Drivers.DownloadChanged" xml:space="preserve"><value>The offer changed since the last search. Search for updates again.</value></data>
-  <data name="Drivers.DownloadRestricted" xml:space="preserve"><value>This offer is unavailable for download through Windows Update.</value></data>
-  <data name="Drivers.DownloadPolicy" xml:space="preserve"><value>Windows policies prevent downloading this driver.</value></data>
-  <data name="Drivers.DownloadAccessDenied" xml:space="preserve"><value>Windows Update requires an account with permission to download drivers. Run WinCore as administrator.</value></data>
-  <data name="Drivers.DownloadEulaRequired" xml:space="preserve"><value>Windows Update requires you to review and accept the license terms for this offer.</value></data>
-  <data name="Functional.DriverError.DownloadFailed" xml:space="preserve"><value>The selected driver could not be downloaded.</value></data>
   <data name="Privacy.Switch.advertising-id" xml:space="preserve"><value>Apply restriction: Block personalized ads</value></data>
   <data name="Privacy.Switch.optional-diagnostics" xml:space="preserve"><value>Apply restriction: Reduce optional diagnostics</value></data>
   <data name="Privacy.Switch.tailored-experiences" xml:space="preserve"><value>Apply restriction: Turn off tailored experiences</value></data>
@@ -6987,8 +6852,6 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Shutdown.OpCleanupAnalysis" xml:space="preserve"><value>analyzing files</value></data>
   <data name="Shutdown.OpSpaceAnalysis" xml:space="preserve"><value>analyzing disk space</value></data>
   <data name="Shutdown.OpApply" xml:space="preserve"><value>applying a change</value></data>
-  <data name="Shutdown.OpDriverBackup" xml:space="preserve"><value>backing up drivers</value></data>
-  <data name="Shutdown.OpDriverInstall" xml:space="preserve"><value>installing drivers</value></data>
   <data name="Shutdown.OpAppInstall" xml:space="preserve"><value>installing apps</value></data>
   <data name="Shutdown.OpClearHistory" xml:space="preserve"><value>clearing history</value></data>
   <data name="Shutdown.OpBenchmark" xml:space="preserve"><value>running a performance test</value></data>
@@ -8687,9 +8550,7 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Title" xml:space="preserve"><value>Network &amp; Internet</value></data>
   <data name="Network.Subtitle" xml:space="preserve"><value>Read-only local network scanner and DNS benchmark tools without administrative privileges or system changes.</value></data>
   <data name="Network.Scanner.Title" xml:space="preserve"><value>Network Scanner</value></data>
-  <data name="Network.Scanner.Subtitle" xml:space="preserve"><value>Discover devices on the local network of the selected adapter.</value></data>
   <data name="Network.Adapter.Label" xml:space="preserve"><value>Adapter</value></data>
-  <data name="Network.Adapter.Details" xml:space="preserve"><value>Adapter details</value></data>
   <data name="Network.Adapter.Type" xml:space="preserve"><value>Type</value></data>
   <data name="Network.Adapter.Status" xml:space="preserve"><value>Status</value></data>
   <data name="Network.Adapter.Ipv4" xml:space="preserve"><value>IPv4</value></data>
@@ -8701,7 +8562,6 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Adapter.NoIpAddress" xml:space="preserve"><value>No IP address</value></data>
   <data name="Network.Adapter.None" xml:space="preserve"><value>No network adapter available</value></data>
   <data name="Network.Adapter.NoneHint" xml:space="preserve"><value>Connect to a network or check the network adapters in Windows.</value></data>
-  <data name="Network.Adapter.Refresh" xml:space="preserve"><value>Refresh adapters</value></data>
   <data name="Network.Adapter.VpnBadge" xml:space="preserve"><value>VPN</value></data>
   <data name="Network.Adapter.VirtualBadge" xml:space="preserve"><value>Virtual</value></data>
   <data name="Network.Adapter.DisconnectedBadge" xml:space="preserve"><value>Disconnected</value></data>
@@ -8724,7 +8584,6 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Status.LowerLayerDown" xml:space="preserve"><value>Lower layer down</value></data>
   <data name="Network.Range.Label" xml:space="preserve"><value>IP range</value></data>
   <data name="Network.Range.Placeholder" xml:space="preserve"><value>e.g. 192.168.1.1-192.168.1.254</value></data>
-  <data name="Network.Range.Default" xml:space="preserve"><value>Default range</value></data>
   <data name="Network.Range.Hint" xml:space="preserve"><value>Enter a range, IP, or CIDR contained in the adapter's local network.</value></data>
   <data name="Network.Range.Effective" xml:space="preserve"><value>Effective range: {0} ({1} hosts)</value></data>
   <data name="Network.Range.Ipv6Effective" xml:space="preserve"><value>Local IPv6 discovery on the selected adapter (neighbor table, local addresses, and gateways)</value></data>
@@ -8740,11 +8599,9 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Action.CopyMac" xml:space="preserve"><value>Copy MAC</value></data>
   <data name="Network.Action.Close" xml:space="preserve"><value>Close</value></data>
   <data name="Network.Action.ClearHistory" xml:space="preserve"><value>Clear history</value></data>
-  <data name="Network.Action.Compare" xml:space="preserve"><value>Compare</value></data>
   <data name="Network.Options.CommonPorts" xml:space="preserve"><value>Check common TCP ports</value></data>
   <data name="Network.Options.CommonPortsHint" xml:space="preserve"><value>Off by default. Checks only a small fixed list of ports (80, 443, 22, 445, and 3389) on the local network, without banners or authentication.</value></data>
   <data name="Network.Options.LocalOnly" xml:space="preserve"><value>Name and vendor resolution are 100% local. No network data is sent to the internet.</value></data>
-  <data name="Network.Progress.Label" xml:space="preserve"><value>Scan progress</value></data>
   <data name="Network.Progress.Scanning" xml:space="preserve"><value>Scanning the local network...</value></data>
   <data name="Network.Progress.Count" xml:space="preserve"><value>{0} of {1} addresses completed</value></data>
   <data name="Network.Progress.Eta" xml:space="preserve"><value>Time remaining</value></data>
@@ -8763,7 +8620,6 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Counter.Detected" xml:space="preserve"><value>Detected</value></data>
   <data name="Network.Counter.Inconclusive" xml:space="preserve"><value>Inconclusive</value></data>
   <data name="Network.Counter.NoResponse" xml:space="preserve"><value>No response</value></data>
-  <data name="Network.Counter.Total" xml:space="preserve"><value>Evaluated</value></data>
   <data name="Network.Column.State" xml:space="preserve"><value>Status</value></data>
   <data name="Network.Column.Ip" xml:space="preserve"><value>IP address</value></data>
   <data name="Network.Column.Hostname" xml:space="preserve"><value>Hostname</value></data>
@@ -8809,7 +8665,6 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Error.Ipv6OutsideSubnet" xml:space="preserve"><value>The IPv6 address must belong to the selected adapter.</value></data>
   <data name="Network.Error.NetworkChanged" xml:space="preserve"><value>The network changed during the scan. The scan was interrupted and partial results were preserved.</value></data>
   <data name="Network.Error.Busy" xml:space="preserve"><value>Another network operation is in progress. Wait or cancel before starting.</value></data>
-  <data name="Network.Compare.Title" xml:space="preserve"><value>Comparison with previous scan</value></data>
   <data name="Network.Compare.Summary" xml:space="preserve"><value>Compared with {0}: {1} new, {2} not observed in this scan, {3} with changed IP.</value></data>
   <data name="Network.Compare.Note" xml:space="preserve"><value>Devices not observed are not considered definitively disconnected.</value></data>
   <data name="Network.Search.Placeholder" xml:space="preserve"><value>Search by IP, hostname, MAC, or vendor</value></data>
@@ -8858,12 +8713,12 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.History.ClearConfirmMessage" xml:space="preserve"><value>Permanently remove all saved scans?</value></data>
   <data name="Network.History.Cleared" xml:space="preserve"><value>History cleared.</value></data>
   <data name="Network.History.LoadFailed" xml:space="preserve"><value>Could not load the history.</value></data>
+  <data name="Network.History.ClearFailed" xml:space="preserve"><value>Could not clear the history.</value></data>
   <data name="Network.Accessibility.Progress" xml:space="preserve"><value>Network scan progress</value></data>
   <data name="Network.Accessibility.Adapters" xml:space="preserve"><value>Network adapters</value></data>
   <data name="Network.Accessibility.Devices" xml:space="preserve"><value>Discovered devices</value></data>
   <data name="Network.Accessibility.Filters" xml:space="preserve"><value>Result filters</value></data>
   <data name="Network.Accessibility.Range" xml:space="preserve"><value>IP address range</value></data>
-  <data name="Network.Accessibility.Search" xml:space="preserve"><value>Search devices</value></data>
   <data name="Shutdown.OpNetworkScan" xml:space="preserve"><value>local network scan</value></data>
   <data name="Shutdown.OpDnsBenchmark" xml:space="preserve"><value>DNS benchmark</value></data>
   <data name="Network.Dns.Title" xml:space="preserve"><value>DNS Benchmark</value></data>

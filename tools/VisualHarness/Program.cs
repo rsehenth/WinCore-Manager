@@ -45,7 +45,6 @@ internal static partial class Program
             return ProbeTelemetry(Args["out"], Args.ContainsKey("cpu-temperature-readonly"));
         if (Args.ContainsKey("appcenter-readonly")) return ProbeAppCatalog(Args["out"]).GetAwaiter().GetResult();
         if (Args.ContainsKey("uninstall-readonly")) return ProbeUninstallValidation(Args["out"]);
-        if (Args.ContainsKey("drivers-readonly")) return ProbeDriversValidation(Args["out"]);
         if (Args.ContainsKey("appcenter-curated")) return ProbeCuratedAppCenter(Args["out"]);
         if (Args.ContainsKey("rc20-sensors-readonly")) return ProbeRc20Sensors(Args["out"]);
         if (Args.ContainsKey("rc20-temp-probe")) return ProbeUserTemp(Args["out"]);
@@ -71,8 +70,6 @@ internal static partial class Program
         {
             if (!Args.ContainsKey("functional-nebula"))
                 services.AddSingleton<IWinGetService, FixtureWinGet>();
-            else
-                ConfigureFunctionalCapture(services);
             if (Args.ContainsKey("rc3"))
             {
                 services.AddSingleton(_ => new DiskHealthService(_ => Args.ContainsKey("disks-empty")
@@ -382,12 +379,6 @@ internal static partial class Program
         if (Args.ContainsKey("rc20-benchux"))
         {
             await CaptureRc20BenchmarkUxAsync(window, vm, outDir, tag, scale);
-            return;
-        }
-
-        if (Args.ContainsKey("driver-download"))
-        {
-            await CaptureDriverDownload(outDir, tag, scale);
             return;
         }
 

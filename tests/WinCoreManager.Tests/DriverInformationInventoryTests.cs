@@ -181,6 +181,27 @@ public sealed class DriverInformationInventoryTests
         Assert.Empty(vm.Devices.Cast<object>());
     });
 
+    [Fact]
+    public Task First_read_on_opening_the_tab_can_be_cancelled() => WpfTestThread.Run(async () =>
+    {
+        var started = new TaskCompletionSource();
+        var vm = new DriverInformationViewModel(async token =>
+        {
+            started.SetResult();
+            await Task.Delay(Timeout.Infinite, token);
+            return new DriverInformationResult([], false);
+        });
+
+        var opening = vm.OpenAsync();
+        await started.Task;
+        Assert.True(vm.RefreshCancelCommand.CanExecute(null));
+        vm.RefreshCancelCommand.Execute(null);
+        await opening.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.False(vm.IsReading);
+        Assert.Equal(LocalizationService.Current["Message.ScanCanceled"], vm.Status);
+    });
+
     [Theory]
     [InlineData("pt-BR", "Informações de Drivers")]
     [InlineData("en-US", "Driver Information")]
